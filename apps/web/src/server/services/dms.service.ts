@@ -1,0 +1,354 @@
+// DMS service — Tier 1 read + presigned-PUT upload. Casbin enforcement is
+// inline (dms:* read for list/download/summary; dms:* write for upload).
+import { randomUUID } from 'node:crypto';
+import type { RequestContext } from '../http/context';
+import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
+import { enforce as aclEnforce } from '../auth/acl';
+import { resolveOfficeScope } from '../auth/office-scope';
+import {
+  createPending,
+  findById,
+  findByIdIncludeDeleted,
+  findOwnedById,
+  listAll,
+  logAccess,
+  markUploaded,
+  restoreDms,
+  softDeleteDms,
+  summarize,
+} from '../repositories/dms.repository';
+import { storage } from '../storage';
+import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
+
+export interface DmsDto {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  fileName: string;
+  fileMime: string | null;
+  fileSize: number | null;
+  scanStatus: string | null;
+  createdAt: string;
+  model: string;
+  modelId: string;
+  ownerUserId: string;
+}
+
+type RawListItem = Awaited<ReturnType<typeof listAll>>['items'][number];
+
+function toDto(row: RawListItem): DmsDto {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description ?? null,
+    category: row.categoryCt ?? null,
+    fileName: row.fileName,
+    fileMime: row.fileMime ?? null,
+    fileSize: row.fileSize ? Number(row.fileSize) : null,
+    scanStatus: row.scanStatus ?? null,
+    createdAt: (row.createdAt ?? new Date()).toISOString(),
+    model: row.model,
+    modelId: row.modelId,
+    ownerUserId: row.userId,
+  };
+}
+
+async function requireRead(roles: string[]): Promise<void> {
+  if (!(await aclEnforce(roles, 'dms:*', 'read'))) {
+    throw new ForbiddenError('dms_read_denied');
+  }
+}
+
+async function requireWrite(roles: string[]): Promise<void> {
+  if (!(await aclEnforce(roles, 'dms:*', 'write'))) {
+    throw new ForbiddenError('dms_write_denied');
+  }
+}
+
+export async function list(
+  ctx: RequestContext,
+  roles: string[],
+  opts: { categoryCt?: string; model?: string; modelId?: string; limit: number; offset: number },
+): Promise<{ items: DmsDto[]; total: number }> {
+  await requireRead(roles);
+  // Multitenancy: a scoped caller only sees documents in its office allowlist.
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const r = await listAll(ctx.prisma, { ...opts, officeIds });
+  return { items: r.items.map(toDto), total: r.total };
+}
+
+export async function summary(
+  ctx: RequestContext,
+  roles: string[],
+): Promise<{ total: number; last7Days: number; byCategory: Array<{ category: string; count: number }> }> {
+  await requireRead(roles);
+  return summarize(ctx.prisma);
+}
+
+export interface DownloadResult {
+  url: string;
+  expiresInSec: number;
+  fileName: string;
+  fileMime: string | null;
+}
+
+const DOWNLOAD_TTL_SEC = 5 * 60;
+
+export async function getDownloadUrl(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<DownloadResult> {
+  await requireRead(roles);
+  // Multitenancy: resolving a document outside the caller's office scope must
+  // 404 — otherwise this hands out a presigned S3 URL cross-tenant.
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findById(ctx.prisma, documentId, { officeIds });
+  if (!doc) throw new NotFoundError('dms_not_found');
+
+  if (doc.scanStatus === 'INFECTED') throw new ForbiddenError('file_infected');
+  if (doc.scanStatus === 'PENDING') throw new ForbiddenError('file_scan_pending');
+
+  const url = await storage.presign(doc.filePath, 'get', DOWNLOAD_TTL_SEC);
+
+  if (ctx.user) {
+    await logAccess(ctx.prisma, {
+      userId: ctx.user.id,
+      ip: ctx.ip,
+      documentId: doc.id,
+      actionType: 'DOWNLOAD',
+      model: doc.model,
+      modelId: doc.modelId,
+      fileName: doc.fileName,
+      success: true,
+    }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+  }
+
+  return { url, expiresInSec: DOWNLOAD_TTL_SEC, fileName: doc.fileName, fileMime: doc.fileMime ?? null };
+}
+
+// ─── Write path: init + confirm ──────────────────────────────────────────────
+
+const UPLOAD_TTL_SEC = 5 * 60;
+const MAX_BYTES = 100 * 1024 * 1024; // per .claude/rules/storage.md
+const ALLOWED_MIME_PREFIXES = ['application/', 'image/', 'text/', 'audio/', 'video/'];
+
+export interface InitUploadInput {
+  name: string;
+  fileName: string;
+  fileMime: string;
+  fileSize: number;
+  categoryCt?: string;
+  description?: string;
+  model?: string;
+  modelId?: string;
+}
+
+export interface InitUploadResult {
+  id: string;
+  key: string;
+  uploadUrl: string;
+  expiresInSec: number;
+  requiredHeaders: Record<string, string>;
+}
+
+function safeFileName(name: string): string {
+  return name.replace(/[\\/]/g, '_').replace(/[^\w.-]/g, '_').slice(0, 100);
+}
+
+export async function initUpload(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: InitUploadInput,
+): Promise<InitUploadResult> {
+  await requireWrite(roles);
+
+  if (input.fileSize > MAX_BYTES) {
+    throw new ValidationError({ file_size: ['exceeds 100MB limit'] });
+  }
+  if (input.fileSize <= 0) {
+    throw new ValidationError({ file_size: ['must be positive'] });
+  }
+  if (!ALLOWED_MIME_PREFIXES.some((p) => input.fileMime.startsWith(p))) {
+    throw new ValidationError({ file_mime: [`unsupported mime: ${input.fileMime}`] });
+  }
+
+  // Default ownership: the document belongs to the uploader. Beneficiary
+  // / office attachment (Tier 2) overrides via input.model + modelId.
+  const model = input.model ?? 'user';
+  const modelId = input.modelId ?? userId;
+  const safe = safeFileName(input.fileName);
+  const key = `default/${model}/${modelId}/${randomUUID()}-${safe}`;
+
+  const row = await createPending(ctx.prisma, {
+    userId,
+    name: input.name,
+    fileName: safe,
+    filePath: key,
+    fileMime: input.fileMime,
+    fileSize: input.fileSize,
+    categoryCt: input.categoryCt,
+    description: input.description,
+    model,
+    modelId,
+    // Office scope: the document belongs to the uploader's office. A scoped
+    // uploader always has at least one office; undefined only for an
+    // unscoped/admin context, in which case it is left NULL.
+    officeId: ctx.user?.officeIds?.[0],
+  });
+
+  const uploadUrl = await storage.presign(key, 'put', UPLOAD_TTL_SEC);
+
+  return {
+    id: row.id,
+    key: row.filePath,
+    uploadUrl,
+    expiresInSec: UPLOAD_TTL_SEC,
+    // The client MUST PUT with this Content-Type — SigV4 signs the header
+    // and rejects mismatches. Pass it back so the UI doesn't drift.
+    requiredHeaders: { 'content-type': input.fileMime },
+  };
+}
+
+export interface ConfirmUploadResult {
+  id: string;
+  status: 'uploaded';
+  scanStatus: 'CLEAN' | 'INFECTED';
+}
+
+export async function confirmUpload(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  documentId: string,
+): Promise<ConfirmUploadResult> {
+  await requireWrite(roles);
+
+  const row = await findOwnedById(ctx.prisma, documentId, userId);
+  if (!row) throw new NotFoundError('dms_not_found');
+  if (row.scanStatus !== 'PENDING') {
+    throw new BadRequestError('dms_not_pending');
+  }
+
+  const present = await storage.exists(row.filePath);
+  if (!present) {
+    throw new BadRequestError('upload_not_found');
+  }
+
+  // Mock ClamAV stub: flag filenames that contain 'eicar' as infected.
+  const scanStatus = /eicar/i.test(row.fileName ?? '') ? 'INFECTED' : 'CLEAN';
+  await markUploaded(ctx.prisma, documentId, scanStatus);
+  await logAccess(ctx.prisma, {
+    userId,
+    ip: ctx.ip,
+    documentId,
+    actionType: 'UPLOAD',
+    model: row.model,
+    modelId: row.modelId,
+    fileName: row.fileName,
+    success: true,
+  }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+
+  if (scanStatus === 'CLEAN') {
+    embedDmsChunkQueue
+      .add('embed', {
+        documentId,
+        filePath: row.filePath,
+        fileName: row.fileName,
+        fileMime: row.fileMime ?? undefined,
+      })
+      .catch((err) => ctx.logger.warn({ err, documentId }, 'embed-dms-chunk: enqueue failed'));
+  }
+
+  return { id: documentId, status: 'uploaded', scanStatus };
+}
+
+async function requireAdmin(roles: string[]): Promise<void> {
+  if (!(await aclEnforce(roles, 'dms:*', 'admin'))) {
+    throw new ForbiddenError('dms_admin_denied');
+  }
+}
+
+export async function softDeleteDocument(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<{ id: string }> {
+  await requireWrite(roles);
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc || doc.softDelete) throw new NotFoundError('dms_not_found');
+  await softDeleteDms(ctx.prisma, documentId);
+  if (ctx.user) {
+    await logAccess(ctx.prisma, {
+      userId: ctx.user.id,
+      ip: ctx.ip,
+      documentId,
+      actionType: 'DELETE',
+      model: doc.model,
+      modelId: doc.modelId,
+      fileName: doc.fileName,
+      success: true,
+    }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+  }
+  return { id: documentId };
+}
+
+export async function restoreDocument(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<{ id: string }> {
+  await requireAdmin(roles);
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId);
+  if (!doc) throw new NotFoundError('dms_not_found');
+  if (!doc.softDelete) throw new BadRequestError('dms_not_deleted');
+  await restoreDms(ctx.prisma, documentId);
+  if (ctx.user) {
+    await logAccess(ctx.prisma, {
+      userId: ctx.user.id,
+      ip: ctx.ip,
+      documentId,
+      actionType: 'RESTORE',
+      model: doc.model,
+      modelId: doc.modelId,
+      fileName: doc.fileName,
+      success: true,
+    }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+  }
+  return { id: documentId };
+}
+
+export interface DmsDetailDto extends DmsDto {
+  filePath: string;
+  softDelete: boolean;
+}
+
+export async function getDetail(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<DmsDetailDto> {
+  await requireRead(roles);
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc) throw new NotFoundError('dms_not_found');
+  return {
+    id: doc.id,
+    name: doc.name,
+    description: doc.description ?? null,
+    category: doc.categoryCt ?? null,
+    fileName: doc.fileName,
+    fileMime: doc.fileMime ?? null,
+    fileSize: doc.fileSize ? Number(doc.fileSize) : null,
+    scanStatus: doc.scanStatus ?? null,
+    createdAt: (doc.createdAt ?? new Date()).toISOString(),
+    model: doc.model,
+    modelId: doc.modelId,
+    ownerUserId: doc.userId,
+    filePath: doc.filePath,
+    softDelete: doc.softDelete ?? false,
+  };
+}

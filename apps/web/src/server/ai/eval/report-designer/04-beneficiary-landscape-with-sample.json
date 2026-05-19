@@ -1,0 +1,25 @@
+{
+  "name": "Beneficiary list — with sample rows, expects chart in landscape when many numeric cols",
+  "promptId": "P-RD-1",
+  "input": {
+    "queryKey": "beneficiary-list",
+    "columns": [
+      { "key": "id", "label": "ID", "dataType": "string" },
+      { "key": "firstName", "label": "First Name", "dataType": "string" },
+      { "key": "lastName", "label": "Last Name", "dataType": "string" },
+      { "key": "status", "label": "Status", "dataType": "string" },
+      { "key": "officeId", "label": "Office", "dataType": "string" },
+      { "key": "createdAt", "label": "Enrolled At", "dataType": "datetime" }
+    ],
+    "sampleRows": [
+      { "id": "b1", "firstName": "Maria", "lastName": "García", "status": "active", "officeId": "o1", "createdAt": "2026-01-10T09:00:00Z" },
+      { "id": "b2", "firstName": "Carlos", "lastName": "López", "status": "inactive", "officeId": "o2", "createdAt": "2026-02-15T14:30:00Z" },
+      { "id": "b3", "firstName": "Ana", "lastName": "Martínez", "status": "active", "officeId": "o1", "createdAt": "2026-03-01T10:00:00Z" }
+    ]
+  },
+  "expected": {
+    "schema_valid": true,
+    "has_data_source_queryKey": "beneficiary-list",
+    "has_at_least_one_element": true
+  }
+}

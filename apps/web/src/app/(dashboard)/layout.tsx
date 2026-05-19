@@ -1,0 +1,21 @@
+import type { ReactNode } from 'react';
+import { AppShell } from '@/components/AppShell';
+
+interface DashboardLayoutProps {
+  children: ReactNode;
+  /**
+   * `@modal` parallel-route slot. Renders modal route interceptors
+   * (`@modal/(.)…`) as an overlay sibling of the page content; empty by
+   * default (`@modal/default.tsx` returns `null`).
+   */
+  modal: ReactNode;
+}
+
+export default function DashboardLayout({ children, modal }: DashboardLayoutProps) {
+  return (
+    <AppShell>
+      {children}
+      {modal}
+    </AppShell>
+  );
+}

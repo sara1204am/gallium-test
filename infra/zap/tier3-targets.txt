@@ -1,0 +1,40 @@
+# Tier 3 surfaces the ZAP baseline must touch. Listed by URL pattern so
+# the spider can crawl them. Auth-gated surfaces are exercised by the
+# Playwright auth fixture before ZAP runs; see .github/workflows/zap-baseline.yml.
+
+# Form Builder v3
+/admin/forms
+/admin/forms/[slug]
+/api/admin/forms/[entity]
+/api/admin/forms/[entity]/versions
+/api/admin/forms/[entity]/versions/[version]
+/api/admin/forms/[entity]/fields/[field]/config
+/api/admin/forms/[entity]/fields/[field]/suggest
+
+# Schema Studio (dev-only — should 404 in baseline; ZAP confirms the gate)
+/admin/schema-studio
+/api/admin/schema-studio
+/api/admin/schema-studio/[id]
+/api/admin/schema-studio/[id]/apply
+/api/admin/schema-studio/[id]/undo
+/api/admin/schema-studio/[id]/seed
+
+# Form Marketplace
+/admin/marketplace
+/api/admin/marketplace
+/api/admin/marketplace/[id]
+/api/admin/marketplace/[id]/assign
+/api/admin/marketplace/[id]/export
+/api/admin/marketplace/import
+
+# Standalone Forms (admin + public)
+/admin/standalone-forms
+/api/admin/standalone-forms
+/api/admin/standalone-forms/[id]
+/api/admin/standalone-forms/[id]/token
+/api/forms/public/[token]
+/f/[token]
+
+# AI Agent
+/ai
+/api/ai/agent

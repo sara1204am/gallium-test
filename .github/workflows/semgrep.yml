@@ -1,0 +1,52 @@
+name: Semgrep
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+jobs:
+  semgrep:
+    name: Static analysis
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Semgrep
+        run: >
+          semgrep scan
+          --config auto
+          --include "apps/web/src/**"
+          --include "apps/worker/src/**"
+          --include "packages/**"
+          --exclude "**/*.test.ts"
+          --exclude "**/*.test.tsx"
+          --exclude "**/*.stories.tsx"
+          --exclude "prisma/migrations/**"
+          --json -o semgrep-results.json
+
+      - name: Check for critical findings
+        run: |
+          python3 -c "
+          import json, sys
+          with open('semgrep-results.json') as f:
+              data = json.load(f)
+          findings = [r for r in data.get('results', []) if r.get('extra', {}).get('severity') in ('ERROR', 'WARNING')]
+          for r in findings:
+              print(f\"{r['path']}:{r['start']['line']} [{r['extra']['severity']}] {r['check_id']}: {r['extra']['message']}\")
+          if findings:
+              print(f'\n{len(findings)} critical finding(s) found.')
+          sys.exit(1 if findings else 0)
+          "
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-results
+          path: semgrep-results.json
+          retention-days: 7

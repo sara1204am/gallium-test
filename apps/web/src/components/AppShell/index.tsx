@@ -1,0 +1,300 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { logout, me, type AuthUser } from '@/lib/api/auth';
+import { ApiError } from '@/lib/api/client';
+import { NotificationBell } from '@/components/NotificationBell/NotificationBell';
+import { WsStatusBanner } from '@/components/WsStatusBanner';
+import { ThemeSelector } from '@/components/ThemeSelector';
+import { LanguageSelector } from '@/components/LanguageSelector';
+import { OfflineBadge } from '@/components/OfflineBadge';
+import { UserAvatar } from '@/components/UserAvatar';
+
+/* ── Navigation definition ─────────────────────────────────────────────────── */
+
+type NavLink = { kind: 'link'; href: string; icon: string; labelKey: string };
+type NavSection = { kind: 'section'; sectionKey: string };
+type NavDivider = { kind: 'divider' };
+type NavEntry = NavLink | NavSection | NavDivider;
+
+const NAV: NavEntry[] = [
+  { kind: 'link', href: '/', icon: 'pi pi-home', labelKey: 'dashboard' },
+
+  { kind: 'section', sectionKey: 'operations' },
+  { kind: 'link', href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
+  { kind: 'link', href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
+  { kind: 'link', href: '/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
+
+  { kind: 'section', sectionKey: 'tools' },
+  { kind: 'link', href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
+  { kind: 'link', href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
+  { kind: 'link', href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
+  { kind: 'link', href: '/reports-builder', icon: 'pi pi-palette', labelKey: 'reportDesigner' },
+  { kind: 'link', href: '/library', icon: 'pi pi-book', labelKey: 'library' },
+  { kind: 'link', href: '/address-book', icon: 'pi pi-id-card', labelKey: 'directory' },
+
+  { kind: 'section', sectionKey: 'administration' },
+  { kind: 'link', href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
+  { kind: 'link', href: '/admin/users', icon: 'pi pi-user', labelKey: 'users' },
+  { kind: 'link', href: '/admin/alerts', icon: 'pi pi-bell', labelKey: 'alerts' },
+  { kind: 'link', href: '/admin/consent', icon: 'pi pi-check-circle', labelKey: 'consents' },
+  { kind: 'link', href: '/admin/import', icon: 'pi pi-upload', labelKey: 'import' },
+  { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
+  { kind: 'link', href: '/admin/anonymizer', icon: 'pi pi-lock', labelKey: 'anonymizer' },
+  { kind: 'link', href: '/admin/retention', icon: 'pi pi-clock', labelKey: 'retention' },
+  { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
+
+  { kind: 'divider' },
+  { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
+  { kind: 'link', href: '/notifications', icon: 'pi pi-bell', labelKey: 'notifications' },
+  { kind: 'link', href: '/settings/profile', icon: 'pi pi-cog', labelKey: 'settings' },
+];
+
+/* ── Helpers ────────────────────────────────────────────────────────────────── */
+
+function isActive(href: string, pathname: string): boolean {
+  if (href === '/') return pathname === '/';
+  return pathname === href || pathname.startsWith(href + '/');
+}
+
+/* ── Sidebar nav items ─────────────────────────────────────────────────────── */
+
+function SidebarNav({ pathname }: { pathname: string }) {
+  const t = useTranslations('navigation');
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
+      {NAV.map((entry, i) => {
+        if (entry.kind === 'section') {
+          return (
+            <p
+              key={`s-${i}`}
+              className="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-wider first:pt-2 select-none opacity-50"
+              style={{ color: 'var(--color-primary-fg)' }}
+            >
+              {t(`sections.${entry.sectionKey}`)}
+            </p>
+          );
+        }
+        if (entry.kind === 'divider') {
+          return <div key={`d-${i}`} className="my-2 border-t border-white/20" />;
+        }
+        const active = isActive(entry.href, pathname);
+        const label = t(`items.${entry.labelKey}`);
+        return (
+          <Link
+            key={entry.href}
+            href={entry.href}
+            className={[
+              'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all no-underline',
+              active
+                ? 'bg-white/20 font-medium'
+                : 'opacity-75 hover:opacity-100 hover:bg-white/15',
+            ].join(' ')}
+            style={{ color: 'var(--color-primary-fg)' }}
+          >
+            <i
+              className={[
+                entry.icon,
+                'w-4 text-center shrink-0 text-[15px]',
+                active ? '' : 'opacity-80',
+              ].join(' ')}
+            />
+            <span>{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────────────────── */
+
+interface SidebarProps {
+  open: boolean;
+  pathname: string;
+  user: AuthUser | null;
+  onClose: () => void;
+  onSignOut: () => void;
+}
+
+function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
+  const t = useTranslations('navigation');
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
+    : '…';
+  const roleLabel = user?.roles?.[0] ?? '';
+
+  return (
+    <>
+      {/* Mobile overlay */}
+      {open && (
+        <div
+          className="fixed inset-0 z-20 bg-black/30 lg:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={[
+          'fixed inset-y-0 left-0 z-30 w-60 flex flex-col border-r border-white/20',
+          'transition-transform duration-200 ease-in-out',
+          'lg:relative lg:translate-x-0 lg:z-auto',
+          open ? 'translate-x-0' : '-translate-x-full',
+        ].join(' ')}
+        style={{ background: 'var(--color-primary)' }}
+      >
+        {/* Brand header */}
+        <div className="flex items-center gap-2.5 h-14 px-4 border-b border-white/20 shrink-0">
+          <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+            <span className="text-white font-bold text-sm select-none">G</span>
+          </div>
+          <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>Gallium</span>
+        </div>
+
+        {/* Nav */}
+        <SidebarNav pathname={pathname} />
+
+        {/* User footer */}
+        <div className="shrink-0 border-t border-white/20 p-3">
+          <div className="flex items-center gap-2 px-2 py-1.5">
+            {user && <UserAvatar user={user} size="sm" />}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate leading-tight" style={{ color: 'var(--color-primary-fg)' }}>{displayName}</p>
+              {roleLabel && (
+                <p className="text-[11px] truncate leading-tight opacity-60" style={{ color: 'var(--color-primary-fg)' }}>{roleLabel}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              title={t('signOut')}
+              className="p-1.5 rounded-md opacity-60 hover:opacity-100 hover:bg-white/15 transition-all flex-shrink-0"
+              style={{ color: 'var(--color-primary-fg)' }}
+            >
+              <i className="pi pi-sign-out text-sm" />
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* ── AppShell ───────────────────────────────────────────────────────────────── */
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('navigation');
+  const pathname = usePathname();
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  /* Start open on large screens */
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    setSidebarOpen(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setSidebarOpen(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  /* Close on navigation (mobile only) */
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    if (!mq.matches) setSidebarOpen(false);
+  }, [pathname]);
+
+  /* Fetch user once */
+  const fetchUser = useCallback(async () => {
+    try {
+      const r = await me();
+      setUser(r.user);
+    } catch (err) {
+      // 401 is handled by call() in client.ts (triggers login redirect).
+      // For any other error, stay silent — auth is enforced by middleware.
+      if (!(err instanceof ApiError && err.status === 401)) {
+        console.error('AppShell: failed to load user', err);
+      }
+    }
+  }, []);
+
+  useEffect(() => { void fetchUser(); }, [fetchUser]);
+
+  async function onSignOut() {
+    try { await logout(); } finally {
+      router.replace('/login');
+      router.refresh();
+    }
+  }
+
+  return (
+    <div className="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden">
+      <Sidebar
+        open={sidebarOpen}
+        pathname={pathname}
+        user={user}
+        onClose={() => setSidebarOpen(false)}
+        onSignOut={onSignOut}
+      />
+
+      {/* Right column: topbar + content */}
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        {/* Topbar */}
+        <header className="h-14 flex items-center gap-2 px-4 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((o) => !o)}
+            className="p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            aria-label={sidebarOpen ? t('closeMenu') : t('openMenu')}
+          >
+            <i className="pi pi-bars" />
+          </button>
+
+          <div className="flex-1" />
+
+          {/* Offline sync indicator */}
+          <OfflineBadge />
+
+          {/* Notification bell */}
+          <NotificationBell />
+
+          {/* Theme selector */}
+          <ThemeSelector />
+
+          {/* Language selector */}
+          <LanguageSelector />
+
+          {/* AI Agent shortcut */}
+          <Link
+            href="/ai"
+            title={t('items.aiAgent')}
+            className="p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 transition-colors no-underline"
+          >
+            <i className="pi pi-star" />
+          </Link>
+
+          {/* Settings shortcut */}
+          <Link
+            href="/settings/profile"
+            title={t('items.settings')}
+            className="p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors no-underline"
+          >
+            <i className="pi pi-cog" />
+          </Link>
+        </header>
+
+        {/* WS connectivity banner */}
+        <WsStatusBanner />
+
+        {/* Page content */}
+        <main className="flex-1 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

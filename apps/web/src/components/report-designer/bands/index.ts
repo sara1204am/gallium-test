@@ -1,0 +1,1 @@
+export { CanvasBand } from './CanvasBand';

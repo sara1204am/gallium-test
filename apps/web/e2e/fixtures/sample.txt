@@ -1,0 +1,1 @@
+Gallium E2E test fixture — sample document for DMS upload testing.

@@ -1,0 +1,105 @@
+import type { BrowserColumn, BrowserFilter } from '@/components/DataBrowser/types';
+import type { BeneficiaryRow } from '@/lib/api/beneficiary';
+import { formatDate } from '@/lib/format/datetime';
+
+function StatusBadge({ status }: { status: string | null }) {
+  const active = status === 'active';
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 12,
+        fontSize: 12,
+        fontWeight: 500,
+        background: active ? '#dcfce7' : '#f3f4f6',
+        color: active ? '#166534' : '#6b7280',
+      }}
+    >
+      {active ? 'Active' : 'Inactive'}
+    </span>
+  );
+}
+
+export const BENEFICIARY_COLUMNS: BrowserColumn<BeneficiaryRow>[] = [
+  {
+    key: 'firstName',
+    header: 'Name',
+    sortable: true,
+    render: (_v, row) => [row.firstName, row.lastName].filter(Boolean).join(' ') || '—',
+  },
+  {
+    key: 'email',
+    header: 'Email',
+    sortable: true,
+    editable: true,
+    editType: 'text',
+  },
+  {
+    key: 'username',
+    header: 'Username',
+    sortable: true,
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    sortable: true,
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ],
+    editable: true,
+    editType: 'select',
+    editOptions: [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ],
+    render: (_v, row) => <StatusBadge status={row.status} />,
+  },
+  {
+    key: 'genderCt',
+    header: 'Gender',
+    filterable: true,
+    filterType: 'text',
+    editable: true,
+    editType: 'text',
+  },
+  {
+    key: 'gradeLevel',
+    header: 'Grade',
+    editable: true,
+    editType: 'text',
+  },
+  {
+    key: 'birthDate',
+    header: 'Birth date',
+    render: (_v, row) => formatDate(row.birthDate),
+  },
+  {
+    key: 'office',
+    header: 'Office',
+    render: (_v, row) => row.office?.name ?? '—',
+  },
+  {
+    key: 'createdAt',
+    header: 'Created',
+    sortable: true,
+    render: (_v, row) => formatDate(row.createdAt),
+  },
+];
+
+export const BENEFICIARY_FILTERS: BrowserFilter[] = [
+  {
+    key: 'status',
+    label: 'Status',
+    type: 'select',
+    options: [
+      { label: 'Active', value: 'active' },
+      { label: 'Inactive', value: 'inactive' },
+    ],
+  },
+  { key: 'genderCt', label: 'Gender', type: 'text' },
+  { key: 'officeId', label: 'Office ID', type: 'text' },
+];

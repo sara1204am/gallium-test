@@ -1,0 +1,41 @@
+{
+  "name": "ga10-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gallium monorepo — Next.js full-stack migration",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r --filter \"./apps/*\" build",
+    "start": "pnpm -r --parallel --filter \"./apps/*\" start",
+    "typecheck": "pnpm -r --no-bail typecheck",
+    "lint": "pnpm -r --no-bail lint",
+    "test": "pnpm -r --no-bail test",
+    "test:e2e": "pnpm --filter @ga10/web test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\"",
+    "db:migrate": "pnpm --filter @ga10/web prisma migrate dev",
+    "db:reset": "pnpm --filter @ga10/web prisma migrate reset",
+    "db:seed": "pnpm --filter @ga10/web prisma db seed",
+    "db:studio": "pnpm --filter @ga10/web prisma studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "ga10": "node packages/mcp/dist/cli.js",
+    "ga10:build": "pnpm --filter @ga10/mcp run build",
+    "db:erd": "pnpm --filter @ga10/web prisma generate",
+    "knip": "knip",
+    "knip:check": "knip --no-progress",
+    "doctor": "node scripts/ga10-doctor/index.mjs",
+    "doctor:json": "node scripts/ga10-doctor/index.mjs --json"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "turbo": "^2.9.12",
+    "typescript": "^5.7.2"
+  }
+}

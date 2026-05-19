@@ -1,0 +1,160 @@
+// Client wrappers for /api/dms/*. All require an active session — cookies
+// are attached automatically (`credentials: 'include'`). Mutations echo
+// the zn45_csrf cookie back in X-CSRF-Token.
+import { ApiError } from './auth';
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  for (const part of document.cookie.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(rest.join('='));
+  }
+  return null;
+}
+
+async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: boolean } = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (opts.csrf) {
+    const c = readCookie('zn45_csrf');
+    if (c) headers['x-csrf-token'] = c;
+  }
+  const res = await fetch(path, { ...init, credentials: 'include', headers });
+  let body: unknown = null;
+  const text = await res.text();
+  if (text) {
+    try { body = JSON.parse(text); } catch { body = text; }
+  }
+  if (!res.ok) {
+    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
+    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
+  }
+  return body as T;
+}
+
+export interface DmsListItem {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  fileName: string;
+  fileMime: string | null;
+  fileSize: number | null;
+  scanStatus: string | null;
+  createdAt: string;
+  model: string;
+  modelId: string;
+  ownerUserId: string;
+}
+
+export interface DmsList {
+  items: DmsListItem[];
+  total: number;
+}
+
+export interface DmsSummary {
+  total: number;
+  last7Days: number;
+  byCategory: Array<{ category: string; count: number }>;
+}
+
+export interface DownloadInfo {
+  url: string;
+  expiresInSec: number;
+  fileName: string;
+  fileMime: string | null;
+}
+
+export async function listDocuments(opts: { category?: string; model?: string; modelId?: string; limit?: number; offset?: number } = {}): Promise<DmsList> {
+  const params = new URLSearchParams();
+  if (opts.category) params.set('category', opts.category);
+  if (opts.model) params.set('model', opts.model);
+  if (opts.modelId) params.set('modelId', opts.modelId);
+  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
+  if (opts.offset !== undefined) params.set('offset', String(opts.offset));
+  const qs = params.toString();
+  return call(`/api/dms${qs ? `?${qs}` : ''}`, { method: 'GET' });
+}
+
+export async function getDownload(id: string): Promise<DownloadInfo> {
+  return call(`/api/dms/${encodeURIComponent(id)}/download`, { method: 'GET' });
+}
+
+export async function fetchSummary(): Promise<DmsSummary> {
+  return call('/api/dms/summary', { method: 'GET' });
+}
+
+export interface DmsDetail extends DmsListItem {
+  filePath: string;
+  softDelete: boolean;
+}
+
+export async function getDocument(id: string): Promise<DmsDetail> {
+  return call(`/api/dms/${encodeURIComponent(id)}`, { method: 'GET' });
+}
+
+export async function deleteDocument(id: string): Promise<{ id: string }> {
+  return call(`/api/dms/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
+}
+
+export async function restoreDocument(id: string): Promise<{ id: string }> {
+  return call(`/api/dms/${encodeURIComponent(id)}/restore`, { method: 'POST', body: '{}' }, { csrf: true });
+}
+
+// ─── Upload (3-step flow: init → PUT → confirm) ──────────────────────────────
+
+export interface InitUploadInput {
+  name: string;
+  fileName: string;
+  fileMime: string;
+  fileSize: number;
+  categoryCt?: string;
+  description?: string;
+  model?: string;
+  modelId?: string;
+}
+
+export interface InitUploadResult {
+  id: string;
+  key: string;
+  uploadUrl: string;
+  expiresInSec: number;
+  requiredHeaders: Record<string, string>;
+}
+
+export async function initUpload(input: InitUploadInput): Promise<InitUploadResult> {
+  return call('/api/dms', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
+}
+
+export async function confirmUpload(id: string): Promise<{ id: string; status: 'uploaded' }> {
+  return call(`/api/dms/${encodeURIComponent(id)}/confirm`, { method: 'POST' }, { csrf: true });
+}
+
+/**
+ * Full 3-step upload: init → PUT to MinIO → confirm. Throws ApiError on any
+ * step. Re-throws the raw fetch error on PUT failures so callers can show
+ * "network failed" vs API errors distinctly.
+ */
+export async function uploadFile(file: File, meta: { name: string; categoryCt?: string; description?: string }): Promise<DmsListItem | { id: string }> {
+  const init = await initUpload({
+    name: meta.name,
+    fileName: file.name,
+    fileMime: file.type || 'application/octet-stream',
+    fileSize: file.size,
+    categoryCt: meta.categoryCt,
+    description: meta.description,
+  });
+
+  const putRes = await fetch(init.uploadUrl, {
+    method: 'PUT',
+    body: file,
+    headers: init.requiredHeaders,
+  });
+  if (!putRes.ok) {
+    throw new ApiError(putRes.status, 'upload_put_failed', await putRes.text().catch(() => ''));
+  }
+
+  return confirmUpload(init.id);
+}

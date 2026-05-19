@@ -1,0 +1,96 @@
+{{!--
+  Template for a per-module AGENTS.md.
+  Replace placeholders and save at: apps/web/src/app/(dashboard)/{{plural}}/AGENTS.md
+  Placeholders:
+    {{Name}}     PascalCase entity name      e.g. Beneficiary
+    {{name}}     camelCase                   e.g. beneficiary
+    {{plural}}   plural lowercase            e.g. beneficiaries
+    {{Tier}}     1 | 2 | 3
+    {{Roles}}    comma list of casbin roles  e.g. admin, editor, viewer
+--}}
+# AGENTS.md — {{Name}} module
+
+**Tier:** {{Tier}}.
+**Casbin resource:** `{{name}}:*`.
+**Default roles with access:** {{Roles}}.
+
+## Scope
+
+- One-line description of what {{Name}} represents in the domain.
+- Cross-references: `../GLOSSARY.md` if the term needs disambiguation.
+
+## Routes owned
+
+- `GET /api/{{plural}}` — list (filtered, paginated)
+- `GET /api/{{plural}}/[id]` — detail
+- `POST /api/{{plural}}` — create
+- `PUT /api/{{plural}}/[id]` — update (optimistic lock via `updatedAt`)
+- `DELETE /api/{{plural}}/[id]` — soft-delete
+
+Pages:
+- `/(dashboard)/{{plural}}` — list (DataBrowser)
+- `/(dashboard)/{{plural}}/[id]` — detail (Ga10Viewer)
+- `/(dashboard)/{{plural}}/[id]/edit` — edit (Ga10Forms)
+- `/(dashboard)/{{plural}}/new` — create (Ga10Forms)
+
+## Files
+
+```
+apps/web/src/app/(dashboard)/{{plural}}/
+├── AGENTS.md            (this file)
+├── page.tsx             list
+├── [id]/
+│   ├── page.tsx         detail
+│   └── edit/page.tsx    edit
+├── new/page.tsx         create
+├── loading.tsx
+├── error.tsx
+├── _components/         module-specific
+└── _schema.ts           Ga10Forms schema
+
+apps/web/src/server/repositories/{{name}}.repository.ts
+apps/web/src/server/services/{{name}}.service.ts
+apps/web/src/server/http/schemas/{{name}}.ts
+packages/shared/src/types/{{name}}.ts
+packages/shared/src/schemas/{{name}}.ts
+```
+
+## Rules to follow when editing
+
+- `.claude/rules/prisma.md`
+- `.claude/rules/server-layer.md`
+- `.claude/rules/data-layer.md`
+- `.claude/rules/react-patterns.md`
+- `.claude/rules/forms-engine.md` (when editing `_schema.ts`)
+- `.claude/rules/auth-acl.md`
+- `.claude/rules/i18n.md`
+- `.claude/rules/testing.md`
+
+## Skills
+
+When creating sub-features in this module, prefer:
+- `add-api-endpoint` — new REST endpoint
+- `new-field-type` — new form field type used here
+- `add-prisma-migration` — schema change
+- `verify-parity` — when matching legacy behaviour
+- `add-translation-key` — new user-visible string
+
+## i18n key prefix
+
+`{{plural}}.*`
+
+Sub-keys: `.title`, `.description`, `.fields.<field>`, `.actions.<action>`, `.messages.<message>`, `.emptyState`.
+
+## Scope enforcement
+
+This module's data is **office-scoped** (per `MULTITENANCY.md`). Every query goes through `apps/web/src/server/repositories/{{name}}.repository.ts` which applies the `scope.officeIds` filter automatically. Never call `prisma.{{name}}.findMany` directly from a service.
+
+## Test plan
+
+- Unit: `apps/web/src/server/services/__tests__/{{name}}.service.test.ts` — happy path + 3 failure modes.
+- Integration: `apps/web/src/app/api/{{plural}}/__tests__/route.test.ts` — auth + CSRF + scope + validation.
+- E2E: `apps/web/e2e/{{plural}}.spec.ts` — CRUD round-trip.
+
+## Open questions / future work
+
+- (List anything left undone or speculated here. AI agents update this as they go.)

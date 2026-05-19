@@ -1,0 +1,15 @@
+{
+  "name": "Minimal single-column data source — edge case",
+  "promptId": "P-RD-1",
+  "input": {
+    "queryKey": "beneficiary-list",
+    "columns": [
+      { "key": "id", "label": "ID", "dataType": "string" }
+    ]
+  },
+  "expected": {
+    "schema_valid": true,
+    "has_data_source_queryKey": "beneficiary-list",
+    "detail_band_has_repeatsOver": "main"
+  }
+}

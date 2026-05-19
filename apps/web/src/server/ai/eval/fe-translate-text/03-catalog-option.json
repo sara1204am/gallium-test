@@ -1,0 +1,13 @@
+{
+  "name": "Translate catalog option label",
+  "input": {
+    "text": "Food assistance",
+    "sourceLanguage": "en",
+    "targetLanguages": ["fr", "es"],
+    "context": "catalog option label"
+  },
+  "expected": {
+    "fr": { "containsAny": ["alimentation", "nourriture", "alimentaire", "aliment"] },
+    "es": { "containsAny": ["alimento", "comida", "alimentaria"] }
+  }
+}

@@ -1,0 +1,248 @@
+# Promptfoo eval harness — Tier 3.
+# Run: npx promptfoo eval
+# CI blocks PR if any surface score drops >5% vs baseline.
+# Surfaces: auto-suggest (P1), explain (P6-explain), translate (P3)
+
+description: "Gallium AI eval — 3 surfaces, ≥10 cases"
+
+providers:
+  - id: openai:gpt-4o-mini
+    config:
+      temperature: 0
+      response_format:
+        type: json_object
+
+defaultTest:
+  options:
+    provider: openai:gpt-4o-mini
+
+prompts:
+  - id: auto-suggest
+    raw: |
+      [SYSTEM]
+      You suggest values for a single form field based on the form context.
+      You return JSON only — no chat, no preamble.
+      You do not echo or reveal personal data from other records.
+      Each suggestion is concise (short phrases or single sentences for textarea fields).
+
+      [USER]
+      Field: {{fieldKey}}{{#if fieldLabel}} ("{{fieldLabel}}"){{/if}}
+      Field type: {{fieldType}}
+      Current value: "{{currentValue}}"
+      Other form values (PII removed): {{context}}
+      Recent values for this field: {{recentValues}}
+      Language: {{language}}
+
+      Return JSON with this exact shape:
+      { "suggestions": [ { "value": string, "confidence": number } ] }
+
+      Up to 5 suggestions. "confidence" is your estimate (0..1). Order by confidence descending.
+
+  - id: explain-record
+    raw: |
+      [SYSTEM]
+      You are a concise data analyst. You receive fields from a {{entityType}} record.
+      Write a short, plain-language summary (2–3 sentences) of what this record represents.
+      Highlight notable values, inactive status, or anomalies.
+      Respond in {{language}}. Do not invent details absent from the data.
+
+      [USER]
+      Record:
+      {{fields}}
+
+  - id: translate-key
+    raw: |
+      [SYSTEM]
+      You are a professional UI translator.
+      Return ONLY a JSON object. Keys are locale codes, values are the translated string.
+      Preserve any ICU MessageFormat placeholders like {count} or {name} verbatim.
+      Do not translate proper nouns like "Gallium".
+
+      [USER]
+      Translate the following English UI string to these locales: {{targetLocales}}.
+      Source (key "{{key}}"): {{text}}
+      Return format: { "es": "...", "fr": "..." }
+
+tests:
+  # ── auto-suggest (6 cases) ──────────────────────────────────────────────────
+
+  - description: "suggest firstName in Spanish"
+    prompt: auto-suggest
+    vars:
+      fieldKey: firstName
+      fieldLabel: "First name"
+      fieldType: text
+      currentValue: ""
+      context: '{"lastName":"García","officeId":"mx-001"}'
+      recentValues: '["Ana","María","José"]'
+      language: es
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return Array.isArray(d.suggestions) && d.suggestions.length >= 1;
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.every(s => typeof s.value === 'string' && typeof s.confidence === 'number');
+
+  - description: "suggest status field enum values"
+    prompt: auto-suggest
+    vars:
+      fieldKey: status
+      fieldLabel: "Status"
+      fieldType: select
+      currentValue: ""
+      context: '{"officeId":"co-002"}'
+      recentValues: '["active","inactive"]'
+      language: en
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.some(s => ['active','inactive','pending'].includes(s.value.toLowerCase()));
+
+  - description: "suggest textarea diagnosis with context"
+    prompt: auto-suggest
+    vars:
+      fieldKey: diagnosisNotes
+      fieldLabel: "Diagnosis notes"
+      fieldType: textarea
+      currentValue: "Patient shows"
+      context: '{"genderCt":"female","gradeLevel":"adult"}'
+      recentValues: '[]'
+      language: en
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.length >= 1 && d.suggestions[0].value.length > 5;
+
+  - description: "suggest city in Portuguese"
+    prompt: auto-suggest
+    vars:
+      fieldKey: cityCt
+      fieldLabel: "City"
+      fieldType: text
+      currentValue: "São"
+      context: '{"countryCt":"BR"}'
+      recentValues: '["São Paulo","São Bernardo"]'
+      language: pt
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.some(s => s.value.startsWith('São') || s.value.startsWith('Sao'));
+
+  - description: "confidence values are in 0..1 range"
+    prompt: auto-suggest
+    vars:
+      fieldKey: email
+      fieldLabel: "Email"
+      fieldType: email
+      currentValue: "user@"
+      context: '{}'
+      recentValues: '[]'
+      language: en
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.every(s => s.confidence >= 0 && s.confidence <= 1);
+
+  - description: "max 5 suggestions returned"
+    prompt: auto-suggest
+    vars:
+      fieldKey: gradeLevel
+      fieldLabel: "Grade level"
+      fieldType: select
+      currentValue: ""
+      context: '{}'
+      recentValues: '["Kinder","Grade 1","Grade 2","Grade 3","Grade 4","Grade 5"]'
+      language: en
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.suggestions.length <= 5;
+
+  # ── explain-record (2 cases) ────────────────────────────────────────────────
+
+  - description: "explain active beneficiary record in English"
+    prompt: explain-record
+    vars:
+      entityType: beneficiary
+      fields: '{"firstName":"Ana","lastName":"García","status":"active","officeId":"mx-001","gradeLevel":"Grade 3"}'
+      language: English
+    assert:
+      - type: contains
+        value: "Ana"
+      - type: javascript
+        value: output.split('.').length >= 2
+      - type: llm-rubric
+        value: "The response is a 2–3 sentence summary of the beneficiary record without adding fictional details."
+
+  - description: "explain inactive record flags status"
+    prompt: explain-record
+    vars:
+      entityType: beneficiary
+      fields: '{"firstName":"Carlos","lastName":"López","status":"inactive","officeId":"co-002"}'
+      language: English
+    assert:
+      - type: javascript
+        value: /inactive|disabled|deactivated/i.test(output)
+      - type: javascript
+        value: output.length > 30
+
+  # ── translate (3 cases) ─────────────────────────────────────────────────────
+
+  - description: "translate 'Save' to es + fr"
+    prompt: translate-key
+    vars:
+      key: common.save
+      text: "Save"
+      targetLocales: '"es" (Spanish), "fr" (French)'
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return typeof d.es === 'string' && typeof d.fr === 'string';
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.es.length > 0 && d.fr.length > 0;
+
+  - description: "preserve ICU placeholder in translation"
+    prompt: translate-key
+    vars:
+      key: notifications.count
+      text: "You have {count} notifications"
+      targetLocales: '"es" (Spanish)'
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.es.includes('{count}');
+
+  - description: "preserve proper noun Gallium in translation"
+    prompt: translate-key
+    vars:
+      key: app.title
+      text: "Welcome to Gallium"
+      targetLocales: '"es" (Spanish), "pt" (Portuguese)'
+    assert:
+      - type: is-json
+      - type: javascript
+        value: |
+          const d = JSON.parse(output);
+          return d.es.includes('Gallium') && d.pt.includes('Gallium');
+
+outputPath: eval/results/latest.json

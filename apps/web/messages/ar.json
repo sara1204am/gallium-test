@@ -1,0 +1,3229 @@
+{
+  "commandPalette": {
+    "label": "لوحة الأوامر",
+    "placeholder": "انتقل إلى… (اكتب اسم صفحة)",
+    "searchLabel": "بحث في لوحة الأوامر",
+    "noMatches": "لا توجد نتائج",
+    "hintNavigate": "↑↓ تنقّل",
+    "hintOpen": "↵ فتح",
+    "hintClose": "Esc إغلاق"
+  },
+  "aiAgentChat": {
+    "conversationLabel": "محادثة الوكيل",
+    "emptyPrompt": "اسألني أي شيء — ابحث في السجلات أو شغّل التقارير أو احصل على مساعدة في التنقل في التطبيق.",
+    "thinking": "يفكّر",
+    "toolsUsed": "{count, plural, other {# أداة مستخدمة}}",
+    "inputPlaceholder": "اسأل وكيل الذكاء الاصطناعي…",
+    "inputLabel": "حقل الرسالة",
+    "sendLabel": "إرسال الرسالة",
+    "send": "إرسال"
+  },
+  "aiGate": {
+    "lockedText": "ميزة الذكاء الاصطناعي هذه غير مفعّلة لمؤسستك.",
+    "lockedSub": "تواصل مع المسؤول لتفعيلها."
+  },
+  "suggestButton": {
+    "tooltip": "اقترح قيمًا بالذكاء الاصطناعي",
+    "suggest": "✨ اقتراح",
+    "noSuggestions": "لا اقتراحات.",
+    "dismiss": "تجاهل"
+  },
+  "quickLink": {
+    "revokeConfirm": "إلغاء الرابط العام؟ سيفقد أي شخص لديه الرابط الحالي إمكانية الوصول.",
+    "revokeFailed": "تعذّر إلغاء الرابط. حاول مرة أخرى.",
+    "publishFirstError": "انشر العنصر أولاً قبل تفعيل الرابط العام.",
+    "generateFailed": "تعذّر إنشاء الرابط. حاول مرة أخرى.",
+    "toggleLabel": "تفعيل رابط المشاركة العام",
+    "enabled": "الرابط العام مُفعّل",
+    "enable": "تفعيل الرابط العام",
+    "publishHint": " — انشر العنصر أولاً",
+    "revoking": "جارٍ الإلغاء…",
+    "generating": "جارٍ إنشاء الرابط…",
+    "urlLabel": "رابط المشاركة العام",
+    "copyLabel": "نسخ الرابط العام إلى الحافظة",
+    "copied": "تم النسخ!",
+    "copy": "نسخ",
+    "previewLabel": "معاينة الرابط العام (يفتح في علامة تبويب جديدة)",
+    "preview": "معاينة ↗",
+    "notice": "يمكن لأي شخص لديه هذا الرابط عرض المورد دون تسجيل الدخول. ألغِ الرابط في أي وقت بإلغاء تحديد المربع أعلاه."
+  },
+  "notificationBell": {
+    "label": "الإشعارات",
+    "title": "الإشعارات",
+    "markAllRead": "تعليم الكل كمقروء",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا إشعارات.",
+    "viewAll": "عرض كل الإشعارات",
+    "justNow": "الآن",
+    "minutesAgo": "قبل {m} دقيقة",
+    "hoursAgo": "قبل {h} ساعة",
+    "daysAgo": "قبل {d} يوم"
+  },
+  "themeSelector": {
+    "change": "تغيير السمة",
+    "selectorLabel": "محدّد السمة",
+    "heading": "السمة",
+    "light": "فاتح",
+    "dark": "داكن",
+    "themeOptionLabel": "سمة {name}"
+  },
+  "contextualHelp": {
+    "openLabel": "مساعدة سياقية",
+    "heading": "مساعدة — {module}",
+    "closeLabel": "إغلاق المساعدة",
+    "errorDisabled": "مساعدة الذكاء الاصطناعي غير مفعّلة لهذا المكتب.",
+    "errorUnreachable": "تعذّر الوصول إلى المساعد. حاول مرة أخرى.",
+    "placeholder": "اسأل عن هذه الوحدة…",
+    "ask": "اسأل"
+  },
+  "supportBot": {
+    "openLabel": "الإبلاغ عن خلل",
+    "openButton": "🐛 الإبلاغ عن خلل",
+    "reportSent": "✓ تم إرسال البلاغ",
+    "closeLabel": "إغلاق",
+    "describeLabel": "صف ما الذي حدث من خطأ",
+    "describePlaceholder": "مثال: عند النقر على حفظ في نموذج المستفيد، لا يحدث شيء ولا تظهر أي رسالة خطأ…",
+    "describeHint": "كن محدّدًا قدر الإمكان — ماذا فعلت، وماذا حدث، وما الذي توقعته.",
+    "clarifyIntro": "بضعة أسئلة إضافية لمساعدة فريقنا:",
+    "answerPlaceholder": "إجابتك…",
+    "descriptionLabel": "الوصف",
+    "additionalDetails": "تفاصيل إضافية",
+    "screenshotAttached": "✓ تم إرفاق لقطة الشاشة",
+    "noScreenshot": "لا توجد لقطة شاشة",
+    "videoAttached": "✓ تم إرفاق الفيديو",
+    "severityLabel": "الخطورة",
+    "submitting": "جارٍ إرسال بلاغك…",
+    "doneMessage": "تم إرسال بلاغ الخلل. سيراجعه فريقنا قريبًا.",
+    "reference": "المرجع: {ref}",
+    "errorTooLarge": "الملفات المرفقة كبيرة جدًا (الحد الأقصى 50 ميجابايت). تخطَّ الفيديو وحاول مرة أخرى.",
+    "errorGeneric": "حدث خطأ أثناء إرسال بلاغك. حاول مرة أخرى.",
+    "backToReview": "العودة إلى المراجعة",
+    "next": "التالي",
+    "capturing": "جارٍ الالتقاط…",
+    "nextArrow": "التالي →",
+    "submit": "إرسال البلاغ",
+    "close": "إغلاق",
+    "severity": {
+      "low": "منخفضة — تجميلي / طفيف",
+      "medium": "متوسطة — يؤثر على سير العمل",
+      "high": "عالية — معطّل"
+    }
+  },
+  "dataBrowser": {
+    "errorLoad": "تعذّر تحميل البيانات.",
+    "noResults": "لم يتم العثور على نتائج.",
+    "retry": "إعادة المحاولة",
+    "offline": "أنت غير متصل بالإنترنت — قد تكون البيانات قديمة.",
+    "searchPlaceholder": "بحث…",
+    "searchAriaLabel": "بحث",
+    "clearAll": "مسح الكل",
+    "pageSizeAriaLabel": "حجم الصفحة",
+    "pageSizeOption": "{size} / صفحة",
+    "viewModeAriaLabel": "وضع العرض",
+    "viewKanban": "كانبان",
+    "columnsBtn": "الأعمدة",
+    "filterBtn": "تصفية",
+    "exportCsv": "↓ CSV",
+    "exportXlsx": "↓ XLSX",
+    "viewsBtn": "العروض",
+    "clearFilters": "مسح الفلاتر",
+    "filterPlaceholder": "تصفية…",
+    "filterSelectAll": "الكل",
+    "rowActionsAriaLabel": "إجراءات الصف",
+    "loadingEllipsis": "جارٍ التحميل…",
+    "loadMore": "تحميل المزيد",
+    "clickToEdit": "انقر للتعديل",
+    "chip": {
+      "removeAriaLabel": "إزالة الفلتر {key}"
+    },
+    "column": {
+      "unpin": "إلغاء التثبيت",
+      "pinLeft": "تثبيت على اليسار",
+      "unpinAriaLabel": "إلغاء تثبيت العمود",
+      "pinLeftAriaLabel": "تثبيت العمود على اليسار"
+    },
+    "view": {
+      "namePlaceholder": "اسم العرض…",
+      "saveCurrent": "حفظ الحالي",
+      "deleteAriaLabel": "حذف العرض"
+    },
+    "bulk": {
+      "selectAllAriaLabel": "تحديد جميع الصفوف",
+      "selectRowAriaLabel": "تحديد الصف",
+      "selected": "{count, plural, one {# محدد} other {# محددة}}",
+      "clear": "إلغاء التحديد"
+    },
+    "footer": {
+      "total": "{count} إجمالاً",
+      "afterFilters": "{shown} / {total} بعد الفلاتر"
+    },
+    "toast": {
+      "notificationsAriaLabel": "الإشعارات",
+      "undo": "تراجع",
+      "dismissAriaLabel": "إغلاق"
+    },
+    "filter": {
+      "builderTitle": "منشئ الفلاتر",
+      "addGroup": "+ مجموعة",
+      "noGroupsHint": "لا توجد مجموعات فلاتر بعد. انقر على \"+ مجموعة\" لإضافة واحدة.",
+      "toggleOperatorTitle": "تبديل AND / OR",
+      "groupLabel": "المجموعة {number}",
+      "removeGroupAriaLabel": "إزالة المجموعة",
+      "conditionValuePlaceholder": "القيمة",
+      "removeConditionAriaLabel": "إزالة الشرط",
+      "addCondition": "+ شرط"
+    },
+    "ai": {
+      "openBtnTitle": "DataBrowser AI (Cmd+K)",
+      "openBtnLabel": "✨ ذكاء اصطناعي · ⌘K",
+      "panelAriaLabel": "لوحة DataBrowser بالذكاء الاصطناعي",
+      "intentPlaceholder": "مثال: \"السجلات النشطة في الرياض المنشأة هذا الأسبوع\"",
+      "busy": "…",
+      "filterBtn": "تصفية",
+      "columnsBtn": "الأعمدة",
+      "sortBtn": "ترتيب",
+      "summaryBtn": "تلخيص",
+      "closeAriaLabel": "إغلاق",
+      "errorFilter": "تعذّر معالجة الفلتر.",
+      "errorColumns": "تعذّر اقتراح الأعمدة.",
+      "errorSummary": "تعذّر إنشاء الملخص.",
+      "defaultSummaryIntent": "ملخص الفلتر المطبّق",
+      "qualityBadgeTitle": "تغطية {pct}% لـ {col}",
+      "anomalyBadgeTitle": "{n} قيم >3σ في {col}"
+    }
+  },
+  "contactForm": {
+    "fields": {
+      "firstName": "الاسم الأول *",
+      "lastName": "اسم العائلة",
+      "organization": "المنظمة",
+      "jobTitle": "المسمى الوظيفي",
+      "contactType": "نوع جهة الاتصال",
+      "languagePref": "اللغة المفضلة",
+      "emailAddresses": "عناوين البريد الإلكتروني",
+      "phoneNumbers": "أرقام الهاتف",
+      "tags": "الوسوم",
+      "address": "العنوان",
+      "notes": "ملاحظات",
+      "accessibilityNotes": "ملاحظات إمكانية الوصول",
+      "followUpDate": "تاريخ المتابعة",
+      "consentDate": "تاريخ الموافقة"
+    },
+    "placeholders": {
+      "contactType": "متبرع، متطوع…",
+      "languagePref": "ar, en…",
+      "email": "أدخل البريد الإلكتروني واضغط Enter",
+      "phone": "أدخل رقم الهاتف واضغط Enter",
+      "tag": "أضف وسماً واضغط Enter"
+    },
+    "consent": {
+      "label": "تم منح الموافقة (اللائحة العامة لحماية البيانات / الاتصالات)"
+    },
+    "errors": {
+      "firstNameRequired": "الاسم الأول مطلوب"
+    },
+    "actions": {
+      "cancel": "إلغاء",
+      "saving": "جارٍ الحفظ…",
+      "saveChanges": "حفظ التغييرات",
+      "createContact": "إنشاء جهة اتصال"
+    }
+  },
+  "annotationCanvas": {
+    "title": "تعليق على لقطة الشاشة",
+    "toolRect": "مستطيل",
+    "toolText": "نص",
+    "undo": "تراجع",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "textInputPlaceholder": "اكتب التسمية ثم اضغط Enter",
+    "textInputHint": "اكتب نص التعليق ثم اضغط Enter"
+  },
+  "catalogTranslation": {
+    "cell": {
+      "clickToEdit": "انقر لتعديل الترجمات",
+      "langCount": "{count} لغات",
+      "missingLanguages": "لم تُترجم جميع اللغات"
+    },
+    "editor": {
+      "statusSource": "لغة المصدر",
+      "statusMissingFallback": "الترجمة مفقودة — سيُستخدم النص الاحتياطي",
+      "statusPending": "جارٍ الترجمة…",
+      "statusAi": "ترجمة مُنشأة بالذكاء الاصطناعي",
+      "statusManual": "تم التحرير يدوياً",
+      "statusMissing": "مفقود",
+      "sourceBadge": "مصدر",
+      "translatingInline": "جارٍ الترجمة…",
+      "translatingSpinner": "جارٍ الترجمة…",
+      "retranslateLabel": "إعادة الترجمة",
+      "retranslateTitle": "إعادة ترجمة جميع اللغات",
+      "suggestLabel": "اقتراح",
+      "suggestTitle": "الحصول على اقتراحات الذكاء الاصطناعي لهذه اللغة",
+      "placeholderSource": "أدخل {label}…",
+      "placeholderTarget": "الترجمة إلى {lang}…",
+      "rtlPreviewLabel": "معاينة RTL:",
+      "collapse": "طي",
+      "showAll": "الكل",
+      "sourceParenthetical": "مصدر",
+      "noTranslation": "لا توجد ترجمة"
+    }
+  },
+  "dashboardPages": {
+    "clearAll": "مسح الكل",
+    "noRecentItems": "لا توجد عناصر حديثة",
+    "recent": "الأخيرة",
+    "error": {
+      "sessionExpiredTitle": "انتهت صلاحية الجلسة",
+      "sessionExpiredMessage": "انتهت صلاحية جلستك أو أصبحت غير صالحة. سجّل الدخول مجدداً للمتابعة.",
+      "goToLogin": "الذهاب إلى تسجيل الدخول",
+      "forbiddenTitle": "الوصول مرفوض",
+      "forbiddenMessage": "ليس لديك صلاحية للوصول إلى هذا القسم. إذا اعتقدت أن هذا خطأ، تواصل مع المسؤول.",
+      "goHome": "الذهاب إلى الرئيسية",
+      "genericTitle": "حدث خطأ ما",
+      "genericMessage": "حدث خطأ غير متوقع. حاول مرة أخرى أو تواصل مع الدعم إذا استمر المشكل.",
+      "tryAgain": "حاول مرة أخرى",
+      "errorId": "معرّف الخطأ: {id}"
+    },
+    "ai": {
+      "title": "وكيل الذكاء الاصطناعي",
+      "caption": "اسأل أي شيء — ابحث في السجلات، أنشئ التقارير، أو تنقل عبر المنصة."
+    },
+    "addressBook": {
+      "title": "دفتر العناوين",
+      "caption": "إدارة جهات الاتصال. بحث، إضافة، تعديل أو حذف الإدخالات.",
+      "newContact": "جهة اتصال جديدة",
+      "editContact": "تعديل جهة الاتصال",
+      "editContactName": "تعديل {name}",
+      "loading": "جارٍ التحميل…",
+      "edit": "تعديل",
+      "view": "عرض",
+      "delete": "حذف",
+      "del": "حذف",
+      "overdue": "متأخر",
+      "empty": "لم يتم العثور على جهات اتصال.",
+      "loadMore": "تحميل المزيد",
+      "searchPlaceholder": "ابحث بالاسم أو البريد… (اضغط / للتركيز)",
+      "filters": "المرشّحات",
+      "filtersCount": "المرشّحات ({count})",
+      "viewCards": "بطاقات",
+      "viewTable": "جدول",
+      "import": {
+        "title": "استيراد جهات الاتصال",
+        "dropZone": "اسحب وأفلت ملفاً، أو انقر للتصفح",
+        "supportedFormats": "المدعوم: CSV، Excel ‎(.xlsx)‎، vCard ‎(.vcf)‎، JSON · الحد الأقصى 10 ميغابايت",
+        "parsing": "جارٍ تحليل الملف…",
+        "downloadTemplates": "تنزيل قوالب الاستيراد:",
+        "csvTemplate": "قالب CSV",
+        "excelTemplate": "قالب Excel",
+        "strategySkip": "تجاهل التكرارات",
+        "strategySkipDesc": "تبقى جهات الاتصال الموجودة عبر البريد الإلكتروني دون تغيير.",
+        "strategyOverwrite": "الكتابة فوق التكرارات",
+        "strategyOverwriteDesc": "يتم استبدال جهات الاتصال الموجودة بالبيانات المستوردة.",
+        "strategyMerge": "دمج التكرارات",
+        "strategyMergeDesc": "تُدمج الحقول المستوردة غير الفارغة في جهات الاتصال الموجودة.",
+        "statTotal": "إجمالي المحلَّل",
+        "statToImport": "للاستيراد",
+        "statWarnings": "التحذيرات",
+        "duplicateStrategy": "استراتيجية التكرارات",
+        "back": "رجوع",
+        "importCount": "استيراد {count} جهة اتصال",
+        "complete": "اكتمل الاستيراد",
+        "created": "تم إنشاؤها",
+        "updated": "تم تحديثها",
+        "skipped": "تم تجاهلها",
+        "goToAddressBook": "الذهاب إلى دفتر العناوين",
+        "stepUpload": "رفع",
+        "stepPreview": "معاينة وتعديل",
+        "stepConfirm": "تأكيد",
+        "failed": "فشل الاستيراد",
+        "failedDetail": "حاول مرة أخرى.",
+        "importing": "جارٍ استيراد جهات الاتصال…"
+      },
+      "errorLoading": "خطأ في تحميل جهات الاتصال",
+      "deleteConfirm": "حذف جهة الاتصال هذه؟",
+      "deleteHeader": "تأكيد الحذف",
+      "deleted": "تم حذف جهة الاتصال",
+      "deleteFailed": "فشل الحذف",
+      "bulkDeleteConfirm": "حذف {count} جهة اتصال؟",
+      "bulkDeleteHeader": "تأكيد الحذف الجماعي",
+      "bulkDeleted": "تم حذف {count} جهة اتصال",
+      "bulkDeleteFailed": "فشل الحذف الجماعي",
+      "selectedCount": "تم تحديد {count}",
+      "deleteSelected": "حذف المحددة",
+      "clearSelection": "إلغاء التحديد",
+      "colContact": "جهة الاتصال",
+      "colOrganization": "المؤسسة",
+      "colEmail": "البريد الإلكتروني",
+      "colPhone": "الهاتف",
+      "colTags": "الوسوم",
+      "colFollowUp": "المتابعة",
+      "colScore": "النقاط",
+      "colQuality": "الجودة",
+      "detail": {
+        "deleteConfirm": "نقل \"{name}\" إلى المهملات؟",
+        "hardDeleteConfirm": "حذف جهة الاتصال هذه نهائياً؟ لا يمكن التراجع عن هذا الإجراء (حذف GDPR).",
+        "hardDeleteHeader": "الحذف النهائي",
+        "hardDeleteFailed": "فشل الحذف النهائي",
+        "hardDeleteTooltip": "الحذف النهائي (GDPR)",
+        "tabOverview": "نظرة عامة",
+        "tabActivity": "النشاط",
+        "tabRelationships": "العلاقات",
+        "tabCompose": "إنشاء",
+        "tabDuplicates": "التكرارات",
+        "vcard": "vCard",
+        "qrCode": "رمز QR",
+        "qrDialogTitle": "رمز QR لجهة الاتصال",
+        "qrScanHint": "امسح الرمز لفتح vCard لجهة الاتصال هذه",
+        "deleteHeader": "حذف جهة الاتصال"
+      },
+      "filter": {
+        "title": "تصفية جهات الاتصال",
+        "any": "الكل",
+        "yes": "نعم",
+        "no": "لا",
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "tags": "الوسوم",
+        "tagsPlaceholder": "اختر الوسوم…",
+        "contactType": "نوع جهة الاتصال",
+        "contactTypePlaceholder": "مثل: متبرع، متطوع…",
+        "status": "الحالة",
+        "consentGiven": "تم منح الموافقة",
+        "hasEmail": "لديه بريد إلكتروني",
+        "hasPhone": "لديه هاتف",
+        "overdueOnly": "إظهار المتابعات المتأخرة فقط",
+        "apply": "تطبيق",
+        "reset": "إعادة تعيين"
+      },
+      "savedSearches": {
+        "title": "البحوث المحفوظة",
+        "namePlaceholder": "اسم للمرشّحات الحالية…",
+        "save": "حفظ",
+        "empty": "لا توجد بحوث محفوظة."
+      },
+      "quality": {
+        "title": "جودة البيانات",
+        "scanCard": "مسح بطاقة العمل",
+        "loadingStats": "جارٍ تحميل الإحصاءات…",
+        "loadStatsFailed": "تعذّر تحميل إحصاءات الجودة",
+        "loadDupeFailed": "تعذّر تحميل التكرارات",
+        "statTotal": "إجمالي جهات الاتصال",
+        "statNoEmail": "بدون بريد إلكتروني",
+        "statNoPhone": "بدون هاتف",
+        "statNoAddress": "بدون عنوان",
+        "statNoOrg": "بدون مؤسسة",
+        "statOverdue": "متابعة متأخرة",
+        "statNoConsent": "بدون موافقة",
+        "potentialDuplicates": "تكرارات محتملة",
+        "scanning": "جارٍ البحث عن تكرارات…",
+        "noDuplicates": "لم يتم اكتشاف تكرارات في العينة الحالية.",
+        "merged": "تم الدمج",
+        "mergeFailed": "فشل الدمج",
+        "mergeMessage": "ستُحذف جهة الاتصال غير المحتفظ بها مؤقتاً وستُدمج بياناتها في جهة الاتصال المحتفظ بها.",
+        "mergeHeader": "تأكيد الدمج",
+        "mergeAccept": "دمج",
+        "mergeReject": "إلغاء",
+        "dismiss": "رفض",
+        "scan": {
+          "extractFailed": "تعذّر استخراج البيانات من الصورة. يُرجى ملء الحقول يدوياً.",
+          "nameRequired": "الاسم الأول واسم العائلة مطلوبان.",
+          "created": "تم إنشاء جهة الاتصال",
+          "saveFailed": "تعذّر حفظ جهة الاتصال. حاول مرة أخرى.",
+          "createdSuccess": "تم إنشاء جهة الاتصال بنجاح.",
+          "uploadPrompt": "ارفع صورة بطاقة عمل (JPG، PNG، WEBP)",
+          "scanning": "جارٍ المسح…",
+          "noData": "لم يمكن استخراج أي بيانات تلقائياً. يُرجى ملء الحقول.",
+          "back": "رجوع",
+          "saveContact": "حفظ جهة الاتصال"
+        }
+      }
+    },
+    "beneficiaries": {
+      "title": "المستفيدون",
+      "addBtn": "إضافة مستفيد",
+      "actions": {
+        "edit": "تعديل",
+        "delete": "حذف",
+        "deleteSelected": "حذف المحددين",
+        "assignToOffice": "تعيين إلى مكتب"
+      },
+      "assignDialog": {
+        "title": "تعيين إلى مكتب",
+        "selectLabel": "اختر مكتباً",
+        "selectPlaceholder": "اختر مكتباً…",
+        "filterPlaceholder": "البحث في المكاتب",
+        "emptyMessage": "لم يتم العثور على مكاتب.",
+        "cancel": "إلغاء",
+        "assign": "تعيين"
+      },
+      "detail": {
+        "loading": "جارٍ التحميل…",
+        "backLink": "← رجوع إلى المستفيدين",
+        "errorNotFound": "المستفيد غير موجود.",
+        "errorApi": "خطأ: {detail}",
+        "editLink": "تعديل",
+        "officeLabel": "المكتب",
+        "deletedBanner": "تم حذف هذا المستفيد.",
+        "restoring": "جارٍ الاستعادة…",
+        "restore": "استعادة",
+        "fieldFirstName": "الاسم الأول",
+        "fieldLastName": "اسم العائلة",
+        "fieldEmail": "البريد الإلكتروني",
+        "fieldUsername": "اسم المستخدم",
+        "fieldGender": "الجنس",
+        "fieldGradeLevel": "المستوى الدراسي",
+        "fieldCity": "المدينة",
+        "fieldTeacher": "المعلم",
+        "fieldBirthDate": "تاريخ الميلاد",
+        "fieldOfficeId": "معرّف المكتب",
+        "docsTitle": "المستندات",
+        "docsLoading": "جارٍ تحميل المستندات…",
+        "docsDownload": "تنزيل",
+        "docsEmpty": "لا توجد مستندات.",
+        "historyTitle": "السجل",
+        "historyLoading": "جارٍ التحميل…",
+        "historyLoad": "تحميل السجل",
+        "historyRefresh": "تحديث",
+        "aiTitle": "ملخص الذكاء الاصطناعي",
+        "aiError": "تعذّر إنشاء الملخص. حاول مرة أخرى لاحقاً.",
+        "aiThinking": "جارٍ التفكير…",
+        "aiExplain": "اشرح هذا السجل",
+        "aiClear": "مسح"
+      }
+    },
+    "catalogs": {
+      "title": "الكتالوجات",
+      "subtitle": "قوائم مرجعية وتبعياتها متعددة المستويات",
+      "loading": "جارٍ التحميل…",
+      "searchPlaceholder": "البحث في الكتالوجات…",
+      "count": "{count} كتالوج",
+      "noMatchSearch": "لا يوجد كتالوج يطابق بحثك.",
+      "empty": "لا توجد كتالوجات بعد.",
+      "addBtn": "+ إضافة كتالوج",
+      "exportBtn": "⬇ تصدير",
+      "colCode": "الرمز",
+      "colName": "الاسم",
+      "colDependsOn": "يعتمد على",
+      "colItems": "العناصر",
+      "colScope": "النطاق",
+      "noDeps": "لا شيء",
+      "scopeOffice": "مكتب",
+      "scopeGlobal": "عام",
+      "deleteConfirm": "حذف الكتالوج \"{code}\"؟ ستُحذف جميع عناصره أيضاً.",
+      "errors": {
+        "notFound": "غير موجود.",
+        "forbidden": "ليس لديك الصلاحية.",
+        "unknown": "خطأ غير معروف."
+      },
+      "actions": {
+        "edit": "تعديل",
+        "import": "استيراد",
+        "delete": "حذف"
+      },
+      "detail": {
+        "backLink": "← رجوع إلى الكتالوجات",
+        "clonePrompt": "أدخل رمز الكتالوج الجديد (أحرف صغيرة، شرطات، شرطات سفلية):",
+        "cloneError": "فشل النسخ",
+        "cloneBtn": "📋 نسخ",
+        "tabItems": "العناصر ({count})",
+        "tabDeps": "التبعيات ({count})",
+        "tabTranslations": "🌐 الترجمات",
+        "tabSettings": "الإعدادات"
+      },
+      "items": {
+        "addBtn": "+ إضافة عنصر",
+        "codePlaceholder": "الرمز *",
+        "sortPlaceholder": "الترتيب",
+        "noParentItem": "بدون عنصر أب",
+        "noParent": "بدون أب",
+        "save": "حفظ",
+        "cancel": "إلغاء",
+        "empty": "لا توجد عناصر بعد. أضف الأول.",
+        "colLabel": "التسمية",
+        "colParent": "العنصر الأب",
+        "colSort": "الترتيب",
+        "colActive": "نشط",
+        "statusActive": "نشط",
+        "statusInactive": "غير نشط",
+        "deleteConfirm": "حذف العنصر \"{label}\"؟"
+      },
+      "deps": {
+        "description": "عندما يعتمد هذا الكتالوج على آخر، يمكن تصفية عناصره بعنصر محدد من الكتالوج الأب (سلسلة DAG متعددة المستويات).",
+        "empty": "لا توجد تبعيات — هذا الكتالوج مستقل.",
+        "remove": "إزالة",
+        "selectPlaceholder": "اختر كتالوجاً لإضافته كتبعية…",
+        "addBtn": "إضافة تبعية"
+      },
+      "settings": {
+        "codeLabel": "الرمز (للقراءة فقط)",
+        "nameLabel": "الاسم المعروض",
+        "descriptionLabel": "الوصف",
+        "officeIdLabel": "معرّف المكتب (فارغ = عام)",
+        "saved": "تم حفظ التغييرات.",
+        "deleteBtn": "حذف الكتالوج",
+        "deleteConfirmMsg": "حذف الكتالوج وجميع عناصره؟",
+        "confirmBtn": "تأكيد",
+        "saving": "جارٍ الحفظ…",
+        "saveBtn": "حفظ الإعدادات"
+      }
+    },
+    "consent": {
+      "title": "شروط الاستخدام",
+      "version": "الإصدار 1.0",
+      "intro": "باستخدامك لـ Gallium، فإنك توافق على ما يلي:",
+      "term1": "لن تصل إلا إلى البيانات المصرّح لك بالوصول إليها.",
+      "term2": "ستحافظ على سرية بيانات اعتمادك ولن تشارك حسابك.",
+      "term3": "تقرّ بأن جميع الإجراءات تُسجَّل لأغراض التدقيق.",
+      "term4": "ستُبلّغ مسؤولك فوراً عن أي حوادث أمنية مشتبه بها.",
+      "term5": "تفهم أن الوصول غير المصرّح به أو الاستخدام غير الملائم قد يؤدي إلى إجراءات تأديبية.",
+      "decline": "رفض وتسجيل الخروج",
+      "saving": "جارٍ الحفظ…",
+      "accept": "أوافق",
+      "acceptFailed": "فشلت الموافقة. حاول مرة أخرى."
+    },
+    "dms": {
+      "title": "المستندات",
+      "loading": "جارٍ تحميل المستندات…",
+      "empty": "لم يتم العثور على مستندات.",
+      "categoryLabel": "الفئة",
+      "categoryAll": "الكل",
+      "hideUpload": "إخفاء الرفع",
+      "uploadBtn": "رفع مستند",
+      "colName": "الاسم",
+      "colCategory": "الفئة",
+      "colSize": "الحجم",
+      "colScan": "الفحص",
+      "colCreated": "تاريخ الإنشاء",
+      "deleteConfirm": "حذف \"{name}\"؟ يمكن لمسؤول استعادته.",
+      "actions": {
+        "download": "تنزيل",
+        "delete": "حذف",
+        "restore": "استعادة"
+      },
+      "errors": {
+        "loadFailed": "فشل التحميل.",
+        "downloadFailed": "فشل التنزيل.",
+        "deleteFailed": "فشل الحذف.",
+        "restoreFailed": "فشلت الاستعادة.",
+        "invalid": "بعض الحقول غير صالحة.",
+        "writeDenied": "ليس لديك صلاحية تعديل هذا المستند.",
+        "uploadFailed": "فشل الرفع أثناء النقل. حاول مرة أخرى.",
+        "uploadNotFound": "لم يعثر الخادم على الملف المرفوع. حاول مرة أخرى.",
+        "unknown": "خطأ غير معروف."
+      },
+      "detail": {
+        "notFound": "المستند غير موجود.",
+        "backLink": "← رجوع إلى المستندات",
+        "deletedBadge": "محذوف",
+        "infectedTitle": "الملف مُعلَّم كملوث ولا يمكن تنزيله.",
+        "gettingLink": "جارٍ الحصول على الرابط…",
+        "fieldFileName": "اسم الملف",
+        "fieldMime": "نوع MIME",
+        "fieldSize": "الحجم",
+        "fieldCategory": "الفئة",
+        "fieldEntity": "الكيان",
+        "fieldScan": "حالة الفحص",
+        "fieldUploadedBy": "تم الرفع بواسطة",
+        "fieldCreated": "تاريخ الإنشاء"
+      }
+    },
+    "forms": {
+      "title": "النماذج",
+      "caption": "Ga10Forms المستوى 1 — 15 نوعاً من الحقول (نص / منطقة نص / رقم / بريد إلكتروني / هاتف / تاريخ / تاريخ ووقت / اختيار / اختيار متعدد / راديو / مربع اختيار / مفتاح / ملف / صورة / توقيع).",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد نماذج نشطة.",
+      "actions": {
+        "fill": "ملء",
+        "responses": "الردود"
+      },
+      "fill": {
+        "errorInvalid": "بعض الحقول غير صالحة. تحقق من القيم وحاول مرة أخرى.",
+        "successTitle": "شكراً — تم الإرسال",
+        "successRecorded": "تم تسجيل ردك في {time}.",
+        "backToForms": "رجوع إلى النماذج",
+        "viewResponses": "عرض الردود"
+      },
+      "responses": {
+        "title": "الردود",
+        "caption": "عرض المسؤول — يتحكم Casbin في هذه الصفحة بـ `report:* read`.",
+        "errorForbidden": "ليس لديك صلاحية عرض الردود.",
+        "empty": "لا توجد ردود بعد.",
+        "count": "{count} رد/ردود لـ {name}.",
+        "colSubmitted": "تاريخ الإرسال",
+        "colBy": "بواسطة"
+      }
+    },
+    "library": {
+      "title": "المكتبة",
+      "caption": "إدارة المستندات والروابط ومقاطع الفيديو والصور والملفات الصوتية والتضمينات. انقر على صف لعرض التفاصيل.",
+      "loading": "جارٍ التحميل…",
+      "addLinkBtn": "+ إضافة رابط / تضمين",
+      "deleteConfirm": "حذف \"{name}\"؟",
+      "actions": {
+        "download": "تنزيل",
+        "publish": "نشر",
+        "publishConfirm": "نشر هذا العنصر",
+        "archive": "أرشفة",
+        "archiveConfirm": "أرشفة هذا العنصر",
+        "delete": "حذف",
+        "deleteConfirm": "حذف هذا العنصر نهائياً"
+      },
+      "detail": {
+        "fieldType": "النوع",
+        "fieldCategory": "الفئة",
+        "fieldTags": "الوسوم",
+        "fieldViews": "المشاهدات",
+        "fieldDownloads": "التنزيلات",
+        "fieldCreated": "تاريخ الإنشاء",
+        "fieldExpires": "تاريخ الانتهاء",
+        "fieldScan": "الفحص"
+      },
+      "createPanel": {
+        "title": "إضافة رابط / تضمين",
+        "nameLabel": "الاسم *",
+        "typeLabel": "النوع",
+        "typeLink": "رابط",
+        "typeEmbed": "تضمين",
+        "urlLabel": "الرابط (URL) *",
+        "embedLabel": "كود التضمين",
+        "categoryLabel": "الفئة",
+        "descriptionLabel": "الوصف",
+        "cancel": "إلغاء",
+        "saving": "جارٍ الحفظ…",
+        "save": "حفظ"
+      },
+      "ql": {
+        "rateLimitTitle": "طلبات كثيرة جداً",
+        "rateLimitMessage": "انتظر لحظة قبل المحاولة مرة أخرى.",
+        "openLink": "فتح الرابط ←",
+        "download": "تنزيل {name}",
+        "defaultFileName": "ملف",
+        "fileUnavailable": "هذا الملف غير متاح حالياً.",
+        "viewCount": "{count} مشاهدة"
+      }
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "homeLink": "الرئيسية",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد إشعارات.",
+      "unreadOnly": "غير المقروءة فقط",
+      "unreadBadge": "{count} غير مقروء",
+      "markAllRead": "تعليم الكل كمقروء",
+      "markRead": "تعليم كمقروء",
+      "typeInfo": "معلومات",
+      "typeSuccess": "نجاح",
+      "typeWarning": "تحذير",
+      "typeError": "خطأ"
+    },
+    "offices": {
+      "title": "المكاتب",
+      "addBtn": "إضافة مكتب",
+      "statusActive": "نشط",
+      "statusInactive": "غير نشط",
+      "viewTree": "شجرة",
+      "viewList": "قائمة",
+      "actions": {
+        "edit": "تعديل",
+        "delete": "حذف"
+      },
+      "errors": {
+        "forbidden": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
+        "cycleDetected": "لا يمكن نقل مكتب إلى ما تحت أحد أحفاده.",
+        "parentNotFound": "مكتب الأب المستهدف لم يعد موجوداً.",
+        "notFound": "المكتب غير موجود.",
+        "generic": "حدث خطأ.",
+        "unknown": "خطأ غير معروف."
+      },
+      "detail": {
+        "loading": "جارٍ التحميل…",
+        "backLink": "← رجوع إلى المكاتب",
+        "errorNotFound": "المكتب غير موجود.",
+        "errorForbidden": "ليس لديك صلاحية عرض هذا المكتب.",
+        "editLink": "تعديل",
+        "parentLabel": "معرّف الأب",
+        "fieldCode": "الرمز",
+        "fieldName": "الاسم المعروض",
+        "fieldTypeId": "معرّف النوع",
+        "fieldIcon": "الأيقونة",
+        "fieldCountry": "الدولة",
+        "fieldRegion": "المنطقة",
+        "fieldCity": "المدينة",
+        "fieldGps": "إحداثيات GPS",
+        "fieldPhone": "الهاتف",
+        "fieldHours": "ساعات العمل",
+        "fieldAddress": "العنوان",
+        "fieldNotes": "ملاحظات",
+        "historyTitle": "السجل",
+        "historyLoading": "جارٍ التحميل…",
+        "historyLoad": "تحميل السجل",
+        "historyRefresh": "تحديث"
+      },
+      "tree": {
+        "loading": "جارٍ تحميل المكاتب…",
+        "empty": "لم يتم العثور على مكاتب.",
+        "emptyLink": "أضف الأول.",
+        "hint": "اسحب وأفلت المكاتب لإعادة تنظيم الهيكل الهرمي.",
+        "dropToTopLevel": "أفلت هنا للانتقال إلى المستوى الأعلى",
+        "deleteConfirm": "حذف المكتب \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+        "collapse": "طي",
+        "expand": "توسيع",
+        "actionsLabel": "الإجراءات",
+        "addChild": "إضافة فرع"
+      }
+    },
+    "reports": {
+      "title": "التقارير",
+      "caption": "تشغيل قوالب Handlebars على مصادر البيانات المعتمدة. يمكن للمسؤولين إنشاء قوالب جديدة باستخدام الزر +.",
+      "loading": "جارٍ التحميل…",
+      "tabRun": "تشغيل",
+      "tabHistory": "سجل التنفيذ",
+      "templatesTitle": "القوالب",
+      "createTemplateTitle": "إنشاء قالب",
+      "noTemplates": "لا توجد قوالب بعد.",
+      "selectTemplate": "اختر قالباً من الشريط الجانبي لتشغيل تقرير.",
+      "noExecutions": "لا توجد عمليات تنفيذ بعد.",
+      "historyTotal": "{count} إجمالاً",
+      "historyColTemplate": "القالب",
+      "historyColFormat": "التنسيق",
+      "historyColRows": "الصفوف",
+      "historyColDuration": "المدة",
+      "historyColDate": "التاريخ",
+      "loadMore": "تحميل المزيد",
+      "boolYes": "نعم",
+      "boolNo": "لا",
+      "runner": {
+        "run": "تشغيل التقرير",
+        "running": "جارٍ التشغيل…",
+        "print": "طباعة / PDF"
+      },
+      "create": {
+        "title": "قالب تقرير جديد",
+        "nameLabel": "الاسم *",
+        "descriptionLabel": "الوصف",
+        "dataSourceLabel": "مصدر البيانات *",
+        "templateLabel": "قالب Handlebars (HTML) *",
+        "cancel": "إلغاء",
+        "saving": "جارٍ الحفظ…",
+        "save": "حفظ القالب"
+      }
+    },
+    "settings": {
+      "heading": "الإعدادات",
+      "navProfile": "الملف الشخصي",
+      "navSecurity": "الأمان",
+      "navAppearance": "المظهر",
+      "profile": {
+        "title": "الملف الشخصي",
+        "loading": "جارٍ التحميل…",
+        "sectionPhoto": "صورة الملف الشخصي",
+        "sectionName": "الاسم المعروض",
+        "sectionPassword": "تغيير كلمة المرور",
+        "saved": "تم حفظ الملف الشخصي.",
+        "saveFailed": "فشل الحفظ.",
+        "saving": "جارٍ الحفظ…",
+        "saveChanges": "حفظ التغييرات",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "photo": {
+          "upload": "رفع صورة",
+          "uploading": "جارٍ الرفع…",
+          "remove": "إزالة الصورة",
+          "updated": "تم تحديث الصورة.",
+          "uploadFailed": "فشل الرفع.",
+          "removed": "تمت إزالة الصورة.",
+          "removeFailed": "فشلت الإزالة."
+        },
+        "pw": {
+          "current": "كلمة المرور الحالية",
+          "new": "كلمة المرور الجديدة",
+          "hint": "12 حرفاً على الأقل، رقم واحد ورمز واحد.",
+          "confirm": "تأكيد كلمة المرور الجديدة",
+          "changing": "جارٍ التغيير…",
+          "changeBtn": "تغيير كلمة المرور",
+          "changed": "تم تغيير كلمة المرور.",
+          "mismatch": "كلمتا المرور الجديدتان غير متطابقتين.",
+          "wrongCurrent": "كلمة المرور الحالية غير صحيحة.",
+          "atLeast12": "يجب أن تحتوي كلمة المرور الجديدة على 12 حرفاً على الأقل.",
+          "needsNumber": "يجب أن تحتوي كلمة المرور الجديدة على رقم واحد على الأقل.",
+          "needsSymbol": "يجب أن تحتوي كلمة المرور الجديدة على رمز واحد على الأقل.",
+          "invalid": "تحقق من النموذج وحاول مرة أخرى.",
+          "changeFailed": "فشل التغيير ({code})."
+        }
+      },
+      "security": {
+        "title": "الأمان",
+        "loading": "جارٍ التحميل…",
+        "passkeysTitle": "مفاتيح المرور",
+        "passkeysCaption": "سجّل الدخول ببصمة الإصبع أو مفتاح الأمان أو رمز PIN للجهاز — بدلاً من كلمة مرور.",
+        "noPasskeys": "لم يتم تسجيل أي مفاتيح مرور بعد.",
+        "created": "تم الإنشاء {date}",
+        "lastUsed": "آخر استخدام {date}",
+        "nicknamePlaceholder": "لقب (اختياري، مثل 'iPhone')",
+        "waitingDevice": "في انتظار الجهاز…",
+        "addPasskey": "إضافة مفتاح مرور",
+        "recoveryTitle": "رموز الاسترداد",
+        "recoveryCaption": "رموز لمرة واحدة يمكنك استخدامها لتسجيل الدخول إذا فقدت الوصول إلى جميع مفاتيح المرور. احتفظ بها في مكان آمن — تُعرض مرة واحدة فقط.",
+        "generating": "جارٍ الإنشاء…",
+        "regenerate": "إعادة إنشاء الرموز",
+        "generate": "إنشاء 8 رموز",
+        "saveWarning": "احفظ هذه الرموز الـ 8 — لن تُعرض مرة أخرى:",
+        "copied": "تم النسخ",
+        "copyAll": "نسخ الكل",
+        "regenConfirm": "ستُبطل إعادة الإنشاء الرموز السابقة. هل تريد المتابعة؟",
+        "errorCode": "خطأ: {code} ({status}).",
+        "unknownError": "خطأ غير معروف.",
+        "enrollCancelled": "تم إلغاء التسجيل أو رفضه من الجهاز.",
+        "challengeExpired": "انتهت صلاحية جلسة التسجيل. حاول مرة أخرى.",
+        "enrollFailed": "فشل التسجيل: {code}."
+      },
+      "appearance": {
+        "title": "المظهر",
+        "themeTitle": "السمة",
+        "themeCaption": "اختر مجموعة ألوان ووضعاً. تُطبَّق التغييرات فوراً دون إعادة تحميل الصفحة.",
+        "modeLight": "☀️ فاتح",
+        "modeDark": "🌙 داكن",
+        "themeAriaLabel": "سمة {label}",
+        "saving": "جارٍ الحفظ…",
+        "saved": "تم حفظ السمة."
+      }
+    },
+    "sync": {
+      "title": "تعارضات المزامنة",
+      "crumb": "المزامنة / التعارضات",
+      "subtitle": "تم تعديل هذه السجلات من قِبل شخص آخر أثناء وجودك دون اتصال. راجع كل حقل واختر الإصدار الذي تريد الاحتفاظ به.",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد تعارضات معلّقة.",
+      "loadError": "تعذّر تحميل التعارضات.",
+      "resolveError": "تعذّر حفظ الحل.",
+      "detected": "تم اكتشافه {date}",
+      "field": "الحقل",
+      "serverVersion": "الإصدار الحالي للخادم",
+      "yourChange": "تغييرك المقترح",
+      "keepServer": "الاحتفاظ بهذا",
+      "overwrite": "الكتابة فوق بنسختي",
+      "baseValue": "القيمة الأساسية"
+    }
+  },
+  "adminPages": {
+    "index": {
+      "metaTitle": "الإدارة — Gallium",
+      "title": "لوحة الإدارة",
+      "subtitle": "أدوات إدارة النظام والإعداد المتقدم.",
+      "sections": {
+        "users": {
+          "label": "المستخدمون",
+          "description": "إدارة الحسابات والصلاحيات"
+        },
+        "alerts": {
+          "label": "التنبيهات",
+          "description": "تهيئة تنبيهات النظام"
+        },
+        "consent": {
+          "label": "الموافقات",
+          "description": "سجلات موافقة الموظفين"
+        },
+        "import": {
+          "label": "الاستيراد",
+          "description": "رفع البيانات بشكل مجمّع"
+        },
+        "logs": {
+          "label": "سجلات التدقيق",
+          "description": "سجل نشاط النظام"
+        },
+        "anonymizer": {
+          "label": "الإخفاء",
+          "description": "إخفاء هوية البيانات الحساسة"
+        },
+        "retention": {
+          "label": "الاحتفاظ",
+          "description": "سياسات الاحتفاظ بالبيانات"
+        },
+        "queues": {
+          "label": "قوائم المهام",
+          "description": "حالة العمليات في الخلفية"
+        },
+        "formEngine": {
+          "label": "محرك النماذج",
+          "description": "استوديو إنشاء النماذج بالذكاء الاصطناعي"
+        },
+        "forge": {
+          "label": "Forge",
+          "description": "أدوات الإعداد المتقدم"
+        },
+        "schemaStudio": {
+          "label": "Schema Studio",
+          "description": "مستكشف نموذج البيانات"
+        },
+        "marketplace": {
+          "label": "السوق",
+          "description": "الإضافات والقوالب"
+        },
+        "roles": {
+          "label": "الأدوار والصلاحيات",
+          "description": "التحكم في الوصول المستند إلى الأدوار (RBAC)"
+        },
+        "aiSettings": {
+          "label": "إعدادات الذكاء الاصطناعي",
+          "description": "الميزانية وإعداد النماذج"
+        },
+        "i18n": {
+          "label": "الترجمات",
+          "description": "إدارة التدويل"
+        }
+      }
+    },
+    "alerts": {
+      "metaTitle": "التنبيهات — Gallium Admin",
+      "breadcrumb": "التنبيهات",
+      "title": "التنبيهات",
+      "subtitle": "إشعارات النظام والتحذيرات والرسائل",
+      "createAlert": "إنشاء تنبيه",
+      "createTitle": "إنشاء تنبيه",
+      "new": "جديد",
+      "loading": "جارٍ التحميل…",
+      "noAlerts": "لم يتم العثور على تنبيهات.",
+      "allTypes": "جميع الأنواع",
+      "alertCount": "{count, plural, one {# تنبيه} few {# تنبيهات} many {# تنبيهاً} other {# تنبيهات}}",
+      "recipientAll": "الجميع",
+      "deleteConfirm": "حذف التنبيه «{title}»؟",
+      "types": {
+        "message": "رسالة",
+        "notification": "إشعار",
+        "warning": "تحذير",
+        "error": "خطأ"
+      },
+      "priority": {
+        "low": "منخفضة",
+        "medium": "متوسطة",
+        "high": "عالية"
+      },
+      "status": {
+        "sent": "مُرسَل",
+        "draft": "مسودة"
+      },
+      "columns": {
+        "title": "العنوان",
+        "type": "النوع",
+        "priority": "الأولوية",
+        "assignedTo": "مُعيَّن إلى",
+        "status": "الحالة",
+        "created": "تاريخ الإنشاء"
+      },
+      "actions": {
+        "view": "عرض",
+        "delete": "حذف"
+      }
+    },
+    "anonymizer": {
+      "metaTitle": "الإخفاء — Gallium Admin",
+      "breadcrumb": "الإخفاء",
+      "title": "إخفاء هوية البيانات الشخصية",
+      "subtitle": "يكتشف ويحجب البيانات الشخصية من سجلات الكيانات. يتطلب دور super_admin. جميع العمليات مُدققة.",
+      "failedToLoadLogs": "فشل تحميل السجلات",
+      "jobQueued": "مهمة الإخفاء في قائمة الانتظار. ستظهر النتائج في السجل أدناه.",
+      "anonymizeRecord": "إخفاء هوية سجل",
+      "entityType": "نوع الكيان",
+      "beneficiary": "المستفيد",
+      "entityIdLabel": "معرّف الكيان (UUID)",
+      "queuing": "جارٍ الإضافة للقائمة…",
+      "anonymize": "إخفاء الهوية",
+      "auditLog": "سجل التدقيق",
+      "refresh": "تحديث",
+      "loading": "جارٍ التحميل…",
+      "noRequests": "لا توجد طلبات إخفاء بعد.",
+      "columns": {
+        "entityType": "نوع الكيان",
+        "entityId": "معرّف الكيان",
+        "status": "الحالة",
+        "fieldsRedacted": "الحقول المحجوبة",
+        "requested": "تاريخ الطلب",
+        "completed": "تاريخ الاكتمال"
+      }
+    },
+    "audit": {
+      "metaTitle": "سجل التدقيق — Gallium Admin",
+      "title": "سجل التدقيق",
+      "subtitle": "أحداث وصول المسؤول — من بحث عن ماذا ومتى."
+    },
+    "consent": {
+      "metaTitle": "اتفاقيات الموافقة — Gallium Admin",
+      "breadcrumb": "الموافقة",
+      "title": "اتفاقيات الموافقة",
+      "subtitle": "اتفاقيات ذات إصدارات للمستفيدين والأشخاص المعنيين",
+      "newAgreement": "اتفاقية جديدة",
+      "detailTitle": "تفاصيل اتفاقية الموافقة",
+      "new": "جديد",
+      "newTitle": "اتفاقية موافقة جديدة",
+      "loading": "جارٍ التحميل…",
+      "noAgreements": "لم يتم العثور على اتفاقيات.",
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط"
+      },
+      "columns": {
+        "versionId": "معرّف الإصدار",
+        "translations": "الترجمات",
+        "acceptances": "القبولات",
+        "status": "الحالة",
+        "created": "تاريخ الإنشاء"
+      },
+      "actions": {
+        "manage": "إدارة"
+      }
+    },
+    "forge": {
+      "metaTitle": "Forge — Gallium Admin",
+      "breadcrumb": "Forge",
+      "title": "Forge",
+      "subtitle": "يحوّل موجزاً إلى Draft PR مع ترحيل Prisma وبيانات البذر وتصحيحات i18n. وفقاً للـ ADR-025، لا يُدمج أي Draft Forge تلقائياً — يجب على CODEOWNER بشري تطبيق تسمية schema-review:approved بعد مراجعة SQL.",
+      "brief": "الموجز",
+      "briefPlaceholder": "الصق هنا موجز الميزة…",
+      "sampleBrief": "موجز نموذجي",
+      "running": "جارٍ التنفيذ…",
+      "runForge": "تشغيل Forge",
+      "timeline": "الجدول الزمني",
+      "noMessage": "(لا توجد رسالة)",
+      "outcome": "النتيجة",
+      "draftPr": "Draft PR:",
+      "manifestWritten": "تم كتابة البيان للفرع {branch} (الوضع: {mode})"
+    },
+    "fieldHealth": {
+      "metaTitle": "صحة الحقول · {entity} — Gallium Admin",
+      "breadcrumbForms": "النماذج",
+      "breadcrumbHealth": "الصحة",
+      "title": "صحة الحقول · {entity}",
+      "subtitle": "تكتشف تنبيهات الانحراف كتل الحساب/التبعية التي تشير إلى حقول محذوفة. تُكتشف علامات البيانات الشخصية تلقائياً من أسماء الحقول.",
+      "driftedAlert": "{count, plural, one {⚠ حقل واحد منحرف} few {⚠ # حقول منحرفة} many {⚠ # حقلاً منحرفاً} other {⚠ # حقل منحرف}}",
+      "piiAlert": "{count, plural, one {🔒 حقل واحد معرّض لخطر البيانات الشخصية} few {🔒 # حقول معرّضة لخطر البيانات الشخصية} many {🔒 # حقلاً معرّضاً لخطر البيانات الشخصية} other {🔒 # حقل معرّض لخطر البيانات الشخصية}}",
+      "status": {
+        "healthy": "✓ سليم",
+        "drifted": "⚠ منحرف",
+        "piiRisk": "🔒 خطر بيانات شخصية",
+        "noConfig": "— بدون تهيئة"
+      },
+      "columns": {
+        "field": "الحقل",
+        "type": "النوع",
+        "status": "الحالة",
+        "pii": "بيانات شخصية",
+        "blocksActive": "الكتل النشطة",
+        "issues": "المشكلات"
+      }
+    },
+    "health": {
+      "breadcrumb": "صحة النظام",
+      "title": "صحة النظام",
+      "refresh": "تحديث",
+      "refreshing": "جارٍ التحديث…",
+      "lastRefreshed": "آخر تحديث في {time}",
+      "unreachable": "غير قابل للوصول",
+      "loadError": "فشل تحميل بيانات الصحة",
+      "services": "الخدمات",
+      "database": "قاعدة البيانات",
+      "api": "واجهة برمجة التطبيقات",
+      "queues": "قوائم الانتظار",
+      "checking": "جارٍ الفحص…",
+      "operational": "يعمل بشكل طبيعي",
+      "degraded": "أداء منخفض",
+      "bullmqQueues": "قوائم انتظار BullMQ",
+      "snapshotTaken": "تم أخذ لقطة في {time}",
+      "fullQueueBoard": "لوحة قوائم الانتظار الكاملة",
+      "columns": {
+        "queue": "قائمة الانتظار",
+        "active": "نشط",
+        "waiting": "في الانتظار",
+        "delayed": "متأخر",
+        "failed": "فاشل",
+        "completed": "مكتمل"
+      }
+    },
+    "i18n": {
+      "metaTitle": "الترجمات — Gallium Admin",
+      "breadcrumb": "الترجمات",
+      "title": "الترجمات",
+      "subtitle": "إدارة سلاسل الترجمة المخزّنة في قاعدة البيانات. يعود إلى حزم JSON الثابتة عند فراغها.",
+      "filterByModule": "تصفية حسب الوحدة…",
+      "langPlaceholder": "اللغة",
+      "loading": "جارٍ التحميل…",
+      "cancel": "إلغاء",
+      "addKey": "+ إضافة مفتاح",
+      "saving": "جارٍ الحفظ…",
+      "save": "حفظ",
+      "noTranslations": "لم يتم العثور على ترجمات.",
+      "translateTitle": "ترجمة إلى الـ 6 لغات الأخرى عبر الذكاء الاصطناعي",
+      "translateBtn": "✦ ترجمة",
+      "written": "{n, plural, one {كُتبت #} few {كُتبت #} many {كُتب #} other {كُتب #}}",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "confirmDelete": "حذف {module}/{key} [{lang}]؟",
+      "fields": {
+        "module": "الوحدة *",
+        "key": "المفتاح *",
+        "lang": "اللغة *",
+        "value": "القيمة *"
+      },
+      "columns": {
+        "module": "الوحدة",
+        "key": "المفتاح",
+        "lang": "اللغة",
+        "value": "القيمة",
+        "updated": "محدَّث"
+      },
+      "errors": {
+        "loadFailed": "فشل التحميل.",
+        "saveFailed": "فشل الحفظ.",
+        "deleteFailed": "فشل الحذف.",
+        "aiFailed": "فشلت ترجمة الذكاء الاصطناعي.",
+        "addFailed": "فشلت العملية."
+      }
+    },
+    "import": {
+      "metaTitle": "استيراد البيانات — Gallium Admin",
+      "breadcrumb": "الاستيراد",
+      "title": "استيراد البيانات",
+      "subtitle": "ارفع ملف CSV. يقوم الذكاء الاصطناعي بتعيين الأعمدة إلى حقول المستفيد. راجع التعيين، ثم أكّد لإجراء الاستيراد المجمّع.",
+      "loadingTables": "جارٍ تحميل الجداول…",
+      "noTablesTitle": "لا توجد جداول متاحة",
+      "noTablesDesc": "تواصل مع المسؤول.",
+      "step0Title": "الخطوة 0 — اختيار جدول الوجهة",
+      "step0Desc": "اختر نوع البيانات التي تريد استيرادها.",
+      "downloadSampleCsv": "تنزيل CSV نموذجي",
+      "downloadCsv": "تنزيل CSV",
+      "step1Title": "الخطوة 1 — رفع CSV",
+      "targetLabel": "الوجهة",
+      "csvFileLabel": "ملف CSV (الحد الأقصى 10 ميغابايت)",
+      "back": "رجوع",
+      "uploading": "جارٍ الرفع…",
+      "uploadAndDetect": "رفع واكتشاف الأعمدة",
+      "step2Title": "الخطوة 2 — مراجعة تعيين الأعمدة",
+      "step2Desc": "التعيينات المقترحة من الذكاء الاصطناعي أدناه. اضبطها حسب الحاجة. الحقول غير المعيّنة يتم تخطيها.",
+      "skipField": "(تخطّي)",
+      "upsertKeyLabel": "حقل مفتاح Upsert (اختياري)",
+      "upsertKeyDesc": "اختر حقلاً لمطابقة السجلات الموجودة. إذا كان هناك سجل بنفس قيمة المفتاح، فسيتم تحديثه بدلاً من إنشاء نسخة مكررة.",
+      "noUpsert": "بدون upsert (إنشاء الكل)",
+      "csvPreview": "معاينة CSV (أول 5 صفوف)",
+      "totalRows": "إجمالي الصفوف للاستيراد: {count}",
+      "submitting": "جارٍ الإرسال…",
+      "confirmImport": "تأكيد الاستيراد",
+      "rollbackConfirm": "التراجع عن جميع صفوف {entityType} المستوردة من الدفعة {batchId}؟",
+      "importFailed": "فشل الاستيراد",
+      "importComplete": "اكتمل الاستيراد",
+      "totalRowsResult": "إجمالي الصفوف: {count}",
+      "createdCount": "تم إنشاؤه: {count}",
+      "updatedCount": "تم تحديثه: {count}",
+      "failedCount": "فاشل: {count}",
+      "batchId": "معرّف الدفعة",
+      "rollbackComplete": "اكتمل التراجع.",
+      "rollingBack": "جارٍ التراجع…",
+      "rollbackBatch": "التراجع عن هذه الدفعة",
+      "importAnotherFile": "استيراد ملف آخر",
+      "inProgress": "الاستيراد جارٍ",
+      "jobRunning": "المهمة {jobId} قيد التنفيذ. يتم إنشاء سجلات {entityType} في الخلفية.",
+      "wsConnected": "● متصل — في انتظار الاكتمال…",
+      "wsConnecting": "◌ جارٍ الاتصال بخادم الإشعارات…",
+      "steps": {
+        "select": "1. اختيار الجدول",
+        "upload": "2. الرفع",
+        "mapping": "3. تعيين الأعمدة",
+        "confirm": "4. الاستيراد",
+        "done": "5. الاستيراد"
+      }
+    },
+    "logs": {
+      "metaTitle": "السجلات — Gallium Admin",
+      "breadcrumb": "السجلات",
+      "title": "السجلات",
+      "subtitle": "عرض للقراءة فقط لسجلات النظام والتدقيق والتطبيق",
+      "tabs": {
+        "system": "النظام",
+        "audit": "التدقيق",
+        "app": "التطبيق"
+      }
+    },
+    "marketplace": {
+      "metaTitle": "سوق النماذج — Gallium Admin",
+      "breadcrumb": "سوق النماذج",
+      "title": "سوق النماذج",
+      "subtitle": "تصفح النماذج المنشورة وانشر إصدارات جديدة وعيّنها للمكاتب والأدوار وسياقات البوابة. تُصدَّر القوائم وتُستورَد بتنسيق .ga10form JSON.",
+      "publish": "نشر",
+      "titleOptional": "العنوان (اختياري)",
+      "publishing": "جارٍ النشر…",
+      "publishWithAi": "نشر + إشارات الذكاء الاصطناعي",
+      "importFile": "استيراد .ga10form",
+      "browse": "تصفح",
+      "noListings": "لا توجد قوائم.",
+      "selectOrPublish": "اختر قائمة أو انشر واحدة.",
+      "upgradeAvailable": "ترقية متاحة",
+      "aiSignals": "إشارات الذكاء الاصطناعي",
+      "assignments": "التعيينات ({count})",
+      "notAssigned": "لم يُعيَّن بعد.",
+      "assign": "تعيين",
+      "exportFile": "تصدير .ga10form",
+      "notices": {
+        "published": "تم نشر القائمة",
+        "publishFailed": "فشل النشر: {msg}",
+        "assigned": "تم التعيين",
+        "assignFailed": "فشل التعيين: {msg}",
+        "imported": "تم الاستيراد",
+        "importFailed": "فشل الاستيراد: {msg}"
+      }
+    },
+    "personAccount": {
+      "metaTitle": "حسابات البوابة — Gallium Admin",
+      "breadcrumb": "حسابات البوابة",
+      "title": "حسابات البوابة",
+      "subtitle": "تفعيل أو تعليق وصول المستفيدين إلى البوابة. تسري التغييرات فوراً — تُبطَل أي جلسة بوابة موجودة.",
+      "searchPlaceholder": "البحث بالبريد الإلكتروني أو الهاتف",
+      "statusAll": "جميع الحالات",
+      "statusActive": "نشط",
+      "statusSuspended": "موقوف",
+      "cancel": "إلغاء",
+      "newAccount": "حساب جديد",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا توجد حسابات بوابة.",
+      "form": {
+        "beneficiaryId": "معرّف المستفيد",
+        "email": "البريد الإلكتروني",
+        "phone": "الهاتف (اختياري)",
+        "create": "إنشاء"
+      },
+      "columns": {
+        "beneficiary": "المستفيد",
+        "email": "البريد الإلكتروني",
+        "phone": "الهاتف",
+        "status": "الحالة",
+        "lastAccess": "آخر وصول",
+        "actions": "الإجراءات"
+      },
+      "actions": {
+        "suspend": "تعليق",
+        "activate": "تفعيل"
+      },
+      "errors": {
+        "loadFailed": "تعذّر تحميل القائمة.",
+        "statusFailed": "تعذّر تغيير الحالة."
+      }
+    },
+    "queues": {
+      "metaTitle": "قوائم المهام — Gallium Admin",
+      "breadcrumb": "قوائم الانتظار",
+      "title": "قوائم المهام",
+      "subtitle": "إحصائيات قوائم انتظار BullMQ. يتطلب صلاحية admin:queues:read. يتحدث تلقائياً كل 10 ثوانٍ.",
+      "loading": "جارٍ تحميل قوائم الانتظار…",
+      "accessDenied": "تم رفض الوصول. يتطلب صلاحية admin:queues:read.",
+      "requestFailed": "فشل الطلب: {status}",
+      "couldNotReach": "تعذّر الوصول إلى الخادم.",
+      "updated": "محدَّث في {time}",
+      "refreshIn": "التحديث خلال {seconds}ث",
+      "refreshNow": "↻ الآن",
+      "processing": "جارٍ المعالجة",
+      "status": {
+        "active": "نشط",
+        "waiting": "في الانتظار",
+        "delayed": "متأخر",
+        "paused": "موقوف مؤقتاً",
+        "completed": "مكتمل",
+        "failed": "فاشل"
+      },
+      "tableHeaders": {
+        "queue": "قائمة الانتظار"
+      }
+    },
+    "retention": {
+      "metaTitle": "سياسات الاحتفاظ — Gallium Admin",
+      "breadcrumb": "الاحتفاظ",
+      "title": "سياسات الاحتفاظ",
+      "subtitle": "تهيئة قواعد الحذف التلقائي لكل نموذج بيانات. يعمل المجدول يومياً عند منتصف الليل.",
+      "failedToLoad": "فشل تحميل السياسات",
+      "deleteConfirm": "حذف سياسة الاحتفاظ هذه؟",
+      "loading": "جارٍ التحميل…",
+      "newPolicy": "+ سياسة جديدة",
+      "noPolicies": "لا توجد سياسات احتفاظ مهيّأة.",
+      "enabled": "مفعّلة",
+      "disabled": "معطّلة",
+      "delete": "حذف",
+      "purgeAfter": "الحذف بعد {days} يوماً · الإجراء: {action}",
+      "lastRun": "آخر تشغيل: {date} — تم حذف {count} صف",
+      "neverRun": "لم تُشغَّل قط",
+      "failedToCreate": "فشل إنشاء السياسة",
+      "newPolicyTitle": "سياسة احتفاظ جديدة",
+      "form": {
+        "model": "النموذج",
+        "label": "التسمية",
+        "labelPlaceholder": "مثال: حذف سجلات التدقيق القديمة",
+        "retainDays": "الاحتفاظ لمدة (بالأيام)",
+        "cancel": "إلغاء",
+        "saving": "جارٍ الحفظ…",
+        "create": "إنشاء"
+      }
+    },
+    "schemaStudio": {
+      "metaTitle": "Schema Studio — Gallium Admin",
+      "breadcrumb": "Schema Studio",
+      "title": "Schema Studio · للتطوير فقط",
+      "subtitle": "صف تغييراً في المخطط بلغة طبيعية. يقترح الذكاء الاصطناعي diff لـ Prisma؛ راجعه ثم طبّقه لكتابة ملف الترحيل وإضافته إلى schema.prisma. يمكن التراجع في أي وقت قبل إرسال diff إلى Git.",
+      "confirmUndo": "التراجع عن هذه المسودة؟ سيتم حذف دليل الترحيل وإعادة تعيين schema.prisma.",
+      "undone": "تم التراجع. طبّق SQL التراجع يدوياً إذا لزم الأمر.",
+      "newDraft": "مسودة جديدة",
+      "shortName": "الاسم المختصر",
+      "descriptionOptional": "الوصف (اختياري)",
+      "nlPromptPlaceholder": "مثال: «أضف جدول beneficiary_note بمعرّف وFK للمستفيد ونص الجسم وcreated_at.»",
+      "askingAi": "جارٍ استشارة الذكاء الاصطناعي…",
+      "proposeDiff": "اقتراح diff",
+      "drafts": "المسودات",
+      "selectOrCreate": "اختر مسودة أو أنشئ واحدة.",
+      "nlPrompt": "الطلب باللغة الطبيعية",
+      "proposedDiff": "Diff مقترح ({count} عملية{count, plural, one {} other {}}){destructive}",
+      "errorLegend": "خطأ",
+      "loading": "جارٍ التحميل…",
+      "previewFiles": "معاينة الملفات",
+      "applying": "جارٍ التطبيق…",
+      "applyDestructive": "تطبيق (تدميري)",
+      "apply": "تطبيق",
+      "undoing": "جارٍ التراجع…",
+      "undo": "تراجع",
+      "preview": "معاينة",
+      "schemaAppend": "إضافة إلى schema.prisma:",
+      "migrationSql": "migration.sql:"
+    },
+    "settings": {
+      "ai": {
+        "metaTitle": "قدرات الذكاء الاصطناعي — Gallium Admin",
+        "breadcrumb": "الإعدادات / الذكاء الاصطناعي",
+        "title": "قدرات الذكاء الاصطناعي",
+        "subtitle": "تفعيل أو تعطيل ميزات الذكاء الاصطناعي لكل مكتب. الإعدادات العالمية (للمسؤول الأعلى فقط) تتجاوز جميع مفاتيح التبديل على مستوى المكتب.",
+        "loading": "جارٍ تحميل الإعدادات…",
+        "settingsLoadError": "فشل تحميل إعدادات الذكاء الاصطناعي",
+        "saveError": "فشل حفظ الإعداد",
+        "resetError": "فشل إعادة تعيين الإعداد",
+        "monthlySpend": "الإنفاق الشهري",
+        "approachingLimit": "يقترب من الحد ({pct}%)",
+        "budgetExceeded": "تجاوز الميزانية",
+        "spendLoadError": "تعذّر تحميل بيانات الإنفاق",
+        "callsAndTokens": "{calls} استدعاء · {tokens} رمز",
+        "globallyDisabled": "معطّل عالمياً",
+        "reset": "إعادة تعيين",
+        "tiers": {
+          "1": "المستوى 1 — الأساسي",
+          "2": "المستوى 2 — القياسي",
+          "3": "المستوى 3 — المتقدم"
+        },
+        "columns": {
+          "capability": "القدرة",
+          "description": "الوصف",
+          "enabled": "مفعّل"
+        }
+      },
+      "theme": {
+        "metaTitle": "محرر السمة — Gallium Admin",
+        "breadcrumb": "الإعدادات / السمة",
+        "title": "محرر السمة",
+        "subtitle": "تخصيص الألوان ونصف قطر الحدود. تُنشر التغييرات لجميع العملاء المتصلين عبر Redis.",
+        "preview": "معاينة",
+        "previewMuted": "نموذج نص باهت",
+        "savedMessage": "تم حفظ السمة بنجاح.",
+        "resetToDefaults": "إعادة تعيين القيم الافتراضية",
+        "saving": "جارٍ الحفظ…",
+        "saveTheme": "حفظ السمة",
+        "fields": {
+          "primary": "الأساسي",
+          "primaryFg": "مقدمة الأساسي",
+          "bg": "الخلفية",
+          "fg": "المقدمة",
+          "border": "الحدود",
+          "muted": "باهت",
+          "danger": "خطر",
+          "radius": "نصف قطر الحدود"
+        },
+        "previewButtons": {
+          "primary": "أساسي",
+          "secondary": "ثانوي",
+          "danger": "خطر"
+        }
+      }
+    },
+    "standaloneForms": {
+      "metaTitle": "النماذج المستقلة — Gallium Admin",
+      "breadcrumb": "النماذج المستقلة",
+      "title": "النماذج المستقلة",
+      "subtitle": "صف نموذجاً بلغة طبيعية. يولّد الذكاء الاصطناعي المخطط. أضف مواضع العرض (مضمّن / نافذة منبثقة / شريط جانبي / أداة / صفحة مخصصة) وأصدر رموز وصول أحادية الاستخدام للتقديم المجهول.",
+      "newFromDescription": "جديد من الوصف",
+      "descriptionPlaceholder": "مثال: «نموذج تسجيل لمتطوع جديد: الاسم والبريد الإلكتروني والهاتف والمهارة الأساسية وأيام التوفر (اختيار متعدد).»",
+      "allowAnonymous": "السماح بالتقديم المجهول",
+      "visibleInPortal": "مرئي في البوابة",
+      "askingAi": "جارٍ استشارة الذكاء الاصطناعي…",
+      "generateAndSave": "توليد + حفظ",
+      "formsCount": "النماذج ({count})",
+      "selectOrCreate": "اختر نموذجاً أو أنشئ واحداً.",
+      "placementsCount": "مواضع العرض ({count})",
+      "noPlacements": "لا توجد مواضع بعد.",
+      "add": "+ إضافة",
+      "tokensCount": "رموز الوصول ({count})",
+      "noTokens": "لم تصدر رموز بعد.",
+      "noRecipient": "(لا يوجد مستلم)",
+      "usedDate": "استُخدم في {date}",
+      "expired": "منتهي الصلاحية",
+      "expiresDate": "ينتهي في {date}",
+      "recipientPlaceholder": "البريد الإلكتروني للمستلم (اختياري)",
+      "issueToken": "إصدار رمز",
+      "singleUseUrl": "رابط أحادي الاستخدام (انسخه الآن — لن يُعرض مرة أخرى):",
+      "notices": {
+        "formCreated": "تم إنشاء النموذج",
+        "createFailed": "فشل الإنشاء: {msg}",
+        "placementAdded": "تم إضافة موضع العرض",
+        "placementFailed": "فشل إضافة موضع العرض: {msg}",
+        "tokenIssued": "تم إصدار الرمز",
+        "tokenFailed": "فشل الرمز: {msg}"
+      }
+    },
+    "users": {
+      "metaTitle": "المستخدمون — Gallium Admin",
+      "breadcrumb": "المستخدمون",
+      "title": "المستخدمون",
+      "subtitle": "حسابات المنصة والأدوار والانتماء إلى المكاتب",
+      "inviteUser": "دعوة مستخدم",
+      "actions": {
+        "edit": "تعديل",
+        "deactivate": "تعطيل",
+        "deactivateSelected": "تعطيل المحددين",
+        "activateSelected": "تفعيل المحددين"
+      },
+      "invite": {
+        "breadcrumb": "دعوة",
+        "title": "دعوة مستخدم"
+      },
+      "detail": {
+        "loading": "جارٍ التحميل…",
+        "notFound": "لم يتم العثور على المستخدم.",
+        "backToUsers": "← العودة إلى المستخدمين",
+        "tabs": {
+          "profile": "الملف الشخصي",
+          "roles": "الأدوار",
+          "offices": "المكاتب"
+        },
+        "profile": {
+          "identity": "الهوية",
+          "firstName": "الاسم الأول",
+          "lastName": "اسم العائلة",
+          "email": "البريد الإلكتروني",
+          "statusLabel": "الحالة",
+          "deactivateAccount": "تعطيل الحساب",
+          "confirmDeactivation": "تأكيد التعطيل؟",
+          "yesDeactivate": "نعم، تعطيل",
+          "cancel": "إلغاء",
+          "saving": "جارٍ الحفظ…",
+          "saveChanges": "حفظ التغييرات"
+        },
+        "roles": {
+          "assignedRoles": "الأدوار المعيّنة",
+          "noRoles": "لا توجد أدوار معيّنة.",
+          "remove": "إزالة",
+          "selectRole": "— اختر دوراً للإضافة —",
+          "adding": "جارٍ الإضافة…",
+          "addRole": "إضافة دور"
+        },
+        "offices": {
+          "assignedOffices": "المكاتب المعيّنة",
+          "noOffices": "لا توجد مكاتب معيّنة.",
+          "remove": "إزالة",
+          "officeUuidPlaceholder": "UUID المكتب",
+          "adding": "جارٍ الإضافة…",
+          "addOffice": "إضافة مكتب"
+        },
+        "errors": {
+          "noPermission": "ليس لديك الصلاحية.",
+          "cannotDeactivateSelf": "لا يمكنك تعطيل حسابك الخاص.",
+          "notFound": "غير موجود.",
+          "generic": "خطأ: {code} ({status}).",
+          "unknown": "خطأ غير معروف."
+        }
+      }
+    }
+  },
+  "accessPages": {
+    "login": {
+      "subtitle": "سجّل الدخول إلى حسابك",
+      "loading": "جارٍ التحميل…",
+      "emailLabel": "البريد الإلكتروني",
+      "passwordLabel": "كلمة المرور",
+      "signIn": "تسجيل الدخول",
+      "signingIn": "جارٍ تسجيل الدخول…",
+      "or": "أو",
+      "signInPasskey": "تسجيل الدخول بمفتاح المرور",
+      "waitingDevice": "في انتظار الجهاز…",
+      "forgotPassword": "هل نسيت كلمة المرور؟",
+      "lostPasskey": "هل فقدت الوصول إلى مفتاح المرور؟",
+      "errors": {
+        "emailFirst": "أدخل بريدك الإلكتروني أولاً ثم اختر مفتاح المرور.",
+        "invalid_credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        "account_disabled": "هذا الحساب معطّل. تواصل مع المسؤول.",
+        "rate_limited": "محاولات كثيرة جداً. حاول مرة أخرى بعد دقيقة.",
+        "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
+        "credential_unknown": "لا نتعرف على مفتاح المرور هذا في هذا الحساب.",
+        "challenge_expired": "انتهت مهلة جلسة تسجيل الدخول. حاول مرة أخرى.",
+        "passkeyCancelled": "تم إلغاء تسجيل الدخول بمفتاح المرور.",
+        "generic": "فشل تسجيل الدخول ({code})."
+      }
+    },
+    "signup": {
+      "title": "إنشاء حساب",
+      "firstNameLabel": "الاسم الأول",
+      "lastNameLabel": "اسم العائلة",
+      "emailLabel": "البريد الإلكتروني",
+      "passwordLabel": "كلمة المرور",
+      "passwordHint": "12 حرفاً على الأقل، رقم واحد ورمز واحد.",
+      "createAccount": "إنشاء حساب",
+      "creating": "جارٍ إنشاء الحساب…",
+      "alreadyHaveAccount": "هل لديك حساب بالفعل؟",
+      "signIn": "تسجيل الدخول",
+      "errors": {
+        "email_taken": "يوجد حساب مسجّل بهذا البريد الإلكتروني.",
+        "rate_limited": "محاولات تسجيل كثيرة جداً. حاول مرة أخرى بعد ساعة.",
+        "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
+        "generic": "فشل التسجيل ({code})."
+      }
+    },
+    "forgotPassword": {
+      "title": "إعادة تعيين كلمة المرور",
+      "subtitle": "أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.",
+      "emailLabel": "عنوان البريد الإلكتروني",
+      "sendLink": "إرسال الرابط",
+      "sending": "جارٍ الإرسال…",
+      "backToSignIn": "العودة لتسجيل الدخول",
+      "sentMessage": "إذا كان هناك حساب بهذا البريد الإلكتروني، ستتلقى رابط إعادة تعيين كلمة المرور قريباً. تحقق من صندوق الوارد (والرسائل غير المرغوب بها).",
+      "errors": {
+        "rateLimited": "طلبات كثيرة جداً. حاول مرة أخرى بعد ساعة."
+      }
+    },
+    "resetPassword": {
+      "title": "تعيين كلمة مرور جديدة",
+      "linkExpired": "انتهت صلاحية الرابط؟",
+      "requestNew": "طلب رابط جديد",
+      "newPasswordLabel": "كلمة المرور الجديدة",
+      "confirmPasswordLabel": "تأكيد كلمة المرور",
+      "passwordHint": "12 حرفاً على الأقل، رقم واحد ورمز واحد.",
+      "setPassword": "تعيين كلمة المرور الجديدة",
+      "resetting": "جارٍ إعادة التعيين…",
+      "errors": {
+        "token_invalid": "رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.",
+        "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
+        "generic": "فشلت إعادة التعيين ({code})."
+      }
+    },
+    "recover": {
+      "title": "استعادة الوصول",
+      "caption": "هل فقدت جميع مفاتيح المرور؟ سنرسل رابطاً لمرة واحدة إلى عنوان الحساب. ستحتاج إلى كلمة مرورك لإتمام الاستعادة.",
+      "emailLabel": "البريد الإلكتروني",
+      "sendLink": "إرسال رابط الاستعادة",
+      "sending": "جارٍ الإرسال…",
+      "haveCode": "هل لديك رمز استعادة؟",
+      "useCodeHere": "استخدمه هنا",
+      "backToSignIn": "العودة لتسجيل الدخول",
+      "sentMessage": "إذا كان <strong>{email}</strong> مسجّلاً، فقد تم إرسال رابط استعادة. تحقق من صندوق الوارد؛ ينتهي الرابط خلال 15 دقيقة.",
+      "errors": {
+        "rateLimited": "محاولات كثيرة جداً من هذا العنوان. حاول مرة أخرى بعد ساعة.",
+        "unknown": "خطأ غير معروف."
+      }
+    },
+    "recoverComplete": {
+      "verifyingTitle": "جارٍ التحقق من الرابط…",
+      "verifyingBody": "التحقق من رمز الاستعادة.",
+      "invalidTitle": "الرابط لم يعد صالحاً",
+      "requestNewLink": "طلب رابط جديد",
+      "backToSignIn": "العودة لتسجيل الدخول",
+      "doneTitle": "اكتملت الاستعادة",
+      "doneBody": "{count, plural, one {تم إلغاء # مفتاح مرور.} other {تم إلغاء # مفاتيح مرور.}} سجّل مفتاحاً جديداً الآن.",
+      "redirecting": "جارٍ التوجيه إلى الإعدادات…",
+      "confirmTitle": "تأكيد الاستعادة",
+      "confirmBody": "الاستمرار بوصفك <strong>{email}</strong>. بعد التأكيد بكلمة مرورك، <strong>ستُلغى جميع مفاتيح مرورك</strong> وستحتاج إلى تسجيل مفاتيح جديدة.",
+      "passwordLabel": "كلمة المرور",
+      "confirmRecovery": "تأكيد الاستعادة",
+      "revoking": "جارٍ إلغاء مفاتيح المرور…",
+      "errors": {
+        "tokenExpired": "انتهت صلاحية هذا الرابط. اطلب رابطاً جديداً.",
+        "tokenInvalid": "هذا الرابط غير صالح (أو استُخدم بالفعل).",
+        "rateLimited": "محاولات كثيرة جداً من هذا العنوان. انتظر ساعة.",
+        "cannotVerify": "لا يمكن التحقق من الرابط: {code}.",
+        "unknown": "خطأ غير معروف.",
+        "wrongPassword": "كلمة المرور غير صحيحة.",
+        "tokenConsumed": "هذا الرابط استُخدم بالفعل. اطلب رابطاً جديداً.",
+        "tokenExpiredSubmit": "انتهت صلاحية الرابط قبل إتمام الاستعادة.",
+        "accountDisabled": "هذا الحساب معطّل.",
+        "recoveryFailed": "فشلت الاستعادة: {code}."
+      }
+    },
+    "useCode": {
+      "title": "تسجيل الدخول برمز الاستعادة",
+      "caption": "أدخل بريدك الإلكتروني وأحد رموز الاستعادة الثمانية وكلمة مرورك. يُستهلك الرمز ولا يمكن إعادة استخدامه.",
+      "emailLabel": "البريد الإلكتروني",
+      "codeLabel": "رمز الاستعادة (16 حرفاً، بدون مسافات)",
+      "passwordLabel": "كلمة المرور",
+      "signIn": "تسجيل الدخول برمز الاستعادة",
+      "verifying": "جارٍ التحقق…",
+      "noCode": "ليس لديك رمز؟",
+      "requestMagicLink": "طلب رابط سحري",
+      "backToSignIn": "العودة لتسجيل الدخول",
+      "errors": {
+        "invalid_credentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        "invalid_code": "هذا الرمز غير صالح (أو استُخدم بالفعل).",
+        "no_codes_remaining": "جميع رموز الاستعادة الخاصة بك استُخدمت. استخدم تدفق الرابط السحري.",
+        "rate_limited": "محاولات كثيرة جداً من هذا العنوان. انتظر ساعة.",
+        "account_disabled": "هذا الحساب معطّل.",
+        "generic": "فشل تسجيل الدخول: {code}.",
+        "unknown": "خطأ غير معروف."
+      }
+    },
+    "acceptInvite": {
+      "title": "قبول الدعوة",
+      "subtitle": "قم بإعداد حسابك للبدء.",
+      "firstNameLabel": "الاسم الأول *",
+      "lastNameLabel": "اسم العائلة *",
+      "passwordLabel": "كلمة المرور *",
+      "confirmPasswordLabel": "تأكيد كلمة المرور *",
+      "passwordHint": "12 حرفاً على الأقل، تتضمن رقماً ورمزاً.",
+      "createAccount": "إنشاء حساب",
+      "creating": "جارٍ إنشاء الحساب…",
+      "errors": {
+        "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+        "invite_invalid": "رابط الدعوة هذا غير صالح أو انتهت صلاحيته.",
+        "email_already_registered": "يوجد حساب مسجّل بهذا البريد الإلكتروني.",
+        "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
+        "generic": "خطأ: {code} ({status}).",
+        "unknown": "خطأ غير معروف."
+      }
+    },
+    "invitation": {
+      "title": "إعداد حسابك",
+      "subtitle": "لقد تمت دعوتك إلى Gallium. أدخل بياناتك للبدء.",
+      "firstNameLabel": "الاسم الأول *",
+      "lastNameLabel": "اسم العائلة *",
+      "passwordLabel": "كلمة المرور *",
+      "confirmPasswordLabel": "تأكيد كلمة المرور *",
+      "passwordPlaceholder": "12 حرفاً على الأقل",
+      "createAccount": "إنشاء حساب",
+      "creating": "جارٍ إنشاء الحساب…",
+      "alreadyHaveAccount": "هل لديك حساب بالفعل؟",
+      "signIn": "تسجيل الدخول",
+      "errors": {
+        "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+        "invalid": "بعض الحقول غير صالحة. راجع معلوماتك وحاول مجدداً.",
+        "token_expired": "انتهت صلاحية رابط الدعوة. اطلب من المسؤول إعادة إرساله.",
+        "token_invalid": "رابط الدعوة غير صالح.",
+        "already_accepted": "هذه الدعوة استُخدمت بالفعل.",
+        "generic": "خطأ: {code} ({status}).",
+        "unknown": "خطأ غير معروف."
+      }
+    },
+    "publicForm": {
+      "pageTitle": "نموذج — Gallium",
+      "unavailableTitle": "النموذج غير متاح",
+      "unavailableBody": "هذا الرابط غير صالح أو انتهت صلاحيته أو استُخدم بالفعل.",
+      "errorCode": "خطأ: {code}",
+      "loading": "جارٍ التحميل…",
+      "thankYouTitle": "شكراً لك",
+      "thankYouBody": "تم تسجيل إجابتك.",
+      "responseRef": "مرجع: {id}",
+      "validUntil": "الرابط صالح حتى {date}",
+      "submitLabel": "إرسال"
+    },
+    "portalError": {
+      "sessionExpiredTitle": "انتهت الجلسة",
+      "sessionExpiredBody": "انتهت صلاحية جلستك. سجّل الدخول مجدداً للمتابعة.",
+      "goToLogin": "الذهاب إلى تسجيل الدخول",
+      "forbiddenTitle": "وصول مرفوض",
+      "forbiddenBody": "ليس لديك صلاحية للوصول إلى هذا القسم.",
+      "goHome": "الذهاب إلى الرئيسية",
+      "genericTitle": "حدث خطأ ما",
+      "genericBody": "حدث خطأ غير متوقع. حاول مرة أخرى أو تواصل مع الدعم إذا استمرت المشكلة.",
+      "tryAgain": "حاول مرة أخرى",
+      "goHomeLink": "الذهاب إلى الرئيسية",
+      "errorId": "معرّف الخطأ: {id}"
+    },
+    "portalLogin": {
+      "title": "الوصول إلى البوابة",
+      "lede": "أدخل عنوان بريدك الإلكتروني لتلقي رابط الوصول.",
+      "emailLabel": "البريد الإلكتروني",
+      "sendLink": "إرسال الرابط",
+      "sending": "جارٍ الإرسال…",
+      "sentMessage": "إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد أرسلنا لك رابط الوصول. تحقق من صندوق الوارد والرسائل غير المرغوب بها.",
+      "errors": {
+        "rateLimited": "محاولات كثيرة جداً. انتظر بضع دقائق.",
+        "invalid": "تحقق من البريد الإلكتروني المُدخل.",
+        "generic": "تعذّر إرسال الرابط.",
+        "connectionFailed": "تعذّر الاتصال. حاول مرة أخرى."
+      }
+    },
+    "portalDashboard": {
+      "greeting": "مرحباً، {firstName} {lastName}",
+      "defaultName": "المستفيد",
+      "logout": "تسجيل الخروج",
+      "myDataTitle": "بياناتي",
+      "emailLabel": "البريد الإلكتروني",
+      "birthDateLabel": "تاريخ الميلاد",
+      "statusLabel": "الحالة",
+      "myDocsTitle": "وثائقي",
+      "otpRequired": "لعرض وثائقك نحتاج إلى التحقق من هويتك برمز SMS.",
+      "sendOtp": "إرسال رمز SMS",
+      "sendingOtp": "جارٍ الإرسال…",
+      "otpSentTo": "لقد أرسلنا رمزاً إلى {destination}.",
+      "yourPhone": "هاتفك",
+      "verify": "تحقق",
+      "verifying": "جارٍ التحقق…",
+      "loadingDocs": "جارٍ التحميل…",
+      "noDocs": "لا توجد وثائق متاحة.",
+      "openDoc": "فتح",
+      "otpErrors": {
+        "otp_invalid": "الرمز غير صحيح. حاول مرة أخرى.",
+        "otp_locked": "محاولات كثيرة جداً. اطلب رمزاً جديداً.",
+        "rate_limited": "إرسالات كثيرة جداً. انتظر بضع دقائق.",
+        "portal_account_no_phone": "حسابك لا يحتوي على رقم هاتف. تواصل مع مكتبك.",
+        "csrf_missing": "انتهت الجلسة. سجّل الدخول مجدداً.",
+        "generic": "تعذّر إرسال الرمز."
+      },
+      "dmsErrors": {
+        "otp_required": "يجب التحقق من الرمز أولاً.",
+        "generic": "تعذّر تحميل الوثائق."
+      }
+    },
+    "portalVerify": {
+      "checkingLink": "جارٍ التحقق من الرابط…",
+      "success": "تم تأكيد الوصول. جارٍ التوجيه…",
+      "failedTitle": "تعذّر التحقق من الرابط.",
+      "requestNewLink": "طلب رابط جديد",
+      "errors": {
+        "missing": "رمز الرابط مفقود.",
+        "magic_link_invalid": "انتهت صلاحية الرابط أو استُخدم بالفعل.",
+        "portal_account_suspended": "حسابك موقوف. تواصل مع مكتبك.",
+        "generic": "حاول مرة أخرى أو اطلب رابطاً جديداً."
+      }
+    }
+  },
+  "common": {
+    "appName": "غاليوم",
+    "loading": "جارٍ التحميل...",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "back": "رجوع",
+    "discardChanges": "[TODO] Discard changes?"
+  },
+  "auth": {
+    "login": {
+      "title": "تسجيل الدخول",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "submit": "دخول"
+    }
+  },
+  "portal": {
+    "login": {
+      "title": "[TODO] Portal access",
+      "lede": "[TODO] Enter your email and we'll send you an access link.",
+      "email": "[TODO] Email",
+      "submit": "[TODO] Send link",
+      "sending": "[TODO] Sending…",
+      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+    },
+    "verify": {
+      "checking": "[TODO] Checking link…",
+      "ok": "[TODO] Access granted. Redirecting…",
+      "errorTitle": "[TODO] We couldn't verify the link.",
+      "expired": "[TODO] This link has expired or has already been used.",
+      "suspended": "[TODO] Your account is suspended. Contact your office.",
+      "retry": "[TODO] Request a new link"
+    },
+    "dashboard": {
+      "hello": "[TODO] Hello",
+      "logout": "[TODO] Sign out",
+      "myData": "[TODO] My details",
+      "email": "[TODO] Email",
+      "birthDate": "[TODO] Date of birth",
+      "status": "[TODO] Status",
+      "myDocuments": "[TODO] My documents",
+      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
+      "sendOtp": "[TODO] Send code by SMS",
+      "otpSent": "[TODO] We've sent a code to {destination}.",
+      "otpPlaceholder": "[TODO] 123456",
+      "verifyOtp": "[TODO] Verify",
+      "verifying": "[TODO] Verifying…",
+      "noDocuments": "[TODO] No documents available.",
+      "open": "[TODO] Open"
+    },
+    "errors": {
+      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
+      "invalid": "[TODO] Please check your input.",
+      "otpInvalid": "[TODO] Wrong code. Try again.",
+      "otpLocked": "[TODO] Too many attempts. Request a new code.",
+      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
+      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
+      "network": "[TODO] Could not connect. Try again."
+    }
+  },
+  "admin": {
+    "portalAccounts": {
+      "title": "[TODO] Portal accounts",
+      "subtitle": "[TODO] Activate or suspend beneficiary portal access. Status changes take effect immediately — any existing portal session is invalidated.",
+      "searchPlaceholder": "[TODO] Search by email or phone",
+      "allStatuses": "[TODO] All statuses",
+      "active": "[TODO] Active",
+      "suspended": "[TODO] Suspended",
+      "newAccount": "[TODO] New account",
+      "cancel": "[TODO] Cancel",
+      "beneficiaryId": "[TODO] Beneficiary ID",
+      "email": "[TODO] Email",
+      "phone": "[TODO] Phone",
+      "create": "[TODO] Create",
+      "columns": {
+        "beneficiary": "[TODO] Beneficiary",
+        "email": "[TODO] Email",
+        "phone": "[TODO] Phone",
+        "status": "[TODO] Status",
+        "lastLogin": "[TODO] Last login",
+        "actions": "[TODO] Actions"
+      },
+      "actions": {
+        "activate": "[TODO] Activate",
+        "suspend": "[TODO] Suspend"
+      }
+    },
+    "health": {
+      "title": "صحة النظام",
+      "breadcrumb": "الصحة",
+      "refresh": "تحديث",
+      "refreshing": "جارٍ التحديث…",
+      "lastRefreshed": "آخر تحديث: {time} · تحديث تلقائي كل 30 ث",
+      "loadError": "فشل تحميل بيانات الصحة.",
+      "services": "الخدمات",
+      "database": "قاعدة البيانات",
+      "api": "واجهة برمجية",
+      "queues": "قوائم الانتظار",
+      "checking": "جارٍ الفحص…",
+      "unreachable": "غير متاح",
+      "operational": "يعمل",
+      "degraded": "متدهور",
+      "bullmqQueues": "قوائم BullMQ",
+      "columns": {
+        "queue": "القائمة",
+        "active": "نشط",
+        "waiting": "انتظار",
+        "delayed": "متأخر",
+        "failed": "فاشل",
+        "completed": "مكتمل"
+      },
+      "snapshotTaken": "لقطة مأخوذة في {time}",
+      "fullQueueBoard": "لوحة القوائم الكاملة ←"
+    },
+    "alerts": {
+      "title": "التنبيهات",
+      "breadcrumb": "التنبيهات",
+      "new": "جديد",
+      "createTitle": "إنشاء تنبيه",
+      "loading": "جارٍ التحميل…",
+      "noAlerts": "لا توجد تنبيهات.",
+      "allTypes": "جميع الأنواع",
+      "deleteConfirm": "حذف التنبيه \"{title}\"؟",
+      "sendConfirm": "إرسال التنبيه \"{title}\" إلى {count} مستلم الآن؟",
+      "alertNotFound": "التنبيه غير موجود.",
+      "types": {
+        "message": "رسالة",
+        "notification": "إشعار",
+        "warning": "تحذير",
+        "error": "خطأ"
+      },
+      "priority": {
+        "low": "منخفضة",
+        "medium": "متوسطة",
+        "high": "عالية"
+      },
+      "status": {
+        "sent": "مُرسَل",
+        "draft": "مسودة"
+      },
+      "columns": {
+        "title": "العنوان",
+        "type": "النوع",
+        "priority": "الأولوية",
+        "assignedTo": "مُسنَد إلى",
+        "status": "الحالة",
+        "created": "تاريخ الإنشاء"
+      },
+      "actions": {
+        "view": "عرض",
+        "delete": "حذف",
+        "sendNow": "إرسال الآن",
+        "markRead": "تعليم كمقروء"
+      },
+      "detail": {
+        "meta": {
+          "type": "النوع",
+          "priority": "الأولوية",
+          "status": "الحالة",
+          "assignedTo": "مُسنَد إلى",
+          "createdBy": "أنشأه",
+          "created": "تاريخ الإنشاء",
+          "scheduled": "مجدول"
+        },
+        "recipients": "{type} ({count} {count, plural, one {مستلم} other {مستلمين}})",
+        "message": "الرسالة",
+        "readReceipts": "إيصالات القراءة ({read}/{total})",
+        "columns": {
+          "userId": "معرّف المستخدم",
+          "readAt": "قُرئ في"
+        },
+        "unread": "غير مقروء",
+        "recipientAll": "جميع المستخدمين",
+        "recipientCounts": {
+          "user": "{count, plural, zero {لا مستخدمين} one {مستخدم واحد} two {مستخدمان} few {# مستخدمين} many {# مستخدمًا} other {# مستخدم}}",
+          "role": "{count, plural, zero {لا أدوار} one {دور واحد} two {دوران} few {# أدوار} many {# دورًا} other {# دور}}",
+          "office": "{count, plural, zero {لا مكاتب} one {مكتب واحد} two {مكتبان} few {# مكاتب} many {# مكتبًا} other {# مكتب}}"
+        }
+      },
+      "form": {
+        "contentGroup": "المحتوى",
+        "classificationGroup": "التصنيف",
+        "recipientsGroup": "المستلمون",
+        "titleField": "العنوان *",
+        "messageField": "الرسالة *",
+        "typeField": "النوع",
+        "priorityField": "الأولوية",
+        "scheduledAt": "الجدولة (اختياري)",
+        "assignTo": "إسناد إلى",
+        "assignedIds": "المعرّفات (مفصولة بفواصل)",
+        "assignedIdsPlaceholder": "uuid1, uuid2, …",
+        "assignTypes": {
+          "role": "دور(أدوار)",
+          "user": "مستخدم(ون)",
+          "office": "مكتب(مكاتب)"
+        },
+        "recipientRequired": "يجب إدخال معرّف مستلم واحد على الأقل.",
+        "cancel": "إلغاء",
+        "creating": "جارٍ الإنشاء…",
+        "createAlert": "إنشاء تنبيه"
+      },
+      "errors": {
+        "deleteFailed": "فشل الحذف.",
+        "sendFailed": "فشل الإرسال.",
+        "markReadFailed": "فشل وضع علامة مقروء.",
+        "withCode": "خطأ: {code}"
+      }
+    },
+    "consent": {
+      "title": "الموافقة",
+      "breadcrumb": "الموافقة",
+      "new": "جديد",
+      "newTitle": "اتفاقية موافقة جديدة",
+      "loading": "جارٍ التحميل…",
+      "noAgreements": "لا توجد اتفاقيات موافقة بعد.",
+      "notFound": "غير موجود.",
+      "back": "← رجوع",
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط"
+      },
+      "activate": "تنشيط",
+      "deactivate": "إلغاء التنشيط",
+      "acceptances": "{count} {count, plural, one {قبول} other {قبولات}}",
+      "createdOn": "أُنشئ في {date}",
+      "tabs": {
+        "translations": "الترجمات",
+        "acceptances": "القبولات"
+      },
+      "columns": {
+        "versionId": "معرّف الإصدار",
+        "translations": "الترجمات",
+        "acceptances": "القبولات",
+        "status": "الحالة",
+        "created": "تاريخ الإنشاء"
+      },
+      "actions": {
+        "manage": "إدارة"
+      },
+      "translationsTab": {
+        "existing": "الترجمات الموجودة",
+        "noTranslations": "لا توجد ترجمات بعد.",
+        "default": "افتراضي",
+        "addUpdate": "إضافة / تحديث ترجمة",
+        "languageCode": "رمز اللغة *",
+        "languagePlaceholder": "en, fr, ar",
+        "defaultLanguage": "اللغة الافتراضية",
+        "titleField": "العنوان *",
+        "contentField": "المحتوى *",
+        "saving": "جارٍ الحفظ…",
+        "saveTranslation": "حفظ الترجمة"
+      },
+      "acceptancesTab": {
+        "loading": "جارٍ التحميل…",
+        "noAcceptances": "لم تُسجَّل أي قبولات بعد.",
+        "columns": {
+          "subjectId": "معرّف الموضوع",
+          "model": "النموذج",
+          "language": "اللغة",
+          "acceptedAt": "تاريخ القبول",
+          "ip": "IP"
+        }
+      },
+      "form": {
+        "agreementGroup": "الاتفاقية",
+        "versionIdField": "معرّف الإصدار *",
+        "versionIdPlaceholder": "مثال: v1.0, 2026-consent-ar",
+        "infoText": "بعد إنشاء الاتفاقية، أضف ترجمات اللغة ثم فعّلها. يمكن أن تكون اتفاقية واحدة فقط نشطة في أي وقت.",
+        "cancel": "إلغاء",
+        "creating": "جارٍ الإنشاء…",
+        "createAgreement": "إنشاء الاتفاقية"
+      }
+    },
+    "settings": {
+      "ai": {
+        "title": "إعدادات الذكاء الاصطناعي",
+        "monthlySpend": "الإنفاق الشهري على الذكاء الاصطناعي",
+        "approachingLimit": "{pct}% مُستخدَم — يقترب من الحد",
+        "budgetExceeded": "تجاوز الميزانية",
+        "spendLoadError": "تعذّر تحميل بيانات الإنفاق.",
+        "settingsLoadError": "تعذّر تحميل إعدادات قدرات الذكاء الاصطناعي.",
+        "saveError": "فشل الحفظ. حاول مجدداً.",
+        "resetError": "فشل إعادة الضبط. حاول مجدداً.",
+        "callsAndTokens": "{calls} طلب · {tokens} رمز",
+        "columns": {
+          "capability": "القدرة",
+          "description": "الوصف",
+          "enabled": "مُفعَّل"
+        },
+        "globallyDisabled": "معطّل عالمياً",
+        "reset": "إعادة ضبط",
+        "tiers": {
+          "1": "المستوى 1",
+          "2": "المستوى 2",
+          "3": "المستوى 3"
+        }
+      },
+      "theme": {
+        "title": "المظهر",
+        "fields": {
+          "primary": "الأساسي",
+          "primaryFg": "مقدمة الأساسي",
+          "bg": "الخلفية",
+          "fg": "المقدمة",
+          "border": "الحدود",
+          "muted": "المكتوم",
+          "danger": "الخطر",
+          "radius": "نصف قطر الحدود"
+        },
+        "preview": "معاينة",
+        "previewButtons": {
+          "primary": "زر أساسي",
+          "secondary": "ثانوي",
+          "danger": "خطر"
+        },
+        "previewMuted": "نموذج نص مكتوم",
+        "savedMessage": "تم حفظ المظهر ونشره.",
+        "resetToDefaults": "إعادة الضبط إلى الافتراضي",
+        "saving": "جارٍ الحفظ…",
+        "saveTheme": "حفظ المظهر"
+      }
+    },
+    "users": {
+      "loading": "[TODO] Loading…",
+      "identity": "[TODO] Identity",
+      "firstName": "[TODO] First name",
+      "lastName": "[TODO] Last name",
+      "email": "[TODO] Email",
+      "saving": "[TODO] Saving…",
+      "saveChanges": "[TODO] Save changes",
+      "invite": {
+        "recipientGroup": "[TODO] Recipient",
+        "preAssignGroup": "[TODO] Optional pre-assignment",
+        "emailLabel": "[TODO] Email address *",
+        "roleLabel": "[TODO] Role",
+        "roleNone": "[TODO] — none —",
+        "officeLabel": "[TODO] Office ID (UUID)",
+        "officePlaceholder": "[TODO] Leave blank to skip office assignment",
+        "infoText": "[TODO] The user will receive an email with a link to set their name and password. The link expires in 48 hours.",
+        "sending": "[TODO] Sending…",
+        "sendInvitation": "[TODO] Send invitation"
+      },
+      "errors": {
+        "emailAlreadyRegistered": "[TODO] This email is already registered.",
+        "roleNotFound": "[TODO] Selected role not found."
+      },
+      "modal": {
+        "editTitle": "[TODO] Edit user",
+        "inviteTitle": "[TODO] Invite user"
+      }
+    }
+  },
+  "navigation": {
+    "sections": {
+      "operations": "[TODO] Operations",
+      "tools": "[TODO] Tools",
+      "administration": "[TODO] Administration"
+    },
+    "items": {
+      "dashboard": "[TODO] Dashboard",
+      "beneficiaries": "[TODO] Beneficiaries",
+      "offices": "[TODO] Offices",
+      "catalogs": "[TODO] Catalogs",
+      "documents": "[TODO] Documents",
+      "forms": "[TODO] Forms",
+      "reports": "[TODO] Reports",
+      "library": "[TODO] Library",
+      "directory": "[TODO] Directory",
+      "users": "[TODO] Users",
+      "alerts": "[TODO] Alerts",
+      "consents": "[TODO] Consents",
+      "import": "[TODO] Import",
+      "logs": "[TODO] Logs",
+      "anonymizer": "[TODO] Anonymizer",
+      "retention": "[TODO] Retention",
+      "queues": "[TODO] Job queues",
+      "aiAgent": "[TODO] AI Agent",
+      "notifications": "[TODO] Notifications",
+      "settings": "[TODO] Settings",
+      "reportDesigner": "Report Designer",
+      "formEngine": "Form Engine"
+    },
+    "closeMenu": "[TODO] Close menu",
+    "openMenu": "[TODO] Open menu",
+    "signOut": "[TODO] Sign out",
+    "selectLanguage": "اختر اللغة"
+  },
+  "home": {
+    "welcome": "[TODO] Welcome, {name}",
+    "subtitle": "[TODO] Quick access to sections or use the sidebar.",
+    "recent": "[TODO] Recent",
+    "account": "[TODO] Account",
+    "email": "[TODO] Email",
+    "photo": "[TODO] Photo",
+    "roles": "[TODO] Roles",
+    "offices": "[TODO] Offices",
+    "none": "[TODO] (none)",
+    "security": "[TODO] Manage passkeys and security →",
+    "profile": "[TODO] Profile settings →",
+    "username": "[TODO] Username",
+    "statsBeneficiaries": "[TODO] Beneficiaries",
+    "statsNotifications": "[TODO] Notifications",
+    "statsForms": "[TODO] Forms",
+    "statsOffices": "[TODO] Offices",
+    "statsViewAll": "[TODO] View all",
+    "quickActions": "[TODO] Quick Actions",
+    "quickNewBeneficiary": "[TODO] + Beneficiary",
+    "quickUploadDocument": "[TODO] Upload Document",
+    "quickCreateReport": "[TODO] Create Report",
+    "recentNotifications": "[TODO] Recent Notifications",
+    "noNotifications": "[TODO] No unread notifications",
+    "noRecentItems": "[TODO] No recent items yet. Explore sections to see them here.",
+    "viewAll": "[TODO] View all →",
+    "loadError": "[TODO] Error loading: {error}"
+  },
+  "formEngine": {
+    "shell": {
+      "title": "[NEEDS REVIEW] Form Engine",
+      "subtitle": "[NEEDS REVIEW] Turn a PDF, Word document or scan into a working digital form: AI ingests the document, you refine the schema, then publish to the runtime.",
+      "adminCrumb": "[NEEDS REVIEW] Admin"
+    },
+    "nav": {
+      "ariaLabel": "[NEEDS REVIEW] Form Engine sections",
+      "dashboard": "[NEEDS REVIEW] Dashboard",
+      "workbench": "[NEEDS REVIEW] Workbench",
+      "catalogs": "[NEEDS REVIEW] Catalogs",
+      "services": "[NEEDS REVIEW] Services",
+      "reviewer": "[NEEDS REVIEW] Reviewer"
+    },
+    "status": {
+      "uploaded": "[NEEDS REVIEW] Uploaded",
+      "analyzing": "[NEEDS REVIEW] Analyzing",
+      "ready": "[NEEDS REVIEW] Ready",
+      "approved": "[NEEDS REVIEW] Approved"
+    },
+    "dashboard": {
+      "loading": "[NEEDS REVIEW] Loading project…",
+      "loadError": "[NEEDS REVIEW] Could not load the project (error: {code}).",
+      "loadErrorGeneric": "[NEEDS REVIEW] Could not load the project.",
+      "languages": "[NEEDS REVIEW] Languages",
+      "defaultLanguage": "[NEEDS REVIEW] Default language",
+      "componentCount": "[NEEDS REVIEW] Components",
+      "componentsTitle": "[NEEDS REVIEW] Components",
+      "noComponents": "[NEEDS REVIEW] No components yet. Create one to start authoring forms.",
+      "noDescription": "[NEEDS REVIEW] No description.",
+      "active": "[NEEDS REVIEW] Active",
+      "commonFieldCount": "[NEEDS REVIEW] {count, plural, =0 {No common fields} one {# common field} other {# common fields}}"
+    },
+    "component": {
+      "activeComponent": "[NEEDS REVIEW] Active",
+      "serviceCount": "[NEEDS REVIEW] {count, plural, =0 {No services} one {# service} other {# services}}",
+      "formCount": "[NEEDS REVIEW] {count, plural, =0 {No forms} one {# form} other {# forms}}",
+      "commonFieldCount": "[NEEDS REVIEW] {count, plural, =0 {No common fields} one {# common field} other {# common fields}}",
+      "commonFieldsTitle": "[NEEDS REVIEW] Common fields",
+      "commonFieldsHint": "[NEEDS REVIEW] The shared \"General Information\" fields every form in this component can pre-fill from.",
+      "noCommonFields": "[NEEDS REVIEW] No common fields defined.",
+      "servicesTitle": "[NEEDS REVIEW] Services",
+      "noServices": "[NEEDS REVIEW] No services in this component.",
+      "serviceFormCount": "[NEEDS REVIEW] {count, plural, =0 {No forms} one {# form} other {# forms}}",
+      "defaultTag": "[NEEDS REVIEW] Default"
+    },
+    "workbench": {
+      "loading": "[NEEDS REVIEW] Loading forms…",
+      "loadError": "[NEEDS REVIEW] Could not load forms (error: {code}).",
+      "loadErrorGeneric": "[NEEDS REVIEW] Could not load forms.",
+      "serviceFilter": "[NEEDS REVIEW] Service",
+      "allForms": "[NEEDS REVIEW] All forms",
+      "unassigned": "[NEEDS REVIEW] Unassigned",
+      "uploadDocuments": "[NEEDS REVIEW] Upload documents",
+      "hideUpload": "[NEEDS REVIEW] Hide upload",
+      "searchPlaceholder": "[NEEDS REVIEW] Search by title, form ID or UID",
+      "sortByName": "[NEEDS REVIEW] Name",
+      "sortByRecent": "[NEEDS REVIEW] Recent",
+      "noFormsYet": "[NEEDS REVIEW] No forms yet. Upload a document to start.",
+      "noMatchingForms": "[NEEDS REVIEW] No forms match your search.",
+      "commonFieldsTag": "[NEEDS REVIEW] Common",
+      "deleteForm": "[NEEDS REVIEW] Delete form {name}",
+      "deleteFormShort": "[NEEDS REVIEW] Delete form",
+      "confirmDelete": "[NEEDS REVIEW] Delete the form \"{name}\"? This removes it from the workbench.",
+      "thisForm": "[NEEDS REVIEW] this form",
+      "selectFormHint": "[NEEDS REVIEW] Select a form to see its ingest pipeline and details.",
+      "openEditor": "[NEEDS REVIEW] Open in editor",
+      "versionLabel": "[NEEDS REVIEW] v{version}",
+      "noteLabel": "[NEEDS REVIEW] Note",
+      "reviewerApproved": "[NEEDS REVIEW] Reviewer-approved by {by}."
+    },
+    "pipeline": {
+      "ariaLabel": "[NEEDS REVIEW] Form ingest pipeline",
+      "title": "[NEEDS REVIEW] Ingest pipeline",
+      "analyzeFailed": "[NEEDS REVIEW] AI analysis failed: {detail}",
+      "analyzingHint": "[NEEDS REVIEW] The document is being analyzed by AI — this may take a moment.",
+      "uploadedHint": "[NEEDS REVIEW] Document uploaded. Trigger AI analysis to extract the form schema.",
+      "detectedType": "[NEEDS REVIEW] Detected document type",
+      "detectedLanguages": "[NEEDS REVIEW] Detected languages",
+      "confidence": "[NEEDS REVIEW] AI confidence",
+      "fieldCount": "[NEEDS REVIEW] Fields in schema",
+      "fields": "[NEEDS REVIEW] {count, plural, =0 {No fields} one {# field} other {# fields}}"
+    },
+    "upload": {
+      "dropTitle": "[NEEDS REVIEW] Drop documents here or click to browse",
+      "dropHint": "[NEEDS REVIEW] PDF, Word, image or HTML. The AI extracts the form schema.",
+      "uploadAll": "[NEEDS REVIEW] Upload all",
+      "uploading": "[NEEDS REVIEW] Uploading…",
+      "clearAll": "[NEEDS REVIEW] Clear all",
+      "removeFile": "[NEEDS REVIEW] Remove {name}",
+      "unsupportedType": "[NEEDS REVIEW] Unsupported file type",
+      "fileStatus": {
+        "queued": "[NEEDS REVIEW] Queued",
+        "uploading": "[NEEDS REVIEW] Uploading…",
+        "done": "[NEEDS REVIEW] Uploaded",
+        "error": "[NEEDS REVIEW] Failed"
+      }
+    },
+    "analyze": {
+      "analyzeTitle": "[NEEDS REVIEW] AI document analysis",
+      "reanalyzeTitle": "[NEEDS REVIEW] Re-run AI analysis",
+      "hint": "[NEEDS REVIEW] Extract the form schema from {file} using AI.",
+      "inProgress": "[NEEDS REVIEW] AI analysis is running. The form status updates when it finishes.",
+      "lastError": "[NEEDS REVIEW] Last analysis failed: {detail}",
+      "triggerFailed": "[NEEDS REVIEW] Could not start analysis: {detail}",
+      "queued": "[NEEDS REVIEW] Analysis queued.",
+      "working": "[NEEDS REVIEW] Analyzing…",
+      "analyzeButton": "[NEEDS REVIEW] Analyze with AI",
+      "reanalyzeButton": "[NEEDS REVIEW] Re-analyze"
+    },
+    "catalogs": {
+      "breadcrumb": "[TODO] Catalogs",
+      "title": "[TODO] Catalogs",
+      "newCatalog": "[TODO] New catalog",
+      "editCatalog": "[TODO] Edit catalog",
+      "catalogName": "[TODO] Catalog name",
+      "displayTitle": "[TODO] Display title (optional)",
+      "description": "[TODO] Description",
+      "notes": "[TODO] Notes (optional)",
+      "catalogList": "[TODO] Catalog list",
+      "noCatalogs": "[TODO] No catalogs yet. Create one to get started.",
+      "selectCatalogPrompt": "[TODO] Select a catalog from the list.",
+      "editMeta": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "deleteCatalogConfirm": "[TODO] Delete catalog \"{name}\"? This cannot be undone.",
+      "catalogUid": "[TODO] UID",
+      "loading": "[TODO] Loading catalogs…",
+      "loadError": "[TODO] Failed to load catalogs.",
+      "filterAll": "[TODO] All catalogs",
+      "filterEditable": "[TODO] Editable",
+      "filterLocked": "[TODO] Locked",
+      "filterUsedAs": "[TODO] Used as",
+      "usedAsAll": "[TODO] All",
+      "usedAsDropdown": "[TODO] Dropdown",
+      "usedAsList": "[TODO] List",
+      "usedAsMixed": "[TODO] Mixed",
+      "usedAsUnused": "[TODO] Unused",
+      "locked": "[TODO] Locked",
+      "addOption": "[TODO] Add option",
+      "noOptions": "[TODO] No options yet. Click \"Add option\" to add the first one.",
+      "optionValue": "[TODO] Value",
+      "optionLabel": "[TODO] Label",
+      "optionValueLabel": "[TODO] Option {index} value",
+      "optionLabelLang": "[TODO] Option {index} label ({lang})",
+      "moveUp": "[TODO] Move up",
+      "moveDown": "[TODO] Move down",
+      "removeOption": "[TODO] Remove",
+      "translateAll": "[TODO] Auto-translate",
+      "activeLanguage": "[TODO] Active language"
+    },
+    "services": {
+      "breadcrumb": "[TODO] Services",
+      "title": "[TODO] Services",
+      "services": "[TODO] Services",
+      "newService": "[TODO] New service",
+      "editService": "[TODO] Edit service",
+      "deleteService": "[TODO] Delete service",
+      "deleteServiceConfirm": "[TODO] Delete service \"{name}\"? This cannot be undone.",
+      "serviceName": "[TODO] Service name",
+      "description": "[TODO] Description",
+      "tabColor": "[TODO] Tab color",
+      "tabLabel": "[TODO] Tab label (short)",
+      "tabLabelPlaceholder": "[TODO] e.g. Cases",
+      "tabIcon": "[TODO] Tab icon",
+      "tabIconHint": "[TODO] Material Symbols icon name, e.g. medical_services",
+      "tabPreview": "[TODO] Tab preview:",
+      "serviceList": "[TODO] Service list",
+      "noServices": "[TODO] No services yet.",
+      "selectServicePrompt": "[TODO] Select a service from the list.",
+      "loading": "[TODO] Loading services…",
+      "loadError": "[TODO] Failed to load services.",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "assign": "[TODO] Assign",
+      "assignedForms": "[TODO] Assigned forms",
+      "noFormsAssigned": "[TODO] No forms assigned. Click \"Assign forms\" to add forms to this service.",
+      "assignForms": "[TODO] Assign forms",
+      "noFormsAvailable": "[TODO] No analyzed forms available to assign.",
+      "unassignForm": "[TODO] Unassign",
+      "unassignFormConfirm": "[TODO] Unassign this form from the service?",
+      "formName": "[TODO] Form",
+      "status": "[TODO] Status",
+      "loadingForms": "[TODO] Loading form assignments…"
+    },
+    "reviewer": {
+      "breadcrumb": "[TODO] Reviewer mode",
+      "title": "[TODO] Reviewer mode",
+      "formList": "[TODO] Forms to review",
+      "noForms": "[TODO] No forms available for review.",
+      "approved": "[TODO] Approved",
+      "inReview": "[TODO] In review",
+      "loading": "[TODO] Loading forms…",
+      "backToList": "[TODO] Back to list",
+      "untitledForm": "[TODO] Untitled form",
+      "confirmEachField": "[TODO] Review each field, correct labels, and confirm.",
+      "fieldN": "[TODO] Field {n} of {total}",
+      "fieldLabel": "[TODO] Field label",
+      "fieldType": "[TODO] Field type",
+      "editLabel": "[TODO] Edit label",
+      "required": "[TODO] Required",
+      "detectedAs": "[TODO] Detected as",
+      "confirmed": "[TODO] Confirmed",
+      "confirm": "[TODO] Confirm",
+      "skip": "[TODO] Skip",
+      "notApplicable": "[TODO] N/A",
+      "allFieldsConfirmed": "[TODO] All fields reviewed! Ready to approve this form.",
+      "approveForm": "[TODO] Approve form",
+      "approvedTitle": "[TODO] Form approved",
+      "approvedDesc": "[TODO] The form has been approved and is ready for publish.",
+      "noFields": "[TODO] No reviewable fields found."
+    },
+    "xlsform": {
+      "title": "[TODO] XLSForm",
+      "importTitle": "[TODO] Import from XLSForm",
+      "importDesc": "[TODO] Upload an .xlsx XLSForm file to import its field schema. This will overwrite the current schema.",
+      "chooseFile": "[TODO] Choose .xlsx file",
+      "parsing": "[TODO] Parsing…",
+      "saving": "[TODO] Saving…",
+      "importSuccess": "[TODO] Imported {fields} fields in {languages}",
+      "exportTitle": "[TODO] Export to XLSForm",
+      "exportDesc": "[TODO] Download the current schema as an XLSForm .xlsx file.",
+      "exportLanguages": "[TODO] Languages to include",
+      "exportBtn": "[TODO] Download .xlsx",
+      "exporting": "[TODO] Building…",
+      "exported": "[TODO] Downloaded!"
+    },
+    "preview": {
+      "title": "[TODO] Preview",
+      "language": "[TODO] Language",
+      "reset": "[TODO] Reset",
+      "required": "[TODO] Required",
+      "violations": "[TODO] Errors",
+      "noFields": "[TODO] No fields to preview. Run AI analysis first.",
+      "constraintViolated": "[TODO] Constraint violated"
+    },
+    "commandPalette": {
+      "title": "[TODO] Form Engine search",
+      "placeholder": "[TODO] Search forms, catalogs, services… or type an 8-hex UID",
+      "results": "[TODO] Results",
+      "noResults": "[TODO] No results",
+      "recent": "[TODO] Recent",
+      "uidMatch": "[TODO] UID match",
+      "navigate": "[TODO] navigate",
+      "open": "[TODO] open",
+      "close": "[TODO] close"
+    },
+    "editor": {
+      "breadcrumbRoot": "[TODO] Form Engine",
+      "breadcrumbWorkbench": "[TODO] Workbench",
+      "breadcrumbEditor": "[TODO] Editor",
+      "loadError": "[TODO] Could not load this form.",
+      "fieldDetail": "[TODO] Field detail",
+      "sectionDetail": "[TODO] Section detail",
+      "fieldList": "[TODO] Field list",
+      "structure": "[TODO] Structure",
+      "history": "[TODO] History",
+      "addField": "[TODO] Add field",
+      "addSection": "[TODO] Add section break",
+      "sectionBreak": "[TODO] Section break",
+      "selectAField": "[TODO] Select a field to edit its details.",
+      "untitledField": "[TODO] Untitled field",
+      "untitledSection": "[TODO] Untitled section",
+      "topLevel": "[TODO] Top level",
+      "emptyForm": "[TODO] This form has no fields yet. Use \"Add field\" to start.",
+      "noMatchingFields": "[TODO] No fields match your search.",
+      "searchFields": "[TODO] Search fields",
+      "reorderDisabledWhileSearching": "[TODO] Clear the search to drag-reorder fields.",
+      "dragToReorder": "[TODO] Drag to reorder",
+      "selectField": "[TODO] Edit {name}",
+      "moveUp": "[TODO] Move up",
+      "moveDown": "[TODO] Move down",
+      "duplicate": "[TODO] Duplicate",
+      "delete": "[TODO] Delete",
+      "hasIssue": "[TODO] This field has an expression problem",
+      "undo": "[TODO] Undo",
+      "redo": "[TODO] Redo",
+      "saveVersion": "[TODO] Save version",
+      "unsaved": "[TODO] Unsaved changes",
+      "readOnlyPreview": "[TODO] Read-only preview",
+      "preview": "[TODO] Preview",
+      "restore": "[TODO] Restore",
+      "backToLatest": "[TODO] Back to latest",
+      "current": "[TODO] Current",
+      "noVersions": "[TODO] No versions saved yet.",
+      "fieldTypeLabel": "[TODO] Field type",
+      "fieldKeyLabel": "[TODO] Field key",
+      "keyLockedHint": "[TODO] Locked: this key is referenced by saved submissions.",
+      "fieldLabel": "[TODO] Field label",
+      "sectionHeading": "[TODO] Section heading",
+      "catalogBinding": "[TODO] Catalog binding",
+      "catalogNone": "[TODO] No catalog",
+      "defaultValue": "[TODO] Default value",
+      "hiddenField": "[TODO] Hidden field",
+      "requiredField": "[TODO] Required",
+      "constraintLabel": "[TODO] Constraint expression",
+      "constraintMessage": "[TODO] Constraint message",
+      "relevantLabel": "[TODO] Relevance (skip logic)",
+      "calculationLabel": "[TODO] Calculation",
+      "exprPlaceholder": "[TODO] e.g. ${age} >= 18",
+      "exprReferences": "[TODO] References: {refs}",
+      "aiSuggest": "[TODO] Suggest with AI",
+      "aiSuggesting": "[TODO] Asking AI…",
+      "tab": {
+        "basics": "[TODO] Basics",
+        "validation": "[TODO] Validation",
+        "qa": "[TODO] QA coverage"
+      },
+      "fieldType": {
+        "text": "[TODO] Text",
+        "textarea": "[TODO] Text area",
+        "number": "[TODO] Number",
+        "select": "[TODO] Dropdown (one)",
+        "multiselect": "[TODO] Dropdown (multiple)",
+        "radio": "[TODO] Radio buttons",
+        "checkbox": "[TODO] Checkbox",
+        "datetime": "[TODO] Date & time",
+        "rating": "[TODO] Rating",
+        "upload": "[TODO] File upload",
+        "editor": "[TODO] Rich text",
+        "message": "[TODO] Message",
+        "calculate": "[TODO] Calculation",
+        "hidden": "[TODO] Hidden"
+      },
+      "fieldError": {
+        "keyRequired": "[TODO] A field key is required.",
+        "keyConvention": "[TODO] Use lowercase letters, digits and underscores; start with a letter."
+      },
+      "exprError": {
+        "extraParen": "[TODO] Unbalanced parentheses — an extra \")\".",
+        "missingParens": "[TODO] Unbalanced parentheses — missing {count} \")\".",
+        "unclosedRef": "[TODO] Unclosed field reference — missing \"}\" after \"${\".",
+        "nestedRef": "[TODO] Malformed field reference — a \"${\" nested inside another.",
+        "malformedRef": "[TODO] Invalid field reference \"{field}\" — use a simple name.",
+        "unbalancedRef": "[TODO] Unbalanced field references — \"${\" / \"}\" mismatch.",
+        "jsEquality": "[TODO] Use \"=\" for equality, not \"==\".",
+        "jsAnd": "[TODO] Use \"and\" instead of \"&&\".",
+        "jsOr": "[TODO] Use \"or\" instead of \"||\".",
+        "unknownField": "[TODO] Unknown field: ${{field}}."
+      },
+      "exprWarning": {
+        "constantCalc": "[TODO] This calculation references no other field — a constant value?",
+        "nonBooleanRelevant": "[TODO] Skip logic should evaluate to true/false — missing a comparison?"
+      },
+      "iconPicker": {
+        "open": "[TODO] Choose an icon",
+        "choose": "[TODO] Choose icon",
+        "clear": "[TODO] Clear",
+        "searchPlaceholder": "[TODO] Search icons",
+        "noResults": "[TODO] No icons match.",
+        "results": "[TODO] Search results",
+        "group": {
+          "people": "[TODO] People & roles",
+          "places": "[TODO] Organizations & places",
+          "documents": "[TODO] Documents & cases",
+          "health": "[TODO] Health & medical",
+          "communication": "[TODO] Communication",
+          "status": "[TODO] Status & alerts",
+          "misc": "[TODO] Miscellaneous"
+        }
+      },
+      "qa": {
+        "tier": {
+          "must": "[TODO] Must",
+          "should": "[TODO] Should",
+          "nice": "[TODO] Nice"
+        },
+        "tierPct": "[TODO] {tier} coverage: {pct}%",
+        "exempt": "[TODO] This field type is exempt from these rules.",
+        "decide": "[TODO] Decide",
+        "none": "[TODO] None",
+        "auto": "[TODO] Auto",
+        "save": "[TODO] Save",
+        "enterValue": "[TODO] Enter a value",
+        "enterValueFor": "[TODO] Value for {slot}",
+        "clearSlot": "[TODO] Clear {slot}",
+        "suggestRules": "[TODO] Suggest QA rules",
+        "suggesting": "[TODO] Asking AI…"
+      }
+    },
+    "sample": {
+      "section": {
+        "identity": "[TODO] Identity",
+        "contact": "[TODO] Contact details"
+      },
+      "field": {
+        "first_name": "[TODO] First name",
+        "last_name": "[TODO] Last name",
+        "date_of_birth": "[TODO] Date of birth",
+        "country": "[TODO] Country",
+        "household_size": "[TODO] Household size",
+        "risk_score": "[TODO] Risk score"
+      }
+    },
+    "publish": {
+      "title": "[TODO] Publish to runtime",
+      "description": "[TODO] Build the active component's package and apply it to the runtime. Published forms become available to the form runtime immediately.",
+      "publishButton": "[TODO] Publish to runtime",
+      "publishing": "[TODO] Publishing…",
+      "confirmBody": "[TODO] This applies every ready form, catalog and translation to the live runtime. Existing runtime forms are updated in place. Continue?",
+      "confirmButton": "[TODO] Confirm publish",
+      "cancel": "[TODO] Cancel",
+      "successTitle": "[TODO] Published successfully",
+      "errorTitle": "[TODO] Publish failed",
+      "error": "[TODO] Could not publish (error: {code}).",
+      "errorGeneric": "[TODO] Could not publish the project.",
+      "packageVersion": "[TODO] Package version {version}",
+      "labelForms": "[TODO] Forms applied",
+      "labelServices": "[TODO] Services applied",
+      "labelCatalogs": "[TODO] Catalogs applied",
+      "labelTranslations": "[TODO] Translations written",
+      "labelRenames": "[TODO] Field renames migrated",
+      "warningsTitle": "[TODO] Duplicate form IDs",
+      "expressionIssues": "[TODO] {count, plural, =0 {No expression issues} one {# expression issue} other {# expression issues}}"
+    }
+  },
+  "reportDesigner": {
+    "gallery": {
+      "breadcrumbRoot": "[TODO] Gallium",
+      "title": "[TODO] Report Designer",
+      "description": "[TODO] Build dynamic, banded reports — start blank, from a template, or with AI.",
+      "newReport": "[TODO] New report",
+      "loadError": "[TODO] Could not load reports.",
+      "emptyState": "[TODO] No reports yet.",
+      "emptyStateCta": "[TODO] Create your first report",
+      "count": "[TODO] {count, plural, =0 {No reports} one {# report} other {# reports}}",
+      "tabReports": "[TODO] Reports",
+      "tabTemplates": "[TODO] Templates",
+      "search": "[TODO] Search reports",
+      "openDesigner": "[TODO] Open in designer",
+      "useTemplate": "[TODO] Use this template",
+      "statusDraft": "[TODO] Draft",
+      "statusPublished": "[TODO] Published",
+      "kindTemplate": "[TODO] Template",
+      "queryLabel": "[TODO] Source",
+      "versionLabel": "[TODO] v{version}",
+      "deleteConfirm": "[TODO] Delete this report? This cannot be undone.",
+      "deleteError": "[TODO] Could not delete the report."
+    },
+    "startDialog": {
+      "title": "[TODO] Create a report",
+      "blankTitle": "[TODO] Start blank",
+      "blankDescription": "[TODO] An empty banded canvas you build from scratch.",
+      "templateTitle": "[TODO] Start from a template",
+      "templateDescription": "[TODO] Clone a curated layout for a data source.",
+      "aiTitle": "[TODO] Generate with AI",
+      "aiDescription": "[TODO] Let an AI agent propose a layout from your data.",
+      "pickTemplate": "[TODO] Pick a template",
+      "pickDataSource": "[TODO] Pick a data source",
+      "create": "[TODO] Create",
+      "generating": "[TODO] Generating layout…",
+      "aiError": "[TODO] AI could not generate a layout. Starting from a blank canvas."
+    },
+    "designer": {
+      "breadcrumbRoot": "[TODO] Report Designer",
+      "untitledReport": "[TODO] Untitled report",
+      "namePlaceholder": "[TODO] Report name…",
+      "loadError": "[TODO] Could not load this report.",
+      "back": "[TODO] Reports",
+      "save": "[TODO] Save",
+      "saving": "[TODO] Saving…",
+      "create": "[TODO] Create",
+      "publish": "[TODO] Publish",
+      "published": "[TODO] Published",
+      "unsaved": "[TODO] Unsaved changes",
+      "savedAt": "[TODO] Saved · v{version}",
+      "saveError": "[TODO] Could not save the report.",
+      "nameRequired": "[TODO] A report name is required.",
+      "generateAi": "[TODO] Generate with AI",
+      "previewToggle": "[TODO] Preview",
+      "designToggle": "[TODO] Design",
+      "dataSource": "[TODO] Data source",
+      "page": "[TODO] Page",
+      "pageSize": "[TODO] Page size",
+      "orientation": "[TODO] Orientation",
+      "portrait": "[TODO] Portrait",
+      "landscape": "[TODO] Landscape"
+    },
+    "palette": {
+      "title": "[TODO] Elements",
+      "dragHint": "[TODO] Drag an element onto a band.",
+      "label": "[TODO] Label / text",
+      "field": "[TODO] Data field",
+      "table": "[TODO] Table",
+      "chart": "[TODO] Chart",
+      "kpi": "[TODO] KPI card",
+      "image": "[TODO] Image",
+      "shape": "[TODO] Shape",
+      "subreport": "[TODO] Subreport",
+      "pageBreak": "[TODO] Page break"
+    },
+    "canvas": {
+      "title": "[TODO] Canvas",
+      "empty": "[TODO] Drag an element from the palette onto a band.",
+      "bandEmpty": "[TODO] Drop elements here",
+      "selectElement": "[TODO] Select element",
+      "removeElement": "[TODO] Remove element",
+      "elementLabel": "[TODO] {type} element"
+    },
+    "bands": {
+      "title": "[TODO] Title",
+      "pageHeader": "[TODO] Page header",
+      "detail": "[TODO] Detail",
+      "summary": "[TODO] Summary",
+      "pageFooter": "[TODO] Page footer",
+      "heightLabel": "[TODO] Height",
+      "repeatsOver": "[TODO] Repeats over",
+      "detailHint": "[TODO] The detail band repeats once per data row.",
+      "collapse": "[TODO] Collapse band",
+      "expand": "[TODO] Expand band"
+    },
+    "inspector": {
+      "title": "[TODO] Inspector",
+      "noSelection": "[TODO] Select an element to edit its properties.",
+      "positionSection": "[TODO] Position & size",
+      "x": "[TODO] X",
+      "y": "[TODO] Y",
+      "width": "[TODO] Width",
+      "height": "[TODO] Height",
+      "bandSection": "[TODO] Band",
+      "bandAssignment": "[TODO] Assigned band",
+      "elementSection": "[TODO] Element",
+      "bindingSection": "[TODO] Data binding",
+      "elementSlotPending": "[TODO] Element-specific properties load here.",
+      "bindingSlotPending": "[TODO] Data-binding controls load here.",
+      "element_label": "[TODO] Label",
+      "element_text": "[TODO] Text",
+      "element_field": "[TODO] Data field",
+      "element_table": "[TODO] Table",
+      "element_chart": "[TODO] Chart",
+      "element_kpi": "[TODO] KPI card",
+      "element_image": "[TODO] Image",
+      "element_shape": "[TODO] Shape",
+      "element_subreport": "[TODO] Subreport",
+      "element_pageBreak": "[TODO] Page break"
+    },
+    "preview": {
+      "title": "[TODO] Live preview",
+      "loading": "[TODO] Rendering preview…",
+      "error": "[TODO] Could not render the preview.",
+      "empty": "[TODO] Add elements and bind a data source to see a preview.",
+      "refresh": "[TODO] Refresh",
+      "stale": "[TODO] Preview may be out of date."
+    },
+    "elements": {
+      "label_placeholder": "[TODO] Empty label",
+      "field_unbound": "[TODO] Unbound field",
+      "table_no_columns": "[TODO] No columns configured",
+      "table_empty": "[TODO] No data",
+      "table_sample_empty": "[TODO] No sample rows",
+      "chart_unbound": "[TODO] Bind a data source to plot this chart",
+      "chart_empty": "[TODO] No data to plot",
+      "kpi_default_label": "[TODO] Metric",
+      "image_placeholder": "[TODO] No image — choose a source",
+      "image_missing": "[TODO] Image unavailable",
+      "subreport_title": "[TODO] Subreport",
+      "subreport_unbound": "[TODO] No report selected",
+      "page_break": "[TODO] Page break"
+    },
+    "binding": {
+      "binding_mode": "[TODO] Binding mode",
+      "bind_to_column": "[TODO] Column",
+      "bind_to_variable": "[TODO] Variable",
+      "clear_binding": "[TODO] Clear binding",
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "column": "[TODO] Column",
+      "column_placeholder": "[TODO] Select a column",
+      "no_columns": "[TODO] No columns available",
+      "numeric_only_hint": "[TODO] Only numeric columns can be aggregated.",
+      "variable": "[TODO] Variable",
+      "variable_placeholder": "[TODO] Select a variable",
+      "no_variables": "[TODO] No variables defined"
+    },
+    "expression": {
+      "kind": "[TODO] Expression type",
+      "kind_aggregate": "[TODO] Aggregate",
+      "kind_field": "[TODO] Field reference",
+      "kind_variable": "[TODO] Variable reference",
+      "function": "[TODO] Function",
+      "fn_sum": "[TODO] Sum",
+      "fn_avg": "[TODO] Average",
+      "fn_count": "[TODO] Count",
+      "fn_min": "[TODO] Minimum",
+      "fn_max": "[TODO] Maximum",
+      "over_data_source": "[TODO] Over data source",
+      "aggregate_column": "[TODO] Aggregate column",
+      "data_source": "[TODO] Data source",
+      "field_column": "[TODO] Column",
+      "column_placeholder": "[TODO] Select a column",
+      "variable": "[TODO] Variable",
+      "variable_placeholder": "[TODO] Select a variable",
+      "no_variables": "[TODO] No variables defined",
+      "no_numeric_columns": "[TODO] No numeric columns available",
+      "preview_label": "[TODO] Expression",
+      "expr_error_no_data_source": "[TODO] The referenced data source no longer exists.",
+      "expr_error_column_required": "[TODO] This function needs a column.",
+      "expr_error_unknown_column": "[TODO] The referenced column no longer exists.",
+      "expr_error_not_aggregatable": "[TODO] This column cannot be aggregated.",
+      "expr_error_unknown_variable": "[TODO] The referenced variable no longer exists."
+    },
+    "style": {
+      "section_title": "[TODO] Appearance",
+      "font_size": "[TODO] Font size",
+      "font_weight": "[TODO] Weight",
+      "weight_normal": "[TODO] Normal",
+      "weight_bold": "[TODO] Bold",
+      "text_color": "[TODO] Text color",
+      "background_color": "[TODO] Background",
+      "text_align": "[TODO] Alignment",
+      "align_left": "[TODO] Left",
+      "align_center": "[TODO] Center",
+      "align_right": "[TODO] Right",
+      "align_justify": "[TODO] Justify",
+      "border_width": "[TODO] Border width",
+      "padding": "[TODO] Padding"
+    },
+    "label": {
+      "text": "[TODO] Text content",
+      "text_placeholder": "[TODO] Enter text or a translation key",
+      "text_hint": "[TODO] Use {{column}} tokens to insert row values, or a translation key."
+    },
+    "field": {
+      "format": "[TODO] Value format",
+      "format_text": "[TODO] Text",
+      "format_number": "[TODO] Number",
+      "format_integer": "[TODO] Integer",
+      "format_currency": "[TODO] Currency",
+      "format_percent": "[TODO] Percent",
+      "format_date": "[TODO] Date",
+      "format_datetime": "[TODO] Date & time",
+      "format_boolean": "[TODO] Yes / no"
+    },
+    "table": {
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "columns": "[TODO] Columns",
+      "add_column": "[TODO] Add column",
+      "no_columns": "[TODO] No columns yet — add one.",
+      "column_key": "[TODO] Source column",
+      "column_placeholder": "[TODO] Select a column",
+      "header": "[TODO] Header",
+      "header_placeholder": "[TODO] Header text or translation key",
+      "width": "[TODO] Width",
+      "align": "[TODO] Align",
+      "align_left": "[TODO] Left",
+      "align_center": "[TODO] Center",
+      "align_right": "[TODO] Right",
+      "move_up": "[TODO] Move column up",
+      "move_down": "[TODO] Move column down",
+      "remove_column": "[TODO] Remove column"
+    },
+    "chart": {
+      "chart_type": "[TODO] Chart type",
+      "type_bar": "[TODO] Bar",
+      "type_line": "[TODO] Line",
+      "type_area": "[TODO] Area",
+      "type_pie": "[TODO] Pie",
+      "type_donut": "[TODO] Donut",
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "category_column": "[TODO] Category column",
+      "category_placeholder": "[TODO] Select the category column",
+      "value_column": "[TODO] Value column",
+      "value_columns": "[TODO] Value columns",
+      "value_columns_placeholder": "[TODO] Select one or more numeric columns",
+      "no_numeric_columns": "[TODO] No numeric columns available",
+      "single_series_hint": "[TODO] Pie and donut charts plot a single series.",
+      "title": "[TODO] Chart title",
+      "title_placeholder": "[TODO] Optional title or translation key"
+    },
+    "kpi": {
+      "caption": "[TODO] Caption",
+      "caption_placeholder": "[TODO] Caption text or translation key",
+      "format": "[TODO] Value format",
+      "format_text": "[TODO] Text",
+      "format_number": "[TODO] Number",
+      "format_integer": "[TODO] Integer",
+      "format_currency": "[TODO] Currency",
+      "format_percent": "[TODO] Percent",
+      "format_date": "[TODO] Date",
+      "format_datetime": "[TODO] Date & time",
+      "format_boolean": "[TODO] Yes / no"
+    },
+    "image": {
+      "source_mode": "[TODO] Image source",
+      "source_static": "[TODO] Upload",
+      "source_bound": "[TODO] From data",
+      "upload": "[TODO] Upload an image",
+      "uploading": "[TODO] Uploading…",
+      "upload_failed": "[TODO] Upload failed — try again.",
+      "asset_key": "[TODO] Asset key",
+      "asset_key_placeholder": "[TODO] MinIO object key",
+      "fit": "[TODO] Fit",
+      "fit_contain": "[TODO] Contain",
+      "fit_cover": "[TODO] Cover",
+      "fit_fill": "[TODO] Fill",
+      "alt_text": "[TODO] Alt text",
+      "alt_placeholder": "[TODO] Alt text or translation key"
+    },
+    "shape": {
+      "shape_kind": "[TODO] Shape",
+      "kind_rectangle": "[TODO] Rectangle",
+      "kind_line": "[TODO] Line",
+      "kind_ellipse": "[TODO] Ellipse"
+    },
+    "subreport": {
+      "referenced_report": "[TODO] Referenced report",
+      "referenced_report_placeholder": "[TODO] Select a report to embed",
+      "no_reports": "[TODO] No other reports available"
+    }
+  },
+  "reports": {
+    "template": {
+      "beneficiaryRoster": {
+        "name": "Beneficiary Roster",
+        "description": "A table of beneficiaries grouped by office.",
+        "title": "Beneficiary Roster"
+      },
+      "beneficiaryStatusSummary": {
+        "name": "Beneficiary Status Summary",
+        "description": "KPIs and a chart of beneficiaries by status.",
+        "title": "Beneficiary Status Summary"
+      },
+      "officeDirectory": {
+        "name": "Office Directory",
+        "description": "A directory of offices with beneficiary counts.",
+        "title": "Office Directory"
+      },
+      "dmsActivitySummary": {
+        "name": "DMS Activity Summary",
+        "description": "Document statistics with KPIs and a category chart.",
+        "title": "DMS Activity Summary"
+      }
+    },
+    "chart": {
+      "beneficiariesByStatus": "Beneficiaries by Status"
+    },
+    "kpi": {
+      "totalBeneficiaries": "Total Beneficiaries",
+      "totalDocuments": "Total Documents",
+      "totalOffices": "Total Offices"
+    },
+    "footer": {
+      "generatedAt": "Generated by Gallium"
+    },
+    "col": {
+      "id": "ID",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "email": "Email",
+      "status": "Status",
+      "officeName": "Office Name",
+      "officeCode": "Office Code",
+      "active": "Active",
+      "createdAt": "Created",
+      "docName": "Document",
+      "category": "Category",
+      "fileName": "File Name",
+      "mimeType": "Type",
+      "sizeMb": "Size (MB)"
+    },
+    "columns": {
+      "id": "ID",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "email": "Email",
+      "status": "Status",
+      "officeId": "Office",
+      "createdAt": "Created",
+      "name": "Name",
+      "code": "Code",
+      "active": "Active",
+      "parentId": "Parent Office",
+      "category": "Category",
+      "fileName": "File Name",
+      "mime": "Type",
+      "sizeMb": "Size (MB)"
+    }
+  },
+  "modal": {
+    "close": "[TODO] Close",
+    "discard": {
+      "title": "[TODO] Discard changes?",
+      "message": "[TODO] You have unsaved changes. If you close now they will be lost.",
+      "confirm": "[TODO] Discard changes",
+      "cancel": "[TODO] Keep editing"
+    }
+  },
+  "beneficiaries": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Beneficiaries",
+    "modal": {
+      "createTitle": "[TODO] Add beneficiary",
+      "editTitle": "[TODO] Edit beneficiary"
+    },
+    "form": {
+      "createTitle": "[TODO] Add beneficiary",
+      "editTitle": "[TODO] Edit beneficiary",
+      "identityGroup": "[TODO] Identity",
+      "profileGroup": "[TODO] Profile",
+      "fields": {
+        "firstName": "[TODO] First name",
+        "lastName": "[TODO] Last name",
+        "email": "[TODO] Email",
+        "username": "[TODO] Username",
+        "password": "[TODO] Password",
+        "passwordHint": "[TODO] Minimum 12 characters, 1 number, 1 symbol.",
+        "passwordEditHint": "[TODO] Leave blank to keep the current password.",
+        "status": "[TODO] Status",
+        "gender": "[TODO] Gender",
+        "gradeLevel": "[TODO] Grade level",
+        "city": "[TODO] City",
+        "teacher": "[TODO] Teacher",
+        "birthDate": "[TODO] Birth date",
+        "officeId": "[TODO] Office ID",
+        "officeIdPlaceholder": "[TODO] UUID",
+        "photo": "[TODO] Photo URL"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "inactive": "[TODO] Inactive"
+      },
+      "actions": {
+        "create": "[TODO] Create beneficiary",
+        "creating": "[TODO] Creating...",
+        "save": "[TODO] Save changes",
+        "saving": "[TODO] Saving..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "email": "[TODO] Enter a valid email address.",
+        "username": "[TODO] Use letters, numbers, dots, hyphens and underscores only.",
+        "usernameMin": "[TODO] Username must be at least 3 characters.",
+        "passwordMin": "[TODO] Password must be at least 12 characters.",
+        "emailTaken": "[TODO] This email address is already in use.",
+        "usernameTaken": "[TODO] This username is already taken.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "offices": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Offices",
+    "modal": {
+      "createTitle": "[TODO] Add office",
+      "editTitle": "[TODO] Edit office"
+    },
+    "form": {
+      "createTitle": "[TODO] Add office",
+      "editTitle": "[TODO] Edit office",
+      "identityGroup": "[TODO] Identity",
+      "locationGroup": "[TODO] Location",
+      "contactGroup": "[TODO] Contact",
+      "fields": {
+        "code": "[TODO] Code",
+        "codeHint": "[TODO] Unique, alphanumeric.",
+        "name": "[TODO] Display name",
+        "parentId": "[TODO] Parent office ID",
+        "parentIdPlaceholder": "[TODO] Leave blank for a top-level office",
+        "typeId": "[TODO] Type ID",
+        "icon": "[TODO] Icon",
+        "iconPlaceholder": "[TODO] e.g. 🏢",
+        "status": "[TODO] Status",
+        "country": "[TODO] Country",
+        "region": "[TODO] Region",
+        "city": "[TODO] City",
+        "gps": "[TODO] GPS coordinates",
+        "gpsPlaceholder": "[TODO] lat,lng",
+        "address": "[TODO] Address",
+        "phone": "[TODO] Phone",
+        "hours": "[TODO] Hours",
+        "hoursPlaceholder": "[TODO] Mon-Fri 9-18",
+        "notes": "[TODO] Notes"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "inactive": "[TODO] Inactive"
+      },
+      "actions": {
+        "create": "[TODO] Create office",
+        "creating": "[TODO] Creating...",
+        "save": "[TODO] Save changes",
+        "saving": "[TODO] Saving..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "code": "[TODO] Use letters, numbers, hyphens and underscores only.",
+        "codeTaken": "[TODO] This office code is already in use.",
+        "parentNotFound": "[TODO] Parent office not found. Check the ID and try again.",
+        "forbidden": "[TODO] You do not have permission to manage offices.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "catalogs": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Catalogs",
+    "modal": {
+      "createTitle": "[TODO] Add catalog"
+    },
+    "form": {
+      "createTitle": "[TODO] Add catalog",
+      "identityGroup": "[TODO] Identity",
+      "scopeGroup": "[TODO] Scope",
+      "fields": {
+        "code": "[TODO] Code",
+        "codeHint": "[TODO] Lowercase letters, numbers, hyphens and underscores.",
+        "codePlaceholder": "[TODO] e.g. country, city, grade-level",
+        "name": "[TODO] Display name",
+        "description": "[TODO] Description",
+        "officeId": "[TODO] Office ID",
+        "officeIdHint": "[TODO] Leave blank to make this catalog available to all offices."
+      },
+      "infoText": "[TODO] After creating the catalog you can add items and configure dependencies from the catalog detail page.",
+      "actions": {
+        "create": "[TODO] Create catalog",
+        "creating": "[TODO] Creating..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "code": "[TODO] Use lowercase letters, numbers, hyphens and underscores only.",
+        "codeTaken": "[TODO] This catalog code is already in use.",
+        "forbidden": "[TODO] You do not have permission to create catalogs.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "library": {
+    "upload": {
+      "dialogTitle": "تحميل الملفات",
+      "dialogSubtitle": "أضفْ المستندات والصور والصوت والفيديو إلى المكتبة.",
+      "dropzoneLabel": "اسحبْ الملفات وأفلتْها هنا",
+      "dropzoneHint": "أو استخدمْ الزر أدناه لاختيار الملفات من جهازك",
+      "dropzoneActive": "أفلتِ الملفات لتحميلها",
+      "browseButton": "استعرضِ الملفات",
+      "addMoreButton": "أضفْ مزيداً من الملفات",
+      "uploadButton": "تحميل",
+      "uploadButtonCount": "تحميل {count, plural, one {# ملف} other {# ملفات}}",
+      "cancelButton": "إلغاء",
+      "removeFile": "حذفِ الملف",
+      "retryFile": "إعادة محاولة",
+      "fileNameLabel": "الاسم",
+      "metadataTitle": "التفاصيل لجميع الملفات",
+      "categoryLabel": "الفئة",
+      "tagsLabel": "الوسوم",
+      "officeLabel": "المكتب",
+      "state": {
+        "queued": "في قائمة الانتظار",
+        "uploading": "جاري التحميل…",
+        "uploadingPercent": "جاري التحميل… {percent}%",
+        "processing": "جاري المعالجة…",
+        "scanning": "جاري البحث عن الفيروسات…",
+        "clean": "جاهز",
+        "infected": "تم اكتشاف تهديد",
+        "error": "خطأ"
+      },
+      "progressSummary": "{done} من {total} ملفات تم تحميلها",
+      "allDone": "تم تحميل جميع الملفات.",
+      "replace": {
+        "title": "استبدالِ الملف",
+        "confirmTitle": "استبدالُ الملف الحالي؟",
+        "confirmBody": "سيتم أرشفة الملف الحالي كإصدار سابق ويمكن استعادته لاحقاً. سيتم البحث في الملف الجديد قبل أن يصبح متاحاً.",
+        "confirmButton": "استبدلِ الملف",
+        "currentFileLabel": "الملف الحالي",
+        "newFileLabel": "ملف جديد"
+      },
+      "error": {
+        "sizeTooLarge": "{fileName} كبير جداً. الحد الأقصى لحجم الملف هو {maxMb} ميجابايت.",
+        "typeNotAllowed": "{fileName} له نوع ملف غير مسموح به.",
+        "magicByteMismatch": "{fileName} لا يطابق نوع الملف المُعلَّن وتم رفضه.",
+        "scanFailed": "لم يتمكنْ من البحث في {fileName}. يرجى المحاولة مرة أخرى.",
+        "infected": "{fileName} يحتوي على تهديد ولم يتم إضافته إلى المكتبة.",
+        "uploadFailed": "لم يتمكنْ من تحميل {fileName}. يرجى المحاولة مرة أخرى.",
+        "networkError": "تم قطع التحميل. تحقَّقْ من الاتصال وحاولْ مرة أخرى.",
+        "noFilesSelected": "اختَرْ ملفاً واحداً على الأقل للتحميل.",
+        "rateLimited": "عمليات تحميل كثيرة. يرجى الانتظار قليلاً والمحاولة مرة أخرى."
+      }
+    }
+  },
+  "welcome": {
+    "stepProfileTitle": "ملفك الشخصي",
+    "stepProfileSub": "تأكد من اسم العرض الخاص بك.",
+    "stepLanguageTitle": "اللغة",
+    "stepLanguageSub": "اختر لغتك المفضلة.",
+    "stepOfficeTitle": "المكتب الافتراضي",
+    "stepOfficeSub": "اختر مكتب العمل الافتراضي الخاص بك.",
+    "stepDoneTitle": "كل شيء جاهز",
+    "stepDoneSub": "حسابك جاهز. يمكنك تغيير هذه الإعدادات في أي وقت من الإعدادات.",
+    "firstNameLabel": "الاسم الأول",
+    "firstNameRequired": "الاسم الأول مطلوب.",
+    "lastNameLabel": "اسم العائلة",
+    "profilePhotoHint": "يمكن تعيين صورة الملف الشخصي من Gravatar المرتبط بعنوان بريدك الإلكتروني.",
+    "officeLabel": "المكتب الافتراضي",
+    "officeHint": "لا يزال بإمكانك تبديل المكاتب في أي وقت من التنقل العلوي.",
+    "summaryName": "الاسم",
+    "summaryLanguage": "اللغة",
+    "btnBack": "رجوع",
+    "btnNext": "التالي",
+    "btnFinish": "الذهاب إلى لوحة التحكم",
+    "btnSaving": "جارٍ الحفظ…",
+    "errorSaveName": "تعذر حفظ اسمك. يرجى المحاولة مرة أخرى.",
+    "errorComplete": "تعذر إتمام الإعداد. يرجى المحاولة مرة أخرى."
+  }
+}

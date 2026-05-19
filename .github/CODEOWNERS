@@ -1,0 +1,21 @@
+# CODEOWNERS
+#
+# Order matters: later patterns override earlier ones.
+# When the team grows, add per-area owners (AI / Forms / Infra / etc.).
+
+# Default owner for everything
+*                                       @abelgalloruiz
+
+# Security-sensitive paths — require Abel's explicit approval
+apps/web/src/server/auth/**             @abelgalloruiz
+apps/web/middleware.ts                  @abelgalloruiz
+apps/web/next.config.ts                 @abelgalloruiz
+apps/web/prisma/schema.prisma           @abelgalloruiz
+apps/web/prisma/migrations/**           @abelgalloruiz
+.claude/rules/security.md               @abelgalloruiz
+.claude/rules/auth-acl.md               @abelgalloruiz
+
+# Infra
+docker-compose.prod.yml                 @abelgalloruiz
+nginx/**                                @abelgalloruiz
+.github/**                              @abelgalloruiz

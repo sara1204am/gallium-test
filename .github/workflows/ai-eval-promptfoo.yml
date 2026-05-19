@@ -1,0 +1,94 @@
+name: AI Eval (Promptfoo)
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/src/server/ai/prompts/**'
+      - 'eval/promptfooconfig.yaml'
+      - 'eval/cases/**'
+
+concurrency:
+  group: ai-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  promptfoo:
+    name: Promptfoo prompt eval
+    runs-on: ubuntu-latest
+    # Only run when AI keys are available (skip for forks without secrets)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # need base commit for score comparison
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install promptfoo
+        run: npm install -g promptfoo@latest
+
+      - name: Run eval on current branch
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        working-directory: eval
+        run: |
+          promptfoo eval --config promptfooconfig.yaml --output results/current.json --no-cache
+        timeout-minutes: 10
+
+      - name: Run eval on base branch
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          git stash
+          git checkout ${{ github.base_ref }}
+          cd eval && promptfoo eval --config promptfooconfig.yaml --output results/base.json --no-cache
+          git checkout -
+          git stash pop || true
+        timeout-minutes: 10
+        continue-on-error: true   # base might not have eval config yet
+
+      - name: Check score regression (fail if >5% drop)
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+          const cur = JSON.parse(fs.readFileSync('eval/results/current.json', 'utf8'));
+          const curPass = cur.results?.stats?.successes ?? 0;
+          const curTotal = (cur.results?.stats?.successes ?? 0) + (cur.results?.stats?.failures ?? 0);
+          const curRate = curTotal > 0 ? curPass / curTotal : 1;
+          console.log(`Current pass rate: ${(curRate * 100).toFixed(1)}% (${curPass}/${curTotal})`);
+
+          let baseRate = 1;
+          try {
+            const base = JSON.parse(fs.readFileSync('eval/results/base.json', 'utf8'));
+            const basePass = base.results?.stats?.successes ?? 0;
+            const baseTotal = (base.results?.stats?.successes ?? 0) + (base.results?.stats?.failures ?? 0);
+            baseRate = baseTotal > 0 ? basePass / baseTotal : 1;
+            console.log(`Base pass rate: ${(baseRate * 100).toFixed(1)}% (${basePass}/${baseTotal})`);
+          } catch {
+            console.log('Base results not available — skipping regression check.');
+            process.exit(0);
+          }
+
+          const drop = baseRate - curRate;
+          if (drop > 0.05) {
+            console.error(`Score dropped ${(drop * 100).toFixed(1)}% (>${5}% threshold). Blocking PR.`);
+            process.exit(1);
+          }
+          console.log('Score is within acceptable range. ✓');
+          EOF
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promptfoo-results-${{ github.sha }}
+          path: eval/results/
+          retention-days: 30

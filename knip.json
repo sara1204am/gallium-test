@@ -1,0 +1,70 @@
+{
+  "$schema": "https://knip.dev/schema.json",
+  "workspaces": {
+    "apps/web": {
+      "entry": [
+        "src/app/**/page.tsx",
+        "src/app/**/layout.tsx",
+        "src/app/**/template.tsx",
+        "src/app/**/error.tsx",
+        "src/app/**/loading.tsx",
+        "src/app/**/not-found.tsx",
+        "src/app/**/route.ts",
+        "src/middleware.ts",
+        "middleware.ts",
+        "src/instrumentation.ts",
+        "instrumentation.ts",
+        "src/sw.ts",
+        "scripts/*.{ts,mjs}",
+        ".storybook/**/*.{ts,tsx}",
+        "src/stories/**/*.stories.{ts,tsx}",
+        "src/components/**/index.{ts,tsx}",
+        "prisma/seed.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "scripts/**/*.{ts,mjs}",
+        "prisma/seed.ts"
+      ],
+      "ignore": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/*.e2e.ts",
+        "src/stories/**",
+        "e2e/**",
+        ".storybook/**"
+      ]
+    },
+    "apps/worker": {
+      "entry": [
+        "src/index.ts",
+        "src/jobs/*.ts",
+        "src/scheduler/*.ts",
+        "src/channels/*.ts",
+        "src/mcp-runtime.ts"
+      ],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/shared": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/mcp": {
+      "entry": ["src/cli.ts", "src/server.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/mcp-runtime": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignore": [
+    "**/*.test.ts",
+    "**/*.spec.ts",
+    "**/*.e2e.ts",
+    "**/fixtures/**",
+    "**/.turbo/**",
+    "**/dist/**",
+    "**/.next/**"
+  ]
+}

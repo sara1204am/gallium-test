@@ -1,0 +1,32 @@
+node_modules
+.next
+dist
+build
+out
+.turbo
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+coverage
+playwright-report
+test-results
+storybook-static
+apps/web/e2e/.auth/*.json
+.pnpm-store
+pnpm-lock.yaml
+reqs.md
+
+# OPFS / uploads (dev only)
+apps/web/uploads
+apps/worker/uploads
+
+# TS incremental build artifacts
+*.tsbuildinfo
+
+# Serwist-generated service worker (regenerated on build when ENABLE_SW=1)
+apps/web/public/sw.js
+
+# Graphify analysis cache (generated artifact)
+graphify-out/

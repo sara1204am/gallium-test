@@ -1,0 +1,26 @@
+{
+  "name": "DMS stats — numeric sizeMb column should be aggregatable",
+  "promptId": "P-RD-1",
+  "input": {
+    "queryKey": "dms-stats",
+    "columns": [
+      { "key": "id", "label": "ID", "dataType": "string" },
+      { "key": "name", "label": "Name", "dataType": "string" },
+      { "key": "category", "label": "Category", "dataType": "string" },
+      { "key": "fileName", "label": "File Name", "dataType": "string" },
+      { "key": "mime", "label": "MIME Type", "dataType": "string" },
+      { "key": "sizeMb", "label": "Size (MB)", "dataType": "number", "aggregatable": true },
+      { "key": "createdAt", "label": "Created At", "dataType": "date" }
+    ],
+    "sampleRows": [
+      { "id": "d1", "name": "Q1 Budget", "category": "finance", "fileName": "budget.pdf", "mime": "application/pdf", "sizeMb": 1.2, "createdAt": "2026-01-15" },
+      { "id": "d2", "name": "Staff Report", "category": "hr", "fileName": "staff.docx", "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "sizeMb": 0.4, "createdAt": "2026-02-03" }
+    ]
+  },
+  "expected": {
+    "schema_valid": true,
+    "has_bands": ["title", "detail", "summary"],
+    "has_data_source_queryKey": "dms-stats",
+    "has_at_least_one_element": true
+  }
+}

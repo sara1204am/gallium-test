@@ -1,0 +1,59 @@
+import type { Metadata } from 'next';
+import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
+import NextTopLoader from 'nextjs-toploader';
+import { Providers } from '@/components/Providers';
+// globals.css MUST load before the PrimeReact CSS: it declares the cascade
+// `@layer` order so PrimeReact's `@layer primereact` outranks Tailwind v4's
+// Preflight (`@layer base`). Reorder these and inputs/buttons lose their style.
+import './globals.css';
+import 'primereact/resources/themes/lara-light-blue/theme.css';
+import 'primereact/resources/primereact.css';
+import 'primeicons/primeicons.css';
+
+export const metadata: Metadata = {
+  title: 'Gallium',
+  description: 'Gallium platform — Tier 1',
+};
+
+// Blocking inline script — runs before React hydration so the correct
+// data-theme / data-mode attributes are set before first paint, preventing a
+// flash of the wrong theme. Reads localStorage keys `ga10-theme` and
+// `ga10-mode`. Silently migrates legacy 'midnight' → default + dark.
+const THEME_INIT = `(function(){
+  var VALID_T = ['default','ocean','forest','sunset'];
+  var VALID_M = ['light','dark'];
+  try {
+    var t = localStorage.getItem('ga10-theme') || 'default';
+    var m = localStorage.getItem('ga10-mode')  || 'light';
+    if (t === 'midnight') {
+      t = 'default'; m = 'dark';
+      try { localStorage.setItem('ga10-theme','default'); localStorage.setItem('ga10-mode','dark'); } catch(e){}
+    }
+    if (VALID_T.indexOf(t) === -1) t = 'default';
+    if (VALID_M.indexOf(m) === -1) m = 'light';
+    if (t !== 'default') document.documentElement.setAttribute('data-theme', t);
+    if (m === 'dark')    document.documentElement.setAttribute('data-mode',  'dark');
+  } catch(e) {}
+})();`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+  const timeZone = await getTimeZone();
+  return (
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#2563eb" />
+        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+      </head>
+      <body>
+        <NextTopLoader />
+        <Providers locale={locale} messages={messages} timeZone={timeZone ?? 'UTC'}>{children}</Providers>
+      </body>
+    </html>
+  );
+}

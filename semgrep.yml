@@ -1,0 +1,68 @@
+rules:
+  # ── no-prisma-in-loop ────────────────────────────────────────────────────────
+  # Prisma calls inside Array.map / Array.forEach produce N+1 queries.
+  # Use Promise.all(items.map(...)) only when each call is independent
+  # AND the set is small (<20). For large sets, use a single findMany with
+  # an `in` filter instead.
+  - id: no-prisma-in-loop
+    patterns:
+      - pattern: |
+          $ARRAY.map(async (...) => {
+            ...
+            $CTX.prisma.$METHOD(...)
+            ...
+          })
+      - pattern: |
+          $ARRAY.forEach(async (...) => {
+            ...
+            $CTX.prisma.$METHOD(...)
+            ...
+          })
+      - pattern: |
+          for (...) {
+            ...
+            $CTX.prisma.$METHOD(...)
+            ...
+          }
+    message: >
+      Prisma call inside a loop detected — this causes N+1 queries.
+      Batch with findMany({ where: { id: { in: ids } } }) or
+      createMany / updateMany instead.
+    languages: [typescript]
+    severity: ERROR
+    metadata:
+      category: performance
+
+  # ── no-hardcoded-strings-in-components ──────────────────────────────────────
+  # User-visible strings must go through useTranslations() (next-intl).
+  # Catches JSX text content that is not a variable or translation call.
+  - id: no-hardcoded-ui-strings
+    pattern: |
+      <$TAG ...>$TEXT</$TAG>
+    pattern-where:
+      - metavariable-regex:
+          metavariable: $TEXT
+          regex: '^"[A-Z][a-z].*"$'
+    message: >
+      Hardcoded UI string detected. Move to messages/*.json and use
+      useTranslations() / useDynamicTranslation() instead.
+    languages: [typescript]
+    severity: WARNING
+    metadata:
+      category: i18n
+
+  # ── no-raw-sql-string-concat ─────────────────────────────────────────────────
+  # Raw Prisma SQL must use Prisma.sql`` template tags, never string concat.
+  - id: no-raw-sql-string-concat
+    patterns:
+      - pattern: prisma.$executeRaw($X + ...)
+      - pattern: prisma.$queryRaw($X + ...)
+      - pattern: prisma.$executeRawUnsafe($X + $Y)
+    message: >
+      SQL injection risk — use Prisma.sql`` template tags instead of string
+      concatenation in raw queries.
+    languages: [typescript]
+    severity: ERROR
+    metadata:
+      category: security
+      owasp: A03:2021

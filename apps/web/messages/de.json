@@ -1,0 +1,3229 @@
+{
+  "commandPalette": {
+    "label": "Befehlspalette",
+    "placeholder": "Gehe zu… (Seitenname eingeben)",
+    "searchLabel": "Befehlspalette durchsuchen",
+    "noMatches": "Keine Treffer",
+    "hintNavigate": "↑↓ navigieren",
+    "hintOpen": "↵ öffnen",
+    "hintClose": "Esc schließen"
+  },
+  "aiAgentChat": {
+    "conversationLabel": "Agentenkonversation",
+    "emptyPrompt": "Frag mich alles — Datensätze suchen, Berichte ausführen oder Hilfe bei der Navigation in der App erhalten.",
+    "thinking": "Denkt nach",
+    "toolsUsed": "{count, plural, one {# Werkzeug verwendet} other {# Werkzeuge verwendet}}",
+    "inputPlaceholder": "Den KI-Agenten fragen…",
+    "inputLabel": "Nachrichtenfeld",
+    "sendLabel": "Nachricht senden",
+    "send": "Senden"
+  },
+  "aiGate": {
+    "lockedText": "Diese KI-Funktion ist für Ihre Organisation nicht aktiviert.",
+    "lockedSub": "Wenden Sie sich an Ihren Administrator, um sie zu aktivieren."
+  },
+  "suggestButton": {
+    "tooltip": "Werte per KI vorschlagen",
+    "suggest": "✨ Vorschlagen",
+    "noSuggestions": "Keine Vorschläge.",
+    "dismiss": "Verwerfen"
+  },
+  "quickLink": {
+    "revokeConfirm": "Öffentlichen Link widerrufen? Jeder mit der aktuellen URL verliert den Zugriff.",
+    "revokeFailed": "Der Link konnte nicht widerrufen werden. Bitte erneut versuchen.",
+    "publishFirstError": "Veröffentlichen Sie das Element, bevor Sie den öffentlichen Link aktivieren.",
+    "generateFailed": "Der Link konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "toggleLabel": "Öffentlichen Freigabelink aktivieren",
+    "enabled": "Öffentlicher Link aktiviert",
+    "enable": "Öffentlichen Link aktivieren",
+    "publishHint": " — Element zuerst veröffentlichen",
+    "revoking": "Wird widerrufen…",
+    "generating": "Link wird erstellt…",
+    "urlLabel": "Öffentliche Freigabe-URL",
+    "copyLabel": "Öffentliche URL in die Zwischenablage kopieren",
+    "copied": "Kopiert!",
+    "copy": "Kopieren",
+    "previewLabel": "Öffentlichen Link in der Vorschau anzeigen (öffnet einen neuen Tab)",
+    "preview": "Vorschau ↗",
+    "notice": "Jeder mit diesem Link kann die Ressource ohne Anmeldung ansehen. Widerrufen Sie den Link jederzeit, indem Sie das Kästchen oben deaktivieren."
+  },
+  "notificationBell": {
+    "label": "Benachrichtigungen",
+    "title": "Benachrichtigungen",
+    "markAllRead": "Alle als gelesen markieren",
+    "loading": "Wird geladen…",
+    "empty": "Keine Benachrichtigungen.",
+    "viewAll": "Alle Benachrichtigungen anzeigen",
+    "justNow": "gerade eben",
+    "minutesAgo": "vor {m} Min.",
+    "hoursAgo": "vor {h} Std.",
+    "daysAgo": "vor {d} T."
+  },
+  "themeSelector": {
+    "change": "Design ändern",
+    "selectorLabel": "Design-Auswahl",
+    "heading": "Design",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "themeOptionLabel": "Design {name}"
+  },
+  "contextualHelp": {
+    "openLabel": "Kontexthilfe",
+    "heading": "Hilfe — {module}",
+    "closeLabel": "Hilfe schließen",
+    "errorDisabled": "KI-Hilfe ist für dieses Büro nicht aktiviert.",
+    "errorUnreachable": "Der Assistent konnte nicht erreicht werden. Bitte erneut versuchen.",
+    "placeholder": "Stellen Sie eine Frage zu diesem Modul…",
+    "ask": "Fragen"
+  },
+  "supportBot": {
+    "openLabel": "Fehler melden",
+    "openButton": "🐛 Fehler melden",
+    "reportSent": "✓ Bericht gesendet",
+    "closeLabel": "Schließen",
+    "describeLabel": "Beschreiben Sie, was schiefgelaufen ist",
+    "describePlaceholder": "z. B. Wenn ich im Begünstigtenformular auf Speichern klicke, passiert nichts und es erscheint keine Fehlermeldung…",
+    "describeHint": "Seien Sie so genau wie möglich — was Sie getan haben, was passiert ist und was Sie erwartet haben.",
+    "clarifyIntro": "Noch ein paar Fragen, die unserem Team helfen:",
+    "answerPlaceholder": "Ihre Antwort…",
+    "descriptionLabel": "Beschreibung",
+    "additionalDetails": "Weitere Details",
+    "screenshotAttached": "✓ Screenshot angehängt",
+    "noScreenshot": "Kein Screenshot",
+    "videoAttached": "✓ Video angehängt",
+    "severityLabel": "Schweregrad",
+    "submitting": "Ihr Bericht wird gesendet…",
+    "doneMessage": "Ihr Fehlerbericht wurde übermittelt. Unser Team wird ihn in Kürze prüfen.",
+    "reference": "Referenz: {ref}",
+    "errorTooLarge": "Die angehängten Dateien sind zu groß (max. 50 MB). Bitte überspringen Sie das Video und versuchen Sie es erneut.",
+    "errorGeneric": "Beim Senden Ihres Berichts ist ein Fehler aufgetreten. Bitte erneut versuchen.",
+    "backToReview": "Zurück zur Überprüfung",
+    "next": "Weiter",
+    "capturing": "Aufnahme läuft…",
+    "nextArrow": "Weiter →",
+    "submit": "Bericht senden",
+    "close": "Schließen",
+    "severity": {
+      "low": "Niedrig — kosmetisch / geringfügig",
+      "medium": "Mittel — Arbeitsablauf beeinträchtigt",
+      "high": "Hoch — blockierend"
+    }
+  },
+  "dataBrowser": {
+    "errorLoad": "Daten konnten nicht geladen werden.",
+    "noResults": "Keine Ergebnisse gefunden.",
+    "retry": "Erneut versuchen",
+    "offline": "Sie sind offline — Daten sind möglicherweise veraltet.",
+    "searchPlaceholder": "Suchen…",
+    "searchAriaLabel": "Suchen",
+    "clearAll": "Alle löschen",
+    "pageSizeAriaLabel": "Seitengröße",
+    "pageSizeOption": "{size} / Seite",
+    "viewModeAriaLabel": "Ansichtsmodus",
+    "viewKanban": "Kanban",
+    "columnsBtn": "Spalten",
+    "filterBtn": "Filtern",
+    "exportCsv": "↓ CSV",
+    "exportXlsx": "↓ XLSX",
+    "viewsBtn": "Ansichten",
+    "clearFilters": "Filter löschen",
+    "filterPlaceholder": "Filtern…",
+    "filterSelectAll": "Alle",
+    "rowActionsAriaLabel": "Zeilenaktionen",
+    "loadingEllipsis": "Wird geladen…",
+    "loadMore": "Mehr laden",
+    "clickToEdit": "Zum Bearbeiten klicken",
+    "chip": {
+      "removeAriaLabel": "Filter {key} entfernen"
+    },
+    "column": {
+      "unpin": "Loslösen",
+      "pinLeft": "Links anheften",
+      "unpinAriaLabel": "Spalte loslösen",
+      "pinLeftAriaLabel": "Spalte links anheften"
+    },
+    "view": {
+      "namePlaceholder": "Ansichtsname…",
+      "saveCurrent": "Aktuelle speichern",
+      "deleteAriaLabel": "Ansicht löschen"
+    },
+    "bulk": {
+      "selectAllAriaLabel": "Alle Zeilen auswählen",
+      "selectRowAriaLabel": "Zeile auswählen",
+      "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+      "clear": "Auswahl aufheben"
+    },
+    "footer": {
+      "total": "{count} gesamt",
+      "afterFilters": "{shown} / {total} nach Filtern"
+    },
+    "toast": {
+      "notificationsAriaLabel": "Benachrichtigungen",
+      "undo": "Rückgängig",
+      "dismissAriaLabel": "Schließen"
+    },
+    "filter": {
+      "builderTitle": "Filterersteller",
+      "addGroup": "+ Gruppe",
+      "noGroupsHint": "Noch keine Filtergruppen. Klicken Sie auf \"+ Gruppe\", um eine hinzuzufügen.",
+      "toggleOperatorTitle": "UND / ODER umschalten",
+      "groupLabel": "Gruppe {number}",
+      "removeGroupAriaLabel": "Gruppe entfernen",
+      "conditionValuePlaceholder": "Wert",
+      "removeConditionAriaLabel": "Bedingung entfernen",
+      "addCondition": "+ Bedingung"
+    },
+    "ai": {
+      "openBtnTitle": "DataBrowser KI (Cmd+K)",
+      "openBtnLabel": "✨ KI · ⌘K",
+      "panelAriaLabel": "DataBrowser KI",
+      "intentPlaceholder": "z. B. „Aktive Einträge aus Berlin dieser Woche“",
+      "busy": "…",
+      "filterBtn": "Filtern",
+      "columnsBtn": "Spalten",
+      "sortBtn": "Sortieren",
+      "summaryBtn": "Zusammenfassen",
+      "closeAriaLabel": "Schließen",
+      "errorFilter": "Filter konnte nicht verarbeitet werden.",
+      "errorColumns": "Spalten konnten nicht vorgeschlagen werden.",
+      "errorSummary": "Zusammenfassung konnte nicht erstellt werden.",
+      "defaultSummaryIntent": "Zusammenfassung des angewendeten Filters",
+      "qualityBadgeTitle": "Abdeckung {pct}% für {col}",
+      "anomalyBadgeTitle": "{n} Werte >3σ in {col}"
+    }
+  },
+  "contactForm": {
+    "fields": {
+      "firstName": "Vorname *",
+      "lastName": "Nachname",
+      "organization": "Organisation",
+      "jobTitle": "Berufsbezeichnung",
+      "contactType": "Kontakttyp",
+      "languagePref": "Bevorzugte Sprache",
+      "emailAddresses": "E-Mail-Adressen",
+      "phoneNumbers": "Telefonnummern",
+      "tags": "Tags",
+      "address": "Adresse",
+      "notes": "Notizen",
+      "accessibilityNotes": "Barrierefreiheit-Notizen",
+      "followUpDate": "Nachverfolgungsdatum",
+      "consentDate": "Einwilligungsdatum"
+    },
+    "placeholders": {
+      "contactType": "Spender, Freiwilliger…",
+      "languagePref": "de, en…",
+      "email": "E-Mail eingeben und Enter drücken",
+      "phone": "Telefon eingeben und Enter drücken",
+      "tag": "Tag hinzufügen und Enter drücken"
+    },
+    "consent": {
+      "label": "Einwilligung erteilt (DSGVO / Kommunikation)"
+    },
+    "errors": {
+      "firstNameRequired": "Vorname ist erforderlich"
+    },
+    "actions": {
+      "cancel": "Abbrechen",
+      "saving": "Wird gespeichert…",
+      "saveChanges": "Änderungen speichern",
+      "createContact": "Kontakt erstellen"
+    }
+  },
+  "annotationCanvas": {
+    "title": "Screenshot kommentieren",
+    "toolRect": "Rechteck",
+    "toolText": "Text",
+    "undo": "Rückgängig",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "textInputPlaceholder": "Beschriftung eingeben und Enter drücken",
+    "textInputHint": "Anmerkungstext eingeben und Enter drücken"
+  },
+  "catalogTranslation": {
+    "cell": {
+      "clickToEdit": "Klicken zum Bearbeiten der Übersetzungen",
+      "langCount": "{count} Sprachen",
+      "missingLanguages": "Nicht alle Sprachen sind übersetzt"
+    },
+    "editor": {
+      "statusSource": "Quellsprache",
+      "statusMissingFallback": "Übersetzung fehlt — Fallback-Text wird verwendet",
+      "statusPending": "Wird übersetzt…",
+      "statusAi": "KI-generierte Übersetzung",
+      "statusManual": "Manuell bearbeitet",
+      "statusMissing": "Fehlend",
+      "sourceBadge": "Quelle",
+      "translatingInline": "wird übersetzt…",
+      "translatingSpinner": "Wird übersetzt…",
+      "retranslateLabel": "Neu übersetzen",
+      "retranslateTitle": "Alle Sprachen neu übersetzen",
+      "suggestLabel": "Vorschlagen",
+      "suggestTitle": "KI-Vorschläge für diese Sprache abrufen",
+      "placeholderSource": "{label} eingeben…",
+      "placeholderTarget": "Übersetzung für {lang}…",
+      "rtlPreviewLabel": "RTL-Vorschau:",
+      "collapse": "Einklappen",
+      "showAll": "Alle",
+      "sourceParenthetical": "Quelle",
+      "noTranslation": "keine Übersetzung"
+    }
+  },
+  "dashboardPages": {
+    "clearAll": "Alle löschen",
+    "noRecentItems": "Keine aktuellen Elemente",
+    "recent": "Zuletzt verwendet",
+    "error": {
+      "sessionExpiredTitle": "Sitzung abgelaufen",
+      "sessionExpiredMessage": "Ihre Sitzung ist abgelaufen oder ungültig. Melden Sie sich erneut an, um fortzufahren.",
+      "goToLogin": "Zum Login",
+      "forbiddenTitle": "Zugriff verweigert",
+      "forbiddenMessage": "Sie haben keine Berechtigung, auf diesen Bereich zuzugreifen. Wenn Sie glauben, dass dies ein Fehler ist, wenden Sie sich an Ihren Administrator.",
+      "goHome": "Zur Startseite",
+      "genericTitle": "Etwas ist schiefgelaufen",
+      "genericMessage": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut oder kontaktieren Sie den Support, wenn das Problem weiterhin besteht.",
+      "tryAgain": "Erneut versuchen",
+      "errorId": "Fehler-ID: {id}"
+    },
+    "ai": {
+      "title": "KI-Agent",
+      "caption": "Fragen Sie alles — suchen Sie Datensätze, erstellen Sie Berichte oder navigieren Sie durch die Plattform."
+    },
+    "addressBook": {
+      "title": "Adressbuch",
+      "caption": "Kontakte verwalten. Suchen, hinzufügen, bearbeiten oder entfernen.",
+      "newContact": "Neuer Kontakt",
+      "editContact": "Kontakt bearbeiten",
+      "editContactName": "{name} bearbeiten",
+      "loading": "Wird geladen…",
+      "edit": "Bearbeiten",
+      "view": "Ansehen",
+      "delete": "Löschen",
+      "del": "Lösch.",
+      "overdue": "ÜBERFÄLLIG",
+      "empty": "Keine Kontakte gefunden.",
+      "loadMore": "Mehr laden",
+      "searchPlaceholder": "Name, E-Mail suchen… (/ drücken zum Fokussieren)",
+      "filters": "Filter",
+      "filtersCount": "Filter ({count})",
+      "viewCards": "Karten",
+      "viewTable": "Tabelle",
+      "import": {
+        "title": "Kontakte importieren",
+        "dropZone": "Datei hierher ziehen oder klicken zum Durchsuchen",
+        "supportedFormats": "Unterstützt: CSV, Excel (.xlsx), vCard (.vcf), JSON · Max. 10 MB",
+        "parsing": "Datei wird analysiert…",
+        "downloadTemplates": "Importvorlagen herunterladen:",
+        "csvTemplate": "CSV-Vorlage",
+        "excelTemplate": "Excel-Vorlage",
+        "strategySkip": "Duplikate überspringen",
+        "strategySkipDesc": "Bestehende Kontakte per E-Mail bleiben unverändert.",
+        "strategyOverwrite": "Duplikate überschreiben",
+        "strategyOverwriteDesc": "Bestehende Kontakte werden durch die importierten Daten ersetzt.",
+        "strategyMerge": "Duplikate zusammenführen",
+        "strategyMergeDesc": "Nicht leere importierte Felder werden in bestehende Kontakte zusammengeführt.",
+        "statTotal": "Gesamt analysiert",
+        "statToImport": "Zu importieren",
+        "statWarnings": "Warnungen",
+        "duplicateStrategy": "Duplikatstrategie",
+        "back": "Zurück",
+        "importCount": "{count} Kontakte importieren",
+        "complete": "Import abgeschlossen",
+        "created": "Erstellt",
+        "updated": "Aktualisiert",
+        "skipped": "Übersprungen",
+        "goToAddressBook": "Zum Adressbuch",
+        "stepUpload": "Hochladen",
+        "stepPreview": "Vorschau & Bearbeitung",
+        "stepConfirm": "Bestätigen",
+        "failed": "Import fehlgeschlagen",
+        "failedDetail": "Bitte versuchen Sie es erneut.",
+        "importing": "Kontakte werden importiert…"
+      },
+      "errorLoading": "Fehler beim Laden der Kontakte",
+      "deleteConfirm": "Diesen Kontakt löschen?",
+      "deleteHeader": "Löschen bestätigen",
+      "deleted": "Kontakt gelöscht",
+      "deleteFailed": "Löschen fehlgeschlagen",
+      "bulkDeleteConfirm": "{count} Kontakt(e) löschen?",
+      "bulkDeleteHeader": "Massenlöschung bestätigen",
+      "bulkDeleted": "{count} Kontakte gelöscht",
+      "bulkDeleteFailed": "Massenlöschung fehlgeschlagen",
+      "selectedCount": "{count} ausgewählt",
+      "deleteSelected": "Auswahl löschen",
+      "clearSelection": "Auswahl aufheben",
+      "colContact": "Kontakt",
+      "colOrganization": "Organisation",
+      "colEmail": "E-Mail",
+      "colPhone": "Telefon",
+      "colTags": "Tags",
+      "colFollowUp": "Nachverfolgung",
+      "colScore": "Bewertung",
+      "colQuality": "Qualität",
+      "detail": {
+        "deleteConfirm": "\"{name}\" in den Papierkorb verschieben?",
+        "hardDeleteConfirm": "Diesen Kontakt dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden (DSGVO-Löschung).",
+        "hardDeleteHeader": "Endgültig löschen",
+        "hardDeleteFailed": "Endgültiges Löschen fehlgeschlagen",
+        "hardDeleteTooltip": "Endgültig löschen (DSGVO)",
+        "tabOverview": "Übersicht",
+        "tabActivity": "Aktivität",
+        "tabRelationships": "Beziehungen",
+        "tabCompose": "Verfassen",
+        "tabDuplicates": "Duplikate",
+        "vcard": "vCard",
+        "qrCode": "QR-Code",
+        "qrDialogTitle": "Kontakt-QR-Code",
+        "qrScanHint": "Scannen Sie, um die vCard dieses Kontakts zu öffnen",
+        "deleteHeader": "Kontakt löschen"
+      },
+      "filter": {
+        "title": "Kontakte filtern",
+        "any": "Beliebig",
+        "yes": "Ja",
+        "no": "Nein",
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "tags": "Tags",
+        "tagsPlaceholder": "Tags auswählen…",
+        "contactType": "Kontakttyp",
+        "contactTypePlaceholder": "z. B. Spender, Freiwilliger…",
+        "status": "Status",
+        "consentGiven": "Einwilligung erteilt",
+        "hasEmail": "Hat E-Mail",
+        "hasPhone": "Hat Telefon",
+        "overdueOnly": "Nur überfällige Nachverfolgungen anzeigen",
+        "apply": "Anwenden",
+        "reset": "Zurücksetzen"
+      },
+      "savedSearches": {
+        "title": "Gespeicherte Suchen",
+        "namePlaceholder": "Name für aktuelle Filter…",
+        "save": "Speichern",
+        "empty": "Keine gespeicherten Suchen."
+      },
+      "quality": {
+        "title": "Datenqualität",
+        "scanCard": "Visitenkarte scannen",
+        "loadingStats": "Statistiken werden geladen…",
+        "loadStatsFailed": "Qualitätsstatistiken konnten nicht geladen werden",
+        "loadDupeFailed": "Duplikate konnten nicht geladen werden",
+        "statTotal": "Kontakte gesamt",
+        "statNoEmail": "Ohne E-Mail",
+        "statNoPhone": "Ohne Telefon",
+        "statNoAddress": "Ohne Adresse",
+        "statNoOrg": "Ohne Organisation",
+        "statOverdue": "Überfällige Nachverfolgung",
+        "statNoConsent": "Ohne Einwilligung",
+        "potentialDuplicates": "Mögliche Duplikate",
+        "scanning": "Duplikate werden gesucht…",
+        "noDuplicates": "Keine Duplikate in der aktuellen Stichprobe gefunden.",
+        "merged": "Zusammengeführt",
+        "mergeFailed": "Zusammenführung fehlgeschlagen",
+        "mergeMessage": "Der nicht behaltene Kontakt wird vorübergehend gelöscht und seine Daten in den behaltenen Kontakt zusammengeführt.",
+        "mergeHeader": "Zusammenführung bestätigen",
+        "mergeAccept": "Zusammenführen",
+        "mergeReject": "Abbrechen",
+        "dismiss": "Verwerfen",
+        "scan": {
+          "extractFailed": "Daten konnten nicht aus dem Bild extrahiert werden. Bitte füllen Sie die Felder manuell aus.",
+          "nameRequired": "Vor- und Nachname sind erforderlich.",
+          "created": "Kontakt erstellt",
+          "saveFailed": "Kontakt konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+          "createdSuccess": "Kontakt erfolgreich erstellt.",
+          "uploadPrompt": "Laden Sie ein Visitenkartenbild hoch (JPG, PNG, WEBP)",
+          "scanning": "Wird gescannt…",
+          "noData": "Es konnten keine Daten automatisch extrahiert werden. Bitte füllen Sie die Felder aus.",
+          "back": "Zurück",
+          "saveContact": "Kontakt speichern"
+        }
+      }
+    },
+    "beneficiaries": {
+      "title": "Begünstigte",
+      "addBtn": "Begünstigten hinzufügen",
+      "actions": {
+        "edit": "Bearbeiten",
+        "delete": "Löschen",
+        "deleteSelected": "Auswahl löschen",
+        "assignToOffice": "Büro zuweisen"
+      },
+      "assignDialog": {
+        "title": "Büro zuweisen",
+        "selectLabel": "Büro auswählen",
+        "selectPlaceholder": "Ein Büro auswählen…",
+        "filterPlaceholder": "Büros suchen",
+        "emptyMessage": "Keine Büros gefunden.",
+        "cancel": "Abbrechen",
+        "assign": "Zuweisen"
+      },
+      "detail": {
+        "loading": "Wird geladen…",
+        "backLink": "← Zurück zu Begünstigten",
+        "errorNotFound": "Begünstigter nicht gefunden.",
+        "errorApi": "Fehler: {detail}",
+        "editLink": "Bearbeiten",
+        "officeLabel": "Büro",
+        "deletedBanner": "Dieser Begünstigte wurde gelöscht.",
+        "restoring": "Wird wiederhergestellt…",
+        "restore": "Wiederherstellen",
+        "fieldFirstName": "Vorname",
+        "fieldLastName": "Nachname",
+        "fieldEmail": "E-Mail",
+        "fieldUsername": "Benutzername",
+        "fieldGender": "Geschlecht",
+        "fieldGradeLevel": "Klassenstufe",
+        "fieldCity": "Stadt",
+        "fieldTeacher": "Lehrer",
+        "fieldBirthDate": "Geburtsdatum",
+        "fieldOfficeId": "Büro-ID",
+        "docsTitle": "Dokumente",
+        "docsLoading": "Dokumente werden geladen…",
+        "docsDownload": "Herunterladen",
+        "docsEmpty": "Keine Dokumente.",
+        "historyTitle": "Verlauf",
+        "historyLoading": "Wird geladen…",
+        "historyLoad": "Verlauf laden",
+        "historyRefresh": "Aktualisieren",
+        "aiTitle": "KI-Zusammenfassung",
+        "aiError": "Zusammenfassung konnte nicht generiert werden. Versuchen Sie es später erneut.",
+        "aiThinking": "Wird verarbeitet…",
+        "aiExplain": "Diesen Datensatz erklären",
+        "aiClear": "Löschen"
+      }
+    },
+    "catalogs": {
+      "title": "Kataloge",
+      "subtitle": "Referenzlisten und deren N-Ebenen-Abhängigkeiten",
+      "loading": "Wird geladen…",
+      "searchPlaceholder": "Kataloge suchen…",
+      "count": "{count} Katalog(e)",
+      "noMatchSearch": "Keine Kataloge entsprechen Ihrer Suche.",
+      "empty": "Noch keine Kataloge.",
+      "addBtn": "+ Katalog hinzufügen",
+      "exportBtn": "⬇ Exportieren",
+      "colCode": "Code",
+      "colName": "Name",
+      "colDependsOn": "Hängt ab von",
+      "colItems": "Einträge",
+      "colScope": "Geltungsbereich",
+      "noDeps": "keine",
+      "scopeOffice": "Büro",
+      "scopeGlobal": "global",
+      "deleteConfirm": "Katalog \"{code}\" löschen? Alle Einträge werden ebenfalls gelöscht.",
+      "errors": {
+        "notFound": "Nicht gefunden.",
+        "forbidden": "Sie haben keine Berechtigung.",
+        "unknown": "Unbekannter Fehler."
+      },
+      "actions": {
+        "edit": "Bearbeiten",
+        "import": "Importieren",
+        "delete": "Löschen"
+      },
+      "detail": {
+        "backLink": "← Zurück zu Katalogen",
+        "clonePrompt": "Neuen Katalogcode eingeben (Kleinbuchstaben, Bindestriche, Unterstriche):",
+        "cloneError": "Klonen fehlgeschlagen",
+        "cloneBtn": "📋 Klonen",
+        "tabItems": "Einträge ({count})",
+        "tabDeps": "Abhängigkeiten ({count})",
+        "tabTranslations": "🌐 Übersetzungen",
+        "tabSettings": "Einstellungen"
+      },
+      "items": {
+        "addBtn": "+ Eintrag hinzufügen",
+        "codePlaceholder": "Code *",
+        "sortPlaceholder": "Reihenfolge",
+        "noParentItem": "Kein übergeordneter Eintrag",
+        "noParent": "Kein übergeordneter",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "empty": "Noch keine Einträge. Fügen Sie den ersten hinzu.",
+        "colLabel": "Bezeichnung",
+        "colParent": "Übergeordneter Eintrag",
+        "colSort": "Reihenfolge",
+        "colActive": "Aktiv",
+        "statusActive": "aktiv",
+        "statusInactive": "inaktiv",
+        "deleteConfirm": "Eintrag \"{label}\" löschen?"
+      },
+      "deps": {
+        "description": "Wenn dieser Katalog von einem anderen abhängt, können seine Einträge nach einem ausgewählten Eintrag des übergeordneten Katalogs gefiltert werden (N-Ebenen-DAG-Kaskade).",
+        "empty": "Keine Abhängigkeiten — dieser Katalog ist unabhängig.",
+        "remove": "Entfernen",
+        "selectPlaceholder": "Katalog als Abhängigkeit auswählen…",
+        "addBtn": "Abhängigkeit hinzufügen"
+      },
+      "settings": {
+        "codeLabel": "Code (schreibgeschützt)",
+        "nameLabel": "Anzeigename",
+        "descriptionLabel": "Beschreibung",
+        "officeIdLabel": "Büro-ID (leer = global)",
+        "saved": "Änderungen gespeichert.",
+        "deleteBtn": "Katalog löschen",
+        "deleteConfirmMsg": "Katalog und alle Einträge löschen?",
+        "confirmBtn": "Bestätigen",
+        "saving": "Wird gespeichert…",
+        "saveBtn": "Einstellungen speichern"
+      }
+    },
+    "consent": {
+      "title": "Nutzungsbedingungen",
+      "version": "Version 1.0",
+      "intro": "Mit der Nutzung von Gallium stimmen Sie Folgendem zu:",
+      "term1": "Sie greifen nur auf Daten zu, für die Sie autorisiert sind.",
+      "term2": "Sie halten Ihre Anmeldedaten vertraulich und teilen Ihr Konto nicht.",
+      "term3": "Sie erkennen an, dass alle Aktionen zu Prüfzwecken protokolliert werden.",
+      "term4": "Sie melden jeden vermuteten Sicherheitsvorfall sofort Ihrem Administrator.",
+      "term5": "Sie verstehen, dass unbefugter Zugriff oder Missbrauch zu Disziplinarmaßnahmen führen kann.",
+      "decline": "Ablehnen und abmelden",
+      "saving": "Wird gespeichert…",
+      "accept": "Ich stimme zu",
+      "acceptFailed": "Zustimmung fehlgeschlagen. Bitte versuchen Sie es erneut."
+    },
+    "dms": {
+      "title": "Dokumente",
+      "loading": "Dokumente werden geladen…",
+      "empty": "Keine Dokumente gefunden.",
+      "categoryLabel": "Kategorie",
+      "categoryAll": "Alle",
+      "hideUpload": "Upload ausblenden",
+      "uploadBtn": "Dokument hochladen",
+      "colName": "Name",
+      "colCategory": "Kategorie",
+      "colSize": "Größe",
+      "colScan": "Scan",
+      "colCreated": "Erstellt",
+      "deleteConfirm": "\"{name}\" löschen? Ein Administrator kann es wiederherstellen.",
+      "actions": {
+        "download": "Herunterladen",
+        "delete": "Löschen",
+        "restore": "Wiederherstellen"
+      },
+      "errors": {
+        "loadFailed": "Laden fehlgeschlagen.",
+        "downloadFailed": "Download fehlgeschlagen.",
+        "deleteFailed": "Löschen fehlgeschlagen.",
+        "restoreFailed": "Wiederherstellung fehlgeschlagen.",
+        "invalid": "Einige Felder sind ungültig.",
+        "writeDenied": "Sie haben keine Berechtigung, dieses Dokument zu ändern.",
+        "uploadFailed": "Upload während der Übertragung fehlgeschlagen. Erneut versuchen.",
+        "uploadNotFound": "Der Server konnte die hochgeladene Datei nicht finden. Erneut versuchen.",
+        "unknown": "Unbekannter Fehler."
+      },
+      "detail": {
+        "notFound": "Dokument nicht gefunden.",
+        "backLink": "← Zurück zu Dokumenten",
+        "deletedBadge": "Gelöscht",
+        "infectedTitle": "Die Datei ist als infiziert markiert und kann nicht heruntergeladen werden.",
+        "gettingLink": "Link wird abgerufen…",
+        "fieldFileName": "Dateiname",
+        "fieldMime": "MIME-Typ",
+        "fieldSize": "Größe",
+        "fieldCategory": "Kategorie",
+        "fieldEntity": "Entität",
+        "fieldScan": "Scan-Status",
+        "fieldUploadedBy": "Hochgeladen von",
+        "fieldCreated": "Erstellt"
+      }
+    },
+    "forms": {
+      "title": "Formulare",
+      "caption": "Ga10Forms Stufe 1 — 15 Feldtypen (Text / Textbereich / Zahl / E-Mail / Telefon / Datum / Datum und Zeit / Auswahl / Mehrfachauswahl / Radio / Checkbox / Schalter / Datei / Bild / Unterschrift).",
+      "loading": "Wird geladen…",
+      "empty": "Keine aktiven Formulare.",
+      "actions": {
+        "fill": "Ausfüllen",
+        "responses": "Antworten"
+      },
+      "fill": {
+        "errorInvalid": "Einige Felder sind ungültig. Überprüfen Sie die Werte und versuchen Sie es erneut.",
+        "successTitle": "Danke — eingereicht",
+        "successRecorded": "Ihre Antwort wurde um {time} aufgezeichnet.",
+        "backToForms": "Zurück zu Formularen",
+        "viewResponses": "Antworten ansehen"
+      },
+      "responses": {
+        "title": "Antworten",
+        "caption": "Administratoransicht — Casbin schützt diese Seite mit `report:* read`.",
+        "errorForbidden": "Sie haben keine Berechtigung, Antworten anzuzeigen.",
+        "empty": "Noch keine Antworten.",
+        "count": "{count} Antwort(en) für {name}.",
+        "colSubmitted": "Eingereicht",
+        "colBy": "Von"
+      }
+    },
+    "library": {
+      "title": "Bibliothek",
+      "caption": "Verwalten Sie Dokumente, Links, Videos, Bilder, Audio und Einbettungen. Klicken Sie auf eine Zeile, um Details anzuzeigen.",
+      "loading": "Wird geladen…",
+      "addLinkBtn": "+ Link / Einbettung hinzufügen",
+      "deleteConfirm": "\"{name}\" löschen?",
+      "actions": {
+        "download": "Herunterladen",
+        "publish": "Veröffentlichen",
+        "publishConfirm": "Dieses Element veröffentlichen",
+        "archive": "Archivieren",
+        "archiveConfirm": "Dieses Element archivieren",
+        "delete": "Löschen",
+        "deleteConfirm": "Dieses Element dauerhaft löschen"
+      },
+      "detail": {
+        "fieldType": "Typ",
+        "fieldCategory": "Kategorie",
+        "fieldTags": "Tags",
+        "fieldViews": "Aufrufe",
+        "fieldDownloads": "Downloads",
+        "fieldCreated": "Erstellt",
+        "fieldExpires": "Läuft ab",
+        "fieldScan": "Scan"
+      },
+      "createPanel": {
+        "title": "Link / Einbettung hinzufügen",
+        "nameLabel": "Name *",
+        "typeLabel": "Typ",
+        "typeLink": "Link",
+        "typeEmbed": "Einbettung",
+        "urlLabel": "URL *",
+        "embedLabel": "Einbettungscode",
+        "categoryLabel": "Kategorie",
+        "descriptionLabel": "Beschreibung",
+        "cancel": "Abbrechen",
+        "saving": "Wird gespeichert…",
+        "save": "Speichern"
+      },
+      "ql": {
+        "rateLimitTitle": "Zu viele Anfragen",
+        "rateLimitMessage": "Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
+        "openLink": "Link öffnen →",
+        "download": "{name} herunterladen",
+        "defaultFileName": "Datei",
+        "fileUnavailable": "Diese Datei ist derzeit nicht verfügbar.",
+        "viewCount": "{count} Aufrufe"
+      }
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "homeLink": "Startseite",
+      "loading": "Wird geladen…",
+      "empty": "Keine Benachrichtigungen.",
+      "unreadOnly": "Nur ungelesene",
+      "unreadBadge": "{count} ungelesen",
+      "markAllRead": "Alle als gelesen markieren",
+      "markRead": "Als gelesen markieren",
+      "typeInfo": "Info",
+      "typeSuccess": "Erfolg",
+      "typeWarning": "Warnung",
+      "typeError": "Fehler"
+    },
+    "offices": {
+      "title": "Büros",
+      "addBtn": "Büro hinzufügen",
+      "statusActive": "Aktiv",
+      "statusInactive": "Inaktiv",
+      "viewTree": "Baum",
+      "viewList": "Liste",
+      "actions": {
+        "edit": "Bearbeiten",
+        "delete": "Löschen"
+      },
+      "errors": {
+        "forbidden": "Sie haben keine Berechtigung, diese Aktion durchzuführen.",
+        "cycleDetected": "Ein Büro kann nicht unter einen seiner eigenen Nachfolger verschoben werden.",
+        "parentNotFound": "Das Ziel-Elternbüro existiert nicht mehr.",
+        "notFound": "Büro nicht gefunden.",
+        "generic": "Ein Fehler ist aufgetreten.",
+        "unknown": "Unbekannter Fehler."
+      },
+      "detail": {
+        "loading": "Wird geladen…",
+        "backLink": "← Zurück zu Büros",
+        "errorNotFound": "Büro nicht gefunden.",
+        "errorForbidden": "Sie haben keine Berechtigung, dieses Büro anzuzeigen.",
+        "editLink": "Bearbeiten",
+        "parentLabel": "Übergeordnete ID",
+        "fieldCode": "Code",
+        "fieldName": "Anzeigename",
+        "fieldTypeId": "Typ-ID",
+        "fieldIcon": "Symbol",
+        "fieldCountry": "Land",
+        "fieldRegion": "Region",
+        "fieldCity": "Stadt",
+        "fieldGps": "GPS-Koordinaten",
+        "fieldPhone": "Telefon",
+        "fieldHours": "Öffnungszeiten",
+        "fieldAddress": "Adresse",
+        "fieldNotes": "Notizen",
+        "historyTitle": "Verlauf",
+        "historyLoading": "Wird geladen…",
+        "historyLoad": "Verlauf laden",
+        "historyRefresh": "Aktualisieren"
+      },
+      "tree": {
+        "loading": "Büros werden geladen…",
+        "empty": "Keine Büros gefunden.",
+        "emptyLink": "Erstes hinzufügen.",
+        "hint": "Ziehen und ablegen Sie Büros, um die Hierarchie neu zu organisieren.",
+        "dropToTopLevel": "Hier ablegen, um auf oberste Ebene zu verschieben",
+        "deleteConfirm": "Büro \"{name}\" löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+        "collapse": "Einklappen",
+        "expand": "Ausklappen",
+        "actionsLabel": "Aktionen",
+        "addChild": "Unterbüro hinzufügen"
+      }
+    },
+    "reports": {
+      "title": "Berichte",
+      "caption": "Führen Sie Handlebars-Vorlagen gegen freigegebene Datenquellen aus. Administratoren können neue Vorlagen mit der Schaltfläche + erstellen.",
+      "loading": "Wird geladen…",
+      "tabRun": "Ausführen",
+      "tabHistory": "Ausführungsverlauf",
+      "templatesTitle": "Vorlagen",
+      "createTemplateTitle": "Vorlage erstellen",
+      "noTemplates": "Noch keine Vorlagen.",
+      "selectTemplate": "Wählen Sie eine Vorlage in der Seitenleiste aus, um einen Bericht auszuführen.",
+      "noExecutions": "Noch keine Ausführungen.",
+      "historyTotal": "{count} gesamt",
+      "historyColTemplate": "Vorlage",
+      "historyColFormat": "Format",
+      "historyColRows": "Zeilen",
+      "historyColDuration": "Dauer",
+      "historyColDate": "Datum",
+      "loadMore": "Mehr laden",
+      "boolYes": "Ja",
+      "boolNo": "Nein",
+      "runner": {
+        "run": "Bericht ausführen",
+        "running": "Wird ausgeführt…",
+        "print": "Drucken / PDF"
+      },
+      "create": {
+        "title": "Neue Berichtsvorlage",
+        "nameLabel": "Name *",
+        "descriptionLabel": "Beschreibung",
+        "dataSourceLabel": "Datenquelle *",
+        "templateLabel": "Handlebars-Vorlage (HTML) *",
+        "cancel": "Abbrechen",
+        "saving": "Wird gespeichert…",
+        "save": "Vorlage speichern"
+      }
+    },
+    "settings": {
+      "heading": "Einstellungen",
+      "navProfile": "Profil",
+      "navSecurity": "Sicherheit",
+      "navAppearance": "Darstellung",
+      "profile": {
+        "title": "Profil",
+        "loading": "Wird geladen…",
+        "sectionPhoto": "Profilfoto",
+        "sectionName": "Anzeigename",
+        "sectionPassword": "Passwort ändern",
+        "saved": "Profil gespeichert.",
+        "saveFailed": "Speichern fehlgeschlagen.",
+        "saving": "Wird gespeichert…",
+        "saveChanges": "Änderungen speichern",
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "photo": {
+          "upload": "Foto hochladen",
+          "uploading": "Wird hochgeladen…",
+          "remove": "Foto entfernen",
+          "updated": "Foto aktualisiert.",
+          "uploadFailed": "Hochladen fehlgeschlagen.",
+          "removed": "Foto entfernt.",
+          "removeFailed": "Entfernen fehlgeschlagen."
+        },
+        "pw": {
+          "current": "Aktuelles Passwort",
+          "new": "Neues Passwort",
+          "hint": "Mindestens 12 Zeichen, eine Zahl und ein Symbol.",
+          "confirm": "Neues Passwort bestätigen",
+          "changing": "Wird geändert…",
+          "changeBtn": "Passwort ändern",
+          "changed": "Passwort geändert.",
+          "mismatch": "Die neuen Passwörter stimmen nicht überein.",
+          "wrongCurrent": "Das aktuelle Passwort ist falsch.",
+          "atLeast12": "Das neue Passwort muss mindestens 12 Zeichen haben.",
+          "needsNumber": "Das neue Passwort muss mindestens eine Zahl enthalten.",
+          "needsSymbol": "Das neue Passwort muss mindestens ein Symbol enthalten.",
+          "invalid": "Überprüfen Sie das Formular und versuchen Sie es erneut.",
+          "changeFailed": "Änderung fehlgeschlagen ({code})."
+        }
+      },
+      "security": {
+        "title": "Sicherheit",
+        "loading": "Wird geladen…",
+        "passkeysTitle": "Passkeys",
+        "passkeysCaption": "Melden Sie sich mit einem Fingerabdruck, Sicherheitsschlüssel oder Geräte-PIN an — statt mit einem Passwort.",
+        "noPasskeys": "Noch keine Passkeys registriert.",
+        "created": "Erstellt {date}",
+        "lastUsed": "Zuletzt verwendet {date}",
+        "nicknamePlaceholder": "Spitzname (optional, z. B. 'iPhone')",
+        "waitingDevice": "Warte auf Gerät…",
+        "addPasskey": "Passkey hinzufügen",
+        "recoveryTitle": "Wiederherstellungscodes",
+        "recoveryCaption": "Einmalcodes, die Sie zum Anmelden verwenden können, wenn Sie den Zugriff auf alle Ihre Passkeys verlieren. Bewahren Sie sie sicher auf — sie werden nur einmal angezeigt.",
+        "generating": "Wird generiert…",
+        "regenerate": "Codes neu generieren",
+        "generate": "8 Codes generieren",
+        "saveWarning": "Speichern Sie diese 8 Codes — sie werden nicht erneut angezeigt:",
+        "copied": "Kopiert",
+        "copyAll": "Alle kopieren",
+        "regenConfirm": "Das Neu-Generieren macht die vorherigen Codes ungültig. Fortfahren?",
+        "errorCode": "Fehler: {code} ({status}).",
+        "unknownError": "Unbekannter Fehler.",
+        "enrollCancelled": "Registrierung vom Gerät abgebrochen oder abgelehnt.",
+        "challengeExpired": "Die Registrierungssitzung ist abgelaufen. Erneut versuchen.",
+        "enrollFailed": "Registrierung fehlgeschlagen: {code}."
+      },
+      "appearance": {
+        "title": "Darstellung",
+        "themeTitle": "Design",
+        "themeCaption": "Wählen Sie ein Farbpreset und einen Modus. Änderungen werden sofort ohne Seitenneuladung übernommen.",
+        "modeLight": "☀️ Hell",
+        "modeDark": "🌙 Dunkel",
+        "themeAriaLabel": "Design {label}",
+        "saving": "Wird gespeichert…",
+        "saved": "Design gespeichert."
+      }
+    },
+    "sync": {
+      "title": "Synchronisierungskonflikte",
+      "crumb": "Sync / Konflikte",
+      "subtitle": "Diese Datensätze wurden von einer anderen Person bearbeitet, während Sie offline waren. Überprüfen Sie jedes Feld und wählen Sie, welche Version beibehalten werden soll.",
+      "loading": "Wird geladen…",
+      "empty": "Keine ausstehenden Konflikte.",
+      "loadError": "Konflikte konnten nicht geladen werden.",
+      "resolveError": "Auflösung konnte nicht gespeichert werden.",
+      "detected": "erkannt {date}",
+      "field": "Feld",
+      "serverVersion": "Aktuelle Serverversion",
+      "yourChange": "Ihre vorgeschlagene Änderung",
+      "keepServer": "Diese behalten",
+      "overwrite": "Mit meiner überschreiben",
+      "baseValue": "Basiswert"
+    }
+  },
+  "adminPages": {
+    "index": {
+      "metaTitle": "Verwaltung — Gallium",
+      "title": "Verwaltungspanel",
+      "subtitle": "Systemverwaltungstools und erweiterte Konfiguration.",
+      "sections": {
+        "users": {
+          "label": "Benutzer",
+          "description": "Konten- und Berechtigungsverwaltung"
+        },
+        "alerts": {
+          "label": "Benachrichtigungen",
+          "description": "Systembenachrichtigungskonfiguration"
+        },
+        "consent": {
+          "label": "Einwilligungen",
+          "description": "Einwilligungsaufzeichnungen des Personals"
+        },
+        "import": {
+          "label": "Import",
+          "description": "Massenimport von Daten"
+        },
+        "logs": {
+          "label": "Prüfprotokolle",
+          "description": "Systemaktivitätsprotokoll"
+        },
+        "anonymizer": {
+          "label": "Anonymisierer",
+          "description": "Anonymisierung sensibler Daten"
+        },
+        "retention": {
+          "label": "Aufbewahrung",
+          "description": "Datenaufbewahrungsrichtlinien"
+        },
+        "queues": {
+          "label": "Job-Warteschlangen",
+          "description": "Status von Hintergrundprozessen"
+        },
+        "formEngine": {
+          "label": "Formular-Engine",
+          "description": "KI-gestütztes Formular-Erstellungsstudio"
+        },
+        "forge": {
+          "label": "Forge",
+          "description": "Erweiterte Konfigurationstools"
+        },
+        "schemaStudio": {
+          "label": "Schema Studio",
+          "description": "Datenmodell-Explorer"
+        },
+        "marketplace": {
+          "label": "Marketplace",
+          "description": "Erweiterungen und Vorlagen"
+        },
+        "roles": {
+          "label": "Rollen & Berechtigungen",
+          "description": "Rollenbasierte Zugriffskontrolle (RBAC)"
+        },
+        "aiSettings": {
+          "label": "KI-Einstellungen",
+          "description": "Budget und Modellkonfiguration"
+        },
+        "i18n": {
+          "label": "Übersetzungen",
+          "description": "Internationalisierungsverwaltung"
+        }
+      }
+    },
+    "alerts": {
+      "metaTitle": "Benachrichtigungen — Gallium Admin",
+      "breadcrumb": "Benachrichtigungen",
+      "title": "Benachrichtigungen",
+      "subtitle": "Systemmeldungen, Warnungen und Nachrichten",
+      "createAlert": "Benachrichtigung erstellen",
+      "createTitle": "Benachrichtigung erstellen",
+      "new": "Neu",
+      "loading": "Wird geladen…",
+      "noAlerts": "Keine Benachrichtigungen gefunden.",
+      "allTypes": "Alle Typen",
+      "alertCount": "{count, plural, one {# Benachrichtigung} other {# Benachrichtigungen}}",
+      "recipientAll": "Alle",
+      "deleteConfirm": "Benachrichtigung „{title}” löschen?",
+      "types": {
+        "message": "Nachricht",
+        "notification": "Benachrichtigung",
+        "warning": "Warnung",
+        "error": "Fehler"
+      },
+      "priority": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch"
+      },
+      "status": {
+        "sent": "Gesendet",
+        "draft": "Entwurf"
+      },
+      "columns": {
+        "title": "Titel",
+        "type": "Typ",
+        "priority": "Priorität",
+        "assignedTo": "Zugewiesen an",
+        "status": "Status",
+        "created": "Erstellt"
+      },
+      "actions": {
+        "view": "Ansehen",
+        "delete": "Löschen"
+      }
+    },
+    "anonymizer": {
+      "metaTitle": "Anonymisierer — Gallium Admin",
+      "breadcrumb": "Anonymisierer",
+      "title": "PII-Anonymisierer",
+      "subtitle": "Erkennt und schwärzt personenbezogene Daten in Entitätsdatensätzen. Erfordert die Rolle super_admin. Alle Vorgänge werden protokolliert.",
+      "failedToLoadLogs": "Protokolle konnten nicht geladen werden",
+      "jobQueued": "Anonymisierungsauftrag in Warteschlange. Ergebnisse erscheinen im Protokoll unten.",
+      "anonymizeRecord": "Datensatz anonymisieren",
+      "entityType": "Entitätstyp",
+      "beneficiary": "Begünstigter",
+      "entityIdLabel": "Entitäts-ID (UUID)",
+      "queuing": "In Warteschlange…",
+      "anonymize": "Anonymisieren",
+      "auditLog": "Prüfprotokoll",
+      "refresh": "Aktualisieren",
+      "loading": "Wird geladen…",
+      "noRequests": "Noch keine Anonymisierungsanfragen.",
+      "columns": {
+        "entityType": "Entitätstyp",
+        "entityId": "Entitäts-ID",
+        "status": "Status",
+        "fieldsRedacted": "Geschwärzte Felder",
+        "requested": "Angefordert",
+        "completed": "Abgeschlossen"
+      }
+    },
+    "audit": {
+      "metaTitle": "Prüfprotokoll — Gallium Admin",
+      "title": "Prüfprotokoll",
+      "subtitle": "Admin-Zugriffsereignisse — wer was wann gesucht hat."
+    },
+    "consent": {
+      "metaTitle": "Einwilligungsvereinbarungen — Gallium Admin",
+      "breadcrumb": "Einwilligung",
+      "title": "Einwilligungsvereinbarungen",
+      "subtitle": "Versionierte Vereinbarungen für Begünstigte und Betroffene",
+      "newAgreement": "Neue Vereinbarung",
+      "detailTitle": "Detail der Einwilligungsvereinbarung",
+      "new": "Neu",
+      "newTitle": "Neue Einwilligungsvereinbarung",
+      "loading": "Wird geladen…",
+      "noAgreements": "Keine Vereinbarungen gefunden.",
+      "status": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv"
+      },
+      "columns": {
+        "versionId": "Versions-ID",
+        "translations": "Übersetzungen",
+        "acceptances": "Akzeptierungen",
+        "status": "Status",
+        "created": "Erstellt"
+      },
+      "actions": {
+        "manage": "Verwalten"
+      }
+    },
+    "forge": {
+      "metaTitle": "Forge — Gallium Admin",
+      "breadcrumb": "Forge",
+      "title": "Forge",
+      "subtitle": "Wandelt ein Brief in einen Draft-PR mit Prisma-Migration, Seed und i18n-Patches um. Gemäß ADR-025 wird kein Forge-Draft automatisch zusammengeführt — ein menschlicher CODEOWNER muss das Label schema-review:approved nach SQL-Überprüfung vergeben.",
+      "brief": "Brief",
+      "briefPlaceholder": "Funktions-Brief hier einfügen…",
+      "sampleBrief": "Beispiel-Brief",
+      "running": "Wird ausgeführt…",
+      "runForge": "Forge ausführen",
+      "timeline": "Zeitverlauf",
+      "noMessage": "(keine Nachricht)",
+      "outcome": "Ergebnis",
+      "draftPr": "Draft-PR:",
+      "manifestWritten": "Manifest für Branch {branch} geschrieben (Modus: {mode})"
+    },
+    "fieldHealth": {
+      "metaTitle": "Feldstatus · {entity} — Gallium Admin",
+      "breadcrumbForms": "Formulare",
+      "breadcrumbHealth": "Status",
+      "title": "Feldstatus · {entity}",
+      "subtitle": "Drift-Warnungen erkennen Berechnungs-/Abhängigkeitsblöcke, die auf entfernte Felder verweisen. PII-Kennzeichen werden automatisch aus Feldnamen erkannt.",
+      "driftedAlert": "{count, plural, one {⚠ # gedriftetes Feld} other {⚠ # gedriftete Felder}}",
+      "piiAlert": "{count, plural, one {🔒 # Feld mit PII-Risiko} other {🔒 # Felder mit PII-Risiko}}",
+      "status": {
+        "healthy": "✓ Gesund",
+        "drifted": "⚠ Gedriftet",
+        "piiRisk": "🔒 PII-Risiko",
+        "noConfig": "— Keine Konfiguration"
+      },
+      "columns": {
+        "field": "Feld",
+        "type": "Typ",
+        "status": "Status",
+        "pii": "PII",
+        "blocksActive": "Aktive Blöcke",
+        "issues": "Probleme"
+      }
+    },
+    "health": {
+      "breadcrumb": "Systemstatus",
+      "title": "Systemstatus",
+      "refresh": "Aktualisieren",
+      "refreshing": "Wird aktualisiert…",
+      "lastRefreshed": "Zuletzt aktualisiert um {time}",
+      "unreachable": "Nicht erreichbar",
+      "loadError": "Statusdaten konnten nicht geladen werden",
+      "services": "Dienste",
+      "database": "Datenbank",
+      "api": "API",
+      "queues": "Warteschlangen",
+      "checking": "Wird geprüft…",
+      "operational": "Betriebsbereit",
+      "degraded": "Beeinträchtigt",
+      "bullmqQueues": "BullMQ-Warteschlangen",
+      "snapshotTaken": "Snapshot erstellt um {time}",
+      "fullQueueBoard": "Vollständiges Warteschlangen-Board",
+      "columns": {
+        "queue": "Warteschlange",
+        "active": "Aktiv",
+        "waiting": "Wartend",
+        "delayed": "Verzögert",
+        "failed": "Fehlgeschlagen",
+        "completed": "Abgeschlossen"
+      }
+    },
+    "i18n": {
+      "metaTitle": "Übersetzungen — Gallium Admin",
+      "breadcrumb": "Übersetzungen",
+      "title": "Übersetzungen",
+      "subtitle": "Verwalten Sie datenbankgestützte Übersetzungszeichenketten. Fällt auf statische JSON-Pakete zurück, wenn leer.",
+      "filterByModule": "Nach Modul filtern…",
+      "langPlaceholder": "Sprache",
+      "loading": "Wird geladen…",
+      "cancel": "Abbrechen",
+      "addKey": "+ Schlüssel hinzufügen",
+      "saving": "Wird gespeichert…",
+      "save": "Speichern",
+      "noTranslations": "Keine Übersetzungen gefunden.",
+      "translateTitle": "In die anderen 6 Sprachen per KI übersetzen",
+      "translateBtn": "✦ Übersetzen",
+      "written": "{n, plural, one {# geschrieben} other {# geschrieben}}",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "confirmDelete": "{module}/{key} [{lang}] löschen?",
+      "fields": {
+        "module": "Modul *",
+        "key": "Schlüssel *",
+        "lang": "Sprache *",
+        "value": "Wert *"
+      },
+      "columns": {
+        "module": "Modul",
+        "key": "Schlüssel",
+        "lang": "Sprache",
+        "value": "Wert",
+        "updated": "Aktualisiert"
+      },
+      "errors": {
+        "loadFailed": "Laden fehlgeschlagen.",
+        "saveFailed": "Speichern fehlgeschlagen.",
+        "deleteFailed": "Löschen fehlgeschlagen.",
+        "aiFailed": "KI-Übersetzung fehlgeschlagen.",
+        "addFailed": "Fehlgeschlagen."
+      }
+    },
+    "import": {
+      "metaTitle": "Datenimport — Gallium Admin",
+      "breadcrumb": "Import",
+      "title": "Datenimport",
+      "subtitle": "Laden Sie eine CSV-Datei hoch. KI ordnet Spalten den Begünstigtenfeldern zu. Überprüfen Sie die Zuordnung und bestätigen Sie den Massenimport.",
+      "loadingTables": "Tabellen werden geladen…",
+      "noTablesTitle": "Keine Tabellen verfügbar",
+      "noTablesDesc": "Kontaktieren Sie Ihren Administrator.",
+      "step0Title": "Schritt 0 — Zieltabelle auswählen",
+      "step0Desc": "Wählen Sie, welche Art von Daten Sie importieren möchten.",
+      "downloadSampleCsv": "Beispiel-CSV herunterladen",
+      "downloadCsv": "CSV herunterladen",
+      "step1Title": "Schritt 1 — CSV hochladen",
+      "targetLabel": "Ziel",
+      "csvFileLabel": "CSV-Datei (max. 10 MB)",
+      "back": "Zurück",
+      "uploading": "Wird hochgeladen…",
+      "uploadAndDetect": "Hochladen & Spalten erkennen",
+      "step2Title": "Schritt 2 — Spaltenzuordnung überprüfen",
+      "step2Desc": "KI-vorgeschlagene Zuordnungen unten. Nach Bedarf anpassen. Nicht zugeordnete Felder werden übersprungen.",
+      "skipField": "(überspringen)",
+      "upsertKeyLabel": "Upsert-Schlüsselfeld (optional)",
+      "upsertKeyDesc": "Wählen Sie ein Feld zum Abgleich vorhandener Datensätze. Wenn ein Datensatz mit demselben Schlüsselwert existiert, wird er aktualisiert statt ein Duplikat zu erstellen.",
+      "noUpsert": "Kein Upsert (alles erstellen)",
+      "csvPreview": "CSV-Vorschau (erste 5 Zeilen)",
+      "totalRows": "Gesamtzahl der zu importierenden Zeilen: {count}",
+      "submitting": "Wird übermittelt…",
+      "confirmImport": "Import bestätigen",
+      "rollbackConfirm": "Alle importierten {entityType}-Zeilen aus Batch {batchId} zurücksetzen?",
+      "importFailed": "Import fehlgeschlagen",
+      "importComplete": "Import abgeschlossen",
+      "totalRowsResult": "Gesamtzahl der Zeilen: {count}",
+      "createdCount": "Erstellt: {count}",
+      "updatedCount": "Aktualisiert: {count}",
+      "failedCount": "Fehlgeschlagen: {count}",
+      "batchId": "Batch-ID",
+      "rollbackComplete": "Rollback abgeschlossen.",
+      "rollingBack": "Wird zurückgesetzt…",
+      "rollbackBatch": "Diesen Batch zurücksetzen",
+      "importAnotherFile": "Weitere Datei importieren",
+      "inProgress": "Import läuft",
+      "jobRunning": "Auftrag {jobId} wird ausgeführt. {entityType}-Datensätze werden im Hintergrund erstellt.",
+      "wsConnected": "● Verbunden — warte auf Abschluss…",
+      "wsConnecting": "◌ Verbinde mit Benachrichtigungsserver…",
+      "steps": {
+        "select": "1. Tabelle auswählen",
+        "upload": "2. Hochladen",
+        "mapping": "3. Spalten zuordnen",
+        "confirm": "4. Importieren",
+        "done": "5. Importieren"
+      }
+    },
+    "logs": {
+      "metaTitle": "Protokolle — Gallium Admin",
+      "breadcrumb": "Protokolle",
+      "title": "Protokolle",
+      "subtitle": "Schreibgeschützte Ansicht der System-, Prüf- und Anwendungsprotokolle",
+      "tabs": {
+        "system": "System",
+        "audit": "Prüfung",
+        "app": "Anwendung"
+      }
+    },
+    "marketplace": {
+      "metaTitle": "Formular-Marketplace — Gallium Admin",
+      "breadcrumb": "Formular-Marketplace",
+      "title": "Formular-Marketplace",
+      "subtitle": "Durchsuchen Sie veröffentlichte Formulare, veröffentlichen Sie neue Versionen und weisen Sie diese Büros, Rollen oder Portalkontexten zu. Einträge werden im .ga10form JSON-Format exportiert und importiert.",
+      "publish": "Veröffentlichen",
+      "titleOptional": "Titel (optional)",
+      "publishing": "Wird veröffentlicht…",
+      "publishWithAi": "Veröffentlichen + KI-Signale",
+      "importFile": ".ga10form importieren",
+      "browse": "Durchsuchen",
+      "noListings": "Keine Einträge.",
+      "selectOrPublish": "Wählen Sie einen Eintrag aus oder veröffentlichen Sie einen.",
+      "upgradeAvailable": "Upgrade verfügbar",
+      "aiSignals": "KI-Signale",
+      "assignments": "Zuweisungen ({count})",
+      "notAssigned": "Noch nicht zugewiesen.",
+      "assign": "Zuweisen",
+      "exportFile": ".ga10form exportieren",
+      "notices": {
+        "published": "Eintrag veröffentlicht",
+        "publishFailed": "Veröffentlichung fehlgeschlagen: {msg}",
+        "assigned": "Zugewiesen",
+        "assignFailed": "Zuweisung fehlgeschlagen: {msg}",
+        "imported": "Importiert",
+        "importFailed": "Import fehlgeschlagen: {msg}"
+      }
+    },
+    "personAccount": {
+      "metaTitle": "Portalkonten — Gallium Admin",
+      "breadcrumb": "Portalkonten",
+      "title": "Portalkonten",
+      "subtitle": "Aktivieren oder sperren Sie den Portalzugang von Begünstigten. Statusänderungen treten sofort in Kraft — bestehende Portalsitzungen werden ungültig.",
+      "searchPlaceholder": "Nach E-Mail oder Telefon suchen",
+      "statusAll": "Alle Status",
+      "statusActive": "Aktiv",
+      "statusSuspended": "Gesperrt",
+      "cancel": "Abbrechen",
+      "newAccount": "Neues Konto",
+      "loading": "Wird geladen…",
+      "empty": "Keine Portalkonten vorhanden.",
+      "form": {
+        "beneficiaryId": "Begünstigten-ID",
+        "email": "E-Mail",
+        "phone": "Telefon (optional)",
+        "create": "Erstellen"
+      },
+      "columns": {
+        "beneficiary": "Begünstigter",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "status": "Status",
+        "lastAccess": "Letzter Zugriff",
+        "actions": "Aktionen"
+      },
+      "actions": {
+        "suspend": "Sperren",
+        "activate": "Aktivieren"
+      },
+      "errors": {
+        "loadFailed": "Liste konnte nicht geladen werden.",
+        "statusFailed": "Status konnte nicht geändert werden."
+      }
+    },
+    "queues": {
+      "metaTitle": "Job-Warteschlangen — Gallium Admin",
+      "breadcrumb": "Warteschlangen",
+      "title": "Job-Warteschlangen",
+      "subtitle": "BullMQ-Warteschlangenstatistiken. Erfordert die Berechtigung admin:queues:read. Automatische Aktualisierung alle 10 s.",
+      "loading": "Warteschlangen werden geladen…",
+      "accessDenied": "Zugriff verweigert. Erfordert die Berechtigung admin:queues:read.",
+      "requestFailed": "Anfrage fehlgeschlagen: {status}",
+      "couldNotReach": "Server nicht erreichbar.",
+      "updated": "Aktualisiert um {time}",
+      "refreshIn": "Aktualisierung in {seconds}s",
+      "refreshNow": "↻ Jetzt",
+      "processing": "wird verarbeitet",
+      "status": {
+        "active": "Aktiv",
+        "waiting": "Wartend",
+        "delayed": "Verzögert",
+        "paused": "Pausiert",
+        "completed": "Abgeschlossen",
+        "failed": "Fehlgeschlagen"
+      },
+      "tableHeaders": {
+        "queue": "Warteschlange"
+      }
+    },
+    "retention": {
+      "metaTitle": "Aufbewahrungsrichtlinien — Gallium Admin",
+      "breadcrumb": "Aufbewahrung",
+      "title": "Aufbewahrungsrichtlinien",
+      "subtitle": "Konfigurieren Sie automatische Bereinigungsregeln pro Datenmodell. Der Planer läuft täglich um Mitternacht.",
+      "failedToLoad": "Richtlinien konnten nicht geladen werden",
+      "deleteConfirm": "Diese Aufbewahrungsrichtlinie löschen?",
+      "loading": "Wird geladen…",
+      "newPolicy": "+ Neue Richtlinie",
+      "noPolicies": "Keine Aufbewahrungsrichtlinien konfiguriert.",
+      "enabled": "Aktiviert",
+      "disabled": "Deaktiviert",
+      "delete": "Löschen",
+      "purgeAfter": "Bereinigung nach {days} Tagen · Aktion: {action}",
+      "lastRun": "Letzter Lauf: {date} — {count} Zeilen gelöscht",
+      "neverRun": "Noch nie ausgeführt",
+      "failedToCreate": "Richtlinie konnte nicht erstellt werden",
+      "newPolicyTitle": "Neue Aufbewahrungsrichtlinie",
+      "form": {
+        "model": "Modell",
+        "label": "Bezeichnung",
+        "labelPlaceholder": "z. B. Alte Prüfprotokolle bereinigen",
+        "retainDays": "Aufbewahren für (Tage)",
+        "cancel": "Abbrechen",
+        "saving": "Wird gespeichert…",
+        "create": "Erstellen"
+      }
+    },
+    "schemaStudio": {
+      "metaTitle": "Schema Studio — Gallium Admin",
+      "breadcrumb": "Schema Studio",
+      "title": "Schema Studio · nur Entwicklung",
+      "subtitle": "Beschreiben Sie eine Schemaänderung in natürlicher Sprache. Die KI schlägt einen Prisma-Diff vor; überprüfen Sie ihn und wenden Sie ihn an, um die Migrationsdatei zu schreiben und zu schema.prisma hinzuzufügen. Jederzeit rückgängig machen, bevor Sie den Diff in Git einsenden.",
+      "confirmUndo": "Diesen Entwurf rückgängig machen? Das Migrationsverzeichnis wird gelöscht und schema.prisma wird zurückgesetzt.",
+      "undone": "Rückgängig gemacht. Wenden Sie das Rollback-SQL bei Bedarf manuell an.",
+      "newDraft": "Neuer Entwurf",
+      "shortName": "Kurzname",
+      "descriptionOptional": "Beschreibung (optional)",
+      "nlPromptPlaceholder": "z. B. 'Füge eine beneficiary_note-Tabelle mit id, Begünstigter-FK, Textinhalt und created_at hinzu.'",
+      "askingAi": "KI wird befragt…",
+      "proposeDiff": "Diff vorschlagen",
+      "drafts": "Entwürfe",
+      "selectOrCreate": "Wählen Sie einen Entwurf aus oder erstellen Sie einen.",
+      "nlPrompt": "Prompt in natürlicher Sprache",
+      "proposedDiff": "Vorgeschlagener Diff ({count} Op{count, plural, one {} other {s}}){destructive}",
+      "errorLegend": "Fehler",
+      "loading": "Wird geladen…",
+      "previewFiles": "Dateien in der Vorschau anzeigen",
+      "applying": "Wird angewendet…",
+      "applyDestructive": "Anwenden (destruktiv)",
+      "apply": "Anwenden",
+      "undoing": "Wird rückgängig gemacht…",
+      "undo": "Rückgängig",
+      "preview": "Vorschau",
+      "schemaAppend": "schema.prisma-Ergänzung:",
+      "migrationSql": "migration.sql:"
+    },
+    "settings": {
+      "ai": {
+        "metaTitle": "KI-Funktionen — Gallium Admin",
+        "breadcrumb": "Einstellungen / KI",
+        "title": "KI-Funktionen",
+        "subtitle": "Aktivieren oder deaktivieren Sie KI-Funktionen pro Büro. Globale Einstellungen (nur Super-Admin) überschreiben alle Schalter auf Büroebene.",
+        "loading": "Einstellungen werden geladen…",
+        "settingsLoadError": "KI-Einstellungen konnten nicht geladen werden",
+        "saveError": "Einstellung konnte nicht gespeichert werden",
+        "resetError": "Einstellung konnte nicht zurückgesetzt werden",
+        "monthlySpend": "Monatliche Ausgaben",
+        "approachingLimit": "Limit wird erreicht ({pct}%)",
+        "budgetExceeded": "Budget überschritten",
+        "spendLoadError": "Ausgabendaten konnten nicht geladen werden",
+        "callsAndTokens": "{calls} Aufrufe · {tokens} Token",
+        "globallyDisabled": "global deaktiviert",
+        "reset": "Zurücksetzen",
+        "tiers": {
+          "1": "Stufe 1 — Grundlegend",
+          "2": "Stufe 2 — Standard",
+          "3": "Stufe 3 — Erweitert"
+        },
+        "columns": {
+          "capability": "Funktion",
+          "description": "Beschreibung",
+          "enabled": "Aktiviert"
+        }
+      },
+      "theme": {
+        "metaTitle": "Theme-Editor — Gallium Admin",
+        "breadcrumb": "Einstellungen / Theme",
+        "title": "Theme-Editor",
+        "subtitle": "Passen Sie Farben und Randradius an. Änderungen werden über Redis an alle verbundenen Clients veröffentlicht.",
+        "preview": "Vorschau",
+        "previewMuted": "Gedämpftes Textbeispiel",
+        "savedMessage": "Theme erfolgreich gespeichert.",
+        "resetToDefaults": "Auf Standardwerte zurücksetzen",
+        "saving": "Wird gespeichert…",
+        "saveTheme": "Theme speichern",
+        "fields": {
+          "primary": "Primär",
+          "primaryFg": "Primärer Vordergrund",
+          "bg": "Hintergrund",
+          "fg": "Vordergrund",
+          "border": "Rahmen",
+          "muted": "Gedämpft",
+          "danger": "Gefahr",
+          "radius": "Randradius"
+        },
+        "previewButtons": {
+          "primary": "Primär",
+          "secondary": "Sekundär",
+          "danger": "Gefahr"
+        }
+      }
+    },
+    "standaloneForms": {
+      "metaTitle": "Eigenständige Formulare — Gallium Admin",
+      "breadcrumb": "Eigenständige Formulare",
+      "title": "Eigenständige Formulare",
+      "subtitle": "Beschreiben Sie ein Formular in natürlicher Sprache. KI generiert das Schema. Fügen Sie Platzierungen hinzu (inline / modal / sidebar / widget / dedizierte Seite) und stellen Sie Einmalzugangstoken für anonyme Einreichungen aus.",
+      "newFromDescription": "Neu aus Beschreibung",
+      "descriptionPlaceholder": "z. B. 'Aufnahmeformular für einen neuen Freiwilligen: Name, E-Mail, Telefon, Hauptkompetenz, Verfügbarkeitstage (Mehrfachauswahl).'",
+      "allowAnonymous": "Anonyme Einreichung erlauben",
+      "visibleInPortal": "Im Portal sichtbar",
+      "askingAi": "KI wird befragt…",
+      "generateAndSave": "Generieren + speichern",
+      "formsCount": "Formulare ({count})",
+      "selectOrCreate": "Wählen Sie ein Formular aus oder erstellen Sie eines.",
+      "placementsCount": "Platzierungen ({count})",
+      "noPlacements": "Noch keine Platzierungen.",
+      "add": "+ Hinzufügen",
+      "tokensCount": "Zugangstokens ({count})",
+      "noTokens": "Keine Tokens ausgestellt.",
+      "noRecipient": "(kein Empfänger)",
+      "usedDate": "verwendet am {date}",
+      "expired": "abgelaufen",
+      "expiresDate": "läuft ab am {date}",
+      "recipientPlaceholder": "E-Mail des Empfängers (optional)",
+      "issueToken": "Token ausstellen",
+      "singleUseUrl": "Einmal-URL (jetzt kopieren — wird nicht erneut angezeigt):",
+      "notices": {
+        "formCreated": "Formular erstellt",
+        "createFailed": "Erstellung fehlgeschlagen: {msg}",
+        "placementAdded": "Platzierung hinzugefügt",
+        "placementFailed": "Platzierung hinzufügen fehlgeschlagen: {msg}",
+        "tokenIssued": "Token ausgestellt",
+        "tokenFailed": "Token fehlgeschlagen: {msg}"
+      }
+    },
+    "users": {
+      "metaTitle": "Benutzer — Gallium Admin",
+      "breadcrumb": "Benutzer",
+      "title": "Benutzer",
+      "subtitle": "Plattformkonten, Rollen und Bürozugehörigkeit",
+      "inviteUser": "Benutzer einladen",
+      "actions": {
+        "edit": "Bearbeiten",
+        "deactivate": "Deaktivieren",
+        "deactivateSelected": "Ausgewählte deaktivieren",
+        "activateSelected": "Ausgewählte aktivieren"
+      },
+      "invite": {
+        "breadcrumb": "Einladen",
+        "title": "Benutzer einladen"
+      },
+      "detail": {
+        "loading": "Wird geladen…",
+        "notFound": "Benutzer nicht gefunden.",
+        "backToUsers": "← Zurück zu Benutzern",
+        "tabs": {
+          "profile": "Profil",
+          "roles": "Rollen",
+          "offices": "Büros"
+        },
+        "profile": {
+          "identity": "Identität",
+          "firstName": "Vorname",
+          "lastName": "Nachname",
+          "email": "E-Mail",
+          "statusLabel": "Status",
+          "deactivateAccount": "Konto deaktivieren",
+          "confirmDeactivation": "Deaktivierung bestätigen?",
+          "yesDeactivate": "Ja, deaktivieren",
+          "cancel": "Abbrechen",
+          "saving": "Wird gespeichert…",
+          "saveChanges": "Änderungen speichern"
+        },
+        "roles": {
+          "assignedRoles": "Zugewiesene Rollen",
+          "noRoles": "Keine Rollen zugewiesen.",
+          "remove": "Entfernen",
+          "selectRole": "— Rolle zum Hinzufügen auswählen —",
+          "adding": "Wird hinzugefügt…",
+          "addRole": "Rolle hinzufügen"
+        },
+        "offices": {
+          "assignedOffices": "Zugewiesene Büros",
+          "noOffices": "Keine Büros zugewiesen.",
+          "remove": "Entfernen",
+          "officeUuidPlaceholder": "Büro-UUID",
+          "adding": "Wird hinzugefügt…",
+          "addOffice": "Büro hinzufügen"
+        },
+        "errors": {
+          "noPermission": "Sie haben keine Berechtigung.",
+          "cannotDeactivateSelf": "Sie können Ihr eigenes Konto nicht deaktivieren.",
+          "notFound": "Nicht gefunden.",
+          "generic": "Fehler: {code} ({status}).",
+          "unknown": "Unbekannter Fehler."
+        }
+      }
+    }
+  },
+  "accessPages": {
+    "login": {
+      "subtitle": "Melden Sie sich bei Ihrem Konto an",
+      "loading": "Wird geladen…",
+      "emailLabel": "E-Mail",
+      "passwordLabel": "Passwort",
+      "signIn": "Anmelden",
+      "signingIn": "Anmeldung läuft…",
+      "or": "oder",
+      "signInPasskey": "Mit Passkey anmelden",
+      "waitingDevice": "Warte auf Gerät…",
+      "forgotPassword": "Passwort vergessen?",
+      "lostPasskey": "Passkey-Zugang verloren?",
+      "errors": {
+        "emailFirst": "Geben Sie zuerst Ihre E-Mail ein und wählen Sie dann Passkey.",
+        "invalid_credentials": "Falsche E-Mail oder falsches Passwort.",
+        "account_disabled": "Dieses Konto ist deaktiviert. Kontaktieren Sie Ihren Administrator.",
+        "rate_limited": "Zu viele Versuche. Versuchen Sie es in einer Minute erneut.",
+        "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
+        "credential_unknown": "Wir erkennen diesen Passkey auf diesem Konto nicht.",
+        "challenge_expired": "Die Anmeldesitzung ist abgelaufen. Versuchen Sie es erneut.",
+        "passkeyCancelled": "Die Passkey-Anmeldung wurde abgebrochen.",
+        "generic": "Anmeldung fehlgeschlagen ({code})."
+      }
+    },
+    "signup": {
+      "title": "Konto erstellen",
+      "firstNameLabel": "Vorname",
+      "lastNameLabel": "Nachname",
+      "emailLabel": "E-Mail",
+      "passwordLabel": "Passwort",
+      "passwordHint": "Mindestens 12 Zeichen, eine Zahl und ein Symbol.",
+      "createAccount": "Konto erstellen",
+      "creating": "Konto wird erstellt…",
+      "alreadyHaveAccount": "Haben Sie bereits ein Konto?",
+      "signIn": "Anmelden",
+      "errors": {
+        "email_taken": "Ein Konto mit dieser E-Mail existiert bereits.",
+        "rate_limited": "Zu viele Registrierungsversuche. Versuchen Sie es in einer Stunde erneut.",
+        "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
+        "generic": "Registrierung fehlgeschlagen ({code})."
+      }
+    },
+    "forgotPassword": {
+      "title": "Passwort zurücksetzen",
+      "subtitle": "Geben Sie Ihre E-Mail ein und wir senden Ihnen einen Reset-Link.",
+      "emailLabel": "E-Mail-Adresse",
+      "sendLink": "Reset-Link senden",
+      "sending": "Wird gesendet…",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "sentMessage": "Falls ein Konto mit dieser E-Mail existiert, erhalten Sie in Kürze einen Passwort-Reset-Link. Prüfen Sie Ihren Posteingang (und Spam-Ordner).",
+      "errors": {
+        "rateLimited": "Zu viele Anfragen. Versuchen Sie es in einer Stunde erneut."
+      }
+    },
+    "resetPassword": {
+      "title": "Neues Passwort festlegen",
+      "linkExpired": "Link abgelaufen?",
+      "requestNew": "Einen neuen anfordern",
+      "newPasswordLabel": "Neues Passwort",
+      "confirmPasswordLabel": "Passwort bestätigen",
+      "passwordHint": "Mindestens 12 Zeichen, eine Zahl und ein Symbol.",
+      "setPassword": "Neues Passwort festlegen",
+      "resetting": "Wird zurückgesetzt…",
+      "errors": {
+        "token_invalid": "Dieser Reset-Link ist ungültig oder abgelaufen. Fordern Sie einen neuen an.",
+        "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
+        "generic": "Zurücksetzen fehlgeschlagen ({code})."
+      }
+    },
+    "recover": {
+      "title": "Zugang wiederherstellen",
+      "caption": "Alle Passkeys verloren? Wir senden einen Einmal-Link an die E-Mail-Adresse des Kontos. Sie benötigen weiterhin Ihr Passwort, um die Wiederherstellung abzuschließen.",
+      "emailLabel": "E-Mail",
+      "sendLink": "Wiederherstellungslink senden",
+      "sending": "Wird gesendet…",
+      "haveCode": "Haben Sie stattdessen einen Wiederherstellungscode?",
+      "useCodeHere": "Hier verwenden",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "sentMessage": "Falls <strong>{email}</strong> registriert ist, wurde ein Wiederherstellungslink gesendet. Prüfen Sie den Posteingang; der Link läuft in 15 Minuten ab.",
+      "errors": {
+        "rateLimited": "Zu viele Versuche von dieser Adresse. Versuchen Sie es in einer Stunde erneut.",
+        "unknown": "Unbekannter Fehler."
+      }
+    },
+    "recoverComplete": {
+      "verifyingTitle": "Link wird überprüft…",
+      "verifyingBody": "Wiederherstellungstoken wird geprüft.",
+      "invalidTitle": "Link ist nicht mehr gültig",
+      "requestNewLink": "Neuen Link anfordern",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "doneTitle": "Wiederherstellung abgeschlossen",
+      "doneBody": "{count, plural, one {# Passkey widerrufen.} other {# Passkeys widerrufen.}} Registrieren Sie jetzt einen neuen.",
+      "redirecting": "Weiterleitung zu Einstellungen…",
+      "confirmTitle": "Zur Wiederherstellung bestätigen",
+      "confirmBody": "Fortfahren als <strong>{email}</strong>. Nach Bestätigung mit Ihrem Passwort werden <strong>alle Ihre Passkeys widerrufen</strong> und Sie müssen neue registrieren.",
+      "passwordLabel": "Passwort",
+      "confirmRecovery": "Wiederherstellung bestätigen",
+      "revoking": "Passkeys werden widerrufen…",
+      "errors": {
+        "tokenExpired": "Dieser Link ist abgelaufen. Fordern Sie einen neuen an.",
+        "tokenInvalid": "Dieser Link ist ungültig (oder wurde bereits verwendet).",
+        "rateLimited": "Zu viele Versuche von dieser IP. Warten Sie eine Stunde.",
+        "cannotVerify": "Link kann nicht überprüft werden: {code}.",
+        "unknown": "Unbekannter Fehler.",
+        "wrongPassword": "Falsches Passwort.",
+        "tokenConsumed": "Dieser Link wurde bereits verwendet. Fordern Sie einen neuen an.",
+        "tokenExpiredSubmit": "Der Link ist abgelaufen, bevor Sie die Wiederherstellung abgeschlossen haben.",
+        "accountDisabled": "Dieses Konto ist deaktiviert.",
+        "recoveryFailed": "Wiederherstellung fehlgeschlagen: {code}."
+      }
+    },
+    "useCode": {
+      "title": "Mit Wiederherstellungscode anmelden",
+      "caption": "Geben Sie Ihre E-Mail, einen Ihrer 8 Wiederherstellungscodes und Ihr Passwort ein. Der Code wird verbraucht — er kann nicht wiederverwendet werden.",
+      "emailLabel": "E-Mail",
+      "codeLabel": "Wiederherstellungscode (16 Zeichen, keine Leerzeichen)",
+      "passwordLabel": "Passwort",
+      "signIn": "Mit Wiederherstellungscode anmelden",
+      "verifying": "Wird überprüft…",
+      "noCode": "Keinen Code?",
+      "requestMagicLink": "Magic Link anfordern",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "errors": {
+        "invalid_credentials": "Falsche E-Mail oder falsches Passwort.",
+        "invalid_code": "Dieser Code ist ungültig (oder wurde bereits verwendet).",
+        "no_codes_remaining": "Alle Ihre Wiederherstellungscodes wurden verwendet. Nutzen Sie stattdessen den Magic-Link-Ablauf.",
+        "rate_limited": "Zu viele Versuche von dieser IP. Warten Sie eine Stunde.",
+        "account_disabled": "Dieses Konto ist deaktiviert.",
+        "generic": "Anmeldung fehlgeschlagen: {code}.",
+        "unknown": "Unbekannter Fehler."
+      }
+    },
+    "acceptInvite": {
+      "title": "Einladung annehmen",
+      "subtitle": "Richten Sie Ihr Konto ein, um loszulegen.",
+      "firstNameLabel": "Vorname *",
+      "lastNameLabel": "Nachname *",
+      "passwordLabel": "Passwort *",
+      "confirmPasswordLabel": "Passwort bestätigen *",
+      "passwordHint": "Mindestens 12 Zeichen, einschließlich einer Zahl und eines Symbols.",
+      "createAccount": "Konto erstellen",
+      "creating": "Konto wird erstellt…",
+      "errors": {
+        "passwordMismatch": "Passwörter stimmen nicht überein.",
+        "invite_invalid": "Dieser Einladungslink ist ungültig oder abgelaufen.",
+        "email_already_registered": "Ein Konto mit dieser E-Mail existiert bereits.",
+        "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
+        "generic": "Fehler: {code} ({status}).",
+        "unknown": "Unbekannter Fehler."
+      }
+    },
+    "invitation": {
+      "title": "Konto einrichten",
+      "subtitle": "Sie wurden zu Gallium eingeladen. Geben Sie Ihre Daten ein, um loszulegen.",
+      "firstNameLabel": "Vorname *",
+      "lastNameLabel": "Nachname *",
+      "passwordLabel": "Passwort *",
+      "confirmPasswordLabel": "Passwort bestätigen *",
+      "passwordPlaceholder": "Mindestens 12 Zeichen",
+      "createAccount": "Konto erstellen",
+      "creating": "Konto wird erstellt…",
+      "alreadyHaveAccount": "Haben Sie bereits ein Konto?",
+      "signIn": "Anmelden",
+      "errors": {
+        "passwordMismatch": "Passwörter stimmen nicht überein.",
+        "invalid": "Einige Felder sind ungültig. Prüfen Sie Ihre Eingabe und versuchen Sie es erneut.",
+        "token_expired": "Dieser Einladungslink ist abgelaufen. Bitten Sie einen Administrator, ihn erneut zu senden.",
+        "token_invalid": "Ungültiger Einladungslink.",
+        "already_accepted": "Diese Einladung wurde bereits verwendet.",
+        "generic": "Fehler: {code} ({status}).",
+        "unknown": "Unbekannter Fehler."
+      }
+    },
+    "publicForm": {
+      "pageTitle": "Formular — Gallium",
+      "unavailableTitle": "Formular nicht verfügbar",
+      "unavailableBody": "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet.",
+      "errorCode": "Fehler: {code}",
+      "loading": "Wird geladen…",
+      "thankYouTitle": "Vielen Dank",
+      "thankYouBody": "Ihre Antwort wurde erfasst.",
+      "responseRef": "Ref: {id}",
+      "validUntil": "Link gültig bis {date}",
+      "submitLabel": "Absenden"
+    },
+    "portalError": {
+      "sessionExpiredTitle": "Sitzung abgelaufen",
+      "sessionExpiredBody": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
+      "goToLogin": "Zur Anmeldung",
+      "forbiddenTitle": "Kein Zugang",
+      "forbiddenBody": "Sie haben keine Berechtigung, auf diesen Bereich zuzugreifen.",
+      "goHome": "Zur Startseite",
+      "genericTitle": "Etwas ist schiefgelaufen",
+      "genericBody": "Ein unerwarteter Fehler ist aufgetreten. Versuchen Sie es erneut oder kontaktieren Sie den Support, falls das Problem weiterhin besteht.",
+      "tryAgain": "Erneut versuchen",
+      "goHomeLink": "Zur Startseite",
+      "errorId": "Fehler-ID: {id}"
+    },
+    "portalLogin": {
+      "title": "Portal-Zugang",
+      "lede": "Geben Sie Ihre E-Mail-Adresse ein, um einen Zugangslink zu erhalten.",
+      "emailLabel": "E-Mail",
+      "sendLink": "Link senden",
+      "sending": "Wird gesendet…",
+      "sentMessage": "Falls ein Konto mit dieser E-Mail verknüpft ist, haben wir Ihnen einen Zugangslink gesendet. Prüfen Sie Ihren Posteingang und Spam-Ordner.",
+      "errors": {
+        "rateLimited": "Zu viele Versuche. Warten Sie einige Minuten.",
+        "invalid": "Prüfen Sie die eingegebene E-Mail.",
+        "generic": "Link konnte nicht gesendet werden.",
+        "connectionFailed": "Verbindung fehlgeschlagen. Versuchen Sie es erneut."
+      }
+    },
+    "portalDashboard": {
+      "greeting": "Hallo, {firstName} {lastName}",
+      "defaultName": "Begünstigte(r)",
+      "logout": "Abmelden",
+      "myDataTitle": "Meine Daten",
+      "emailLabel": "E-Mail",
+      "birthDateLabel": "Geburtsdatum",
+      "statusLabel": "Status",
+      "myDocsTitle": "Meine Dokumente",
+      "otpRequired": "Um Ihre Dokumente anzuzeigen, müssen wir Ihre Identität mit einem SMS-Code bestätigen.",
+      "sendOtp": "SMS-Code senden",
+      "sendingOtp": "Wird gesendet…",
+      "otpSentTo": "Wir haben einen Code an {destination} gesendet.",
+      "yourPhone": "Ihr Telefon",
+      "verify": "Bestätigen",
+      "verifying": "Wird bestätigt…",
+      "loadingDocs": "Wird geladen…",
+      "noDocs": "Keine Dokumente verfügbar.",
+      "openDoc": "Öffnen",
+      "otpErrors": {
+        "otp_invalid": "Falscher Code. Bitte versuchen Sie es erneut.",
+        "otp_locked": "Zu viele Versuche. Fordern Sie einen neuen Code an.",
+        "rate_limited": "Zu viele Sendungen. Warten Sie einige Minuten.",
+        "portal_account_no_phone": "Ihr Konto hat keine Telefonnummer. Kontaktieren Sie Ihr Büro.",
+        "csrf_missing": "Sitzung abgelaufen. Melden Sie sich erneut an.",
+        "generic": "Code konnte nicht gesendet werden."
+      },
+      "dmsErrors": {
+        "otp_required": "Sie müssen zuerst den Code bestätigen.",
+        "generic": "Dokumente konnten nicht geladen werden."
+      }
+    },
+    "portalVerify": {
+      "checkingLink": "Link wird überprüft…",
+      "success": "Zugang bestätigt. Weiterleitung…",
+      "failedTitle": "Link konnte nicht überprüft werden.",
+      "requestNewLink": "Neuen Link anfordern",
+      "errors": {
+        "missing": "Der Link-Code fehlt.",
+        "magic_link_invalid": "Der Link ist abgelaufen oder wurde bereits verwendet.",
+        "portal_account_suspended": "Ihr Konto ist gesperrt. Kontaktieren Sie Ihr Büro.",
+        "generic": "Versuchen Sie es erneut oder fordern Sie einen neuen Link an."
+      }
+    }
+  },
+  "common": {
+    "appName": "Gallium",
+    "loading": "Laden...",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "back": "Zurück",
+    "discardChanges": "[TODO] Discard changes?"
+  },
+  "auth": {
+    "login": {
+      "title": "Anmelden",
+      "email": "E-Mail",
+      "password": "Passwort",
+      "submit": "Anmelden"
+    }
+  },
+  "portal": {
+    "login": {
+      "title": "[TODO] Portal access",
+      "lede": "[TODO] Enter your email and we'll send you an access link.",
+      "email": "[TODO] Email",
+      "submit": "[TODO] Send link",
+      "sending": "[TODO] Sending…",
+      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+    },
+    "verify": {
+      "checking": "[TODO] Checking link…",
+      "ok": "[TODO] Access granted. Redirecting…",
+      "errorTitle": "[TODO] We couldn't verify the link.",
+      "expired": "[TODO] This link has expired or has already been used.",
+      "suspended": "[TODO] Your account is suspended. Contact your office.",
+      "retry": "[TODO] Request a new link"
+    },
+    "dashboard": {
+      "hello": "[TODO] Hello",
+      "logout": "[TODO] Sign out",
+      "myData": "[TODO] My details",
+      "email": "[TODO] Email",
+      "birthDate": "[TODO] Date of birth",
+      "status": "[TODO] Status",
+      "myDocuments": "[TODO] My documents",
+      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
+      "sendOtp": "[TODO] Send code by SMS",
+      "otpSent": "[TODO] We've sent a code to {destination}.",
+      "otpPlaceholder": "[TODO] 123456",
+      "verifyOtp": "[TODO] Verify",
+      "verifying": "[TODO] Verifying…",
+      "noDocuments": "[TODO] No documents available.",
+      "open": "[TODO] Open"
+    },
+    "errors": {
+      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
+      "invalid": "[TODO] Please check your input.",
+      "otpInvalid": "[TODO] Wrong code. Try again.",
+      "otpLocked": "[TODO] Too many attempts. Request a new code.",
+      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
+      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
+      "network": "[TODO] Could not connect. Try again."
+    }
+  },
+  "admin": {
+    "portalAccounts": {
+      "title": "[TODO] Portal accounts",
+      "subtitle": "[TODO] Activate or suspend beneficiary portal access. Status changes take effect immediately — any existing portal session is invalidated.",
+      "searchPlaceholder": "[TODO] Search by email or phone",
+      "allStatuses": "[TODO] All statuses",
+      "active": "[TODO] Active",
+      "suspended": "[TODO] Suspended",
+      "newAccount": "[TODO] New account",
+      "cancel": "[TODO] Cancel",
+      "beneficiaryId": "[TODO] Beneficiary ID",
+      "email": "[TODO] Email",
+      "phone": "[TODO] Phone",
+      "create": "[TODO] Create",
+      "columns": {
+        "beneficiary": "[TODO] Beneficiary",
+        "email": "[TODO] Email",
+        "phone": "[TODO] Phone",
+        "status": "[TODO] Status",
+        "lastLogin": "[TODO] Last login",
+        "actions": "[TODO] Actions"
+      },
+      "actions": {
+        "activate": "[TODO] Activate",
+        "suspend": "[TODO] Suspend"
+      }
+    },
+    "health": {
+      "title": "Systemstatus",
+      "breadcrumb": "Status",
+      "refresh": "Aktualisieren",
+      "refreshing": "Wird aktualisiert…",
+      "lastRefreshed": "Zuletzt aktualisiert: {time} · automatische Aktualisierung alle 30 s",
+      "loadError": "Statusdaten konnten nicht geladen werden.",
+      "services": "Dienste",
+      "database": "Datenbank",
+      "api": "API",
+      "queues": "Warteschlangen",
+      "checking": "Wird geprüft…",
+      "unreachable": "Nicht erreichbar",
+      "operational": "Betriebsbereit",
+      "degraded": "Beeinträchtigt",
+      "bullmqQueues": "BullMQ-Warteschlangen",
+      "columns": {
+        "queue": "Warteschlange",
+        "active": "Aktiv",
+        "waiting": "Wartend",
+        "delayed": "Verzögert",
+        "failed": "Fehlgeschlagen",
+        "completed": "Abgeschlossen"
+      },
+      "snapshotTaken": "Schnappschuss um {time} erstellt",
+      "fullQueueBoard": "Vollständiges Warteschlangen-Board →"
+    },
+    "alerts": {
+      "title": "Benachrichtigungen",
+      "breadcrumb": "Benachrichtigungen",
+      "new": "Neu",
+      "createTitle": "Benachrichtigung erstellen",
+      "loading": "Wird geladen…",
+      "noAlerts": "Keine Benachrichtigungen.",
+      "allTypes": "Alle Typen",
+      "deleteConfirm": "Benachrichtigung \"{title}\" löschen?",
+      "sendConfirm": "Benachrichtigung \"{title}\" jetzt an {count} Empfänger senden?",
+      "alertNotFound": "Benachrichtigung nicht gefunden.",
+      "types": {
+        "message": "Nachricht",
+        "notification": "Benachrichtigung",
+        "warning": "Warnung",
+        "error": "Fehler"
+      },
+      "priority": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch"
+      },
+      "status": {
+        "sent": "Gesendet",
+        "draft": "Entwurf"
+      },
+      "columns": {
+        "title": "Titel",
+        "type": "Typ",
+        "priority": "Priorität",
+        "assignedTo": "Zugewiesen an",
+        "status": "Status",
+        "created": "Erstellt"
+      },
+      "actions": {
+        "view": "Anzeigen",
+        "delete": "Löschen",
+        "sendNow": "Jetzt senden",
+        "markRead": "Als gelesen markieren"
+      },
+      "detail": {
+        "meta": {
+          "type": "Typ",
+          "priority": "Priorität",
+          "status": "Status",
+          "assignedTo": "Zugewiesen an",
+          "createdBy": "Erstellt von",
+          "created": "Erstellt",
+          "scheduled": "Geplant"
+        },
+        "recipients": "{type} ({count} {count, plural, one {Empfänger} other {Empfänger}})",
+        "message": "Nachricht",
+        "readReceipts": "Lesebestätigungen ({read}/{total})",
+        "columns": {
+          "userId": "Benutzer-ID",
+          "readAt": "Gelesen am"
+        },
+        "unread": "ungelesen",
+        "recipientAll": "Alle Benutzer",
+        "recipientCounts": {
+          "user": "{count, plural, one {# Benutzer} other {# Benutzer}}",
+          "role": "{count, plural, one {# Rolle} other {# Rollen}}",
+          "office": "{count, plural, one {# Büro} other {# Büros}}"
+        }
+      },
+      "form": {
+        "contentGroup": "Inhalt",
+        "classificationGroup": "Klassifizierung",
+        "recipientsGroup": "Empfänger",
+        "titleField": "Titel *",
+        "messageField": "Nachricht *",
+        "typeField": "Typ",
+        "priorityField": "Priorität",
+        "scheduledAt": "Geplant für (optional)",
+        "assignTo": "Zuweisen an",
+        "assignedIds": "IDs (kommagetrennt)",
+        "assignedIdsPlaceholder": "uuid1, uuid2, …",
+        "assignTypes": {
+          "role": "Rolle(n)",
+          "user": "Benutzer",
+          "office": "Büro(s)"
+        },
+        "recipientRequired": "Mindestens eine Empfänger-ID ist erforderlich.",
+        "cancel": "Abbrechen",
+        "creating": "Wird erstellt…",
+        "createAlert": "Benachrichtigung erstellen"
+      },
+      "errors": {
+        "deleteFailed": "Löschen fehlgeschlagen.",
+        "sendFailed": "Senden fehlgeschlagen.",
+        "markReadFailed": "Markieren als gelesen fehlgeschlagen.",
+        "withCode": "Fehler: {code}"
+      }
+    },
+    "consent": {
+      "title": "Einwilligung",
+      "breadcrumb": "Einwilligung",
+      "new": "Neu",
+      "newTitle": "Neue Einwilligungsvereinbarung",
+      "loading": "Wird geladen…",
+      "noAgreements": "Noch keine Einwilligungsvereinbarungen.",
+      "notFound": "Nicht gefunden.",
+      "back": "← Zurück",
+      "status": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv"
+      },
+      "activate": "Aktivieren",
+      "deactivate": "Deaktivieren",
+      "acceptances": "{count} {count, plural, one {Zustimmung} other {Zustimmungen}}",
+      "createdOn": "Erstellt am {date}",
+      "tabs": {
+        "translations": "Übersetzungen",
+        "acceptances": "Zustimmungen"
+      },
+      "columns": {
+        "versionId": "Versions-ID",
+        "translations": "Übersetzungen",
+        "acceptances": "Zustimmungen",
+        "status": "Status",
+        "created": "Erstellt"
+      },
+      "actions": {
+        "manage": "Verwalten"
+      },
+      "translationsTab": {
+        "existing": "Vorhandene Übersetzungen",
+        "noTranslations": "Noch keine Übersetzungen.",
+        "default": "Standard",
+        "addUpdate": "Übersetzung hinzufügen / aktualisieren",
+        "languageCode": "Sprachcode *",
+        "languagePlaceholder": "en, fr, de",
+        "defaultLanguage": "Standardsprache",
+        "titleField": "Titel *",
+        "contentField": "Inhalt *",
+        "saving": "Wird gespeichert…",
+        "saveTranslation": "Übersetzung speichern"
+      },
+      "acceptancesTab": {
+        "loading": "Wird geladen…",
+        "noAcceptances": "Noch keine Zustimmungen erfasst.",
+        "columns": {
+          "subjectId": "Subjekt-ID",
+          "model": "Modell",
+          "language": "Sprache",
+          "acceptedAt": "Zugestimmt am",
+          "ip": "IP"
+        }
+      },
+      "form": {
+        "agreementGroup": "Vereinbarung",
+        "versionIdField": "Versions-ID *",
+        "versionIdPlaceholder": "z. B. v1.0, 2026-consent-de",
+        "infoText": "Fügen Sie nach dem Erstellen der Vereinbarung Sprachübersetzungen hinzu und aktivieren Sie sie anschließend. Es kann immer nur eine Vereinbarung aktiv sein.",
+        "cancel": "Abbrechen",
+        "creating": "Wird erstellt…",
+        "createAgreement": "Vereinbarung erstellen"
+      }
+    },
+    "settings": {
+      "ai": {
+        "title": "KI-Einstellungen",
+        "monthlySpend": "Monatliche KI-Ausgaben",
+        "approachingLimit": "{pct}% verwendet — nähert sich dem Limit",
+        "budgetExceeded": "Budget überschritten",
+        "spendLoadError": "Ausgabedaten konnten nicht geladen werden.",
+        "settingsLoadError": "KI-Fähigkeitseinstellungen konnten nicht geladen werden.",
+        "saveError": "Speichern fehlgeschlagen. Erneut versuchen.",
+        "resetError": "Zurücksetzen fehlgeschlagen. Erneut versuchen.",
+        "callsAndTokens": "{calls} Aufrufe · {tokens} Tokens",
+        "columns": {
+          "capability": "Fähigkeit",
+          "description": "Beschreibung",
+          "enabled": "Aktiviert"
+        },
+        "globallyDisabled": "global deaktiviert",
+        "reset": "Zurücksetzen",
+        "tiers": {
+          "1": "Stufe 1",
+          "2": "Stufe 2",
+          "3": "Stufe 3"
+        }
+      },
+      "theme": {
+        "title": "Design",
+        "fields": {
+          "primary": "Primär",
+          "primaryFg": "Primärer Vordergrund",
+          "bg": "Hintergrund",
+          "fg": "Vordergrund",
+          "border": "Rahmen",
+          "muted": "Gedämpft",
+          "danger": "Gefahr",
+          "radius": "Eckenradius"
+        },
+        "preview": "Vorschau",
+        "previewButtons": {
+          "primary": "Primärschaltfläche",
+          "secondary": "Sekundär",
+          "danger": "Gefahr"
+        },
+        "previewMuted": "Beispiel für gedämpften Text",
+        "savedMessage": "Design gespeichert und veröffentlicht.",
+        "resetToDefaults": "Auf Standardwerte zurücksetzen",
+        "saving": "Wird gespeichert…",
+        "saveTheme": "Design speichern"
+      }
+    },
+    "users": {
+      "loading": "[TODO] Loading…",
+      "identity": "[TODO] Identity",
+      "firstName": "[TODO] First name",
+      "lastName": "[TODO] Last name",
+      "email": "[TODO] Email",
+      "saving": "[TODO] Saving…",
+      "saveChanges": "[TODO] Save changes",
+      "invite": {
+        "recipientGroup": "[TODO] Recipient",
+        "preAssignGroup": "[TODO] Optional pre-assignment",
+        "emailLabel": "[TODO] Email address *",
+        "roleLabel": "[TODO] Role",
+        "roleNone": "[TODO] — none —",
+        "officeLabel": "[TODO] Office ID (UUID)",
+        "officePlaceholder": "[TODO] Leave blank to skip office assignment",
+        "infoText": "[TODO] The user will receive an email with a link to set their name and password. The link expires in 48 hours.",
+        "sending": "[TODO] Sending…",
+        "sendInvitation": "[TODO] Send invitation"
+      },
+      "errors": {
+        "emailAlreadyRegistered": "[TODO] This email is already registered.",
+        "roleNotFound": "[TODO] Selected role not found."
+      },
+      "modal": {
+        "editTitle": "[TODO] Edit user",
+        "inviteTitle": "[TODO] Invite user"
+      }
+    }
+  },
+  "navigation": {
+    "sections": {
+      "operations": "[TODO] Operations",
+      "tools": "[TODO] Tools",
+      "administration": "[TODO] Administration"
+    },
+    "items": {
+      "dashboard": "[TODO] Dashboard",
+      "beneficiaries": "[TODO] Beneficiaries",
+      "offices": "[TODO] Offices",
+      "catalogs": "[TODO] Catalogs",
+      "documents": "[TODO] Documents",
+      "forms": "[TODO] Forms",
+      "reports": "[TODO] Reports",
+      "library": "[TODO] Library",
+      "directory": "[TODO] Directory",
+      "users": "[TODO] Users",
+      "alerts": "[TODO] Alerts",
+      "consents": "[TODO] Consents",
+      "import": "[TODO] Import",
+      "logs": "[TODO] Logs",
+      "anonymizer": "[TODO] Anonymizer",
+      "retention": "[TODO] Retention",
+      "queues": "[TODO] Job queues",
+      "aiAgent": "[TODO] AI Agent",
+      "notifications": "[TODO] Notifications",
+      "settings": "[TODO] Settings",
+      "reportDesigner": "Report Designer",
+      "formEngine": "Form Engine"
+    },
+    "closeMenu": "[TODO] Close menu",
+    "openMenu": "[TODO] Open menu",
+    "signOut": "[TODO] Sign out",
+    "selectLanguage": "Sprache wählen"
+  },
+  "home": {
+    "welcome": "[TODO] Welcome, {name}",
+    "subtitle": "[TODO] Quick access to sections or use the sidebar.",
+    "recent": "[TODO] Recent",
+    "account": "[TODO] Account",
+    "email": "[TODO] Email",
+    "photo": "[TODO] Photo",
+    "roles": "[TODO] Roles",
+    "offices": "[TODO] Offices",
+    "none": "[TODO] (none)",
+    "security": "[TODO] Manage passkeys and security →",
+    "profile": "[TODO] Profile settings →",
+    "username": "[TODO] Username",
+    "statsBeneficiaries": "[TODO] Beneficiaries",
+    "statsNotifications": "[TODO] Notifications",
+    "statsForms": "[TODO] Forms",
+    "statsOffices": "[TODO] Offices",
+    "statsViewAll": "[TODO] View all",
+    "quickActions": "[TODO] Quick Actions",
+    "quickNewBeneficiary": "[TODO] + Beneficiary",
+    "quickUploadDocument": "[TODO] Upload Document",
+    "quickCreateReport": "[TODO] Create Report",
+    "recentNotifications": "[TODO] Recent Notifications",
+    "noNotifications": "[TODO] No unread notifications",
+    "noRecentItems": "[TODO] No recent items yet. Explore sections to see them here.",
+    "viewAll": "[TODO] View all →",
+    "loadError": "[TODO] Error loading: {error}"
+  },
+  "formEngine": {
+    "shell": {
+      "title": "[NEEDS REVIEW] Form Engine",
+      "subtitle": "[NEEDS REVIEW] Turn a PDF, Word document or scan into a working digital form: AI ingests the document, you refine the schema, then publish to the runtime.",
+      "adminCrumb": "[NEEDS REVIEW] Admin"
+    },
+    "nav": {
+      "ariaLabel": "[NEEDS REVIEW] Form Engine sections",
+      "dashboard": "[NEEDS REVIEW] Dashboard",
+      "workbench": "[NEEDS REVIEW] Workbench",
+      "catalogs": "[NEEDS REVIEW] Catalogs",
+      "services": "[NEEDS REVIEW] Services",
+      "reviewer": "[NEEDS REVIEW] Reviewer"
+    },
+    "status": {
+      "uploaded": "[NEEDS REVIEW] Uploaded",
+      "analyzing": "[NEEDS REVIEW] Analyzing",
+      "ready": "[NEEDS REVIEW] Ready",
+      "approved": "[NEEDS REVIEW] Approved"
+    },
+    "dashboard": {
+      "loading": "[NEEDS REVIEW] Loading project…",
+      "loadError": "[NEEDS REVIEW] Could not load the project (error: {code}).",
+      "loadErrorGeneric": "[NEEDS REVIEW] Could not load the project.",
+      "languages": "[NEEDS REVIEW] Languages",
+      "defaultLanguage": "[NEEDS REVIEW] Default language",
+      "componentCount": "[NEEDS REVIEW] Components",
+      "componentsTitle": "[NEEDS REVIEW] Components",
+      "noComponents": "[NEEDS REVIEW] No components yet. Create one to start authoring forms.",
+      "noDescription": "[NEEDS REVIEW] No description.",
+      "active": "[NEEDS REVIEW] Active",
+      "commonFieldCount": "[NEEDS REVIEW] {count, plural, =0 {No common fields} one {# common field} other {# common fields}}"
+    },
+    "component": {
+      "activeComponent": "[NEEDS REVIEW] Active",
+      "serviceCount": "[NEEDS REVIEW] {count, plural, =0 {No services} one {# service} other {# services}}",
+      "formCount": "[NEEDS REVIEW] {count, plural, =0 {No forms} one {# form} other {# forms}}",
+      "commonFieldCount": "[NEEDS REVIEW] {count, plural, =0 {No common fields} one {# common field} other {# common fields}}",
+      "commonFieldsTitle": "[NEEDS REVIEW] Common fields",
+      "commonFieldsHint": "[NEEDS REVIEW] The shared \"General Information\" fields every form in this component can pre-fill from.",
+      "noCommonFields": "[NEEDS REVIEW] No common fields defined.",
+      "servicesTitle": "[NEEDS REVIEW] Services",
+      "noServices": "[NEEDS REVIEW] No services in this component.",
+      "serviceFormCount": "[NEEDS REVIEW] {count, plural, =0 {No forms} one {# form} other {# forms}}",
+      "defaultTag": "[NEEDS REVIEW] Default"
+    },
+    "workbench": {
+      "loading": "[NEEDS REVIEW] Loading forms…",
+      "loadError": "[NEEDS REVIEW] Could not load forms (error: {code}).",
+      "loadErrorGeneric": "[NEEDS REVIEW] Could not load forms.",
+      "serviceFilter": "[NEEDS REVIEW] Service",
+      "allForms": "[NEEDS REVIEW] All forms",
+      "unassigned": "[NEEDS REVIEW] Unassigned",
+      "uploadDocuments": "[NEEDS REVIEW] Upload documents",
+      "hideUpload": "[NEEDS REVIEW] Hide upload",
+      "searchPlaceholder": "[NEEDS REVIEW] Search by title, form ID or UID",
+      "sortByName": "[NEEDS REVIEW] Name",
+      "sortByRecent": "[NEEDS REVIEW] Recent",
+      "noFormsYet": "[NEEDS REVIEW] No forms yet. Upload a document to start.",
+      "noMatchingForms": "[NEEDS REVIEW] No forms match your search.",
+      "commonFieldsTag": "[NEEDS REVIEW] Common",
+      "deleteForm": "[NEEDS REVIEW] Delete form {name}",
+      "deleteFormShort": "[NEEDS REVIEW] Delete form",
+      "confirmDelete": "[NEEDS REVIEW] Delete the form \"{name}\"? This removes it from the workbench.",
+      "thisForm": "[NEEDS REVIEW] this form",
+      "selectFormHint": "[NEEDS REVIEW] Select a form to see its ingest pipeline and details.",
+      "openEditor": "[NEEDS REVIEW] Open in editor",
+      "versionLabel": "[NEEDS REVIEW] v{version}",
+      "noteLabel": "[NEEDS REVIEW] Note",
+      "reviewerApproved": "[NEEDS REVIEW] Reviewer-approved by {by}."
+    },
+    "pipeline": {
+      "ariaLabel": "[NEEDS REVIEW] Form ingest pipeline",
+      "title": "[NEEDS REVIEW] Ingest pipeline",
+      "analyzeFailed": "[NEEDS REVIEW] AI analysis failed: {detail}",
+      "analyzingHint": "[NEEDS REVIEW] The document is being analyzed by AI — this may take a moment.",
+      "uploadedHint": "[NEEDS REVIEW] Document uploaded. Trigger AI analysis to extract the form schema.",
+      "detectedType": "[NEEDS REVIEW] Detected document type",
+      "detectedLanguages": "[NEEDS REVIEW] Detected languages",
+      "confidence": "[NEEDS REVIEW] AI confidence",
+      "fieldCount": "[NEEDS REVIEW] Fields in schema",
+      "fields": "[NEEDS REVIEW] {count, plural, =0 {No fields} one {# field} other {# fields}}"
+    },
+    "upload": {
+      "dropTitle": "[NEEDS REVIEW] Drop documents here or click to browse",
+      "dropHint": "[NEEDS REVIEW] PDF, Word, image or HTML. The AI extracts the form schema.",
+      "uploadAll": "[NEEDS REVIEW] Upload all",
+      "uploading": "[NEEDS REVIEW] Uploading…",
+      "clearAll": "[NEEDS REVIEW] Clear all",
+      "removeFile": "[NEEDS REVIEW] Remove {name}",
+      "unsupportedType": "[NEEDS REVIEW] Unsupported file type",
+      "fileStatus": {
+        "queued": "[NEEDS REVIEW] Queued",
+        "uploading": "[NEEDS REVIEW] Uploading…",
+        "done": "[NEEDS REVIEW] Uploaded",
+        "error": "[NEEDS REVIEW] Failed"
+      }
+    },
+    "analyze": {
+      "analyzeTitle": "[NEEDS REVIEW] AI document analysis",
+      "reanalyzeTitle": "[NEEDS REVIEW] Re-run AI analysis",
+      "hint": "[NEEDS REVIEW] Extract the form schema from {file} using AI.",
+      "inProgress": "[NEEDS REVIEW] AI analysis is running. The form status updates when it finishes.",
+      "lastError": "[NEEDS REVIEW] Last analysis failed: {detail}",
+      "triggerFailed": "[NEEDS REVIEW] Could not start analysis: {detail}",
+      "queued": "[NEEDS REVIEW] Analysis queued.",
+      "working": "[NEEDS REVIEW] Analyzing…",
+      "analyzeButton": "[NEEDS REVIEW] Analyze with AI",
+      "reanalyzeButton": "[NEEDS REVIEW] Re-analyze"
+    },
+    "catalogs": {
+      "breadcrumb": "[TODO] Catalogs",
+      "title": "[TODO] Catalogs",
+      "newCatalog": "[TODO] New catalog",
+      "editCatalog": "[TODO] Edit catalog",
+      "catalogName": "[TODO] Catalog name",
+      "displayTitle": "[TODO] Display title (optional)",
+      "description": "[TODO] Description",
+      "notes": "[TODO] Notes (optional)",
+      "catalogList": "[TODO] Catalog list",
+      "noCatalogs": "[TODO] No catalogs yet. Create one to get started.",
+      "selectCatalogPrompt": "[TODO] Select a catalog from the list.",
+      "editMeta": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "deleteCatalogConfirm": "[TODO] Delete catalog \"{name}\"? This cannot be undone.",
+      "catalogUid": "[TODO] UID",
+      "loading": "[TODO] Loading catalogs…",
+      "loadError": "[TODO] Failed to load catalogs.",
+      "filterAll": "[TODO] All catalogs",
+      "filterEditable": "[TODO] Editable",
+      "filterLocked": "[TODO] Locked",
+      "filterUsedAs": "[TODO] Used as",
+      "usedAsAll": "[TODO] All",
+      "usedAsDropdown": "[TODO] Dropdown",
+      "usedAsList": "[TODO] List",
+      "usedAsMixed": "[TODO] Mixed",
+      "usedAsUnused": "[TODO] Unused",
+      "locked": "[TODO] Locked",
+      "addOption": "[TODO] Add option",
+      "noOptions": "[TODO] No options yet. Click \"Add option\" to add the first one.",
+      "optionValue": "[TODO] Value",
+      "optionLabel": "[TODO] Label",
+      "optionValueLabel": "[TODO] Option {index} value",
+      "optionLabelLang": "[TODO] Option {index} label ({lang})",
+      "moveUp": "[TODO] Move up",
+      "moveDown": "[TODO] Move down",
+      "removeOption": "[TODO] Remove",
+      "translateAll": "[TODO] Auto-translate",
+      "activeLanguage": "[TODO] Active language"
+    },
+    "services": {
+      "breadcrumb": "[TODO] Services",
+      "title": "[TODO] Services",
+      "services": "[TODO] Services",
+      "newService": "[TODO] New service",
+      "editService": "[TODO] Edit service",
+      "deleteService": "[TODO] Delete service",
+      "deleteServiceConfirm": "[TODO] Delete service \"{name}\"? This cannot be undone.",
+      "serviceName": "[TODO] Service name",
+      "description": "[TODO] Description",
+      "tabColor": "[TODO] Tab color",
+      "tabLabel": "[TODO] Tab label (short)",
+      "tabLabelPlaceholder": "[TODO] e.g. Cases",
+      "tabIcon": "[TODO] Tab icon",
+      "tabIconHint": "[TODO] Material Symbols icon name, e.g. medical_services",
+      "tabPreview": "[TODO] Tab preview:",
+      "serviceList": "[TODO] Service list",
+      "noServices": "[TODO] No services yet.",
+      "selectServicePrompt": "[TODO] Select a service from the list.",
+      "loading": "[TODO] Loading services…",
+      "loadError": "[TODO] Failed to load services.",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "assign": "[TODO] Assign",
+      "assignedForms": "[TODO] Assigned forms",
+      "noFormsAssigned": "[TODO] No forms assigned. Click \"Assign forms\" to add forms to this service.",
+      "assignForms": "[TODO] Assign forms",
+      "noFormsAvailable": "[TODO] No analyzed forms available to assign.",
+      "unassignForm": "[TODO] Unassign",
+      "unassignFormConfirm": "[TODO] Unassign this form from the service?",
+      "formName": "[TODO] Form",
+      "status": "[TODO] Status",
+      "loadingForms": "[TODO] Loading form assignments…"
+    },
+    "reviewer": {
+      "breadcrumb": "[TODO] Reviewer mode",
+      "title": "[TODO] Reviewer mode",
+      "formList": "[TODO] Forms to review",
+      "noForms": "[TODO] No forms available for review.",
+      "approved": "[TODO] Approved",
+      "inReview": "[TODO] In review",
+      "loading": "[TODO] Loading forms…",
+      "backToList": "[TODO] Back to list",
+      "untitledForm": "[TODO] Untitled form",
+      "confirmEachField": "[TODO] Review each field, correct labels, and confirm.",
+      "fieldN": "[TODO] Field {n} of {total}",
+      "fieldLabel": "[TODO] Field label",
+      "fieldType": "[TODO] Field type",
+      "editLabel": "[TODO] Edit label",
+      "required": "[TODO] Required",
+      "detectedAs": "[TODO] Detected as",
+      "confirmed": "[TODO] Confirmed",
+      "confirm": "[TODO] Confirm",
+      "skip": "[TODO] Skip",
+      "notApplicable": "[TODO] N/A",
+      "allFieldsConfirmed": "[TODO] All fields reviewed! Ready to approve this form.",
+      "approveForm": "[TODO] Approve form",
+      "approvedTitle": "[TODO] Form approved",
+      "approvedDesc": "[TODO] The form has been approved and is ready for publish.",
+      "noFields": "[TODO] No reviewable fields found."
+    },
+    "xlsform": {
+      "title": "[TODO] XLSForm",
+      "importTitle": "[TODO] Import from XLSForm",
+      "importDesc": "[TODO] Upload an .xlsx XLSForm file to import its field schema. This will overwrite the current schema.",
+      "chooseFile": "[TODO] Choose .xlsx file",
+      "parsing": "[TODO] Parsing…",
+      "saving": "[TODO] Saving…",
+      "importSuccess": "[TODO] Imported {fields} fields in {languages}",
+      "exportTitle": "[TODO] Export to XLSForm",
+      "exportDesc": "[TODO] Download the current schema as an XLSForm .xlsx file.",
+      "exportLanguages": "[TODO] Languages to include",
+      "exportBtn": "[TODO] Download .xlsx",
+      "exporting": "[TODO] Building…",
+      "exported": "[TODO] Downloaded!"
+    },
+    "preview": {
+      "title": "[TODO] Preview",
+      "language": "[TODO] Language",
+      "reset": "[TODO] Reset",
+      "required": "[TODO] Required",
+      "violations": "[TODO] Errors",
+      "noFields": "[TODO] No fields to preview. Run AI analysis first.",
+      "constraintViolated": "[TODO] Constraint violated"
+    },
+    "commandPalette": {
+      "title": "[TODO] Form Engine search",
+      "placeholder": "[TODO] Search forms, catalogs, services… or type an 8-hex UID",
+      "results": "[TODO] Results",
+      "noResults": "[TODO] No results",
+      "recent": "[TODO] Recent",
+      "uidMatch": "[TODO] UID match",
+      "navigate": "[TODO] navigate",
+      "open": "[TODO] open",
+      "close": "[TODO] close"
+    },
+    "editor": {
+      "breadcrumbRoot": "[TODO] Form Engine",
+      "breadcrumbWorkbench": "[TODO] Workbench",
+      "breadcrumbEditor": "[TODO] Editor",
+      "loadError": "[TODO] Could not load this form.",
+      "fieldDetail": "[TODO] Field detail",
+      "sectionDetail": "[TODO] Section detail",
+      "fieldList": "[TODO] Field list",
+      "structure": "[TODO] Structure",
+      "history": "[TODO] History",
+      "addField": "[TODO] Add field",
+      "addSection": "[TODO] Add section break",
+      "sectionBreak": "[TODO] Section break",
+      "selectAField": "[TODO] Select a field to edit its details.",
+      "untitledField": "[TODO] Untitled field",
+      "untitledSection": "[TODO] Untitled section",
+      "topLevel": "[TODO] Top level",
+      "emptyForm": "[TODO] This form has no fields yet. Use \"Add field\" to start.",
+      "noMatchingFields": "[TODO] No fields match your search.",
+      "searchFields": "[TODO] Search fields",
+      "reorderDisabledWhileSearching": "[TODO] Clear the search to drag-reorder fields.",
+      "dragToReorder": "[TODO] Drag to reorder",
+      "selectField": "[TODO] Edit {name}",
+      "moveUp": "[TODO] Move up",
+      "moveDown": "[TODO] Move down",
+      "duplicate": "[TODO] Duplicate",
+      "delete": "[TODO] Delete",
+      "hasIssue": "[TODO] This field has an expression problem",
+      "undo": "[TODO] Undo",
+      "redo": "[TODO] Redo",
+      "saveVersion": "[TODO] Save version",
+      "unsaved": "[TODO] Unsaved changes",
+      "readOnlyPreview": "[TODO] Read-only preview",
+      "preview": "[TODO] Preview",
+      "restore": "[TODO] Restore",
+      "backToLatest": "[TODO] Back to latest",
+      "current": "[TODO] Current",
+      "noVersions": "[TODO] No versions saved yet.",
+      "fieldTypeLabel": "[TODO] Field type",
+      "fieldKeyLabel": "[TODO] Field key",
+      "keyLockedHint": "[TODO] Locked: this key is referenced by saved submissions.",
+      "fieldLabel": "[TODO] Field label",
+      "sectionHeading": "[TODO] Section heading",
+      "catalogBinding": "[TODO] Catalog binding",
+      "catalogNone": "[TODO] No catalog",
+      "defaultValue": "[TODO] Default value",
+      "hiddenField": "[TODO] Hidden field",
+      "requiredField": "[TODO] Required",
+      "constraintLabel": "[TODO] Constraint expression",
+      "constraintMessage": "[TODO] Constraint message",
+      "relevantLabel": "[TODO] Relevance (skip logic)",
+      "calculationLabel": "[TODO] Calculation",
+      "exprPlaceholder": "[TODO] e.g. ${age} >= 18",
+      "exprReferences": "[TODO] References: {refs}",
+      "aiSuggest": "[TODO] Suggest with AI",
+      "aiSuggesting": "[TODO] Asking AI…",
+      "tab": {
+        "basics": "[TODO] Basics",
+        "validation": "[TODO] Validation",
+        "qa": "[TODO] QA coverage"
+      },
+      "fieldType": {
+        "text": "[TODO] Text",
+        "textarea": "[TODO] Text area",
+        "number": "[TODO] Number",
+        "select": "[TODO] Dropdown (one)",
+        "multiselect": "[TODO] Dropdown (multiple)",
+        "radio": "[TODO] Radio buttons",
+        "checkbox": "[TODO] Checkbox",
+        "datetime": "[TODO] Date & time",
+        "rating": "[TODO] Rating",
+        "upload": "[TODO] File upload",
+        "editor": "[TODO] Rich text",
+        "message": "[TODO] Message",
+        "calculate": "[TODO] Calculation",
+        "hidden": "[TODO] Hidden"
+      },
+      "fieldError": {
+        "keyRequired": "[TODO] A field key is required.",
+        "keyConvention": "[TODO] Use lowercase letters, digits and underscores; start with a letter."
+      },
+      "exprError": {
+        "extraParen": "[TODO] Unbalanced parentheses — an extra \")\".",
+        "missingParens": "[TODO] Unbalanced parentheses — missing {count} \")\".",
+        "unclosedRef": "[TODO] Unclosed field reference — missing \"}\" after \"${\".",
+        "nestedRef": "[TODO] Malformed field reference — a \"${\" nested inside another.",
+        "malformedRef": "[TODO] Invalid field reference \"{field}\" — use a simple name.",
+        "unbalancedRef": "[TODO] Unbalanced field references — \"${\" / \"}\" mismatch.",
+        "jsEquality": "[TODO] Use \"=\" for equality, not \"==\".",
+        "jsAnd": "[TODO] Use \"and\" instead of \"&&\".",
+        "jsOr": "[TODO] Use \"or\" instead of \"||\".",
+        "unknownField": "[TODO] Unknown field: ${{field}}."
+      },
+      "exprWarning": {
+        "constantCalc": "[TODO] This calculation references no other field — a constant value?",
+        "nonBooleanRelevant": "[TODO] Skip logic should evaluate to true/false — missing a comparison?"
+      },
+      "iconPicker": {
+        "open": "[TODO] Choose an icon",
+        "choose": "[TODO] Choose icon",
+        "clear": "[TODO] Clear",
+        "searchPlaceholder": "[TODO] Search icons",
+        "noResults": "[TODO] No icons match.",
+        "results": "[TODO] Search results",
+        "group": {
+          "people": "[TODO] People & roles",
+          "places": "[TODO] Organizations & places",
+          "documents": "[TODO] Documents & cases",
+          "health": "[TODO] Health & medical",
+          "communication": "[TODO] Communication",
+          "status": "[TODO] Status & alerts",
+          "misc": "[TODO] Miscellaneous"
+        }
+      },
+      "qa": {
+        "tier": {
+          "must": "[TODO] Must",
+          "should": "[TODO] Should",
+          "nice": "[TODO] Nice"
+        },
+        "tierPct": "[TODO] {tier} coverage: {pct}%",
+        "exempt": "[TODO] This field type is exempt from these rules.",
+        "decide": "[TODO] Decide",
+        "none": "[TODO] None",
+        "auto": "[TODO] Auto",
+        "save": "[TODO] Save",
+        "enterValue": "[TODO] Enter a value",
+        "enterValueFor": "[TODO] Value for {slot}",
+        "clearSlot": "[TODO] Clear {slot}",
+        "suggestRules": "[TODO] Suggest QA rules",
+        "suggesting": "[TODO] Asking AI…"
+      }
+    },
+    "sample": {
+      "section": {
+        "identity": "[TODO] Identity",
+        "contact": "[TODO] Contact details"
+      },
+      "field": {
+        "first_name": "[TODO] First name",
+        "last_name": "[TODO] Last name",
+        "date_of_birth": "[TODO] Date of birth",
+        "country": "[TODO] Country",
+        "household_size": "[TODO] Household size",
+        "risk_score": "[TODO] Risk score"
+      }
+    },
+    "publish": {
+      "title": "[TODO] Publish to runtime",
+      "description": "[TODO] Build the active component's package and apply it to the runtime. Published forms become available to the form runtime immediately.",
+      "publishButton": "[TODO] Publish to runtime",
+      "publishing": "[TODO] Publishing…",
+      "confirmBody": "[TODO] This applies every ready form, catalog and translation to the live runtime. Existing runtime forms are updated in place. Continue?",
+      "confirmButton": "[TODO] Confirm publish",
+      "cancel": "[TODO] Cancel",
+      "successTitle": "[TODO] Published successfully",
+      "errorTitle": "[TODO] Publish failed",
+      "error": "[TODO] Could not publish (error: {code}).",
+      "errorGeneric": "[TODO] Could not publish the project.",
+      "packageVersion": "[TODO] Package version {version}",
+      "labelForms": "[TODO] Forms applied",
+      "labelServices": "[TODO] Services applied",
+      "labelCatalogs": "[TODO] Catalogs applied",
+      "labelTranslations": "[TODO] Translations written",
+      "labelRenames": "[TODO] Field renames migrated",
+      "warningsTitle": "[TODO] Duplicate form IDs",
+      "expressionIssues": "[TODO] {count, plural, =0 {No expression issues} one {# expression issue} other {# expression issues}}"
+    }
+  },
+  "reportDesigner": {
+    "gallery": {
+      "breadcrumbRoot": "[TODO] Gallium",
+      "title": "[TODO] Report Designer",
+      "description": "[TODO] Build dynamic, banded reports — start blank, from a template, or with AI.",
+      "newReport": "[TODO] New report",
+      "loadError": "[TODO] Could not load reports.",
+      "emptyState": "[TODO] No reports yet.",
+      "emptyStateCta": "[TODO] Create your first report",
+      "count": "[TODO] {count, plural, =0 {No reports} one {# report} other {# reports}}",
+      "tabReports": "[TODO] Reports",
+      "tabTemplates": "[TODO] Templates",
+      "search": "[TODO] Search reports",
+      "openDesigner": "[TODO] Open in designer",
+      "useTemplate": "[TODO] Use this template",
+      "statusDraft": "[TODO] Draft",
+      "statusPublished": "[TODO] Published",
+      "kindTemplate": "[TODO] Template",
+      "queryLabel": "[TODO] Source",
+      "versionLabel": "[TODO] v{version}",
+      "deleteConfirm": "[TODO] Delete this report? This cannot be undone.",
+      "deleteError": "[TODO] Could not delete the report."
+    },
+    "startDialog": {
+      "title": "[TODO] Create a report",
+      "blankTitle": "[TODO] Start blank",
+      "blankDescription": "[TODO] An empty banded canvas you build from scratch.",
+      "templateTitle": "[TODO] Start from a template",
+      "templateDescription": "[TODO] Clone a curated layout for a data source.",
+      "aiTitle": "[TODO] Generate with AI",
+      "aiDescription": "[TODO] Let an AI agent propose a layout from your data.",
+      "pickTemplate": "[TODO] Pick a template",
+      "pickDataSource": "[TODO] Pick a data source",
+      "create": "[TODO] Create",
+      "generating": "[TODO] Generating layout…",
+      "aiError": "[TODO] AI could not generate a layout. Starting from a blank canvas."
+    },
+    "designer": {
+      "breadcrumbRoot": "[TODO] Report Designer",
+      "untitledReport": "[TODO] Untitled report",
+      "namePlaceholder": "[TODO] Report name…",
+      "loadError": "[TODO] Could not load this report.",
+      "back": "[TODO] Reports",
+      "save": "[TODO] Save",
+      "saving": "[TODO] Saving…",
+      "create": "[TODO] Create",
+      "publish": "[TODO] Publish",
+      "published": "[TODO] Published",
+      "unsaved": "[TODO] Unsaved changes",
+      "savedAt": "[TODO] Saved · v{version}",
+      "saveError": "[TODO] Could not save the report.",
+      "nameRequired": "[TODO] A report name is required.",
+      "generateAi": "[TODO] Generate with AI",
+      "previewToggle": "[TODO] Preview",
+      "designToggle": "[TODO] Design",
+      "dataSource": "[TODO] Data source",
+      "page": "[TODO] Page",
+      "pageSize": "[TODO] Page size",
+      "orientation": "[TODO] Orientation",
+      "portrait": "[TODO] Portrait",
+      "landscape": "[TODO] Landscape"
+    },
+    "palette": {
+      "title": "[TODO] Elements",
+      "dragHint": "[TODO] Drag an element onto a band.",
+      "label": "[TODO] Label / text",
+      "field": "[TODO] Data field",
+      "table": "[TODO] Table",
+      "chart": "[TODO] Chart",
+      "kpi": "[TODO] KPI card",
+      "image": "[TODO] Image",
+      "shape": "[TODO] Shape",
+      "subreport": "[TODO] Subreport",
+      "pageBreak": "[TODO] Page break"
+    },
+    "canvas": {
+      "title": "[TODO] Canvas",
+      "empty": "[TODO] Drag an element from the palette onto a band.",
+      "bandEmpty": "[TODO] Drop elements here",
+      "selectElement": "[TODO] Select element",
+      "removeElement": "[TODO] Remove element",
+      "elementLabel": "[TODO] {type} element"
+    },
+    "bands": {
+      "title": "[TODO] Title",
+      "pageHeader": "[TODO] Page header",
+      "detail": "[TODO] Detail",
+      "summary": "[TODO] Summary",
+      "pageFooter": "[TODO] Page footer",
+      "heightLabel": "[TODO] Height",
+      "repeatsOver": "[TODO] Repeats over",
+      "detailHint": "[TODO] The detail band repeats once per data row.",
+      "collapse": "[TODO] Collapse band",
+      "expand": "[TODO] Expand band"
+    },
+    "inspector": {
+      "title": "[TODO] Inspector",
+      "noSelection": "[TODO] Select an element to edit its properties.",
+      "positionSection": "[TODO] Position & size",
+      "x": "[TODO] X",
+      "y": "[TODO] Y",
+      "width": "[TODO] Width",
+      "height": "[TODO] Height",
+      "bandSection": "[TODO] Band",
+      "bandAssignment": "[TODO] Assigned band",
+      "elementSection": "[TODO] Element",
+      "bindingSection": "[TODO] Data binding",
+      "elementSlotPending": "[TODO] Element-specific properties load here.",
+      "bindingSlotPending": "[TODO] Data-binding controls load here.",
+      "element_label": "[TODO] Label",
+      "element_text": "[TODO] Text",
+      "element_field": "[TODO] Data field",
+      "element_table": "[TODO] Table",
+      "element_chart": "[TODO] Chart",
+      "element_kpi": "[TODO] KPI card",
+      "element_image": "[TODO] Image",
+      "element_shape": "[TODO] Shape",
+      "element_subreport": "[TODO] Subreport",
+      "element_pageBreak": "[TODO] Page break"
+    },
+    "preview": {
+      "title": "[TODO] Live preview",
+      "loading": "[TODO] Rendering preview…",
+      "error": "[TODO] Could not render the preview.",
+      "empty": "[TODO] Add elements and bind a data source to see a preview.",
+      "refresh": "[TODO] Refresh",
+      "stale": "[TODO] Preview may be out of date."
+    },
+    "elements": {
+      "label_placeholder": "[TODO] Empty label",
+      "field_unbound": "[TODO] Unbound field",
+      "table_no_columns": "[TODO] No columns configured",
+      "table_empty": "[TODO] No data",
+      "table_sample_empty": "[TODO] No sample rows",
+      "chart_unbound": "[TODO] Bind a data source to plot this chart",
+      "chart_empty": "[TODO] No data to plot",
+      "kpi_default_label": "[TODO] Metric",
+      "image_placeholder": "[TODO] No image — choose a source",
+      "image_missing": "[TODO] Image unavailable",
+      "subreport_title": "[TODO] Subreport",
+      "subreport_unbound": "[TODO] No report selected",
+      "page_break": "[TODO] Page break"
+    },
+    "binding": {
+      "binding_mode": "[TODO] Binding mode",
+      "bind_to_column": "[TODO] Column",
+      "bind_to_variable": "[TODO] Variable",
+      "clear_binding": "[TODO] Clear binding",
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "column": "[TODO] Column",
+      "column_placeholder": "[TODO] Select a column",
+      "no_columns": "[TODO] No columns available",
+      "numeric_only_hint": "[TODO] Only numeric columns can be aggregated.",
+      "variable": "[TODO] Variable",
+      "variable_placeholder": "[TODO] Select a variable",
+      "no_variables": "[TODO] No variables defined"
+    },
+    "expression": {
+      "kind": "[TODO] Expression type",
+      "kind_aggregate": "[TODO] Aggregate",
+      "kind_field": "[TODO] Field reference",
+      "kind_variable": "[TODO] Variable reference",
+      "function": "[TODO] Function",
+      "fn_sum": "[TODO] Sum",
+      "fn_avg": "[TODO] Average",
+      "fn_count": "[TODO] Count",
+      "fn_min": "[TODO] Minimum",
+      "fn_max": "[TODO] Maximum",
+      "over_data_source": "[TODO] Over data source",
+      "aggregate_column": "[TODO] Aggregate column",
+      "data_source": "[TODO] Data source",
+      "field_column": "[TODO] Column",
+      "column_placeholder": "[TODO] Select a column",
+      "variable": "[TODO] Variable",
+      "variable_placeholder": "[TODO] Select a variable",
+      "no_variables": "[TODO] No variables defined",
+      "no_numeric_columns": "[TODO] No numeric columns available",
+      "preview_label": "[TODO] Expression",
+      "expr_error_no_data_source": "[TODO] The referenced data source no longer exists.",
+      "expr_error_column_required": "[TODO] This function needs a column.",
+      "expr_error_unknown_column": "[TODO] The referenced column no longer exists.",
+      "expr_error_not_aggregatable": "[TODO] This column cannot be aggregated.",
+      "expr_error_unknown_variable": "[TODO] The referenced variable no longer exists."
+    },
+    "style": {
+      "section_title": "[TODO] Appearance",
+      "font_size": "[TODO] Font size",
+      "font_weight": "[TODO] Weight",
+      "weight_normal": "[TODO] Normal",
+      "weight_bold": "[TODO] Bold",
+      "text_color": "[TODO] Text color",
+      "background_color": "[TODO] Background",
+      "text_align": "[TODO] Alignment",
+      "align_left": "[TODO] Left",
+      "align_center": "[TODO] Center",
+      "align_right": "[TODO] Right",
+      "align_justify": "[TODO] Justify",
+      "border_width": "[TODO] Border width",
+      "padding": "[TODO] Padding"
+    },
+    "label": {
+      "text": "[TODO] Text content",
+      "text_placeholder": "[TODO] Enter text or a translation key",
+      "text_hint": "[TODO] Use {{column}} tokens to insert row values, or a translation key."
+    },
+    "field": {
+      "format": "[TODO] Value format",
+      "format_text": "[TODO] Text",
+      "format_number": "[TODO] Number",
+      "format_integer": "[TODO] Integer",
+      "format_currency": "[TODO] Currency",
+      "format_percent": "[TODO] Percent",
+      "format_date": "[TODO] Date",
+      "format_datetime": "[TODO] Date & time",
+      "format_boolean": "[TODO] Yes / no"
+    },
+    "table": {
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "columns": "[TODO] Columns",
+      "add_column": "[TODO] Add column",
+      "no_columns": "[TODO] No columns yet — add one.",
+      "column_key": "[TODO] Source column",
+      "column_placeholder": "[TODO] Select a column",
+      "header": "[TODO] Header",
+      "header_placeholder": "[TODO] Header text or translation key",
+      "width": "[TODO] Width",
+      "align": "[TODO] Align",
+      "align_left": "[TODO] Left",
+      "align_center": "[TODO] Center",
+      "align_right": "[TODO] Right",
+      "move_up": "[TODO] Move column up",
+      "move_down": "[TODO] Move column down",
+      "remove_column": "[TODO] Remove column"
+    },
+    "chart": {
+      "chart_type": "[TODO] Chart type",
+      "type_bar": "[TODO] Bar",
+      "type_line": "[TODO] Line",
+      "type_area": "[TODO] Area",
+      "type_pie": "[TODO] Pie",
+      "type_donut": "[TODO] Donut",
+      "data_source": "[TODO] Data source",
+      "data_source_placeholder": "[TODO] Select a data source",
+      "no_data_sources": "[TODO] No data sources on this canvas",
+      "category_column": "[TODO] Category column",
+      "category_placeholder": "[TODO] Select the category column",
+      "value_column": "[TODO] Value column",
+      "value_columns": "[TODO] Value columns",
+      "value_columns_placeholder": "[TODO] Select one or more numeric columns",
+      "no_numeric_columns": "[TODO] No numeric columns available",
+      "single_series_hint": "[TODO] Pie and donut charts plot a single series.",
+      "title": "[TODO] Chart title",
+      "title_placeholder": "[TODO] Optional title or translation key"
+    },
+    "kpi": {
+      "caption": "[TODO] Caption",
+      "caption_placeholder": "[TODO] Caption text or translation key",
+      "format": "[TODO] Value format",
+      "format_text": "[TODO] Text",
+      "format_number": "[TODO] Number",
+      "format_integer": "[TODO] Integer",
+      "format_currency": "[TODO] Currency",
+      "format_percent": "[TODO] Percent",
+      "format_date": "[TODO] Date",
+      "format_datetime": "[TODO] Date & time",
+      "format_boolean": "[TODO] Yes / no"
+    },
+    "image": {
+      "source_mode": "[TODO] Image source",
+      "source_static": "[TODO] Upload",
+      "source_bound": "[TODO] From data",
+      "upload": "[TODO] Upload an image",
+      "uploading": "[TODO] Uploading…",
+      "upload_failed": "[TODO] Upload failed — try again.",
+      "asset_key": "[TODO] Asset key",
+      "asset_key_placeholder": "[TODO] MinIO object key",
+      "fit": "[TODO] Fit",
+      "fit_contain": "[TODO] Contain",
+      "fit_cover": "[TODO] Cover",
+      "fit_fill": "[TODO] Fill",
+      "alt_text": "[TODO] Alt text",
+      "alt_placeholder": "[TODO] Alt text or translation key"
+    },
+    "shape": {
+      "shape_kind": "[TODO] Shape",
+      "kind_rectangle": "[TODO] Rectangle",
+      "kind_line": "[TODO] Line",
+      "kind_ellipse": "[TODO] Ellipse"
+    },
+    "subreport": {
+      "referenced_report": "[TODO] Referenced report",
+      "referenced_report_placeholder": "[TODO] Select a report to embed",
+      "no_reports": "[TODO] No other reports available"
+    }
+  },
+  "reports": {
+    "template": {
+      "beneficiaryRoster": {
+        "name": "Beneficiary Roster",
+        "description": "A table of beneficiaries grouped by office.",
+        "title": "Beneficiary Roster"
+      },
+      "beneficiaryStatusSummary": {
+        "name": "Beneficiary Status Summary",
+        "description": "KPIs and a chart of beneficiaries by status.",
+        "title": "Beneficiary Status Summary"
+      },
+      "officeDirectory": {
+        "name": "Office Directory",
+        "description": "A directory of offices with beneficiary counts.",
+        "title": "Office Directory"
+      },
+      "dmsActivitySummary": {
+        "name": "DMS Activity Summary",
+        "description": "Document statistics with KPIs and a category chart.",
+        "title": "DMS Activity Summary"
+      }
+    },
+    "chart": {
+      "beneficiariesByStatus": "Beneficiaries by Status"
+    },
+    "kpi": {
+      "totalBeneficiaries": "Total Beneficiaries",
+      "totalDocuments": "Total Documents",
+      "totalOffices": "Total Offices"
+    },
+    "footer": {
+      "generatedAt": "Generated by Gallium"
+    },
+    "col": {
+      "id": "ID",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "email": "Email",
+      "status": "Status",
+      "officeName": "Office Name",
+      "officeCode": "Office Code",
+      "active": "Active",
+      "createdAt": "Created",
+      "docName": "Document",
+      "category": "Category",
+      "fileName": "File Name",
+      "mimeType": "Type",
+      "sizeMb": "Size (MB)"
+    },
+    "columns": {
+      "id": "ID",
+      "firstName": "First Name",
+      "lastName": "Last Name",
+      "email": "Email",
+      "status": "Status",
+      "officeId": "Office",
+      "createdAt": "Created",
+      "name": "Name",
+      "code": "Code",
+      "active": "Active",
+      "parentId": "Parent Office",
+      "category": "Category",
+      "fileName": "File Name",
+      "mime": "Type",
+      "sizeMb": "Size (MB)"
+    }
+  },
+  "modal": {
+    "close": "[TODO] Close",
+    "discard": {
+      "title": "[TODO] Discard changes?",
+      "message": "[TODO] You have unsaved changes. If you close now they will be lost.",
+      "confirm": "[TODO] Discard changes",
+      "cancel": "[TODO] Keep editing"
+    }
+  },
+  "beneficiaries": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Beneficiaries",
+    "modal": {
+      "createTitle": "[TODO] Add beneficiary",
+      "editTitle": "[TODO] Edit beneficiary"
+    },
+    "form": {
+      "createTitle": "[TODO] Add beneficiary",
+      "editTitle": "[TODO] Edit beneficiary",
+      "identityGroup": "[TODO] Identity",
+      "profileGroup": "[TODO] Profile",
+      "fields": {
+        "firstName": "[TODO] First name",
+        "lastName": "[TODO] Last name",
+        "email": "[TODO] Email",
+        "username": "[TODO] Username",
+        "password": "[TODO] Password",
+        "passwordHint": "[TODO] Minimum 12 characters, 1 number, 1 symbol.",
+        "passwordEditHint": "[TODO] Leave blank to keep the current password.",
+        "status": "[TODO] Status",
+        "gender": "[TODO] Gender",
+        "gradeLevel": "[TODO] Grade level",
+        "city": "[TODO] City",
+        "teacher": "[TODO] Teacher",
+        "birthDate": "[TODO] Birth date",
+        "officeId": "[TODO] Office ID",
+        "officeIdPlaceholder": "[TODO] UUID",
+        "photo": "[TODO] Photo URL"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "inactive": "[TODO] Inactive"
+      },
+      "actions": {
+        "create": "[TODO] Create beneficiary",
+        "creating": "[TODO] Creating...",
+        "save": "[TODO] Save changes",
+        "saving": "[TODO] Saving..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "email": "[TODO] Enter a valid email address.",
+        "username": "[TODO] Use letters, numbers, dots, hyphens and underscores only.",
+        "usernameMin": "[TODO] Username must be at least 3 characters.",
+        "passwordMin": "[TODO] Password must be at least 12 characters.",
+        "emailTaken": "[TODO] This email address is already in use.",
+        "usernameTaken": "[TODO] This username is already taken.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "offices": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Offices",
+    "modal": {
+      "createTitle": "[TODO] Add office",
+      "editTitle": "[TODO] Edit office"
+    },
+    "form": {
+      "createTitle": "[TODO] Add office",
+      "editTitle": "[TODO] Edit office",
+      "identityGroup": "[TODO] Identity",
+      "locationGroup": "[TODO] Location",
+      "contactGroup": "[TODO] Contact",
+      "fields": {
+        "code": "[TODO] Code",
+        "codeHint": "[TODO] Unique, alphanumeric.",
+        "name": "[TODO] Display name",
+        "parentId": "[TODO] Parent office ID",
+        "parentIdPlaceholder": "[TODO] Leave blank for a top-level office",
+        "typeId": "[TODO] Type ID",
+        "icon": "[TODO] Icon",
+        "iconPlaceholder": "[TODO] e.g. 🏢",
+        "status": "[TODO] Status",
+        "country": "[TODO] Country",
+        "region": "[TODO] Region",
+        "city": "[TODO] City",
+        "gps": "[TODO] GPS coordinates",
+        "gpsPlaceholder": "[TODO] lat,lng",
+        "address": "[TODO] Address",
+        "phone": "[TODO] Phone",
+        "hours": "[TODO] Hours",
+        "hoursPlaceholder": "[TODO] Mon-Fri 9-18",
+        "notes": "[TODO] Notes"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "inactive": "[TODO] Inactive"
+      },
+      "actions": {
+        "create": "[TODO] Create office",
+        "creating": "[TODO] Creating...",
+        "save": "[TODO] Save changes",
+        "saving": "[TODO] Saving..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "code": "[TODO] Use letters, numbers, hyphens and underscores only.",
+        "codeTaken": "[TODO] This office code is already in use.",
+        "parentNotFound": "[TODO] Parent office not found. Check the ID and try again.",
+        "forbidden": "[TODO] You do not have permission to manage offices.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "catalogs": {
+    "breadcrumbRoot": "[TODO] Gallium",
+    "breadcrumbList": "[TODO] Catalogs",
+    "modal": {
+      "createTitle": "[TODO] Add catalog"
+    },
+    "form": {
+      "createTitle": "[TODO] Add catalog",
+      "identityGroup": "[TODO] Identity",
+      "scopeGroup": "[TODO] Scope",
+      "fields": {
+        "code": "[TODO] Code",
+        "codeHint": "[TODO] Lowercase letters, numbers, hyphens and underscores.",
+        "codePlaceholder": "[TODO] e.g. country, city, grade-level",
+        "name": "[TODO] Display name",
+        "description": "[TODO] Description",
+        "officeId": "[TODO] Office ID",
+        "officeIdHint": "[TODO] Leave blank to make this catalog available to all offices."
+      },
+      "infoText": "[TODO] After creating the catalog you can add items and configure dependencies from the catalog detail page.",
+      "actions": {
+        "create": "[TODO] Create catalog",
+        "creating": "[TODO] Creating..."
+      },
+      "errors": {
+        "required": "[TODO] This field is required.",
+        "code": "[TODO] Use lowercase letters, numbers, hyphens and underscores only.",
+        "codeTaken": "[TODO] This catalog code is already in use.",
+        "forbidden": "[TODO] You do not have permission to create catalogs.",
+        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
+        "generic": "[TODO] Something went wrong. Try again."
+      }
+    }
+  },
+  "library": {
+    "upload": {
+      "dialogTitle": "Dateien hochladen",
+      "dialogSubtitle": "Fügen Sie Dokumente, Bilder, Audio oder Video zur Bibliothek hinzu.",
+      "dropzoneLabel": "Dateien hier ablegen",
+      "dropzoneHint": "oder verwenden Sie die Schaltfläche unten, um Dateien von Ihrem Gerät auszuwählen",
+      "dropzoneActive": "Dateien ablegen, um sie hochzuladen",
+      "browseButton": "Dateien durchsuchen",
+      "addMoreButton": "Weitere Dateien hinzufügen",
+      "uploadButton": "Hochladen",
+      "uploadButtonCount": "Hochladen {count, plural, one {# Datei} other {# Dateien}}",
+      "cancelButton": "Abbrechen",
+      "removeFile": "Datei entfernen",
+      "retryFile": "Erneut versuchen",
+      "fileNameLabel": "Name",
+      "metadataTitle": "Details für alle Dateien",
+      "categoryLabel": "Kategorie",
+      "tagsLabel": "Tags",
+      "officeLabel": "Büro",
+      "state": {
+        "queued": "In Warteschlange",
+        "uploading": "Wird hochgeladen…",
+        "uploadingPercent": "Wird hochgeladen… {percent}%",
+        "processing": "Wird verarbeitet…",
+        "scanning": "Wird auf Viren gescannt…",
+        "clean": "Bereit",
+        "infected": "Bedrohung erkannt",
+        "error": "Fehler"
+      },
+      "progressSummary": "{done} von {total} Dateien hochgeladen",
+      "allDone": "Alle Dateien hochgeladen.",
+      "replace": {
+        "title": "Datei ersetzen",
+        "confirmTitle": "Aktuelle Datei ersetzen?",
+        "confirmBody": "Die aktuelle Datei wird als frühere Version archiviert und kann später wiederhergestellt werden. Die neue Datei wird gescannt, bevor sie verfügbar wird.",
+        "confirmButton": "Datei ersetzen",
+        "currentFileLabel": "Aktuelle Datei",
+        "newFileLabel": "Neue Datei"
+      },
+      "error": {
+        "sizeTooLarge": "{fileName} ist zu groß. Die maximale Dateigröße beträgt {maxMb} MB.",
+        "typeNotAllowed": "{fileName} hat einen nicht zulässigen Dateityp.",
+        "magicByteMismatch": "{fileName} stimmt nicht mit dem deklarierten Dateityp überein und wurde abgelehnt.",
+        "scanFailed": "{fileName} konnte nicht gescannt werden. Bitte versuchen Sie es erneut.",
+        "infected": "{fileName} enthält eine Bedrohung und wurde nicht zur Bibliothek hinzugefügt.",
+        "uploadFailed": "{fileName} konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+        "networkError": "Das Hochladen wurde unterbrochen. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+        "noFilesSelected": "Wählen Sie mindestens eine Datei zum Hochladen aus.",
+        "rateLimited": "Zu viele Uploads. Bitte warten Sie einen Moment und versuchen Sie es erneut."
+      }
+    }
+  },
+  "welcome": {
+    "stepProfileTitle": "Ihr Profil",
+    "stepProfileSub": "Bestätigen Sie Ihren Anzeigenamen.",
+    "stepLanguageTitle": "Sprache",
+    "stepLanguageSub": "Wählen Sie Ihre bevorzugte Sprache.",
+    "stepOfficeTitle": "Standardbüro",
+    "stepOfficeSub": "Wählen Sie Ihr Standardarbeitsbüro.",
+    "stepDoneTitle": "Alles bereit",
+    "stepDoneSub": "Ihr Konto ist eingerichtet. Sie können diese Einstellungen jederzeit in den Einstellungen ändern.",
+    "firstNameLabel": "Vorname",
+    "firstNameRequired": "Vorname ist erforderlich.",
+    "lastNameLabel": "Nachname",
+    "profilePhotoHint": "Ein Profilfoto kann über Ihren mit Ihrer E-Mail-Adresse verknüpften Gravatar festgelegt werden.",
+    "officeLabel": "Standardbüro",
+    "officeHint": "Sie können das Büro jederzeit über die obige Navigation wechseln.",
+    "summaryName": "Name",
+    "summaryLanguage": "Sprache",
+    "btnBack": "Zurück",
+    "btnNext": "Weiter",
+    "btnFinish": "Zum Dashboard",
+    "btnSaving": "Speichern…",
+    "errorSaveName": "Ihr Name konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "errorComplete": "Die Einrichtung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+  }
+}

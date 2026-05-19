@@ -1,0 +1,22 @@
+{
+  "name": "Beneficiary list — basic columns, portrait layout",
+  "promptId": "P-RD-1",
+  "input": {
+    "queryKey": "beneficiary-list",
+    "columns": [
+      { "key": "id", "label": "ID", "dataType": "string" },
+      { "key": "firstName", "label": "First Name", "dataType": "string" },
+      { "key": "lastName", "label": "Last Name", "dataType": "string" },
+      { "key": "email", "label": "Email", "dataType": "string" },
+      { "key": "status", "label": "Status", "dataType": "string" },
+      { "key": "createdAt", "label": "Created At", "dataType": "date" }
+    ]
+  },
+  "expected": {
+    "schema_valid": true,
+    "has_bands": ["title", "pageHeader", "detail", "summary", "pageFooter"],
+    "has_data_source_queryKey": "beneficiary-list",
+    "detail_band_has_repeatsOver": "main",
+    "has_at_least_one_element": true
+  }
+}

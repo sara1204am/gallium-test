@@ -1,0 +1,21 @@
+{
+  "name": "Office list — expects aggregate variable for count KPI",
+  "promptId": "P-RD-1",
+  "input": {
+    "queryKey": "office-list",
+    "columns": [
+      { "key": "id", "label": "ID", "dataType": "string" },
+      { "key": "name", "label": "Office Name", "dataType": "string" },
+      { "key": "code", "label": "Code", "dataType": "string" },
+      { "key": "active", "label": "Active", "dataType": "boolean" },
+      { "key": "parentId", "label": "Parent ID", "dataType": "string" },
+      { "key": "createdAt", "label": "Created At", "dataType": "date" }
+    ]
+  },
+  "expected": {
+    "schema_valid": true,
+    "has_bands": ["title", "detail", "summary"],
+    "has_data_source_queryKey": "office-list",
+    "has_at_least_one_variable": true
+  }
+}

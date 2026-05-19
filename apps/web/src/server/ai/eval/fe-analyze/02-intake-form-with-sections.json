@@ -1,0 +1,15 @@
+{
+  "name": "Intake form with multiple sections and select fields",
+  "input": {
+    "documentText": "CASE INTAKE FORM\n\nA. Identification\nCase Number: ___________\nDate of Intake: ___/___/______\n\nB. Demographics\nAge: ___ years\nMarital Status: [ ] Single [ ] Married [ ] Widowed [ ] Divorced\nNumber of Children: ___\n\nC. Reason for Visit\nPrimary Reason: [ ] Food assistance [ ] Medical [ ] Legal aid [ ] Psychosocial support [ ] Other\nDescription: ________________________",
+    "mimeType": "application/pdf",
+    "projectLanguages": ["en", "fr", "es"],
+    "defaultLanguage": "en"
+  },
+  "expected": {
+    "fields_minimum": 7,
+    "detected_language": "en",
+    "contains_section_sentinels": true,
+    "confidence_minimum": 0.75
+  }
+}

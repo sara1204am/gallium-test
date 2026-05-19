@@ -1,0 +1,31 @@
+# ZAP baseline rule tuning.
+# Format: <rule-id> \t IGNORE|WARN|FAIL \t <reason>
+# Anything not listed defaults to WARN.
+# Rule IDs are listed at https://www.zaproxy.org/docs/alerts/.
+
+# Cookies without Secure flag — local dev (HTTP) trips this; in production
+# the cookie-secure invariant in env.ts already enforces it. The baseline
+# CI run is against the dev-like compose stack, so silence.
+10011	IGNORE	(cookie secure flag) — enforced in production by env.COOKIE_SECURE
+
+# CSP report-only / partial — Phase 1 will tighten the policy; for now
+# the baseline header is in place (see next.config.ts) so warn but don't fail.
+10038	WARN	(CSP) — tightened iteratively per next.config.ts
+
+# X-Content-Type-Options / X-Frame-Options — present per security.md
+# rules; if ZAP ever flags missing, that's a regression and we want FAIL.
+10020	FAIL	(X-Frame-Options) — required, see security.md
+10021	FAIL	(X-Content-Type-Options) — required
+
+# Modern frame-ancestors via CSP supersedes X-Frame-Options on browsers
+# that prefer CSP. Both ship.
+10063	IGNORE	(Permissions-Policy) — set explicitly in next.config.ts
+
+# Information disclosure: server tech via headers. Next.js exposes
+# x-powered-by by default; we strip it via poweredByHeader: false.
+10037	FAIL	(server leak) — must remain stripped
+10049	WARN	(suspicious comments) — false positives on i18n strings
+
+# Cross-domain JavaScript inclusions — only first-party assets in Next.js,
+# so a flag here means a regression.
+10017	FAIL	(cross-domain script include)

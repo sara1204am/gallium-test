@@ -1,0 +1,84 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.4.15/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": true
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true,
+			"suspicious": {
+				"noTsIgnore": "warn",
+				"noExplicitAny": "warn",
+				"noConsole": "warn",
+				"noArrayIndexKey": "warn",
+				"noDoubleEquals": "error",
+				"noConfusingVoidType": "warn"
+			},
+			"style": {
+				"noNonNullAssertion": "warn",
+				"useImportType": "warn",
+				"useTemplate": "warn",
+				"useNodejsImportProtocol": "off"
+			},
+			"complexity": {
+				"noBannedTypes": "warn",
+				"useOptionalChain": "warn",
+				"useArrowFunction": "warn"
+			},
+			"correctness": {
+				"useExhaustiveDependencies": "warn",
+				"noUnusedImports": "warn",
+				"noUnusedVariables": "warn"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "warn"
+			},
+			"a11y": {
+				"useButtonType": "error",
+				"useKeyWithClickEvents": "warn",
+				"noStaticElementInteractions": "warn",
+				"noNoninteractiveElementToInteractiveRole": "warn",
+				"noLabelWithoutControl": "warn"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["scripts/**"],
+			"linter": {
+				"rules": {
+					"suspicious": { "noConsole": "off" }
+				}
+			}
+		},
+		{
+			"includes": ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"noLabelWithoutControl": "off",
+						"useKeyWithClickEvents": "off",
+						"noStaticElementInteractions": "off"
+					}
+				}
+			}
+		}
+	],
+	"assist": {
+		"enabled": false
+	}
+}

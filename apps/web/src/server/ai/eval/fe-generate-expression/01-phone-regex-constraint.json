@@ -1,0 +1,13 @@
+{
+  "name": "Generate a phone number regex constraint",
+  "input": {
+    "description": "Must be a 10-digit number",
+    "expressionType": "constraint",
+    "targetField": { "key": "phone_number", "label": "Phone Number", "type": "text" },
+    "otherFields": []
+  },
+  "expected": {
+    "expression": { "containsAny": ["regex", "string-length", "[0-9]", "\\d"] },
+    "confidence_minimum": 0.7
+  }
+}

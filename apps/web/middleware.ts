@@ -1,0 +1,132 @@
+// Edge middleware. Verifies the JWT signature on every protected route so a
+// forged or tampered cookie can't pass the edge gate. The full claims
+// inspection (role checks, password-change watermark, CSRF) still happens
+// inside the Node.js runtime via `withAuth` / `withPortalAuth`, but the
+// signature gate at the edge closes the defence-in-depth gap.
+//
+// Cross-token guard: staff tokens (aud=staff) and portal tokens
+// (aud=portal) live in different cookies and are rejected by the wrong
+// namespace at this layer — a portal cookie cannot reach `/api/*` (staff)
+// and a staff cookie cannot reach `/api/portal/*` or any `/portal/*` page.
+//
+// `jose` runs on the Edge runtime via WebCrypto.
+import { type NextRequest, NextResponse } from 'next/server';
+import { jwtVerify } from 'jose';
+
+const PUBLIC_PATHS = [
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/invitation',
+  '/auth/recover',
+  '/api/auth/login',
+  '/api/auth/logout',
+  '/api/auth/refresh',
+  // Passkey: authentication is anonymous (you're logging in); recovery is
+  // anonymous (you've lost everything). register + recovery-codes/generate
+  // require auth — caught by the cookie-presence check below.
+  '/api/auth/passkey/authenticate',
+  '/api/auth/passkey/recovery',
+  '/api/auth/accept-invite',
+  '/api/health',
+  // QuickLink public surface — published library items shareable without login.
+  // The page (/library/ql/[slug]) and the file-download endpoint
+  // (/api/library/ql/[slug]/download) must be reachable by unauthenticated
+  // external users. The service layer enforces status=published + scan check.
+  '/library/ql',
+  '/api/library/ql',
+];
+
+// Portal-public surface — magic link request and verify must work
+// pre-authentication. Logout is unauthenticated by design.
+const PORTAL_PUBLIC_PATHS = [
+  '/portal/login',
+  '/portal/verify',
+  '/api/auth/portal/magic-link',
+  '/api/auth/portal/verify',
+  '/api/auth/portal/logout',
+];
+
+const STAFF_COOKIE = 'zn45_token';
+const PORTAL_COOKIE = 'zn45_portal_token';
+
+// JWT_SECRET is statically inlined at build time by Next.js, so this binding
+// is captured at module init and the edge worker doesn't need to re-read
+// process.env on every request.
+const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
+
+function isPublic(pathname: string): boolean {
+  if (pathname === '/' || pathname === '/favicon.ico') return true;
+  for (const p of PUBLIC_PATHS) {
+    if (pathname === p || pathname.startsWith(`${p}/`)) return true;
+  }
+  return false;
+}
+
+function isPortalPublic(pathname: string): boolean {
+  for (const p of PORTAL_PUBLIC_PATHS) {
+    if (pathname === p || pathname.startsWith(`${p}/`)) return true;
+  }
+  return false;
+}
+
+function isPortalRoute(pathname: string): boolean {
+  return pathname === '/portal' ||
+    pathname.startsWith('/portal/') ||
+    pathname.startsWith('/api/portal/') ||
+    pathname.startsWith('/api/auth/portal/');
+}
+
+async function verifyToken(token: string, audience: 'staff' | 'portal'): Promise<boolean> {
+  if (secret.length === 0) return false;
+  try {
+    await jwtVerify(token, secret, { algorithms: ['HS256'], audience });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function apiUnauthorized(): NextResponse {
+  return NextResponse.json({ error: { code: 'unauthorized' } }, { status: 401 });
+}
+
+function loginRedirect(req: NextRequest, target: '/login' | '/portal/login'): NextResponse {
+  const url = req.nextUrl.clone();
+  url.pathname = target;
+  url.search = '';
+  url.searchParams.set('next', `${req.nextUrl.pathname}${req.nextUrl.search}`);
+  return NextResponse.redirect(url);
+}
+
+export async function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  // Portal surface — distinct token, distinct login redirect, distinct
+  // cross-token guard. Public portal paths fall through.
+  if (isPortalRoute(pathname)) {
+    if (isPortalPublic(pathname)) return NextResponse.next();
+    const portalToken = req.cookies.get(PORTAL_COOKIE)?.value;
+    const ok = portalToken ? await verifyToken(portalToken, 'portal') : false;
+    if (ok) return NextResponse.next();
+    if (pathname.startsWith('/api/')) return apiUnauthorized();
+    return loginRedirect(req, '/portal/login');
+  }
+
+  // Staff surface. Public paths pass; everything else requires a staff
+  // token (aud=staff). A portal cookie alone does NOT pass here — it would
+  // verify as portal audience and so we explicitly never check it.
+  if (isPublic(pathname)) return NextResponse.next();
+
+  const staffToken = req.cookies.get(STAFF_COOKIE)?.value;
+  const ok = staffToken ? await verifyToken(staffToken, 'staff') : false;
+  if (ok) return NextResponse.next();
+  if (pathname.startsWith('/api/')) return apiUnauthorized();
+  return loginRedirect(req, '/login');
+}
+
+// Skip Next.js internals + static assets.
+export const config = {
+  matcher: ['/((?!_next/|favicon.ico|.*\\.(?:png|jpg|svg|ico|woff|woff2|css|js)$).*)'],
+};

@@ -1,0 +1,128 @@
+name: PR Validator
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  biome:
+    name: Biome lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Biome check (web)
+        working-directory: apps/web
+        run: pnpm exec biome check .
+      - name: Biome check (worker)
+        working-directory: apps/worker
+        run: pnpm exec biome check .
+
+  typecheck:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client (schema only, no DB)
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Type check
+        run: pnpm typecheck
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build web
+        working-directory: apps/web
+        run: pnpm build
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+          REDIS_URL: 'redis://localhost:6379'
+          JWT_SECRET: 'ci-build-only-secret'
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Build worker
+        working-directory: apps/worker
+        run: pnpm build
+
+  i18n-hardcode:
+    name: Hardcoded strings guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect user-visible strings bypassing useTranslations
+        # Grep for JSX text content that looks like English words (heuristic).
+        # Allows: comments, test files, Storybook stories, scripts, seed, migration SQL.
+        run: |
+          set +e
+          HITS=$(grep -rn \
+            --include="*.tsx" \
+            --exclude-path="*/stories/*" \
+            --exclude-path="*/seed.*" \
+            --exclude="*.test.tsx" \
+            -P '(?<=>)[A-Z][a-z]{2,}(?=[^a-z<]*</)' \
+            apps/web/src/app apps/web/src/components \
+            | grep -v '// i18n-ok' \
+            | grep -v 'biome-ignore' \
+          )
+          if [ -n "$HITS" ]; then
+            echo "::error::Possible hardcoded UI strings found (use useTranslations() or add // i18n-ok):"
+            echo "$HITS"
+            exit 1
+          fi
+
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Run unit tests (web)
+        working-directory: apps/web
+        run: pnpm test
+      - name: Run unit tests (worker)
+        working-directory: apps/worker
+        run: pnpm test

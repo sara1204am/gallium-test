@@ -1,0 +1,23 @@
+# ga10_doctor — static repo health gate. Runs on every PR + on push to main.
+# Fast (no DB, no network) so it sits in the critical path of every change.
+
+name: ga10 doctor
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+jobs:
+  doctor:
+    name: repo health scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run doctor
+        run: node scripts/ga10-doctor/index.mjs

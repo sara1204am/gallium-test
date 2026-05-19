@@ -1,0 +1,40 @@
+// POST /api/sync/push — accept a batch of client ops, apply each in its own
+// transaction. Idempotent: an opId submitted twice returns the original
+// outcome. Authentication required; the JWT.sub is pinned as the authorId,
+// any client-supplied authorId mismatch is rejected by the service.
+import { ValidationError } from '@/server/http/errors';
+import { json } from '@/server/http/response';
+import { withAuth } from '@/server/http/with-auth';
+import { pushSchema } from '@/server/http/schemas/sync';
+import { applyOp, type SyncOp } from '@/server/services/sync.service';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export const POST = withAuth(async ({ req, ctx, claims }) => {
+  const raw = await req.json().catch(() => {
+    throw new ValidationError('invalid_json');
+  });
+  const input = pushSchema.parse(raw);
+
+  const outcomes = [];
+  for (const opIn of input.ops) {
+    const op: SyncOp = {
+      ...opIn,
+      authorId: claims.sub, // pinned from JWT (defence in depth)
+    };
+    try {
+      const outcome = await applyOp(ctx, { authorId: claims.sub, roles: claims.roles, officeIds: claims.officeIds }, op);
+      outcomes.push(outcome);
+    } catch (e) {
+      ctx.logger.warn({ err: e, opId: opIn.opId }, 'sync.push: op failed');
+      outcomes.push({
+        opId: opIn.opId,
+        result: 'error',
+        message: e instanceof Error ? e.message : 'unknown',
+        entityId: opIn.entityId,
+      });
+    }
+  }
+  return json({ outcomes });
+});

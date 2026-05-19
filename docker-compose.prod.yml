@@ -1,0 +1,228 @@
+# =====================================================================
+# Gallium — Production Docker Compose
+# Usage:
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Before first run:
+#   1. Copy .env.example → .env and fill all values
+#   2. Create external volume: docker volume create postgres_data
+#   3. Create external volume: docker volume create redis_data
+#   4. Create external volume: docker volume create minio_data
+#   5. Place your nginx/nginx.conf (derived from nginx/nginx.conf.example)
+# =====================================================================
+
+name: ga10
+
+services:
+  # ------------------------------------------------------------------
+  # Web — Next.js 15 (App Router + Route Handlers)
+  # ------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: ga10-web:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Point to PgBouncer in transaction mode. Prisma requires pgbouncer=true
+      # and statement_cache_size=0 to avoid prepared-statement errors.
+      DATABASE_URL: ${DATABASE_PGBOUNCER_URL}
+      REDIS_URL: ${REDIS_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      CSRF_SECRET: ${CSRF_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      NEXT_PUBLIC_WORKER_URL: ${NEXT_PUBLIC_WORKER_URL}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM}
+    depends_on:
+      pgbouncer:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # Worker — Node.js 22 (ws + BullMQ + toad-scheduler)
+  # ------------------------------------------------------------------
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    image: ga10-worker:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      WORKER_PORT: ${WORKER_PORT:-4400}
+      WS_PATH: ${WS_PATH:-/ws}
+      REDIS_URL: ${REDIS_URL}
+      DATABASE_URL: ${DATABASE_PGBOUNCER_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      pgbouncer:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "4400"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4400/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # NGINX — Reverse proxy (coexistence + TLS termination)
+  # ------------------------------------------------------------------
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro        # TLS certs (Let's Encrypt or self-signed)
+    depends_on:
+      - web
+      - worker
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # PgBouncer — connection pooler (transaction mode, max 80 server conns)
+  # web + worker each get connection_limit=20; DATABASE_PGBOUNCER_URL must
+  # include ?pgbouncer=true&statement_cache_size=0 for Prisma compatibility.
+  # ------------------------------------------------------------------
+  pgbouncer:
+    image: bitnami/pgbouncer:1.23.1
+    restart: unless-stopped
+    environment:
+      POSTGRESQL_HOST: postgres
+      POSTGRESQL_PORT: 5432
+      POSTGRESQL_DATABASE: ${POSTGRES_DB:-ga10}
+      POSTGRESQL_USERNAME: ${POSTGRES_USER:-ga10}
+      POSTGRESQL_PASSWORD: ${POSTGRES_PASSWORD}
+      PGBOUNCER_PORT: 5432
+      PGBOUNCER_POOL_MODE: transaction
+      PGBOUNCER_MAX_CLIENT_CONN: 200
+      PGBOUNCER_DEFAULT_POOL_SIZE: 80
+      PGBOUNCER_SERVER_RESET_QUERY: DISCARD ALL
+      PGBOUNCER_IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "5432"
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # PostgreSQL 16
+  # ------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ga10}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-ga10}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ga10} -d ${POSTGRES_DB:-ga10}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # Redis 7
+  # ------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal
+
+  # ------------------------------------------------------------------
+  # MinIO (S3-compatible object storage)
+  # ------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+      - "9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - internal
+
+volumes:
+  postgres_data:
+    external: true
+  redis_data:
+    external: true
+  minio_data:
+    external: true
+
+networks:
+  internal:
+    driver: bridge

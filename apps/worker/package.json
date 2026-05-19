@@ -1,0 +1,48 @@
+{
+  "name": "@ga10/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "tsx --env-file=.env src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.96.0",
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@bull-board/api": "^7.0.0",
+    "@bull-board/express": "^7.0.0",
+    "@ga10/mcp-runtime": "workspace:*",
+    "@prisma/client": "^6.1.0",
+    "@types/express": "^5.0.6",
+    "@types/nodemailer": "^6.4.17",
+    "bullmq": "^5.34.0",
+    "clamdjs": "1.0.2",
+    "express": "^5.2.1",
+    "ioredis": "^5.4.1",
+    "jose": "^5.9.6",
+    "mammoth": "^1.12.0",
+    "nodemailer": "^6.9.16",
+    "openai": "^4.77.0",
+    "pdf-parse": "^1.1.4",
+    "pino": "^9.5.0",
+    "pino-pretty": "^13.0.0",
+    "puppeteer": "^24.43.1",
+    "sharp": "^0.34.5",
+    "tesseract.js": "^5.1.1",
+    "toad-scheduler": "^3.0.1",
+    "ws": "^8.18.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pdf-parse": "^1.1.5",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

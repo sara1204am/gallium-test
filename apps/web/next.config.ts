@@ -1,0 +1,59 @@
+import type { NextConfig } from 'next';
+import withSerwist from '@serwist/next';
+import { withSentryConfig } from '@sentry/nextjs';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  output: 'standalone',
+  // Moved out of `experimental.typedRoutes` per Next 15.4 deprecation notice.
+  typedRoutes: true,
+  // jsdom (pulled in by isomorphic-dompurify on the server) reads CSS via
+  // readFileSync(__dirname, ...) — bundling it breaks those paths. Externalise
+  // both packages so Node resolves them from the real node_modules at runtime.
+  // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
+  // Mark it external so webpack does not attempt to bundle an uninstalled package.
+  serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk'],
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(self)' },
+        ],
+      },
+    ];
+  },
+};
+
+// PWA / service worker is its own stream.
+// Disabled by default — opt in with ENABLE_SW=1 once src/sw.ts exists.
+const enableSw = process.env.ENABLE_SW === '1';
+const config = enableSw
+  ? withSerwist({
+      swSrc: 'src/sw.ts',
+      swDest: 'public/sw.js',
+      disable: process.env.NODE_ENV === 'development',
+    })(nextConfig)
+  : nextConfig;
+
+// Sentry is descoped pre-MVP (OPEN_DECISIONS §M.H). Enable by setting SENTRY_ORG + SENTRY_PROJECT.
+const sentryEnabled = Boolean(process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+const sentryConfig = sentryEnabled
+  ? withSentryConfig(withNextIntl(config), {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      silent: true,
+      widenClientFileUpload: true,
+      disableLogger: true,
+      automaticVercelMonitors: false,
+    })
+  : withNextIntl(config);
+
+export default sentryConfig;

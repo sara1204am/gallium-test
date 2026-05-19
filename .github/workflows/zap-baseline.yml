@@ -1,0 +1,106 @@
+# OWASP ZAP baseline scan against the Tier 3 surface.
+# Triggered manually or weekly. The compose stack boots, the web app seeds,
+# ZAP spiders + passively scans, and the HTML/Markdown report is uploaded as
+# an artifact. FAIL on any rule tuned to FAIL in infra/zap/zap-rules.tsv.
+
+name: ZAP Baseline (Tier 3)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Sunday 06:00 UTC.
+    - cron: '0 6 * * 0'
+
+jobs:
+  baseline:
+    name: ZAP baseline scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Boot compose stack
+        run: |
+          cp apps/web/.env.example apps/web/.env.local
+          # Override values that .env.example leaves blank for prod safety.
+          {
+            echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ga10"
+            echo "REDIS_URL=redis://localhost:6379"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "COOKIE_SECURE=false"
+            echo "NODE_ENV=production"
+            echo "OPENAI_API_KEY=sk-test-placeholder"
+          } >> apps/web/.env.local
+          docker compose up -d postgres redis
+          # Wait for Postgres + Redis.
+          for i in $(seq 1 30); do
+            docker compose exec -T postgres pg_isready -U postgres && break
+            sleep 1
+          done
+
+      - name: Migrate + seed
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
+        run: |
+          pnpm exec prisma migrate deploy
+          pnpm exec prisma db seed
+
+      - name: Build web app
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-jwt-secret-for-build-only
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: 1
+        run: pnpm exec next build
+
+      - name: Start web app
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-jwt-secret-for-build-only
+          NODE_ENV: production
+        run: |
+          pnpm exec next start -p 3000 &
+          # Wait until the port answers.
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:3000/api/health 2>/dev/null && break
+            sleep 1
+          done
+
+      - name: ZAP baseline
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://localhost:3000
+          rules_file_name: infra/zap/zap-rules.tsv
+          # Spider 3 minutes, passive scan only. The full active scan lives
+          # in a separate workflow that runs pre-cutover.
+          cmd_options: '-a -j -T 3 -m 3'
+          allow_issue_writing: false
+          fail_action: true
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report-${{ github.run_id }}
+          path: |
+            ${{ github.workspace }}/zap_baseline_report.html
+            ${{ github.workspace }}/zap_baseline_report.md
+            ${{ github.workspace }}/zap_baseline_report.json
+          retention-days: 30

@@ -1,0 +1,26 @@
+# AGENTS.md — apps/web/src/hooks
+
+Cross-cutting React hooks reused across features. A hook used by only one feature does
+**not** belong here — co-locate it in that feature's directory.
+
+## Layout
+
+Client hooks. The current set covers:
+
+- **AI:** `useAIAgent`, `useAIAutoSuggest`, `useAICapability`, `useAnomalyDetect`,
+  `useContextualHelp`, `useSupportBot`, `useVoiceFill`.
+- **i18n:** `useTranslation`, `useDynamicTranslation`, `useCatalogTranslation`.
+- **Data / offline:** `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
+- **UI:** `useConfirmDelete`, `useScreenCapture`, `useLibraryUpload`.
+
+## Conventions
+
+- Name `use*`; one hook per file; named export.
+- Hooks never import from `src/server/*` — server data comes via TanStack Query against a
+  Route Handler, or via a `lib/api/*` client.
+- Side effects go in `useEffect`; clean up listeners, subscriptions and timers on unmount.
+- Keep returned objects/callbacks stable (memoize) when consumers depend on identity.
+
+## Read first
+
+- `.claude/rules/react-patterns.md`

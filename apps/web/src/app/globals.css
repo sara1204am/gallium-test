@@ -1,0 +1,156 @@
+/* Cascade-layer order — declared before any layered CSS loads.
+   PrimeReact's theme.css wraps every component style in `@layer primereact`;
+   Tailwind v4 puts its Preflight reset in `@layer base`. Without this line the
+   `primereact` layer is declared first (lowest priority) and Preflight strips
+   PrimeReact's input/button styling. Pinning `primereact` above `base` keeps
+   components styled; keeping it below `utilities` lets Tailwind utilities still
+   override them. Requires globals.css to be imported BEFORE the PrimeReact CSS
+   (see app/layout.tsx import order). */
+@layer theme, base, components, primereact, utilities;
+@import "tailwindcss";
+
+/*
+ * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.
+ * This means every dark:bg-*, dark:text-*, dark:border-* utility activates
+ * whenever any ancestor has data-mode="dark" (including <html> itself).
+ */
+@custom-variant dark (&:where([data-mode="dark"], [data-mode="dark"] *));
+
+:root {
+  --color-bg: #ffffff;
+  --color-fg: #111111;
+  --color-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-primary: #2563eb;
+  --color-primary-fg: #ffffff;
+  --color-danger: #b91c1c;
+  --color-warning: #d68800;
+  --color-surface: #f9fafb;
+  --color-surface-raised: #f3f4f6;
+  --color-muted-bg: #f0f1f3;
+  --radius: 6px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ── Theme presets — light variants (data-theme on <html>) ─────────────────── */
+[data-theme="ocean"] {
+  --color-primary: #0891b2;
+  --color-primary-fg: #ffffff;
+  --color-surface: #ecf8fb;
+  --color-surface-raised: #dff2f7;
+}
+[data-theme="forest"] {
+  --color-primary: #059669;
+  --color-primary-fg: #ffffff;
+  --color-surface: #ecfdf5;
+  --color-surface-raised: #d9faea;
+}
+[data-theme="sunset"] {
+  --color-primary: #ea580c;
+  --color-primary-fg: #ffffff;
+  --color-surface: #fff7ed;
+  --color-surface-raised: #ffedd5;
+}
+
+/* ── Backward-compat: legacy 'midnight' stored in localStorage ──────────────── */
+/* Kept so users with 'midnight' in localStorage still get a dark look until   */
+/* the no-flash script migrates them to data-mode="dark" on first load.        */
+[data-theme="midnight"] {
+  --color-bg: #0f172a;
+  --color-fg: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-border: #334155;
+  --color-primary: #818cf8;
+  --color-primary-fg: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-raised: #263249;
+  --color-muted-bg: #1e293b;
+}
+
+/* ── Dark mode base (data-mode="dark" on <html>) ────────────────────────────── */
+/* Applies dark bg/fg/surface to the DEFAULT (blue) theme.                     */
+/* Must come AFTER [data-theme="X"] blocks so it overrides their surface hues. */
+[data-mode="dark"] {
+  --color-bg: #0f172a;
+  --color-fg: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-border: #334155;
+  --color-primary: #818cf8;
+  --color-primary-fg: #0f172a;
+  --color-danger: #f87171;
+  --color-warning: #fbbf24;
+  --color-surface: #1e293b;
+  --color-surface-raised: #263249;
+  --color-muted-bg: #1e293b;
+}
+
+/* ── Dark variants — theme-specific overrides ───────────────────────────────── */
+/* Higher specificity (0,2,0) always wins over [data-mode="dark"] (0,1,0).     */
+[data-theme="ocean"][data-mode="dark"] {
+  --color-primary: #22d3ee;
+  --color-primary-fg: #0c1a20;
+  --color-bg: #0c1a20;
+  --color-fg: #e0f7fa;
+  --color-surface: #112130;
+  --color-surface-raised: #1a3040;
+  --color-border: #1e3a4a;
+  --color-muted: #67b9cc;
+  --color-muted-bg: #112130;
+}
+[data-theme="forest"][data-mode="dark"] {
+  --color-primary: #34d399;
+  --color-primary-fg: #0a1a12;
+  --color-bg: #0a1a12;
+  --color-fg: #d1fae5;
+  --color-surface: #12221a;
+  --color-surface-raised: #1a3025;
+  --color-border: #1a3828;
+  --color-muted: #6cb892;
+  --color-muted-bg: #12221a;
+}
+[data-theme="sunset"][data-mode="dark"] {
+  --color-primary: #fb923c;
+  --color-primary-fg: #1a0e08;
+  --color-bg: #1a0e08;
+  --color-fg: #fed7aa;
+  --color-surface: #241408;
+  --color-surface-raised: #321c10;
+  --color-border: #3d2010;
+  --color-muted: #b5754a;
+  --color-muted-bg: #241408;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+input,
+button {
+  font: inherit;
+}

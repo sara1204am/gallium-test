@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "ga10-mcp": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/packages/mcp/dist/server.js"],
+      "env": {}
+    }
+  }
+}

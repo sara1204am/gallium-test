@@ -1,0 +1,268 @@
+import { ApiError } from './auth';
+import type {
+  MultipartCompleteInput,
+  MultipartInitInput,
+  MultipartPartUrl,
+  MultipartSession,
+  MultipartStatus,
+} from '@ga10/shared';
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  for (const part of document.cookie.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(rest.join('='));
+  }
+  return null;
+}
+
+async function call<T>(path: string, init: RequestInit = {}, csrf = false): Promise<T> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (csrf) {
+    const c = readCookie('zn45_csrf');
+    if (c) headers['x-csrf-token'] = c;
+  }
+  const res = await fetch(path, { ...init, credentials: 'include', headers });
+  if (res.status === 204) return undefined as T;
+  let body: unknown = null;
+  const text = await res.text();
+  if (text) { try { body = JSON.parse(text); } catch { body = text; } }
+  if (!res.ok) {
+    // Carry `error.details` through: the upload flow keys off the Zod-shaped
+    // `details` payload (e.g. `{ fileMime: ['magic_byte_mismatch'] }`) to map a
+    // generic 400 `invalid` to the right `library.upload.error.*` message.
+    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
+    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
+  }
+  return body as T;
+}
+
+export type LibraryType = 'document' | 'link' | 'video' | 'image' | 'audio' | 'embed';
+export type LibraryStatus = 'draft' | 'published' | 'archived';
+
+export interface LibraryItem {
+  id: string;
+  name: string;
+  description: string | null;
+  type: LibraryType;
+  fileName: string | null;
+  fileSize: number | null;
+  fileMime: string | null;
+  url: string | null;
+  embedCode: string | null;
+  categoryCt: string | null;
+  tags: string[];
+  quickLink: string | null;
+  status: LibraryStatus;
+  sortOrder: number;
+  viewCount: number;
+  downloadCount: number;
+  officeId: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+  scanStatus: string | null;
+}
+
+export interface LibraryListResult {
+  items: LibraryItem[];
+  nextCursor: string | null;
+  total: number;
+}
+
+export interface CreateLinkInput {
+  name: string;
+  description?: string;
+  type: 'link' | 'embed';
+  url?: string;
+  embedCode?: string;
+  categoryCt?: string;
+  tags?: string[];
+  officeId?: string;
+  expiresAt?: string;
+  sortOrder?: number;
+}
+
+export interface UploadInitInput {
+  name: string;
+  description?: string;
+  type: 'document' | 'image' | 'audio' | 'video';
+  fileName: string;
+  fileMime: string;
+  fileSize: number;
+  categoryCt?: string;
+  tags?: string[];
+  officeId?: string;
+  expiresAt?: string;
+}
+
+export interface UploadInitResult {
+  id: string;
+  item: LibraryItem;
+  uploadUrl: string;
+  expiresInSec: number;
+  requiredHeaders: Record<string, string>;
+}
+
+export async function listLibrary(opts: {
+  cursor?: string;
+  limit?: number;
+  search?: string;
+  type?: LibraryType;
+  status?: LibraryStatus;
+  categoryCt?: string;
+  officeId?: string;
+} = {}): Promise<LibraryListResult> {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(opts)) {
+    if (v !== undefined) p.set(k, String(v));
+  }
+  const qs = p.toString();
+  return call(`/api/library${qs ? `?${qs}` : ''}`);
+}
+
+export async function getLibraryItem(id: string): Promise<LibraryItem> {
+  return call(`/api/library/${encodeURIComponent(id)}`);
+}
+
+export async function createLinkItem(input: CreateLinkInput): Promise<LibraryItem> {
+  return call('/api/library', { method: 'POST', body: JSON.stringify(input) }, true);
+}
+
+export async function initFileUpload(input: UploadInitInput): Promise<UploadInitResult> {
+  return call('/api/library/upload', { method: 'POST', body: JSON.stringify(input) }, true);
+}
+
+export async function confirmFileUpload(id: string): Promise<LibraryItem> {
+  return call(`/api/library/upload/${encodeURIComponent(id)}/confirm`, { method: 'POST' }, true);
+}
+
+export async function updateLibraryItem(id: string, input: Partial<CreateLinkInput>): Promise<LibraryItem> {
+  return call(`/api/library/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(input) }, true);
+}
+
+export async function publishLibraryItem(id: string): Promise<void> {
+  return call(`/api/library/${encodeURIComponent(id)}/publish`, { method: 'POST' }, true);
+}
+
+export async function archiveLibraryItem(id: string): Promise<void> {
+  return call(`/api/library/${encodeURIComponent(id)}/archive`, { method: 'POST' }, true);
+}
+
+export async function deleteLibraryItem(id: string): Promise<void> {
+  return call(`/api/library/${encodeURIComponent(id)}`, { method: 'DELETE' }, true);
+}
+
+export async function getDownloadUrl(id: string): Promise<{ url: string; filename: string }> {
+  return call(`/api/library/${encodeURIComponent(id)}/download`);
+}
+
+export async function logLibraryAccess(id: string, actionType: 'view' | 'download' | 'preview'): Promise<void> {
+  return call(`/api/library/${encodeURIComponent(id)}/log`, { method: 'POST', body: JSON.stringify({ actionType }) }, false);
+}
+
+export async function listAttachments(entityType: string, entityId: string): Promise<Array<{ id: string; libraryId: string; note: string | null; createdAt: string }>> {
+  return call(`/api/library/attachments?entityType=${encodeURIComponent(entityType)}&entityId=${encodeURIComponent(entityId)}`);
+}
+
+export async function attachToEntity(data: { libraryId: string; entityType: string; entityId: string; note?: string }): Promise<{ id: string }> {
+  return call('/api/library/attachments', { method: 'POST', body: JSON.stringify(data) }, true);
+}
+
+export async function detachFromEntity(attachmentId: string): Promise<void> {
+  return call(`/api/library/attachments/${encodeURIComponent(attachmentId)}`, { method: 'DELETE' }, true);
+}
+
+// ─── Multipart / resumable upload ─────────────────────────────────────────────
+
+/**
+ * Start a multipart/resumable upload. The server creates a draft `library`
+ * row and an S3 `CreateMultipartUpload`, returning the session descriptor.
+ */
+export async function initMultipartUpload(input: MultipartInitInput): Promise<MultipartSession> {
+  return call('/api/library/upload/multipart', { method: 'POST', body: JSON.stringify(input) }, true);
+}
+
+/**
+ * Resume state for an in-flight multipart session: which parts have already
+ * landed so the client can re-PUT only the missing ones.
+ */
+export async function getMultipartStatus(sessionId: string): Promise<MultipartStatus> {
+  return call(`/api/library/upload/multipart/${encodeURIComponent(sessionId)}`);
+}
+
+/** Presign a single `UploadPart` URL for the given 1-based part number. */
+export async function presignMultipartPart(
+  sessionId: string,
+  partNumber: number,
+): Promise<MultipartPartUrl> {
+  return call(
+    `/api/library/upload/multipart/${encodeURIComponent(sessionId)}/part`,
+    { method: 'POST', body: JSON.stringify({ partNumber }) },
+    true,
+  );
+}
+
+/** Finalize a multipart upload with the ETags collected from each part PUT. */
+export async function completeMultipartUpload(
+  sessionId: string,
+  input: MultipartCompleteInput,
+): Promise<LibraryItem> {
+  return call(
+    `/api/library/upload/multipart/${encodeURIComponent(sessionId)}/complete`,
+    { method: 'POST', body: JSON.stringify(input) },
+    true,
+  );
+}
+
+/** Abort a multipart upload, releasing the partial S3 object. */
+export async function abortMultipartUpload(sessionId: string): Promise<void> {
+  return call(
+    `/api/library/upload/multipart/${encodeURIComponent(sessionId)}/abort`,
+    { method: 'POST' },
+    true,
+  );
+}
+
+// ─── Replace file on an existing item ─────────────────────────────────────────
+
+/**
+ * Initialize a single-PUT replace for an existing library item. The current
+ * file is snapshotted as a prior `library_file_version` before the swap.
+ * Returns the same shape as {@link initFileUpload}.
+ */
+export async function replaceFileInit(
+  id: string,
+  input: Pick<UploadInitInput, 'fileName' | 'fileMime' | 'fileSize'>,
+): Promise<UploadInitResult> {
+  return call(
+    `/api/library/${encodeURIComponent(id)}/replace`,
+    { method: 'POST', body: JSON.stringify(input) },
+    true,
+  );
+}
+
+// ─── QuickLink (public sharing) ───────────────────────────────────────────────
+
+export interface QuickLinkResult {
+  quickLink: string;
+  url: string;
+}
+
+/**
+ * Enable public sharing for a library item. The item must be published.
+ * Returns the token slug and the full shareable URL.
+ */
+export async function enableQuickLink(id: string): Promise<QuickLinkResult> {
+  return call(`/api/library/${encodeURIComponent(id)}/quick-link`, { method: 'POST' }, true);
+}
+
+/**
+ * Revoke the public sharing link for a library item. The URL becomes
+ * immediately inaccessible (returns 404) after this call.
+ */
+export async function disableQuickLink(id: string): Promise<void> {
+  return call(`/api/library/${encodeURIComponent(id)}/quick-link`, { method: 'DELETE' }, true);
+}

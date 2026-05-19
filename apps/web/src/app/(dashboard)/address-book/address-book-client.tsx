@@ -1,0 +1,852 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
+import { InputText } from 'primereact/inputtext';
+import { DataTable, type DataTableSelectAllChangeEvent, type DataTableSelectionMultipleChangeEvent } from 'primereact/datatable';
+import { Column } from 'primereact/column';
+import { Tag } from 'primereact/tag';
+import { Sidebar } from 'primereact/sidebar';
+import { MultiSelect } from 'primereact/multiselect';
+import { Dropdown } from 'primereact/dropdown';
+import { ToggleButton } from 'primereact/togglebutton';
+import { ProgressBar } from 'primereact/progressbar';
+import { Toast } from 'primereact/toast';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import {
+  listContacts,
+  deleteContact,
+  listTags,
+  listSavedSearches,
+  deleteSavedSearch,
+  createSavedSearch,
+  exportUrl,
+  type Contact,
+  type ListContactsOpts,
+  type SavedSearch,
+  type ExportFormat,
+} from '@/lib/api/address-book';
+import { computeCompleteness } from '@/lib/contact-completeness';
+
+// ─── Avatar ───────────────────────────────────────────────────────────────────
+
+function Avatar({ hash, name, size = 36 }: { hash: string | null; name: string; size?: number }) {
+  const initials = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  if (hash) {
+    return (
+      // biome-ignore lint/performance/noImgElement: external gravatar
+      <img
+        src={`https://www.gravatar.com/avatar/${hash}?d=identicon&s=${size * 2}`}
+        width={size} height={size} alt={name}
+        style={{ borderRadius: '50%', flexShrink: 0 }}
+      />
+    );
+  }
+  return (
+    <span style={{
+      width: size, height: size, borderRadius: '50%',
+      background: 'var(--color-primary)', color: 'var(--color-primary-fg)',
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: size * 0.38, fontWeight: 600, flexShrink: 0,
+    }}>
+      {initials}
+    </span>
+  );
+}
+
+// ─── Completeness badge ───────────────────────────────────────────────────────
+
+function CompletenessBar({ contact, width = 60 }: { contact: Contact; width?: number }) {
+  const pct = computeCompleteness({
+    email: contact.email,
+    phone: contact.phone,
+    organization: contact.organization,
+    address: contact.address,
+    contactTypeCt: contact.contactTypeCt,
+    jobCt: contact.jobCt,
+    notes: contact.notes,
+    tags: Array.isArray(contact.tags) ? contact.tags as string[] : [],
+    consentGiven: contact.consentGiven,
+    languagePref: contact.languagePref,
+  });
+  const color = pct >= 80 ? 'success' : pct >= 40 ? 'warning' : 'danger';
+  return (
+    <div style={{ width, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <ProgressBar value={pct} showValue={false} style={{ height: 4 }} color={color === 'success' ? '#22c55e' : color === 'warning' ? '#f59e0b' : '#ef4444'} />
+      <span style={{ fontSize: 10, color: 'var(--color-muted)' }}>{pct}%</span>
+    </div>
+  );
+}
+
+// ─── Tag chips ────────────────────────────────────────────────────────────────
+
+function TagChips({ tags }: { tags: string[] }) {
+  if (!tags.length) return <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+      {tags.slice(0, 3).map((t) => (
+        <Tag key={t} value={t} style={{ fontSize: 11, padding: '1px 6px' }} />
+      ))}
+      {tags.length > 3 && <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>+{tags.length - 3}</span>}
+    </div>
+  );
+}
+
+// ─── Card view ────────────────────────────────────────────────────────────────
+
+function ContactCard({
+  contact,
+  selected,
+  onToggleSelect,
+  onDelete,
+}: {
+  contact: Contact;
+  selected: boolean;
+  onToggleSelect: () => void;
+  onDelete: () => void;
+}) {
+  const tAb = useTranslations('dashboardPages');
+  const emails = Array.isArray(contact.emails) ? contact.emails as string[] : contact.email ? [contact.email] : [];
+  const phones = Array.isArray(contact.phones) ? contact.phones as string[] : contact.phone ? [contact.phone] : [];
+  const tags = Array.isArray(contact.tags) ? contact.tags as string[] : [];
+  const name = `${contact.firstName} ${contact.lastName}`;
+  const isOverdue = contact.followUpAt && new Date(contact.followUpAt) < new Date();
+
+  return (
+    <div style={{
+      border: selected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+      borderRadius: 12, padding: 16, background: 'var(--color-bg)',
+      display: 'flex', flexDirection: 'column', gap: 10, position: 'relative',
+      transition: 'box-shadow 0.15s',
+    }}>
+      {isOverdue && (
+        <span style={{
+          position: 'absolute', top: 10, right: 10, fontSize: 10,
+          background: '#fef2f2', color: '#dc2626', borderRadius: 4, padding: '2px 6px', fontWeight: 600,
+        }}>{tAb('addressBook.overdue')}</span>
+      )}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={selected} onChange={onToggleSelect} style={{ marginTop: 4, flexShrink: 0 }} />
+        <Avatar hash={contact.gravatarHash} name={name} size={40} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {name}
+          </div>
+          {contact.jobCt && <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{contact.jobCt}</div>}
+          {contact.organization && <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{contact.organization}</div>}
+        </div>
+      </div>
+
+      {emails.length > 0 && (
+        <div style={{ fontSize: 12, color: 'var(--color-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {emails[0]}
+        </div>
+      )}
+      {phones.length > 0 && (
+        <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{phones[0]}</div>
+      )}
+
+      <TagChips tags={tags} />
+      <CompletenessBar contact={contact} />
+
+      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+        <Link href={`/address-book/${contact.id}`} style={CS.cardBtn}>{tAb('addressBook.view')}</Link>
+        <Link href={`/address-book/${contact.id}/edit`} style={CS.cardBtn}>{tAb('addressBook.edit')}</Link>
+        <button type="button" style={CS.cardDel} onClick={onDelete}>{tAb('addressBook.delete')}</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Filter Sidebar ───────────────────────────────────────────────────────────
+
+interface Filters {
+  tags: string[];
+  contactTypeCt: string;
+  status: string;
+  overdue: boolean;
+  consentGiven: string;
+  hasEmail: string;
+  hasPhone: string;
+}
+
+const DEFAULT_FILTERS: Filters = {
+  tags: [], contactTypeCt: '', status: '', overdue: false, consentGiven: '', hasEmail: '', hasPhone: '',
+};
+
+function FilterSidebar({
+  visible,
+  onHide,
+  filters,
+  allTags,
+  onApply,
+}: {
+  visible: boolean;
+  onHide: () => void;
+  filters: Filters;
+  allTags: string[];
+  onApply: (f: Filters) => void;
+}) {
+  const tAb = useTranslations('dashboardPages');
+  const [draft, setDraft] = useState<Filters>(filters);
+
+  useEffect(() => { setDraft(filters); }, [filters]);
+
+  const BOOL_OPTS = [
+    { label: tAb('addressBook.filter.any'), value: '' },
+    { label: tAb('addressBook.filter.yes'), value: 'true' },
+    { label: tAb('addressBook.filter.no'), value: 'false' },
+  ];
+  const STATUS_OPTS = [
+    { label: tAb('addressBook.filter.any'), value: '' },
+    { label: tAb('addressBook.filter.active'), value: 'true' },
+    { label: tAb('addressBook.filter.inactive'), value: 'false' },
+  ];
+
+  function reset() {
+    setDraft(DEFAULT_FILTERS);
+    onApply(DEFAULT_FILTERS);
+  }
+
+  return (
+    <Sidebar visible={visible} onHide={onHide} position="right" style={{ width: 320 }} header={tAb('addressBook.filter.title')}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.tags')}</label>
+          <MultiSelect
+            value={draft.tags}
+            options={allTags.map((tag) => ({ label: tag, value: tag }))}
+            onChange={(e) => setDraft((d) => ({ ...d, tags: e.value as string[] }))}
+            placeholder={tAb('addressBook.filter.tagsPlaceholder')}
+            style={{ width: '100%' }}
+            display="chip"
+          />
+        </div>
+
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.contactType')}</label>
+          <InputText
+            value={draft.contactTypeCt}
+            onChange={(e) => setDraft((d) => ({ ...d, contactTypeCt: e.target.value }))}
+            placeholder={tAb('addressBook.filter.contactTypePlaceholder')}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.status')}</label>
+          <Dropdown
+            value={draft.status}
+            options={STATUS_OPTS}
+            onChange={(e) => setDraft((d) => ({ ...d, status: e.value as string }))}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.consentGiven')}</label>
+          <Dropdown
+            value={draft.consentGiven}
+            options={BOOL_OPTS}
+            onChange={(e) => setDraft((d) => ({ ...d, consentGiven: e.value as string }))}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.hasEmail')}</label>
+          <Dropdown
+            value={draft.hasEmail}
+            options={BOOL_OPTS}
+            onChange={(e) => setDraft((d) => ({ ...d, hasEmail: e.value as string }))}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <div>
+          <label style={LS.label}>{tAb('addressBook.filter.hasPhone')}</label>
+          <Dropdown
+            value={draft.hasPhone}
+            options={BOOL_OPTS}
+            onChange={(e) => setDraft((d) => ({ ...d, hasPhone: e.value as string }))}
+            style={{ width: '100%' }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input
+            id="overdue-chk"
+            type="checkbox"
+            checked={draft.overdue}
+            onChange={(e) => setDraft((d) => ({ ...d, overdue: e.target.checked }))}
+          />
+          <label htmlFor="overdue-chk" style={{ fontSize: 13, cursor: 'pointer' }}>{tAb('addressBook.filter.overdueOnly')}</label>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <Button label={tAb('addressBook.filter.apply')} onClick={() => onApply(draft)} style={{ flex: 1 }} />
+          <Button label={tAb('addressBook.filter.reset')} severity="secondary" outlined onClick={reset} style={{ flex: 1 }} />
+        </div>
+      </div>
+    </Sidebar>
+  );
+}
+
+// ─── Export menu ──────────────────────────────────────────────────────────────
+
+function ExportMenu({
+  search,
+  filters,
+  selectedIds,
+}: {
+  search: string;
+  filters: Filters;
+  selectedIds: string[];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const formats: Array<{ label: string; value: ExportFormat }> = [
+    { label: 'CSV (generic)', value: 'csv' },
+    { label: 'Excel (.xlsx)', value: 'xlsx' },
+    { label: 'vCard (.vcf)', value: 'vcf' },
+    { label: 'JSON', value: 'json' },
+    { label: 'Gmail CSV', value: 'gmail-csv' },
+    { label: 'Outlook CSV', value: 'outlook-csv' },
+  ];
+
+  function buildUrl(fmt: ExportFormat): string {
+    return exportUrl(fmt, {
+      search: search || undefined,
+      tags: filters.tags.length ? filters.tags : undefined,
+      contactTypeCt: filters.contactTypeCt || undefined,
+      ids: selectedIds.length ? selectedIds : undefined,
+    });
+  }
+
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <Button
+        label="Export"
+        icon="pi pi-download"
+        severity="secondary"
+        outlined
+        onClick={() => setOpen((v) => !v)}
+        size="small"
+      />
+      {open && (
+        <div style={{
+          position: 'absolute', right: 0, top: '100%', marginTop: 4, background: 'var(--color-bg)',
+          border: '1px solid var(--color-border)', borderRadius: 8, zIndex: 100, minWidth: 180,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+        }}>
+          {formats.map((f) => (
+            <a
+              key={f.value}
+              href={buildUrl(f.value)}
+              download
+              style={{
+                display: 'block', padding: '8px 14px', fontSize: 13,
+                color: 'var(--color-fg)', textDecoration: 'none',
+              }}
+              onClick={() => setOpen(false)}
+            >
+              {f.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Saved Searches panel ─────────────────────────────────────────────────────
+
+function SavedSearchPanel({
+  visible,
+  onHide,
+  onApply,
+  currentSearch,
+  currentFilters,
+}: {
+  visible: boolean;
+  onHide: () => void;
+  onApply: (name: string, filters: ListContactsOpts) => void;
+  currentSearch: string;
+  currentFilters: Filters;
+}) {
+  const tAb = useTranslations('dashboardPages');
+  const [items, setItems] = useState<SavedSearch[]>([]);
+  const [saveName, setSaveName] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!visible) return;
+    listSavedSearches().then(setItems).catch(() => setItems([]));
+  }, [visible]);
+
+  async function handleSave() {
+    if (!saveName.trim()) return;
+    setSaving(true);
+    try {
+      const s = await createSavedSearch({
+        name: saveName.trim(),
+        filters: {
+          search: currentSearch || undefined,
+          tags: currentFilters.tags.length ? currentFilters.tags : undefined,
+          contactTypeCt: currentFilters.contactTypeCt || undefined,
+          status: currentFilters.status !== '' ? currentFilters.status === 'true' : undefined,
+          overdue: currentFilters.overdue || undefined,
+          consentGiven: currentFilters.consentGiven !== '' ? currentFilters.consentGiven === 'true' : undefined,
+        },
+      });
+      setItems((prev) => [s, ...prev]);
+      setSaveName('');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    await deleteSavedSearch(id);
+    setItems((prev) => prev.filter((x) => x.id !== id));
+  }
+
+  return (
+    <Sidebar visible={visible} onHide={onHide} position="right" style={{ width: 340 }} header={tAb('addressBook.savedSearches.title')}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <InputText
+            value={saveName}
+            onChange={(e) => setSaveName(e.target.value)}
+            placeholder={tAb('addressBook.savedSearches.namePlaceholder')}
+            style={{ flex: 1 }}
+          />
+          <Button label={tAb('addressBook.savedSearches.save')} onClick={handleSave} disabled={saving || !saveName.trim()} size="small" />
+        </div>
+
+        {items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 13, margin: 0 }}>{tAb('addressBook.savedSearches.empty')}</p>}
+        {items.map((s) => (
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--color-border)', paddingBottom: 8 }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 500, fontSize: 13 }}>{s.name}</div>
+              <div style={{ fontSize: 11, color: 'var(--color-muted)' }}>
+                {Object.entries(s.filters as Record<string, unknown>).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${String(v)}`).join(' · ')}
+              </div>
+            </div>
+            <Button
+              icon="pi pi-play"
+              size="small"
+              text
+              onClick={() => { onApply(s.name, s.filters as ListContactsOpts); onHide(); }}
+              tooltip="Apply"
+            />
+            <Button
+              icon="pi pi-trash"
+              size="small"
+              text
+              severity="danger"
+              onClick={() => handleDelete(s.id)}
+              tooltip="Delete"
+            />
+          </div>
+        ))}
+      </div>
+    </Sidebar>
+  );
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
+export function AddressBookClient() {
+  const router = useRouter();
+  const t = useTranslations('dashboardPages');
+  const toast = useRef<Toast>(null);
+
+  const [items, setItems] = useState<Contact[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [cardView, setCardView] = useState(false);
+  const [selected, setSelected] = useState<Contact[]>([]);
+  const [allSelected, setAllSelected] = useState(false);
+  const [showFilterSidebar, setShowFilterSidebar] = useState(false);
+  const [showSavedSearches, setShowSavedSearches] = useState(false);
+  const [allTags, setAllTags] = useState<string[]>([]);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── keyboard shortcuts ──
+  useEffect(() => {
+    function handler(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'n' || e.key === 'N') router.push('/address-book/new');
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('ab-search')?.focus();
+      }
+    }
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [router]);
+
+  // ── load tags once ──
+  useEffect(() => { listTags().then(setAllTags).catch(() => {}); }, []);
+
+  const buildOpts = useCallback((): ListContactsOpts => ({
+    search: search || undefined,
+    tags: filters.tags.length ? filters.tags : undefined,
+    contactTypeCt: filters.contactTypeCt || undefined,
+    status: filters.status !== '' ? filters.status === 'true' : undefined,
+    overdue: filters.overdue || undefined,
+    consentGiven: filters.consentGiven !== '' ? filters.consentGiven === 'true' : undefined,
+    hasEmail: filters.hasEmail !== '' ? filters.hasEmail === 'true' : undefined,
+    hasPhone: filters.hasPhone !== '' ? filters.hasPhone === 'true' : undefined,
+  }), [search, filters]);
+
+  const load = useCallback(async (cursor?: string, append = false) => {
+    setLoading(true);
+    try {
+      const result = await listContacts({ ...buildOpts(), cursor, limit: 50 });
+      setItems((prev) => append ? [...prev, ...result.items] : result.items);
+      setNextCursor(result.nextCursor);
+      if (!append) setSelected([]);
+    } catch {
+      toast.current?.show({ severity: 'error', summary: t('addressBook.errorLoading'), life: 3000 });
+    } finally {
+      setLoading(false);
+    }
+  }, [buildOpts]);
+
+  // debounce search
+  useEffect(() => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => { void load(); }, 350);
+    return () => { if (searchTimer.current) clearTimeout(searchTimer.current); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, filters]);
+
+  function applyFilters(f: Filters) {
+    setFilters(f);
+    setShowFilterSidebar(false);
+  }
+
+  function applySavedSearch(_name: string, opts: ListContactsOpts) {
+    setSearch(opts.search ?? '');
+    setFilters({
+      tags: (opts.tags as string[] | undefined) ?? [],
+      contactTypeCt: opts.contactTypeCt ?? '',
+      status: opts.status !== undefined ? String(opts.status) : '',
+      overdue: opts.overdue ?? false,
+      consentGiven: '',
+      hasEmail: '',
+      hasPhone: '',
+    });
+  }
+
+  async function handleDelete(id: string) {
+    confirmDialog({
+      message: t('addressBook.deleteConfirm'),
+      header: t('addressBook.deleteHeader'),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        try {
+          await deleteContact(id);
+          setItems((prev) => prev.filter((x) => x.id !== id));
+          setSelected((prev) => prev.filter((x) => x.id !== id));
+          toast.current?.show({ severity: 'success', summary: t('addressBook.deleted'), life: 2000 });
+        } catch {
+          toast.current?.show({ severity: 'error', summary: t('addressBook.deleteFailed'), life: 3000 });
+        }
+      },
+    });
+  }
+
+  async function handleBulkDelete() {
+    if (!selected.length) return;
+    confirmDialog({
+      message: t('addressBook.bulkDeleteConfirm', { count: selected.length }),
+      header: t('addressBook.bulkDeleteHeader'),
+      icon: 'pi pi-exclamation-triangle',
+      accept: async () => {
+        const ids = selected.map((c) => c.id);
+        try {
+          await Promise.all(ids.map((id) => deleteContact(id)));
+          setItems((prev) => prev.filter((x) => !ids.includes(x.id)));
+          setSelected([]);
+          toast.current?.show({ severity: 'success', summary: t('addressBook.bulkDeleted', { count: ids.length }), life: 2500 });
+        } catch {
+          toast.current?.show({ severity: 'error', summary: t('addressBook.bulkDeleteFailed'), life: 3000 });
+        }
+      },
+    });
+  }
+
+  const activeFilterCount = filters.tags.length
+    + (filters.contactTypeCt ? 1 : 0)
+    + (filters.status ? 1 : 0)
+    + (filters.overdue ? 1 : 0)
+    + (filters.consentGiven ? 1 : 0)
+    + (filters.hasEmail ? 1 : 0)
+    + (filters.hasPhone ? 1 : 0);
+
+  // ── DataTable column templates ──
+  const nameBody = (c: Contact) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <Avatar hash={c.gravatarHash} name={`${c.firstName} ${c.lastName}`} size={32} />
+      <div>
+        <Link href={`/address-book/${c.id}`} style={{ fontWeight: 500, fontSize: 14, color: 'var(--color-fg)', textDecoration: 'none' }}>
+          {c.firstName} {c.lastName}
+        </Link>
+        {c.jobCt && <div style={{ fontSize: 11, color: 'var(--color-muted)' }}>{c.jobCt}</div>}
+      </div>
+    </div>
+  );
+
+  const emailsBody = (c: Contact) => {
+    const emails = Array.isArray(c.emails) ? c.emails as string[] : c.email ? [c.email] : [];
+    return <span style={{ fontSize: 13 }}>{emails[0] ?? '—'}</span>;
+  };
+
+  const phonesBody = (c: Contact) => {
+    const phones = Array.isArray(c.phones) ? c.phones as string[] : c.phone ? [c.phone] : [];
+    return <span style={{ fontSize: 13 }}>{phones[0] ?? '—'}</span>;
+  };
+
+  const tagsBody = (c: Contact) => {
+    const tags = Array.isArray(c.tags) ? c.tags as string[] : [];
+    return <TagChips tags={tags} />;
+  };
+
+  const completenessBody = (c: Contact) => <CompletenessBar contact={c} width={60} />;
+
+  const followUpBody = (c: Contact) => {
+    if (!c.followUpAt) return <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>;
+    const d = new Date(c.followUpAt);
+    const overdue = d < new Date();
+    return (
+      <span style={{ fontSize: 12, color: overdue ? '#dc2626' : 'var(--color-muted)', fontWeight: overdue ? 600 : 400 }}>
+        {d.toLocaleDateString()}
+      </span>
+    );
+  };
+
+  const actionsBody = (c: Contact) => (
+    <div style={{ display: 'flex', gap: 4 }}>
+      <Link href={`/address-book/${c.id}`} style={CS.tableBtn}>{t('addressBook.view')}</Link>
+      <Link href={`/address-book/${c.id}/edit`} style={CS.tableBtn}>{t('addressBook.edit')}</Link>
+      <button type="button" style={CS.tableDel} onClick={() => handleDelete(c.id)}>{t('addressBook.del')}</button>
+    </div>
+  );
+
+  const selectedIds = selected.map((c) => c.id);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Toast ref={toast} />
+      <ConfirmDialog />
+
+      {/* ── Toolbar ── */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span className="p-input-icon-left" style={{ flex: 1, minWidth: 200 }}>
+          <i className="pi pi-search" />
+          <InputText
+            id="ab-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('addressBook.searchPlaceholder')}
+            style={{ width: '100%' }}
+          />
+        </span>
+
+        <Button
+          label={activeFilterCount ? t('addressBook.filtersCount', { count: activeFilterCount }) : t('addressBook.filters')}
+          icon="pi pi-filter"
+          severity={activeFilterCount ? 'info' : 'secondary'}
+          outlined={!activeFilterCount}
+          onClick={() => setShowFilterSidebar(true)}
+          size="small"
+        />
+
+        <Button
+          icon="pi pi-bookmark"
+          severity="secondary"
+          outlined
+          onClick={() => setShowSavedSearches(true)}
+          tooltip={t('addressBook.savedSearches.title')}
+          size="small"
+        />
+
+        <ToggleButton
+          checked={cardView}
+          onChange={(e) => setCardView(e.value)}
+          onLabel={t('addressBook.viewCards')}
+          offLabel={t('addressBook.viewTable')}
+          onIcon="pi pi-th-large"
+          offIcon="pi pi-list"
+          style={{ height: 36 }}
+        />
+
+        <ExportMenu search={search} filters={filters} selectedIds={selectedIds} />
+
+        <Link href="/address-book/import" style={CS.importBtn}>
+          {t('addressBook.import')}
+        </Link>
+
+        <Button
+          label={t('addressBook.newContact')}
+          icon="pi pi-plus"
+          onClick={() => router.push('/address-book/new')}
+          size="small"
+        />
+      </div>
+
+      {/* ── Bulk action bar ── */}
+      {selected.length > 0 && (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px',
+          background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8,
+        }}>
+          <span style={{ fontSize: 13, fontWeight: 500 }}>{t('addressBook.selectedCount', { count: selected.length })}</span>
+          <Button label={t('addressBook.deleteSelected')} icon="pi pi-trash" severity="danger" size="small" onClick={handleBulkDelete} />
+          <ExportMenu search={search} filters={filters} selectedIds={selectedIds} />
+          <button type="button" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-muted)', fontSize: 13 }} onClick={() => setSelected([])}>
+            {t('addressBook.clearSelection')}
+          </button>
+        </div>
+      )}
+
+      {/* ── Card grid ── */}
+      {cardView ? (
+        <div>
+          {loading && items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('addressBook.loading')}</p>}
+          {!loading && items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('addressBook.empty')}</p>}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+            {items.map((c) => (
+              <ContactCard
+                key={c.id}
+                contact={c}
+                selected={selectedIds.includes(c.id)}
+                onToggleSelect={() => setSelected((prev) =>
+                  prev.find((x) => x.id === c.id) ? prev.filter((x) => x.id !== c.id) : [...prev, c]
+                )}
+                onDelete={() => handleDelete(c.id)}
+              />
+            ))}
+          </div>
+          {nextCursor && (
+            <div style={{ textAlign: 'center', marginTop: 16 }}>
+              <Button
+                label={t('addressBook.loadMore')}
+                severity="secondary"
+                outlined
+                onClick={() => load(nextCursor, true)}
+                loading={loading}
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        /* ── DataTable ── */
+        <DataTable
+          value={items}
+          loading={loading}
+          selectionMode="multiple"
+          selection={selected}
+          onSelectionChange={(e: DataTableSelectionMultipleChangeEvent<Contact[]>) => setSelected(e.value)}
+          selectAll={allSelected}
+          onSelectAllChange={(e: DataTableSelectAllChangeEvent) => {
+            setAllSelected(e.checked);
+            setSelected(e.checked ? items : []);
+          }}
+          dataKey="id"
+          scrollable
+          scrollHeight="calc(100vh - 280px)"
+          emptyMessage={t('addressBook.empty')}
+          rowHover
+          size="small"
+          footer={nextCursor ? (
+            <Button
+              label={t('addressBook.loadMore')}
+              severity="secondary"
+              text
+              onClick={() => load(nextCursor, true)}
+              loading={loading}
+            />
+          ) : undefined}
+        >
+          <Column selectionMode="multiple" style={{ width: 40 }} />
+          <Column header={t('addressBook.colContact')} body={nameBody} style={{ minWidth: 200 }} />
+          <Column field="organization" header={t('addressBook.colOrganization')} style={{ minWidth: 140 }} body={(c: Contact) => c.organization ?? '—'} />
+          <Column header={t('addressBook.colEmail')} body={emailsBody} style={{ minWidth: 180 }} />
+          <Column header={t('addressBook.colPhone')} body={phonesBody} style={{ minWidth: 130 }} />
+          <Column header={t('addressBook.colTags')} body={tagsBody} style={{ minWidth: 160 }} />
+          <Column header={t('addressBook.colFollowUp')} body={followUpBody} style={{ minWidth: 100 }} />
+          <Column header={t('addressBook.colScore')} body={(c: Contact) => c.aiScore !== null ? <span style={{ fontSize: 13 }}>{c.aiScore}</span> : <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>} style={{ minWidth: 70 }} />
+          <Column header={t('addressBook.colQuality')} body={completenessBody} style={{ minWidth: 80 }} />
+          <Column header="" body={actionsBody} style={{ minWidth: 140 }} frozen alignFrozen="right" />
+        </DataTable>
+      )}
+
+      {/* ── Sidebars ── */}
+      <FilterSidebar
+        visible={showFilterSidebar}
+        onHide={() => setShowFilterSidebar(false)}
+        filters={filters}
+        allTags={allTags}
+        onApply={applyFilters}
+      />
+
+      <SavedSearchPanel
+        visible={showSavedSearches}
+        onHide={() => setShowSavedSearches(false)}
+        onApply={applySavedSearch}
+        currentSearch={search}
+        currentFilters={filters}
+      />
+    </div>
+  );
+}
+
+// ─── Style constants ──────────────────────────────────────────────────────────
+
+const CS: Record<string, React.CSSProperties> = {
+  tableBtn: {
+    display: 'inline-block', padding: '3px 8px', fontSize: 12, borderRadius: 4,
+    border: '1px solid var(--color-border)', color: 'var(--color-fg)', textDecoration: 'none',
+  },
+  tableDel: {
+    padding: '3px 8px', fontSize: 12, borderRadius: 4,
+    border: '1px solid #fca5a5', color: '#dc2626', background: 'transparent', cursor: 'pointer',
+  },
+  cardBtn: {
+    display: 'inline-block', padding: '4px 10px', fontSize: 12, borderRadius: 6,
+    border: '1px solid var(--color-border)', color: 'var(--color-fg)', textDecoration: 'none', flex: 1, textAlign: 'center',
+  },
+  cardDel: {
+    padding: '4px 10px', fontSize: 12, borderRadius: 6,
+    border: '1px solid #fca5a5', color: '#dc2626', background: 'transparent', cursor: 'pointer', flex: 1,
+  },
+  importBtn: {
+    display: 'inline-flex', alignItems: 'center', padding: '6px 12px', fontSize: 13,
+    border: '1px solid var(--color-border)', borderRadius: 6, color: 'var(--color-fg)',
+    textDecoration: 'none', background: 'transparent',
+  },
+};
+
+const LS: Record<string, React.CSSProperties> = {
+  label: { display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 500, color: 'var(--color-muted)' },
+};
