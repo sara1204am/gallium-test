@@ -778,6 +778,17 @@
       "loading": "Cargando…",
       "tabRun": "Ejecutar",
       "tabHistory": "Historial de ejecuciones",
+      "tabCustomReports": "Reportes Personalizados",
+      "customReports": {
+        "empty": "Aún no hay reportes personalizados publicados. Créalos en el Diseñador de Reportes.",
+        "goToDesigner": "Abrir Diseñador de Reportes",
+        "loading": "Cargando reportes personalizados…",
+        "error": "No se pudieron cargar los reportes personalizados.",
+        "noSelection": "Selecciona un reporte de la lista para ejecutarlo.",
+        "models": "Modelos",
+        "searchPlaceholder": "Buscar reportes...",
+        "allModels": "Todos los Modelos"
+      },
       "templatesTitle": "Plantillas",
       "createTemplateTitle": "Crear plantilla",
       "noTemplates": "Aún no hay plantillas.",
@@ -2652,8 +2663,12 @@
       "kindTemplate": "[TODO] Template",
       "queryLabel": "[TODO] Source",
       "versionLabel": "[TODO] v{version}",
-      "deleteConfirm": "[TODO] Delete this report? This cannot be undone.",
-      "deleteError": "[TODO] Could not delete the report."
+      "deleteConfirm": "¿Eliminar este reporte? Esta acción no se puede deshacer.",
+      "deleteError": "No se pudo eliminar el reporte.",
+      "deleteSuccess": "El reporte se eliminó correctamente.",
+      "delete": "Eliminar",
+      "kindCustomQuery": "Consulta Personalizada",
+      "runReport": "Ejecutar"
     },
     "startDialog": {
       "title": "Crear un reporte",

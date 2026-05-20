@@ -90,6 +90,7 @@ export async function runQuery(
   prisma: PrismaClient,
   queryKey: string,
   rawParams: Record<string, unknown>,
+  paramsOverride?: Record<string, string>,
 ): Promise<unknown> {
   if (queryKey.startsWith('custom:')) {
     if (!env.FEATURE_DYNAMIC_QUERY_BUILDER) {
@@ -116,6 +117,29 @@ export async function runQuery(
     
     const parsedDef = customQueryDefinitionSchema.parse(rawDef) as CustomQueryDefinition;
     
+    // Apply parameter overrides if provided
+    const overrides: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(rawParams)) {
+      overrides[k] = v;
+    }
+    if (paramsOverride) {
+      for (const [k, v] of Object.entries(paramsOverride)) {
+        overrides[k] = v;
+      }
+    }
+
+    if (parsedDef.filters) {
+      parsedDef.filters = parsedDef.filters.map((filter) => {
+        if (filter.field in overrides) {
+          return {
+            ...filter,
+            value: overrides[filter.field],
+          };
+        }
+        return filter;
+      });
+    }
+
     const result = await DynamicQueryBuilderService.runDynamicQuery(prisma, parsedDef);
     return {
       rows: result.data,

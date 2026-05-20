@@ -33,6 +33,9 @@ import {
   StartReportDialog,
   type StartReportResult,
 } from './StartReportDialog';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 
 /** TanStack Query keys for the gallery. */
 const QK = {
@@ -57,6 +60,8 @@ export function ReportGallery({
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const toast = useToast();
+  const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
   const reportsQuery = useQuery({
     queryKey: QK.reports,
@@ -79,6 +84,10 @@ export function ReportGallery({
     mutationFn: (id: string) => deleteDefinition(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: QK.reports });
+      toast.success(t('deleteSuccess'));
+    },
+    onError: () => {
+      toast.error(t('deleteError'));
     },
   });
 
@@ -89,6 +98,8 @@ export function ReportGallery({
         queryKey: result.queryKey,
         canvas: result.canvas,
         kind: 'report',
+        // Persist model names as tags so GalleryCard can show the model badge
+        tags: result.tags ?? [],
       }),
     onSuccess: (created: ReportDefinition) => {
       void queryClient.invalidateQueries({ queryKey: QK.reports });
@@ -133,6 +144,7 @@ export function ReportGallery({
           label={t('newReport')}
           icon="pi pi-plus"
           onClick={() => setDialogOpen(true)}
+          disabled={deleteMutation.isPending}
         />
       </div>
 
@@ -155,7 +167,17 @@ export function ReportGallery({
             emptyText={t('emptyState')}
             emptyCta={t('emptyStateCta')}
             onEmptyCta={() => setDialogOpen(true)}
-            onDelete={(id) => deleteMutation.mutate(id)}
+            onDelete={(id) => {
+              showConfirm(
+                t('delete'),
+                t('deleteConfirm'),
+                async () => {
+                  await deleteMutation.mutateAsync(id);
+                }
+              );
+            }}
+            isDeleting={deleteMutation.isPending}
+            deletingId={deleteMutation.variables}
           />
         </TabPanel>
         <TabPanel
@@ -166,6 +188,7 @@ export function ReportGallery({
             rows={templates}
             emptyText={t('emptyState')}
             onUseTemplate={handleUseTemplate}
+            isDeleting={deleteMutation.isPending}
           />
         </TabPanel>
       </TabView>
@@ -177,6 +200,13 @@ export function ReportGallery({
         dataSources={dataSourcesQuery.data ?? []}
         templates={templateDefsQuery.data ?? []}
         featureQueryBuilder={featureQueryBuilder}
+      />
+
+      <DeleteConfirmDialog
+        confirmation={confirmation}
+        onConfirm={handleConfirm}
+        onCancel={handleCancel}
+        loading={deleteMutation.isPending}
       />
     </div>
   );
@@ -190,6 +220,8 @@ function GalleryGrid({
   onEmptyCta,
   onDelete,
   onUseTemplate,
+  isDeleting = false,
+  deletingId,
 }: {
   loading: boolean;
   rows: ReportDefinition[];
@@ -198,6 +230,8 @@ function GalleryGrid({
   onEmptyCta?: () => void;
   onDelete?: (id: string) => void;
   onUseTemplate?: (definition: ReportDefinition) => void;
+  isDeleting?: boolean;
+  deletingId?: string;
 }) {
   if (loading) {
     return (
@@ -230,6 +264,8 @@ function GalleryGrid({
           definition={r}
           onDelete={onDelete}
           onUseTemplate={onUseTemplate}
+          disabled={isDeleting}
+          isDeleting={isDeleting && deletingId === r.id}
         />
       ))}
     </div>

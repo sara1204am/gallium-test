@@ -359,8 +359,9 @@ function safeTranslate(
   t: ReturnType<typeof useTranslations>,
   key: string,
 ): string {
+  if (!key) return '';
   try {
-    return t(key);
+    return typeof t.has === 'function' && t.has(key) ? t(key) : key;
   } catch {
     return key;
   }

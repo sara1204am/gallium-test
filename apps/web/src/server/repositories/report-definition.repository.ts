@@ -12,6 +12,9 @@ export type ReportDefinitionRow = {
   createdAt: Date;
   updatedAt: number;
   softDelete: boolean;
+  kind: string;
+  tags: unknown;
+  thumbnail: string | null;
 };
 
 export type ReportDefinitionHistoryRow = {
@@ -36,7 +39,48 @@ const SELECT = {
   createdAt: true,
   updatedAt: true,
   softDelete: true,
+  kind: true,
+  tags: true,
+  thumbnail: true,
 } as const;
+
+async function enrichCustomQueryTags(
+  prisma: PrismaClient,
+  rows: ReportDefinitionRow[],
+): Promise<ReportDefinitionRow[]> {
+  const customRowsToFetch = rows.filter(
+    (r) => r.queryKey?.startsWith('custom:') && (!r.tags || (Array.isArray(r.tags) && r.tags.length === 0)),
+  );
+
+  if (customRowsToFetch.length === 0) {
+    return rows;
+  }
+
+  const ids = customRowsToFetch.map((r) => r.queryKey.slice('custom:'.length));
+  const customDefs = await prisma.custom_query_definition.findMany({
+    where: { id: { in: ids }, softDelete: false },
+    select: { id: true, models: true },
+  });
+
+  const modelsMap = new Map<string, string[]>();
+  for (const def of customDefs) {
+    if (Array.isArray(def.models)) {
+      modelsMap.set(def.id, def.models as string[]);
+    }
+  }
+
+  for (const r of rows) {
+    if (r.queryKey?.startsWith('custom:') && (!r.tags || (Array.isArray(r.tags) && r.tags.length === 0))) {
+      const cid = r.queryKey.slice('custom:'.length);
+      const models = modelsMap.get(cid);
+      if (models) {
+        r.tags = models;
+      }
+    }
+  }
+
+  return rows;
+}
 
 export async function listDefinitions(
   prisma: PrismaClient,
@@ -58,22 +102,28 @@ export async function listDefinitions(
   ]);
   const hasMore = rows.length > limit;
   if (hasMore) rows.pop();
-  return { rows, nextCursor: hasMore ? rows[rows.length - 1]?.id : undefined, total };
+
+  const enrichedRows = await enrichCustomQueryTags(prisma, rows);
+  return { rows: enrichedRows, nextCursor: hasMore ? rows[rows.length - 1]?.id : undefined, total };
 }
 
 export async function findDefinitionById(
   prisma: PrismaClient,
   id: string,
 ): Promise<ReportDefinitionRow | null> {
-  return prisma.report_definition.findFirst({
+  const row = await prisma.report_definition.findFirst({
     where: { id, softDelete: false },
     select: SELECT,
-  }) as Promise<ReportDefinitionRow | null>;
+  }) as ReportDefinitionRow | null;
+
+  if (!row) return null;
+  const enriched = await enrichCustomQueryTags(prisma, [row]);
+  return enriched[0] ?? null;
 }
 
 export async function createDefinition(
   prisma: PrismaClient,
-  data: { name: string; description?: string; queryKey: string; canvas: unknown; createdBy: string },
+  data: { name: string; description?: string; queryKey: string; canvas: unknown; createdBy: string; kind?: string; tags?: string[] },
 ): Promise<ReportDefinitionRow> {
   return prisma.report_definition.create({
     data: {
@@ -85,6 +135,8 @@ export async function createDefinition(
       version: 1,
       createdBy: data.createdBy,
       updatedAt: Date.now(),
+      kind: data.kind ?? 'report',
+      tags: data.tags ?? [],
     },
     select: SELECT,
   }) as Promise<ReportDefinitionRow>;
@@ -93,7 +145,7 @@ export async function createDefinition(
 export async function updateDefinition(
   prisma: PrismaClient,
   id: string,
-  data: { name?: string; description?: string; queryKey?: string; canvas?: unknown },
+  data: { name?: string; description?: string; queryKey?: string; canvas?: unknown; tags?: string[] },
 ): Promise<ReportDefinitionRow> {
   return prisma.$transaction(async (tx) => {
     const current = await tx.report_definition.findFirstOrThrow({ where: { id } });
@@ -113,6 +165,7 @@ export async function updateDefinition(
         ...(data.description !== undefined && { description: data.description }),
         ...(data.queryKey !== undefined && { queryKey: data.queryKey }),
         ...(data.canvas !== undefined && { canvas: data.canvas as never }),
+        ...(data.tags !== undefined && { tags: data.tags }),
         version: { increment: 1 },
         updatedAt: Date.now(),
       },

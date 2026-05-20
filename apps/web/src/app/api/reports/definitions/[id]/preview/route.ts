@@ -22,11 +22,24 @@ import { renderCanvas } from '@/server/reports/definition.renderer';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export const GET = withAuth<{ id: string }>(async ({ ctx, params }) => {
+export const GET = withAuth<{ id: string }>(async ({ req, ctx, params }) => {
   const { id } = params;
   const row = await getDefinition(ctx, id);
 
-  const html = await renderCanvas(ctx.prisma, row.canvas, { standalone: true });
+  const paramsOverride: Record<string, string> = {};
+  if (req) {
+    for (const [key, value] of req.nextUrl.searchParams.entries()) {
+      const match = key.match(/^params\[(.*)\]$/);
+      if (match && match[1]) {
+        paramsOverride[match[1]] = value;
+      }
+    }
+  }
+
+  const html = await renderCanvas(ctx.prisma, row.canvas, {
+    standalone: true,
+    params: paramsOverride,
+  });
 
   return new NextResponse(html, {
     status: 200,

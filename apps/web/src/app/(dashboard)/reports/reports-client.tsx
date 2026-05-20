@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/client';
 import {
   buildDownloadUrl,
@@ -14,6 +16,8 @@ import {
   type ParamDef,
   type ReportTemplate,
 } from '@/lib/api/reports';
+import { listDefinitions, type ReportDefinition } from '@/lib/api/report-definition';
+import { CustomReportRunner } from '@/components/reports/CustomReportRunner';
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -24,7 +28,7 @@ function readCookie(name: string): string | null {
   return null;
 }
 
-type Tab = 'run' | 'history';
+type Tab = 'run' | 'history' | 'custom';
 
 type ExecutionItem = {
   id: string;
@@ -52,14 +56,28 @@ async function fetchExecutions(params: {
   return res.json() as Promise<{ items: ExecutionItem[]; nextCursor: string | null; total: number }>;
 }
 
-export function ReportsClient() {
+interface ReportsClientProps {
+  /** Whether the dynamic query builder feature is enabled. */
+  featureQueryBuilder?: boolean;
+  /** Pre-selected report definition id to run (from ?runId= search param). */
+  initialRunId?: string;
+}
+
+export function ReportsClient({ featureQueryBuilder, initialRunId }: ReportsClientProps = {}) {
   const t = useTranslations('dashboardPages');
   const [templates, setTemplates] = useState<ReportTemplate[] | null>(null);
   const [queryKeys, setQueryKeys] = useState<Array<{ key: string; label: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<ReportTemplate | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [tab, setTab] = useState<Tab>('run');
+  const [tab, setTab] = useState<Tab>(
+    featureQueryBuilder && initialRunId ? 'custom' : 'run',
+  );
+
+  // Active custom report id for runner
+  const [activeCustomId, setActiveCustomId] = useState<string | null>(
+    initialRunId ?? null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -88,9 +106,19 @@ export function ReportsClient() {
       <div style={styles.tabs}>
         <button type="button" style={{ ...styles.tab, ...(tab === 'run' ? styles.tabActive : {}) }} onClick={() => setTab('run')}>{t('reports.tabRun')}</button>
         <button type="button" style={{ ...styles.tab, ...(tab === 'history' ? styles.tabActive : {}) }} onClick={() => setTab('history')}>{t('reports.tabHistory')}</button>
+        {featureQueryBuilder && (
+          <button type="button" style={{ ...styles.tab, ...(tab === 'custom' ? styles.tabActive : {}) }} onClick={() => setTab('custom')}>{t('reports.tabCustomReports')}</button>
+        )}
       </div>
 
       {tab === 'history' && <ExecutionHistory templateId={active?.id} />}
+
+      {tab === 'custom' && featureQueryBuilder && (
+        <CustomReportsTab
+          activeId={activeCustomId}
+          onSelect={(id) => setActiveCustomId(id)}
+        />
+      )}
 
       {tab === 'run' && (
         <div style={styles.layout}>
@@ -130,6 +158,149 @@ export function ReportsClient() {
           </main>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── Custom Reports Tab ───────────────────────────────────────────────────────
+
+function CustomReportsTab({
+  activeId,
+  onSelect,
+}: {
+  activeId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const t = useTranslations('dashboardPages');
+  const [search, setSearch] = useState('');
+  const [selectedModel, setSelectedModel] = useState('');
+
+  // Load published canvas-based reports with custom:* queryKey
+  const customQuery = useQuery({
+    queryKey: ['report-definitions', 'custom', 'published'],
+    queryFn: async () => {
+      const result = await listDefinitions({ limit: 100, status: 'published', kind: 'report' });
+      return result.rows.filter((r) => r.queryKey?.startsWith('custom:'));
+    },
+  });
+
+  const reports = customQuery.data ?? [];
+
+  // Harvest unique models from all reports
+  const allModels = Array.from(
+    new Set(
+      reports.flatMap((r) => r.tags)
+    )
+  ).sort();
+
+  // Filter reports by search and model selection
+  const filteredReports = reports.filter((r) => {
+    const matchesSearch = r.name.toLowerCase().includes(search.toLowerCase()) ||
+                          (r.description ?? '').toLowerCase().includes(search.toLowerCase());
+    const matchesModel = !selectedModel || r.tags.includes(selectedModel);
+    return matchesSearch && matchesModel;
+  });
+
+  // Auto-select the first report from the filtered list if none is active
+  const firstId = filteredReports[0]?.id;
+  const hasAutoSelected = useRef(false);
+  useEffect(() => {
+    if (!hasAutoSelected.current && !activeId && firstId) {
+      hasAutoSelected.current = true;
+      onSelect(firstId);
+    }
+  }, [firstId, activeId, onSelect]);
+
+  if (customQuery.isPending) {
+    return <p style={styles.muted}>{t('reports.customReports.loading')}</p>;
+  }
+
+  if (customQuery.isError) {
+    return <p style={styles.error}>{t('reports.customReports.error')}</p>;
+  }
+
+  return (
+    <div style={styles.layout}>
+      {/* Sidebar list */}
+      <aside style={styles.sidebar}>
+        <div style={styles.sidebarHeader}>
+          <span style={styles.sidebarTitle}>
+            {t('reports.tabCustomReports')}
+          </span>
+          <Link href="/reports-builder" style={{ textDecoration: 'none' }}>
+            <span style={styles.newBtn} title={t('reports.customReports.goToDesigner')}>
+              <i className="pi pi-plus text-sm" />
+            </span>
+          </Link>
+        </div>
+
+        {/* Search & Model filters */}
+        <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8, borderBottom: '1px solid var(--color-border)' }}>
+          <input
+            type="text"
+            placeholder={t('reports.customReports.searchPlaceholder')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={styles.paramInput}
+          />
+          {allModels.length > 0 && (
+            <select
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              style={styles.paramInput}
+            >
+              <option value="">{t('reports.customReports.allModels')}</option>
+              {allModels.map((model) => (
+                <option key={model} value={model}>
+                  {model.charAt(0).toUpperCase() + model.slice(1)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {filteredReports.length === 0 ? (
+          <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <p style={styles.muted}>{t('reports.customReports.empty')}</p>
+            <Link href="/reports-builder" style={styles.linkBtn}>
+              {t('reports.customReports.goToDesigner')}
+            </Link>
+          </div>
+        ) : (
+          filteredReports.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => onSelect(r.id)}
+              style={{
+                ...styles.templateBtn,
+                ...(activeId === r.id ? styles.templateBtnActive : {}),
+              }}
+            >
+              <div style={styles.templateName}>{r.name}</div>
+              {r.description && (
+                <div style={styles.templateDesc}>{r.description}</div>
+              )}
+              {r.tags.length > 0 && (
+                <div style={{ marginTop: 4, fontSize: 11, color: 'var(--color-primary)', fontWeight: 500 }}>
+                  {r.tags.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(' + ')}
+                </div>
+              )}
+            </button>
+          ))
+        )}
+      </aside>
+
+      {/* Main content — runner */}
+      <main style={styles.main}>
+        {activeId ? (
+          <CustomReportRunner definitionId={activeId} />
+        ) : (
+          <div style={styles.empty}>
+            <p style={styles.muted}>{t('reports.customReports.noSelection')}</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
@@ -530,7 +701,20 @@ const DEFAULT_TEMPLATE = `<!DOCTYPE html>
 
 const styles: Record<string, React.CSSProperties> = {
   tabs: { display: 'flex', borderBottom: '1px solid var(--color-border)', background: 'var(--color-bg)' },
-  tab: { background: 'transparent', border: 'none', borderBottom: '2px solid transparent', padding: '10px 18px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)', fontWeight: 500 },
+  tab: {
+    background: 'transparent',
+    borderTop: 'none',
+    borderLeft: 'none',
+    borderRight: 'none',
+    borderBottomWidth: '2px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: 'transparent',
+    padding: '10px 18px',
+    fontSize: 14,
+    cursor: 'pointer',
+    color: 'var(--color-muted)',
+    fontWeight: 500,
+  },
   tabActive: { borderBottomColor: 'var(--color-primary)', color: 'var(--color-fg)' },
   historyContainer: { padding: 24, display: 'flex', flexDirection: 'column', gap: 16 },
   historyHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
@@ -538,7 +722,7 @@ const styles: Record<string, React.CSSProperties> = {
   th: { textAlign: 'left', padding: '8px 12px', borderBottom: '2px solid var(--color-border)', fontWeight: 600, fontSize: 13, color: 'var(--color-muted)' },
   td: { padding: '8px 12px', borderBottom: '1px solid var(--color-border)', fontSize: 14 },
   layout: { display: 'flex', gap: 0, minHeight: 'calc(100vh - 120px)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', overflow: 'hidden', background: 'var(--color-bg)' },
-  sidebar: { width: 260, borderRight: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', flexShrink: 0 },
+  sidebar: { width: 260, borderRight: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', flexShrink: 0, overflowY: 'auto' },
   sidebarHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--color-border)' },
   sidebarTitle: { fontWeight: 600, fontSize: 14 },
   newBtn: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', width: 26, height: 26, fontSize: 18, lineHeight: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
@@ -564,4 +748,5 @@ const styles: Record<string, React.CSSProperties> = {
   textarea: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '8px 10px', fontSize: 13, fontFamily: 'monospace', resize: 'vertical', color: 'var(--color-fg)' },
   muted: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },
   error: { color: 'var(--color-danger)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px', margin: 0 },
+  linkBtn: { color: 'var(--color-primary)', fontSize: 13, textDecoration: 'underline', display: 'inline-block' },
 };

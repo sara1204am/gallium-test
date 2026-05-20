@@ -22,7 +22,9 @@ interface QueryBuilderDialogProps {
   visible: boolean;
   onHide: () => void;
   definitionId: string | null; // Null means create new
-  onConfirm: (id: string, name: string) => void;
+  /** Called after the custom query definition is saved. Receives the saved id,
+   *  the data-source name, and the list of selected model names (for tags). */
+  onConfirm: (id: string, name: string, models: string[]) => void;
 }
 
 export function QueryBuilderDialog({
@@ -181,7 +183,7 @@ export function QueryBuilderDialog({
 
       // Let parents know definition is saved
       if (saved.id) {
-        onConfirm(saved.id, saved.name);
+        onConfirm(saved.id, saved.name, selectedModels);
       }
       onHide();
     } catch (err) {
