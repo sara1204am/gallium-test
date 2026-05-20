@@ -5,10 +5,12 @@
  * Asserts:
  *  1. `beforeunload` is attached when dirty and removed when clean.
  *  2. The `beforeunload` handler calls `preventDefault`.
- *  3. `history.pushState` and `history.replaceState` are patched while dirty
- *     and cancel when `window.confirm` returns false; pass through when true.
- *  4. The patches are reverted on cleanup (when dirty flips to false).
- *  5. `popstate` re-pushes the original form URL and prompts the user.
+ *  3. `history.pushState` / `history.replaceState` are patched while dirty
+ *     and cancel when `confirm` returns false; pass through when true.
+ *  4. Patches are reverted on cleanup.
+ *  5. A sentinel history entry is pushed on arm; popstate prompts and either
+ *     re-pushes the sentinel (decline) or tears down + back() (accept).
+ *  6. Cleanup pops the sentinel when still parked on it.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,13 +18,14 @@ import { cleanup, renderHook } from '@testing-library/react';
 
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
+const SENTINEL_MARKER = '__ga10UnsavedGuardSentinel';
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
 beforeEach(() => {
-  // Each test starts on the same URL so popstate logic is deterministic.
   window.history.replaceState(null, '', '/forms/abc/edit');
 });
 
@@ -67,49 +70,45 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('cancels history.pushState when confirm() returns false', () => {
-    const original = window.history.pushState.bind(window.history);
-    const spy = vi.fn(original);
-    window.history.pushState = spy;
+    const spy = vi.spyOn(window.history, 'pushState');
 
     renderHook(() => useUnsavedChangesGuard(true, { confirmMessage: 'leave?' }));
 
+    // The hook itself pushed the sentinel once via the captured original —
+    // start counting user calls from here.
+    const sentinelCalls = spy.mock.calls.length;
+
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
-    // After mount, pushState has been patched. Calling it must prompt and bail.
     window.history.pushState(null, '', '/other');
 
     expect(confirmSpy).toHaveBeenCalledWith('leave?');
-    expect(spy).not.toHaveBeenCalled();
+    // Decline → no additional pushState call beyond the sentinel.
+    expect(spy.mock.calls.length).toBe(sentinelCalls);
     expect(window.location.pathname).toBe('/forms/abc/edit');
   });
 
   it('allows history.pushState when confirm() returns true', () => {
-    const original = window.history.pushState.bind(window.history);
-    const spy = vi.fn(original);
-    window.history.pushState = spy;
+    const spy = vi.spyOn(window.history, 'pushState');
 
     renderHook(() => useUnsavedChangesGuard(true));
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const before = spy.mock.calls.length;
 
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     window.history.pushState(null, '', '/other');
 
-    expect(spy).toHaveBeenCalledWith(null, '', '/other');
+    expect(spy.mock.calls.length).toBe(before + 1);
     expect(window.location.pathname).toBe('/other');
   });
 
   it('cancels history.replaceState when confirm() returns false', () => {
-    const original = window.history.replaceState.bind(window.history);
-    const spy = vi.fn(original);
-    window.history.replaceState = spy;
-
     renderHook(() => useUnsavedChangesGuard(true));
 
     vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     window.history.replaceState(null, '', '/replaced');
 
-    expect(spy).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/forms/abc/edit');
   });
 
@@ -122,7 +121,6 @@ describe('useUnsavedChangesGuard', () => {
       { initialProps: { dirty: true } },
     );
 
-    // While dirty, the patches have replaced the native methods.
     expect(window.history.pushState).not.toBe(originalPush);
     expect(window.history.replaceState).not.toBe(originalReplace);
 
@@ -132,18 +130,64 @@ describe('useUnsavedChangesGuard', () => {
     expect(window.history.replaceState).toBe(originalReplace);
   });
 
-  it('prompts on popstate and stays on the form URL when declined', () => {
+  it('plants a sentinel history entry when arming', () => {
+    expect(isSentinel(window.history.state)).toBe(false);
+    renderHook(() => useUnsavedChangesGuard(true));
+    expect(isSentinel(window.history.state)).toBe(true);
+    expect(window.location.pathname).toBe('/forms/abc/edit');
+  });
+
+  it('on popstate decline, re-plants the sentinel', () => {
+    // Spy on the platform `pushState` BEFORE the hook arms so we count every
+    // sentinel push (the hook's internal calls use the captured original).
+    const pushSpy = vi.spyOn(window.history, 'pushState');
+
     renderHook(() => useUnsavedChangesGuard(true, { confirmMessage: 'leave?' }));
 
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    // Mount planted the sentinel once.
+    expect(pushSpy).toHaveBeenCalledTimes(1);
+    expect(isSentinel(pushSpy.mock.calls[0]?.[0])).toBe(true);
 
-    // Simulate the browser navigating away (popstate) before our handler fires.
-    // The handler should re-push the form URL via the *original* pushState.
-    window.history.replaceState(null, '', '/previous');
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     window.dispatchEvent(new PopStateEvent('popstate'));
 
     expect(confirmSpy).toHaveBeenCalledWith('leave?');
+    // The decline branch re-pushes the sentinel.
+    expect(pushSpy).toHaveBeenCalledTimes(2);
+    expect(isSentinel(pushSpy.mock.calls[1]?.[0])).toBe(true);
     expect(window.location.pathname).toBe('/forms/abc/edit');
+  });
+
+  it('on popstate accept, restores history and lets back through', () => {
+    renderHook(() => useUnsavedChangesGuard(true));
+
+    const originalPushAfterMount = window.history.pushState;
+    // The patch is in place while dirty.
+    expect(originalPushAfterMount).not.toBe(Object.getPrototypeOf(window.history).pushState);
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(backSpy).toHaveBeenCalled();
+    // History methods restored before the back() call so it isn't re-prompted.
+    expect(window.history.pushState).toBe(Object.getPrototypeOf(window.history).pushState);
+  });
+
+  it('cleanup pops the sentinel when still parked on it', () => {
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+
+    const { rerender } = renderHook(
+      ({ dirty }: { dirty: boolean }) => useUnsavedChangesGuard(dirty),
+      { initialProps: { dirty: true } },
+    );
+
+    // We're parked on the sentinel right after mount.
+    expect(isSentinel(window.history.state)).toBe(true);
+
+    rerender({ dirty: false });
+    expect(backSpy).toHaveBeenCalled();
   });
 
   it('does nothing when not dirty', () => {
@@ -153,10 +197,19 @@ describe('useUnsavedChangesGuard', () => {
 
     const confirmSpy = vi.spyOn(window, 'confirm');
 
-    // pushState was never patched, so calling it must not prompt.
     expect(window.history.pushState).toBe(originalPush);
+    expect(isSentinel(window.history.state)).toBe(false);
 
     window.history.pushState(null, '', '/other');
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 });
+
+function isSentinel(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    SENTINEL_MARKER in state &&
+    (state as Record<string, unknown>)[SENTINEL_MARKER] === true
+  );
+}
