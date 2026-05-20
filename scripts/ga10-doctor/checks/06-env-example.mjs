@@ -1,11 +1,11 @@
 // Every variable parsed from `process.env` in the server boot path should be
-// listed in apps/web/.env.example so a fresh checkout boots without trial
+// listed in the root .env.example so a fresh checkout boots without trial
 // and error. The check parses the env schema and diffs key sets.
 import { readUtf8, exists, rel } from '../util.mjs';
 import { join } from 'node:path';
 
 const ENV_SCHEMA = 'apps/web/src/server/env.ts';
-const EXAMPLE = 'apps/web/.env.example';
+const EXAMPLE = '.env.example';
 
 // Optional vars that are intentionally not in the public example
 // (e.g. provider creds that ship empty by default).
