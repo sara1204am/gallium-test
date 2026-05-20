@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
+import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
   1: { bg: '#dbeafe', color: '#1e40af' },
@@ -22,6 +23,8 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(false);
+  openRef.current = open;
 
   function formatRelativeTime(iso: string): string {
     const diff = Date.now() - new Date(iso).getTime();
@@ -78,11 +81,28 @@ export function NotificationBell() {
     setOpen(false);
   }
 
+  const refreshOpenList = useCallback(async () => {
+    try {
+      const r = await listNotifications({ limit: 20 });
+      setItems(r.items);
+      setUnread(r.unreadCount);
+    } catch { /* silent */ }
+  }, []);
+
+  const { status: wsStatus } = useNotificationSocket({
+    onNotification: () => {
+      setUnread((c) => c + 1);
+      if (openRef.current) refreshOpenList();
+    },
+  });
+
   useEffect(() => {
     fetchCount();
+    // Only fall back to polling when the WS isn't carrying push events.
+    if (wsStatus === 'connected') return;
     const interval = setInterval(fetchCount, POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [fetchCount]);
+  }, [fetchCount, wsStatus]);
 
   // Close on outside click
   useEffect(() => {
