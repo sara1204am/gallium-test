@@ -628,6 +628,19 @@
         "fieldScan": "Statut de l'analyse",
         "fieldUploadedBy": "Téléversé par",
         "fieldCreated": "Créé"
+      },
+      "scanClean": "[TODO] Clean",
+      "scanInfected": "[TODO] Infected",
+      "scanPending": "[TODO] Pending",
+      "bulkDelete": {
+        "action": "[TODO] Delete selected",
+        "title": "[TODO] Delete selected documents",
+        "body": "[TODO] Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
+        "partial": "[TODO] Deleted {deleted} of {total}. Some documents could not be removed."
+      },
+      "preview": {
+        "unsupported": "[TODO] Preview is not available for this file type.",
+        "download": "[TODO] Download to view"
       }
     },
     "forms": {

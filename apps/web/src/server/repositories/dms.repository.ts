@@ -29,30 +29,109 @@ export interface ListOpts {
   modelId?: string;
   /** Office-scope allowlist injected by the service layer (multitenancy). */
   officeIds?: string[];
+  /** Case-insensitive substring match against `name`. */
+  search?: string;
+  /** Cursor-based pagination (preferred). Mutually exclusive with offset. */
+  cursor?: string;
+  /** Field/dir to sort by. Defaults to createdAt desc. */
+  sort?: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' };
   limit: number;
-  offset: number;
+  /** Legacy offset pagination (only honored when no cursor is provided). */
+  offset?: number;
+}
+
+const DATE_SORT_FIELDS = new Set<string>(['createdAt']);
+
+type CursorPayload = { sortValue: string; id: string };
+
+function encodeCursor(row: { id: string } & Record<string, unknown>, sortField: string): string {
+  const raw = row[sortField];
+  const sortValue = raw instanceof Date ? raw.toISOString() : String(raw ?? '');
+  return Buffer.from(JSON.stringify({ sortValue, id: row.id })).toString('base64');
+}
+
+function decodeCursor(cursor: string): CursorPayload | null {
+  try {
+    return JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8')) as CursorPayload;
+  } catch {
+    return null;
+  }
 }
 
 export async function listAll(prisma: PrismaClient, opts: ListOpts) {
-  const where: Prisma.dmsWhereInput = {
+  const baseWhere: Prisma.dmsWhereInput = {
     softDelete: false,
     scanStatus: { not: 'PENDING' },
     ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
     ...(opts.model ? { model: opts.model } : {}),
     ...(opts.modelId ? { modelId: opts.modelId } : {}),
     ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    ...(opts.search ? { name: { contains: opts.search, mode: 'insensitive' } } : {}),
   };
+
+  const sortField = opts.sort?.field ?? 'createdAt';
+  const sortDir = opts.sort?.dir ?? 'desc';
+  const orderBy: Prisma.dmsOrderByWithRelationInput[] = [
+    { [sortField]: sortDir } as Prisma.dmsOrderByWithRelationInput,
+    { id: 'asc' },
+  ];
+
+  // Cursor pagination — preferred path. Stable across pages because the
+  // orderBy tail is `id asc`, giving a deterministic tiebreaker.
+  if (opts.cursor || !opts.offset) {
+    let where: Prisma.dmsWhereInput = baseWhere;
+    if (opts.cursor) {
+      const decoded = decodeCursor(opts.cursor);
+      if (decoded) {
+        const cursorSortVal: unknown = DATE_SORT_FIELDS.has(sortField)
+          ? new Date(decoded.sortValue)
+          : decoded.sortValue;
+        const ltgt = sortDir === 'desc' ? 'lt' : 'gt';
+        where = {
+          AND: [
+            baseWhere,
+            {
+              OR: [
+                { [sortField]: { [ltgt]: cursorSortVal } } as Prisma.dmsWhereInput,
+                { [sortField]: cursorSortVal as never, id: { gt: decoded.id } } as Prisma.dmsWhereInput,
+              ],
+            },
+          ],
+        };
+      }
+    }
+
+    const [rows, total] = await Promise.all([
+      prisma.dms.findMany({
+        where,
+        select: SELECT_LIST,
+        orderBy,
+        take: opts.limit + 1,
+      }),
+      prisma.dms.count({ where: baseWhere }),
+    ]);
+
+    const hasMore = rows.length > opts.limit;
+    if (hasMore) rows.pop();
+    const lastRow = rows[rows.length - 1];
+    const nextCursor = hasMore && lastRow ? encodeCursor(lastRow as { id: string } & Record<string, unknown>, sortField) : undefined;
+
+    return { items: rows, total, nextCursor };
+  }
+
+  // Legacy offset path — kept for any out-of-tree callers still passing
+  // `offset` directly. Cursor mode is the path the DataBrowser UI uses.
   const [items, total] = await prisma.$transaction([
     prisma.dms.findMany({
-      where,
+      where: baseWhere,
       select: SELECT_LIST,
-      orderBy: { createdAt: 'desc' },
+      orderBy,
       take: opts.limit,
       skip: opts.offset,
     }),
-    prisma.dms.count({ where }),
+    prisma.dms.count({ where: baseWhere }),
   ]);
-  return { items, total };
+  return { items, total, nextCursor: undefined as string | undefined };
 }
 
 export async function findById(

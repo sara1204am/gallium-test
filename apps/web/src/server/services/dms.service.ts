@@ -69,13 +69,45 @@ async function requireWrite(roles: string[]): Promise<void> {
 export async function list(
   ctx: RequestContext,
   roles: string[],
-  opts: { categoryCt?: string; model?: string; modelId?: string; limit: number; offset: number },
-): Promise<{ items: DmsDto[]; total: number }> {
+  opts: {
+    categoryCt?: string;
+    model?: string;
+    modelId?: string;
+    search?: string;
+    cursor?: string;
+    sort?: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' };
+    limit: number;
+    offset?: number;
+  },
+): Promise<{ items: DmsDto[]; total: number; nextCursor?: string }> {
   await requireRead(roles);
   // Multitenancy: a scoped caller only sees documents in its office allowlist.
   const officeIds = await resolveOfficeScope(ctx, 'dms:*');
   const r = await listAll(ctx.prisma, { ...opts, officeIds });
-  return { items: r.items.map(toDto), total: r.total };
+  return { items: r.items.map(toDto), total: r.total, nextCursor: r.nextCursor };
+}
+
+export async function bulkSoftDelete(
+  ctx: RequestContext,
+  roles: string[],
+  ids: string[],
+): Promise<{ deleted: string[]; failed: Array<{ id: string; error: string }> }> {
+  await requireWrite(roles);
+  const results = await Promise.allSettled(
+    ids.map((id) => softDeleteDocument(ctx, roles, id)),
+  );
+  const deleted: string[] = [];
+  const failed: Array<{ id: string; error: string }> = [];
+  results.forEach((r, i) => {
+    const id = ids[i] ?? '';
+    if (r.status === 'fulfilled') {
+      deleted.push(id);
+    } else {
+      const reason = r.reason as { code?: string; message?: string };
+      failed.push({ id, error: reason?.code ?? reason?.message ?? 'unknown' });
+    }
+  });
+  return { deleted, failed };
 }
 
 export async function summary(
