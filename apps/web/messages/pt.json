@@ -6,12 +6,7 @@
     "noMatches": "Nenhum resultado",
     "hintNavigate": "↑↓ navegar",
     "hintOpen": "↵ abrir",
-    "hintClose": "Esc fechar",
-    "navigation": "[TODO] Navigation",
-    "records": "[TODO] Records",
-    "groupBeneficiaries": "[TODO] Beneficiaries",
-    "groupDocuments": "[TODO] Documents",
-    "groupForms": "[TODO] Forms"
+    "hintClose": "Esc fechar"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversa com o agente",
@@ -2207,11 +2202,7 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Selecionar idioma",
-    "search": {
-      "open": "[TODO] Search",
-      "placeholder": "[TODO] Search pages or records…"
-    }
+    "selectLanguage": "Selecionar idioma"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

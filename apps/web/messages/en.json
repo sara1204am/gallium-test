@@ -1,17 +1,12 @@
 {
   "commandPalette": {
     "label": "Command palette",
-    "placeholder": "Search pages or records…",
+    "placeholder": "Go to… (type a page name)",
     "searchLabel": "Command palette search",
     "noMatches": "No matches",
     "hintNavigate": "↑↓ navigate",
     "hintOpen": "↵ open",
-    "hintClose": "Esc close",
-    "navigation": "Navigation",
-    "records": "Records",
-    "groupBeneficiaries": "Beneficiaries",
-    "groupDocuments": "Documents",
-    "groupForms": "Forms"
+    "hintClose": "Esc close"
   },
   "aiAgentChat": {
     "conversationLabel": "Agent conversation",
@@ -2066,11 +2061,7 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language",
-    "search": {
-      "open": "Search",
-      "placeholder": "Search pages or records…"
-    }
+    "selectLanguage": "Select language"
   },
   "home": {
     "welcome": "Welcome, {name}",

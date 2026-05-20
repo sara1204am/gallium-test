@@ -126,12 +126,11 @@ export function useFieldDetail(field: LeafField) {
     mode: 'onChange',
   });
 
-  // Re-seed the form whenever the selected field changes (by uid only — key
-  // edits must not trigger a reset mid-edit).
+  // Re-seed the form whenever the selected field changes (by uid/key).
   useEffect(() => {
     form.reset(leafToDraft(field));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [field.uid]);
+  }, [field.uid, field.key]);
 
   return form;
 }

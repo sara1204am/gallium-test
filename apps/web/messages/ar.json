@@ -6,12 +6,7 @@
     "noMatches": "لا توجد نتائج",
     "hintNavigate": "↑↓ تنقّل",
     "hintOpen": "↵ فتح",
-    "hintClose": "Esc إغلاق",
-    "navigation": "[TODO] Navigation",
-    "records": "[TODO] Records",
-    "groupBeneficiaries": "[TODO] Beneficiaries",
-    "groupDocuments": "[TODO] Documents",
-    "groupForms": "[TODO] Forms"
+    "hintClose": "Esc إغلاق"
   },
   "aiAgentChat": {
     "conversationLabel": "محادثة الوكيل",
@@ -2207,11 +2202,7 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "اختر اللغة",
-    "search": {
-      "open": "[TODO] Search",
-      "placeholder": "[TODO] Search pages or records…"
-    }
+    "selectLanguage": "اختر اللغة"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

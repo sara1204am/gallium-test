@@ -36,9 +36,9 @@ export function FormEngineEditorClient({ formUid }: FormEngineEditorClientProps)
         </div>
       ) : query.isError ? (
         <Message severity="error" text={t('loadError')} />
-      ) : query.data ? (
+      ) : (
         <FormEngineEditor form={query.data} />
-      ) : null}
+      )}
     </>
   );
 }

@@ -9,14 +9,6 @@
 import { useTranslations } from 'next-intl';
 import type { WorkbenchFormStatus } from '@ga10/shared';
 
-// Inject the pulse keyframes once at module load time.
-if (typeof document !== 'undefined' && !document.getElementById('fe-pulse-keyframes')) {
-  const style = document.createElement('style');
-  style.id = 'fe-pulse-keyframes';
-  style.textContent = '@keyframes fe-pulse{0%,100%{opacity:1}50%{opacity:.35}}';
-  document.head.appendChild(style);
-}
-
 interface FormStatusBadgeProps {
   status: WorkbenchFormStatus;
   /** Render a smaller variant for dense list rows. */
@@ -82,6 +74,7 @@ export function FormStatusBadge({ status, compact }: FormStatusBadgeProps) {
         }}
       />
       {t(status)}
+      <style>{`@keyframes fe-pulse{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
     </span>
   );
 }

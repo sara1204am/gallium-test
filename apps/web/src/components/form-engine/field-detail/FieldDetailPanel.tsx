@@ -184,14 +184,10 @@ function LeafFieldDetail({
 
   // Re-emit the rebuilt leaf field on every valid change.
   const emit = useCallback(() => {
+    if (!formState.isValid && Object.keys(formState.errors).length > 0) return;
     const draft = form.getValues();
-    // Only block emit when there are actual validation errors on touched fields.
-    const touchedErrors = Object.keys(formState.errors).filter(
-      (key) => formState.touchedFields[key as keyof typeof formState.touchedFields],
-    );
-    if (touchedErrors.length > 0) return;
     onChange(draftToLeaf(draft, field.uid));
-  }, [form, formState.errors, formState.touchedFields, field.uid, onChange]);
+  }, [form, formState.errors, formState.isValid, field.uid, onChange]);
 
   useEffect(() => {
     const sub = watch(() => emit());

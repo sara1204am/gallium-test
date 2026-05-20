@@ -8,7 +8,7 @@ const authFile = path.join(__dirname, '.auth/admin.json');
 setup('admin login', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(process.env.E2E_EMAIL ?? 'admin@ga10.local');
-  await page.locator('#password').fill(process.env.E2E_PASSWORD ?? 'Admin123!Admin');
+  await page.getByLabel('Password').fill(process.env.E2E_PASSWORD ?? 'Admin123!Admin');
   // exact: true — the page also has a "Sign in with a passkey" button that
   // matches the substring without the flag.
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
