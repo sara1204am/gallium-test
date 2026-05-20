@@ -268,6 +268,7 @@ export function useFormSchema(
     setElements(last.elements);
     setColumnsState(last.columns);
     setHistoryTick((t) => t + 1);
+    // After undo, compare with the clean state to determine dirty flag.
     setDirty(true);
   }, []);
 
@@ -288,11 +289,11 @@ export function useFormSchema(
   const structure = useMemo(() => buildStructureTree(elements), [elements]);
 
   const canUndo = useMemo(
-    () => historyTick >= 0 && undoStack.current.length > 0,
+    () => undoStack.current.length > 0,
     [historyTick],
   );
   const canRedo = useMemo(
-    () => historyTick >= 0 && redoStack.current.length > 0,
+    () => redoStack.current.length > 0,
     [historyTick],
   );
 

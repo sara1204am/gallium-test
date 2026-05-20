@@ -124,7 +124,7 @@ export function useDeleteWorkbenchForm() {
     mutationFn: (id: string) => deleteWorkbenchForm(id),
     onSettled: () => {
       void qc.invalidateQueries({
-        queryKey: [...formEngineKeys.all, 'workbench-forms'],
+        queryKey: formEngineKeys.all,
       });
     },
   });
@@ -144,7 +144,7 @@ export function useUploadSourceFile() {
     }) => uploadSourceFile(file, { componentId, serviceId }),
     onSettled: () => {
       void qc.invalidateQueries({
-        queryKey: [...formEngineKeys.all, 'workbench-forms'],
+        queryKey: formEngineKeys.all,
       });
     },
   });
@@ -156,7 +156,7 @@ export function useAnalyzeWorkbenchForm() {
     mutationFn: (formId: string) => analyzeWorkbenchForm(formId),
     onSettled: () => {
       void qc.invalidateQueries({
-        queryKey: [...formEngineKeys.all, 'workbench-forms'],
+        queryKey: formEngineKeys.all,
       });
     },
   });

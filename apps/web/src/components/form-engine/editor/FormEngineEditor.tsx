@@ -9,7 +9,7 @@
 //
 // Behavioural spec: casper-zn45/form-engine-ui/lib/fe-form-editor.js.
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -122,6 +122,15 @@ export function EditorInner({
   const [selectedCid, setSelectedCid] = useState<string | null>(
     elements[0]?.cid ?? null,
   );
+
+  // Reset selection when the element list changes (undo/redo/restore) and
+  // the current selectedCid no longer exists.
+  useEffect(() => {
+    if (selectedCid && !elements.some((e) => e.cid === selectedCid)) {
+      setSelectedCid(elements[0]?.cid ?? null);
+    }
+  }, [elements, selectedCid]);
+
   const [search, setSearch] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [previewVersion, setPreviewVersion] = useState<number | null>(null);

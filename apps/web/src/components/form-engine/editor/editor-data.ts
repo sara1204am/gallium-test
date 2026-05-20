@@ -19,7 +19,7 @@ import {
   listCatalogs,
   updateWorkbenchForm,
 } from '@/lib/api/form-engine';
-import { ApiError } from '@/lib/api/client';
+import { call, getCsrfToken } from '@/lib/api/client';
 
 /** Stable query keys for the editor surface. */
 export const editorKeys = {
@@ -29,44 +29,18 @@ export const editorKeys = {
   versions: (formId: string) => ['form-engine', 'versions', formId] as const,
 };
 
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  for (const part of document.cookie.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(rest.join('='));
-  }
-  return null;
-}
-
-/** Minimal fetch helper for the editor-only endpoints not in the shared client. */
-async function editorCall<T>(
+/** Reusable fetch helper that adds CSRF token for mutating requests. */
+async function callWithCsrf<T>(
   path: string,
   init: RequestInit = {},
-  csrf = false,
 ): Promise<T> {
   const headers: Record<string, string> = {
     ...(init.body ? { 'content-type': 'application/json' } : {}),
     ...(init.headers as Record<string, string> | undefined),
   };
-  if (csrf) {
-    const c = readCookie('zn45_csrf');
-    if (c) headers['x-csrf-token'] = c;
-  }
-  const res = await fetch(path, { ...init, credentials: 'include', headers });
-  let body: unknown = null;
-  const text = await res.text();
-  if (text) {
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = text;
-    }
-  }
-  if (!res.ok) {
-    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
-    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
-  }
-  return body as T;
+  const csrf = getCsrfToken();
+  if (csrf) headers['x-csrf-token'] = csrf;
+  return call<T>(path, { ...init, headers });
 }
 
 /** Load the workbench form being edited. */
@@ -105,7 +79,7 @@ export function useFormVersions(formId: string, enabled: boolean) {
     queryKey: editorKeys.versions(formId),
     enabled,
     queryFn: async (): Promise<FormEngineFormVersion[]> => {
-      const rows = await editorCall<VersionMetaRow[]>(
+      const rows = await callWithCsrf<VersionMetaRow[]>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/versions`,
       );
       return rows.map((r) => ({
@@ -145,10 +119,9 @@ export function useSaveForm() {
   return useMutation<SaveFormResult, Error, SaveFormInput>({
     mutationFn: async ({ formUid, fields, columns, notes }) => {
       await updateWorkbenchForm(formUid, { fields, columns });
-      const result = await editorCall<{ version: number }>(
+      const result = await callWithCsrf<{ version: number }>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/versions`,
         { method: 'POST', body: JSON.stringify({ notes }) },
-        true,
       );
       return { version: result.version };
     },
@@ -164,7 +137,7 @@ export function useSaveForm() {
           : prev,
       );
       void queryClient.invalidateQueries({
-        queryKey: ['form-engine', 'versions'],
+        queryKey: editorKeys.versions(formUid),
       });
     },
   });
@@ -184,13 +157,12 @@ export function useUndoForm() {
   const queryClient = useQueryClient();
   return useMutation<UndoRedoResult, Error, { formUid: string }>({
     mutationFn: async ({ formUid }) => {
-      const res = await editorCall<{
+      const res = await callWithCsrf<{
         ok: boolean;
         entry: { description?: string } | null;
       }>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/undo`,
         { method: 'POST', body: '{}' },
-        true,
       );
       const fresh = await getWorkbenchForm(formUid);
       queryClient.setQueryData(editorKeys.form(formUid), fresh);
@@ -204,13 +176,12 @@ export function useRedoForm() {
   const queryClient = useQueryClient();
   return useMutation<UndoRedoResult, Error, { formUid: string }>({
     mutationFn: async ({ formUid }) => {
-      const res = await editorCall<{
+      const res = await callWithCsrf<{
         ok: boolean;
         entry: { description?: string } | null;
       }>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/redo`,
         { method: 'POST', body: '{}' },
-        true,
       );
       const fresh = await getWorkbenchForm(formUid);
       queryClient.setQueryData(editorKeys.form(formUid), fresh);
@@ -228,10 +199,9 @@ export function useRestoreVersion() {
     { formUid: string; version: FormEngineFormVersion }
   >({
     mutationFn: async ({ formUid, version }) => {
-      const result = await editorCall<{ version: number }>(
+      const result = await callWithCsrf<{ version: number }>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/versions/${version.version}/restore`,
         { method: 'POST', body: '{}' },
-        true,
       );
       return { version: result.version };
     },
@@ -239,7 +209,7 @@ export function useRestoreVersion() {
       // The restore overwrites the live form server-side — refetch to sync.
       const fresh = await getWorkbenchForm(formUid);
       queryClient.setQueryData(editorKeys.form(formUid), fresh);
-      void queryClient.invalidateQueries({ queryKey: ['form-engine', 'versions'] });
+      void queryClient.invalidateQueries({ queryKey: editorKeys.versions(formUid) });
     },
   });
 }
