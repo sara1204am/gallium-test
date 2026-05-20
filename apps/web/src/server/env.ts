@@ -1,6 +1,7 @@
-// Zod-validated server env. Loaded from .env.local via dotenv-cli at script
-// boundaries; in Next.js dev/build, .env.local is loaded automatically.
-// Storage env lives separately in `src/server/storage/env.ts`.
+// Zod-validated server env. Loaded from the workspace-root /.env via
+// dotenv-cli (`dotenv -e ../../.env --`) wrapping every package.json script
+// that needs env (next dev/build/start, prisma:*, db:*, smoke:*, forge,
+// test:e2e). Storage env lives separately in `src/server/storage/env.ts`.
 import { z } from 'zod';
 
 const schema = z.object({

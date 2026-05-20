@@ -1,8 +1,9 @@
 // `pnpm ga10 <command>` — developer CLI for the Gallium stack.
 //
 // Thin dispatcher; each subcommand lives in `scripts/ga10/<name>.ts` and
-// exports `run(args: string[]): Promise<void>`. Loaded via dotenv-cli so
-// .env.local is in process.env before any module imports `env.ts`.
+// exports `run(args: string[]): Promise<void>`. Loaded via dotenv-cli
+// (`dotenv -e ../../.env --`) so root .env is in process.env before any
+// module imports `env.ts`.
 import { prisma } from '../src/server/prisma';
 import { redis } from '../src/server/redis';
 

@@ -9,7 +9,7 @@
  * Run:
  *   pnpm tsx apps/web/scripts/smoke-search-index.ts
  *   # or with env file:
- *   node --env-file=apps/worker/.env pnpm tsx apps/web/scripts/smoke-search-index.ts
+ *   node --env-file=.env pnpm tsx apps/web/scripts/smoke-search-index.ts
  */
 
 import { PrismaClient } from '@prisma/client';

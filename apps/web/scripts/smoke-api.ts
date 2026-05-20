@@ -511,7 +511,7 @@ async function phase24_ai_suggest() {
   if (r.status === 502) {
     const code = (r.body as { error?: { code?: string } } | null)?.error?.code;
     console.log(`  ⚠ POST /api/ai/suggest returned 502 (${code}) — upstream / model error.`);
-    console.log(`    Check AI_MODEL in apps/web/.env.local. Not a smoke failure.`);
+    console.log(`    Check AI_MODEL in /.env. Not a smoke failure.`);
     return;
   }
   if (!assertStatus('POST /api/ai/suggest', r.status, 200, r.body)) return;
