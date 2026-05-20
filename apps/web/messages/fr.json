@@ -2207,7 +2207,11 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Choisir la langue"
+    "selectLanguage": "Choisir la langue",
+    "search": {
+      "open": "[TODO] Search",
+      "placeholder": "[TODO] Search pages or records…"
+    }
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

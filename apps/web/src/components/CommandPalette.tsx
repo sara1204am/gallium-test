@@ -72,8 +72,15 @@ export function CommandPalette() {
       }
       if (e.key === 'Escape') setOpen(false);
     }
+    function onOpen() {
+      setOpen(true);
+    }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('commandpalette:open', onOpen);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('commandpalette:open', onOpen);
+    };
   }, []);
 
   useEffect(() => {

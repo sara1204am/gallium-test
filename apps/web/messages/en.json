@@ -2066,7 +2066,11 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language"
+    "selectLanguage": "Select language",
+    "search": {
+      "open": "Search",
+      "placeholder": "Search pages or records…"
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",

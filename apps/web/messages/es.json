@@ -1915,7 +1915,11 @@
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma"
+    "selectLanguage": "Seleccionar idioma",
+    "search": {
+      "open": "[TODO] Search",
+      "placeholder": "[TODO] Search pages or records…"
+    }
   },
   "home": {
     "welcome": "Bienvenido, {name}",
