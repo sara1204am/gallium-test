@@ -22,6 +22,7 @@ import {
   formEngineFormRoleSchema,
   workbenchFormStatusSchema,
   i18nMapSchema,
+  tableColumnDefSchema,
 } from '@ga10/shared';
 import {
   getWorkbenchForm,
@@ -45,6 +46,7 @@ const autosaveFormSchema = z
     fields: z.array(fieldElementSchema).optional(),
     choiceLists: z.record(z.array(z.unknown())).optional(),
     choiceListMeta: z.record(z.unknown()).optional(),
+    columns: z.array(tableColumnDefSchema).optional(),
     detectedType: z.string().nullable().optional(),
     detectedLanguages: z.array(z.string()).nullable().optional(),
     confidence: z.number().nullable().optional(),
