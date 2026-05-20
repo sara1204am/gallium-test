@@ -8,7 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 import { createAlert, type AlertRecipientInput } from '@/lib/api/alert';
 import { ApiError } from '@/lib/api/client';
 import { RecipientPicker } from '@/components/alerts/RecipientPicker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -27,6 +27,8 @@ type AlertFields = z.infer<typeof alertSchema>;
 export interface AlertFormProps {
   /** Called after a successful create. */
   onDone: () => void;
+  /** Expose RHF `formState.isDirty` so the modal can wire the dirty-guard. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -37,7 +39,7 @@ export interface AlertFormProps {
  * Used by both the `@modal` interceptor and the full-page fallback.
  *
  */
-export function AlertForm({ onDone }: AlertFormProps) {
+export function AlertForm({ onDone, onDirtyChange }: AlertFormProps) {
   const t = useTranslations('admin.alerts');
 
   const {
@@ -51,6 +53,12 @@ export function AlertForm({ onDone }: AlertFormProps) {
 
   const [recipients, setRecipients] = useState<AlertRecipientInput[]>([]);
   const [recipientError, setRecipientError] = useState<string | null>(null);
+
+  // RecipientPicker holds local (non-RHF) state, so combine it with isDirty.
+  const combinedDirty = isDirty || recipients.length > 0;
+  useEffect(() => {
+    onDirtyChange?.(combinedDirty);
+  }, [combinedDirty, onDirtyChange]);
 
   const mutation = useMutation({
     mutationFn: (data: AlertFields) => {

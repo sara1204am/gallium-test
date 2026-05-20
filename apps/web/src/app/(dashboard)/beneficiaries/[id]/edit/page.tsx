@@ -26,7 +26,9 @@ export default function EditBeneficiaryPage({
       listHref={`/beneficiaries/${id}`}
       title={t('form.editTitle')}
     >
-      {({ onDone }) => <BeneficiaryForm mode="edit" id={id} onDone={onDone} />}
+      {({ onDone, onDirtyChange }) => (
+        <BeneficiaryForm mode="edit" id={id} onDone={onDone} onDirtyChange={onDirtyChange} />
+      )}
     </FormPageShell>
   );
 }

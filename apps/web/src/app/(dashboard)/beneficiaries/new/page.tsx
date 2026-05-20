@@ -19,7 +19,9 @@ export default function NewBeneficiaryPage() {
       listHref="/beneficiaries"
       title={t('form.createTitle')}
     >
-      {({ onDone }) => <BeneficiaryForm mode="create" onDone={onDone} />}
+      {({ onDone, onDirtyChange }) => (
+        <BeneficiaryForm mode="create" onDone={onDone} onDirtyChange={onDirtyChange} />
+      )}
     </FormPageShell>
   );
 }

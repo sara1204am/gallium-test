@@ -6,15 +6,26 @@
 // The form body is supplied via a render prop and wired with an `onDone` that
 // navigates to the list (rather than `router.back()`, which on a hard nav has
 // nowhere to go).
+//
+// Unsaved-changes guard: the body reports its dirty state via `onDirtyChange`;
+// while dirty, `useUnsavedChangesGuard` attaches `beforeunload` + popstate +
+// in-app click interceptors. The interceptor modal owns the equivalent guard
+// via `<RouteModal>`'s PrimeReact `ConfirmDialog` — the full-page shell can't
+// host a `ConfirmDialog` here without its own portal mount, so we fall back to
+// `window.confirm` for in-app cases, which is consistent across browsers.
 'use client';
 
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 
 export interface FormPageBodyArgs {
   /** Pass to the body's `onDone` — navigates to the list on success. */
   onDone: () => void;
+  /** Pass to the body's `onDirtyChange` — wires the page-level dirty guard. */
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 export interface FormPageShellProps {
@@ -26,7 +37,7 @@ export interface FormPageShellProps {
   listHref: string;
   /** Page title. */
   title: string;
-  /** Renders the chrome-agnostic form body, wired with `onDone`. */
+  /** Renders the chrome-agnostic form body, wired with `onDone` + `onDirtyChange`. */
   children: (args: FormPageBodyArgs) => ReactNode;
 }
 
@@ -42,11 +53,21 @@ export function FormPageShell({
   children,
 }: FormPageShellProps) {
   const router = useRouter();
+  const t = useTranslations();
+  const [isDirty, setIsDirty] = useState(false);
+
+  useUnsavedChangesGuard(isDirty, { confirmMessage: t('modal.discard.message') });
 
   const onDone = useCallback(() => {
+    // Clear dirty before navigating so the guard does not block our own redirect.
+    setIsDirty(false);
     router.push(listHref);
     router.refresh();
   }, [router, listHref]);
+
+  const onDirtyChange = useCallback((dirty: boolean) => {
+    setIsDirty(dirty);
+  }, []);
 
   return (
     <main style={S.page}>
@@ -60,7 +81,7 @@ export function FormPageShell({
         </p>
         <h1 style={S.title}>{title}</h1>
       </header>
-      {children({ onDone })}
+      {children({ onDone, onDirtyChange })}
     </main>
   );
 }

@@ -8,7 +8,7 @@ export default async function NewContactModal() {
   const t = await getTranslations('dashboardPages');
   return (
     <ContactFormModal title={t('addressBook.newContact')}>
-      <ContactForm />
+      {({ onDirtyChange }) => <ContactForm onDirtyChange={onDirtyChange} />}
     </ContactFormModal>
   );
 }

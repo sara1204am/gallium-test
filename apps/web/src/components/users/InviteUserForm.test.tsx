@@ -64,6 +64,20 @@ describe('InviteUserForm', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it('calls onDirtyChange(true) when the user types in the email field', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    const onDirtyChange = vi.fn();
+    renderForm(<InviteUserForm onDone={onDone} onDirtyChange={onDirtyChange} />);
+
+    const emailInput = screen.getByRole('textbox', { name: /email address/i });
+    await user.type(emailInput, 'a');
+
+    await waitFor(() => {
+      expect(onDirtyChange).toHaveBeenCalledWith(true);
+    });
+  });
+
   it('calls sendInvitation and onDone on a valid email submit', async () => {
     const user = userEvent.setup();
     const onDone = vi.fn();

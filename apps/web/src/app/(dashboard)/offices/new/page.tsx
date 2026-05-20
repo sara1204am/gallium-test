@@ -24,8 +24,13 @@ function NewOfficeContent() {
       listHref="/offices"
       title={t('form.createTitle')}
     >
-      {({ onDone }) => (
-        <OfficeForm mode="create" defaultParentId={parentId} onDone={onDone} />
+      {({ onDone, onDirtyChange }) => (
+        <OfficeForm
+          mode="create"
+          defaultParentId={parentId}
+          onDone={onDone}
+          onDirtyChange={onDirtyChange}
+        />
       )}
     </FormPageShell>
   );

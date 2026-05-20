@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
@@ -24,9 +24,32 @@ interface Props {
   onSave?: (c: Contact) => void;
   /** Called when the user cancels. */
   onCancel?: () => void;
+  /** Expose dirty state so the host modal can wire the discard-changes guard. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function ContactForm({ initial, onSave, onCancel }: Props) {
+/** Null-safe trimmed string equality (treats `''` and untrimmed-whitespace as equal). */
+function strEq(a: string, b: string): boolean {
+  return a.trim() === b.trim();
+}
+
+/** Shallow-by-value comparison of two string arrays (length + each element). */
+function arrEq(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+/** Null-safe ISO-string equality for `Date | null` values. */
+function dateEq(a: Date | null, b: Date | null): boolean {
+  if (a === null && b === null) return true;
+  if (a === null || b === null) return false;
+  return a.toISOString() === b.toISOString();
+}
+
+export function ContactForm({ initial, onSave, onCancel, onDirtyChange }: Props) {
   const router = useRouter();
   const t = useTranslations('contactForm');
 
@@ -34,25 +57,63 @@ export function ContactForm({ initial, onSave, onCancel }: Props) {
   const initPhones = Array.isArray(initial?.phones) ? (initial.phones as string[]) : initial?.phone ? [initial.phone] : [];
   const initTags = Array.isArray(initial?.tags) ? (initial.tags as string[]) : [];
 
-  const [form, setForm] = useState({
-    firstName: initial?.firstName ?? '',
-    lastName: initial?.lastName ?? '',
-    organization: initial?.organization ?? '',
-    contactTypeCt: initial?.contactTypeCt ?? '',
-    jobCt: initial?.jobCt ?? '',
-    address: initial?.address ?? '',
-    notes: initial?.notes ?? '',
-    languagePref: initial?.languagePref ?? '',
-    accessibilityNotes: initial?.accessibilityNotes ?? '',
-    consentGiven: initial?.consentGiven ?? false,
-    consentDate: initial?.consentDate ? new Date(initial.consentDate) : null as Date | null,
-    followUpAt: initial?.followUpAt ? new Date(initial.followUpAt) : null as Date | null,
-  });
+  // Snapshot of the initial values used as the baseline for the dirty signal.
+  // Computed once via `useMemo` so the reference is stable across renders.
+  const initialForm = useMemo(
+    () => ({
+      firstName: initial?.firstName ?? '',
+      lastName: initial?.lastName ?? '',
+      organization: initial?.organization ?? '',
+      contactTypeCt: initial?.contactTypeCt ?? '',
+      jobCt: initial?.jobCt ?? '',
+      address: initial?.address ?? '',
+      notes: initial?.notes ?? '',
+      languagePref: initial?.languagePref ?? '',
+      accessibilityNotes: initial?.accessibilityNotes ?? '',
+      consentGiven: initial?.consentGiven ?? false,
+      consentDate: initial?.consentDate ? new Date(initial.consentDate) : (null as Date | null),
+      followUpAt: initial?.followUpAt ? new Date(initial.followUpAt) : (null as Date | null),
+    }),
+    [initial],
+  );
+  const initialEmails = useMemo(() => initEmails, [initEmails]);
+  const initialPhones = useMemo(() => initPhones, [initPhones]);
+  const initialTags = useMemo(() => initTags, [initTags]);
+
+  const [form, setForm] = useState(initialForm);
   const [emails, setEmails] = useState<string[]>(initEmails);
   const [phones, setPhones] = useState<string[]>(initPhones);
   const [tags, setTags] = useState<string[]>(initTags);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // When `true`, the form has been successfully saved this session — suppress
+  // the dirty signal so the host modal does not flash the discard-guard while
+  // the route is unmounting.
+  const [savedSnapshot, setSavedSnapshot] = useState(false);
+
+  // Derived dirty signal: any tracked field differs from its initial value.
+  const dirty =
+    !savedSnapshot &&
+    (!strEq(form.firstName, initialForm.firstName) ||
+      !strEq(form.lastName, initialForm.lastName) ||
+      !strEq(form.organization, initialForm.organization) ||
+      !strEq(form.contactTypeCt, initialForm.contactTypeCt) ||
+      !strEq(form.jobCt, initialForm.jobCt) ||
+      !strEq(form.address, initialForm.address) ||
+      !strEq(form.notes, initialForm.notes) ||
+      !strEq(form.languagePref, initialForm.languagePref) ||
+      !strEq(form.accessibilityNotes, initialForm.accessibilityNotes) ||
+      form.consentGiven !== initialForm.consentGiven ||
+      !dateEq(form.consentDate, initialForm.consentDate) ||
+      !dateEq(form.followUpAt, initialForm.followUpAt) ||
+      !arrEq(emails, initialEmails) ||
+      !arrEq(phones, initialPhones) ||
+      !arrEq(tags, initialTags));
+
+  // Push the dirty signal up to the host modal whenever it changes.
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((prev) => ({ ...prev, [k]: v }));
@@ -83,6 +144,9 @@ export function ContactForm({ initial, onSave, onCancel }: Props) {
         ...(phones[0] ? { phone: phones[0] } : {}),
       };
       const result = initial ? await updateContact(initial.id, input) : await createContact(input);
+      // Successful save: clear the dirty signal *before* notifying the host so
+      // the modal does not flash its discard-guard during navigation.
+      setSavedSnapshot(true);
       if (onSave) {
         onSave(result);
       } else {
