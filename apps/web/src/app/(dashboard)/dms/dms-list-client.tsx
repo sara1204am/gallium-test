@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
 import type { BulkAction, DataPage, DataParams, RowAction } from '@/components/DataBrowser/types';
 import {
@@ -19,12 +20,14 @@ import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { buildDmsColumns } from './_browser-schema';
 import { DmsPreviewDialog } from '@/components/dms/DmsPreviewDialog';
 
+const DMS_QUERY_KEY = ['dms', 'list'] as const;
+
 export function DmsListClient() {
   const t = useTranslations('dashboardPages');
+  const queryClient = useQueryClient();
   const [showUpload, setShowUpload] = useState(false);
   const [preview, setPreview] = useState<DmsListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
   const resolveError = useCallback(
@@ -66,15 +69,13 @@ export function DmsListClient() {
         search: params.search,
       });
       return { rows: result.items, nextCursor: result.nextCursor, total: result.total };
-      // refreshKey is referenced so a manual refresh re-runs the query
     },
-    // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey forces re-fetch after mutations
-    [refreshKey],
+    [],
   );
 
   const triggerRefresh = useCallback(() => {
-    setRefreshKey((k) => k + 1);
-  }, []);
+    queryClient.invalidateQueries({ queryKey: DMS_QUERY_KEY });
+  }, [queryClient]);
 
   const onPreview = useCallback((row: DmsListItem) => {
     setPreview(row);
