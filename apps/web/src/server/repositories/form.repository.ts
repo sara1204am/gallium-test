@@ -21,6 +21,19 @@ export async function listActive(prisma: PrismaClient) {
   });
 }
 
+/**
+ * Used by the offline-caching layer (`GET /api/forms/definitions`). Returns
+ * the same active rows as `listActive` plus the `fields` JSON column so the
+ * service can materialise a `SerializedFormDefinition`.
+ */
+export async function listActiveWithFields(prisma: PrismaClient) {
+  return prisma.form_definition.findMany({
+    where: { softDelete: false, status: 'active' },
+    select: { ...SELECT_LIST, fields: true },
+    orderBy: { name: 'asc' },
+  });
+}
+
 export async function findById(prisma: PrismaClient, id: string) {
   return prisma.form_definition.findFirst({
     where: { id, softDelete: false },

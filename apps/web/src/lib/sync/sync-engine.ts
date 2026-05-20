@@ -20,7 +20,9 @@
 //
 // Backward-compat exports (`startSyncEngine`, `flushOfflineQueue`,
 // `subscribeSyncPending`, `stopSyncEngine`) keep `useOfflineSync` happy.
+import type { SerializedFormDefinition } from '@ga10/shared';
 import {
+  type FormDefinitionRecord,
   type SyncEntityType,
   type SyncOpRecord,
   type SyncConflictRow,
@@ -32,6 +34,7 @@ import {
   markSyncOpConflict,
   markSyncOpDone,
   markSyncOpError,
+  putFormDefinitions,
   setPullCursor,
   upsertConflict,
   upsertSnapshot,
@@ -41,6 +44,7 @@ import { getDeviceId, uuidv7 } from './uuidv7';
 
 const SYNC_INTERVAL_MS = 30_000;
 const PULL_INTERVAL_MS = 60_000;
+const FORM_DEFINITIONS_INTERVAL_MS = 5 * 60_000;
 const MAX_RETRIES = 5;
 
 type SyncListener = (pending: number) => void;
@@ -72,6 +76,7 @@ function readCsrf(): string {
 class SyncEngineV3 {
   private flushTimer: ReturnType<typeof setInterval> | null = null;
   private pullTimer: ReturnType<typeof setInterval> | null = null;
+  private formDefinitionsTimer: ReturnType<typeof setInterval> | undefined;
   private listeners: Set<SyncListener> = new Set();
   private flushing = false;
 
@@ -79,17 +84,23 @@ class SyncEngineV3 {
     if (this.flushTimer) return;
     this.flushTimer = setInterval(() => void this.flush(), SYNC_INTERVAL_MS);
     this.pullTimer = setInterval(() => void this.pullAll(), PULL_INTERVAL_MS);
+    this.formDefinitionsTimer = setInterval(() => {
+      void this.refreshFormDefinitions();
+    }, FORM_DEFINITIONS_INTERVAL_MS);
     window.addEventListener('online', this.onOnline);
     window.addEventListener('focus', this.onFocus);
     void this.flush();
     void this.pullAll();
+    void this.refreshFormDefinitions();
   }
 
   stop(): void {
     if (this.flushTimer) clearInterval(this.flushTimer);
     if (this.pullTimer) clearInterval(this.pullTimer);
+    if (this.formDefinitionsTimer) clearInterval(this.formDefinitionsTimer);
     this.flushTimer = null;
     this.pullTimer = null;
+    this.formDefinitionsTimer = undefined;
     window.removeEventListener('online', this.onOnline);
     window.removeEventListener('focus', this.onFocus);
   }
@@ -97,10 +108,12 @@ class SyncEngineV3 {
   private onOnline = (): void => {
     void this.flush();
     void this.pullAll();
+    void this.refreshFormDefinitions();
   };
 
   private onFocus = (): void => {
     void this.pullAll();
+    void this.refreshFormDefinitions();
   };
 
   subscribe(listener: SyncListener): () => void {
@@ -254,6 +267,26 @@ class SyncEngineV3 {
       }
     } else {
       await markSyncOpError(op.opId, outcome.message, op.retries + 1);
+    }
+  }
+
+  // ── Refresh cached form definitions ─────────────────────────────────────
+  private async refreshFormDefinitions(): Promise<void> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const res = await fetch('/api/forms/definitions', { credentials: 'include' });
+      if (res.status === 401 || res.status === 403) return;
+      if (!res.ok) return;
+      const body = (await res.json()) as { items: SerializedFormDefinition[] };
+      const cachedAt = Date.now();
+      const records: FormDefinitionRecord[] = body.items.map((item) => ({
+        formId: item.formId,
+        definition: item,
+        cachedAt,
+      }));
+      await putFormDefinitions(records);
+    } catch {
+      // Best-effort; retried on the next tick.
     }
   }
 

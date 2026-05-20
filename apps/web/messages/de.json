@@ -28,6 +28,9 @@
     "noSuggestions": "Keine Vorschläge.",
     "dismiss": "Verwerfen"
   },
+  "forms": {
+    "offlineCached": "[TODO] Offline — showing cached form"
+  },
   "quickLink": {
     "revokeConfirm": "Öffentlichen Link widerrufen? Jeder mit der aktuellen URL verliert den Zugriff.",
     "revokeFailed": "Der Link konnte nicht widerrufen werden. Bitte erneut versuchen.",

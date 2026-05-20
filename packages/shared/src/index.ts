@@ -3,6 +3,7 @@ export * from './schemas/common';
 export * from './schemas/upload';
 export * from './schemas/import-registry';
 export * from './schemas/form-engine';
+export * from './schemas/forms';
 export * from './schemas/report-canvas';
 export * from './report-canvas/expression';
 export * from './types/forms';

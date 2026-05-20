@@ -28,6 +28,9 @@
     "noSuggestions": "Nenhuma sugestão.",
     "dismiss": "Descartar"
   },
+  "forms": {
+    "offlineCached": "[TODO] Offline — showing cached form"
+  },
   "quickLink": {
     "revokeConfirm": "Revogar o link público? Qualquer pessoa com a URL atual perderá o acesso.",
     "revokeFailed": "Falha ao revogar o link. Tente novamente.",

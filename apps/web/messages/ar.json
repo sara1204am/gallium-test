@@ -28,6 +28,9 @@
     "noSuggestions": "لا اقتراحات.",
     "dismiss": "تجاهل"
   },
+  "forms": {
+    "offlineCached": "[TODO] Offline — showing cached form"
+  },
   "quickLink": {
     "revokeConfirm": "إلغاء الرابط العام؟ سيفقد أي شخص لديه الرابط الحالي إمكانية الوصول.",
     "revokeFailed": "تعذّر إلغاء الرابط. حاول مرة أخرى.",
