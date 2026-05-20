@@ -1,4 +1,5 @@
 import { ReportDesignerClient } from '@/components/report-designer';
+import { env } from '@/server/env';
 
 export const metadata = { title: 'Report Designer — Gallium' };
 
@@ -14,5 +15,5 @@ export default async function ReportDesignerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <ReportDesignerClient id={id} />;
+  return <ReportDesignerClient id={id} featureQueryBuilder={env.FEATURE_DYNAMIC_QUERY_BUILDER} />;
 }

@@ -20,8 +20,9 @@ import {
   type DataSourceMeta,
   type ReportTemplateMeta,
 } from '@/lib/api/report-designer';
+import { QueryBuilderDialog } from '../datasource/QueryBuilderDialog';
 
-type Mode = 'blank' | 'template' | 'ai';
+type Mode = 'blank' | 'template' | 'ai' | 'queryBuilder';
 
 export interface StartReportResult {
   canvas: ReportCanvas;
@@ -34,6 +35,7 @@ interface StartReportDialogProps {
   onCreate: (result: StartReportResult) => void;
   dataSources: DataSourceMeta[];
   templates: ReportTemplateMeta[];
+  featureQueryBuilder?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function StartReportDialog({
   onCreate,
   dataSources,
   templates,
+  featureQueryBuilder,
 }: StartReportDialogProps) {
   const t = useTranslations('reportDesigner.startDialog');
   const [mode, setMode] = useState<Mode>('blank');
@@ -54,6 +57,7 @@ export function StartReportDialog({
   const [queryKey, setQueryKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [aiError, setAiError] = useState(false);
+  const [qbOpen, setQbOpen] = useState(false);
 
   function reset() {
     setMode('blank');
@@ -61,6 +65,7 @@ export function StartReportDialog({
     setQueryKey(null);
     setBusy(false);
     setAiError(false);
+    setQbOpen(false);
   }
 
   function close() {
@@ -70,6 +75,10 @@ export function StartReportDialog({
 
   async function handleCreate() {
     setAiError(false);
+    if (mode === 'queryBuilder') {
+      setQbOpen(true);
+      return;
+    }
     if (mode === 'blank') {
       onCreate({ canvas: blankCanvas(), queryKey: '' });
       close();
@@ -101,13 +110,14 @@ export function StartReportDialog({
   const canCreate =
     mode === 'blank' ||
     (mode === 'template' && !!templateId) ||
-    (mode === 'ai' && !!queryKey);
+    (mode === 'ai' && !!queryKey) ||
+    mode === 'queryBuilder';
 
   const footer = (
     <div className="flex justify-end">
       <Button
         type="button"
-        label={busy ? t('generating') : t('create')}
+        label={busy ? t('generating') : mode === 'queryBuilder' ? t('create') : t('create')}
         icon={busy ? 'pi pi-spin pi-spinner' : 'pi pi-check'}
         onClick={handleCreate}
         disabled={!canCreate || busy}
@@ -117,27 +127,40 @@ export function StartReportDialog({
   );
 
   return (
-    <Dialog
-      header={t('title')}
-      visible={visible}
-      onHide={close}
-      footer={footer}
-      modal
-      style={{ width: '540px' }}
-    >
-      <div className="flex flex-col gap-3 pt-2">
-        <ModeCard
-          selected={mode === 'blank'}
-          icon="pi-file"
-          title={t('blankTitle')}
-          description={t('blankDescription')}
-          onSelect={() => setMode('blank')}
-        />
-        <ModeCard
-          selected={mode === 'template'}
-          icon="pi-clone"
-          title={t('templateTitle')}
-          description={t('templateDescription')}
+    <>
+      <Dialog
+        header={t('title')}
+        visible={visible && !qbOpen}
+        onHide={close}
+        footer={footer}
+        modal
+        style={{ width: '540px' }}
+      >
+        <div className="flex flex-col gap-3 pt-2">
+          {featureQueryBuilder && (
+            <ModeCard
+              selected={mode === 'queryBuilder'}
+              icon="pi-database"
+              title={t('qbTitle')}
+              description={t('qbDescription')}
+              onSelect={() => {
+                setMode('queryBuilder');
+                setQbOpen(true);
+              }}
+            />
+          )}
+          <ModeCard
+            selected={mode === 'blank'}
+            icon="pi-file"
+            title={t('blankTitle')}
+            description={t('blankDescription')}
+            onSelect={() => setMode('blank')}
+          />
+          <ModeCard
+            selected={mode === 'template'}
+            icon="pi-clone"
+            title={t('templateTitle')}
+            description={t('templateDescription')}
           onSelect={() => setMode('template')}
         >
           {mode === 'template' && (
@@ -177,6 +200,25 @@ export function StartReportDialog({
         )}
       </div>
     </Dialog>
+
+    {featureQueryBuilder && (
+      <QueryBuilderDialog
+        visible={qbOpen}
+        onHide={() => setQbOpen(false)}
+        definitionId={null}
+        onConfirm={(id) => {
+          const canvas = blankCanvas();
+          canvas.dataSources = [{ id: 'main', queryKey: `custom:${id}` }];
+          const detailBand = canvas.bands.find((b) => b.kind === 'detail');
+          if (detailBand) {
+            (detailBand as any).repeatsOver = 'main';
+          }
+          onCreate({ canvas, queryKey: `custom:${id}` });
+          close();
+        }}
+      />
+    )}
+    </>
   );
 }
 

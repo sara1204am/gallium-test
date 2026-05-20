@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { env } from '@/server/env';
 import { ReportGallery } from '@/components/report-designer/gallery';
 
 export const metadata = { title: 'Report Designer — Gallium' };
@@ -26,7 +27,7 @@ export default async function ReportsBuilderPage() {
           {t('description')}
         </p>
       </header>
-      <ReportGallery />
+      <ReportGallery featureQueryBuilder={env.FEATURE_DYNAMIC_QUERY_BUILDER} />
     </main>
   );
 }

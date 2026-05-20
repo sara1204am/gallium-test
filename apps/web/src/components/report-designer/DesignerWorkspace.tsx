@@ -52,12 +52,15 @@ import {
   useReportCanvas,
   type ElementAddress,
 } from './useReportCanvas';
+import { QueryBuilderDialog } from './datasource/QueryBuilderDialog';
+import { useQueryDefinitionColumns } from './datasource/useQueryBuilder';
 
 interface DesignerWorkspaceProps {
   /** The loaded definition, or null for the `new` (unsaved) report. */
   definition: ReportDefinition | null;
   /** The starting canvas — blank, a clone, or a loaded definition's canvas. */
   initialCanvas: ReportCanvas;
+  featureQueryBuilder?: boolean;
 }
 
 type ViewMode = 'design' | 'preview';
@@ -84,6 +87,7 @@ function bandKindFromOverId(overId: string): BandKind | null {
 export function DesignerWorkspace({
   definition,
   initialCanvas,
+  featureQueryBuilder,
 }: DesignerWorkspaceProps) {
   const t = useTranslations('reportDesigner.designer');
   const router = useRouter();
@@ -96,6 +100,7 @@ export function DesignerWorkspace({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [nameError, setNameError] = useState(false);
   const [def, setDef] = useState<ReportDefinition | null>(definition);
+  const [queryBuilderOpen, setQueryBuilderOpen] = useState(false);
 
   const dataSourcesQuery = useQuery({
     queryKey: ['report-data-sources'],
@@ -106,15 +111,26 @@ export function DesignerWorkspace({
     [dataSourcesQuery.data],
   );
 
+  const primaryQueryKey = canvas.dataSources[0]?.queryKey ?? '';
+  const customQueryId = primaryQueryKey.startsWith('custom:')
+    ? primaryQueryKey.split(':')[1] || null
+    : null;
+
+  const { data: customColumns } = useQueryDefinitionColumns(customQueryId);
+
   /** Column metadata indexed by the canvas's `DataSource.id`. */
   const columnsBySource = useMemo<Record<string, ColumnMeta[]>>(() => {
     const map: Record<string, ColumnMeta[]> = {};
     for (const ds of canvas.dataSources) {
-      const meta = dataSources.find((d) => d.queryKey === ds.queryKey);
-      map[ds.id] = meta?.columns ?? [];
+      if (ds.queryKey.startsWith('custom:')) {
+        map[ds.id] = customColumns ?? [];
+      } else {
+        const meta = dataSources.find((d) => d.queryKey === ds.queryKey);
+        map[ds.id] = meta?.columns ?? [];
+      }
     }
     return map;
-  }, [canvas.dataSources, dataSources]);
+  }, [canvas.dataSources, dataSources, customColumns]);
 
   /** Other saved reports — embeddable as one-level subreports (SD-5). */
   const definitionsQuery = useQuery({
@@ -128,8 +144,6 @@ export function DesignerWorkspace({
         .map((r) => ({ id: r.id, name: r.name })),
     [definitionsQuery.data, def?.id],
   );
-
-  const primaryQueryKey = canvas.dataSources[0]?.queryKey ?? '';
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -269,6 +283,16 @@ export function DesignerWorkspace({
         </div>
 
         <div className="flex items-center gap-2">
+          {featureQueryBuilder && primaryQueryKey.startsWith('custom:') && (
+            <Button
+              type="button"
+              icon="pi pi-database"
+              label={t('editDataSource')}
+              size="small"
+              text
+              onClick={() => setQueryBuilderOpen(true)}
+            />
+          )}
           <Button
             type="button"
             icon="pi pi-sparkles"
@@ -355,6 +379,17 @@ export function DesignerWorkspace({
             />
           </div>
         </DndContext>
+      )}
+
+      {featureQueryBuilder && (
+        <QueryBuilderDialog
+          visible={queryBuilderOpen}
+          onHide={() => setQueryBuilderOpen(false)}
+          definitionId={customQueryId}
+          onConfirm={() => {
+            // Recalculating custom query columns happens automatically
+          }}
+        />
       )}
     </div>
   );
