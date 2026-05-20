@@ -5,6 +5,10 @@ import type { ColumnMeta } from '@ga10/shared';
 import * as dmsStats from './queries/dms-stats';
 import * as beneficiaryList from './queries/beneficiary-list';
 import * as officeList from './queries/office-list';
+import { env } from '../env';
+import { DynamicQueryBuilderService } from './queries/dynamic-query-builder';
+import { customQueryDefinitionSchema, CustomQueryDefinition } from '@ga10/shared';
+
 
 type RunFn = (prisma: PrismaClient, params: Record<string, unknown>) => Promise<unknown>;
 
@@ -87,6 +91,40 @@ export async function runQuery(
   queryKey: string,
   rawParams: Record<string, unknown>,
 ): Promise<unknown> {
+  if (queryKey.startsWith('custom:')) {
+    if (!env.FEATURE_DYNAMIC_QUERY_BUILDER) {
+      throw new Error('FEATURE_DYNAMIC_QUERY_BUILDER_disabled');
+    }
+    const definitionId = queryKey.slice('custom:'.length);
+    const customQuery = await prisma.custom_query_definition.findUnique({
+      where: { id: definitionId },
+    });
+    if (!customQuery || customQuery.softDelete) {
+      throw new Error(`unknown_query_key: ${queryKey}`);
+    }
+
+    // Doble validación en lectura (Zod parse + validación semántica)
+    const rawDef = {
+      id: customQuery.id,
+      name: customQuery.name,
+      description: customQuery.description,
+      models: customQuery.models,
+      relations: customQuery.relations,
+      columns: customQuery.columns,
+      filters: customQuery.filters,
+    };
+    
+    const parsedDef = customQueryDefinitionSchema.parse(rawDef) as CustomQueryDefinition;
+    
+    const result = await DynamicQueryBuilderService.runDynamicQuery(prisma, parsedDef);
+    return {
+      rows: result.data,
+      total: result.data.length,
+      columns: result.columns,
+      generatedAt: new Date().toLocaleString(),
+    };
+  }
+
   const entry = QUERIES[queryKey];
   if (!entry) throw new Error(`unknown_query_key: ${queryKey}`);
   const params = entry.paramsSchema.parse(rawParams);

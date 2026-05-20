@@ -34,6 +34,7 @@ import {
 } from '../src/server/http/schemas/ai.js';
 import { semanticSearchSchema } from '../src/server/http/schemas/search.js';
 import { createTemplateSchema } from '../src/server/http/schemas/report.js';
+import { customQueryDefinitionSchema } from '@ga10/shared';
 
 // ── Registry ─────────────────────────────────────────────────────────────────
 const registry = new OpenAPIRegistry();
@@ -350,6 +351,147 @@ registry.registerPath({
   },
 });
 
+// ── Query Builder & Report Definitions ───────────────────────────────────────
+const QueryBuilderSchemaResponse = registry.register(
+  'QueryBuilderSchemaResponse',
+  z.object({
+    schema: z.record(
+      z.string(),
+      z.object({
+        name: z.string(),
+        fields: z.record(z.string(), z.string()),
+        allowedRelations: z.array(z.string()),
+      })
+    )
+  })
+);
+
+const SuggestRelationsInput = registry.register(
+  'SuggestRelationsInput',
+  z.object({
+    models: z.array(z.string().min(1)).min(1),
+  })
+);
+
+const SuggestRelationsResponse = registry.register(
+  'SuggestRelationsResponse',
+  z.object({
+    relations: z.array(z.array(z.string())),
+  })
+);
+
+const CustomQueryDefinitionSchema = registry.register(
+  'CustomQueryDefinition',
+  customQueryDefinitionSchema
+);
+
+const QueryBuilderDefinitionsListResponse = registry.register(
+  'QueryBuilderDefinitionsListResponse',
+  z.object({
+    items: z.array(z.any()), // custom_query_definition records
+    total: z.number().int(),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+  })
+);
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/reports/query-builder/schema',
+  summary: 'Get the reportable models schema with allowed relations',
+  tags: ['Reports'],
+  responses: {
+    200: { description: 'OK', content: { 'application/json': { schema: QueryBuilderSchemaResponse } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    403: { description: 'Forbidden', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/reports/ai/suggest-relations',
+  summary: 'Suggest relation paths connecting selected models using LLM',
+  tags: ['AI'],
+  request: { body: { content: { 'application/json': { schema: SuggestRelationsInput } } } },
+  responses: {
+    200: { description: 'OK', content: { 'application/json': { schema: SuggestRelationsResponse } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    429: { description: 'Rate limit exceeded', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/reports/query-builder/definitions',
+  summary: 'List custom query definitions (paginated)',
+  tags: ['Reports'],
+  request: {
+    query: z.object({
+      page: z.coerce.number().int().min(1).default(1),
+      pageSize: z.coerce.number().int().min(1).max(100).default(10),
+    }),
+  },
+  responses: {
+    200: { description: 'OK', content: { 'application/json': { schema: QueryBuilderDefinitionsListResponse } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/reports/query-builder/definitions',
+  summary: 'Create a custom query definition',
+  tags: ['Reports'],
+  request: { body: { content: { 'application/json': { schema: CustomQueryDefinitionSchema } } } },
+  responses: {
+    201: { description: 'Created', content: { 'application/json': { schema: z.any() } } },
+    400: { description: 'Validation error', content: { 'application/json': { schema: ErrorSchema } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/reports/query-builder/definitions/{id}',
+  summary: 'Get a custom query definition by ID',
+  tags: ['Reports'],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: { description: 'OK', content: { 'application/json': { schema: z.any() } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    404: { description: 'Not found', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/reports/query-builder/definitions/{id}',
+  summary: 'Update a custom query definition by ID',
+  tags: ['Reports'],
+  request: {
+    params: z.object({ id: z.string().uuid() }),
+    body: { content: { 'application/json': { schema: CustomQueryDefinitionSchema } } },
+  },
+  responses: {
+    200: { description: 'Updated', content: { 'application/json': { schema: z.any() } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    404: { description: 'Not found', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/reports/query-builder/definitions/{id}',
+  summary: 'Soft-delete a custom query definition by ID',
+  tags: ['Reports'],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: { description: 'Deleted', content: { 'application/json': { schema: z.object({ success: z.boolean() }) } } },
+    401: { description: 'Unauthorized', content: { 'application/json': { schema: ErrorSchema } } },
+    404: { description: 'Not found', content: { 'application/json': { schema: ErrorSchema } } },
+  },
+});
+
 // ── Generate ──────────────────────────────────────────────────────────────────
 const generator = new OpenApiGeneratorV31(registry.definitions);
 
@@ -360,7 +502,7 @@ const document = generator.generateDocument({
     version: '2.0.0',
     description: 'Gallium Next.js platform — auto-generated from Zod schemas.',
   },
-  servers: [{ url: '/api', description: 'Relative (same origin)' }],
+  servers: [{ url: '/', description: 'Relative (same origin)' }],
   tags: [
     { name: 'Auth', description: 'Authentication & session management' },
     { name: 'Beneficiaries', description: 'Beneficiary CRUD' },

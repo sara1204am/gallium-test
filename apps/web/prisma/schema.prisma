@@ -84,6 +84,7 @@ model user {
   consentAgreements       subject_consent_agreement[]
   notifications           notification[]              @relation("user_notifications")
   themePreference         user_theme_preference?      @relation("user_theme_pref")
+  customQueries           custom_query_definition[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -1985,3 +1986,24 @@ model form_engine_catalog {
   @@index([componentId], map: "form_engine_catalog_component_idx")
   @@map("form_engine_catalog")
 }
+
+model custom_query_definition {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  name        String   @db.VarChar(200)
+  description String?  @db.Text
+  models      Json     // Array de nombres de modelos seleccionados
+  relations   Json     // Array de rutas de relaciones
+  columns     Json     // Columnas seleccionadas
+  filters     Json     // Reglas de filtrado recursivo
+  createdBy   String   @map("created_by") @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  softDelete  Boolean? @default(false) @map("soft_delete")
+
+  creator     user     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([createdBy], map: "custom_query_definition_created_by_idx")
+  @@index([softDelete], map: "custom_query_definition_soft_delete_idx")
+  @@map("custom_query_definition")
+}
+

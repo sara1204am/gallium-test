@@ -399,3 +399,47 @@ export type ReportCanvasSchemaType = z.infer<typeof reportCanvasSchema>;
 export type ReportDefinitionKindSchemaType = z.infer<
   typeof reportDefinitionKindSchema
 >;
+
+// ─── Custom Query Definition Schemas ──────────────────────────────────────────
+
+export const queryFilterOperatorSchema = z.enum([
+  'equals',
+  'contains',
+  'lt',
+  'gt',
+  'lte',
+  'gte',
+  'in',
+  'not',
+  'notIn',
+  'startsWith',
+  'endsWith',
+]);
+
+export const queryFilterSchema = z
+  .object({
+    field: z.string().min(1),
+    operator: queryFilterOperatorSchema,
+    value: z.any(),
+  })
+  .strict();
+
+export const relationPathSchema = z.array(z.string().min(1));
+
+export const customQueryDefinitionSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().min(1).max(200),
+    description: z.string().nullable().optional(),
+    models: z.array(z.string().min(1)).min(1),
+    relations: z.array(relationPathSchema),
+    columns: z.array(z.string().min(1)).min(1),
+    filters: z.array(queryFilterSchema),
+  })
+  .strict();
+
+export type QueryFilterOperatorSchemaType = z.infer<typeof queryFilterOperatorSchema>;
+export type QueryFilterSchemaType = z.infer<typeof queryFilterSchema>;
+export type RelationPathSchemaType = z.infer<typeof relationPathSchema>;
+export type CustomQueryDefinitionSchemaType = z.infer<typeof customQueryDefinitionSchema>;
+

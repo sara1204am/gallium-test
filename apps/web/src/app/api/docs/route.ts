@@ -25,6 +25,14 @@ const HTML = `<!DOCTYPE html>
       deepLinking: true,
       presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
       layout: 'BaseLayout',
+      requestInterceptor: (req) => {
+        const match = document.cookie.match(new RegExp('(^| )zn45_csrf=([^;]+)'));
+        const token = match ? decodeURIComponent(match[2]) : null;
+        if (token) {
+          req.headers['X-CSRF-Token'] = token;
+        }
+        return req;
+      },
     });
   </script>
 </body>
