@@ -603,6 +603,19 @@
         "delete": "Delete",
         "restore": "Restore"
       },
+      "scanClean": "Clean",
+      "scanInfected": "Infected",
+      "scanPending": "Pending",
+      "bulkDelete": {
+        "action": "Delete selected",
+        "title": "Delete selected documents",
+        "body": "Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
+        "partial": "Deleted {deleted} of {total}. Some documents could not be removed."
+      },
+      "preview": {
+        "unsupported": "Preview is not available for this file type.",
+        "download": "Download to view"
+      },
       "errors": {
         "loadFailed": "Failed to load.",
         "downloadFailed": "Download failed.",

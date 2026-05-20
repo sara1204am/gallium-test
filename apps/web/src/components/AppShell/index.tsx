@@ -256,6 +256,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1" />
 
+          {/* Command palette trigger */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('commandpalette:open'))}
+            className="hidden md:flex items-center gap-2 px-3 py-1.5 mr-2 rounded-md border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-sm"
+            aria-label={t('search.open')}
+          >
+            <i className="pi pi-search text-xs" aria-hidden="true" />
+            <span>{t('search.placeholder')}</span>
+            <kbd className="ml-2 px-1.5 py-0.5 text-[10px] font-mono rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              ⌘K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('commandpalette:open'))}
+            className="md:hidden p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            aria-label={t('search.open')}
+          >
+            <i className="pi pi-search" aria-hidden="true" />
+          </button>
+
           {/* Offline sync indicator */}
           <OfflineBadge />
 

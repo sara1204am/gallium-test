@@ -52,6 +52,7 @@ export interface DmsListItem {
 export interface DmsList {
   items: DmsListItem[];
   total: number;
+  nextCursor?: string;
 }
 
 export interface DmsSummary {
@@ -67,15 +68,42 @@ export interface DownloadInfo {
   fileMime: string | null;
 }
 
-export async function listDocuments(opts: { category?: string; model?: string; modelId?: string; limit?: number; offset?: number } = {}): Promise<DmsList> {
+export interface ListDocumentsOpts {
+  category?: string;
+  model?: string;
+  modelId?: string;
+  limit?: number;
+  offset?: number;
+  cursor?: string;
+  search?: string;
+  sort?: string; // "field:dir" — e.g. "name:asc"
+}
+
+export async function listDocuments(opts: ListDocumentsOpts = {}): Promise<DmsList> {
   const params = new URLSearchParams();
   if (opts.category) params.set('category', opts.category);
   if (opts.model) params.set('model', opts.model);
   if (opts.modelId) params.set('modelId', opts.modelId);
   if (opts.limit !== undefined) params.set('limit', String(opts.limit));
   if (opts.offset !== undefined) params.set('offset', String(opts.offset));
+  if (opts.cursor) params.set('cursor', opts.cursor);
+  if (opts.search) params.set('search', opts.search);
+  if (opts.sort) params.set('sort', opts.sort);
   const qs = params.toString();
   return call(`/api/dms${qs ? `?${qs}` : ''}`, { method: 'GET' });
+}
+
+export interface BulkDeleteResult {
+  deleted: string[];
+  failed: { id: string; error: string }[];
+}
+
+export async function bulkDeleteDocuments(ids: string[]): Promise<BulkDeleteResult> {
+  return call(
+    '/api/dms/bulk',
+    { method: 'POST', body: JSON.stringify({ action: 'delete', ids }) },
+    { csrf: true },
+  );
 }
 
 export async function getDownload(id: string): Promise<DownloadInfo> {

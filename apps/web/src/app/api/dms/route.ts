@@ -11,15 +11,40 @@ export const dynamic = 'force-dynamic';
 const DEFAULT_LIMIT = 25;
 const MAX_LIMIT = 100;
 
+const ALLOWED_SORT_FIELDS = new Set(['name', 'categoryCt', 'fileSize', 'scanStatus', 'createdAt']);
+
 export const GET = withAuth(async ({ req, ctx, claims }) => {
   const search = req.nextUrl.searchParams;
   const categoryCt = search.get('category') ?? undefined;
   const model = search.get('model') ?? undefined;
   const modelId = search.get('modelId') ?? undefined;
+  const q = search.get('search')?.trim() || undefined;
+  const cursor = search.get('cursor') ?? undefined;
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number(search.get('limit') ?? DEFAULT_LIMIT)));
   const offset = Math.max(0, Number(search.get('offset') ?? 0));
 
-  const result = await list(ctx, claims.roles, { categoryCt, model, modelId, limit, offset });
+  let sort: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' } | undefined;
+  const sortParam = search.get('sort');
+  if (sortParam) {
+    const [field, dir] = sortParam.split(':');
+    if (field && ALLOWED_SORT_FIELDS.has(field)) {
+      sort = {
+        field: field as 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt',
+        dir: dir === 'asc' ? 'asc' : 'desc',
+      };
+    }
+  }
+
+  const result = await list(ctx, claims.roles, {
+    categoryCt,
+    model,
+    modelId,
+    search: q,
+    cursor,
+    sort,
+    limit,
+    offset: cursor ? undefined : offset,
+  });
   return json(result);
 });
 
