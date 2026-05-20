@@ -1,12 +1,17 @@
 {
   "commandPalette": {
     "label": "Command palette",
-    "placeholder": "Go to… (type a page name)",
+    "placeholder": "Search pages or records…",
     "searchLabel": "Command palette search",
     "noMatches": "No matches",
     "hintNavigate": "↑↓ navigate",
     "hintOpen": "↵ open",
-    "hintClose": "Esc close"
+    "hintClose": "Esc close",
+    "navigation": "Navigation",
+    "records": "Records",
+    "groupBeneficiaries": "Beneficiaries",
+    "groupDocuments": "Documents",
+    "groupForms": "Forms"
   },
   "aiAgentChat": {
     "conversationLabel": "Agent conversation",

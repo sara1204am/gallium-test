@@ -6,7 +6,12 @@
     "noMatches": "Nessun risultato",
     "hintNavigate": "↑↓ naviga",
     "hintOpen": "↵ apri",
-    "hintClose": "Esc chiudi"
+    "hintClose": "Esc chiudi",
+    "navigation": "[TODO] Navigation",
+    "records": "[TODO] Records",
+    "groupBeneficiaries": "[TODO] Beneficiaries",
+    "groupDocuments": "[TODO] Documents",
+    "groupForms": "[TODO] Forms"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversazione con l'agente",
