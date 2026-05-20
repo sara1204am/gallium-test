@@ -8,6 +8,7 @@ export interface UploadMeta {
   name?: string;
   categoryCt?: string;
   description?: string;
+  tags?: string[];
   model?: string;
   modelId?: string;
 }
@@ -83,6 +84,7 @@ export function Ga10Upload({ meta = {}, onDone }: Props) {
         fileSize: file.size,
         categoryCt: meta.categoryCt,
         description: meta.description,
+        tags: meta.tags,
         model: meta.model,
         modelId: meta.modelId,
       });

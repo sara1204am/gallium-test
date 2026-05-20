@@ -14,11 +14,11 @@ import {
   type DmsListItem,
 } from '@/lib/api/dms';
 import { ApiError } from '@/lib/api/client';
-import { Ga10Upload } from '@/components/Ga10Upload/Ga10Upload';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { buildDmsColumns } from './_browser-schema';
 import { DmsPreviewDialog } from '@/components/dms/DmsPreviewDialog';
+import { DmsUploadDialog } from '@/components/dms/DmsUploadDialog';
 
 const DMS_QUERY_KEY = ['dms', 'list'] as const;
 
@@ -147,24 +147,17 @@ export function DmsListClient() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button
-          label={showUpload ? t('dms.hideUpload') : t('dms.uploadBtn')}
+          label={t('dms.uploadBtn')}
           icon="pi pi-upload"
-          onClick={() => setShowUpload((v) => !v)}
+          onClick={() => setShowUpload(true)}
         />
       </div>
 
-      {showUpload && (
-        <div
-          style={{
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)',
-            padding: '16px 20px',
-            background: 'var(--color-surface, #fafafa)',
-          }}
-        >
-          <Ga10Upload onDone={triggerRefresh} />
-        </div>
-      )}
+      <DmsUploadDialog
+        visible={showUpload}
+        onHide={() => setShowUpload(false)}
+        onUploaded={triggerRefresh}
+      />
 
       {error && (
         <p

@@ -646,6 +646,34 @@
       "preview": {
         "unsupported": "[TODO] Preview is not available for this file type.",
         "download": "[TODO] Download to view"
+      },
+      "upload": {
+        "dialogTitle": "[TODO] Upload document",
+        "dropHint": "[TODO] Drop a file here or click to browse",
+        "dropSubhint": "[TODO] Up to 100 MB",
+        "submit": "[TODO] Upload",
+        "cancel": "[TODO] Cancel",
+        "categoryPlaceholder": "[TODO] Select or type a category…",
+        "tagsPlaceholder": "[TODO] Type and press Enter",
+        "entityPlaceholder": "[TODO] Search…",
+        "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
+        "entityHint": "[TODO] Type to search",
+        "entityEmpty": "[TODO] No matches",
+        "field": {
+          "name": "[TODO] Name",
+          "description": "[TODO] Description",
+          "category": "[TODO] Category",
+          "tags": "[TODO] Tags",
+          "entity": "[TODO] Attach to",
+          "entityKind": {
+            "none": "[TODO] Nothing",
+            "beneficiary": "[TODO] Beneficiary",
+            "office": "[TODO] Office"
+          }
+        },
+        "errors": {
+          "fileRequired": "[TODO] Please pick a file first."
+        }
       }
     },
     "forms": {

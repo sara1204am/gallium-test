@@ -21,6 +21,7 @@ const SELECT_LIST = {
   modelId: true,
   userId: true,
   officeId: true,
+  tags: true,
 } as const;
 
 export interface ListOpts {
@@ -197,6 +198,7 @@ export interface CreatePendingInput {
   fileSize: number;
   categoryCt?: string;
   description?: string;
+  tags?: string[];
   model: string;
   modelId: string;
   officeId?: string;
@@ -211,6 +213,7 @@ export async function createPending(prisma: PrismaClient, input: CreatePendingIn
       filePath: input.filePath,
       fileMime: input.fileMime,
       fileSize: input.fileSize,
+      tags: input.tags ?? [],
       categoryCt: input.categoryCt ?? null,
       description: input.description ?? null,
       model: input.model,
