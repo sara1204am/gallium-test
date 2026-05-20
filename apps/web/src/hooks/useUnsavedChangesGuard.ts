@@ -3,17 +3,23 @@
 // The modal shell (`<RouteModal>`) already guards every close path through its
 // own PrimeReact `ConfirmDialog`. This hook covers the full-page fallback
 // (`<FormPageShell>`), where the form lives at a real route and the user can
-// leave via the browser chrome (tab close / refresh / back-forward) or in-app
-// `<Link>` clicks.
+// leave via the browser chrome (tab close / refresh / back-forward), Next.js
+// `<Link>` clicks, or programmatic `router.push` / `router.replace` calls.
 //
 // Strategy (DOM-only — App Router does not expose `router.events`):
 //  - `beforeunload`: prompt the native browser dialog while dirty.
-//  - `popstate`: re-push the current entry and prompt via `window.confirm`.
-//  - capture-phase `click` on `document`: intercept internal anchor clicks and
-//    prompt via `window.confirm`.
+//  - `popstate`: re-push the original form URL and prompt via `window.confirm`.
+//  - Monkey-patch `history.pushState` / `history.replaceState`: Next.js's App
+//    Router uses these for ALL client navigation (Link clicks, router.push,
+//    router.replace). Wrapping them intercepts programmatic navigation that no
+//    DOM event would surface.
 //
-// Listeners attach only while `isDirty` is true and detach on cleanup so the
-// hook is a no-op for clean forms.
+// `window.confirm` is intentional over PrimeReact `ConfirmDialog`: the
+// synchronous return value is required to cancel a `pushState` call in the
+// same tick.
+//
+// Listeners + patches install only while `isDirty` is true and revert on
+// cleanup so the hook is a no-op for clean forms.
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -28,7 +34,7 @@ const DEFAULT_MESSAGE = 'You have unsaved changes. Leave anyway?';
 /**
  * Guards the current route against accidental navigation while a form is dirty.
  *
- * @param isDirty - When `true`, attaches listeners; when `false`, removes them.
+ * @param isDirty - When `true`, attaches listeners + patches; when `false`, removes them.
  * @param options - Optional `confirmMessage` shown for in-app navigations.
  */
 export function useUnsavedChangesGuard(
@@ -44,6 +50,10 @@ export function useUnsavedChangesGuard(
   useEffect(() => {
     if (!isDirty) return;
 
+    // URL of the form at the moment the guard arms — used by `popstate` to
+    // re-push the entry the user just popped away from.
+    const formUrl = window.location.href;
+
     // Native browser unload prompt (tab close / refresh / external nav).
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -51,63 +61,70 @@ export function useUnsavedChangesGuard(
       e.returnValue = '';
     };
 
-    // Browser back/forward. App Router has no public `events`; we re-push the
-    // current entry to cancel the pop, then ask the user via `window.confirm`.
-    // If confirmed, we let the next pop through by detaching ourselves first.
-    const onPopState = () => {
-      if (!isDirty) return;
-      // Re-push the entry the user just popped away from.
-      window.history.pushState(null, '', window.location.href);
-      if (window.confirm(messageRef.current)) {
-        // User accepted: detach so the actual back works, then trigger it.
-        window.removeEventListener('popstate', onPopState);
-        window.history.back();
+    // ─── pushState / replaceState patch ───────────────────────────────────
+    // App Router routes Link clicks AND router.push/replace through these.
+    // Capture the method references (no `.bind`) so cleanup can restore the
+    // exact same function objects the platform installed.
+    const originalPushState = window.history.pushState;
+    const originalReplaceState = window.history.replaceState;
+
+    // Re-pushing the form URL from `onPopState` must not re-prompt the user.
+    const isInternalRepush = (url: string | URL | null | undefined): boolean => {
+      if (url == null) return false;
+      try {
+        return new URL(url, window.location.href).href === formUrl;
+      } catch {
+        return false;
       }
     };
 
-    // In-app `<Link>` / `<a>` clicks. Capture phase so we run before Next's
-    // own client-router click handler.
-    const onDocumentClick = (e: MouseEvent) => {
-      if (!isDirty) return;
-      // Honour modifier-clicks and middle-clicks (new tab / window).
-      if (e.defaultPrevented) return;
-      if (e.button !== 0) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const guardedPushState: typeof window.history.pushState = (data, unused, url) => {
+      if (isInternalRepush(url)) return originalPushState.call(window.history, data, unused, url);
+      if (!window.confirm(messageRef.current)) return;
+      return originalPushState.call(window.history, data, unused, url);
+    };
 
-      const target = e.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest('a');
-      if (!anchor) return;
+    const guardedReplaceState: typeof window.history.replaceState = (data, unused, url) => {
+      if (isInternalRepush(url)) return originalReplaceState.call(window.history, data, unused, url);
+      if (!window.confirm(messageRef.current)) return;
+      return originalReplaceState.call(window.history, data, unused, url);
+    };
 
-      const href = anchor.getAttribute('href');
-      if (!href) return;
-      // Skip new-tab targets and explicit external schemes (mailto:, tel:, …).
-      if (anchor.target && anchor.target !== '' && anchor.target !== '_self') return;
-      if (anchor.hasAttribute('download')) return;
-
-      // Resolve same-origin: relative hrefs always resolve to current origin.
-      let resolved: URL;
-      try {
-        resolved = new URL(href, window.location.href);
-      } catch {
-        return;
+    const restoreHistory = () => {
+      // Only restore if we are still the topmost patch — defensive against
+      // (unlikely) nested guards installed in another component meanwhile.
+      if (window.history.pushState === guardedPushState) {
+        window.history.pushState = originalPushState;
       }
-      if (resolved.origin !== window.location.origin) return;
+      if (window.history.replaceState === guardedReplaceState) {
+        window.history.replaceState = originalReplaceState;
+      }
+    };
 
-      if (!window.confirm(messageRef.current)) {
-        e.preventDefault();
-        e.stopPropagation();
+    // ─── popstate (browser back/forward) ──────────────────────────────────
+    // By the time popstate fires, `window.location.href` has already changed
+    // to the destination. To keep the user on the form, push the captured
+    // form URL back onto the stack; if the user confirms the leave, restore
+    // the originals before calling history.back() so it isn't re-prompted.
+    const onPopState = () => {
+      if (!isDirty) return;
+      originalPushState.call(window.history, null, '', formUrl);
+      if (window.confirm(messageRef.current)) {
+        window.removeEventListener('popstate', onPopState);
+        restoreHistory();
+        window.history.back();
       }
     };
 
     window.addEventListener('beforeunload', onBeforeUnload);
     window.addEventListener('popstate', onPopState);
-    document.addEventListener('click', onDocumentClick, { capture: true });
+    window.history.pushState = guardedPushState;
+    window.history.replaceState = guardedReplaceState;
 
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('popstate', onPopState);
-      document.removeEventListener('click', onDocumentClick, { capture: true });
+      restoreHistory();
     };
   }, [isDirty]);
 }
