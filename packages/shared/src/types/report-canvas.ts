@@ -425,3 +425,30 @@ export interface ReportCanvas {
  * template".
  */
 export type ReportDefinitionKind = 'report' | 'template';
+
+// ─── Custom Query Definition for Dynamic Query Builder ────────────────────────
+
+export interface ModelMeta {
+  name: string;
+  fields: Record<string, { dataType: ColumnDataType; label: string }>;
+  relations: string[];
+}
+
+export type RelationPath = string[];
+
+export interface QueryFilter {
+  field: string;
+  operator: 'equals' | 'contains' | 'lt' | 'gt' | 'lte' | 'gte' | 'in' | 'not' | 'notIn' | 'startsWith' | 'endsWith';
+  value: any;
+}
+
+export interface CustomQueryDefinition {
+  id?: string;
+  name: string;
+  description?: string | null;
+  models: string[];
+  relations: RelationPath[];
+  columns: string[];
+  filters: QueryFilter[];
+}
+

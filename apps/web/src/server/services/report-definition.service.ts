@@ -3,6 +3,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import type { ReportDefinitionCreateInput, ReportDefinitionUpdateInput } from '../http/schemas/report-definition';
 import { listQueryKeys } from '../reports/runner';
+import { env } from '../env';
 import {
   createDefinition,
   findDefinitionById,
@@ -16,6 +17,9 @@ import {
 const VALID_QUERY_KEYS = new Set(listQueryKeys().map((q) => q.key));
 
 function assertValidQueryKey(queryKey: string): void {
+  if (env.FEATURE_DYNAMIC_QUERY_BUILDER && queryKey.startsWith('custom:')) {
+    return;
+  }
   if (!VALID_QUERY_KEYS.has(queryKey)) {
     throw new ValidationError({ field: 'queryKey', allowed: [...VALID_QUERY_KEYS], received: queryKey });
   }

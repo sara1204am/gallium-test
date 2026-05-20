@@ -46,7 +46,11 @@ const QK = {
  * The report gallery client component. Hosts the Reports/Templates tabs, the
  * search filter, and the create-a-report flow.
  */
-export function ReportGallery() {
+export function ReportGallery({
+  featureQueryBuilder,
+}: {
+  featureQueryBuilder?: boolean;
+} = {}) {
   const t = useTranslations('reportDesigner.gallery');
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -172,6 +176,7 @@ export function ReportGallery() {
         onCreate={(result) => createMutation.mutate(result)}
         dataSources={dataSourcesQuery.data ?? []}
         templates={templateDefsQuery.data ?? []}
+        featureQueryBuilder={featureQueryBuilder}
       />
     </div>
   );

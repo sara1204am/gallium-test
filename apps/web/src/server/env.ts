@@ -82,6 +82,11 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+
+  FEATURE_DYNAMIC_QUERY_BUILDER: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the

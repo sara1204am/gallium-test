@@ -13,13 +13,14 @@ import { DesignerWorkspace } from './DesignerWorkspace';
 interface ReportDesignerClientProps {
   /** The route param — a definition id, or the literal `'new'`. */
   id: string;
+  featureQueryBuilder?: boolean;
 }
 
 /**
  * Resolves the report definition for the designer route and renders the
  * workspace. New reports skip the fetch and open a blank canvas.
  */
-export function ReportDesignerClient({ id }: ReportDesignerClientProps) {
+export function ReportDesignerClient({ id, featureQueryBuilder }: ReportDesignerClientProps) {
   const t = useTranslations('reportDesigner.designer');
   const isNew = id === 'new';
 
@@ -30,7 +31,13 @@ export function ReportDesignerClient({ id }: ReportDesignerClientProps) {
   });
 
   if (isNew) {
-    return <DesignerWorkspace definition={null} initialCanvas={blankCanvas()} />;
+    return (
+      <DesignerWorkspace
+        definition={null}
+        initialCanvas={blankCanvas()}
+        featureQueryBuilder={featureQueryBuilder}
+      />
+    );
   }
 
   if (query.isPending) {
@@ -53,6 +60,7 @@ export function ReportDesignerClient({ id }: ReportDesignerClientProps) {
     <DesignerWorkspace
       definition={query.data}
       initialCanvas={query.data.canvas}
+      featureQueryBuilder={featureQueryBuilder}
     />
   );
 }
