@@ -2699,6 +2699,15 @@
         "validation": "Validation",
         "qa": "QA coverage"
       },
+      "tabs": {
+        "fields": "Fields",
+        "columns": "Columns"
+      },
+      "linkedColumn": {
+        "label": "Linked column",
+        "none": "No column",
+        "help": "Bind this field to a workbench-form column."
+      },
       "fieldType": {
         "text": "Text",
         "textarea": "Text area",
@@ -2769,6 +2778,35 @@
         "clearSlot": "Clear {slot}",
         "suggestRules": "Suggest QA rules",
         "suggesting": "Asking AI…"
+      },
+      "columns": {
+        "title": "Columns",
+        "addButton": "Add",
+        "nameLabel": "Column name",
+        "typeLabel": "Column type",
+        "delete": "Delete column",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "emptyList": "No columns yet. Add one above to start binding fields.",
+        "typeOption": {
+          "text": "Text",
+          "number": "Number",
+          "date": "Date",
+          "boolean": "Boolean",
+          "select": "Select"
+        },
+        "errors": {
+          "empty": "A column name is required.",
+          "reserved": "This name is reserved — pick another.",
+          "duplicate": "Another column already uses this name."
+        },
+        "warning": {
+          "typeChangeTitle": "Change column type?",
+          "typeChangeMessage": "Changing the type may break the fields currently writing to this column.",
+          "deleteTitle": "Delete this column?",
+          "deleteMessage": "Deleting removes the column and unlinks every field bound to it.",
+          "affectedFields": "Affected fields"
+        }
       }
     },
     "sample": {

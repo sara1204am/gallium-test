@@ -37,6 +37,12 @@ export interface FieldDetailDraft {
   defaultValue: string;
   hidden: boolean;
   catalogCode: string;
+  /**
+   * `TableColumnDef.id` this field writes to. Empty string when unbound — the
+   * draft uses a string so RHF can register it; the rebuild promotes blank to
+   * `undefined` on the wire shape.
+   */
+  linkedColumnKey: string;
 }
 
 /** Zod schema for the draft — client + RHF resolver share it. */
@@ -55,6 +61,7 @@ export const fieldDetailDraftSchema = z.object({
   defaultValue: z.string(),
   hidden: z.boolean(),
   catalogCode: z.string(),
+  linkedColumnKey: z.string(),
 });
 
 /** Convert a stored `LeafField` into the flat RHF draft. */
@@ -78,6 +85,7 @@ export function leafToDraft(field: LeafField): FieldDetailDraft {
         : String(field.default),
     hidden: field.hidden ?? false,
     catalogCode: field.catalogCode ?? '',
+    linkedColumnKey: field.linkedColumnKey ?? '',
   };
 }
 
@@ -104,6 +112,9 @@ export function draftToLeaf(draft: FieldDetailDraft, uid: string | undefined): L
   if (draft.defaultValue.trim()) leaf.default = draft.defaultValue.trim();
   if (draft.hidden) leaf.hidden = true;
   if (draft.catalogCode.trim()) leaf.catalogCode = draft.catalogCode.trim();
+  if (draft.linkedColumnKey.trim()) {
+    leaf.linkedColumnKey = draft.linkedColumnKey.trim();
+  }
   return leaf;
 }
 

@@ -11,6 +11,7 @@ import type {
   FieldElement,
   FormEngineCatalog,
   FormEngineFormVersion,
+  TableColumnDef,
   WorkbenchForm,
 } from '@ga10/shared';
 import {
@@ -125,6 +126,7 @@ export function useFormVersions(formId: string, enabled: boolean) {
 export interface SaveFormInput {
   formUid: string;
   fields: FieldElement[];
+  columns?: TableColumnDef[];
   notes: string;
 }
 
@@ -141,8 +143,8 @@ export interface SaveFormResult {
 export function useSaveForm() {
   const queryClient = useQueryClient();
   return useMutation<SaveFormResult, Error, SaveFormInput>({
-    mutationFn: async ({ formUid, fields, notes }) => {
-      await updateWorkbenchForm(formUid, { fields });
+    mutationFn: async ({ formUid, fields, columns, notes }) => {
+      await updateWorkbenchForm(formUid, { fields, columns });
       const result = await editorCall<{ version: number }>(
         `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/versions`,
         { method: 'POST', body: JSON.stringify({ notes }) },
@@ -150,9 +152,16 @@ export function useSaveForm() {
       );
       return { version: result.version };
     },
-    onSuccess: (result, { formUid, fields }) => {
+    onSuccess: (result, { formUid, fields, columns }) => {
       queryClient.setQueryData<WorkbenchForm>(editorKeys.form(formUid), (prev) =>
-        prev ? { ...prev, fields, currentVersion: result.version } : prev,
+        prev
+          ? {
+              ...prev,
+              fields,
+              columns: columns ?? prev.columns,
+              currentVersion: result.version,
+            }
+          : prev,
       );
       void queryClient.invalidateQueries({
         queryKey: ['form-engine', 'versions'],

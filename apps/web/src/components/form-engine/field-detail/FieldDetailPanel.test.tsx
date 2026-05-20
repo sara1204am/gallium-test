@@ -5,7 +5,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { FormEngineCatalog, LeafField, SectionSentinel } from '@ga10/shared';
+import type {
+  FormEngineCatalog,
+  LeafField,
+  SectionSentinel,
+  TableColumnDef,
+} from '@ga10/shared';
 import { FieldDetailPanel } from './FieldDetailPanel';
 import { emptyQaBlock } from './qa-coverage';
 import { renderWithProviders } from '../__tests__/test-utils';
@@ -239,6 +244,40 @@ describe('FieldDetailPanel', () => {
     expect(onChangeQa).toHaveBeenCalled();
     const next = onChangeQa.mock.calls.at(-1)?.[0];
     expect(next.must.maxLength).toBe('none');
+  });
+
+  it('renders the linked-column dropdown and emits linkedColumnKey on select', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const columns: TableColumnDef[] = [
+      { id: 'col-1', name: 'Age', type: 'number', linkedFieldKeys: [] },
+      { id: 'col-2', name: 'Region', type: 'text', linkedFieldKeys: [] },
+    ];
+    renderWithProviders(
+      <FieldDetailPanel
+        element={TEXT_FIELD}
+        languages={LANGUAGES}
+        catalogs={CATALOGS}
+        columns={columns}
+        knownFields={new Set(['first_name'])}
+        qa={emptyQaBlock()}
+        keyLocked={false}
+        onChange={onChange}
+        onChangeSection={noop}
+        onChangeQa={noop}
+      />,
+    );
+    // The dropdown's accessible label is "Linked column" — that returns the
+    // hidden input; the visible trigger is its closest `.p-dropdown` wrapper.
+    const hiddenInput = screen.getByLabelText('Linked column');
+    expect(hiddenInput).toBeInTheDocument();
+    const trigger = hiddenInput.closest('.p-dropdown') as HTMLElement | null;
+    expect(trigger).not.toBeNull();
+    await user.click(trigger!);
+    await user.click(await screen.findByText('Age'));
+    expect(onChange).toHaveBeenCalled();
+    const last = onChange.mock.calls.at(-1)?.[0] as LeafField;
+    expect(last.linkedColumnKey).toBe('col-1');
   });
 
   it('edits a section sentinel heading', async () => {

@@ -2527,6 +2527,15 @@
         "validation": "[TODO] Validation",
         "qa": "[TODO] QA coverage"
       },
+      "tabs": {
+        "fields": "[TODO] Fields",
+        "columns": "[TODO] Columns"
+      },
+      "linkedColumn": {
+        "label": "[TODO] Linked column",
+        "none": "[TODO] No column",
+        "help": "[TODO] Bind this field to a workbench-form column."
+      },
       "fieldType": {
         "text": "[TODO] Text",
         "textarea": "[TODO] Text area",
@@ -2597,6 +2606,35 @@
         "clearSlot": "[TODO] Clear {slot}",
         "suggestRules": "[TODO] Suggest QA rules",
         "suggesting": "[TODO] Asking AI…"
+      },
+      "columns": {
+        "title": "[TODO] Columns",
+        "addButton": "[TODO] Add",
+        "nameLabel": "[TODO] Column name",
+        "typeLabel": "[TODO] Column type",
+        "delete": "[TODO] Delete column",
+        "confirm": "[TODO] Confirm",
+        "cancel": "[TODO] Cancel",
+        "emptyList": "[TODO] No columns yet. Add one above to start binding fields.",
+        "typeOption": {
+          "text": "[TODO] Text",
+          "number": "[TODO] Number",
+          "date": "[TODO] Date",
+          "boolean": "[TODO] Boolean",
+          "select": "[TODO] Select"
+        },
+        "errors": {
+          "empty": "[TODO] A column name is required.",
+          "reserved": "[TODO] This name is reserved — pick another.",
+          "duplicate": "[TODO] Another column already uses this name."
+        },
+        "warning": {
+          "typeChangeTitle": "[TODO] Change column type?",
+          "typeChangeMessage": "[TODO] Changing the type may break the fields currently writing to this column.",
+          "deleteTitle": "[TODO] Delete this column?",
+          "deleteMessage": "[TODO] Deleting removes the column and unlinks every field bound to it.",
+          "affectedFields": "[TODO] Affected fields"
+        }
       }
     },
     "sample": {
