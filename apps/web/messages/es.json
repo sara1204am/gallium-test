@@ -645,7 +645,16 @@
       },
       "preview": {
         "unsupported": "[TODO] Preview is not available for this file type.",
-        "download": "[TODO] Download to view"
+        "download": "[TODO] Download to view",
+        "metadata": {
+          "fileName": "[TODO] File",
+          "size": "[TODO] Size",
+          "mime": "[TODO] Type",
+          "category": "[TODO] Category",
+          "entity": "[TODO] Attached to",
+          "created": "[TODO] Uploaded",
+          "tags": "[TODO] Tags"
+        }
       },
       "upload": {
         "dialogTitle": "[TODO] Upload document",

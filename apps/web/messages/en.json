@@ -619,7 +619,16 @@
       },
       "preview": {
         "unsupported": "Preview is not available for this file type.",
-        "download": "Download to view"
+        "download": "Download to view",
+        "metadata": {
+          "fileName": "File",
+          "size": "Size",
+          "mime": "Type",
+          "category": "Category",
+          "entity": "Attached to",
+          "created": "Uploaded",
+          "tags": "Tags"
+        }
       },
       "upload": {
         "dialogTitle": "Upload document",

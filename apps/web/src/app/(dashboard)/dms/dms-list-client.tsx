@@ -19,6 +19,7 @@ import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { buildDmsColumns } from './_browser-schema';
 import { DmsPreviewDialog } from '@/components/dms/DmsPreviewDialog';
 import { DmsUploadDialog } from '@/components/dms/DmsUploadDialog';
+import { DmsFileCard } from '@/components/dms/DmsFileCard';
 
 const DMS_QUERY_KEY = ['dms', 'list'] as const;
 
@@ -183,11 +184,26 @@ export function DmsListClient() {
         bulkActions={bulkActions}
         onRowClick={onPreview}
         exportFilename="documents"
-        viewModes={['table', 'card']}
+        viewModes={['card', 'table']}
         syncUrl
+        renderCard={(row, ctx) => (
+          <DmsFileCard
+            doc={row}
+            selected={ctx.selected}
+            onToggle={ctx.onToggle}
+            onPreview={() => setPreview(row)}
+            onDownload={() => onDownload(row)}
+            onDelete={() => onSingleDelete(row)}
+          />
+        )}
       />
 
-      <DmsPreviewDialog doc={preview} onClose={() => setPreview(null)} />
+      <DmsPreviewDialog
+        doc={preview}
+        onClose={() => setPreview(null)}
+        onDownload={(d) => onDownload(d)}
+        onDelete={(d) => onSingleDelete(d)}
+      />
       <DeleteConfirmDialog
         confirmation={confirmation}
         onConfirm={handleConfirm}
