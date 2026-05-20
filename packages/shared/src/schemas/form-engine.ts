@@ -109,6 +109,7 @@ export const leafFieldSchema = z
     default: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
     hidden: z.boolean().optional(),
     catalogCode: z.string().optional(),
+    linkedColumnKey: z.string().optional(),
     options: z.array(fieldOptionSchema).optional(),
     step: z.number().optional(),
     maxFractionDigits: z.number().int().optional(),
@@ -160,6 +161,17 @@ export const choiceListMetaEntrySchema = z
   })
   .strict();
 
+export const columnTypeSchema = z.enum(['text', 'number', 'date', 'boolean', 'select']);
+
+export const tableColumnDefSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1).max(120),
+    type: columnTypeSchema,
+    linkedFieldKeys: z.array(z.string()),
+  })
+  .strict();
+
 export const workbenchFormSchema = z
   .object({
     id: z.string(),
@@ -177,6 +189,7 @@ export const workbenchFormSchema = z
     status: workbenchFormStatusSchema,
     serviceGroup: z.string().nullable(),
     fields: z.array(fieldElementSchema),
+    columns: z.array(tableColumnDefSchema).optional(),
     choiceLists: z.record(z.array(fieldOptionSchema)),
     choiceListMeta: z.record(choiceListMetaEntrySchema),
     detectedType: z.string().nullable(),

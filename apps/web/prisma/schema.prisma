@@ -1887,6 +1887,8 @@ model form_engine_workbench_form {
   choiceLists    Json @default("{}") @map("choice_lists")
   // Per-list metadata (uid, backfilled, type, catalogId).
   choiceListMeta Json @default("{}") @map("choice_list_meta")
+  // User-defined table columns ({ id, name, type, linkedFieldKeys }[]).
+  columns        Json @default("[]")
 
   // AI ingest annotations.
   detectedType      String? @map("detected_type") @db.VarChar(50)

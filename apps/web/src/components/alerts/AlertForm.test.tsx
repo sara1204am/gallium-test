@@ -75,6 +75,20 @@ describe('AlertForm', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it('calls onDirtyChange(true) when the user types in the title field', async () => {
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    const onDirtyChange = vi.fn();
+    renderForm(<AlertForm onDone={onDone} onDirtyChange={onDirtyChange} />);
+
+    const titleInput = screen.getByRole('textbox', { name: /title/i });
+    await user.type(titleInput, 'A');
+
+    await waitFor(() => {
+      expect(onDirtyChange).toHaveBeenCalledWith(true);
+    });
+  });
+
   it('calls createAlert and onDone on a valid submit', async () => {
     const user = userEvent.setup();
     const onDone = vi.fn();

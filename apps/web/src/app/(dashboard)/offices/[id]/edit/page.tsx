@@ -26,7 +26,9 @@ export default function EditOfficePage({
       listHref={`/offices/${id}`}
       title={t('form.editTitle')}
     >
-      {({ onDone }) => <OfficeForm mode="edit" id={id} onDone={onDone} />}
+      {({ onDone, onDirtyChange }) => (
+        <OfficeForm mode="edit" id={id} onDone={onDone} onDirtyChange={onDirtyChange} />
+      )}
     </FormPageShell>
   );
 }

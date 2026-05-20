@@ -80,6 +80,22 @@ export interface FormSchema {
   fields: FormField[];
 }
 
+/**
+ * Wire-format representation of a published form definition, used by the
+ * offline-caching layer (`GET /api/forms/definitions`) and the periodic-sync
+ * engine. `formId` is the DB id of the `form_definition` row; `version` is the
+ * monotonic integer version column on that row; `schema` is the renderer-ready
+ * shape (code/title/fields) consumed by `Ga10FormsRenderer`.
+ *
+ * NOTE for Agent D / Agent F: the exact field names are `formId`, `version`,
+ * `schema` — do NOT rename to `id` / `definitionId` / `payload` etc.
+ */
+export interface SerializedFormDefinition {
+  formId: string;
+  version: number;
+  schema: FormSchema;
+}
+
 export interface CatalogItem {
   id: string;
   key: string;

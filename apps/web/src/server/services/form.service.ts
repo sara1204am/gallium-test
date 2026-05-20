@@ -2,7 +2,11 @@
 // the form's field array via a Zod schema built at request time.
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { buildResponseSchema, type FormField } from '@ga10/shared';
+import {
+  buildResponseSchema,
+  type FormField,
+  type SerializedFormDefinition,
+} from '@ga10/shared';
 import type { RequestContext } from '../http/context';
 import { ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
 import { enforce as aclEnforce } from '../auth/acl';
@@ -10,6 +14,7 @@ import {
   createResponse,
   findById,
   listActive,
+  listActiveWithFields,
   listResponsesByForm,
 } from '../repositories/form.repository';
 
@@ -40,6 +45,37 @@ export async function list(ctx: RequestContext): Promise<FormSummary[]> {
     description: r.description ?? null,
     version: r.version,
     status: r.status,
+  }));
+}
+
+/**
+ * Offline-cache feed: every active form definition rendered as a
+ * `SerializedFormDefinition` ({ formId, version, schema }). Consumed by
+ * `GET /api/forms/definitions` and persisted client-side by the periodic-sync
+ * engine (Agent D) so `Ga10FormsRenderer` (Agent F) can resolve a form by
+ * `formCode` while offline.
+ *
+ * Permission gate (Casbin): `form:*` `read` — same family used by
+ * `listResponses`. The wrapper-level `withAuth` is not extended with a
+ * permission option (it has none); the check lives here so unauthorised callers
+ * get a typed `ForbiddenError` → HTTP 403.
+ */
+export async function listPublishedDefinitions(
+  ctx: RequestContext,
+  roles: string[],
+): Promise<SerializedFormDefinition[]> {
+  if (!(await aclEnforce(roles, 'form:*', 'read'))) {
+    throw new ForbiddenError('forbidden');
+  }
+  const rows = await listActiveWithFields(ctx.prisma);
+  return rows.map((r) => ({
+    formId: r.id,
+    version: r.version,
+    schema: {
+      code: r.slug,
+      title: r.name,
+      fields: parseFields(r.fields),
+    },
   }));
 }
 

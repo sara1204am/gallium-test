@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -49,9 +50,9 @@ export function InviteUserForm({ onDone, onDirtyChange }: InviteUserFormProps) {
     resolver: zodResolver(inviteSchema),
   });
 
-  if (onDirtyChange) {
-    onDirtyChange(isDirty);
-  }
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const mutation = useMutation({
     mutationFn: (data: InviteFields) =>

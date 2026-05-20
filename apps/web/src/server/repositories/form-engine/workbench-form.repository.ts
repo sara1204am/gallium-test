@@ -17,7 +17,7 @@
  */
 
 import type { PrismaClient, Prisma } from '@prisma/client';
-import type { WorkbenchForm, FieldElement } from '@ga10/shared';
+import type { WorkbenchForm, FieldElement, TableColumnDef } from '@ga10/shared';
 import {
   nextRowId,
   collectUsedUids,
@@ -79,6 +79,7 @@ export function workbenchFormRowToDto(f: NonNullable<FormRow>): WorkbenchForm {
     fields: Array.isArray(f.fields) ? (f.fields as unknown as FieldElement[]) : [],
     choiceLists: f.choiceLists ? (f.choiceLists as unknown as WorkbenchForm['choiceLists']) : {},
     choiceListMeta: f.choiceListMeta ? (f.choiceListMeta as unknown as WorkbenchForm['choiceListMeta']) : {},
+    columns: Array.isArray(f.columns) ? (f.columns as unknown as TableColumnDef[]) : [],
     detectedType: f.detectedType ?? null,
     detectedLanguages: f.detectedLanguages
       ? (f.detectedLanguages as string[])
@@ -196,6 +197,7 @@ export async function createWorkbenchForm(
     fields?: unknown[];
     choiceLists?: Record<string, unknown[]>;
     choiceListMeta?: Record<string, unknown>;
+    columns?: unknown[];
     detectedType?: string | null;
     detectedLanguages?: string[];
     confidence?: number | null;
@@ -243,6 +245,7 @@ export async function createWorkbenchForm(
       fields: fields as Prisma.InputJsonValue,
       choiceLists: choiceLists as Prisma.InputJsonValue,
       choiceListMeta: choiceListMeta as Prisma.InputJsonValue,
+      columns: (Array.isArray(data.columns) ? data.columns : []) as Prisma.InputJsonValue,
       detectedType: data.detectedType ?? null,
       detectedLanguages: data.detectedLanguages as Prisma.InputJsonValue | undefined,
       confidence: data.confidence ?? null,
@@ -289,6 +292,7 @@ export async function updateWorkbenchForm(
     fields: unknown[];
     choiceLists: Record<string, unknown[]>;
     choiceListMeta: Record<string, unknown>;
+    columns: unknown[];
     detectedType: string | null;
     detectedLanguages: string[];
     confidence: number | null;
@@ -349,6 +353,7 @@ export async function updateWorkbenchForm(
   }
   if (fields) update.fields = fields;
   if ('choiceLists' in data) update.choiceLists = data.choiceLists;
+  if ('columns' in data) update.columns = Array.isArray(data.columns) ? data.columns : [];
   if ('titleI18n' in data) update.titleI18n = data.titleI18n;
   if ('detectedLanguages' in data) update.detectedLanguages = data.detectedLanguages;
   if ('confidence' in data) update.confidence = data.confidence;

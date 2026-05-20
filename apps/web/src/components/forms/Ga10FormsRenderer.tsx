@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
+import { Message } from 'primereact/message';
 import { buildResponseSchema, type FieldBlocks, type FormField } from '@ga10/shared';
 import { FieldRow } from './FieldRow';
 import { useFormBlocks } from './useFormBlocks';
@@ -26,6 +28,10 @@ interface Props {
    * auto-saves every 30 s and offers to restore the draft on page reopen.
    */
   formKey?: string;
+  /** When true, render a subtle "Offline — showing cached form" banner above the form. */
+  isOffline?: boolean;
+  /** Optional formId so the renderer can self-fetch via useFormDefinition when fields are not provided. */
+  formId?: string;
 }
 
 export function Ga10FormsRenderer({
@@ -38,7 +44,13 @@ export function Ga10FormsRenderer({
   fieldConfigs = {},
   dynamicEnabled = true,
   formKey,
+  isOffline = false,
+  // `formId` is reserved for the upcoming self-fetch path (Agent F follow-up).
+  // It's accepted today so call sites can adopt the new contract without a
+  // breaking change when the self-fetch wiring lands.
+  formId: _formId,
 }: Props) {
+  const t = useTranslations();
   const schema = useMemo(() => buildResponseSchema(fields), [fields]);
   const defaultValues = useMemo(
     () => buildDefaults(fields, initialValues),
@@ -106,6 +118,13 @@ export function Ga10FormsRenderer({
 
   return (
     <form onSubmit={submit} style={styles.form} noValidate>
+      {isOffline && (
+        <Message
+          severity="warn"
+          text={t('forms.offlineCached')}
+          className="w-full justify-start"
+        />
+      )}
       {formKey && hasDraft && (
         <div style={styles.draftBanner} role="status">
           <span>You have an unsaved draft. Restore it?</span>

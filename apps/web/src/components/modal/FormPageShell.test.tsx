@@ -2,22 +2,28 @@
 /**
  * `<FormPageShell>` RTL tests (MF-1, Modal Forms).
  *
- * Strategy: mock `next/navigation` and `next/link`; render the shell and assert:
+ * Strategy: mock `next/navigation` and `next/link`; render the shell inside
+ * `NextIntlClientProvider` and assert:
  * 1. The breadcrumb and title render correctly.
  * 2. The list link is rendered.
  * 3. `onDone` from the render-prop calls `router.push(listHref)` + `router.refresh()`.
  * 4. The form body content is rendered inside the page shell.
+ * 5. While the body reports dirty, a `beforeunload` listener is attached
+ *    (proves the `useUnsavedChangesGuard` wiring).
  */
 
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import '@testing-library/jest-dom/vitest';
 import {
+  act,
   cleanup,
   render,
   screen,
   waitFor,
 } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import enMessages from '../../../messages/en.json';
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -48,11 +54,19 @@ beforeEach(() => {
   refresh.mockClear();
 });
 
+function renderWithIntl(ui: ReactElement) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>,
+  );
+}
+
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe('FormPageShell', () => {
   it('renders the page title and breadcrumb labels', () => {
-    render(
+    renderWithIntl(
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
@@ -70,7 +84,7 @@ describe('FormPageShell', () => {
   });
 
   it('renders a breadcrumb link to the list', () => {
-    render(
+    renderWithIntl(
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
@@ -86,7 +100,7 @@ describe('FormPageShell', () => {
   });
 
   it('renders the form body (children render prop)', () => {
-    render(
+    renderWithIntl(
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
@@ -103,7 +117,7 @@ describe('FormPageShell', () => {
   it('onDone calls router.push(listHref) and router.refresh()', async () => {
     let capturedOnDone: (() => void) | null = null;
 
-    render(
+    renderWithIntl(
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
@@ -124,5 +138,44 @@ describe('FormPageShell', () => {
       expect(push).toHaveBeenCalledWith('/offices');
       expect(refresh).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('attaches a beforeunload listener while the body is dirty', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+
+    let capturedOnDirtyChange: ((dirty: boolean) => void) | null = null;
+
+    renderWithIntl(
+      <FormPageShell
+        rootLabel="Gallium"
+        listLabel="Offices"
+        listHref="/offices"
+        title="Add office"
+      >
+        {({ onDirtyChange }) => {
+          capturedOnDirtyChange = onDirtyChange;
+          return <p>body</p>;
+        }}
+      </FormPageShell>,
+    );
+
+    // No listener while clean.
+    expect(add.mock.calls.some(([type]) => type === 'beforeunload')).toBe(false);
+
+    act(() => {
+      capturedOnDirtyChange!(true);
+    });
+
+    expect(add.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true);
+
+    // Cleaning up flips dirty → false; listener detaches.
+    act(() => {
+      capturedOnDirtyChange!(false);
+    });
+    expect(remove.mock.calls.some(([type]) => type === 'beforeunload')).toBe(true);
+
+    add.mockRestore();
+    remove.mockRestore();
   });
 });

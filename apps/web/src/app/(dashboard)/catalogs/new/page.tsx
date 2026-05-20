@@ -19,7 +19,9 @@ export default function NewCatalogPage() {
       listHref="/catalogs"
       title={t('form.createTitle')}
     >
-      {({ onDone }) => <CatalogForm mode="create" onDone={onDone} />}
+      {({ onDone, onDirtyChange }) => (
+        <CatalogForm mode="create" onDone={onDone} onDirtyChange={onDirtyChange} />
+      )}
     </FormPageShell>
   );
 }

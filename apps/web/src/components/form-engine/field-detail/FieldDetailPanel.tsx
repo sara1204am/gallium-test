@@ -28,6 +28,7 @@ import {
   type FormEngineFieldType,
   type LeafField,
   type SectionSentinel,
+  type TableColumnDef,
 } from '@ga10/shared';
 import { FIELD_TYPE_CATALOG, isChoiceField } from '../editor/field-element';
 import { ExpressionInput } from './ExpressionInput';
@@ -44,6 +45,8 @@ interface FieldDetailPanelProps {
   languages: string[];
   /** Catalogs available for choice-field binding. */
   catalogs: FormEngineCatalog[];
+  /** Workbench-form columns available for leaf-field `linkedColumnKey`. */
+  columns?: TableColumnDef[];
   /** Every leaf `key` in the form — for expression `${ref}` validation. */
   knownFields: ReadonlySet<string>;
   /** The QA block for the current field. */
@@ -64,6 +67,7 @@ export function FieldDetailPanel({
   element,
   languages,
   catalogs,
+  columns,
   knownFields,
   qa,
   keyLocked,
@@ -101,6 +105,7 @@ export function FieldDetailPanel({
       field={element}
       languages={languages}
       catalogs={catalogs}
+      columns={columns ?? []}
       knownFields={knownFields}
       qa={qa}
       keyLocked={keyLocked}
@@ -152,6 +157,7 @@ function LeafFieldDetail({
   field,
   languages,
   catalogs,
+  columns,
   knownFields,
   qa,
   keyLocked,
@@ -162,6 +168,7 @@ function LeafFieldDetail({
   field: LeafField;
   languages: string[];
   catalogs: FormEngineCatalog[];
+  columns: TableColumnDef[];
   knownFields: ReadonlySet<string>;
   qa: QaBlock;
   keyLocked: boolean;
@@ -196,6 +203,10 @@ function LeafFieldDetail({
     value: catalogCode(c),
     label: c.name,
   }));
+  const linkedColumnOptions = [
+    { value: '', label: t('linkedColumn.none') },
+    ...columns.map((c) => ({ value: c.id, label: c.name })),
+  ];
 
   return (
     <aside style={styles.panel} aria-label={t('fieldDetail')}>
@@ -288,6 +299,24 @@ function LeafFieldDetail({
                 />
               </FormField>
             )}
+
+            <FormField label={t('linkedColumn.label')} help={t('linkedColumn.help')}>
+              <Controller
+                name="linkedColumnKey"
+                control={control}
+                render={({ field: f }) => (
+                  <Dropdown
+                    inputId="fe-fd-linked-column"
+                    value={f.value || ''}
+                    options={linkedColumnOptions}
+                    onChange={(e) => f.onChange(e.value ?? '')}
+                    disabled={disabled}
+                    style={{ width: '100%' }}
+                    aria-label={t('linkedColumn.label')}
+                  />
+                )}
+              />
+            </FormField>
 
             <FormField label={t('defaultValue')}>
               <Controller
@@ -431,12 +460,15 @@ function FormField({
   label,
   htmlFor,
   error,
+  help,
   children,
 }: {
   label: string;
   /** id of the control this label describes. */
   htmlFor?: string;
   error?: string;
+  /** Optional non-error helper text shown below the control. */
+  help?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -446,6 +478,7 @@ function FormField({
       </label>
       {children}
       {error && <p style={styles.formError}>{error}</p>}
+      {!error && help && <p style={styles.formHelp}>{help}</p>}
     </div>
   );
 }
@@ -505,6 +538,7 @@ const styles: Record<string, React.CSSProperties> = {
   formField: { display: 'flex', flexDirection: 'column', gap: 4 },
   formLabel: { fontSize: 12, fontWeight: 500 },
   formError: { margin: 0, fontSize: 11, color: 'var(--color-danger)' },
+  formHelp: { margin: 0, fontSize: 11, color: 'var(--color-muted)' },
   toggleRow: {
     display: 'flex',
     alignItems: 'center',

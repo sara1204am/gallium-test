@@ -21,14 +21,19 @@ export default function EditContactModal({ params }: { params: Promise<{ id: str
 
   return (
     <ContactFormModal title={t('addressBook.editContact')}>
-      {error && <p style={{ color: '#dc2626', margin: 0 }}>{error.message}</p>}
-      {isLoading && !error && <p style={{ color: 'var(--color-muted)' }}>{t('addressBook.loading')}</p>}
-      {contact && (
-        <ContactForm
-          initial={contact}
-          onSave={() => { router.back(); router.refresh(); }}
-          onCancel={() => router.back()}
-        />
+      {({ onDirtyChange }) => (
+        <>
+          {error && <p style={{ color: '#dc2626', margin: 0 }}>{error.message}</p>}
+          {isLoading && !error && <p style={{ color: 'var(--color-muted)' }}>{t('addressBook.loading')}</p>}
+          {contact && (
+            <ContactForm
+              initial={contact}
+              onDirtyChange={onDirtyChange}
+              onSave={() => { router.back(); router.refresh(); }}
+              onCancel={() => router.back()}
+            />
+          )}
+        </>
       )}
     </ContactFormModal>
   );

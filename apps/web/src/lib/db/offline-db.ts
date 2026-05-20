@@ -6,6 +6,7 @@
 // no-ops to keep stale callers from crashing during the rollout. Once all
 // callers move to the new sync registry, the v1 exports can be deleted.
 import Dexie, { type Table } from 'dexie';
+import type { SerializedFormDefinition } from '@ga10/shared';
 
 // ─── Op-log entries (mirrors server SyncOp) ──────────────────────────────────
 
@@ -61,6 +62,12 @@ export interface FormDraftRecord {
   savedAt: number;
 }
 
+export interface FormDefinitionRecord {
+  formId: string;
+  definition: SerializedFormDefinition;
+  cachedAt: number;
+}
+
 class Ga10OfflineDb extends Dexie {
   syncOp!: Table<SyncOpRecord, string>;
   syncOpDone!: Table<SyncOpRecord, string>;
@@ -68,6 +75,7 @@ class Ga10OfflineDb extends Dexie {
   syncCursor!: Table<SyncCursor, string>;
   syncConflict!: Table<SyncConflictRow, string>;
   formDraft!: Table<FormDraftRecord, string>;
+  formDefinitions!: Table<FormDefinitionRecord, string>;
 
   constructor() {
     super('ga10-offline');
@@ -85,6 +93,8 @@ class Ga10OfflineDb extends Dexie {
     });
     // v3: local form drafts (never synced to server)
     this.version(3).stores({ formDraft: 'formKey, savedAt' });
+    // v4: cached form definitions for offline rendering
+    this.version(4).stores({ formDefinitions: 'formId, cachedAt' });
   }
 }
 
@@ -209,6 +219,24 @@ export async function loadFormDraft(formKey: string): Promise<Record<string, unk
 
 export async function clearFormDraft(formKey: string): Promise<void> {
   await getOfflineDb().formDraft.delete(formKey);
+}
+
+// ─── Cached form definitions (read-only mirror of server) ────────────────────
+
+export async function putFormDefinitions(records: FormDefinitionRecord[]): Promise<void> {
+  await getOfflineDb().formDefinitions.bulkPut(records);
+}
+
+export async function getCachedFormDefinition(formId: string): Promise<FormDefinitionRecord | undefined> {
+  return getOfflineDb().formDefinitions.get(formId);
+}
+
+export async function getAllCachedFormDefinitions(): Promise<FormDefinitionRecord[]> {
+  return getOfflineDb().formDefinitions.toArray();
+}
+
+export async function clearFormDefinitionsCache(): Promise<void> {
+  await getOfflineDb().formDefinitions.clear();
 }
 /** @deprecated */
 export async function listPendingOps(): Promise<OfflineOp[]> { return []; }

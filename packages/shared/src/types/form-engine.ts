@@ -80,6 +80,8 @@ export interface LeafField {
   hidden?: boolean;
   /** Catalog `code` for select/multiselect/radio backed by a shared catalog. */
   catalogCode?: string;
+  /** Optional reference to a TableColumnDef.id this field writes to. */
+  linkedColumnKey?: string;
   /** Inline choices (rare post-v0.3 — catalogs are preferred). */
   options?: FieldOption[];
   /** Numeric step (number fields). */
@@ -137,6 +139,22 @@ export type WorkbenchFormStatus =
 /** Form role: a normal data-collection form or the per-component master. */
 export type FormEngineFormRole = 'data-collection' | 'common-fields';
 
+/** Logical data type of a workbench-form-managed column. */
+export type ColumnType = 'text' | 'number' | 'date' | 'boolean' | 'select';
+
+/**
+ * A user-defined table column in the form builder. Columns are stored
+ * inside the form schema JSON and bound to fields via `LeafField.linkedColumnKey`.
+ */
+export interface TableColumnDef {
+  id: string;
+  /** Display name; must be non-empty, unique within the form, and not a reserved keyword. */
+  name: string;
+  type: ColumnType;
+  /** Keys of `LeafField`s currently bound to this column (denormalised for impact analysis). */
+  linkedFieldKeys: string[];
+}
+
 /** Per-choice-list metadata stored alongside a workbench form. */
 export interface ChoiceListMetaEntry {
   /** Stable 8-char hex; links the inline list to a promoted catalog. */
@@ -180,6 +198,8 @@ export interface WorkbenchForm {
 
   /** The flat XLSForm-shaped field list. */
   fields: FieldElement[];
+  /** User-defined table columns associated with this form. */
+  columns?: TableColumnDef[];
   /** Inline choice lists keyed by list name. */
   choiceLists: Record<string, FieldOption[]>;
   /** Per-list metadata keyed by list name. */

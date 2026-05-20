@@ -2,12 +2,14 @@
 // from /admin/alerts. Hard nav / refresh falls through to /admin/alerts/new/page.tsx.
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RouteModal } from '@/components/modal/RouteModal';
 import { AlertForm } from '@/components/alerts/AlertForm';
 
 export default function NewAlertModal() {
   const router = useRouter();
+  const [isDirty, setIsDirty] = useState(false);
 
   function onDone() {
     router.back();
@@ -15,8 +17,8 @@ export default function NewAlertModal() {
   }
 
   return (
-    <RouteModal titleKey="admin.alerts.createTitle" size="md">
-      <AlertForm onDone={onDone} />
+    <RouteModal titleKey="admin.alerts.createTitle" size="md" isDirty={isDirty}>
+      <AlertForm onDone={onDone} onDirtyChange={setIsDirty} />
     </RouteModal>
   );
 }

@@ -15,6 +15,7 @@ import {
   type FieldElement,
   type FormEngineFieldType,
   type LeafField,
+  type TableColumnDef,
 } from '@ga10/shared';
 import {
   buildStructureTree,
@@ -38,6 +39,8 @@ export interface UseFormSchemaResult {
   elements: EditorElement[];
   /** Structure-tree view of `elements`. */
   structure: StructureNode[];
+  /** The user-defined table columns for the form. */
+  columns: TableColumnDef[];
   /** True when the working copy differs from the last reset. */
   dirty: boolean;
   /** Local-history availability. */
@@ -58,9 +61,13 @@ export interface UseFormSchemaResult {
   moveElement: (fromCid: string, toCid: string) => void;
   /** Nudge an element up/down by one slot. */
   nudgeElement: (cid: string, direction: -1 | 1) => void;
+  /** Replace the column list. Snapshots state for undo. */
+  setColumns: (next: TableColumnDef[]) => void;
+  /** Clear `linkedColumnKey` on every leaf field whose `key` is in `fieldKeys`. */
+  unlinkColumnFromFields: (fieldKeys: string[]) => void;
 
   /** Replace the whole working copy (used by undo/redo + version restore). */
-  reset: (schema: FieldElement[]) => void;
+  reset: (schema: FieldElement[], columns?: TableColumnDef[]) => void;
   /** Mark the current state clean (call after a successful save). */
   markClean: () => void;
   /** Local undo / redo. */
@@ -68,18 +75,36 @@ export interface UseFormSchemaResult {
   redo: () => void;
 }
 
+/** Snapshot tuple kept in the local undo/redo stacks. */
+interface HistorySnapshot {
+  elements: EditorElement[];
+  columns: TableColumnDef[];
+}
+
 /** Manage the editable schema for one workbench form. */
-export function useFormSchema(initial: FieldElement[]): UseFormSchemaResult {
+export function useFormSchema(
+  initial: FieldElement[],
+  initialColumns: TableColumnDef[] = [],
+): UseFormSchemaResult {
   const [elements, setElements] = useState<EditorElement[]>(() =>
     toEditorElements(initial),
   );
+  const [columns, setColumnsState] = useState<TableColumnDef[]>(
+    () => initialColumns,
+  );
   const [dirty, setDirty] = useState(false);
-  const undoStack = useRef<EditorElement[][]>([]);
-  const redoStack = useRef<EditorElement[][]>([]);
+  const undoStack = useRef<HistorySnapshot[]>([]);
+  const redoStack = useRef<HistorySnapshot[]>([]);
   const [historyTick, setHistoryTick] = useState(0);
+  // Track the latest values via refs so snapshot pushes inside setState
+  // closures can capture the matching counterpart (`elements` vs `columns`).
+  const elementsRef = useRef(elements);
+  const columnsRef = useRef(columns);
+  elementsRef.current = elements;
+  columnsRef.current = columns;
 
-  /** Push the current state onto the undo stack before a mutation. */
-  const pushHistory = useCallback((snapshot: EditorElement[]) => {
+  /** Push a snapshot of the current state onto the undo stack. */
+  const pushHistory = useCallback((snapshot: HistorySnapshot) => {
     undoStack.current = [...undoStack.current, snapshot].slice(-HISTORY_LIMIT);
     redoStack.current = [];
     setHistoryTick((t) => t + 1);
@@ -89,7 +114,7 @@ export function useFormSchema(initial: FieldElement[]): UseFormSchemaResult {
   const mutate = useCallback(
     (transform: (prev: EditorElement[]) => EditorElement[]) => {
       setElements((prev) => {
-        pushHistory(prev);
+        pushHistory({ elements: prev, columns: columnsRef.current });
         return transform(prev);
       });
       setDirty(true);
@@ -191,37 +216,72 @@ export function useFormSchema(initial: FieldElement[]): UseFormSchemaResult {
     [mutate],
   );
 
-  const reset = useCallback((schema: FieldElement[]) => {
-    setElements(toEditorElements(schema));
-    undoStack.current = [];
-    redoStack.current = [];
-    setDirty(false);
-    setHistoryTick((t) => t + 1);
-  }, []);
+  const setColumns = useCallback(
+    (next: TableColumnDef[]) => {
+      pushHistory({ elements: elementsRef.current, columns: columnsRef.current });
+      setColumnsState(next);
+      setDirty(true);
+    },
+    [pushHistory],
+  );
+
+  const unlinkColumnFromFields = useCallback(
+    (fieldKeys: string[]) => {
+      if (fieldKeys.length === 0) return;
+      const keySet = new Set(fieldKeys);
+      mutate((prev) =>
+        prev.map((row) => {
+          if (!isLeafField(row.element)) return row;
+          if (!keySet.has(row.element.key)) return row;
+          if (row.element.linkedColumnKey === undefined) return row;
+          const next: LeafField = { ...row.element };
+          delete next.linkedColumnKey;
+          return { ...row, element: next };
+        }),
+      );
+    },
+    [mutate],
+  );
+
+  const reset = useCallback(
+    (schema: FieldElement[], nextColumns?: TableColumnDef[]) => {
+      setElements(toEditorElements(schema));
+      if (nextColumns !== undefined) setColumnsState(nextColumns);
+      undoStack.current = [];
+      redoStack.current = [];
+      setDirty(false);
+      setHistoryTick((t) => t + 1);
+    },
+    [],
+  );
 
   const markClean = useCallback(() => setDirty(false), []);
 
   const undo = useCallback(() => {
-    setElements((prev) => {
-      const last = undoStack.current[undoStack.current.length - 1];
-      if (!last) return prev;
-      undoStack.current = undoStack.current.slice(0, -1);
-      redoStack.current = [...redoStack.current, prev].slice(-HISTORY_LIMIT);
-      setHistoryTick((t) => t + 1);
-      return last;
-    });
+    const last = undoStack.current[undoStack.current.length - 1];
+    if (!last) return;
+    undoStack.current = undoStack.current.slice(0, -1);
+    redoStack.current = [
+      ...redoStack.current,
+      { elements: elementsRef.current, columns: columnsRef.current },
+    ].slice(-HISTORY_LIMIT);
+    setElements(last.elements);
+    setColumnsState(last.columns);
+    setHistoryTick((t) => t + 1);
     setDirty(true);
   }, []);
 
   const redo = useCallback(() => {
-    setElements((prev) => {
-      const next = redoStack.current[redoStack.current.length - 1];
-      if (!next) return prev;
-      redoStack.current = redoStack.current.slice(0, -1);
-      undoStack.current = [...undoStack.current, prev].slice(-HISTORY_LIMIT);
-      setHistoryTick((t) => t + 1);
-      return next;
-    });
+    const next = redoStack.current[redoStack.current.length - 1];
+    if (!next) return;
+    redoStack.current = redoStack.current.slice(0, -1);
+    undoStack.current = [
+      ...undoStack.current,
+      { elements: elementsRef.current, columns: columnsRef.current },
+    ].slice(-HISTORY_LIMIT);
+    setElements(next.elements);
+    setColumnsState(next.columns);
+    setHistoryTick((t) => t + 1);
     setDirty(true);
   }, []);
 
@@ -239,6 +299,7 @@ export function useFormSchema(initial: FieldElement[]): UseFormSchemaResult {
   return {
     elements,
     structure,
+    columns,
     dirty,
     canUndo,
     canRedo,
@@ -249,6 +310,8 @@ export function useFormSchema(initial: FieldElement[]): UseFormSchemaResult {
     updateElement,
     moveElement,
     nudgeElement,
+    setColumns,
+    unlinkColumnFromFields,
     reset,
     markClean,
     undo,

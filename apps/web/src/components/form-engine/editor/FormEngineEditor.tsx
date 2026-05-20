@@ -9,7 +9,7 @@
 //
 // Behavioural spec: casper-zn45/form-engine-ui/lib/fe-form-editor.js.
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -27,6 +27,8 @@ import {
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
+import { TabPanel, TabView } from 'primereact/tabview';
+import { Toast } from 'primereact/toast';
 import {
   isLeafField,
   isSectionSentinel,
@@ -43,6 +45,7 @@ import { validateExpression } from '../field-detail/expression-validator';
 import { AddFieldMenu } from './AddFieldMenu';
 import { FieldListRow } from './FieldListRow';
 import { StructureTree } from './StructureTree';
+import { TableColumnsPanel } from './TableColumnsPanel';
 import { VersionHistory } from './VersionHistory';
 import { collectKeys } from './field-element';
 import {
@@ -81,10 +84,11 @@ export function EditorInner({
   catalogsOverride: FormEngineCatalog[] | undefined;
 }) {
   const t = useTranslations('formEngine.editor');
-  const schema = useFormSchema(form.fields);
+  const schema = useFormSchema(form.fields, form.columns ?? []);
   const {
     elements,
     structure,
+    columns,
     dirty,
     canUndo,
     canRedo,
@@ -95,9 +99,25 @@ export function EditorInner({
     updateElement,
     moveElement,
     nudgeElement,
+    setColumns,
+    unlinkColumnFromFields,
     reset,
     markClean,
   } = schema;
+
+  // Toast for transient notifications surfaced by sub-panels (e.g. the
+  // Columns tab announces unlink actions).
+  const toastRef = useRef<Toast>(null);
+  const notify = useCallback(
+    (
+      severity: 'success' | 'info' | 'warn' | 'error',
+      summary: string,
+      detail?: string,
+    ) => {
+      toastRef.current?.show({ severity, summary, detail, life: 5000 });
+    },
+    [],
+  );
 
   const [selectedCid, setSelectedCid] = useState<string | null>(
     elements[0]?.cid ?? null,
@@ -252,10 +272,10 @@ export function EditorInner({
   const handleSave = useCallback(() => {
     const fields = schemaOf(schema);
     saveMutation.mutate(
-      { formUid: form.uid ?? form.id, fields, notes: '' },
+      { formUid: form.uid ?? form.id, fields, columns, notes: '' },
       { onSuccess: () => markClean() },
     );
-  }, [schema, saveMutation, form.uid, form.id, markClean]);
+  }, [schema, columns, saveMutation, form.uid, form.id, markClean]);
 
   const handleUndo = useCallback(() => {
     undoMutation.mutate(
@@ -311,8 +331,16 @@ export function EditorInner({
     [restoreMutation, form.uid, form.id, reset],
   );
 
+  // Convert editor-element rows back into raw fields for the columns panel,
+  // which only consumes the wire shape (and never the cid envelope).
+  const fieldsForColumns = useMemo(
+    () => elements.map((row) => row.element),
+    [elements],
+  );
+
   return (
     <div style={styles.root}>
+      <Toast ref={toastRef} />
       <header style={styles.toolbar}>
         <div style={styles.toolbarMain}>
           <h1 style={styles.title}>{form.title}</h1>
@@ -363,69 +391,88 @@ export function EditorInner({
 
       <div style={styles.layout}>
         <section style={styles.listColumn} aria-label={t('fieldList')}>
-          <StructureTree
-            nodes={structure}
-            selectedCid={selectedCid}
-            onSelect={setSelectedCid}
-          />
+          <TabView>
+            <TabPanel header={t('tabs.fields')}>
+              <div style={styles.tabBody}>
+                <StructureTree
+                  nodes={structure}
+                  selectedCid={selectedCid}
+                  onSelect={setSelectedCid}
+                />
 
-          <div style={styles.listHeader}>
-            <span className="p-input-icon-left" style={{ flex: 1 }}>
-              <InputText
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t('searchFields')}
-                aria-label={t('searchFields')}
-                style={{ width: '100%' }}
-              />
-            </span>
-            <AddFieldMenu
-              onAddField={handleAddField}
-              onAddSection={handleAddSection}
-              disabled={readOnly}
-            />
-          </div>
+                <div style={styles.listHeader}>
+                  <span className="p-input-icon-left" style={{ flex: 1 }}>
+                    <InputText
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder={t('searchFields')}
+                      aria-label={t('searchFields')}
+                      style={{ width: '100%' }}
+                    />
+                  </span>
+                  <AddFieldMenu
+                    onAddField={handleAddField}
+                    onAddSection={handleAddSection}
+                    disabled={readOnly}
+                  />
+                </div>
 
-          {filtered.length === 0 ? (
-            <p style={styles.emptyList}>
-              {search ? t('noMatchingFields') : t('emptyForm')}
-            </p>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={filtered.map((e) => e.cid)}
-                strategy={verticalListSortingStrategy}
-              >
-                <ul style={styles.fieldList} data-testid="fe-field-list">
-                  {filtered.map((row) => {
-                    const idx = elements.findIndex((e) => e.cid === row.cid);
-                    return (
-                      <FieldListRow
-                        key={row.cid}
-                        row={row}
-                        index={idx}
-                        total={elements.length}
-                        selected={row.cid === selectedCid}
-                        hasIssue={issueByCid.get(row.cid) ?? false}
-                        onSelect={setSelectedCid}
-                        onDuplicate={handleDuplicate}
-                        onRemove={handleRemove}
-                        onNudge={nudgeElement}
-                        disabled={readOnly || !!search}
-                      />
-                    );
-                  })}
-                </ul>
-              </SortableContext>
-            </DndContext>
-          )}
-          {search && (
-            <p style={styles.searchHint}>{t('reorderDisabledWhileSearching')}</p>
-          )}
+                {filtered.length === 0 ? (
+                  <p style={styles.emptyList}>
+                    {search ? t('noMatchingFields') : t('emptyForm')}
+                  </p>
+                ) : (
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={filtered.map((e) => e.cid)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <ul style={styles.fieldList} data-testid="fe-field-list">
+                        {filtered.map((row) => {
+                          const idx = elements.findIndex((e) => e.cid === row.cid);
+                          return (
+                            <FieldListRow
+                              key={row.cid}
+                              row={row}
+                              index={idx}
+                              total={elements.length}
+                              selected={row.cid === selectedCid}
+                              hasIssue={issueByCid.get(row.cid) ?? false}
+                              onSelect={setSelectedCid}
+                              onDuplicate={handleDuplicate}
+                              onRemove={handleRemove}
+                              onNudge={nudgeElement}
+                              disabled={readOnly || !!search}
+                            />
+                          );
+                        })}
+                      </ul>
+                    </SortableContext>
+                  </DndContext>
+                )}
+                {search && (
+                  <p style={styles.searchHint}>
+                    {t('reorderDisabledWhileSearching')}
+                  </p>
+                )}
+              </div>
+            </TabPanel>
+            <TabPanel header={t('tabs.columns')}>
+              <div style={styles.tabBody}>
+                <TableColumnsPanel
+                  columns={columns}
+                  fields={fieldsForColumns}
+                  onColumnsChange={setColumns}
+                  onUnlinkFields={unlinkColumnFromFields}
+                  notify={notify}
+                />
+              </div>
+            </TabPanel>
+          </TabView>
         </section>
 
         <section style={styles.detailColumn}>
@@ -433,6 +480,7 @@ export function EditorInner({
             element={selected?.element ?? null}
             languages={form.detectedLanguages ?? ['en']}
             catalogs={catalogs}
+            columns={columns}
             knownFields={knownFields}
             qa={selectedQa}
             keyLocked={
@@ -498,6 +546,7 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'start',
   },
   listColumn: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 },
+  tabBody: { display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 2px' },
   listHeader: { display: 'flex', gap: 8, alignItems: 'center' },
   fieldList: {
     listStyle: 'none',
