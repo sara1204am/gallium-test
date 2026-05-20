@@ -31,7 +31,10 @@
     "knip": "knip",
     "knip:check": "knip --no-progress",
     "doctor": "node scripts/ga10-doctor/index.mjs",
-    "doctor:json": "node scripts/ga10-doctor/index.mjs --json"
+    "doctor:json": "node scripts/ga10-doctor/index.mjs --json",
+    "orchestration:generate": "node scripts/orchestration/generate.mjs",
+    "orchestration:check": "node scripts/orchestration/generate.mjs --check",
+    "orchestration:test": "node --test scripts/orchestration/heuristics.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.4.2",

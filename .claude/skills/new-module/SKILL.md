@@ -32,6 +32,7 @@ A complete vertical slice: DB → API → service → client repo wiring → pag
 10. **Translations**: skill `add-translation-key` for module keys.
 11. **Tests**: unit (service), integration (API), E2E (CRUD flow).
 12. **AGENTS.md**: create at `apps/web/src/server/services/<name>/AGENTS.md` documenting the module.
+13. **Orchestration registry**: run `pnpm orchestration:generate` so the new module appears in `orchestration-config.md` with the correct tier (the scanner classifies it automatically; add `orchestration:` frontmatter to its `AGENTS.md` only if you need to override).
 
 ## Rules
 

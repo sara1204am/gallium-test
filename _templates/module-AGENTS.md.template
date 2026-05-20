@@ -7,6 +7,23 @@
     {{plural}}   plural lowercase            e.g. beneficiaries
     {{Tier}}     1 | 2 | 3
     {{Roles}}    comma list of casbin roles  e.g. admin, editor, viewer
+
+  Orchestration override (OPTIONAL):
+  The scanner at scripts/orchestration/scan.mjs auto-classifies this module
+  via heuristics. Only add the frontmatter block below if you need to override
+  the inferred tier / agent / complexity. Otherwise delete it.
+--}}
+{{!--
+---
+orchestration:
+  tier: opus              # haiku | sonnet | opus
+  complexity: very-high   # low | medium | medium-high | high | very-high
+  fan_out: high           # low | medium | high | very-high
+  agent_id: agent.services-domain
+  depends_on: [shared-contracts, prisma-data]
+  owns: [services, repository, api, components]
+  skip: false
+---
 --}}
 # AGENTS.md — {{Name}} module
 

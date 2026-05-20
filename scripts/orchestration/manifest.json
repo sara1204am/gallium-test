@@ -1,0 +1,403 @@
+{
+  "$schema": "orchestration-config/v1",
+  "project": "gallium-10",
+  "defaults": {
+    "model": "claude-sonnet-4-6",
+    "max_parallel": 4,
+    "isolation": "worktree-when-writing",
+    "read_first": [
+      "AGENTS.md",
+      "<dir>/AGENTS.md",
+      ".claude/rules/*.md (paths-glob match)"
+    ]
+  },
+
+  "agents": [
+    {
+      "id": "agent.contracts",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "packages/shared/src/schemas/**",
+        "packages/shared/src/types/**",
+        "packages/shared/src/dsl/**"
+      ],
+      "responsibilities": [
+        "Author/modify Zod schemas + TS types",
+        "Bump and version `.ga10form` package shape",
+        "Identify every downstream consumer (web server, web client, worker, mcp)"
+      ],
+      "parallel_group": "P0-foundations",
+      "depends_on": [],
+      "rationale": "Opus — fan-out is very high; a wrong contract change cascades into 15+ files across 3 apps."
+    },
+    {
+      "id": "agent.prisma",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "apps/web/prisma/schema.prisma",
+        "apps/web/prisma/migrations/**",
+        "apps/web/src/server/repositories/**"
+      ],
+      "responsibilities": [
+        "Schema edits + safe migration drafting (follow `.claude/skills/add-prisma-migration`)",
+        "Backfill plans for NOT NULL columns",
+        "Repository updates that reflect new columns/indexes",
+        "Never run `prisma migrate reset` without explicit user confirmation"
+      ],
+      "parallel_group": "P0-foundations",
+      "depends_on": ["agent.contracts"],
+      "rationale": "Opus — destructive blast radius, 53 migrations of history."
+    },
+    {
+      "id": "agent.security-auth",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "apps/web/src/server/auth/**",
+        "apps/web/src/server/http/**",
+        "apps/web/middleware.ts",
+        "apps/web/src/server/services/{passkey,password-reset,invite,person-account,portal}.service.ts"
+      ],
+      "responsibilities": [
+        "JWT issuance + aud guard (staff vs portal)",
+        "Casbin policy + reload via Redis",
+        "CSRF, rate-limit, CORS wrappers",
+        "Edge middleware"
+      ],
+      "parallel_group": "P0-foundations",
+      "depends_on": [],
+      "rationale": "Opus — security-critical, cross-cutting. Always run `/security-review` after."
+    },
+    {
+      "id": "agent.services-domain",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/web/src/server/services/**",
+        "!apps/web/src/server/services/{ai-*,form-engine/**,forge/**,sync.service.ts}.ts"
+      ],
+      "responsibilities": [
+        "CRUD business rules in single-domain services",
+        "Use `RequestContext`; throw typed HttpErrors",
+        "Pair with repository agent for any Prisma change"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts", "agent.prisma"],
+      "rationale": "Sonnet — typical domain code, well-trodden patterns, plenty of tests."
+    },
+    {
+      "id": "agent.ai-core",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "apps/web/src/server/ai/**",
+        "apps/web/src/server/services/ai-*.service.ts",
+        "apps/web/src/server/services/forge/**"
+      ],
+      "responsibilities": [
+        "Prompt builders, tool registry, semantic cache, Langfuse tracing",
+        "DataBrowser NL filter, voice-fill, anomaly, agent.service, ask-document",
+        "Forge 4-stage codegen pipeline (always Draft, never auto-merge)"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts"],
+      "rationale": "Opus — non-deterministic behavior, prompt design, eval impact."
+    },
+    {
+      "id": "agent.offline-sync",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "apps/web/src/lib/db/**",
+        "apps/web/src/lib/sync/**",
+        "apps/web/src/server/services/sync.service.ts",
+        "apps/web/src/server/repositories/sync.repository.ts",
+        "apps/web/src/app/api/sync/**"
+      ],
+      "responsibilities": [
+        "Dexie schema migrations (bump version + upgrade fn together)",
+        "Outbox + idempotency keys + per-field 3-way merge",
+        "Update `sync-registry` when adding a syncable entity",
+        "Keep client + server contracts in lockstep"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts"],
+      "rationale": "Opus — invariant violations here corrupt offline data."
+    },
+    {
+      "id": "agent.forms-engine",
+      "model": "claude-opus-4-7",
+      "triggers": [
+        "apps/web/src/server/services/form-engine/**",
+        "apps/web/src/server/repositories/form-engine/**",
+        "apps/web/src/components/form-engine/**",
+        "apps/web/src/components/forms/**",
+        "packages/shared/src/schemas/{form-engine,forms}.ts",
+        "packages/shared/src/types/{form-engine,forms,forms-zod}.ts"
+      ],
+      "responsibilities": [
+        "Builder → package → publish round-trip",
+        "Field-key rename migrations on `form_response.values`",
+        "Renderer + 15 field types (use `new-field-type` skill)",
+        "XLSForm expression evaluator"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts", "agent.prisma"],
+      "rationale": "Opus — crosses web server, web client, worker, shared. Highest-touch product surface."
+    },
+    {
+      "id": "agent.worker-jobs",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/worker/src/jobs/**",
+        "apps/web/src/server/queues/**"
+      ],
+      "responsibilities": [
+        "Add or modify BullMQ Workers (1 per queue)",
+        "Coordinate producer (apps/web) ↔ consumer (apps/worker) types via `@ga10/shared/types/jobs`",
+        "Use `add-background-job` skill"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts"],
+      "rationale": "Sonnet — well-templated. Promote to Opus only for OCR/Whisper/parse-doc heavy pipelines."
+    },
+    {
+      "id": "agent.worker-realtime",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/worker/src/ws/**",
+        "apps/worker/src/scheduler/**",
+        "apps/worker/src/index.ts"
+      ],
+      "responsibilities": [
+        "socket.io auth via zn45_token cookie",
+        "Channels (typed events in `@ga10/shared/types/ws-events`)",
+        "toad-scheduler periodic jobs incl. orphan sweep"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts"]
+    },
+    {
+      "id": "agent.mcp",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "packages/mcp/src/**",
+        "packages/mcp-runtime/src/**"
+      ],
+      "responsibilities": [
+        "MCP tool definitions + audit + rate-limit",
+        "Coordinate with `@ga10/shared/types/agent-tools.ts`"
+      ],
+      "parallel_group": "P1-domain-fanout",
+      "depends_on": ["agent.contracts"]
+    },
+    {
+      "id": "agent.api-routes",
+      "model": "claude-sonnet-4-6",
+      "triggers": ["apps/web/src/app/api/**/route.ts"],
+      "responsibilities": [
+        "Thin Route Handlers: Zod validate → call service → respond",
+        "Wrap with `withAuth` / `withPortalAuth` / `withRateLimit`",
+        "Use `add-api-endpoint` skill"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": ["agent.services-domain", "agent.ai-core", "agent.forms-engine"],
+      "rationale": "Sonnet — boilerplate-heavy, but Zod boundaries warrant correctness over speed."
+    },
+    {
+      "id": "agent.pages",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/web/src/app/(dashboard)/**",
+        "apps/web/src/app/(portal)/**",
+        "apps/web/src/app/auth/**",
+        "apps/web/src/app/f/**"
+      ],
+      "responsibilities": [
+        "Pages, layouts, Server Actions",
+        "Intercepting + parallel routes for `@modal` slot",
+        "Use `new-page` skill"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": ["agent.services-domain", "agent.components-feature"]
+    },
+    {
+      "id": "agent.components-feature",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/web/src/components/**",
+        "!apps/web/src/components/form-engine/**",
+        "!apps/web/src/components/forms/**"
+      ],
+      "responsibilities": [
+        "Feature components (DataBrowser, AppShell, beneficiaries, dms, etc.)",
+        "All strings via `useTranslations()`",
+        "TanStack Query for fetch, RHF + Zod for forms"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": ["agent.client-lib"]
+    },
+    {
+      "id": "agent.client-lib",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "apps/web/src/lib/**",
+        "!apps/web/src/lib/db/**",
+        "!apps/web/src/lib/sync/**"
+      ],
+      "responsibilities": [
+        "Typed API clients (`api/*`)",
+        "Formatters, catalog helpers, server-action wrappers"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": ["agent.api-routes"]
+    },
+    {
+      "id": "agent.i18n",
+      "model": "claude-haiku-4-5-20251001",
+      "triggers": [
+        "apps/web/messages/*.json",
+        "apps/web/src/i18n/**"
+      ],
+      "responsibilities": [
+        "Add a key to all 7 locale JSONs at once (use `add-translation-key` skill)",
+        "Never hardcode user-visible strings in components"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": [],
+      "rationale": "Haiku — mechanical 7-locale fan-out; perfect for the cheapest model."
+    },
+    {
+      "id": "agent.infra-ops",
+      "model": "claude-haiku-4-5-20251001",
+      "triggers": [
+        "docker-compose*.yml",
+        "nginx/**",
+        "infra/**",
+        ".github/workflows/**",
+        ".env.example"
+      ],
+      "responsibilities": [
+        "Env var additions to `.env.example`",
+        "Compose service tweaks (postgres, redis, minio)",
+        "Nginx routing"
+      ],
+      "parallel_group": "P2-surface",
+      "depends_on": [],
+      "rationale": "Haiku — small config files, well-bounded edits."
+    },
+    {
+      "id": "agent.tests",
+      "model": "claude-sonnet-4-6",
+      "triggers": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "apps/web/e2e/**",
+        "scripts/ga10-doctor/**"
+      ],
+      "responsibilities": [
+        "Co-located Vitest unit tests next to changed services/jobs",
+        "Playwright e2e for full-flow features",
+        "Run `pnpm -w test` and `pnpm -w typecheck` before reporting"
+      ],
+      "parallel_group": "P3-verification",
+      "depends_on": [
+        "agent.services-domain", "agent.ai-core", "agent.offline-sync",
+        "agent.forms-engine", "agent.worker-jobs", "agent.api-routes",
+        "agent.pages", "agent.components-feature", "agent.client-lib"
+      ],
+      "rationale": "Sonnet — tests are deterministic but require understanding of the feature under test."
+    },
+    {
+      "id": "agent.security-review",
+      "model": "claude-opus-4-7",
+      "triggers": ["__post_change__"],
+      "responsibilities": [
+        "Run on every diff that touches auth, http wrappers, or any route handler",
+        "Use `/security-review` skill",
+        "Verify Casbin policies still cover the new endpoint",
+        "Verify no PII in logs (pino redact list)"
+      ],
+      "parallel_group": "P3-verification",
+      "depends_on": ["agent.api-routes", "agent.services-domain", "agent.security-auth"],
+      "rationale": "Opus — adversarial mindset, broad threat-modelling."
+    }
+  ],
+
+  "parallel_groups": [
+    {
+      "id": "P0-foundations",
+      "concurrency": 3,
+      "note": "These three are the only safe starting points; nothing in P1 starts until P0 settles."
+    },
+    {
+      "id": "P1-domain-fanout",
+      "concurrency": 4,
+      "note": "Independent domains — safe to run in parallel once contracts + schema are frozen."
+    },
+    {
+      "id": "P2-surface",
+      "concurrency": 4,
+      "note": "User-facing surface; serialised behind P1."
+    },
+    {
+      "id": "P3-verification",
+      "concurrency": 2,
+      "note": "Run after every wave of P1/P2 finishes."
+    }
+  ],
+
+  "playbooks": {
+    "add-new-entity": [
+      "agent.contracts",
+      "agent.prisma",
+      "agent.services-domain",
+      "agent.api-routes",
+      "agent.client-lib",
+      "agent.components-feature",
+      "agent.pages",
+      "agent.i18n",
+      "agent.tests"
+    ],
+    "add-form-field-type": [
+      "agent.contracts",
+      "agent.forms-engine",
+      "agent.tests"
+    ],
+    "add-ai-capability": [
+      "agent.contracts",
+      "agent.ai-core",
+      "agent.api-routes",
+      "agent.components-feature",
+      "agent.i18n",
+      "agent.tests"
+    ],
+    "add-background-job": [
+      "agent.contracts",
+      "agent.worker-jobs",
+      "agent.services-domain",
+      "agent.tests"
+    ],
+    "schema-migration": [
+      "agent.contracts",
+      "agent.prisma",
+      "agent.services-domain",
+      "agent.offline-sync",
+      "agent.tests"
+    ],
+    "auth-or-policy-change": [
+      "agent.security-auth",
+      "agent.api-routes",
+      "agent.security-review",
+      "agent.tests"
+    ],
+    "translation-only": [
+      "agent.i18n"
+    ]
+  },
+
+  "guardrails": [
+    "Never edit `src/server/*` and `src/lib/*` in the same agent — they have a one-way boundary.",
+    "Translations: any new key MUST be added to all 7 locale JSONs in one diff (ar, de, en, es, fr, it, pt).",
+    "No `any` types. If unavoidable, comment `// AI: any allowed because <reason>`.",
+    "No hardcoded user-visible strings — use `useTranslations()`.",
+    "`prisma migrate reset`, `git reset --hard`, force-push: require explicit user confirmation in the same turn.",
+    "Worker `apps/worker/src/scan.ts` MUST stay in sync with `apps/web/src/server/scan/{clamav,stub,index}.ts` — same `FileScanner` contract."
+  ]
+}

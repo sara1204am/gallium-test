@@ -51,5 +51,6 @@ Regardless of context:
 - `.claude/rules/*.md` — globbed rules (auto-applied to matching files).
 - `.claude/skills/*/SKILL.md` — repeatable workflows (e.g. `add-api-endpoint`).
 - `_templates/*` — code skeletons with `{{placeholders}}`.
+- `orchestration-config.md` + `scripts/orchestration/` — module-to-subagent map (model tier per module). Regenerate with `pnpm orchestration:generate` after adding a module; the scanner classifies new code via heuristics and respects `orchestration:` frontmatter overrides in any `AGENTS.md`.
 
 When you change directory structure, update the relevant `AGENTS.md` in the same change.

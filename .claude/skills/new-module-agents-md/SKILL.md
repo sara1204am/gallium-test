@@ -27,6 +27,7 @@ Per the AI-friendly docs system (`MIGRATION_PLAN.md §22`), every important dire
 4. If the module's routes / files / pages diverge from the standard pattern, edit those sections instead of leaving the template defaults.
 5. Update the parent `apps/web/src/app/(dashboard)/AGENTS.md` (if it exists) to include this module in its index.
 6. Update `DOCS_INDEX.md` only if the module ships unique docs of its own.
+7. Run `pnpm orchestration:generate` so the new module is registered in `orchestration-config.md`. If the auto-inferred tier is wrong, add an `orchestration:` YAML frontmatter block at the top of this AGENTS.md (see the template comment) and re-run.
 
 ## Validation
 
@@ -34,6 +35,7 @@ Per the AI-friendly docs system (`MIGRATION_PLAN.md §22`), every important dire
 - All `{{placeholders}}` replaced (no `{{` left).
 - Linked rules and skills referenced by `.md` file path exist.
 - `pnpm typecheck` still passes (no broken imports introduced by changes elsewhere).
+- `pnpm orchestration:check` exits 0.
 
 ## Rules to read
 
