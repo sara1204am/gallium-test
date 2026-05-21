@@ -2249,6 +2249,7 @@
     "status": {
       "uploaded": "[NEEDS REVIEW] Uploaded",
       "analyzing": "[NEEDS REVIEW] Analyzing",
+      "analyzed": "[NEEDS REVIEW] Analyzed",
       "ready": "[NEEDS REVIEW] Ready",
       "approved": "[NEEDS REVIEW] Approved"
     },

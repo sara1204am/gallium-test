@@ -9,6 +9,7 @@ describe('FormStatusBadge', () => {
   const cases: [WorkbenchFormStatus, string][] = [
     ['uploaded', 'Uploaded'],
     ['analyzing', 'Analyzing'],
+    ['analyzed', 'Analyzed'],
     ['ready', 'Ready'],
     ['approved', 'Approved'],
   ];

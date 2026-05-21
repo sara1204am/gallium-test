@@ -29,6 +29,7 @@ interface IngestPipelineProps {
 const STAGES: WorkbenchFormStatus[] = [
   'uploaded',
   'analyzing',
+  'analyzed',
   'ready',
   'approved',
 ];

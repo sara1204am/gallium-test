@@ -133,6 +133,7 @@ export function isLeafField(el: FieldElement): el is LeafField {
 export type WorkbenchFormStatus =
   | 'uploaded'
   | 'analyzing'
+  | 'analyzed'
   | 'ready'
   | 'approved';
 
