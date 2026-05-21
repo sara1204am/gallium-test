@@ -29,6 +29,11 @@ const schema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   OPENAI_EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
   AI_MODEL: z.string().default('gpt-4o-mini'),
+  // Model used by the nightly log-insights job. Falls back to AI_MODEL via the
+  // job's own default; declared here so the env validator does not strip it
+  // from process.env (Zod ignores unknown keys, but documenting it keeps the
+  // single source-of-truth in this schema).
+  OPENAI_LOGS_MODEL: z.string().optional(),
   // Puppeteer — path to system Chromium; if unset, Puppeteer looks for its own bundled browser.
   CHROMIUM_PATH: z.string().optional(),
   // Helpdesk — set HELPDESK_PROVIDER=freshdesk|zendesk|none (default: none)

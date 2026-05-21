@@ -3334,5 +3334,100 @@
     "btnSaving": "جارٍ الحفظ…",
     "errorSaveName": "تعذر حفظ اسمك. يرجى المحاولة مرة أخرى.",
     "errorComplete": "تعذر إتمام الإعداد. يرجى المحاولة مرة أخرى."
+  },
+  "adminLogs": {
+    "title": "السجلات",
+    "subtitle": "عرض للقراءة فقط لسجلات النظام والتدقيق والتطبيق والكيان مع تحليلات الذكاء الاصطناعي الليلية.",
+    "tabs": {
+      "system": "النظام",
+      "audit": "التدقيق",
+      "app": "التطبيق",
+      "entity": "الكيان"
+    },
+    "filters": {
+      "dateRange": "النطاق الزمني",
+      "userId": "معرّف المستخدم",
+      "level": "المستوى",
+      "module": "الوحدة",
+      "endpoint": "نقطة النهاية",
+      "actionType": "نوع الإجراء",
+      "apply": "تطبيق",
+      "clear": "مسح"
+    },
+    "columns": {
+      "createdAt": "الوقت",
+      "userId": "المستخدم",
+      "endpoint": "نقطة النهاية",
+      "statusCode": "الحالة",
+      "responseTime": "م.ث",
+      "actionType": "الإجراء",
+      "errorMessage": "خطأ",
+      "module": "الوحدة",
+      "level": "المستوى",
+      "model": "النموذج",
+      "entityId": "معرّف الكيان",
+      "logType": "الحدث"
+    },
+    "loadMore": "تحميل المزيد",
+    "empty": "لا توجد إدخالات تطابق المرشحات الحالية.",
+    "insights": {
+      "title": "تحليلات الذكاء الاصطناعي الليلية",
+      "empty": "لا توجد تحليلات متاحة بعد. يتم إنشاؤها كل ليلة في الساعة 03:00 بالتوقيت العالمي.",
+      "generatedAt": "تم الإنشاء",
+      "dateRange": "النافذة",
+      "summary": "الملخّص",
+      "anomalies": "الشذوذ",
+      "topModules": "الوحدات الأبرز"
+    }
+  },
+  "bugReporter": {
+    "fabLabel": "الإبلاغ عن خطأ",
+    "fabAriaLabel": "فتح مُساعد الإبلاغ عن الأخطاء",
+    "recordingCountdown": "يمكن الإيقاف بعد {seconds} ثانية",
+    "recordingDisabled": "يجب أن تكون مدة التسجيل 5 ثوانٍ على الأقل"
+  },
+  "adminBugReports": {
+    "title": "تقارير الأخطاء",
+    "subtitle": "مراجعة تقارير الأخطاء المُرسلة من المستخدمين مع لقطات الشاشة والتسجيلات وسجلات الإجراءات.",
+    "filters": {
+      "status": "الحالة",
+      "severity": "الخطورة",
+      "dateRange": "النطاق الزمني",
+      "userId": "معرّف المستخدم",
+      "apply": "تطبيق",
+      "clear": "مسح"
+    },
+    "columns": {
+      "createdAt": "الوقت",
+      "userId": "المستخدم",
+      "description": "الوصف",
+      "severity": "الخطورة",
+      "status": "الحالة"
+    },
+    "status": {
+      "open": "مفتوح",
+      "in_progress": "قيد المعالجة",
+      "resolved": "تم الحل",
+      "closed": "مغلق"
+    },
+    "severity": {
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "مرتفعة"
+    },
+    "detail": {
+      "description": "الوصف",
+      "answers": "الإجابات",
+      "recentActions": "الإجراءات الأخيرة",
+      "screenshot": "لقطة الشاشة",
+      "recording": "تسجيل الشاشة",
+      "userAgent": "وكيل المستخدم",
+      "pageUrl": "رابط الصفحة"
+    },
+    "actions": {
+      "changeStatus": "تغيير الحالة"
+    },
+    "empty": "لا توجد تقارير أخطاء مطابقة للمرشحات الحالية.",
+    "loadMore": "تحميل المزيد"
   }
 }

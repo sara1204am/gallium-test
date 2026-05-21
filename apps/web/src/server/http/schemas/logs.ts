@@ -29,3 +29,14 @@ export const appLogQuerySchema = z.object({
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
 });
+
+export const entityAuditLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  model: z.string().max(80).optional(),
+  entityId: z.string().max(50).optional(),
+  operation: z.string().max(20).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});

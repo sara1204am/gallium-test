@@ -3333,5 +3333,100 @@
     "btnSaving": "Salvataggio…",
     "errorSaveName": "Impossibile salvare il tuo nome. Riprova.",
     "errorComplete": "Impossibile completare la configurazione. Riprova."
+  },
+  "adminLogs": {
+    "title": "Log",
+    "subtitle": "Visualizzazione di sola lettura dei log di sistema, audit, applicazione ed entità con insight AI notturni.",
+    "tabs": {
+      "system": "Sistema",
+      "audit": "Audit",
+      "app": "Applicazione",
+      "entity": "Entità"
+    },
+    "filters": {
+      "dateRange": "Intervallo di date",
+      "userId": "ID utente",
+      "level": "Livello",
+      "module": "Modulo",
+      "endpoint": "Endpoint",
+      "actionType": "Tipo di azione",
+      "apply": "Applica",
+      "clear": "Cancella"
+    },
+    "columns": {
+      "createdAt": "Ora",
+      "userId": "Utente",
+      "endpoint": "Endpoint",
+      "statusCode": "Stato",
+      "responseTime": "ms",
+      "actionType": "Azione",
+      "errorMessage": "Errore",
+      "module": "Modulo",
+      "level": "Livello",
+      "model": "Modello",
+      "entityId": "ID entità",
+      "logType": "Evento"
+    },
+    "loadMore": "Carica altro",
+    "empty": "Nessuna voce corrisponde ai filtri attuali.",
+    "insights": {
+      "title": "Insight AI notturni",
+      "empty": "Nessun insight ancora disponibile. Vengono generati ogni notte alle 03:00 UTC.",
+      "generatedAt": "Generato",
+      "dateRange": "Finestra",
+      "summary": "Sintesi",
+      "anomalies": "Anomalie",
+      "topModules": "Moduli principali"
+    }
+  },
+  "bugReporter": {
+    "fabLabel": "Segnala un bug",
+    "fabAriaLabel": "Apri la procedura di segnalazione bug",
+    "recordingCountdown": "Arresto disponibile tra {seconds}s",
+    "recordingDisabled": "La registrazione deve durare almeno 5 secondi"
+  },
+  "adminBugReports": {
+    "title": "Segnalazioni di bug",
+    "subtitle": "Esamina le segnalazioni di bug inviate dagli utenti con screenshot, registrazioni e cronologie delle azioni.",
+    "filters": {
+      "status": "Stato",
+      "severity": "Gravità",
+      "dateRange": "Intervallo date",
+      "userId": "ID utente",
+      "apply": "Applica",
+      "clear": "Pulisci"
+    },
+    "columns": {
+      "createdAt": "Ora",
+      "userId": "Utente",
+      "description": "Descrizione",
+      "severity": "Gravità",
+      "status": "Stato"
+    },
+    "status": {
+      "open": "Aperto",
+      "in_progress": "In corso",
+      "resolved": "Risolto",
+      "closed": "Chiuso"
+    },
+    "severity": {
+      "low": "Bassa",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "detail": {
+      "description": "Descrizione",
+      "answers": "Risposte",
+      "recentActions": "Azioni recenti",
+      "screenshot": "Screenshot",
+      "recording": "Registrazione schermo",
+      "userAgent": "User agent",
+      "pageUrl": "URL della pagina"
+    },
+    "actions": {
+      "changeStatus": "Cambia stato"
+    },
+    "empty": "Nessuna segnalazione di bug corrisponde ai filtri correnti.",
+    "loadMore": "Carica altro"
   }
 }

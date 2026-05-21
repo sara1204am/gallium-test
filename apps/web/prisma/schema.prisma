@@ -1530,6 +1530,32 @@ model entity_audit_log {
   @@map("entity_audit_log")
 }
 
+// ─── Bug Reports (GA10 Task 3 — support-bot persistence) ─────────────────────
+// Mirror of every support-bot submission. `screenshotKey` and `recordingKey`
+// store the MinIO object key (NOT a presigned URL — those expire). The admin
+// review endpoint `/api/admin/bug-reports/[id]/media` mints fresh 15-minute
+// presigned URLs on demand.
+model bug_report {
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  userId        String   @map("user_id") @db.VarChar(50)
+  description   String   @db.Text
+  severity      String   @db.VarChar(20)
+  pageUrl       String?  @map("page_url") @db.Text
+  userAgent     String?  @map("user_agent") @db.Text
+  answers       Json
+  screenshotKey String?  @map("screenshot_key") @db.Text
+  recordingKey  String?  @map("recording_key") @db.Text
+  recentActions Json     @map("recent_actions")
+  status        String   @default("open") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  @@index([userId, createdAt(sort: Desc)], map: "bug_report_user_idx")
+  @@index([status], map: "bug_report_status_idx")
+  @@index([severity], map: "bug_report_severity_idx")
+  @@map("bug_report")
+}
+
 // ─── Retention policies (Tier 3 Wave 1) ──────────────────────────────────────
 
 model retention_policy {

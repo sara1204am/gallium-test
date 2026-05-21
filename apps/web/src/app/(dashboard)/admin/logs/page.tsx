@@ -3,20 +3,20 @@ import { getTranslations } from 'next-intl/server';
 import { LogsClient } from './logs-client';
 
 export async function generateMetadata() {
-  const t = await getTranslations('adminPages');
-  return { title: t('logs.metaTitle') };
+  const t = await getTranslations('adminLogs');
+  return { title: t('title') };
 }
 
 export default async function AdminLogsPage() {
-  const t = await getTranslations('adminPages');
+  const t = await getTranslations('adminLogs');
   return (
     <main style={styles.page}>
       <header style={styles.header}>
         <p style={styles.crumb}>
-          <Link href="/">Gallium</Link> / Admin / {t('logs.breadcrumb')}
+          <Link href="/">Gallium</Link> / Admin / {t('title')}
         </p>
-        <h1 style={styles.title}>{t('logs.title')}</h1>
-        <p style={styles.sub}>{t('logs.subtitle')}</p>
+        <h1 style={styles.title}>{t('title')}</h1>
+        <p style={styles.sub}>{t('subtitle')}</p>
       </header>
       <LogsClient />
     </main>

@@ -1,5 +1,6 @@
 import type { BrowserColumn } from '@/components/DataBrowser/types';
 import type { SystemLogRow, AuditLogRow, AppLogRow } from '@/lib/api/logs';
+import type { EntityLogRow } from '@/lib/api/admin-logs';
 import { formatDateTime, formatTime } from '@/lib/format/datetime';
 
 const LEVEL_COLORS: Record<string, { bg: string; color: string }> = {
@@ -98,6 +99,46 @@ export const AUDIT_LOG_COLUMNS: BrowserColumn<AuditLogRow>[] = [
   {
     key: 'ipAddress',
     header: 'IP',
+  },
+];
+
+export const ENTITY_LOG_COLUMNS: BrowserColumn<EntityLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'model',
+    header: 'Model',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.model}</code>,
+  },
+  {
+    key: 'operation',
+    header: 'Op',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Create', value: 'create' },
+      { label: 'Update', value: 'update' },
+      { label: 'Delete', value: 'delete' },
+    ],
+    render: (_v, row) => row.operation,
+  },
+  {
+    key: 'entityId',
+    header: 'Entity ID',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => <span style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.entityId.slice(0, 12)}…</span>,
+  },
+  {
+    key: 'userId',
+    header: 'User',
+    render: (_v, row) => (row.userId ? `${row.userId.slice(0, 8)}…` : '—'),
   },
 ];
 

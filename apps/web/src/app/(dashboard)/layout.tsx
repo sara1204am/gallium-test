@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { PageTrackingMount } from '@/components/tracking/PageTrackingMount';
+import BugReporterMount from '@/components/support/BugReporterMount';
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -16,6 +18,8 @@ export default function DashboardLayout({ children, modal }: DashboardLayoutProp
     <AppShell>
       {children}
       {modal}
+      <PageTrackingMount />
+      <BugReporterMount />
     </AppShell>
   );
 }
