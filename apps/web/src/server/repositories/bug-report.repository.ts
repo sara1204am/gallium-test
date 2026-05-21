@@ -62,6 +62,7 @@ export interface CreateBugReportInput {
   screenshotKey?: string | null;
   recordingKey?: string | null;
   recentActions: Prisma.InputJsonValue;
+  consoleErrors?: Prisma.InputJsonValue;
   status?: string;
 }
 
@@ -80,6 +81,7 @@ export async function createBugReport(
       screenshotKey: data.screenshotKey ?? null,
       recordingKey: data.recordingKey ?? null,
       recentActions: data.recentActions,
+      consoleErrors: data.consoleErrors ?? ([] as Prisma.InputJsonValue),
       status: data.status ?? 'open',
     },
   });

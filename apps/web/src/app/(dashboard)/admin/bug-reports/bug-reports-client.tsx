@@ -22,7 +22,7 @@ export interface BugReportRow {
   pageUrl: string | null;
   userAgent: string | null;
   answers: unknown;
-  consoleErrors?: unknown;
+  consoleErrors: unknown;
   screenshotKey: string | null;
   recordingKey: string | null;
   recentActions: unknown;

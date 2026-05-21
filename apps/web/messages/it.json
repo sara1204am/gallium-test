@@ -3427,7 +3427,8 @@
       "screenshot": "Screenshot",
       "recording": "Registrazione schermo",
       "userAgent": "User agent",
-      "pageUrl": "URL della pagina"
+      "pageUrl": "URL della pagina",
+      "consoleErrors": "[TODO] Console errors"
     },
     "actions": {
       "changeStatus": "Cambia stato"
@@ -3440,6 +3441,11 @@
       "high": "[TODO] High",
       "critical": "[TODO] Critical"
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}"
+    "duplicateOf": "[TODO] Duplicate of #{id}",
+    "consoleError": {
+      "js_error": "[TODO] JS error",
+      "unhandled_promise": "[TODO] Unhandled promise",
+      "console_error": "[TODO] console.error"
+    }
   }
 }

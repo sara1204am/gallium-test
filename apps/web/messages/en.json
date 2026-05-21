@@ -3431,10 +3431,16 @@
       "description": "Description",
       "answers": "Answers",
       "recentActions": "Recent actions",
+      "consoleErrors": "Console errors",
       "screenshot": "Screenshot",
       "recording": "Screen recording",
       "userAgent": "User agent",
       "pageUrl": "Page URL"
+    },
+    "consoleError": {
+      "js_error": "JS error",
+      "unhandled_promise": "Unhandled promise",
+      "console_error": "console.error"
     },
     "actions": {
       "changeStatus": "Change status"

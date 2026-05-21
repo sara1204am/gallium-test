@@ -21,6 +21,24 @@ export const recentActionsSchema = z
   .optional()
   .default([]);
 
+// GA10 Bug Reporter AI — Task 2: console-error capture. The client trims
+// messages to 500 chars and the stack to the first 3 lines (~2k chars).
+// Mirrors `ConsoleErrorEntry` from `event-buffer.store`.
+export const consoleErrorEntrySchema = z
+  .object({
+    type: z.enum(['js-error', 'unhandled-promise', 'console-error']),
+    message: z.string().max(2000),
+    stack: z.string().max(4000).default(''),
+    timestamp: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const consoleErrorsSchema = z
+  .array(consoleErrorEntrySchema)
+  .max(20)
+  .optional()
+  .default([]);
+
 export const submitMetaSchema = z.object({
   description: z.string().min(3).max(2000),
   severity: z.enum(['low', 'medium', 'high']),
@@ -36,6 +54,7 @@ export const submitMetaSchema = z.object({
     .min(0)
     .max(10),
   recentActions: recentActionsSchema,
+  consoleErrors: consoleErrorsSchema,
 });
 
 export type SubmitMeta = z.infer<typeof submitMetaSchema>;

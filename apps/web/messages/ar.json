@@ -3427,7 +3427,8 @@
       "screenshot": "لقطة الشاشة",
       "recording": "تسجيل الشاشة",
       "userAgent": "وكيل المستخدم",
-      "pageUrl": "رابط الصفحة"
+      "pageUrl": "رابط الصفحة",
+      "consoleErrors": "[TODO] Console errors"
     },
     "actions": {
       "changeStatus": "تغيير الحالة"
@@ -3440,6 +3441,11 @@
       "high": "[TODO] High",
       "critical": "[TODO] Critical"
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}"
+    "duplicateOf": "[TODO] Duplicate of #{id}",
+    "consoleError": {
+      "js_error": "[TODO] JS error",
+      "unhandled_promise": "[TODO] Unhandled promise",
+      "console_error": "[TODO] console.error"
+    }
   }
 }

@@ -1546,6 +1546,7 @@ model bug_report {
   screenshotKey String?  @map("screenshot_key") @db.Text
   recordingKey  String?  @map("recording_key") @db.Text
   recentActions Json     @map("recent_actions")
+  consoleErrors Json     @default("[]") @map("console_errors")
   status        String   @default("open") @db.VarChar(20)
   priority      String?  @default("medium") @db.VarChar(20)
   duplicateOf   String?  @map("duplicate_of") @db.VarChar(50)

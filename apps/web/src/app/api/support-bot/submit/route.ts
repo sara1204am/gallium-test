@@ -101,6 +101,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
       screenshotKey: screenshotKey ?? null,
       recordingKey: videoKey ?? null,
       recentActions: (meta.recentActions ?? []) as unknown as Prisma.InputJsonValue,
+      consoleErrors: (meta.consoleErrors ?? []) as unknown as Prisma.InputJsonValue,
       status: 'open',
     });
 

@@ -114,6 +114,7 @@ export interface CreateBugReportServiceInput {
   screenshotKey?: string | null;
   recordingKey?: string | null;
   recentActions: Prisma.InputJsonValue;
+  consoleErrors?: Prisma.InputJsonValue;
   status?: string;
 }
 
