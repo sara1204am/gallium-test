@@ -8,6 +8,15 @@ export class ApiError extends Error {
   }
 }
 
+function formatError(e: unknown, t: (key: string, options?: any) => string): string {
+  const code = e instanceof ApiError ? e.code : 'unknown';
+  const knownCodes = ['invalid_credentials', 'account_disabled', 'rate_limited', 'invalid', 'credential_unknown', 'challenge_expired', 'network_error'] as const;
+  if (knownCodes.includes(code as typeof knownCodes[number])) {
+    return t(`login.errors.${code as typeof knownCodes[number]}`);
+  }
+  return t('login.errors.generic', { code });
+}
+
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
   for (const part of document.cookie.split(';')) {
@@ -31,33 +40,36 @@ export function redirectOnUnauthorized(): void {
 }
 
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      ...(init.headers ?? {}),
-    },
-  });
-  let body: unknown = null;
-  const text = await res.text();
-  if (text) {
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = text;
+  try {
+    const res = await fetch(path, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        'content-type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+    let body: unknown = null;
+    const text = await res.text();
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
     }
+    if (!res.ok) {
+      const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
+      const apiErr = new ApiError(res.status, err?.code ?? 'http_error', err?.details);
+      if (apiErr.status === 401) redirectOnUnauthorized();
+      throw apiErr;
+    }
+    return body as T;
+  } catch (e) {
+    // Network failure (offline, DNS, CORS, etc.)
+    const networkErr = new ApiError(0, 'network_error', e instanceof Error ? e.message : String(e));
+    throw networkErr;
   }
-  if (!res.ok) {
-    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
-    const apiErr = new ApiError(res.status, err?.code ?? 'http_error', err?.details);
-    // Expired / missing session: trigger login redirect before throwing so
-    // every caller (useQuery, raw useEffect, etc.) is covered without
-    // requiring each callsite to handle 401 individually.
-    if (apiErr.status === 401) redirectOnUnauthorized();
-    throw apiErr;
-  }
-  return body as T;
 }
 
 export function getCsrfToken(): string | null {

@@ -92,8 +92,9 @@ export function LanguageSelector() {
         onClick={() => setOpen((o) => !o)}
         disabled={isPending}
         className={[
-          'flex items-center gap-1.5 px-2 py-1.5 rounded-md text-sm transition-colors',
-          'text-gray-500 hover:text-gray-800 hover:bg-gray-100',
+          'flex items-center gap-1.5 px-3 py-2 rounded-md text-sm transition-colors',
+          'bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700',
+          'shadow-sm dark:shadow-md',
           isPending ? 'opacity-50 cursor-not-allowed' : '',
         ].join(' ')}
       >
