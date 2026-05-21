@@ -7,6 +7,7 @@ import { isCapabilityEnabled } from '@/server/ai/capabilities';
 import { submitMetaSchema } from '@/server/http/schemas/support-bot';
 import { storage } from '@/server/storage';
 import { helpdeskQueue } from '@/server/queues/helpdesk.queue';
+import { bugReportAiQueue } from '@/server/queues/bug-report-ai.queue';
 import { createBugReportService } from '@/server/services/bug-report.service';
 
 export const runtime = 'nodejs';
@@ -90,7 +91,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   // searchable history. Errors here MUST NOT fail the response; the
   // user-visible behaviour (job enqueued, jobId returned) is unchanged.
   try {
-    await createBugReportService(ctx, {
+    const persisted = await createBugReportService(ctx, {
       userId: claims.sub,
       description: meta.description,
       severity: meta.severity,
@@ -100,8 +101,17 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
       screenshotKey: screenshotKey ?? null,
       recordingKey: videoKey ?? null,
       recentActions: (meta.recentActions ?? []) as unknown as Prisma.InputJsonValue,
+      consoleErrors: (meta.consoleErrors ?? []) as unknown as Prisma.InputJsonValue,
       status: 'open',
     });
+
+    // GA10 Bug Reporter AI — fire-and-forget dedupe/priority analysis.
+    // Failure to enqueue must not break the submission; worker runs async.
+    try {
+      await bugReportAiQueue.add('analyze', { bugReportId: persisted.id });
+    } catch (err) {
+      ctx.logger.warn({ err, bugReportId: persisted.id }, 'support-bot: bug-report-ai enqueue failed (non-fatal)');
+    }
   } catch (err) {
     ctx.logger.error({ err, userId: claims.sub }, 'support-bot: bug_report persist failed (non-fatal)');
   }

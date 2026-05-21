@@ -21,6 +21,7 @@ import type { BugReportRow } from './bug-reports-client';
 
 type Status = 'open' | 'in_progress' | 'resolved' | 'closed';
 type Severity = 'low' | 'medium' | 'high';
+type Priority = 'low' | 'medium' | 'high' | 'critical';
 
 interface DetailModalProps {
   id: string;
@@ -32,6 +33,15 @@ interface RecentAction {
   name?: string;
   path?: string;
   timestamp?: number;
+}
+
+type ConsoleErrorType = 'js-error' | 'unhandled-promise' | 'console-error';
+
+interface ConsoleErrorEntry {
+  type: ConsoleErrorType;
+  message: string;
+  stack: string;
+  timestamp: number;
 }
 
 // Mirror of the server-side `ALLOWED_TRANSITIONS` constant; the dropdown
@@ -129,7 +139,9 @@ export function BugReportDetailModal({ id, onClose }: DetailModalProps) {
 
   const answers = parseAnswers(row?.answers);
   const recentActions = parseRecentActions(row?.recentActions);
+  const consoleErrors = parseConsoleErrors(row?.consoleErrors);
   const severity = (row?.severity ?? 'low') as Severity;
+  const priority = (row?.priority ?? 'medium') as Priority;
 
   return (
     <Dialog
@@ -148,6 +160,25 @@ export function BugReportDetailModal({ id, onClose }: DetailModalProps) {
         <p style={{ color: 'var(--color-danger, #b91c1c)' }}>{error ?? 'not_found'}</p>
       ) : (
         <div style={styles.body}>
+          {/* Duplicate-of banner */}
+          {row.duplicateOf && (
+            <div
+              style={{
+                padding: '8px 12px',
+                background: '#ede9fe',
+                color: '#5b21b6',
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              {t('duplicateOf', { id: row.duplicateOf.slice(0, 8) })}
+              <span style={{ marginLeft: 6, fontFamily: 'monospace', opacity: 0.7 }}>
+                ({row.duplicateOf})
+              </span>
+            </div>
+          )}
+
           {/* Header info */}
           <div style={styles.row}>
             <div>
@@ -161,6 +192,10 @@ export function BugReportDetailModal({ id, onClose }: DetailModalProps) {
             <div>
               <p style={styles.muted}>{t('columns.severity')}</p>
               <SeverityBadge severity={severity} label={t(`severity.${severity}`)} />
+            </div>
+            <div>
+              <p style={styles.muted}>{t('columns.priority')}</p>
+              <PriorityBadge priority={priority} label={t(`priority.${priority}`)} />
             </div>
           </div>
 
@@ -238,6 +273,42 @@ export function BugReportDetailModal({ id, onClose }: DetailModalProps) {
             </section>
           )}
 
+          {/* Console errors */}
+          {consoleErrors.length > 0 && (
+            <section>
+              <h3 style={styles.h3}>{t('detail.consoleErrors')}</h3>
+              <ol style={styles.timeline}>
+                {consoleErrors.map((e, i) => (
+                  <li key={i} style={styles.consoleErrorItem}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <ConsoleErrorTypeBadge type={e.type} label={t(`consoleError.${consoleErrorKey(e.type)}` as 'consoleError.js_error')} />
+                      <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--color-muted, #6b7280)' }}>
+                        {new Date(e.timestamp).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <div style={{ fontFamily: 'monospace', fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                      {e.message}
+                    </div>
+                    {e.stack && (
+                      <pre style={{
+                        margin: '6px 0 0',
+                        padding: 6,
+                        fontSize: 11,
+                        color: 'var(--color-muted, #6b7280)',
+                        background: 'var(--color-bg, #fff)',
+                        borderRadius: 4,
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}>
+                        {e.stack}
+                      </pre>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
           {/* Screenshot */}
           {row.screenshotKey && media?.screenshotUrl && (
             <section>
@@ -288,6 +359,31 @@ function SeverityBadge({ severity, label }: { severity: Severity; label: string 
   );
 }
 
+function PriorityBadge({ priority, label }: { priority: Priority; label: string }) {
+  const colors: Record<Priority, { bg: string; fg: string }> = {
+    low: { bg: '#e0f2fe', fg: '#075985' },
+    medium: { bg: '#fef3c7', fg: '#92400e' },
+    high: { bg: '#fed7aa', fg: '#9a3412' },
+    critical: { bg: '#fee2e2', fg: '#991b1b' },
+  };
+  const c = colors[priority];
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 10px',
+        borderRadius: 999,
+        fontSize: 12,
+        fontWeight: 600,
+        background: c.bg,
+        color: c.fg,
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
 function parseAnswers(raw: unknown): Array<{ question: string; answer: string }> {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -311,10 +407,69 @@ function parseRecentActions(raw: unknown): RecentAction[] {
     }));
 }
 
+const CONSOLE_ERROR_TYPES: ReadonlySet<ConsoleErrorType> = new Set([
+  'js-error',
+  'unhandled-promise',
+  'console-error',
+]);
+
+function parseConsoleErrors(raw: unknown): ConsoleErrorEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
+    .map((x) => {
+      const type = typeof x.type === 'string' && CONSOLE_ERROR_TYPES.has(x.type as ConsoleErrorType)
+        ? (x.type as ConsoleErrorType)
+        : 'console-error';
+      return {
+        type,
+        message: typeof x.message === 'string' ? x.message : '',
+        stack: typeof x.stack === 'string' ? x.stack : '',
+        timestamp: typeof x.timestamp === 'number' ? x.timestamp : 0,
+      };
+    });
+}
+
+function consoleErrorKey(type: ConsoleErrorType): string {
+  switch (type) {
+    case 'js-error':
+      return 'js_error';
+    case 'unhandled-promise':
+      return 'unhandled_promise';
+    case 'console-error':
+    default:
+      return 'console_error';
+  }
+}
+
+function ConsoleErrorTypeBadge({ type, label }: { type: ConsoleErrorType; label: string }) {
+  const colors: Record<ConsoleErrorType, { bg: string; fg: string }> = {
+    'js-error': { bg: '#fee2e2', fg: '#991b1b' },
+    'unhandled-promise': { bg: '#fef3c7', fg: '#92400e' },
+    'console-error': { bg: '#e0e7ff', fg: '#3730a3' },
+  };
+  const c = colors[type];
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 8px',
+        borderRadius: 4,
+        fontSize: 11,
+        fontWeight: 600,
+        background: c.bg,
+        color: c.fg,
+      }}
+    >
+      {label}
+    </span>
+  );
+}
+
 const styles: Record<string, React.CSSProperties> = {
   body: { display: 'flex', flexDirection: 'column', gap: 16, fontSize: 13 },
   center: { display: 'flex', justifyContent: 'center', padding: 32 },
-  row: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 },
+  row: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 },
   muted: { margin: 0, color: 'var(--color-muted, #6b7280)', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 },
   h3: { margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: 'var(--color-fg)' },
   dl: { margin: 0, display: 'flex', flexDirection: 'column', gap: 8 },
@@ -322,4 +477,5 @@ const styles: Record<string, React.CSSProperties> = {
   dd: { margin: '2px 0 0', whiteSpace: 'pre-wrap' },
   timeline: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 },
   timelineItem: { padding: '4px 8px', background: 'var(--color-bg-subtle, #f9fafb)', borderRadius: 4 },
+  consoleErrorItem: { padding: '8px 10px', background: 'var(--color-bg-subtle, #f9fafb)', borderRadius: 4 },
 };

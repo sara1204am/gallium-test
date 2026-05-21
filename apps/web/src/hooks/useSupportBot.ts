@@ -157,14 +157,20 @@ export function useSupportBot(): UseSupportBotReturn {
     setState((s) => ({ ...s, step: 'submitting', error: null }));
     try {
       // GA10 Task 3 — attach the last 50 client tracking events from the
-      // Task 1 event-buffer store. Best-effort: any failure (import error,
-      // empty buffer, runtime exception) yields `[]` so submit never breaks.
+      // Task 1 event-buffer store. GA10 Bug Reporter AI — Task 2 also
+      // snapshots the parallel `consoleErrors` buffer (≤20 entries).
+      // Best-effort: any failure (import error, empty buffer, runtime
+      // exception) yields `[]` so submit never breaks.
       let recentActions: unknown[] = [];
+      let consoleErrors: unknown[] = [];
       try {
         const mod = await import('@/store/event-buffer.store');
-        recentActions = mod.useEventBufferStore.getState().getRecent();
+        const store = mod.useEventBufferStore.getState();
+        recentActions = store.getRecent();
+        consoleErrors = store.getConsoleErrors();
       } catch {
         recentActions = [];
+        consoleErrors = [];
       }
 
       const form = new FormData();
@@ -175,6 +181,7 @@ export function useSupportBot(): UseSupportBotReturn {
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
         qaAnswers: state.answers.filter((a) => a.answer.trim().length > 0),
         recentActions,
+        consoleErrors,
       };
       form.append('meta', JSON.stringify(meta));
 

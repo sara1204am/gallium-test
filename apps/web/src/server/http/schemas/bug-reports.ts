@@ -8,9 +8,11 @@ import { z } from 'zod';
 
 export const BUG_REPORT_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
 export const BUG_REPORT_SEVERITIES = ['low', 'medium', 'high'] as const;
+export const BUG_REPORT_PRIORITIES = ['low', 'medium', 'high', 'critical'] as const;
 
 export const bugReportStatusSchema = z.enum(BUG_REPORT_STATUSES);
 export const bugReportSeveritySchema = z.enum(BUG_REPORT_SEVERITIES);
+export const bugReportPrioritySchema = z.enum(BUG_REPORT_PRIORITIES);
 
 export const bugReportQuerySchema = z
   .object({
@@ -18,6 +20,7 @@ export const bugReportQuerySchema = z
     limit: z.coerce.number().int().min(1).max(100).default(50),
     status: bugReportStatusSchema.optional(),
     severity: bugReportSeveritySchema.optional(),
+    priority: bugReportPrioritySchema.optional(),
     userId: z.string().max(50).optional(),
     from: z.string().datetime().optional(),
     to: z.string().datetime().optional(),

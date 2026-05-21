@@ -2202,7 +2202,11 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "اختر اللغة"
+    "selectLanguage": "اختر اللغة",
+    "search": {
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
+    }
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3402,7 +3406,8 @@
       "userId": "المستخدم",
       "description": "الوصف",
       "severity": "الخطورة",
-      "status": "الحالة"
+      "status": "الحالة",
+      "priority": "[TODO] Priority"
     },
     "status": {
       "open": "مفتوح",
@@ -3422,12 +3427,25 @@
       "screenshot": "لقطة الشاشة",
       "recording": "تسجيل الشاشة",
       "userAgent": "وكيل المستخدم",
-      "pageUrl": "رابط الصفحة"
+      "pageUrl": "رابط الصفحة",
+      "consoleErrors": "[TODO] Console errors"
     },
     "actions": {
       "changeStatus": "تغيير الحالة"
     },
     "empty": "لا توجد تقارير أخطاء مطابقة للمرشحات الحالية.",
-    "loadMore": "تحميل المزيد"
+    "loadMore": "تحميل المزيد",
+    "priority": {
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical"
+    },
+    "duplicateOf": "[TODO] Duplicate of #{id}",
+    "consoleError": {
+      "js_error": "[TODO] JS error",
+      "unhandled_promise": "[TODO] Unhandled promise",
+      "console_error": "[TODO] console.error"
+    }
   }
 }

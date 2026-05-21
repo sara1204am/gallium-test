@@ -1546,13 +1546,22 @@ model bug_report {
   screenshotKey String?  @map("screenshot_key") @db.Text
   recordingKey  String?  @map("recording_key") @db.Text
   recentActions Json     @map("recent_actions")
+  consoleErrors Json     @default("[]") @map("console_errors")
   status        String   @default("open") @db.VarChar(20)
+  priority      String?  @default("medium") @db.VarChar(20)
+  duplicateOf   String?  @map("duplicate_of") @db.VarChar(50)
+  embedding     Unsupported("vector(1536)")?
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  duplicateOfReport bug_report?  @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  duplicates        bug_report[] @relation("BugReportDuplicate")
 
   @@index([userId, createdAt(sort: Desc)], map: "bug_report_user_idx")
   @@index([status], map: "bug_report_status_idx")
   @@index([severity], map: "bug_report_severity_idx")
+  @@index([duplicateOf], map: "bug_report_duplicate_of_idx")
+  @@index([priority], map: "bug_report_priority_idx")
   @@map("bug_report")
 }
 

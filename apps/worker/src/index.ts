@@ -34,6 +34,7 @@ import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
 import { contactEmbedWorker } from './jobs/contact-embed.job';
 import { contactEnrichWorker } from './jobs/contact-enrich.job';
+import { bugReportAiWorker } from './jobs/bug-report-ai.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -123,6 +124,7 @@ const shutdown = async (signal: string) => {
     contactSmartTagWorker.close(),
     contactEmbedWorker.close(),
     contactEnrichWorker.close(),
+    bugReportAiWorker.close(),
   ]);
   wss.close();
   httpServer.close();

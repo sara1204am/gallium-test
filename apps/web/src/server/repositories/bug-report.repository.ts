@@ -10,6 +10,7 @@ export interface ListBugReportsOptions {
   limit: number;
   status?: string;
   severity?: string;
+  priority?: string;
   userId?: string;
   from?: Date;
   to?: Date;
@@ -23,6 +24,7 @@ export async function listBugReports(
     where: {
       ...(opts.status ? { status: opts.status } : {}),
       ...(opts.severity ? { severity: opts.severity } : {}),
+      ...(opts.priority ? { priority: opts.priority } : {}),
       ...(opts.userId ? { userId: opts.userId } : {}),
       ...((opts.from || opts.to)
         ? {
@@ -60,6 +62,7 @@ export interface CreateBugReportInput {
   screenshotKey?: string | null;
   recordingKey?: string | null;
   recentActions: Prisma.InputJsonValue;
+  consoleErrors?: Prisma.InputJsonValue;
   status?: string;
 }
 
@@ -78,6 +81,7 @@ export async function createBugReport(
       screenshotKey: data.screenshotKey ?? null,
       recordingKey: data.recordingKey ?? null,
       recentActions: data.recentActions,
+      consoleErrors: data.consoleErrors ?? ([] as Prisma.InputJsonValue),
       status: data.status ?? 'open',
     },
   });

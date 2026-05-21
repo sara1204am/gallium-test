@@ -3406,6 +3406,7 @@
       "userId": "User",
       "description": "Description",
       "severity": "Severity",
+      "priority": "Priority",
       "status": "Status"
     },
     "status": {
@@ -3419,14 +3420,27 @@
       "medium": "Medium",
       "high": "High"
     },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "duplicateOf": "Duplicate of #{id}",
     "detail": {
       "description": "Description",
       "answers": "Answers",
       "recentActions": "Recent actions",
+      "consoleErrors": "Console errors",
       "screenshot": "Screenshot",
       "recording": "Screen recording",
       "userAgent": "User agent",
       "pageUrl": "Page URL"
+    },
+    "consoleError": {
+      "js_error": "JS error",
+      "unhandled_promise": "Unhandled promise",
+      "console_error": "console.error"
     },
     "actions": {
       "changeStatus": "Change status"

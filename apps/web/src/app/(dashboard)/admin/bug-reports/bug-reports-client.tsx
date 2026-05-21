@@ -17,14 +17,45 @@ export interface BugReportRow {
   description: string;
   severity: string;
   status: string;
+  priority: string | null;
+  duplicateOf: string | null;
   pageUrl: string | null;
   userAgent: string | null;
   answers: unknown;
+  consoleErrors: unknown;
   screenshotKey: string | null;
   recordingKey: string | null;
   recentActions: unknown;
   createdAt: string;
   updatedAt: string;
+}
+
+type Priority = 'low' | 'medium' | 'high' | 'critical';
+
+const PRIORITY_COLORS: Record<Priority, { bg: string; fg: string }> = {
+  low: { bg: '#e0f2fe', fg: '#075985' },
+  medium: { bg: '#fef3c7', fg: '#92400e' },
+  high: { bg: '#fed7aa', fg: '#9a3412' },
+  critical: { bg: '#fee2e2', fg: '#991b1b' },
+};
+
+function PriorityBadge({ priority, label }: { priority: Priority; label: string }) {
+  const c = PRIORITY_COLORS[priority];
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        padding: '2px 10px',
+        borderRadius: 999,
+        fontSize: 12,
+        fontWeight: 600,
+        background: c.bg,
+        color: c.fg,
+      }}
+    >
+      {label}
+    </span>
+  );
 }
 
 async function callJson<T>(path: string): Promise<T> {
@@ -66,9 +97,33 @@ export function BugReportsClient() {
       {
         key: 'description',
         header: t('columns.description'),
-        render: (value) => {
+        render: (value, row) => {
           const text = String(value ?? '');
-          return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+          const truncated = text.length > 80 ? `${text.slice(0, 80)}…` : text;
+          if (row.duplicateOf) {
+            return (
+              <span>
+                <span
+                  style={{
+                    display: 'inline-block',
+                    padding: '1px 6px',
+                    marginRight: 6,
+                    borderRadius: 4,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    background: '#ede9fe',
+                    color: '#5b21b6',
+                    fontFamily: 'monospace',
+                  }}
+                  title={row.duplicateOf}
+                >
+                  {t('duplicateOf', { id: row.duplicateOf.slice(0, 8) })}
+                </span>
+                {truncated}
+              </span>
+            );
+          }
+          return truncated;
         },
       },
       {
@@ -91,6 +146,24 @@ export function BugReportsClient() {
               ? 'var(--color-warning, #b45309)'
               : 'var(--color-muted, #6b7280)';
           return <span style={{ color, fontWeight: 600 }}>{t(`severity.${v}` as 'severity.low')}</span>;
+        },
+      },
+      {
+        key: 'priority',
+        header: t('columns.priority'),
+        width: 110,
+        filterable: true,
+        filterType: 'select',
+        filterOptions: [
+          { label: t('priority.low'), value: 'low' },
+          { label: t('priority.medium'), value: 'medium' },
+          { label: t('priority.high'), value: 'high' },
+          { label: t('priority.critical'), value: 'critical' },
+        ],
+        render: (value) => {
+          const v = String(value ?? 'medium') as Priority;
+          if (!PRIORITY_COLORS[v]) return null;
+          return <PriorityBadge priority={v} label={t(`priority.${v}` as 'priority.low')} />;
         },
       },
       {
@@ -118,6 +191,7 @@ export function BugReportsClient() {
       if (params.cursor) qs.set('cursor', params.cursor);
       if (params.filters.status) qs.set('status', String(params.filters.status));
       if (params.filters.severity) qs.set('severity', String(params.filters.severity));
+      if (params.filters.priority) qs.set('priority', String(params.filters.priority));
       if (params.filters.userId) qs.set('userId', String(params.filters.userId));
       if (params.filters.from) qs.set('from', String(params.filters.from));
       if (params.filters.to) qs.set('to', String(params.filters.to));
