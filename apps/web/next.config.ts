@@ -16,6 +16,17 @@ const nextConfig: NextConfig = {
   // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
   // Mark it external so webpack does not attempt to bundle an uninstalled package.
   serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk'],
+  // Handlebars (used by reports.service.ts via templating) emits a
+  // `require.extensions is not supported by webpack` warning because its CJS
+  // entry probes Node's legacy require hooks. The warning is benign — runtime
+  // behaviour is unaffected — but it floods the dev console on every reload.
+  webpack: (config) => {
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings ?? []),
+      { module: /handlebars\/lib\/index\.js$/, message: /require\.extensions/ },
+    ];
+    return config;
+  },
   async headers() {
     return [
       {
