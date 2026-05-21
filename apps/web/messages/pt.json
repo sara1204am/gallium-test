@@ -3378,5 +3378,55 @@
       "anomalies": "Anomalias",
       "topModules": "Módulos principais"
     }
+  },
+  "bugReporter": {
+    "fabLabel": "Reportar um bug",
+    "fabAriaLabel": "Abrir o assistente de relato de bug",
+    "recordingCountdown": "Parada disponível em {seconds}s",
+    "recordingDisabled": "A gravação deve durar pelo menos 5 segundos"
+  },
+  "adminBugReports": {
+    "title": "Relatos de bug",
+    "subtitle": "Revise relatos de bug enviados por usuários com capturas, gravações e linhas do tempo de ações.",
+    "filters": {
+      "status": "Status",
+      "severity": "Gravidade",
+      "dateRange": "Intervalo de datas",
+      "userId": "ID do usuário",
+      "apply": "Aplicar",
+      "clear": "Limpar"
+    },
+    "columns": {
+      "createdAt": "Hora",
+      "userId": "Usuário",
+      "description": "Descrição",
+      "severity": "Gravidade",
+      "status": "Status"
+    },
+    "status": {
+      "open": "Aberto",
+      "in_progress": "Em andamento",
+      "resolved": "Resolvido",
+      "closed": "Fechado"
+    },
+    "severity": {
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta"
+    },
+    "detail": {
+      "description": "Descrição",
+      "answers": "Respostas",
+      "recentActions": "Ações recentes",
+      "screenshot": "Captura de tela",
+      "recording": "Gravação de tela",
+      "userAgent": "Agente de usuário",
+      "pageUrl": "URL da página"
+    },
+    "actions": {
+      "changeStatus": "Alterar status"
+    },
+    "empty": "Nenhum relato de bug corresponde aos filtros atuais.",
+    "loadMore": "Carregar mais"
   }
 }

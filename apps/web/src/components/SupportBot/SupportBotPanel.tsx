@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import { useSupportBot } from '@/hooks/useSupportBot';
 import { useScreenCapture } from '@/hooks/useScreenCapture';
 import { BugMediaModal } from './BugMediaModal';
@@ -12,6 +13,7 @@ export function SupportBotPanel() {
   const bot = useSupportBot();
   const capture = useScreenCapture();
   const t = useTranslations('supportBot');
+  const tBugReporter = useTranslations('bugReporter');
   const [severity, setSeverity] = useState<Severity>('medium');
   const [showMedia, setShowMedia] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -38,15 +40,17 @@ export function SupportBotPanel() {
   };
 
   if (bot.state.step === 'closed') {
+    // GA10 Task 3 — PrimeReact FAB, bottom-right, rounded, with accessible
+    // focus ring. Translation namespace `bugReporter` (new in Task 3).
     return (
-      <button
+      <Button
         type="button"
+        icon="pi pi-comment"
+        label={tBugReporter('fabLabel')}
+        aria-label={tBugReporter('fabAriaLabel')}
         onClick={bot.open}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-gray-900 text-white text-sm font-medium shadow-lg hover:bg-gray-700 transition-colors"
-        aria-label={t('openLabel')}
-      >
-        {t('openButton')}
-      </button>
+        className="!fixed !bottom-4 !right-4 !z-50 !rounded-full !shadow-lg focus:!ring-2 focus:!ring-blue-400 focus:!ring-offset-2"
+      />
     );
   }
 

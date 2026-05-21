@@ -3378,5 +3378,55 @@
       "anomalies": "Auffälligkeiten",
       "topModules": "Top-Module"
     }
+  },
+  "bugReporter": {
+    "fabLabel": "Fehler melden",
+    "fabAriaLabel": "Fehlermeldungs-Assistenten öffnen",
+    "recordingCountdown": "Stopp verfügbar in {seconds}s",
+    "recordingDisabled": "Die Aufnahme muss mindestens 5 Sekunden dauern"
+  },
+  "adminBugReports": {
+    "title": "Fehlermeldungen",
+    "subtitle": "Von Nutzern eingereichte Fehlermeldungen mit Screenshots, Aufnahmen und Aktionsverläufen prüfen.",
+    "filters": {
+      "status": "Status",
+      "severity": "Schweregrad",
+      "dateRange": "Zeitraum",
+      "userId": "Benutzer-ID",
+      "apply": "Anwenden",
+      "clear": "Zurücksetzen"
+    },
+    "columns": {
+      "createdAt": "Zeit",
+      "userId": "Benutzer",
+      "description": "Beschreibung",
+      "severity": "Schweregrad",
+      "status": "Status"
+    },
+    "status": {
+      "open": "Offen",
+      "in_progress": "In Bearbeitung",
+      "resolved": "Gelöst",
+      "closed": "Geschlossen"
+    },
+    "severity": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "detail": {
+      "description": "Beschreibung",
+      "answers": "Antworten",
+      "recentActions": "Letzte Aktionen",
+      "screenshot": "Screenshot",
+      "recording": "Bildschirmaufnahme",
+      "userAgent": "User-Agent",
+      "pageUrl": "Seiten-URL"
+    },
+    "actions": {
+      "changeStatus": "Status ändern"
+    },
+    "empty": "Keine Fehlermeldung entspricht den aktuellen Filtern.",
+    "loadMore": "Mehr laden"
   }
 }

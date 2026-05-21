@@ -3379,5 +3379,55 @@
       "anomalies": "Anomalías",
       "topModules": "Módulos principales"
     }
+  },
+  "bugReporter": {
+    "fabLabel": "Informar un error",
+    "fabAriaLabel": "Abrir el asistente para informar un error",
+    "recordingCountdown": "Detener disponible en {seconds}s",
+    "recordingDisabled": "La grabación debe durar al menos 5 segundos"
+  },
+  "adminBugReports": {
+    "title": "Informes de errores",
+    "subtitle": "Revise los informes de errores enviados por los usuarios con capturas, grabaciones y cronologías de acciones.",
+    "filters": {
+      "status": "Estado",
+      "severity": "Gravedad",
+      "dateRange": "Intervalo de fechas",
+      "userId": "ID de usuario",
+      "apply": "Aplicar",
+      "clear": "Limpiar"
+    },
+    "columns": {
+      "createdAt": "Hora",
+      "userId": "Usuario",
+      "description": "Descripción",
+      "severity": "Gravedad",
+      "status": "Estado"
+    },
+    "status": {
+      "open": "Abierto",
+      "in_progress": "En curso",
+      "resolved": "Resuelto",
+      "closed": "Cerrado"
+    },
+    "severity": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "detail": {
+      "description": "Descripción",
+      "answers": "Respuestas",
+      "recentActions": "Acciones recientes",
+      "screenshot": "Captura de pantalla",
+      "recording": "Grabación de pantalla",
+      "userAgent": "Agente de usuario",
+      "pageUrl": "URL de la página"
+    },
+    "actions": {
+      "changeStatus": "Cambiar estado"
+    },
+    "empty": "Ningún informe de error coincide con los filtros actuales.",
+    "loadMore": "Cargar más"
   }
 }

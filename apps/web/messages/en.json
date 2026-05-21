@@ -3383,5 +3383,55 @@
     "btnSaving": "Saving…",
     "errorSaveName": "Could not save your name. Please try again.",
     "errorComplete": "Could not complete setup. Please try again."
+  },
+  "bugReporter": {
+    "fabLabel": "Report a Bug",
+    "fabAriaLabel": "Open bug report wizard",
+    "recordingCountdown": "Stop available in {seconds}s",
+    "recordingDisabled": "Recording must be at least 5 seconds"
+  },
+  "adminBugReports": {
+    "title": "Bug Reports",
+    "subtitle": "Review user-submitted bug reports with screenshots, recordings, and action timelines.",
+    "filters": {
+      "status": "Status",
+      "severity": "Severity",
+      "dateRange": "Date range",
+      "userId": "User ID",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "columns": {
+      "createdAt": "Time",
+      "userId": "User",
+      "description": "Description",
+      "severity": "Severity",
+      "status": "Status"
+    },
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "severity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "detail": {
+      "description": "Description",
+      "answers": "Answers",
+      "recentActions": "Recent actions",
+      "screenshot": "Screenshot",
+      "recording": "Screen recording",
+      "userAgent": "User agent",
+      "pageUrl": "Page URL"
+    },
+    "actions": {
+      "changeStatus": "Change status"
+    },
+    "empty": "No bug reports match the current filters.",
+    "loadMore": "Load more"
   }
 }

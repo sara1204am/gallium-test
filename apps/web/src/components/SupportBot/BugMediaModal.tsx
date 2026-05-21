@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AnnotationCanvas } from './AnnotationCanvas';
 import type { UseScreenCaptureReturn } from '@/hooks/useScreenCapture';
 
@@ -25,8 +26,15 @@ export function BugMediaModal({
   onSkipVideo,
   onDone,
 }: BugMediaModalProps) {
+  const tBugReporter = useTranslations('bugReporter');
   const [mediaStep, setMediaStep] = useState<MediaStep>(
     screenshotBlob ? 'screenshot-preview' : 'video',
+  );
+
+  // GA10 Task 3 — 5s minimum gate. `canStop` flips true once 5s elapsed.
+  const remainingSec = Math.max(
+    0,
+    Math.ceil((capture.minDurationMs - capture.elapsedMs) / 1000),
   );
 
   const handleAnnotationSave = (blob: Blob) => {
@@ -129,13 +137,20 @@ export function BugMediaModal({
                 <div className="flex flex-col items-center gap-3">
                   <div className="flex items-center gap-2 text-red-600 font-medium animate-pulse">
                     <span className="w-3 h-3 rounded-full bg-red-600" />
-                    Recording…
+                    Recording… {Math.floor(capture.elapsedMs / 1000)}s
                   </div>
+                  {!capture.canStop && (
+                    <p className="text-xs text-gray-500">
+                      {tBugReporter('recordingCountdown', { seconds: remainingSec })}
+                    </p>
+                  )}
                   <div className="flex gap-3">
                     <button
                       type="button"
                       onClick={handleVideoStop}
-                      className="px-4 py-2 text-sm rounded-lg bg-gray-800 text-white hover:bg-gray-700"
+                      disabled={!capture.canStop}
+                      title={capture.canStop ? undefined : tBugReporter('recordingDisabled')}
+                      className="px-4 py-2 text-sm rounded-lg bg-gray-800 text-white hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Stop recording
                     </button>

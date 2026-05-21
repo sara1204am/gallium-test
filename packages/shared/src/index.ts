@@ -1,4 +1,5 @@
 export * from './schemas/auth';
+export * from './schemas/bug-report';
 export * from './schemas/client-events';
 export * from './schemas/common';
 export * from './schemas/upload';

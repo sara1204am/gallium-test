@@ -12,6 +12,15 @@ export const clarifyInputSchema = z
 
 export type ClarifyInput = z.infer<typeof clarifyInputSchema>;
 
+// Loose schema for the rolling 50-event buffer from `event-buffer.store` —
+// validated as a generic JSON array so a schema bump in the Task 1 store does
+// not break submissions. Per Task 3 spec, the field is best-effort.
+export const recentActionsSchema = z
+  .array(z.record(z.string(), z.unknown()))
+  .max(50)
+  .optional()
+  .default([]);
+
 export const submitMetaSchema = z.object({
   description: z.string().min(10).max(2000),
   severity: z.enum(['low', 'medium', 'high']),
@@ -26,6 +35,7 @@ export const submitMetaSchema = z.object({
     )
     .min(0)
     .max(10),
+  recentActions: recentActionsSchema,
 });
 
 export type SubmitMeta = z.infer<typeof submitMetaSchema>;

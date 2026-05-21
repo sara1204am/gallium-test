@@ -156,6 +156,17 @@ export function useSupportBot(): UseSupportBotReturn {
   const submit = useCallback(async (severity: 'low' | 'medium' | 'high') => {
     setState((s) => ({ ...s, step: 'submitting', error: null }));
     try {
+      // GA10 Task 3 — attach the last 50 client tracking events from the
+      // Task 1 event-buffer store. Best-effort: any failure (import error,
+      // empty buffer, runtime exception) yields `[]` so submit never breaks.
+      let recentActions: unknown[] = [];
+      try {
+        const mod = await import('@/store/event-buffer.store');
+        recentActions = mod.useEventBufferStore.getState().getRecent();
+      } catch {
+        recentActions = [];
+      }
+
       const form = new FormData();
       const meta = {
         description: state.description,
@@ -163,6 +174,7 @@ export function useSupportBot(): UseSupportBotReturn {
         pageUrl: typeof window !== 'undefined' ? window.location.href : '',
         userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
         qaAnswers: state.answers.filter((a) => a.answer.trim().length > 0),
+        recentActions,
       };
       form.append('meta', JSON.stringify(meta));
 

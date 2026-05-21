@@ -7,8 +7,8 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
 
 - Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `catalog/`,
   `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`, `RecentItems/`,
-  `SupportBot/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`, `UserAvatar/`,
-  `ForbiddenView/`.
+  `SupportBot/`, `support/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`,
+  `UserAvatar/`, `ForbiddenView/`.
 - `AppShell/` — the authenticated dashboard shell (sidebar, topbar).
 - `DataBrowser/` — the generic list browser (table / card / kanban views, filters,
   saved views, virtual rows). Reused by every list screen.

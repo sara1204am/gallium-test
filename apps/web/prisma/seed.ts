@@ -57,6 +57,8 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'forge', 'run'],
   ['role:admin', 'ai:*', 'admin'],
   ['role:admin', 'log:*', 'read'],
+  ['role:admin', 'bug-report:*', 'read'],
+  ['role:admin', 'bug-report:*', 'write'],
   ['role:admin', 'i18n:*', 'read'],
   ['role:admin', 'i18n:*', 'write'],
   ['role:admin', 'admin:*', 'read'],

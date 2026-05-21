@@ -3378,5 +3378,55 @@
       "anomalies": "Anomalie",
       "topModules": "Moduli principali"
     }
+  },
+  "bugReporter": {
+    "fabLabel": "Segnala un bug",
+    "fabAriaLabel": "Apri la procedura di segnalazione bug",
+    "recordingCountdown": "Arresto disponibile tra {seconds}s",
+    "recordingDisabled": "La registrazione deve durare almeno 5 secondi"
+  },
+  "adminBugReports": {
+    "title": "Segnalazioni di bug",
+    "subtitle": "Esamina le segnalazioni di bug inviate dagli utenti con screenshot, registrazioni e cronologie delle azioni.",
+    "filters": {
+      "status": "Stato",
+      "severity": "Gravità",
+      "dateRange": "Intervallo date",
+      "userId": "ID utente",
+      "apply": "Applica",
+      "clear": "Pulisci"
+    },
+    "columns": {
+      "createdAt": "Ora",
+      "userId": "Utente",
+      "description": "Descrizione",
+      "severity": "Gravità",
+      "status": "Stato"
+    },
+    "status": {
+      "open": "Aperto",
+      "in_progress": "In corso",
+      "resolved": "Risolto",
+      "closed": "Chiuso"
+    },
+    "severity": {
+      "low": "Bassa",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "detail": {
+      "description": "Descrizione",
+      "answers": "Risposte",
+      "recentActions": "Azioni recenti",
+      "screenshot": "Screenshot",
+      "recording": "Registrazione schermo",
+      "userAgent": "User agent",
+      "pageUrl": "URL della pagina"
+    },
+    "actions": {
+      "changeStatus": "Cambia stato"
+    },
+    "empty": "Nessuna segnalazione di bug corrisponde ai filtri correnti.",
+    "loadMore": "Carica altro"
   }
 }

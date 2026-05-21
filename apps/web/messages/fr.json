@@ -3379,5 +3379,55 @@
       "anomalies": "Anomalies",
       "topModules": "Modules principaux"
     }
+  },
+  "bugReporter": {
+    "fabLabel": "Signaler un bug",
+    "fabAriaLabel": "Ouvrir l’assistant de signalement de bug",
+    "recordingCountdown": "Arrêt disponible dans {seconds}s",
+    "recordingDisabled": "L’enregistrement doit durer au moins 5 secondes"
+  },
+  "adminBugReports": {
+    "title": "Rapports de bug",
+    "subtitle": "Examiner les rapports de bug soumis par les utilisateurs avec captures d’écran, enregistrements et chronologies d’actions.",
+    "filters": {
+      "status": "Statut",
+      "severity": "Sévérité",
+      "dateRange": "Plage de dates",
+      "userId": "ID utilisateur",
+      "apply": "Appliquer",
+      "clear": "Effacer"
+    },
+    "columns": {
+      "createdAt": "Heure",
+      "userId": "Utilisateur",
+      "description": "Description",
+      "severity": "Sévérité",
+      "status": "Statut"
+    },
+    "status": {
+      "open": "Ouvert",
+      "in_progress": "En cours",
+      "resolved": "Résolu",
+      "closed": "Fermé"
+    },
+    "severity": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée"
+    },
+    "detail": {
+      "description": "Description",
+      "answers": "Réponses",
+      "recentActions": "Actions récentes",
+      "screenshot": "Capture d’écran",
+      "recording": "Enregistrement d’écran",
+      "userAgent": "Agent utilisateur",
+      "pageUrl": "URL de la page"
+    },
+    "actions": {
+      "changeStatus": "Changer le statut"
+    },
+    "empty": "Aucun rapport de bug ne correspond aux filtres actuels.",
+    "loadMore": "Charger plus"
   }
 }

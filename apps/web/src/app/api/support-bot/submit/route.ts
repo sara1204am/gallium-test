@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { json } from '@/server/http/response';
 import { ValidationError, ForbiddenError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
@@ -6,6 +7,7 @@ import { isCapabilityEnabled } from '@/server/ai/capabilities';
 import { submitMetaSchema } from '@/server/http/schemas/support-bot';
 import { storage } from '@/server/storage';
 import { helpdeskQueue } from '@/server/queues/helpdesk.queue';
+import { createBugReportService } from '@/server/services/bug-report.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -83,6 +85,27 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   });
 
   ctx.logger.info({ jobId: job.id, userId: claims.sub }, 'support-bot: ticket queued');
+
+  // GA10 Task 3 — persist a `bug_report` row so the admin review UI has
+  // searchable history. Errors here MUST NOT fail the response; the
+  // user-visible behaviour (job enqueued, jobId returned) is unchanged.
+  try {
+    await createBugReportService(ctx, {
+      userId: claims.sub,
+      description: meta.description,
+      severity: meta.severity,
+      pageUrl: meta.pageUrl || null,
+      userAgent: (req.headers.get('user-agent') || meta.userAgent) || null,
+      answers: meta.qaAnswers as unknown as Prisma.InputJsonValue,
+      screenshotKey: screenshotKey ?? null,
+      recordingKey: videoKey ?? null,
+      recentActions: (meta.recentActions ?? []) as unknown as Prisma.InputJsonValue,
+      status: 'open',
+    });
+  } catch (err) {
+    ctx.logger.error({ err, userId: claims.sub }, 'support-bot: bug_report persist failed (non-fatal)');
+  }
+
   return json({ jobId: job.id });
 });
 
