@@ -22,6 +22,12 @@ const ADMIN_ROLE_MAPPING_ID = 'seed-rolemap-admin-00000000000000';
 const ADMIN_USER_OFFICE_ID = 'seed-useroff-admin-00000000000000';
 const DMS_DEF_GENERAL_ID = 'seed-dmsdef-general-0000000000000';
 
+// Form Engine singleton bootstrap. PLAN §2.3 — one project per Gallium instance.
+const FE_PROJECT_ID = 'seed-fe-project-0000000000000000';
+const FE_COMPONENT_GENERAL_ID = 'seed-fe-cmp-general-00000000000000';
+// 8-char hex form UID with valid XOR checksum (see uid.ts:validateFormUid).
+const FE_GENERAL_INFO_FORM_UID = '01234567';
+
 const ADMIN_EMAIL = 'admin@ga10.local';
 const ADMIN_PASSWORD = 'Admin123!Admin';
 
@@ -367,6 +373,71 @@ async function seedAiCapabilities() {
       create: { key: cap.key, tier: cap.tier, defaultEnabled: cap.defaultEnabled, visibility: cap.visibility, description: cap.description },
     });
   }
+}
+
+async function seedFormEngine() {
+  await prisma.form_engine_project.upsert({
+    where: { id: FE_PROJECT_ID },
+    update: { updatedAt: new Date() },
+    create: {
+      id: FE_PROJECT_ID,
+      name: 'Gallium Forms',
+      code: 'gallium',
+      description: 'Default Form Engine project (singleton).',
+      languages: ['en'],
+      defaultLanguage: 'en',
+      activeComponentId: FE_COMPONENT_GENERAL_ID,
+    },
+  });
+
+  await prisma.form_engine_component.upsert({
+    where: { id: FE_COMPONENT_GENERAL_ID },
+    update: { updatedAt: new Date() },
+    create: {
+      id: FE_COMPONENT_GENERAL_ID,
+      projectId: FE_PROJECT_ID,
+      name: 'General',
+      description: 'Default component bundled with the seed project.',
+      icon: '',
+      color: '',
+      commonFields: [],
+    },
+  });
+
+  // Ensure activeComponentId points at the seeded component (in case it was
+  // cleared by a previous run before the component existed).
+  await prisma.form_engine_project.update({
+    where: { id: FE_PROJECT_ID },
+    data: { activeComponentId: FE_COMPONENT_GENERAL_ID },
+  });
+
+  // The role='common-fields' workbench form mirrors `component.commonFields`.
+  // syncGeneralInfoForm at runtime is keyed by (projectId, componentId, role)
+  // and uses a deterministic id of `wf_gi_<componentId>` — match it here so
+  // re-running the seed (or a runtime sync) is a no-op.
+  const generalInfoFormId = `wf_gi_${FE_COMPONENT_GENERAL_ID}`;
+  await prisma.form_engine_workbench_form.upsert({
+    where: { id: generalInfoFormId },
+    update: { updatedAt: new Date() },
+    create: {
+      id: generalInfoFormId,
+      projectId: FE_PROJECT_ID,
+      componentId: FE_COMPONENT_GENERAL_ID,
+      serviceId: null,
+      formId: `general_information_${FE_COMPONENT_GENERAL_ID}`,
+      title: 'General Information',
+      titleI18n: { en: 'General Information' },
+      uid: FE_GENERAL_INFO_FORM_UID,
+      fileName: 'general-information.json',
+      fileType: 'application/json',
+      status: 'analyzed',
+      fields: [],
+      choiceLists: {},
+      choiceListMeta: {},
+      columns: [],
+      role: 'common-fields',
+    },
+  });
 }
 
 async function seedDemoData() {
@@ -825,6 +896,7 @@ async function main() {
   await seedDemoData();
   await seedCompleteDemoData();
   await seedAiCapabilities();
+  await seedFormEngine();
 }
 
 main()
