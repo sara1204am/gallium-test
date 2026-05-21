@@ -921,6 +921,51 @@
       "baseValue": "Base value"
     }
   },
+  "adminLogs": {
+    "title": "Logs",
+    "subtitle": "Read-only view of system, audit, application and entity logs with nightly AI insights.",
+    "tabs": {
+      "system": "System",
+      "audit": "Audit",
+      "app": "Application",
+      "entity": "Entity"
+    },
+    "filters": {
+      "dateRange": "Date range",
+      "userId": "User ID",
+      "level": "Level",
+      "module": "Module",
+      "endpoint": "Endpoint",
+      "actionType": "Action type",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "columns": {
+      "createdAt": "Time",
+      "userId": "User",
+      "endpoint": "Endpoint",
+      "statusCode": "Status",
+      "responseTime": "ms",
+      "actionType": "Action",
+      "errorMessage": "Error",
+      "module": "Module",
+      "level": "Level",
+      "model": "Model",
+      "entityId": "Entity ID",
+      "logType": "Event"
+    },
+    "loadMore": "Load more",
+    "empty": "No log entries match the current filters.",
+    "insights": {
+      "title": "AI nightly insights",
+      "empty": "No insights available yet. Insights are generated nightly at 03:00 UTC.",
+      "generatedAt": "Generated",
+      "dateRange": "Window",
+      "summary": "Summary",
+      "anomalies": "Anomalies",
+      "topModules": "Top modules"
+    }
+  },
   "adminPages": {
     "index": {
       "metaTitle": "Administration — Gallium",
@@ -2061,7 +2106,11 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language"
+    "selectLanguage": "Select language",
+    "search": {
+      "open": "Open search",
+      "placeholder": "Search…"
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",

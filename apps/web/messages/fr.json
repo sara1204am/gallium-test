@@ -3334,5 +3334,50 @@
     "btnSaving": "Enregistrement…",
     "errorSaveName": "Impossible de sauvegarder votre nom. Veuillez réessayer.",
     "errorComplete": "Impossible de terminer la configuration. Veuillez réessayer."
+  },
+  "adminLogs": {
+    "title": "Journaux",
+    "subtitle": "Vue en lecture seule des journaux système, d'audit, d'application et d'entité, avec analyses IA nocturnes.",
+    "tabs": {
+      "system": "Système",
+      "audit": "Audit",
+      "app": "Application",
+      "entity": "Entité"
+    },
+    "filters": {
+      "dateRange": "Plage de dates",
+      "userId": "ID utilisateur",
+      "level": "Niveau",
+      "module": "Module",
+      "endpoint": "Point d'accès",
+      "actionType": "Type d'action",
+      "apply": "Appliquer",
+      "clear": "Effacer"
+    },
+    "columns": {
+      "createdAt": "Heure",
+      "userId": "Utilisateur",
+      "endpoint": "Point d'accès",
+      "statusCode": "Statut",
+      "responseTime": "ms",
+      "actionType": "Action",
+      "errorMessage": "Erreur",
+      "module": "Module",
+      "level": "Niveau",
+      "model": "Modèle",
+      "entityId": "ID d'entité",
+      "logType": "Événement"
+    },
+    "loadMore": "Charger plus",
+    "empty": "Aucune entrée ne correspond aux filtres actuels.",
+    "insights": {
+      "title": "Analyses IA nocturnes",
+      "empty": "Aucune analyse disponible pour le moment. Elles sont générées chaque nuit à 03h00 UTC.",
+      "generatedAt": "Généré",
+      "dateRange": "Période",
+      "summary": "Résumé",
+      "anomalies": "Anomalies",
+      "topModules": "Modules principaux"
+    }
   }
 }

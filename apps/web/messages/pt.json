@@ -3333,5 +3333,50 @@
     "btnSaving": "Salvando…",
     "errorSaveName": "Não foi possível salvar seu nome. Tente novamente.",
     "errorComplete": "Não foi possível concluir a configuração. Tente novamente."
+  },
+  "adminLogs": {
+    "title": "Logs",
+    "subtitle": "Visualização somente leitura de logs do sistema, auditoria, aplicação e entidade com insights de IA noturnos.",
+    "tabs": {
+      "system": "Sistema",
+      "audit": "Auditoria",
+      "app": "Aplicação",
+      "entity": "Entidade"
+    },
+    "filters": {
+      "dateRange": "Intervalo de datas",
+      "userId": "ID de usuário",
+      "level": "Nível",
+      "module": "Módulo",
+      "endpoint": "Endpoint",
+      "actionType": "Tipo de ação",
+      "apply": "Aplicar",
+      "clear": "Limpar"
+    },
+    "columns": {
+      "createdAt": "Hora",
+      "userId": "Usuário",
+      "endpoint": "Endpoint",
+      "statusCode": "Status",
+      "responseTime": "ms",
+      "actionType": "Ação",
+      "errorMessage": "Erro",
+      "module": "Módulo",
+      "level": "Nível",
+      "model": "Modelo",
+      "entityId": "ID da entidade",
+      "logType": "Evento"
+    },
+    "loadMore": "Carregar mais",
+    "empty": "Nenhuma entrada corresponde aos filtros atuais.",
+    "insights": {
+      "title": "Insights IA noturnos",
+      "empty": "Ainda não há insights disponíveis. São gerados todas as noites às 03:00 UTC.",
+      "generatedAt": "Gerado",
+      "dateRange": "Janela",
+      "summary": "Resumo",
+      "anomalies": "Anomalias",
+      "topModules": "Módulos principais"
+    }
   }
 }

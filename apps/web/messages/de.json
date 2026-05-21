@@ -3333,5 +3333,50 @@
     "btnSaving": "Speichern…",
     "errorSaveName": "Ihr Name konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "errorComplete": "Die Einrichtung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+  },
+  "adminLogs": {
+    "title": "Logs",
+    "subtitle": "Schreibgeschützte Ansicht der System-, Audit-, Anwendungs- und Entitätsprotokolle mit nächtlichen KI-Erkenntnissen.",
+    "tabs": {
+      "system": "System",
+      "audit": "Audit",
+      "app": "Anwendung",
+      "entity": "Entität"
+    },
+    "filters": {
+      "dateRange": "Zeitraum",
+      "userId": "Benutzer-ID",
+      "level": "Level",
+      "module": "Modul",
+      "endpoint": "Endpunkt",
+      "actionType": "Aktionstyp",
+      "apply": "Anwenden",
+      "clear": "Zurücksetzen"
+    },
+    "columns": {
+      "createdAt": "Zeit",
+      "userId": "Benutzer",
+      "endpoint": "Endpunkt",
+      "statusCode": "Status",
+      "responseTime": "ms",
+      "actionType": "Aktion",
+      "errorMessage": "Fehler",
+      "module": "Modul",
+      "level": "Level",
+      "model": "Modell",
+      "entityId": "Entitäts-ID",
+      "logType": "Ereignis"
+    },
+    "loadMore": "Mehr laden",
+    "empty": "Keine Einträge entsprechen den aktuellen Filtern.",
+    "insights": {
+      "title": "Nächtliche KI-Erkenntnisse",
+      "empty": "Noch keine Erkenntnisse verfügbar. Sie werden jede Nacht um 03:00 UTC generiert.",
+      "generatedAt": "Generiert",
+      "dateRange": "Zeitfenster",
+      "summary": "Zusammenfassung",
+      "anomalies": "Auffälligkeiten",
+      "topModules": "Top-Module"
+    }
   }
 }

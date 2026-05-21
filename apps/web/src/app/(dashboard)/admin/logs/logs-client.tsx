@@ -7,25 +7,35 @@ import {
   listSystemLogs, listAuditLogs, listAppLogs,
   type SystemLogRow, type AuditLogRow, type AppLogRow,
 } from '@/lib/api/logs';
+import { type EntityLogRow } from '@/lib/api/admin-logs';
+import { ApiError } from '@/lib/api/auth';
 import type { DataParams, DataPage } from '@/components/DataBrowser/types';
-import { SYSTEM_LOG_COLUMNS, AUDIT_LOG_COLUMNS, APP_LOG_COLUMNS } from './_browser-schema';
+import {
+  SYSTEM_LOG_COLUMNS,
+  AUDIT_LOG_COLUMNS,
+  APP_LOG_COLUMNS,
+  ENTITY_LOG_COLUMNS,
+} from './_browser-schema';
+import { AiInsightsWidget } from './AiInsightsWidget';
 
-type LogTab = 'system' | 'audit' | 'app';
+type LogTab = 'system' | 'audit' | 'app' | 'entity';
 
 export function LogsClient() {
-  const t = useTranslations('adminPages');
+  const t = useTranslations('adminLogs');
   const [tab, setTab] = useState<LogTab>('system');
 
   const TAB_LABELS: Record<LogTab, string> = {
-    system: t('logs.tabs.system'),
-    audit: t('logs.tabs.audit'),
-    app: t('logs.tabs.app'),
+    system: t('tabs.system'),
+    audit: t('tabs.audit'),
+    app: t('tabs.app'),
+    entity: t('tabs.entity'),
   };
 
   return (
     <div>
+      <AiInsightsWidget />
       <div style={styles.tabs}>
-        {(['system', 'audit', 'app'] as LogTab[]).map((tabKey) => (
+        {(['system', 'audit', 'app', 'entity'] as LogTab[]).map((tabKey) => (
           <button
             key={tabKey}
             type="button"
@@ -39,6 +49,7 @@ export function LogsClient() {
       {tab === 'system' && <SystemLogBrowser />}
       {tab === 'audit' && <AuditLogBrowser />}
       {tab === 'app' && <AppLogBrowser />}
+      {tab === 'entity' && <EntityLogBrowser />}
     </div>
   );
 }
@@ -50,6 +61,10 @@ function SystemLogBrowser() {
       limit: params.limit,
       endpoint: (params.filters.endpoint as string | undefined) || params.search,
       statusCode: params.filters.statusCode ? Number(params.filters.statusCode) : undefined,
+      userId: params.filters.userId as string | undefined,
+      actionType: params.filters.actionType as string | undefined,
+      from: params.filters.from as string | undefined,
+      to: params.filters.to as string | undefined,
     });
     return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
   }, []);
@@ -71,6 +86,9 @@ function AuditLogBrowser() {
       cursor: params.cursor,
       limit: params.limit,
       logType: (params.filters.logType as string | undefined) || params.search,
+      userId: params.filters.userId as string | undefined,
+      from: params.filters.from as string | undefined,
+      to: params.filters.to as string | undefined,
     });
     return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
   }, []);
@@ -93,6 +111,9 @@ function AppLogBrowser() {
       limit: params.limit,
       module: (params.filters.module as string | undefined) || params.search,
       level: params.filters.level as string | undefined,
+      userId: params.filters.userId as string | undefined,
+      from: params.filters.from as string | undefined,
+      to: params.filters.to as string | undefined,
     });
     return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
   }, []);
@@ -104,6 +125,49 @@ function AppLogBrowser() {
       fetchData={fetchData}
       viewModes={['table']}
       exportFilename="app-logs"
+    />
+  );
+}
+
+function EntityLogBrowser() {
+  const fetchData = useCallback(
+    async (params: DataParams): Promise<DataPage<EntityLogRow>> => {
+      const qs = new URLSearchParams();
+      qs.set('limit', String(params.limit));
+      if (params.cursor) qs.set('cursor', params.cursor);
+      if (params.filters.userId) qs.set('userId', String(params.filters.userId));
+      if (params.filters.model) qs.set('model', String(params.filters.model));
+      if (params.filters.entityId) qs.set('entityId', String(params.filters.entityId));
+      if (params.filters.operation) qs.set('operation', String(params.filters.operation));
+      if (params.filters.from) qs.set('from', String(params.filters.from));
+      if (params.filters.to) qs.set('to', String(params.filters.to));
+      const res = await fetch(`/api/admin/logs/entity?${qs.toString()}`, { credentials: 'include' });
+      const text = await res.text();
+      let body: unknown = null;
+      if (text) {
+        try {
+          body = JSON.parse(text);
+        } catch {
+          body = text;
+        }
+      }
+      if (!res.ok) {
+        const err = (body as { error?: { code?: string } } | null)?.error;
+        throw new ApiError(res.status, err?.code ?? 'http_error');
+      }
+      const data = body as { rows: EntityLogRow[]; nextCursor: string | null };
+      return { rows: data.rows, nextCursor: data.nextCursor ?? undefined };
+    },
+    [],
+  );
+
+  return (
+    <DataBrowser<EntityLogRow>
+      moduleId="entity-logs"
+      columns={ENTITY_LOG_COLUMNS}
+      fetchData={fetchData}
+      viewModes={['table']}
+      exportFilename="entity-logs"
     />
   );
 }
