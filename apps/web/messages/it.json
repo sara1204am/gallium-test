@@ -2202,7 +2202,11 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Seleziona lingua"
+    "selectLanguage": "Seleziona lingua",
+    "search": {
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
+    }
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -2250,7 +2254,8 @@
       "uploaded": "[NEEDS REVIEW] Uploaded",
       "analyzing": "[NEEDS REVIEW] Analyzing",
       "ready": "[NEEDS REVIEW] Ready",
-      "approved": "[NEEDS REVIEW] Approved"
+      "approved": "[NEEDS REVIEW] Approved",
+      "analyzed": "[TODO] Analyzed"
     },
     "dashboard": {
       "loading": "[NEEDS REVIEW] Loading project…",
@@ -3401,7 +3406,8 @@
       "userId": "Utente",
       "description": "Descrizione",
       "severity": "Gravità",
-      "status": "Stato"
+      "status": "Stato",
+      "priority": "[TODO] Priority"
     },
     "status": {
       "open": "Aperto",
@@ -3427,6 +3433,13 @@
       "changeStatus": "Cambia stato"
     },
     "empty": "Nessuna segnalazione di bug corrisponde ai filtri correnti.",
-    "loadMore": "Carica altro"
+    "loadMore": "Carica altro",
+    "priority": {
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical"
+    },
+    "duplicateOf": "[TODO] Duplicate of #{id}"
   }
 }

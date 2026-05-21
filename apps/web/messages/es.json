@@ -1910,7 +1910,11 @@
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma"
+    "selectLanguage": "Seleccionar idioma",
+    "search": {
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
+    }
   },
   "home": {
     "welcome": "Bienvenido, {name}",
@@ -3402,7 +3406,8 @@
       "userId": "Usuario",
       "description": "Descripción",
       "severity": "Gravedad",
-      "status": "Estado"
+      "status": "Estado",
+      "priority": "[TODO] Priority"
     },
     "status": {
       "open": "Abierto",
@@ -3428,6 +3433,13 @@
       "changeStatus": "Cambiar estado"
     },
     "empty": "Ningún informe de error coincide con los filtros actuales.",
-    "loadMore": "Cargar más"
+    "loadMore": "Cargar más",
+    "priority": {
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical"
+    },
+    "duplicateOf": "[TODO] Duplicate of #{id}"
   }
 }

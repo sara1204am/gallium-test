@@ -2202,7 +2202,11 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Choisir la langue"
+    "selectLanguage": "Choisir la langue",
+    "search": {
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
+    }
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3402,7 +3406,8 @@
       "userId": "Utilisateur",
       "description": "Description",
       "severity": "Sévérité",
-      "status": "Statut"
+      "status": "Statut",
+      "priority": "[TODO] Priority"
     },
     "status": {
       "open": "Ouvert",
@@ -3428,6 +3433,13 @@
       "changeStatus": "Changer le statut"
     },
     "empty": "Aucun rapport de bug ne correspond aux filtres actuels.",
-    "loadMore": "Charger plus"
+    "loadMore": "Charger plus",
+    "priority": {
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical"
+    },
+    "duplicateOf": "[TODO] Duplicate of #{id}"
   }
 }

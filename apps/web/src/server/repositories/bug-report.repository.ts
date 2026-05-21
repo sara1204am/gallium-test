@@ -10,6 +10,7 @@ export interface ListBugReportsOptions {
   limit: number;
   status?: string;
   severity?: string;
+  priority?: string;
   userId?: string;
   from?: Date;
   to?: Date;
@@ -23,6 +24,7 @@ export async function listBugReports(
     where: {
       ...(opts.status ? { status: opts.status } : {}),
       ...(opts.severity ? { severity: opts.severity } : {}),
+      ...(opts.priority ? { priority: opts.priority } : {}),
       ...(opts.userId ? { userId: opts.userId } : {}),
       ...((opts.from || opts.to)
         ? {

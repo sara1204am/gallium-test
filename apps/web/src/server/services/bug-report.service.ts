@@ -47,6 +47,7 @@ export interface ListBugReportsServiceOptions {
   limit: number;
   status?: string;
   severity?: string;
+  priority?: string;
   userId?: string;
   from?: string;
   to?: string;

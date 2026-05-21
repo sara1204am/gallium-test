@@ -3406,6 +3406,7 @@
       "userId": "User",
       "description": "Description",
       "severity": "Severity",
+      "priority": "Priority",
       "status": "Status"
     },
     "status": {
@@ -3419,6 +3420,13 @@
       "medium": "Medium",
       "high": "High"
     },
+    "priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "duplicateOf": "Duplicate of #{id}",
     "detail": {
       "description": "Description",
       "answers": "Answers",
