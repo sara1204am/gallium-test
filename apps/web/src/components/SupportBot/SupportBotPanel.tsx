@@ -19,7 +19,7 @@ export function SupportBotPanel() {
   const [capturing, setCapturing] = useState(false);
 
   const handleDescribeNext = async () => {
-    if (!bot.state.description.trim()) return;
+    if (bot.state.description.trim().length < 3) return;
     await bot.fetchClarifyingQuestions();
   };
 
@@ -227,7 +227,7 @@ export function SupportBotPanel() {
             <button
               type="button"
               onClick={() => void handleDescribeNext()}
-              disabled={!bot.state.description.trim()}
+              disabled={bot.state.description.trim().length < 3}
               className="px-4 py-2 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {t('next')}

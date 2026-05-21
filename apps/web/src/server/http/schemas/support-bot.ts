@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const clarifyInputSchema = z
   .object({
-    description: z.string().min(10).max(2000),
+    description: z.string().min(3).max(2000),
     language: z
       .string()
       .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/, 'expected BCP-47 tag')
@@ -22,7 +22,7 @@ export const recentActionsSchema = z
   .default([]);
 
 export const submitMetaSchema = z.object({
-  description: z.string().min(10).max(2000),
+  description: z.string().min(3).max(2000),
   severity: z.enum(['low', 'medium', 'high']),
   pageUrl: z.string().max(2000).optional().default(''),
   userAgent: z.string().max(500).optional().default(''),

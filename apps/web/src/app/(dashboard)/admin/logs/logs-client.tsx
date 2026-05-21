@@ -174,6 +174,6 @@ function EntityLogBrowser() {
 
 const styles: Record<string, React.CSSProperties> = {
   tabs: { display: 'flex', borderBottom: '1px solid var(--color-border)', marginBottom: 20 },
-  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', padding: '8px 16px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)' },
+  tab: { background: 'none', border: 'none', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', padding: '8px 16px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)' },
   tabActive: { borderBottomColor: 'var(--color-primary)', color: 'var(--color-fg)', fontWeight: 500 },
 };
