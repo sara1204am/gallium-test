@@ -1,0 +1,148 @@
+# Architecture Decision Log
+
+> Chronological, newest first. Format described in [`../README_FOR_HUMANS.md`](../README_FOR_HUMANS.md) § Adding an ADR.
+
+**Note on ADR-001 through ADR-010:** these entries are a **best-effort retroactive reconstruction** from `.claude/rules/`, `AGENTS.md` files, and existing code patterns at the time of writing (2026-05-21). Dates are approximate. Only ADRs added after this point are recorded in real time.
+
+---
+
+## ADR-013: `unified_application_log` for centralized monitoring
+
+**Date:** 2026-05-20
+**Status:** accepted
+**Context:** The `system_log` table captured only HTTP-level events (middleware). Domain-level events (a user submitted a form, an admin changed a casbin rule, a beneficiary was anonymized) were scattered across feature-specific logs or were not logged at all. An admin dashboard with AI-generated nightly insights was needed for operational visibility.
+**Decision:** Introduce `unified_application_log` (module, action_type, metadata JSON, user, office) as a single sink for domain events. Frontend user actions are also routed here. A nightly scheduler task summarizes recent activity via the AI capability layer and surfaces insights in `/admin/logs`.
+**Consequences:** Centralized observability without external tooling. Slight write overhead on hot paths — must be selective about what to log. Future work: structured query builder over this table.
+**References:** commits `c296227`, `a631cf9`; `src/app/(dashboard)/admin/logs/`, `apps/worker/src/scheduler/`.
+
+---
+
+## ADR-012: Form Engine supersedes Form Builder v3
+
+**Date:** 2026-05 (active migration)
+**Status:** accepted
+**Context:** The legacy Form Builder (`form_definition` + `form_field_config` + `form_field_override`) became hard to extend: schema versioning, reusable components, services, and visual authoring required architectural changes that did not fit the existing tables.
+**Decision:** Introduce the **Form Engine** as a parallel system: `form_engine_project` (workspace), `form_engine_component` (reusable building block), `form_engine_service` (declarative behavior), `form_engine_workbench_form`, `form_engine_form_version`, `form_engine_catalog`. Both systems coexist. New forms go through Form Engine; legacy forms continue to work.
+**Consequences:** Two coexisting form systems for the foreseeable future. Documentation and skills explicitly distinguish (`forms/AGENTS.md` vs `form-engine/AGENTS.md`). Migration of legacy forms is opt-in, not forced.
+**References:** `apps/web/src/components/form-engine/AGENTS.md`, `apps/web/src/server/services/form-engine/AGENTS.md`, recent commits `56df19e`, `ba1bebc`, `bbc4c1f`, `e44d8f1`.
+
+---
+
+## ADR-011: Dynamic Report Query Builder
+
+**Date:** 2026-05
+**Status:** accepted
+**Context:** The original reporting system (`report_template` with hardcoded SQL + Zod params) was safe but rigid. Non-SQL users could not compose their own queries; new reports required a developer change.
+**Decision:** Add a **Dynamic Query Composition Engine** and a **Visual Query Builder UI** in the Report Designer. Stored in `custom_query_definition`. The engine composes safe SQL fragments from user input; the UI lets non-developers assemble queries against a whitelist of joinable entities.
+**Consequences:** Faster turnaround on ad-hoc questions. Surface area for query injection grew — composition logic is the security-critical boundary; reviewed in `src/server/reports/`.
+**References:** commits `f202076`, `7c6f367`, `20260519211736_add_custom_query_builder` migration.
+
+---
+
+## ADR-010: Database-driven i18n (retroactive)
+
+**Date:** preexisting (~Phase 0)
+**Status:** accepted
+**Context:** UI copy changes frequently (admin tweaks, marketing). Shipping a new JSON bundle for each change is unacceptable. Translations also need to be office-overridable in some cases.
+**Decision:** Translations live in the `translation` table (module + key + locale). next-intl's `getMessages` is adapted to read from the DB. No hardcoded UI strings — every visible string goes through `useTranslations()`.
+**Consequences:** Runtime flexibility, admin-editable copy, but every new key requires a DB row (skill `add-translation-key/` automates this). next-intl's static-JSON convenience is lost.
+**References:** `.claude/rules/i18n.md`, `src/i18n/`.
+
+---
+
+## ADR-009: Modal Forms via intercepting + parallel routes (retroactive)
+
+**Date:** preexisting (~Phase 0)
+**Status:** accepted
+**Context:** Add/edit forms should open as a modal over the current list view (preserving context), but also be deep-linkable as full pages (shareable URLs, refresh-safe).
+**Decision:** Use Next.js **intercepting routes** + the `@modal` parallel route slot. Each add/edit form lives twice: `(dashboard)/<entity>/new/page.tsx` (full page) and `@modal/(.)<entity>/new/page.tsx` (modal). The pattern is automated by the `convert-form-to-modal` skill.
+**Consequences:** Two route definitions per form. Worth it for the dual-mode UX. The intercepting-route mental model is unusual — `apps/web/src/components/modal/AGENTS.md` documents it.
+**References:** `apps/web/src/components/modal/AGENTS.md`, `.claude/skills/convert-form-to-modal/`.
+
+---
+
+## ADR-008: `LocalSuggestionEngine` before LLM (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** AI suggestions must feel instant and avoid LLM cost on every keystroke. Many suggestions can be served from local history (autocomplete-style) without any model call.
+**Decision:** All AI hooks first query a Dexie-backed `LocalSuggestionEngine`. The LLM is invoked only if local returns fewer than 3 results.
+**Consequences:** Sub-100ms suggestion latency for common cases, zero token cost for repeat patterns. Cold-start UX (no local history yet) falls back to LLM.
+**References:** `.claude/rules/ai-service.md`, `src/lib/ai/local-suggestion-engine.ts`.
+
+---
+
+## ADR-007: `DataRepository` as single client-side CRUD entry point (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** Components were calling `fetch('/api/...')` directly. This made offline support, retry, caching, and conflict reporting impossible to centralize.
+**Decision:** Introduce a `DataRepository` singleton that owns all entity CRUD on the client. It dispatches online/offline internally. Components and hooks call `dataRepository.getMany('beneficiary', filter)`; they never `fetch`.
+**Consequences:** Uniform offline behavior. A single place to add cross-cutting concerns (rate limiting, telemetry). New entities must register with the repository.
+**References:** `.claude/rules/data-layer.md`, `src/lib/data/`.
+
+---
+
+## ADR-006: No DI framework — explicit context (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** "Magic" containers (NestJS-style) hide dependencies and make refactors painful. Plain Next.js functions are easier to reason about.
+**Decision:** No DI framework. The request context is built once by `getRequestContext(req)` in `src/server/http/context.ts` and passed explicitly to anything that needs auth, locale, or office scope.
+**Consequences:** Function signatures grow with each cross-cutting concern. New context fields require updating call sites. This friction is intentional — it keeps dependencies visible.
+**References:** `.claude/rules/server-layer.md`.
+
+---
+
+## ADR-005: One repository file per Prisma model (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** Domain-driven aggregates (a "BeneficiaryService" that hides its tables) made it hard to find where data was being read or written. Code review and refactors suffered.
+**Decision:** One file per Prisma model in `src/server/repositories/`. Functions take a `PrismaClient` as first argument. Services *compose* repositories; they do not bypass them.
+**Consequences:** ~32 repository files. Easy to find. Slight duplication in cross-entity queries (mitigated by service layer).
+**References:** `.claude/rules/server-layer.md`.
+
+---
+
+## ADR-004: Hard server / client boundary at `src/server/**` (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** Accidental imports from server code into client bundles can leak secrets, the Prisma client, or server-only env vars. Annotation-based marking ("use server" / "use client") is too easy to violate.
+**Decision:** Make the boundary *physical*. `src/server/**` must never be imported by a `'use client'` file or by `src/lib/**` (client). The boundary is crossed only via Route Handlers or Server Actions.
+**Consequences:** Clear blame line for security review. Refactors that move code across the boundary are forced to be explicit.
+**References:** `.claude/rules/server-layer.md`, `apps/web/AGENTS.md` § Boundary rule.
+
+---
+
+## ADR-003: Separate worker process (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** OCR, Whisper, document parsing, and AI tasks can run for minutes. The WebSocket server holds long-lived connections. Both compete with HTTP request handlers for the event loop. Restart semantics differ.
+**Decision:** Run a separate Node 22 process at `apps/worker/`. It owns the BullMQ consumers, the raw `ws` server, and the `toad-scheduler` cron-like tasks. It connects to the same Postgres + Redis as `apps/web`.
+**Consequences:** Independent scaling and restart. Crashes do not affect HTTP. Two processes to deploy and observe.
+**References:** Root `AGENTS.md`, `apps/worker/AGENTS.md`.
+
+---
+
+## ADR-002: Casbin for access control (retroactive)
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** Hand-rolled permission checks scattered across handlers are unmaintainable. Multi-tenant + role + resource-pattern access (e.g., `office:*`, `user:self`) needs an expressive policy language.
+**Decision:** Use Casbin with the Prisma adapter. Policies stored in `casbin_rule`. Loaded into memory at server boot. A Redis pub/sub channel `acl:reload` triggers in-process reload after edits.
+**Consequences:** Powerful and centralized. Adds a learning curve for the policy syntax. In-memory load is fast but requires the reload mechanism for edits.
+**References:** `.claude/rules/auth-acl.md`, `src/server/auth/casbin/`.
+
+---
+
+## ADR-001: Raw `ws` (not socket.io) — retroactive
+
+**Date:** preexisting
+**Status:** accepted
+**Context:** The transport layer needed to be compatible with a prior `@fastify/websocket` wire format used by a precursor system. Minimum dependencies preferred.
+**Decision:** Use raw `ws` on both server (in `apps/worker`) and client. Wire format is `{ event: string, payload: unknown }` JSON, defined in `packages/shared/src/types/ws-events.ts`.
+**Consequences:** No socket.io rooms, no built-in reconnection, no fallback transports. Reconnection logic is hand-rolled in `src/hooks/useWebSocket*`. Event types must be added to shared.
+**References:** `.claude/rules/worker.md`, `apps/worker/src/ws/`.

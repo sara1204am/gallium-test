@@ -54,3 +54,16 @@ Regardless of context:
 - `orchestration-config.md` + `scripts/orchestration/` — module-to-subagent map (model tier per module). Regenerate with `pnpm orchestration:generate` after adding a module; the scanner classifies new code via heuristics and respects `orchestration:` frontmatter overrides in any `AGENTS.md`.
 
 When you change directory structure, update the relevant `AGENTS.md` in the same change.
+
+## Project intelligence
+
+Long-form context that the AI operational layer above does NOT capture (the *why* of the product and the architecture):
+
+- `docs/INDEX.md` — entry point for humans and agents.
+- `docs/project-intelligence/business-domain.md` — bounded contexts, entities, glossary.
+- `docs/project-intelligence/technical-domain.md` — stack rationale and non-obvious decisions.
+- `docs/project-intelligence/decisions-log.md` + `docs/project-intelligence/adr-index.md` — chronological architecture decisions (ADR-style).
+- `docs/project-intelligence/navigation.md` — directory map and per-task shortcuts.
+- `docs/project-intelligence/business-tech-bridge.md` — domain-to-tech mapping table.
+
+Read these when starting fresh on a non-trivial change. Update them in the same PR that motivates the change (see `docs/README_FOR_HUMANS.md`).

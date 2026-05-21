@@ -34,7 +34,10 @@
     "doctor:json": "node scripts/ga10-doctor/index.mjs --json",
     "orchestration:generate": "node scripts/orchestration/generate.mjs",
     "orchestration:check": "node scripts/orchestration/generate.mjs --check",
-    "orchestration:test": "node --test scripts/orchestration/heuristics.test.mjs"
+    "orchestration:test": "node --test scripts/orchestration/heuristics.test.mjs",
+    "docs:generate": "node scripts/docs/generate.mjs",
+    "docs:check": "node scripts/docs/generate.mjs --check",
+    "docs:test": "node --test scripts/docs/generate.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.4.2",
