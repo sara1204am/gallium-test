@@ -74,7 +74,12 @@ export const libraryLogSchema = z.object({
 
 export const libraryAskSchema = z
   .object({
-    question: z.string().min(3).max(500),
+    messages: z.array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().min(1).max(2000),
+      })
+    ).min(1).max(50),
     topK: z.coerce.number().int().min(1).max(10).default(5),
   })
   .strict();

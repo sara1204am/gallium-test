@@ -6,18 +6,22 @@ export interface DeleteConfirmation {
   message: string;
   onConfirm: () => Promise<void> | void;
   loading: boolean;
+  actionLabel?: string;
+  severity?: 'success' | 'info' | 'warning' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast';
 }
 
 export function useConfirmDelete() {
   const [confirmation, setConfirmation] = useState<DeleteConfirmation | null>(null);
 
-  const showConfirm = useCallback((title: string, message: string, onConfirm: () => Promise<void> | void) => {
+  const showConfirm = useCallback((title: string, message: string, onConfirm: () => Promise<void> | void, actionLabel?: string, severity?: DeleteConfirmation['severity']) => {
     setConfirmation({
       visible: true,
       title,
       message,
       onConfirm,
       loading: false,
+      actionLabel,
+      severity,
     });
   }, []);
 

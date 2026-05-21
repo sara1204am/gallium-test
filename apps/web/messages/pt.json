@@ -2199,6 +2199,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+        "search": {
+      "open": "Abrir pesquisa",
+      "placeholder": "Pesquisar…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3307,7 +3311,8 @@
         "networkError": "O upload foi interrompido. Verifique sua conexão e tente novamente.",
         "noFilesSelected": "Selecione pelo menos um arquivo para fazer upload.",
         "rateLimited": "Muitos uploads. Aguarde um momento e tente novamente."
-      }
+      },
+      "officeAll": "Todos os escritórios"
     }
   },
   "welcome": {

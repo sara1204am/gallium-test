@@ -64,6 +64,8 @@ export interface LibraryItem {
   createdAt: string;
   expiresAt: string | null;
   scanStatus: string | null;
+  aiSummary?: string | null;
+  aiTranscript?: string | null;
 }
 
 export interface LibraryListResult {
@@ -265,4 +267,55 @@ export async function enableQuickLink(id: string): Promise<QuickLinkResult> {
  */
 export async function disableQuickLink(id: string): Promise<void> {
   return call(`/api/library/${encodeURIComponent(id)}/quick-link`, { method: 'DELETE' }, true);
+}
+
+// ─── AI Insights & Chat ───────────────────────────────────────────────────────
+
+export async function getRelatedItems(id: string): Promise<any> {
+  return call(`/api/library/${encodeURIComponent(id)}/related`);
+}
+
+export async function askLibraryItemStream(id: string, messages: any[]): Promise<Response> {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  const c = readCookie('zn45_csrf');
+  if (c) headers['x-csrf-token'] = c;
+  
+  return fetch(`/api/library/${encodeURIComponent(id)}/ask`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({ messages }),
+  });
+}
+
+// ─── Versions & Progress ──────────────────────────────────────────────────────
+
+export async function getLibraryVersions(id: string): Promise<any> {
+  return call(`/api/library/${encodeURIComponent(id)}/versions`);
+}
+
+export async function restoreLibraryVersion(id: string, versionId: string): Promise<LibraryItem> {
+  const res = await call<{ item: LibraryItem }>(
+    `/api/library/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`,
+    { method: 'POST' },
+    true,
+  );
+  return res.item;
+}
+
+export async function saveLibraryProgress(id: string, payload: { progressPct: number; lastPosition: any }): Promise<void> {
+  return call(
+    `/api/library/${encodeURIComponent(id)}/progress`,
+    { method: 'POST', body: JSON.stringify(payload) },
+    true,
+  );
+}
+
+export async function getLibraryAccessLog(id: string, cursor?: string): Promise<any> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return call(`/api/library/${encodeURIComponent(id)}/log${qs}`);
+}
+
+export async function getLibraryProgress(id: string): Promise<{ progressPct: number; lastPosition: { timestamp?: number } | null }> {
+  return call(`/api/library/${encodeURIComponent(id)}/progress`);
 }

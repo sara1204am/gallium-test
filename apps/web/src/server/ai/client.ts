@@ -63,6 +63,7 @@ export interface LlmAgentResponse {
 
 export interface LlmClient {
   complete(req: LlmCompletionRequest): Promise<LlmCompletionResult>;
+  stream(req: LlmCompletionRequest): AsyncIterable<string>;
 }
 
 export interface AgentLlmClient extends LlmClient {
@@ -95,6 +96,22 @@ class OpenAiClient implements AgentLlmClient {
         ? { inputTokens: res.usage.prompt_tokens, outputTokens: res.usage.completion_tokens }
         : undefined,
     };
+  }
+
+  async *stream(req: LlmCompletionRequest): AsyncIterable<string> {
+    const stream = await this.client.chat.completions.create({
+      model: this.model,
+      messages: [
+        { role: 'system', content: req.system },
+        { role: 'user', content: req.user },
+      ],
+      max_completion_tokens: req.maxTokens ?? aiEnv.AI_MAX_OUTPUT_TOKENS,
+      stream: true,
+    });
+    for await (const chunk of stream) {
+      const content = chunk.choices[0]?.delta?.content;
+      if (content) yield content;
+    }
   }
 
   async agentComplete(req: LlmAgentRequest): Promise<LlmAgentResponse> {
@@ -195,6 +212,23 @@ class AnthropicClient implements LlmClient {
       model: res.model as string,
       usage: { inputTokens: res.usage?.input_tokens ?? 0, outputTokens: res.usage?.output_tokens ?? 0 },
     };
+  }
+
+  async *stream(req: LlmCompletionRequest): AsyncIterable<string> {
+    const client = await this.getClient();
+    // biome-ignore lint/suspicious/noExplicitAny: dynamic Anthropic SDK response
+    const stream: any = await client.messages.create({
+      model: this.model,
+      system: req.system,
+      messages: [{ role: 'user', content: req.user }],
+      max_tokens: req.maxTokens ?? aiEnv.AI_MAX_OUTPUT_TOKENS,
+      stream: true,
+    });
+    for await (const chunk of stream) {
+      if (chunk.type === 'content_block_delta' && chunk.delta.text) {
+        yield chunk.delta.text;
+      }
+    }
   }
 }
 

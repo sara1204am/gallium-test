@@ -18,6 +18,8 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/client';
 import { LibraryUploadDialog } from '@/components/library/LibraryUploadDialog';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 
 const TYPE_LABELS: Record<string, string> = {
   document: 'Document',
@@ -116,6 +118,7 @@ export function LibraryClient() {
   const [showCreate, setShowCreate] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
   function refresh() { setRefreshKey((k) => k + 1); }
 
@@ -164,12 +167,23 @@ export function LibraryClient() {
           },
           {
             label: t('library.actions.delete'),
-            onClick: async (r) => {
-              if (confirm(t('library.deleteConfirm', { name: r.name }))) { await deleteLibraryItem(r.id); refresh(); }
+            onClick: (r) => {
+              showConfirm(
+                t('library.actions.delete'),
+                t('library.deleteConfirm', { name: r.name }),
+                async () => { await deleteLibraryItem(r.id); refresh(); },
+              );
             },
             danger: true,
           },
         ]}
+      />
+
+      <DeleteConfirmDialog
+        confirmation={confirmation}
+        onConfirm={handleConfirm}
+        onCancel={handleCancel}
+        loading={confirmation?.loading ?? false}
       />
     </div>
   );

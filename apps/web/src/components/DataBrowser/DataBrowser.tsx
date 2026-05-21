@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DataBrowserCard } from './DataBrowserCard';
 import { DataBrowserKanban } from './DataBrowserKanban';
 import { DataBrowserAiPanel, type AiFieldDescriptor } from './DataBrowserAiPanel';
@@ -171,7 +172,7 @@ export function DataBrowser<R extends Row>({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pageSize, setPageSize] = useState(pageSizes[0] ?? 25);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; row: R } | null>(null);
   const [showViewsPanel, setShowViewsPanel] = useState(false);
   const [showColumnPanel, setShowColumnPanel] = useState(false);
@@ -284,26 +285,16 @@ export function DataBrowser<R extends Row>({
     setSelected(new Set());
   }, [dataQueryKey]);
 
-  // ── Close menus on outside click / Escape ──
+  // ── Close menus on Escape ──
   useEffect(() => {
-    function onMousedown(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-      }
-      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-        setContextMenu(null);
-      }
-    }
     function onKeydown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpenMenu(null);
         setContextMenu(null);
       }
     }
-    document.addEventListener('mousedown', onMousedown);
     document.addEventListener('keydown', onKeydown);
     return () => {
-      document.removeEventListener('mousedown', onMousedown);
       document.removeEventListener('keydown', onKeydown);
     };
   }, []);
@@ -922,39 +913,21 @@ export function DataBrowser<R extends Row>({
                         className={cl.tdAction}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div
-                          className="relative"
-                          ref={openMenu === id ? menuRef : undefined}
+                        <button
+                          type="button"
+                          className={cl.menuBtn}
+                          aria-label={t('rowActionsAriaLabel')}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setOpenMenu((prev) => 
+                              prev?.id === id 
+                                ? null 
+                                : { id, x: rect.right - 140, y: rect.bottom + 4 }
+                            );
+                          }}
                         >
-                          <button
-                            type="button"
-                            className={cl.menuBtn}
-                            aria-label={t('rowActionsAriaLabel')}
-                            onClick={() =>
-                              setOpenMenu((prev) => (prev === id ? null : id))
-                            }
-                          >
-                            ⋮
-                          </button>
-                          {openMenu === id && (
-                            <div className={cl.menu}>
-                              {rowActions.filter((a) => !a.hidden?.(row)).map((a) => (
-                                <button
-                                  key={a.label}
-                                  type="button"
-                                  disabled={a.disabled?.(row)}
-                                  onClick={() => {
-                                    setOpenMenu(null);
-                                    void Promise.resolve(a.onClick(row)).then(refreshList);
-                                  }}
-                                  className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                                >
-                                  {a.label}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                          ⋮
+                        </button>
                       </td>
                     )}
                   </tr>
@@ -1019,35 +992,86 @@ export function DataBrowser<R extends Row>({
         )}
       </div>
 
-      {/* ── Right-click context menu ── */}
-      {contextMenu && rowActions && (() => {
-        const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
-        if (visible.length === 0) return null;
-        return (
-          <div
-            ref={contextMenuRef}
-            role="menu"
-            className={cl.contextMenu}
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-          >
-            {visible.map((a) => (
-              <button
-                key={a.label}
-                type="button"
-                role="menuitem"
-                disabled={a.disabled?.(contextMenu.row)}
-                onClick={() => {
-                  setContextMenu(null);
-                  void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
-                }}
-                className={a.danger ? cl.menuItemDanger : cl.menuItem}
+      {/* ── Row actions menu (Portal) ── */}
+      {openMenu && rowActions && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const row = displayedRows.find(r => String(r[rowKey]) === openMenu.id) 
+            || virtualRows.find(r => String(r[rowKey]) === openMenu.id);
+          if (!row) return null;
+          const visible = rowActions.filter((a) => !a.hidden?.(row));
+          if (visible.length === 0) return null;
+          return (
+            <>
+              <div 
+                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
+                onClick={(e) => { e.stopPropagation(); setOpenMenu(null); }}
+                onContextMenu={(e) => { e.preventDefault(); setOpenMenu(null); }}
+              />
+              <div
+                ref={menuRef}
+                className={cl.contextMenu}
+                style={{ left: Math.max(0, openMenu.x), top: openMenu.y, zIndex: 9998, position: 'fixed' }}
               >
-                {a.label}
-              </button>
-            ))}
-          </div>
-        );
-      })()}
+                {visible.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    disabled={a.disabled?.(row)}
+                    onClick={() => {
+                      setOpenMenu(null);
+                      void Promise.resolve(a.onClick(row)).then(refreshList);
+                    }}
+                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          );
+        })(),
+        document.body
+      )}
+
+      {/* ── Right-click context menu ── */}
+      {contextMenu && rowActions && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
+          if (visible.length === 0) return null;
+          return (
+            <>
+              <div 
+                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
+                onClick={(e) => { e.stopPropagation(); setContextMenu(null); }}
+                onContextMenu={(e) => { e.preventDefault(); setContextMenu(null); }}
+              />
+              <div
+                ref={contextMenuRef}
+                role="menu"
+                className={cl.contextMenu}
+                style={{ left: contextMenu.x, top: contextMenu.y, zIndex: 9998, position: 'fixed' }}
+              >
+                {visible.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    role="menuitem"
+                    disabled={a.disabled?.(contextMenu.row)}
+                    onClick={() => {
+                      setContextMenu(null);
+                      void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
+                    }}
+                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          );
+        })(),
+        document.body
+      )}
 
       {/* ── Undo toasts ── */}
       <UndoToasts />

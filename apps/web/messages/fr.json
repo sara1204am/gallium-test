@@ -2199,6 +2199,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "Ouvrir la recherche",
+      "placeholder": "Rechercher…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3308,7 +3312,8 @@
         "networkError": "Le téléchargement a été interrompu. Vérifiez votre connexion et réessayez.",
         "noFilesSelected": "Sélectionnez au moins un fichier à télécharger.",
         "rateLimited": "Trop de téléchargements. Veuillez attendre un moment et réessayer."
-      }
+      },
+      "officeAll": "Tous les bureaux"
     }
   },
   "welcome": {

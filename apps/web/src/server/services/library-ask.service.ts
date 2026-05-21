@@ -10,10 +10,10 @@ import { findItemById, logAccess } from '../repositories/library.repository';
 import { findSimilarChunks, findRelatedLibraryItems } from '../repositories/library-chunk.repository';
 import type { LibraryAskInput } from '../http/schemas/library';
 
-export interface AskResult {
-  answer: string;
+export interface AskStreamResult {
   citations: { chunkIndex: number; excerpt: string; score: number }[];
-  model: string;
+  stream?: AsyncIterable<string>;
+  error?: string;
 }
 
 export interface RelatedItem {
@@ -27,7 +27,7 @@ export async function askLibraryItem(
   roles: string[],
   libraryId: string,
   input: LibraryAskInput,
-): Promise<AskResult> {
+): Promise<AskStreamResult> {
   if (!(await enforce(roles, 'library:*', 'read'))) {
     throw new ForbiddenError('library_read_denied');
   }
@@ -35,7 +35,10 @@ export async function askLibraryItem(
   const item = await findItemById(ctx.prisma, libraryId);
   if (!item) throw new NotFoundError('library_not_found');
 
-  const questionVector = await embed(input.question);
+  const lastUserMessage = input.messages.slice().reverse().find((m) => m.role === 'user');
+  const question = lastUserMessage?.content || '';
+
+  const questionVector = await embed(question);
   const vectorStr = fmtVector(questionVector);
 
   const chunks = await findSimilarChunks(readPrisma(ctx), {
@@ -46,9 +49,8 @@ export async function askLibraryItem(
 
   if (chunks.length === 0) {
     return {
-      answer: 'No indexed content found for this document. It may still be processing.',
+      error: 'No indexed content found for this document. It may still be processing.',
       citations: [],
-      model: 'none',
     };
   }
 
@@ -61,9 +63,11 @@ Use ONLY the context passages provided. If the answer is not in the context, say
 Cite the passage number(s) like [1] or [2] when referencing specific content.
 Be concise — 2–4 sentences maximum unless a longer answer is warranted by the question.`;
 
-  const user = `Context:\n${context}\n\nQuestion: ${input.question}`;
+  const user = `Context:\n${context}\n\nConversation History:\n${input.messages
+    .map((m) => `${m.role.toUpperCase()}: ${m.content}`)
+    .join('\n\n')}`;
 
-  const result = await llm().complete({ system, user, maxTokens: 600 });
+  const stream = llm().stream({ system, user, maxTokens: 600 });
 
   await logAccess(ctx.prisma, {
     libraryId,
@@ -72,14 +76,13 @@ Be concise — 2–4 sentences maximum unless a longer answer is warranted by th
   }).catch((err) => ctx.logger.warn({ err, libraryId }, 'library-ask: log failed'));
 
   ctx.logger.info(
-    { libraryId, question: input.question.slice(0, 80), chunks: chunks.length, model: result.model },
+    { libraryId, question: question.slice(0, 80), chunks: chunks.length },
     'library.ask',
   );
 
   return {
-    answer: result.text,
     citations: chunks.map((c) => ({ chunkIndex: c.chunkIndex, excerpt: c.content.slice(0, 200), score: c.score })),
-    model: result.model,
+    stream,
   };
 }
 

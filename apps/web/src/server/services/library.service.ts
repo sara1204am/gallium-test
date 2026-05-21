@@ -88,6 +88,8 @@ export interface LibraryItemDto {
 
 export interface LibraryItemFullDto extends LibraryItemDto {
   embedCode: string | null;
+  aiSummary?: string | null;
+  aiTranscript?: string | null;
 }
 
 export interface LibraryUploadInitResult {
@@ -176,7 +178,12 @@ function toDto(row: LibraryListRow): LibraryItemDto {
 }
 
 function toFullDto(row: LibraryFullRow): LibraryItemFullDto {
-  return { ...toDto(row), embedCode: row.embedCode };
+  return { 
+    ...toDto(row), 
+    embedCode: row.embedCode,
+    aiSummary: row.aiSummary,
+    aiTranscript: row.aiTranscript,
+  };
 }
 
 // ─── Service ─────────────────────────────────────────────────────────────────
@@ -766,6 +773,65 @@ export async function replaceFileInit(
     libraryId,
     snapshotVersion,
   };
+}
+
+export async function restoreVersion(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  libraryId: string,
+  versionId: string,
+): Promise<LibraryItemFullDto> {
+  await requireWrite(roles);
+
+  const existing = await findItemById(ctx.prisma, libraryId);
+  if (!existing) throw new NotFoundError('library_not_found');
+  if (!existing.fileKey) throw new ValidationError({ id: ['not a file item'] });
+
+  const oldVersion = await ctx.prisma.library_file_version.findUnique({
+    where: { id: versionId },
+  });
+  if (!oldVersion || oldVersion.libraryId !== libraryId) {
+    throw new NotFoundError('version_not_found');
+  }
+
+  // Snapshot current file → library_file_version (within a transaction).
+  let snapshotVersion = 0;
+  await ctx.prisma.$transaction(async (tx) => {
+    const snap = await createFileVersion(tx, {
+      libraryId,
+      fileKey: existing.fileKey!,
+      fileName: existing.fileName ?? '',
+      fileSize: existing.fileSize ?? 0,
+      fileMime: existing.fileMime ?? '',
+      scanStatus: existing.scanStatus,
+      replacedBy: userId,
+    });
+    snapshotVersion = snap.version;
+
+    // Swap the file key on the library row, bump fileVersion, reset scan to PENDING.
+    await swapLibraryFile(tx, libraryId, {
+      fileKey: oldVersion.fileKey,
+      fileName: oldVersion.fileName,
+      fileSize: oldVersion.fileSize,
+      fileMime: oldVersion.fileMime,
+    });
+  });
+
+  await logAccess(ctx.prisma, {
+    libraryId,
+    userId,
+    ipAddress: ctx.ip,
+    actionType: 'restore_version',
+    metadata: {
+      restoredVersionId: versionId,
+      fileName: oldVersion.fileName,
+      version: snapshotVersion,
+    },
+  });
+
+  const updated = await findItemById(ctx.prisma, libraryId);
+  return toFullDto(updated!);
 }
 
 export async function updateItemService(

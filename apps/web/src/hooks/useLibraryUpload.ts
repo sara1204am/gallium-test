@@ -20,6 +20,7 @@ import {
   abortMultipartUpload,
   completeMultipartUpload,
   confirmFileUpload,
+  getLibraryItem,
   getMultipartStatus,
   initFileUpload,
   initMultipartUpload,
@@ -84,7 +85,7 @@ export interface UploadFileEntry {
 /** Shared batch metadata applied to every file in the queue. */
 export interface BatchMetadata {
   categoryCt: string;
-  tags: string;
+  tags: string[];
   officeId: string;
 }
 
@@ -283,7 +284,7 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
   const [entries, setEntries] = useState<UploadFileEntry[]>([]);
   const [metadata, setMetadataState] = useState<BatchMetadata>({
     categoryCt: '',
-    tags: '',
+    tags: [],
     officeId: '',
   });
 
@@ -298,6 +299,8 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
   metadataRef.current = metadata;
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
   const settledNotifiedRef = useRef(false);
 
   const patch = useCallback((id: string, update: Partial<UploadFileEntry>) => {
@@ -313,10 +316,7 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
     async (entry: UploadFileEntry): Promise<void> => {
       const file = entry.file;
       const meta = metadataRef.current;
-      const tags = meta.tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
+      const tags = meta.tags.filter(Boolean);
 
       const init = replaceItemId
         ? await replaceFileInit(replaceItemId, {
@@ -335,12 +335,16 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
             officeId: meta.officeId || undefined,
           });
 
-      patch(entry.id, { libraryId: init.id, progress: 5 });
+      const libraryId = ('libraryId' in init ? (init as any).libraryId : (init as any).id) as string;
+      const uploadUrl = ('uploadUrl' in init ? (init as any).uploadUrl : '') as string;
+      const requiredHeaders = ('requiredHeaders' in init ? (init as any).requiredHeaders : {}) as Record<string, string>;
+
+      patch(entry.id, { libraryId, progress: 5 });
 
       await putWithProgress(
-        init.uploadUrl,
+        uploadUrl,
         file,
-        init.requiredHeaders,
+        requiredHeaders,
         (loaded, total) => {
           patch(entry.id, { progress: Math.round((loaded / total) * 95) });
         },
@@ -350,7 +354,7 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
       if (cancelledRef.current.has(entry.id)) throw new UploadAbortedError();
 
       patch(entry.id, { state: 'processing', progress: 98 });
-      await confirmFileUpload(init.id);
+      await confirmFileUpload(libraryId);
     },
     [patch, replaceItemId],
   );
@@ -360,22 +364,38 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
     async (entry: UploadFileEntry): Promise<void> => {
       const file = entry.file;
       const meta = metadataRef.current;
-      const tags = meta.tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
+      const tags = meta.tags.filter(Boolean);
 
-      const session = await initMultipartUpload({
-        name: entry.name || file.name,
-        type: inferLibraryType(file),
-        fileName: file.name,
-        fileMime: file.type || 'application/octet-stream',
-        fileSize: file.size,
-        categoryCt: meta.categoryCt || undefined,
-        tags: tags.length ? tags : undefined,
-        officeId: meta.officeId || undefined,
-      });
-      patch(entry.id, { libraryId: session.libraryId });
+      let session: any;
+      let libraryId: string;
+
+      if (replaceItemId) {
+        const replaceInit = await replaceFileInit(replaceItemId, {
+          fileName: file.name,
+          fileMime: file.type || 'application/octet-stream',
+          fileSize: file.size,
+        });
+        if (!('session' in replaceInit)) {
+          throw new Error('Backend returned single mode for multipart upload');
+        }
+        session = replaceInit.session;
+        libraryId = replaceItemId;
+      } else {
+        const init = await initMultipartUpload({
+          name: entry.name || file.name,
+          type: inferLibraryType(file),
+          fileName: file.name,
+          fileMime: file.type || 'application/octet-stream',
+          fileSize: file.size,
+          categoryCt: meta.categoryCt || undefined,
+          tags: tags.length ? tags : undefined,
+          officeId: meta.officeId || undefined,
+        });
+        session = init;
+        libraryId = init.libraryId;
+      }
+
+      patch(entry.id, { libraryId });
       sessionMapRef.current.set(entry.id, session.sessionId);
 
       const partSize = session.partSize || MULTIPART_PART_SIZE;
@@ -648,6 +668,36 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
       for (const xhr of xhrMap.values()) xhr.abort();
     };
   }, []);
+
+  // Polling fallback: if the WebSocket notification is missed, poll every 5s
+  // for entries still in scanning state so they eventually resolve.
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      const scanning = entriesRef.current.filter((e) => e.state === 'scanning' && e.libraryId);
+      for (const entry of scanning) {
+        try {
+          const item = await getLibraryItem(entry.libraryId!);
+          if (item.scanStatus === 'CLEAN') {
+            patch(entry.id, { state: 'clean' });
+          } else if (item.scanStatus === 'INFECTED') {
+            patch(entry.id, {
+              state: 'infected',
+              error: { key: 'infected', values: { fileName: entry.file.name } },
+            });
+          } else if (item.scanStatus === 'FAILED') {
+            patch(entry.id, {
+              state: 'error',
+              error: { key: 'scanFailed', values: { fileName: entry.file.name } },
+            });
+          }
+        } catch {
+          // best-effort — the WS notification is the primary path
+        }
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [patch]);
 
   return {
     entries,

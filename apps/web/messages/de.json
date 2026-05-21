@@ -2199,6 +2199,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+        "search": {
+      "open": "Suche öffnen",
+      "placeholder": "Suchen…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3307,7 +3311,8 @@
         "networkError": "Das Hochladen wurde unterbrochen. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
         "noFilesSelected": "Wählen Sie mindestens eine Datei zum Hochladen aus.",
         "rateLimited": "Zu viele Uploads. Bitte warten Sie einen Moment und versuchen Sie es erneut."
-      }
+      },
+      "officeAll": "Alle Büros"
     }
   },
   "welcome": {

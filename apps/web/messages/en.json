@@ -2058,6 +2058,10 @@
       "notifications": "Notifications",
       "settings": "Settings"
     },
+    "search": {
+      "open": "Open search",
+      "placeholder": "Search…"
+    },
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
@@ -3271,6 +3275,7 @@
       "uploadButton": "Upload",
       "uploadButtonCount": "Upload {count, plural, one {# file} other {# files}}",
       "cancelButton": "Cancel",
+      "closeButton": "Close",
       "removeFile": "Remove file",
       "retryFile": "Retry",
       "fileNameLabel": "Name",
@@ -3308,7 +3313,8 @@
         "networkError": "The upload was interrupted. Check your connection and retry.",
         "noFilesSelected": "Select at least one file to upload.",
         "rateLimited": "Too many uploads. Please wait a moment and try again."
-      }
+      },
+      "officeAll": "All offices"
     }
   },
   "welcome": {

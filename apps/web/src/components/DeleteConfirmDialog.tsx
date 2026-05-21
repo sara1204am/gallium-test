@@ -20,13 +20,18 @@ export function DeleteConfirmDialog({ confirmation, onConfirm, onCancel, loading
     <ConfirmDialog
       visible={confirmation.visible}
       onHide={onCancel}
-      icon="pi pi-exclamation-triangle"
+      icon={confirmation.severity === 'danger' || !confirmation.severity ? "pi pi-exclamation-triangle" : "pi pi-info-circle"}
       header={confirmation.title}
       message={confirmation.message}
       footer={
         <div className="flex justify-end gap-2">
           <Button label={t('cancel')} severity="secondary" onClick={onCancel} disabled={loading} />
-          <Button label={t('delete')} severity="danger" loading={loading} onClick={onConfirm} />
+          <Button 
+            label={confirmation.actionLabel || t('delete')} 
+            severity={confirmation.severity || 'danger'} 
+            loading={loading} 
+            onClick={onConfirm} 
+          />
         </div>
       }
     />

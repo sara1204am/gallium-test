@@ -2199,6 +2199,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "فتح البحث",
+      "placeholder": "بحث…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3308,7 +3312,8 @@
         "networkError": "تم قطع التحميل. تحقَّقْ من الاتصال وحاولْ مرة أخرى.",
         "noFilesSelected": "اختَرْ ملفاً واحداً على الأقل للتحميل.",
         "rateLimited": "عمليات تحميل كثيرة. يرجى الانتظار قليلاً والمحاولة مرة أخرى."
-      }
+      },
+      "officeAll": "جميع المكاتب"
     }
   },
   "welcome": {

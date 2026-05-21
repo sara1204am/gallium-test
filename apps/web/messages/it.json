@@ -2199,6 +2199,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "Apri ricerca",
+      "placeholder": "Cerca…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3307,7 +3311,8 @@
         "networkError": "Il caricamento è stato interrotto. Controlla la tua connessione e riprova.",
         "noFilesSelected": "Seleziona almeno un file da caricare.",
         "rateLimited": "Troppi caricamenti. Attendi un momento e riprova."
-      }
+      },
+      "officeAll": "Tutti gli uffici"
     }
   },
   "welcome": {

@@ -18,7 +18,44 @@ export const POST = withAuth<{ id: string }>(async ({ req, ctx, claims, params }
 
   try {
     const result = await askLibraryItem(ctx, claims.roles, params.id, input);
-    return json(result);
+
+    if (result.error) {
+      return json({ error: result.error, citations: result.citations });
+    }
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        try {
+          const citationsEvent = `event: citations\ndata: ${JSON.stringify(result.citations)}\n\n`;
+          controller.enqueue(encoder.encode(citationsEvent));
+
+          if (result.stream) {
+            for await (const chunk of result.stream) {
+              const chunkEvent = `event: chunk\ndata: ${JSON.stringify({ text: chunk })}\n\n`;
+              controller.enqueue(encoder.encode(chunkEvent));
+            }
+          }
+
+          controller.enqueue(encoder.encode('event: done\ndata: {}\n\n'));
+        } catch (err) {
+          ctx.logger.error({ err }, 'library-ask SSE stream error');
+          controller.enqueue(encoder.encode(`event: error\ndata: ${JSON.stringify({ message: 'Stream failed' })}\n\n`));
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new NextResponse(stream as unknown as ReadableStream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      },
+    });
   } catch (e) {
     if (e instanceof ZodError) return fromHttpError(new ValidationError((e as ZodError).flatten()));
     if (e instanceof HttpError) return fromHttpError(e);

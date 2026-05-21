@@ -1907,6 +1907,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+        "search": {
+      "open": "Abrir búsqueda",
+      "placeholder": "Buscar…"
+    },
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
@@ -3308,7 +3312,8 @@
         "networkError": "La subida fue interrumpida. Comprueba tu conexión e inténtalo de nuevo.",
         "noFilesSelected": "Selecciona al menos un archivo para subir.",
         "rateLimited": "Demasiadas subidas. Por favor, espera un momento e inténtalo de nuevo."
-      }
+      },
+      "officeAll": "Todas las oficinas"
     }
   },
   "welcome": {

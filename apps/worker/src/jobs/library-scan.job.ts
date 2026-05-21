@@ -104,6 +104,22 @@ export const libraryScanWorker = new Worker<LibraryScanJobData>(
   { connection: redis, concurrency: 3 },
 );
 
-libraryScanWorker.on('failed', (job, err) => {
+libraryScanWorker.on('failed', async (job, err) => {
   logger.error({ err, jobId: job?.id, data: job?.data }, 'library-scan: job failed');
+  if (!job?.data) return;
+  const { libraryId, fileName, userId } = job.data;
+  try {
+    await prisma.library.update({
+      where: { id: libraryId },
+      data: { scanStatus: 'FAILED', updatedAt: Date.now() / 1000 },
+    });
+    hub.emit(`user:${userId}`, 'notification:new', {
+      id: libraryId,
+      title: 'File scan failed',
+      body: `Could not scan "${fileName}". Please try uploading again.`,
+      level: 'error',
+    });
+  } catch (updateErr) {
+    logger.error({ updateErr, libraryId }, 'library-scan: failed to update status on job failure');
+  }
 });

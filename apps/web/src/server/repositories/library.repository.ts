@@ -37,6 +37,8 @@ const FULL_SELECT = {
   fileKey: true,
   embedCode: true,
   updatedBy: true,
+  aiSummary: true,
+  aiTranscript: true,
 } as const;
 
 export type LibraryListRow = {
@@ -67,6 +69,8 @@ export type LibraryFullRow = LibraryListRow & {
   fileKey: string | null;
   embedCode: string | null;
   updatedBy: string | null;
+  aiSummary: string | null;
+  aiTranscript: string | null;
 };
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
@@ -299,6 +303,26 @@ export async function logAccess(
       metadata: data.metadata as never,
     },
   });
+}
+
+export async function listAccessLogs(
+  prisma: PrismaClient,
+  libraryId: string,
+  cursor?: string,
+  limit = 20,
+) {
+  const items = await prisma.library_log.findMany({
+    where: { libraryId },
+    orderBy: { createdAt: 'desc' },
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  const hasMore = items.length > limit;
+  const page = hasMore ? items.slice(0, limit) : items;
+  return {
+    items: page,
+    nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null,
+  };
 }
 
 // ─── Attachments ──────────────────────────────────────────────────────────────
