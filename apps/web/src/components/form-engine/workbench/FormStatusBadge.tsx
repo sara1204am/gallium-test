@@ -29,6 +29,10 @@ const STATUS_STYLE: Record<
     fg: 'var(--color-primary)',
     pulse: true,
   },
+  analyzed: {
+    bg: 'color-mix(in srgb, var(--color-info, #2563eb) 16%, transparent)',
+    fg: 'var(--color-info, #2563eb)',
+  },
   ready: {
     bg: 'color-mix(in srgb, var(--color-info, #2563eb) 16%, transparent)',
     fg: 'var(--color-info, #2563eb)',

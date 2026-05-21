@@ -2400,6 +2400,7 @@
     "status": {
       "uploaded": "Uploaded",
       "analyzing": "Analyzing",
+      "analyzed": "Analyzed",
       "ready": "Ready",
       "approved": "Approved"
     },

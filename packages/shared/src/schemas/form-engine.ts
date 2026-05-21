@@ -143,6 +143,7 @@ export const fieldElementSchema = z.union([
 export const workbenchFormStatusSchema = z.enum([
   'uploaded',
   'analyzing',
+  'analyzed',
   'ready',
   'approved',
 ]);
