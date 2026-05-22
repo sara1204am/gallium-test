@@ -750,7 +750,21 @@
           "failed": "{count, plural, one {# Element fehlgeschlagen} other {# Elemente fehlgeschlagen}}",
           "close": "Schließen"
         }
-      }
+      },
+      "offline": {
+        "pin": "Offline speichern",
+        "unpin": "Offline-Speicherung aufheben",
+        "pinning": "Wird gespeichert…",
+        "unpinning": "Wird entfernt…",
+        "pinned": "Offline gespeichert",
+        "notSupported": "Ihr Browser unterstützt diese Funktion nicht",
+        "quotaWarningTitle": "Wenig Speicherplatz",
+        "quotaWarning": "Weniger als 50 MB verfügbar. Trotzdem speichern?",
+        "confirmAnyway": "Trotzdem speichern",
+        "cancel": "Abbrechen",
+        "unavailable": "Offline nicht verfügbar"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -2233,7 +2247,7 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
-        "search": {
+    "search": {
       "open": "Suche öffnen",
       "placeholder": "Suchen…"
     },
@@ -2288,7 +2302,8 @@
       "uploaded": "[NEEDS REVIEW] Uploaded",
       "analyzing": "[NEEDS REVIEW] Analyzing",
       "ready": "[NEEDS REVIEW] Ready",
-      "approved": "[NEEDS REVIEW] Approved"
+      "approved": "[NEEDS REVIEW] Approved",
+      "analyzed": "[TODO] Analyzed"
     },
     "dashboard": {
       "loading": "[NEEDS REVIEW] Loading project…",
@@ -3346,7 +3361,8 @@
         "noFilesSelected": "Wählen Sie mindestens eine Datei zum Hochladen aus.",
         "rateLimited": "Zu viele Uploads. Bitte warten Sie einen Moment und versuchen Sie es erneut."
       },
-      "officeAll": "Alle Büros"
+      "officeAll": "Alle Büros",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

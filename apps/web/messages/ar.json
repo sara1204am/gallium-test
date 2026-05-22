@@ -750,7 +750,21 @@
           "failed": "{count, plural, one {# عنصر فشل} other {# عناصر فشلت}}",
           "close": "إغلاق"
         }
-      }
+      },
+      "offline": {
+        "pin": "تثبيت للاستخدام دون اتصال",
+        "unpin": "إلغاء التثبيت",
+        "pinning": "جارٍ التثبيت…",
+        "unpinning": "جارٍ إلغاء التثبيت…",
+        "pinned": "مثبّت للاستخدام دون اتصال",
+        "notSupported": "متصفحك لا يدعم هذه الميزة",
+        "quotaWarningTitle": "مساحة التخزين منخفضة",
+        "quotaWarning": "أقل من 50 ميغابايت متاح. هل تريد المتابعة على أي حال؟",
+        "confirmAnyway": "تثبيت على أي حال",
+        "cancel": "إلغاء",
+        "unavailable": "غير متاح دون اتصال"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "الإشعارات",
@@ -3347,7 +3361,8 @@
         "noFilesSelected": "اختَرْ ملفاً واحداً على الأقل للتحميل.",
         "rateLimited": "عمليات تحميل كثيرة. يرجى الانتظار قليلاً والمحاولة مرة أخرى."
       },
-      "officeAll": "جميع المكاتب"
+      "officeAll": "جميع المكاتب",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

@@ -24,6 +24,7 @@ import { LibraryProgressTracker } from '@/components/library/LibraryProgressTrac
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { useLibraryOffline, opfsReadAsObjectUrl } from '@/hooks/useLibraryOffline';
 
 // Lazy-loaded components
 const LibraryAIPanel = dynamic(() => import('@/components/library/LibraryAIPanel').then(m => ({ default: m.LibraryAIPanel })), {
@@ -60,7 +61,7 @@ const STATUS_STYLE: Record<string, React.CSSProperties> = {
 import { LibraryCollapsible } from '@/components/library/LibraryCollapsible';
 import { LibraryAssetPreview } from '@/components/library/LibraryAssetPreview';
 
-export function LibraryItemClient({ initialData, featureAIPanel, roles }: { initialData: LibraryItem; featureAIPanel: boolean; roles: string[] }) {
+export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineAccess = false, roles }: { initialData: LibraryItem; featureAIPanel: boolean; featureOfflineAccess?: boolean; roles: string[] }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const tUpload = useTranslations('library.upload');
@@ -78,6 +79,7 @@ export function LibraryItemClient({ initialData, featureAIPanel, roles }: { init
   const [showReplace, setShowReplace] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
+  const offline = useLibraryOffline(item);
 
   function act(fn: () => Promise<void>, label: string, actionLabel: string, severity: 'success' | 'info' | 'warning' | 'danger' | 'primary' | 'secondary' = 'primary') {
     showConfirm(
@@ -103,6 +105,20 @@ export function LibraryItemClient({ initialData, featureAIPanel, roles }: { init
     if (!item) return;
     setBusy(true);
     try {
+      // Serve from OPFS when offline and pinned
+      if (!offline.isOnline && offline.isPinned) {
+        const db = await import('@/lib/db/offline-db').then((m) => m.getOfflineDb());
+        const rec = await db.libraryOffline.get(item.id);
+        if (rec) {
+          const objUrl = await opfsReadAsObjectUrl(rec.opfsPath);
+          const a = document.createElement('a');
+          a.href = objUrl;
+          a.download = item.fileName ?? item.name;
+          a.click();
+          URL.revokeObjectURL(objUrl);
+          return;
+        }
+      }
       const { url } = await getDownloadUrl(item.id);
       window.open(url, '_blank');
     } catch (e) {
@@ -216,6 +232,37 @@ export function LibraryItemClient({ initialData, featureAIPanel, roles }: { init
               {t('library.actions.download')}
             </button>
           )}
+          {featureOfflineAccess && isFile && item.status === 'published' && item.scanStatus !== 'INFECTED' && (
+            offline.supported ? (
+              <button
+                onClick={() => offline.isPinned ? offline.unpin() : offline.pin()}
+                disabled={busy || offline.isPinning || offline.isUnpinning}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-colors border ${
+                  offline.isPinned
+                    ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50'
+                    : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                }`}
+              >
+                <i className={`pi ${offline.isPinned ? 'pi-map-marker' : 'pi-download'} text-[13px]`} />
+                {offline.isPinning
+                  ? t('library.offline.pinning')
+                  : offline.isUnpinning
+                  ? t('library.offline.unpinning')
+                  : offline.isPinned
+                  ? t('library.offline.unpin')
+                  : t('library.offline.pin')}
+              </button>
+            ) : (
+              <span className="text-xs text-gray-400 dark:text-gray-500 self-center">
+                {t('library.offline.notSupported')}
+              </span>
+            )
+          )}
+          {!offline.isOnline && isFile && !offline.isPinned && (
+            <span className="text-xs text-amber-600 dark:text-amber-400 self-center">
+              {t('library.offline.unavailable')}
+            </span>
+          )}
           {isFile && (
             <button onClick={() => setShowReplace(true)} disabled={busy} className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-50 text-sm font-medium transition-colors dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
               {tUpload('replace.title')}
@@ -289,6 +336,39 @@ export function LibraryItemClient({ initialData, featureAIPanel, roles }: { init
         onCancel={handleCancel}
         loading={confirmation?.loading ?? false}
       />
+
+      {offline.quotaWarning && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 max-w-sm w-full shadow-xl">
+            <h2 className="text-base font-semibold text-gray-900 dark:text-white mb-2">
+              {t('library.offline.quotaWarningTitle')}
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+              {t('library.offline.quotaWarning')}
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={offline.dismissQuotaWarning}
+                className="px-4 py-2 text-sm text-gray-600 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800"
+              >
+                {t('library.offline.cancel')}
+              </button>
+              <button
+                onClick={offline.confirmPin}
+                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700"
+              >
+                {t('library.offline.confirmAnyway')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {offline.error && (
+        <p className="fixed bottom-4 right-4 text-sm text-red-700 bg-red-50 border border-red-200 px-4 py-2 rounded-md shadow-md z-50">
+          {offline.error}
+        </p>
+      )}
     </main>
   );
 }

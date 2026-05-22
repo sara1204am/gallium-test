@@ -28,10 +28,11 @@ export default async function LibraryItemPage(props: { params: Promise<{ id: str
   try {
     const item = await getItem(ctx, claims.roles, params.id);
     const featureAIPanel = env.FEATURE_LIBRARY_AI_PANEL;
-    
+    const featureOfflineAccess = env.FEATURE_LIBRARY_OFFLINE_ACCESS;
+
     // Pass the raw server DTO to the client. The client wrapper ensures we use TanStack Query
     // for subsequent updates (like replacing or editing the item).
-    return <LibraryItemClient initialData={item as any} featureAIPanel={featureAIPanel} roles={claims.roles} />;
+    return <LibraryItemClient initialData={item as any} featureAIPanel={featureAIPanel} featureOfflineAccess={featureOfflineAccess} roles={claims.roles} />;
   } catch (err: any) {
     if (err.name === 'NotFoundError' || err.code === 'library_not_found') {
       notFound();

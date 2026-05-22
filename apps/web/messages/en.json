@@ -684,6 +684,20 @@
         "delete": "Delete",
         "deleteConfirm": "Delete this item permanently"
       },
+      "offlineBanner": "You're offline — showing pinned items only",
+      "offline": {
+        "pin": "Pin for offline",
+        "unpin": "Unpin",
+        "pinning": "Pinning…",
+        "unpinning": "Unpinning…",
+        "pinned": "Pinned offline",
+        "notSupported": "Offline pinning not supported in this browser",
+        "quotaWarningTitle": "Low storage space",
+        "quotaWarning": "Less than 50 MB of storage available. Pin anyway?",
+        "confirmAnyway": "Pin anyway",
+        "cancel": "Cancel",
+        "unavailable": "Not available offline"
+      },
       "detail": {
         "fieldType": "Type",
         "fieldCategory": "Category",

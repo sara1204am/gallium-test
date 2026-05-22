@@ -68,6 +68,16 @@ export interface FormDefinitionRecord {
   cachedAt: number;
 }
 
+export interface LibraryOfflineRecord {
+  id: string;
+  name: string;
+  type: string;
+  fileMime: string | null;
+  opfsPath: string;
+  pinnedAt: number;
+  fileSize: number;
+}
+
 class Ga10OfflineDb extends Dexie {
   syncOp!: Table<SyncOpRecord, string>;
   syncOpDone!: Table<SyncOpRecord, string>;
@@ -76,6 +86,7 @@ class Ga10OfflineDb extends Dexie {
   syncConflict!: Table<SyncConflictRow, string>;
   formDraft!: Table<FormDraftRecord, string>;
   formDefinitions!: Table<FormDefinitionRecord, string>;
+  libraryOffline!: Table<LibraryOfflineRecord, string>;
 
   constructor() {
     super('ga10-offline');
@@ -95,6 +106,8 @@ class Ga10OfflineDb extends Dexie {
     this.version(3).stores({ formDraft: 'formKey, savedAt' });
     // v4: cached form definitions for offline rendering
     this.version(4).stores({ formDefinitions: 'formId, cachedAt' });
+    // v5: OPFS-pinned library items for offline access
+    this.version(5).stores({ libraryOffline: 'id, type, pinnedAt' });
   }
 }
 

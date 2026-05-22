@@ -750,7 +750,21 @@
           "failed": "{count, plural, one {# élément a échoué} other {# éléments ont échoué}}",
           "close": "Fermer"
         }
-      }
+      },
+      "offline": {
+        "pin": "Épingler hors ligne",
+        "unpin": "Désépingler",
+        "pinning": "Enregistrement…",
+        "unpinning": "Suppression…",
+        "pinned": "Disponible hors ligne",
+        "notSupported": "Votre navigateur ne prend pas en charge cette fonctionnalité",
+        "quotaWarningTitle": "Espace de stockage insuffisant",
+        "quotaWarning": "Moins de 50 Mo disponibles. Épingler quand même ?",
+        "confirmAnyway": "Épingler quand même",
+        "cancel": "Annuler",
+        "unavailable": "Non disponible hors ligne"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "Notifications",
@@ -3347,7 +3361,8 @@
         "noFilesSelected": "Sélectionnez au moins un fichier à télécharger.",
         "rateLimited": "Trop de téléchargements. Veuillez attendre un moment et réessayer."
       },
-      "officeAll": "Tous les bureaux"
+      "officeAll": "Tous les bureaux",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

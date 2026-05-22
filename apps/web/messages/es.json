@@ -750,6 +750,20 @@
           "failed": "{count, plural, one {# elemento falló} other {# elementos fallaron}}",
           "close": "Cerrar"
         }
+      },
+      "offlineBanner": "Estás sin conexión — se muestran solo los elementos guardados",
+      "offline": {
+        "pin": "Guardar sin conexión",
+        "unpin": "Eliminar sin conexión",
+        "pinning": "Guardando…",
+        "unpinning": "Eliminando…",
+        "pinned": "Guardado sin conexión",
+        "notSupported": "Tu navegador no admite esta función",
+        "quotaWarningTitle": "Almacenamiento insuficiente",
+        "quotaWarning": "Menos de 50 MB disponibles. ¿Guardar igualmente?",
+        "confirmAnyway": "Guardar igualmente",
+        "cancel": "Cancelar",
+        "unavailable": "No disponible sin conexión"
       }
     },
     "notifications": {
@@ -1941,7 +1955,7 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
-        "search": {
+    "search": {
       "open": "Abrir búsqueda",
       "placeholder": "Buscar…"
     },
@@ -3347,7 +3361,8 @@
         "noFilesSelected": "Selecciona al menos un archivo para subir.",
         "rateLimited": "Demasiadas subidas. Por favor, espera un momento e inténtalo de nuevo."
       },
-      "officeAll": "Todas las oficinas"
+      "officeAll": "Todas las oficinas",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

@@ -93,6 +93,11 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('true')
     .transform((v) => v === 'true'),
+
+  FEATURE_LIBRARY_OFFLINE_ACCESS: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the

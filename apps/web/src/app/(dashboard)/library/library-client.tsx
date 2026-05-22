@@ -18,7 +18,7 @@ import {
   type LibraryStatus,
   type BulkResult,
 } from '@/lib/api/library';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/client';
 import { LibraryUploadDialog } from '@/components/library/LibraryUploadDialog';
@@ -28,6 +28,7 @@ import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import Papa from 'papaparse';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { getOfflineDb, type LibraryOfflineRecord } from '@/lib/db/offline-db';
 
 // ─── Active filter chips (shown above the table as subToolbar) ────────────────
 
@@ -114,7 +115,34 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   archived: { bg: '#f1f5f9', color: '#64748b' },
 };
 
-const COLUMNS: ColumnDef<LibraryItem>[] = [
+const FILE_TYPES = ['document', 'image', 'audio', 'video'] as const;
+
+function offlineRecordToItem(rec: LibraryOfflineRecord): LibraryItem {
+  return {
+    id: rec.id,
+    name: rec.name,
+    description: null,
+    type: rec.type as LibraryType,
+    fileName: rec.opfsPath.split('/').pop() ?? null,
+    fileSize: rec.fileSize,
+    fileMime: rec.fileMime,
+    url: null,
+    embedCode: null,
+    categoryCt: null,
+    tags: [],
+    quickLink: null,
+    status: 'published' as LibraryStatus,
+    sortOrder: 0,
+    viewCount: 0,
+    downloadCount: 0,
+    officeId: null,
+    createdAt: new Date(rec.pinnedAt).toISOString(),
+    expiresAt: null,
+    scanStatus: null,
+  };
+}
+
+const STATIC_COLUMNS: ColumnDef<LibraryItem>[] = [
   {
     key: 'name',
     header: 'Name',
@@ -202,9 +230,36 @@ export function LibraryClient() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<LibraryItem[]>([]);
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
+  // Keep a ref so the stable fetchLibrary callback can read the current online state.
+  const isOnlineRef = useRef(isOnline);
+  isOnlineRef.current = isOnline;
+
   function refresh() { setRefreshKey((k) => k + 1); }
+
+  // Load pinned IDs from Dexie + track online/offline changes.
+  useEffect(() => {
+    function loadPinned() {
+      getOfflineDb()
+        .libraryOffline.toArray()
+        .then((recs) => setPinnedIds(new Set(recs.map((r) => r.id))));
+    }
+    loadPinned();
+
+    function onOnline() { setIsOnline(true); setRefreshKey((k) => k + 1); }
+    function onOffline() { setIsOnline(false); setRefreshKey((k) => k + 1); }
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   // Key changes when URL filter params change — causes DataBrowser to remount and re-fetch.
   const filterKey = useMemo(() => [
@@ -235,6 +290,21 @@ export function LibraryClient() {
   };
 
   const fetchLibrary = useCallback(async (params: DataParams): Promise<DataPage<LibraryItem>> => {
+    // Offline: serve only pinned items from Dexie — no network call.
+    if (!isOnlineRef.current) {
+      const recs = await getOfflineDb().libraryOffline.toArray();
+      const f = filterRef.current;
+      let items = recs.map(offlineRecordToItem);
+      if (f.types.length > 0) {
+        items = items.filter((i) => f.types.includes(i.type as LibraryType));
+      }
+      if (params.search) {
+        const q = params.search.toLowerCase();
+        items = items.filter((i) => i.name.toLowerCase().includes(q));
+      }
+      return { rows: items, total: items.length };
+    }
+
     const f = filterRef.current;
     const result = await listLibrary({
       cursor: params.cursor,
@@ -297,6 +367,26 @@ export function LibraryClient() {
     }
   }
 
+  // Pin indicator column — updates reactively when pinnedIds changes.
+  const columns = useMemo<ColumnDef<LibraryItem>[]>(() => [
+    {
+      key: 'id',
+      header: '',
+      width: 32,
+      render: (_v, row) => {
+        if (!FILE_TYPES.includes(row.type as typeof FILE_TYPES[number])) return null;
+        if (!pinnedIds.has(row.id)) return null;
+        return (
+          <i
+            className="pi pi-map-marker text-indigo-500 text-[12px]"
+            title="Pinned offline"
+          />
+        );
+      },
+    },
+    ...STATIC_COLUMNS,
+  ], [pinnedIds]);
+
   const activeChips = <ActiveFilterChips searchParams={searchParams} router={router} />;
 
   return (
@@ -327,6 +417,13 @@ export function LibraryClient() {
 
         {/* Right: bulk toolbar + table */}
         <div style={{ flex: 1, minWidth: 0 }}>
+          {!isOnline && (
+            <div className="mb-3 flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-sm text-amber-800 dark:text-amber-200">
+              <i className="pi pi-wifi-off text-[13px]" />
+              {t('library.offlineBanner')}
+            </div>
+          )}
+
           <LibraryBulkToolbar
             selectedIds={selectedIds}
             selectedRows={selectedRows}
@@ -339,9 +436,9 @@ export function LibraryClient() {
           />
 
           <DataBrowser
-            key={`${filterKey}-${refreshKey}`}
-            moduleId={`library|${filterKey}`}
-            columns={COLUMNS}
+            key={`${filterKey}-${refreshKey}-${isOnline ? 'on' : 'off'}`}
+            moduleId={`library|${filterKey}|${isOnline ? 'on' : 'off'}`}
+            columns={columns}
             fetchData={fetchLibrary}
             onRowClick={(row) => router.push(`/library/${row.id}`)}
             showCheckboxes

@@ -750,7 +750,21 @@
           "failed": "{count, plural, one {# elemento fallito} other {# elementi falliti}}",
           "close": "Chiudi"
         }
-      }
+      },
+      "offline": {
+        "pin": "Salva offline",
+        "unpin": "Rimuovi offline",
+        "pinning": "Salvataggio…",
+        "unpinning": "Rimozione…",
+        "pinned": "Salvato offline",
+        "notSupported": "Il browser non supporta questa funzionalità",
+        "quotaWarningTitle": "Spazio di archiviazione insufficiente",
+        "quotaWarning": "Meno di 50 MB disponibili. Salvare comunque?",
+        "confirmAnyway": "Salva comunque",
+        "cancel": "Annulla",
+        "unavailable": "Non disponibile offline"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "Notifiche",
@@ -2288,7 +2302,8 @@
       "uploaded": "[NEEDS REVIEW] Uploaded",
       "analyzing": "[NEEDS REVIEW] Analyzing",
       "ready": "[NEEDS REVIEW] Ready",
-      "approved": "[NEEDS REVIEW] Approved"
+      "approved": "[NEEDS REVIEW] Approved",
+      "analyzed": "[TODO] Analyzed"
     },
     "dashboard": {
       "loading": "[NEEDS REVIEW] Loading project…",
@@ -3346,7 +3361,8 @@
         "noFilesSelected": "Seleziona almeno un file da caricare.",
         "rateLimited": "Troppi caricamenti. Attendi un momento e riprova."
       },
-      "officeAll": "Tutti gli uffici"
+      "officeAll": "Tutti gli uffici",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {
