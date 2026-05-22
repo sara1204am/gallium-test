@@ -45,7 +45,7 @@ export function ChartRenderer({
         const meta = columnMeta.find((c) => c.key === key);
         if (!meta) return key;
         try {
-          return t(meta.label);
+          return typeof t.has === 'function' && t.has(meta.label) ? t(meta.label) : meta.label;
         } catch {
           return meta.label;
         }
@@ -122,8 +122,9 @@ function safeTranslate(
   t: ReturnType<typeof useTranslations>,
   key: string,
 ): string {
+  if (!key) return '';
   try {
-    return t(key);
+    return typeof t.has === 'function' && t.has(key) ? t(key) : key;
   } catch {
     return key;
   }

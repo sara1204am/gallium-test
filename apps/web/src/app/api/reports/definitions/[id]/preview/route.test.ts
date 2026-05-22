@@ -145,6 +145,30 @@ describe('GET /api/reports/definitions/[id]/preview', () => {
     expect(body).toBe(expectedHtml);
   });
 
+  it('parses overrides matching params[...] from searchParams and passes them to renderCanvas', async () => {
+    mockFindDefinitionById.mockResolvedValue(blankCanvasRow);
+    mockRenderCanvas.mockResolvedValue('<html><body>Report HTML</body></html>');
+
+    const req = new NextRequest(
+      'http://localhost/api/reports/definitions/def-1/preview?params[beneficiary.firstName]=John&params[office.name]=HQ',
+      { method: 'GET' },
+    );
+    const ctx = { params: Promise.resolve({ id: 'def-1' }) };
+
+    const res = await GET(req, ctx);
+    expect(res.status).toBe(200);
+    expect(mockRenderCanvas).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        params: {
+          'beneficiary.firstName': 'John',
+          'office.name': 'HQ',
+        },
+      }),
+    );
+  });
+
   it('returns 404 when the definition does not exist', async () => {
     mockFindDefinitionById.mockResolvedValue(null);
 

@@ -50,6 +50,10 @@ export interface RenderOptions {
    * transitively) is skipped instead of recursing forever.
    */
   definitionId?: string;
+  /**
+   * Optional parameter overrides for dynamic custom-query reports.
+   */
+  params?: Record<string, string>;
 }
 
 // ─── HTML utilities ───────────────────────────────────────────────────────────
@@ -297,11 +301,12 @@ function pageStyle(canvas: ReportCanvas): string {
 async function fetchDataSources(
   prisma: PrismaClient,
   dataSources: DataSource[],
+  paramsOverride?: Record<string, string>,
 ): Promise<DataSourceRows> {
   const result: DataSourceRows = {};
   await Promise.all(
     dataSources.map(async (ds) => {
-      const raw = await runQuery(prisma, ds.queryKey, (ds.params as Record<string, unknown>) ?? {});
+      const raw = await runQuery(prisma, ds.queryKey, (ds.params as Record<string, unknown>) ?? {}, paramsOverride);
       const data = raw as { rows?: Record<string, unknown>[] };
       result[ds.id] = Array.isArray(data.rows) ? data.rows : [];
     }),
@@ -318,6 +323,8 @@ interface RenderState {
   visited: Set<string>;
   /** Nesting depth. Subreports render one level deep only (depth 0 → 1). */
   depth: number;
+  /** Optional parameter overrides for dynamic custom-query reports. */
+  params?: Record<string, string>;
 }
 
 const SUBREPORT_TOKEN = /<!--ga10-subreport:([^>]*?)-->/g;
@@ -386,7 +393,7 @@ async function renderCanvasInternal(
   const canvas = reportCanvasSchema.parse(rawCanvas);
 
   // Fetch all data sources in parallel.
-  const dataSources = await fetchDataSources(prisma, canvas.dataSources);
+  const dataSources = await fetchDataSources(prisma, canvas.dataSources, state.params);
 
   // Resolve variables in declaration order.
   const variables = resolveVariables(canvas.variables, dataSources);
@@ -458,5 +465,6 @@ export async function renderCanvas(
     standalone: options.standalone ?? true,
     visited: new Set(options.definitionId ? [options.definitionId] : []),
     depth: 0,
+    params: options.params,
   });
 }

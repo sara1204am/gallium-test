@@ -879,6 +879,17 @@
       "loading": "Loading…",
       "tabRun": "Run",
       "tabHistory": "Execution history",
+      "tabCustomReports": "Custom Reports",
+      "customReports": {
+        "empty": "No published custom reports yet. Build one in the Report Designer.",
+        "goToDesigner": "Open Report Designer",
+        "loading": "Loading custom reports…",
+        "error": "Could not load custom reports.",
+        "noSelection": "Select a report from the list to run it.",
+        "models": "Models",
+        "searchPlaceholder": "Search reports...",
+        "allModels": "All Models"
+      },
       "templatesTitle": "Templates",
       "createTemplateTitle": "Create template",
       "noTemplates": "No templates yet.",
@@ -2997,7 +3008,11 @@
       "queryLabel": "Source",
       "versionLabel": "v{version}",
       "deleteConfirm": "Delete this report? This cannot be undone.",
-      "deleteError": "Could not delete the report."
+      "deleteError": "Could not delete the report.",
+      "deleteSuccess": "Report deleted successfully.",
+      "delete": "Delete",
+      "kindCustomQuery": "Custom Query",
+      "runReport": "Run"
     },
     "startDialog": {
       "title": "Create a report",

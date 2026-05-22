@@ -27,6 +27,8 @@ type Mode = 'blank' | 'template' | 'ai' | 'queryBuilder';
 export interface StartReportResult {
   canvas: ReportCanvas;
   queryKey: string;
+  /** Model names to store as tags (populated for custom:* queryKeys). */
+  tags?: string[];
 }
 
 interface StartReportDialogProps {
@@ -206,14 +208,14 @@ export function StartReportDialog({
         visible={qbOpen}
         onHide={() => setQbOpen(false)}
         definitionId={null}
-        onConfirm={(id) => {
+        onConfirm={(id, _name, models) => {
           const canvas = blankCanvas();
           canvas.dataSources = [{ id: 'main', queryKey: `custom:${id}` }];
           const detailBand = canvas.bands.find((b) => b.kind === 'detail');
           if (detailBand) {
             (detailBand as any).repeatsOver = 'main';
           }
-          onCreate({ canvas, queryKey: `custom:${id}` });
+          onCreate({ canvas, queryKey: `custom:${id}`, tags: models });
           close();
         }}
       />

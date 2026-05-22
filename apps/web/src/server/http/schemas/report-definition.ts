@@ -5,6 +5,8 @@ export const reportDefinitionCreateSchema = z.object({
   description: z.string().max(2000).optional(),
   queryKey: z.string().min(1).max(100),
   canvas: z.record(z.unknown()).default({}),
+  kind: z.enum(['report', 'template']).optional(),
+  tags: z.array(z.string()).optional(),
 });
 
 export const reportDefinitionUpdateSchema = z
@@ -13,6 +15,7 @@ export const reportDefinitionUpdateSchema = z
     description: z.string().max(2000),
     queryKey: z.string().min(1).max(100),
     canvas: z.record(z.unknown()),
+    tags: z.array(z.string()),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'at least one field required' });

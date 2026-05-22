@@ -1,9 +1,16 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { env } from '@/server/env';
 import { ReportsClient } from './reports-client';
 
-export default async function ReportsPage() {
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ runId?: string }>;
+}) {
   const t = await getTranslations('dashboardPages');
+  const { runId } = await searchParams;
+
   return (
     <main style={styles.page}>
       <header style={styles.header}>
@@ -13,7 +20,10 @@ export default async function ReportsPage() {
         <h1 style={styles.title}>{t('reports.title')}</h1>
         <p style={styles.caption}>{t('reports.caption')}</p>
       </header>
-      <ReportsClient />
+      <ReportsClient
+        featureQueryBuilder={env.FEATURE_DYNAMIC_QUERY_BUILDER}
+        initialRunId={runId}
+      />
     </main>
   );
 }
