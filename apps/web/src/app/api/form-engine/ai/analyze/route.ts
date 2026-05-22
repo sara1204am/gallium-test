@@ -21,6 +21,7 @@ import { requireFeAuth, isAuthError } from '../../_helpers/fe-auth';
 import { verifyCsrf } from '@/server/auth/csrf';
 import { formEngineAnalyzeQueue } from '@/server/queues/form-engine-analyze.queue';
 import { getAnalyzableForm } from '@/server/services/form-engine/authoring.service';
+import { env } from '@/server/env';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,10 @@ export async function POST(req: NextRequest) {
 
   try {
     verifyCsrf(req);
+
+    if (!env.QUEUE_FORM_ENGINE_ANALYZE_ENABLED) {
+      return NextResponse.json({ error: { code: 'feature_disabled' } }, { status: 503 });
+    }
 
     const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
     const { workbenchFormId } = bodySchema.parse(raw);

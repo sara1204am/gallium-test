@@ -8,6 +8,7 @@ import { submitMetaSchema } from '@/server/http/schemas/support-bot';
 import { storage } from '@/server/storage';
 import { helpdeskQueue } from '@/server/queues/helpdesk.queue';
 import { bugReportAiQueue } from '@/server/queues/bug-report-ai.queue';
+import { env } from '@/server/env';
 import { createBugReportService } from '@/server/services/bug-report.service';
 
 export const runtime = 'nodejs';
@@ -107,10 +108,12 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
 
     // GA10 Bug Reporter AI — fire-and-forget dedupe/priority analysis.
     // Failure to enqueue must not break the submission; worker runs async.
-    try {
-      await bugReportAiQueue.add('analyze', { bugReportId: persisted.id });
-    } catch (err) {
-      ctx.logger.warn({ err, bugReportId: persisted.id }, 'support-bot: bug-report-ai enqueue failed (non-fatal)');
+    if (env.QUEUE_BUG_REPORT_AI_ENABLED) {
+      try {
+        await bugReportAiQueue.add('analyze', { bugReportId: persisted.id });
+      } catch (err) {
+        ctx.logger.warn({ err, bugReportId: persisted.id }, 'support-bot: bug-report-ai enqueue failed (non-fatal)');
+      }
     }
   } catch (err) {
     ctx.logger.error({ err, userId: claims.sub }, 'support-bot: bug_report persist failed (non-fatal)');

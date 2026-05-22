@@ -80,11 +80,13 @@ export const reportPdfWorker = new Worker<ReportPdfJobData>(
       });
 
       // Enqueue AI summary — fire-and-forget, never block the PDF response
-      reportSummaryQueue.add('summarise', {
-        executionId,
-        userId,
-        htmlSample: html.slice(0, 40_000),
-      }).catch((err: unknown) => logger.warn({ err, executionId }, 'report-pdf: failed to enqueue summary'));
+      if (env.QUEUE_REPORT_SUMMARY_ENABLED) {
+        reportSummaryQueue.add('summarise', {
+          executionId,
+          userId,
+          htmlSample: html.slice(0, 40_000),
+        }).catch((err: unknown) => logger.warn({ err, executionId }, 'report-pdf: failed to enqueue summary'));
+      }
 
       logger.info({ jobId: job.id, executionId, storageKey }, 'report-pdf: done');
     } catch (err) {

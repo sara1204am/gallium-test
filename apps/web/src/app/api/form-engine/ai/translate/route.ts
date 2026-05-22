@@ -16,6 +16,7 @@ import { requireFeAuth, isAuthError } from '../../_helpers/fe-auth';
 import { verifyCsrf } from '@/server/auth/csrf';
 import { formEngineTranslateQueue } from '@/server/queues/form-engine-translate.queue';
 import { prisma } from '@/server/prisma';
+import { env } from '@/server/env';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,10 @@ export async function POST(req: NextRequest) {
 
   try {
     verifyCsrf(req);
+
+    if (!env.QUEUE_FORM_ENGINE_TRANSLATE_ENABLED) {
+      return NextResponse.json({ error: { code: 'feature_disabled' } }, { status: 503 });
+    }
 
     const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
     const body = bodySchema.parse(raw);

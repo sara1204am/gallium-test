@@ -19,6 +19,7 @@ import {
 } from '../repositories/dms.repository';
 import { storage } from '../storage';
 import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
+import { env } from '../env';
 
 export interface DmsDto {
   id: string;
@@ -283,7 +284,7 @@ export async function confirmUpload(
     success: true,
   }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
 
-  if (scanStatus === 'CLEAN') {
+  if (scanStatus === 'CLEAN' && env.QUEUE_EMBED_DMS_CHUNK_ENABLED) {
     embedDmsChunkQueue
       .add('embed', {
         documentId,
