@@ -52,4 +52,10 @@ export class OllamaClient implements LlmClient {
       },
     };
   }
+
+  async *stream(req: LlmCompletionRequest): AsyncIterable<string> {
+    // Streaming not implemented for Ollama, yield full response
+    const res = await this.complete(req);
+    yield res.text;
+  }
 }

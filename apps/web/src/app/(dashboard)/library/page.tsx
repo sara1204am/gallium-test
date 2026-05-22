@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { LibraryClient } from './library-client';
 
@@ -15,7 +16,9 @@ export default async function LibraryPage() {
         <h1 style={styles.title}>{t('library.title')}</h1>
         <p style={styles.caption}>{t('library.caption')}</p>
       </header>
-      <LibraryClient />
+      <Suspense>
+        <LibraryClient />
+      </Suspense>
     </main>
   );
 }

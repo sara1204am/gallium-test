@@ -753,7 +753,55 @@
         "defaultFileName": "file",
         "fileUnavailable": "Questo file non è attualmente disponibile.",
         "viewCount": "{count} visualizzazioni"
-      }
+      },
+      "filters": {
+        "type": "Tipo",
+        "status": "Stato",
+        "category": "Categoria",
+        "tags": "Tag",
+        "scanStatus": "Stato scansione",
+        "office": "Ufficio",
+        "allOffices": "Tutti gli uffici",
+        "clearAll": "Cancella filtri",
+        "categoryPlaceholder": "Filtra per categoria",
+        "tagsPlaceholder": "Aggiungi tag…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# elemento selezionato} other {# elementi selezionati}}",
+        "capWarning": "Massimo 50 elementi per azione di massa. Deselezionane alcuni per continuare.",
+        "publish": "Pubblica",
+        "archive": "Archivia",
+        "tag": "Aggiungi tag",
+        "exportCsv": "Esporta CSV",
+        "clear": "Cancella selezione",
+        "tagDialog": {
+          "title": "Aggiungi tag agli elementi selezionati",
+          "hint": "I tag verranno uniti a quelli esistenti. I tag attuali vengono mantenuti.",
+          "confirm": "Applica tag",
+          "cancel": "Annulla"
+        },
+        "result": {
+          "title": "Azione di massa completata",
+          "updated": "{count, plural, one {# elemento aggiornato} other {# elementi aggiornati}}",
+          "skipped": "{count, plural, one {# elemento saltato} other {# elementi saltati}}",
+          "failed": "{count, plural, one {# elemento fallito} other {# elementi falliti}}",
+          "close": "Chiudi"
+        }
+      },
+      "offline": {
+        "pin": "Salva offline",
+        "unpin": "Rimuovi offline",
+        "pinning": "Salvataggio…",
+        "unpinning": "Rimozione…",
+        "pinned": "Salvato offline",
+        "notSupported": "Il browser non supporta questa funzionalità",
+        "quotaWarningTitle": "Spazio di archiviazione insufficiente",
+        "quotaWarning": "Meno di 50 MB disponibili. Salvare comunque?",
+        "confirmAnyway": "Salva comunque",
+        "cancel": "Annulla",
+        "unavailable": "Non disponibile offline"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "Notifiche",
@@ -2236,6 +2284,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "Apri ricerca",
+      "placeholder": "Cerca…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3349,7 +3401,9 @@
         "networkError": "Il caricamento è stato interrotto. Controlla la tua connessione e riprova.",
         "noFilesSelected": "Seleziona almeno un file da caricare.",
         "rateLimited": "Troppi caricamenti. Attendi un momento e riprova."
-      }
+      },
+      "officeAll": "Tutti gli uffici",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

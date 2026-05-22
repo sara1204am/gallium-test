@@ -753,6 +753,54 @@
         "defaultFileName": "archivo",
         "fileUnavailable": "Este archivo no está disponible en este momento.",
         "viewCount": "{count} vistas"
+      },
+      "filters": {
+        "type": "Tipo",
+        "status": "Estado",
+        "category": "Categoría",
+        "tags": "Etiquetas",
+        "scanStatus": "Estado de escaneo",
+        "office": "Oficina",
+        "allOffices": "Todas las oficinas",
+        "clearAll": "Limpiar filtros",
+        "categoryPlaceholder": "Filtrar por categoría",
+        "tagsPlaceholder": "Añadir etiqueta…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# elemento seleccionado} other {# elementos seleccionados}}",
+        "capWarning": "Máximo 50 elementos por acción masiva. Deselecciona algunos para continuar.",
+        "publish": "Publicar",
+        "archive": "Archivar",
+        "tag": "Añadir etiquetas",
+        "exportCsv": "Exportar CSV",
+        "clear": "Limpiar selección",
+        "tagDialog": {
+          "title": "Añadir etiquetas a los elementos seleccionados",
+          "hint": "Las etiquetas se combinarán con las existentes. Las actuales se conservan.",
+          "confirm": "Aplicar etiquetas",
+          "cancel": "Cancelar"
+        },
+        "result": {
+          "title": "Acción masiva completada",
+          "updated": "{count, plural, one {# elemento actualizado} other {# elementos actualizados}}",
+          "skipped": "{count, plural, one {# elemento omitido} other {# elementos omitidos}}",
+          "failed": "{count, plural, one {# elemento falló} other {# elementos fallaron}}",
+          "close": "Cerrar"
+        }
+      },
+      "offlineBanner": "Estás sin conexión — se muestran solo los elementos guardados",
+      "offline": {
+        "pin": "Guardar sin conexión",
+        "unpin": "Eliminar sin conexión",
+        "pinning": "Guardando…",
+        "unpinning": "Eliminando…",
+        "pinned": "Guardado sin conexión",
+        "notSupported": "Tu navegador no admite esta función",
+        "quotaWarningTitle": "Almacenamiento insuficiente",
+        "quotaWarning": "Menos de 50 MB disponibles. ¿Guardar igualmente?",
+        "confirmAnyway": "Guardar igualmente",
+        "cancel": "Cancelar",
+        "unavailable": "No disponible sin conexión"
       }
     },
     "notifications": {
@@ -1943,6 +1991,10 @@
       "settings": "Configuración",
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
+    },
+    "search": {
+      "open": "Abrir búsqueda",
+      "placeholder": "Buscar…"
     },
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
@@ -3349,7 +3401,9 @@
         "networkError": "La subida fue interrumpida. Comprueba tu conexión e inténtalo de nuevo.",
         "noFilesSelected": "Selecciona al menos un archivo para subir.",
         "rateLimited": "Demasiadas subidas. Por favor, espera un momento e inténtalo de nuevo."
-      }
+      },
+      "officeAll": "Todas las oficinas",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

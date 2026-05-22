@@ -16,9 +16,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { Chips } from 'primereact/chips';
 import { Dialog } from 'primereact/dialog';
 import { ProgressBar } from 'primereact/progressbar';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { listOffices, type OfficeRow } from '@/lib/api/office';
 import {
   type UploadError,
   type UploadFileEntry,
@@ -72,6 +74,10 @@ export function LibraryUploadDialog({
   // Replace mode shows a confirm step before the upload starts.
   const [replaceConfirmed, setReplaceConfirmed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [offices, setOffices] = useState<OfficeRow[]>([]);
+  useEffect(() => {
+    listOffices({ limit: 200 }).then((r) => setOffices(r.rows)).catch(() => {});
+  }, []);
 
   // Wire scan-result notifications: a `notification:new` frame whose `id`
   // matches a queued file's libraryId flips the row to clean/infected.
@@ -139,27 +145,31 @@ export function LibraryUploadDialog({
   const footer = useMemo(
     () => (
       <div style={S.footer}>
-        <Button
-          label={t('cancelButton')}
-          text
-          onClick={onHide}
-          disabled={upload.isUploading}
-        />
+        {!upload.allSettled && (
+          <Button
+            label={t('cancelButton')}
+            text
+            onClick={onHide}
+            disabled={upload.isUploading}
+          />
+        )}
         <Button
           label={
-            isReplace
-              ? t('replace.confirmButton')
-              : queuedCount > 0
-                ? t('uploadButtonCount', { count: queuedCount })
-                : t('uploadButton')
+            upload.allSettled
+              ? t('closeButton')
+              : isReplace
+                ? t('replace.confirmButton')
+                : queuedCount > 0
+                  ? t('uploadButtonCount', { count: queuedCount })
+                  : t('uploadButton')
           }
-          onClick={upload.startUpload}
-          disabled={!canUpload || upload.isUploading}
+          onClick={upload.allSettled ? onHide : upload.startUpload}
+          disabled={!upload.allSettled && (!canUpload || upload.isUploading)}
           loading={upload.isUploading}
         />
       </div>
     ),
-    [t, onHide, upload.isUploading, upload.startUpload, isReplace, queuedCount, canUpload],
+    [t, onHide, upload.isUploading, upload.startUpload, isReplace, queuedCount, canUpload, upload.allSettled],
   );
 
   return (
@@ -240,19 +250,29 @@ export function LibraryUploadDialog({
               />
             </label>
             <label style={S.field}>
-              <span style={S.fieldLabel}>{t('tagsLabel')}</span>
-              <input
-                style={S.input}
-                value={upload.metadata.tags}
-                onChange={(e) => upload.setMetadata({ tags: e.target.value })}
-              />
-            </label>
-            <label style={S.field}>
               <span style={S.fieldLabel}>{t('officeLabel')}</span>
-              <input
+              <select
                 style={S.input}
                 value={upload.metadata.officeId}
                 onChange={(e) => upload.setMetadata({ officeId: e.target.value })}
+              >
+                <option value="">{t('officeAll')}</option>
+                {offices.map((o) => (
+                  <option key={o.id} value={o.id}>{o.name ?? o.code}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <label style={{ ...S.field, minWidth: '100%' }}>
+              <span style={S.fieldLabel}>{t('tagsLabel')}</span>
+              <Chips
+                value={upload.metadata.tags}
+                onChange={(e) => upload.setMetadata({ tags: e.value ?? [] })}
+                pt={{
+                  container: { className: 'lib-upload-chips', style: { ...S.input, display: 'flex', flexWrap: 'wrap', gap: 4, padding: '4px 8px', width: '100%' } },
+                  input: { style: { border: 'none', outline: 'none', fontSize: 14, color: 'var(--color-fg)', background: 'transparent', padding: '3px 2px', flex: 1, minWidth: 80 } },
+                }}
               />
             </label>
           </div>

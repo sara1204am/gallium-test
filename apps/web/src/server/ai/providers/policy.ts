@@ -26,6 +26,7 @@ export function getClientForTask(task: AgentTask): LlmClient {
     const baseUrl = process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434';
     return new OllamaClient(baseUrl, config.model);
   }
+
   // Delegate to the existing singleton client (openai / anthropic).
   // The singleton reads AI_PROVIDER from env; the model override is not
   // applied to the singleton — for per-task model control, configure

@@ -20,4 +20,5 @@ export * from './types/form-engine';
 export * from './types/report-canvas';
 export * from './types/route-modal';
 export * from './types/library-upload';
+export * from './schemas/library';
 export * from './dsl/index';

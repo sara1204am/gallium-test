@@ -753,7 +753,55 @@
         "defaultFileName": "Datei",
         "fileUnavailable": "Diese Datei ist derzeit nicht verfügbar.",
         "viewCount": "{count} Aufrufe"
-      }
+      },
+      "filters": {
+        "type": "Typ",
+        "status": "Status",
+        "category": "Kategorie",
+        "tags": "Tags",
+        "scanStatus": "Scan-Status",
+        "office": "Büro",
+        "allOffices": "Alle Büros",
+        "clearAll": "Filter leeren",
+        "categoryPlaceholder": "Nach Kategorie filtern",
+        "tagsPlaceholder": "Tag hinzufügen…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# Element ausgewählt} other {# Elemente ausgewählt}}",
+        "capWarning": "Maximal 50 Elemente pro Massenaktion. Einige abwählen, um fortzufahren.",
+        "publish": "Veröffentlichen",
+        "archive": "Archivieren",
+        "tag": "Tags hinzufügen",
+        "exportCsv": "CSV exportieren",
+        "clear": "Auswahl leeren",
+        "tagDialog": {
+          "title": "Tags zu ausgewählten Elementen hinzufügen",
+          "hint": "Tags werden mit vorhandenen zusammengeführt. Bestehende Tags bleiben erhalten.",
+          "confirm": "Tags anwenden",
+          "cancel": "Abbrechen"
+        },
+        "result": {
+          "title": "Massenaktion abgeschlossen",
+          "updated": "{count, plural, one {# Element aktualisiert} other {# Elemente aktualisiert}}",
+          "skipped": "{count, plural, one {# Element übersprungen} other {# Elemente übersprungen}}",
+          "failed": "{count, plural, one {# Element fehlgeschlagen} other {# Elemente fehlgeschlagen}}",
+          "close": "Schließen"
+        }
+      },
+      "offline": {
+        "pin": "Offline speichern",
+        "unpin": "Offline-Speicherung aufheben",
+        "pinning": "Wird gespeichert…",
+        "unpinning": "Wird entfernt…",
+        "pinned": "Offline gespeichert",
+        "notSupported": "Ihr Browser unterstützt diese Funktion nicht",
+        "quotaWarningTitle": "Wenig Speicherplatz",
+        "quotaWarning": "Weniger als 50 MB verfügbar. Trotzdem speichern?",
+        "confirmAnyway": "Trotzdem speichern",
+        "cancel": "Abbrechen",
+        "unavailable": "Offline nicht verfügbar"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -2236,6 +2284,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "Suche öffnen",
+      "placeholder": "Suchen…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3349,7 +3401,9 @@
         "networkError": "Das Hochladen wurde unterbrochen. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
         "noFilesSelected": "Wählen Sie mindestens eine Datei zum Hochladen aus.",
         "rateLimited": "Zu viele Uploads. Bitte warten Sie einen Moment und versuchen Sie es erneut."
-      }
+      },
+      "officeAll": "Alle Büros",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {

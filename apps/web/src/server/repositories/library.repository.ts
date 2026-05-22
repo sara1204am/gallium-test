@@ -37,6 +37,8 @@ const FULL_SELECT = {
   fileKey: true,
   embedCode: true,
   updatedBy: true,
+  aiSummary: true,
+  aiTranscript: true,
 } as const;
 
 export type LibraryListRow = {
@@ -67,6 +69,8 @@ export type LibraryFullRow = LibraryListRow & {
   fileKey: string | null;
   embedCode: string | null;
   updatedBy: string | null;
+  aiSummary: string | null;
+  aiTranscript: string | null;
 };
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
@@ -79,6 +83,12 @@ export async function findAllItems(
     search?: string;
     type?: string;
     status?: string;
+    /** Multiselect: filter by any of these types (takes precedence over single `type`). */
+    types?: string[];
+    /** Multiselect: filter by any of these statuses (takes precedence over single `status`). */
+    statuses?: string[];
+    /** Multiselect: filter by any of these scan statuses (e.g. ['CLEAN', 'PENDING']). */
+    scanStatus?: string[];
     categoryCt?: string;
     officeId?: string;
     tags?: string[];
@@ -87,8 +97,13 @@ export async function findAllItems(
   const limit = Math.min(opts.limit ?? 50, 100);
   const where = {
     softDelete: false,
-    ...(opts.type ? { type: opts.type } : {}),
-    ...(opts.status ? { status: opts.status } : {}),
+    ...(opts.types && opts.types.length > 0
+      ? { type: { in: opts.types } }
+      : opts.type ? { type: opts.type } : {}),
+    ...(opts.statuses && opts.statuses.length > 0
+      ? { status: { in: opts.statuses } }
+      : opts.status ? { status: opts.status } : {}),
+    ...(opts.scanStatus && opts.scanStatus.length > 0 ? { scanStatus: { in: opts.scanStatus } } : {}),
     ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
     ...(opts.officeId ? { officeId: opts.officeId } : {}),
     ...(opts.search
@@ -299,6 +314,26 @@ export async function logAccess(
       metadata: data.metadata as never,
     },
   });
+}
+
+export async function listAccessLogs(
+  prisma: PrismaClient,
+  libraryId: string,
+  cursor?: string,
+  limit = 20,
+) {
+  const items = await prisma.library_log.findMany({
+    where: { libraryId },
+    orderBy: { createdAt: 'desc' },
+    take: limit + 1,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  const hasMore = items.length > limit;
+  const page = hasMore ? items.slice(0, limit) : items;
+  return {
+    items: page,
+    nextCursor: hasMore ? page[page.length - 1]?.id ?? null : null,
+  };
 }
 
 // ─── Attachments ──────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ export const libraryScanQueue = new Queue<LibraryScanJobData>('library-scan', {
   defaultJobOptions: {
     attempts: 3,
     backoff: { type: 'exponential', delay: 3000 },
+    timeout: 5 * 60 * 1000,
     removeOnComplete: { age: 3600 },
     removeOnFail: { age: 7 * 86400 },
   },

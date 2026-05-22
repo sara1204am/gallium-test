@@ -17,6 +17,9 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
     q: sp.get('q') ?? undefined,
     type: sp.get('type') ?? undefined,
     status: sp.get('status') ?? undefined,
+    types: sp.get('types') ?? undefined,
+    statuses: sp.get('statuses') ?? undefined,
+    scanStatus: sp.get('scanStatus') ?? undefined,
     categoryCt: sp.get('categoryCt') ?? undefined,
     officeId: sp.get('officeId') ?? undefined,
   });

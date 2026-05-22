@@ -154,3 +154,7 @@ input,
 button {
   font: inherit;
 }
+
+/* Library upload dialog — override PrimeReact Chips focus border/ring to match other form fields */
+.lib-upload-chips:focus-within,
+.lib-upload-chips.p-focus { border-color: var(--color-fg) !important; box-shadow: none !important; }

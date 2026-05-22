@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DataBrowserCard } from './DataBrowserCard';
 import { DataBrowserKanban } from './DataBrowserKanban';
 import { DataBrowserAiPanel, type AiFieldDescriptor } from './DataBrowserAiPanel';
@@ -87,6 +88,10 @@ interface Props<R extends Row> {
   rowKey?: keyof R;
   rowActions?: RowAction<R>[];
   bulkActions?: BulkAction[];
+  /** Show checkboxes without a built-in bulk toolbar. Use with `onSelectionChange`. */
+  showCheckboxes?: boolean;
+  /** Called whenever the row selection changes. Receives selected IDs and the matching rows. */
+  onSelectionChange?: (ids: string[], rows: R[]) => void;
   onRowClick?: (row: R) => void;
   exportFilename?: string;
   /** Which view mode tabs to show. Default: ['table'] */
@@ -101,6 +106,8 @@ interface Props<R extends Row> {
   pageSizes?: number[];
   /** Sync sort/filters to URL search params */
   syncUrl?: boolean;
+  /** Content rendered between the toolbar row and the table (e.g. active filter chips). */
+  subToolbar?: React.ReactNode;
   /**
    * Override the generic `DataBrowserCard` rendering when `viewMode === 'card'`.
    * Receives the row plus a context with `selected` + handlers so the custom
@@ -133,6 +140,8 @@ export function DataBrowser<R extends Row>({
   rowKey = 'id',
   rowActions,
   bulkActions,
+  showCheckboxes,
+  onSelectionChange,
   onRowClick,
   exportFilename,
   viewModes = ['table'],
@@ -142,6 +151,7 @@ export function DataBrowser<R extends Row>({
   pageSizes = DEFAULT_PAGE_SIZES,
   syncUrl = false,
   renderCard,
+  subToolbar,
   ai,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
@@ -181,7 +191,7 @@ export function DataBrowser<R extends Row>({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pageSize, setPageSize] = useState(pageSizes[0] ?? 25);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; row: R } | null>(null);
   const [showViewsPanel, setShowViewsPanel] = useState(false);
   const [showColumnPanel, setShowColumnPanel] = useState(false);
@@ -294,26 +304,16 @@ export function DataBrowser<R extends Row>({
     setSelected(new Set());
   }, [dataQueryKey]);
 
-  // ── Close menus on outside click / Escape ──
+  // ── Close menus on Escape ──
   useEffect(() => {
-    function onMousedown(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-      }
-      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-        setContextMenu(null);
-      }
-    }
     function onKeydown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpenMenu(null);
         setContextMenu(null);
       }
     }
-    document.addEventListener('mousedown', onMousedown);
     document.addEventListener('keydown', onKeydown);
     return () => {
-      document.removeEventListener('mousedown', onMousedown);
       document.removeEventListener('keydown', onKeydown);
     };
   }, []);
@@ -433,14 +433,28 @@ export function DataBrowser<R extends Row>({
 
   // ── Derived state ──
   const displayedRows = applyFilterGroups(rows, filterGroups);
+
+  // Notify parent when selection changes (used by external bulk toolbars).
+  // Must come after displayedRows so the ref is always current.
+  const displayedRowsRef = useRef(displayedRows);
+  displayedRowsRef.current = displayedRows;
+  useEffect(() => {
+    if (!onSelectionChange) return;
+    const ids = [...selected];
+    const selectedRowList = displayedRowsRef.current.filter((r) => selected.has(String(r[rowKey])));
+    onSelectionChange(ids, selectedRowList);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+
   const visibleCols = columns.filter((c) => !c.hidden);
   const pinnedCols = visibleCols.filter((c) => c.pinned === 'left');
   const unpinnedCols = visibleCols.filter((c) => c.pinned !== 'left');
   const allSelected = displayedRows.length > 0 && selected.size === displayedRows.length;
   const effectiveViewMode: ViewMode = isMobile ? 'card' : viewMode;
   const enableVirtual = effectiveViewMode === 'table' && displayedRows.length > 100;
+  const hasCheckboxCol = !!(bulkActions || showCheckboxes);
   const colSpan =
-    visibleCols.length + (bulkActions ? 1 : 0) + (rowActions ? 1 : 0);
+    visibleCols.length + (hasCheckboxCol ? 1 : 0) + (rowActions ? 1 : 0);
 
   // ── Virtual scroll ──
   const { containerRef, virtualRows, paddingTop, paddingBottom, containerHeight } =
@@ -576,28 +590,65 @@ export function DataBrowser<R extends Row>({
             </fieldset>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowColumnPanel((v) => !v);
-              setShowFilterBuilder(false);
-              setShowViewsPanel(false);
-            }}
-            className={cl.toolbarBtn}
-          >
-            {t('columnsBtn')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowFilterBuilder((v) => !v);
-              setShowColumnPanel(false);
-              setShowViewsPanel(false);
-            }}
-            className={cl.toolbarBtn}
-          >
-            {t('filterBtn')}
-          </button>
+          <div className={cl.popoverWrap}>
+            <button
+              type="button"
+              onClick={() => { setShowColumnPanel((v) => !v); setShowFilterBuilder(false); setShowViewsPanel(false); }}
+              className={cl.toolbarBtn}
+            >
+              {t('columnsBtn')}
+            </button>
+            {showColumnPanel && (
+              <div className={cl.popover} style={{ minWidth: 220 }}>
+                <div className={cl.panelTitle}>{t('columnsBtn')}</div>
+                <div className={[cl.columnList, 'max-h-72 overflow-y-auto'].join(' ')}>
+                  {columns.map((c) => (
+                    <label key={c.key} className={cl.columnItem}>
+                      <input
+                        type="checkbox"
+                        checked={!c.hidden}
+                        onChange={() => toggleColumnVisibility(c.key)}
+                      />
+                      <span className={cl.columnItemLabel}>{c.header}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleColumnPin(c.key)}
+                        className={cl.pinBtn}
+                        title={c.pinned === 'left' ? t('column.unpin') : t('column.pinLeft')}
+                        aria-label={c.pinned === 'left' ? t('column.unpinAriaLabel') : t('column.pinLeftAriaLabel')}
+                      >
+                        {c.pinned === 'left' ? '📌' : '📍'}
+                      </button>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={cl.popoverWrap}>
+            <button
+              type="button"
+              onClick={() => { setShowFilterBuilder((v) => !v); setShowColumnPanel(false); setShowViewsPanel(false); }}
+              className={cl.toolbarBtn}
+            >
+              {t('filterBtn')}
+            </button>
+            {showFilterBuilder && (
+              <div className={cl.popover} style={{ minWidth: 360 }}>
+                <FilterBuilder columns={columns} groups={filterGroups} onChange={setFilterGroups} />
+                {filterGroups.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterGroups([])}
+                    className={[cl.clearFilters, 'mt-2'].join(' ')}
+                  >
+                    {t('clearFilters')}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           {exportFilename && (
             <>
@@ -618,109 +669,71 @@ export function DataBrowser<R extends Row>({
             </>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowViewsPanel((v) => !v);
-              setShowColumnPanel(false);
-              setShowFilterBuilder(false);
-            }}
-            className={cl.toolbarBtn}
-          >
-            {t('viewsBtn')}
-          </button>
+          <div className={cl.popoverWrap}>
+            <button
+              type="button"
+              onClick={() => { setShowViewsPanel((v) => !v); setShowColumnPanel(false); setShowFilterBuilder(false); }}
+              className={cl.toolbarBtn}
+            >
+              {t('viewsBtn')}
+            </button>
+            {showViewsPanel && (
+              <div className={cl.popover} style={{ minWidth: 280 }}>
+                <div className={cl.viewsPanelRow}>
+                  <input
+                    type="text"
+                    placeholder={t('view.namePlaceholder')}
+                    value={viewName}
+                    onChange={(e) => setViewName(e.target.value)}
+                    className={cl.viewNameInput}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveView}
+                    disabled={!viewName.trim()}
+                    className={cl.toolbarBtn}
+                  >
+                    {t('view.saveCurrent')}
+                  </button>
+                </div>
+                {views.length > 0 && (
+                  <div className={cl.viewsList}>
+                    {views.map((v) => (
+                      <div key={v.id} className={cl.viewItem}>
+                        <button
+                          type="button"
+                          onClick={() => applyView(v.id)}
+                          className={cl.viewNameBtn}
+                        >
+                          {v.name}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteView(v.id)}
+                          className={cl.viewDeleteBtn}
+                          aria-label={t('view.deleteAriaLabel')}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ── Column visibility panel ── */}
-      {showColumnPanel && (
-        <div className={cl.panel}>
-          <div className={cl.panelTitle}>{t('columnsBtn')}</div>
-          <div className={cl.columnList}>
-            {columns.map((c) => (
-              <label key={c.key} className={cl.columnItem}>
-                <input
-                  type="checkbox"
-                  checked={!c.hidden}
-                  onChange={() => toggleColumnVisibility(c.key)}
-                />
-                <span className={cl.columnItemLabel}>{c.header}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleColumnPin(c.key)}
-                  className={cl.pinBtn}
-                  title={c.pinned === 'left' ? t('column.unpin') : t('column.pinLeft')}
-                  aria-label={c.pinned === 'left' ? t('column.unpinAriaLabel') : t('column.pinLeftAriaLabel')}
-                >
-                  {c.pinned === 'left' ? '📌' : '📍'}
-                </button>
-              </label>
-            ))}
-          </div>
-        </div>
+      {/* ── Popover backdrop — closes any open panel on outside click ── */}
+      {(showColumnPanel || showFilterBuilder || showViewsPanel) && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => { setShowColumnPanel(false); setShowFilterBuilder(false); setShowViewsPanel(false); }}
+        />
       )}
 
-      {/* ── Advanced filter builder ── */}
-      {showFilterBuilder && (
-        <div className={cl.panel}>
-          <FilterBuilder columns={columns} groups={filterGroups} onChange={setFilterGroups} />
-          {filterGroups.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setFilterGroups([])}
-              className={[cl.clearFilters, 'mt-2'].join(' ')}
-            >
-              {t('clearFilters')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* ── Saved views panel ── */}
-      {showViewsPanel && (
-        <div className={cl.panel}>
-          <div className={cl.viewsPanelRow}>
-            <input
-              type="text"
-              placeholder={t('view.namePlaceholder')}
-              value={viewName}
-              onChange={(e) => setViewName(e.target.value)}
-              className={cl.viewNameInput}
-            />
-            <button
-              type="button"
-              onClick={handleSaveView}
-              disabled={!viewName.trim()}
-              className={cl.toolbarBtn}
-            >
-              {t('view.saveCurrent')}
-            </button>
-          </div>
-          {views.length > 0 && (
-            <div className={cl.viewsList}>
-              {views.map((v) => (
-                <div key={v.id} className={cl.viewItem}>
-                  <button
-                    type="button"
-                    onClick={() => applyView(v.id)}
-                    className={cl.viewNameBtn}
-                  >
-                    {v.name}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteView(v.id)}
-                    className={cl.viewDeleteBtn}
-                    aria-label={t('view.deleteAriaLabel')}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {subToolbar}
 
       {/* ── Column filter bar (simple per-column filters) ── */}
       {effectiveViewMode === 'table' && visibleCols.some((c) => c.filterable) && (
@@ -836,7 +849,7 @@ export function DataBrowser<R extends Row>({
           <table className={cl.table}>
             <thead>
               <tr>
-                {bulkActions && (
+                {hasCheckboxCol && (
                   <th className={cl.thCheck}>
                     <input
                       type="checkbox"
@@ -896,7 +909,7 @@ export function DataBrowser<R extends Row>({
                       setContextMenu({ x: e.clientX, y: e.clientY, row });
                     } : undefined}
                   >
-                    {bulkActions && (
+                    {hasCheckboxCol && (
                       <td
                         className={cl.tdCheck}
                         onClick={(e) => e.stopPropagation()}
@@ -951,39 +964,21 @@ export function DataBrowser<R extends Row>({
                         className={cl.tdAction}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div
-                          className="relative"
-                          ref={openMenu === id ? menuRef : undefined}
+                        <button
+                          type="button"
+                          className={cl.menuBtn}
+                          aria-label={t('rowActionsAriaLabel')}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setOpenMenu((prev) => 
+                              prev?.id === id 
+                                ? null 
+                                : { id, x: rect.right - 140, y: rect.bottom + 4 }
+                            );
+                          }}
                         >
-                          <button
-                            type="button"
-                            className={cl.menuBtn}
-                            aria-label={t('rowActionsAriaLabel')}
-                            onClick={() =>
-                              setOpenMenu((prev) => (prev === id ? null : id))
-                            }
-                          >
-                            ⋮
-                          </button>
-                          {openMenu === id && (
-                            <div className={cl.menu}>
-                              {rowActions.filter((a) => !a.hidden?.(row)).map((a) => (
-                                <button
-                                  key={a.label}
-                                  type="button"
-                                  disabled={a.disabled?.(row)}
-                                  onClick={() => {
-                                    setOpenMenu(null);
-                                    void Promise.resolve(a.onClick(row)).then(refreshList);
-                                  }}
-                                  className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                                >
-                                  {a.label}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                          ⋮
+                        </button>
                       </td>
                     )}
                   </tr>
@@ -1048,35 +1043,86 @@ export function DataBrowser<R extends Row>({
         )}
       </div>
 
-      {/* ── Right-click context menu ── */}
-      {contextMenu && rowActions && (() => {
-        const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
-        if (visible.length === 0) return null;
-        return (
-          <div
-            ref={contextMenuRef}
-            role="menu"
-            className={cl.contextMenu}
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-          >
-            {visible.map((a) => (
-              <button
-                key={a.label}
-                type="button"
-                role="menuitem"
-                disabled={a.disabled?.(contextMenu.row)}
-                onClick={() => {
-                  setContextMenu(null);
-                  void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
-                }}
-                className={a.danger ? cl.menuItemDanger : cl.menuItem}
+      {/* ── Row actions menu (Portal) ── */}
+      {openMenu && rowActions && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const row = displayedRows.find(r => String(r[rowKey]) === openMenu.id) 
+            || virtualRows.find(r => String(r[rowKey]) === openMenu.id);
+          if (!row) return null;
+          const visible = rowActions.filter((a) => !a.hidden?.(row));
+          if (visible.length === 0) return null;
+          return (
+            <>
+              <div 
+                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
+                onClick={(e) => { e.stopPropagation(); setOpenMenu(null); }}
+                onContextMenu={(e) => { e.preventDefault(); setOpenMenu(null); }}
+              />
+              <div
+                ref={menuRef}
+                className={cl.contextMenu}
+                style={{ left: Math.max(0, openMenu.x), top: openMenu.y, zIndex: 9998, position: 'fixed' }}
               >
-                {a.label}
-              </button>
-            ))}
-          </div>
-        );
-      })()}
+                {visible.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    disabled={a.disabled?.(row)}
+                    onClick={() => {
+                      setOpenMenu(null);
+                      void Promise.resolve(a.onClick(row)).then(refreshList);
+                    }}
+                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          );
+        })(),
+        document.body
+      )}
+
+      {/* ── Right-click context menu ── */}
+      {contextMenu && rowActions && typeof document !== 'undefined' && createPortal(
+        (() => {
+          const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
+          if (visible.length === 0) return null;
+          return (
+            <>
+              <div 
+                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
+                onClick={(e) => { e.stopPropagation(); setContextMenu(null); }}
+                onContextMenu={(e) => { e.preventDefault(); setContextMenu(null); }}
+              />
+              <div
+                ref={contextMenuRef}
+                role="menu"
+                className={cl.contextMenu}
+                style={{ left: contextMenu.x, top: contextMenu.y, zIndex: 9998, position: 'fixed' }}
+              >
+                {visible.map((a) => (
+                  <button
+                    key={a.label}
+                    type="button"
+                    role="menuitem"
+                    disabled={a.disabled?.(contextMenu.row)}
+                    onClick={() => {
+                      setContextMenu(null);
+                      void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
+                    }}
+                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          );
+        })(),
+        document.body
+      )}
 
       {/* ── Undo toasts ── */}
       <UndoToasts />
@@ -1223,6 +1269,8 @@ const cl: Record<string, string> = {
 
   panel: 'border border-[var(--color-border)] rounded-[var(--radius)] p-3 mb-2 bg-[var(--color-bg)] flex flex-col gap-2',
   panelTitle: 'text-[13px] font-semibold mb-1',
+  popoverWrap: 'relative',
+  popover: 'absolute right-0 top-full mt-1.5 z-50 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] p-3 flex flex-col gap-2',
   columnList: 'flex flex-col gap-1',
   columnItem: 'flex items-center gap-2 cursor-pointer text-[13px]',
   columnItemLabel: 'flex-1',

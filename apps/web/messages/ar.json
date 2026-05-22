@@ -753,7 +753,55 @@
         "defaultFileName": "ملف",
         "fileUnavailable": "هذا الملف غير متاح حالياً.",
         "viewCount": "{count} مشاهدة"
-      }
+      },
+      "filters": {
+        "type": "النوع",
+        "status": "الحالة",
+        "category": "الفئة",
+        "tags": "العلامات",
+        "scanStatus": "حالة الفحص",
+        "office": "المكتب",
+        "allOffices": "جميع المكاتب",
+        "clearAll": "مسح الفلاتر",
+        "categoryPlaceholder": "تصفية حسب الفئة",
+        "tagsPlaceholder": "إضافة علامة…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# عنصر محدد} other {# عناصر محددة}}",
+        "capWarning": "الحد الأقصى 50 عنصرًا للإجراءات الجماعية. قم بإلغاء تحديد بعضها للمتابعة.",
+        "publish": "نشر",
+        "archive": "أرشفة",
+        "tag": "إضافة علامات",
+        "exportCsv": "تصدير CSV",
+        "clear": "مسح التحديد",
+        "tagDialog": {
+          "title": "إضافة علامات إلى العناصر المحددة",
+          "hint": "ستُدمج العلامات مع الموجودة. تُحفظ العلامات الحالية.",
+          "confirm": "تطبيق العلامات",
+          "cancel": "إلغاء"
+        },
+        "result": {
+          "title": "اكتمل الإجراء الجماعي",
+          "updated": "{count, plural, one {# عنصر تم تحديثه} other {# عناصر تم تحديثها}}",
+          "skipped": "{count, plural, one {# عنصر تخطّاه} other {# عناصر تخطّتها}}",
+          "failed": "{count, plural, one {# عنصر فشل} other {# عناصر فشلت}}",
+          "close": "إغلاق"
+        }
+      },
+      "offline": {
+        "pin": "تثبيت للاستخدام دون اتصال",
+        "unpin": "إلغاء التثبيت",
+        "pinning": "جارٍ التثبيت…",
+        "unpinning": "جارٍ إلغاء التثبيت…",
+        "pinned": "مثبّت للاستخدام دون اتصال",
+        "notSupported": "متصفحك لا يدعم هذه الميزة",
+        "quotaWarningTitle": "مساحة التخزين منخفضة",
+        "quotaWarning": "أقل من 50 ميغابايت متاح. هل تريد المتابعة على أي حال؟",
+        "confirmAnyway": "تثبيت على أي حال",
+        "cancel": "إلغاء",
+        "unavailable": "غير متاح دون اتصال"
+      },
+      "offlineBanner": "[TODO] You're offline — showing pinned items only"
     },
     "notifications": {
       "title": "الإشعارات",
@@ -2236,6 +2284,10 @@
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine"
     },
+    "search": {
+      "open": "فتح البحث",
+      "placeholder": "بحث…"
+    },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
@@ -3349,7 +3401,9 @@
         "networkError": "تم قطع التحميل. تحقَّقْ من الاتصال وحاولْ مرة أخرى.",
         "noFilesSelected": "اختَرْ ملفاً واحداً على الأقل للتحميل.",
         "rateLimited": "عمليات تحميل كثيرة. يرجى الانتظار قليلاً والمحاولة مرة أخرى."
-      }
+      },
+      "officeAll": "جميع المكاتب",
+      "closeButton": "[TODO] Close"
     }
   },
   "welcome": {
