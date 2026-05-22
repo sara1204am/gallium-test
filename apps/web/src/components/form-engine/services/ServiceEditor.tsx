@@ -213,9 +213,7 @@ function ServiceDetail({ service, allForms, projectLanguages, componentId, onEdi
             />
           )}
           {service.icon && (
-            <span className="material-symbols-outlined text-2xl shrink-0" aria-hidden>
-              {service.icon}
-            </span>
+            <i className={`pi pi-${service.icon} text-2xl shrink-0`} aria-hidden />
           )}
           <div className="min-w-0">
             <h2 className="text-lg font-semibold truncate">{service.name}</h2>

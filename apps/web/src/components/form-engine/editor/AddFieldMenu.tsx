@@ -56,13 +56,7 @@ export function AddFieldMenu({
                 overlay.current?.hide();
               }}
             >
-              <span
-                className="material-symbols-outlined"
-                style={styles.icon}
-                aria-hidden
-              >
-                {entry.icon}
-              </span>
+              <i className={entry.icon} style={styles.icon} aria-hidden />
               <span>{tType(entry.labelKey)}</span>
             </button>
           ))}
@@ -77,13 +71,7 @@ export function AddFieldMenu({
             overlay.current?.hide();
           }}
         >
-          <span
-            className="material-symbols-outlined"
-            style={styles.icon}
-            aria-hidden
-          >
-            segment
-          </span>
+          <i className="pi pi-bars" style={styles.icon} aria-hidden />
           <span>{t('addSection')}</span>
         </button>
       </OverlayPanel>

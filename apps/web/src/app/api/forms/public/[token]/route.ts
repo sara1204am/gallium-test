@@ -12,6 +12,7 @@ import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
 import { submitStandaloneSchema } from '@/server/http/schemas/standalone-forms';
 import { getStandaloneByToken, submitStandalone } from '@/server/services/standalone-forms.service';
+import { verifyTurnstile } from '@/server/services/form-engine/turnstile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -46,6 +47,18 @@ export async function POST(
     const { token } = await params;
     const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
     const input = submitStandaloneSchema.parse(raw);
+
+    // REQ-9 / REQ-10: Cloudflare Turnstile gate on the public submit path.
+    // The token travels in the JSON body as `turnstileToken`; when no secret
+    // is configured (dev), verify silently no-ops.
+    const turnstileToken =
+      typeof (raw as { turnstileToken?: unknown }).turnstileToken === 'string'
+        ? (raw as { turnstileToken: string }).turnstileToken
+        : null;
+    const verdict = await verifyTurnstile(turnstileToken, ctx.ip);
+    if (!verdict.ok) {
+      throw new ValidationError({ turnstile: verdict.errorCodes ?? ['failed'] });
+    }
     return json(await submitStandalone(ctx, token, input, extractIp(req)));
   } catch (e) {
     if (e instanceof ZodError) return fromHttpError(new ValidationError(e.flatten()));

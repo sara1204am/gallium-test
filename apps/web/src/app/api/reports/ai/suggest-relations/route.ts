@@ -57,16 +57,16 @@ export const POST = withAuth(async ({ req, claims }) => {
 
   const userPrompt = `Selected models: ${parsed.models.join(', ')}. Suggest authorized relation paths to connect them.`;
 
-  let usedModel = aiEnv.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022';
+  // Unified AI config: one model/key/base-url for every call (see ai/env.ts).
+  const usedModel = aiEnv.AI_MODEL || 'gpt-4o-mini';
   let resultText = '';
-  let provider: 'anthropic' | 'openai' = 'anthropic';
   const start = Date.now();
 
   try {
-    if (!hasProviderKey('anthropic')) {
-      throw new Error('Anthropic API key is missing');
+    if (!hasProviderKey()) {
+      throw new Error('AI key is missing (set AI_KEY)');
     }
-    const client = createProviderClient('anthropic', usedModel);
+    const client = createProviderClient(undefined, usedModel);
     const response = await client.complete({
       system: SYSTEM_PROMPT,
       user: userPrompt,
@@ -88,51 +88,21 @@ export const POST = withAuth(async ({ req, claims }) => {
       },
     });
   } catch (err) {
-    // Fallback to OpenAI
-    provider = 'openai';
-    usedModel = aiEnv.OPENAI_MODEL || aiEnv.AI_MODEL || 'gpt-4o-mini';
-    try {
-      if (!hasProviderKey('openai')) {
-        throw new Error('OpenAI API key is missing');
-      }
-      const client = createProviderClient('openai', usedModel);
-      const response = await client.complete({
-        system: SYSTEM_PROMPT,
-        user: userPrompt,
-        json: true,
-      });
-      resultText = response.text;
-      const duration = Date.now() - start;
-      await prisma.ai_prompt_log.create({
-        data: {
-          userId: claims.sub,
-          officeId: claims.officeIds?.[0] ?? null,
-          feature: 'suggest_relations',
-          surface: 'web',
-          model: usedModel,
-          inputTokens: response.usage?.inputTokens ?? 0,
-          outputTokens: response.usage?.outputTokens ?? 0,
-          durationMs: duration,
-          status: 'ok',
-        },
-      });
-    } catch (fallbackErr) {
-      const duration = Date.now() - start;
-      await prisma.ai_prompt_log.create({
-        data: {
-          userId: claims.sub,
-          officeId: claims.officeIds?.[0] ?? null,
-          feature: 'suggest_relations',
-          surface: 'web',
-          model: 'fallback-failed',
-          inputTokens: 0,
-          outputTokens: 0,
-          durationMs: duration,
-          status: 'error',
-        },
-      });
-      throw fallbackErr;
-    }
+    const duration = Date.now() - start;
+    await prisma.ai_prompt_log.create({
+      data: {
+        userId: claims.sub,
+        officeId: claims.officeIds?.[0] ?? null,
+        feature: 'suggest_relations',
+        surface: 'web',
+        model: 'ai-call-failed',
+        inputTokens: 0,
+        outputTokens: 0,
+        durationMs: duration,
+        status: 'error',
+      },
+    });
+    throw err;
   }
 
   // Parsear y sanitizar la respuesta de la IA

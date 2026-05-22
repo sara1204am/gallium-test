@@ -62,10 +62,14 @@ export async function POST(req: NextRequest) {
       user: userPrompt(input),
       promptId: 'P-FE-5',
       feature: 'generate-expression',
-      maxTokens: 500,
+      // Headroom for reasoning models, which spend part of the budget on
+      // reasoning tokens before emitting the JSON answer.
+      maxTokens: 3_000,
     });
 
-    const parsed: unknown = JSON.parse(stripFence(rawText));
+    const text = stripFence(rawText).trim();
+    if (!text) throw new ValidationError('ai_empty_response');
+    const parsed: unknown = JSON.parse(text);
     const result = outputSchema.parse(parsed);
     return json(result);
   } catch (e) {

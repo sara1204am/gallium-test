@@ -1,15 +1,12 @@
 'use client';
 
-// Form Engine — Material Symbols icon picker.
+// Form Engine — PrimeReact icon picker.
 //
 // FE-5 (field-detail panel). A curated grid of NGO / social-services icons
-// with a free-text filter. Behavioural spec:
-// casper-zn45/form-engine-ui/lib/fe-icon-picker.js.
-//
-// The Casper tool also searched the full ~4000-icon `material-symbols-names`
-// list; the curated set covers the common NGO / social-services icons.
-// FOLLOW-UP: if the full `material-symbols-names.json` asset is later ported
-// to `public/lib/`, widen the filter to search it. Not in this stream's scope.
+// (PrimeReact `pi pi-*`) with a free-text filter. The stored value is the
+// primeicons suffix (e.g. `user`); render sites prefix it with `pi pi-`.
+// Migrated from the legacy Material Symbols set (Casper fe-icon-picker.js) to
+// keep a single icon system across the app.
 
 import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -17,60 +14,40 @@ import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { OverlayPanel } from 'primereact/overlaypanel';
 
-/** Curated icon groups — ported verbatim from fe-icon-picker.js CURATED_ICONS. */
+/** Curated icon groups — PrimeReact `pi-*` suffixes (verified to exist in v7). */
 const CURATED_GROUPS: ReadonlyArray<{ groupKey: string; icons: string[] }> = [
   {
     groupKey: 'people',
-    icons: [
-      'person', 'group', 'groups', 'family_restroom', 'child_care',
-      'child_friendly', 'escalator_warning', 'elderly', 'pregnant_woman',
-      'supervisor_account', 'support_agent', 'psychology', 'school', 'work',
-      'badge', 'face',
-    ],
+    icons: ['user', 'users', 'id-card', 'graduation-cap', 'briefcase', 'heart'],
   },
   {
     groupKey: 'places',
-    icons: [
-      'home', 'apartment', 'business', 'domain', 'cottage', 'local_hospital',
-      'location_city', 'location_on', 'place', 'store', 'roofing', 'foundation',
-    ],
+    icons: ['home', 'building', 'map-marker', 'globe'],
   },
   {
     groupKey: 'documents',
-    icons: [
-      'folder', 'folder_open', 'folder_special', 'folder_shared',
-      'description', 'article', 'assignment', 'assignment_ind', 'fact_check',
-      'gavel', 'edit_document', 'contract', 'menu_book', 'topic',
-    ],
+    icons: ['folder', 'folder-open', 'file', 'file-edit', 'book', 'tag', 'list'],
   },
   {
     groupKey: 'health',
-    icons: [
-      'medical_services', 'health_and_safety', 'healing', 'vaccines',
-      'medication', 'monitor_heart', 'ecg_heart', 'sick', 'accessible',
-      'psychology_alt', 'emergency', 'local_pharmacy',
-    ],
+    icons: ['shield', 'verified', 'heart', 'check-circle'],
   },
   {
     groupKey: 'communication',
-    icons: [
-      'chat', 'mail', 'phone', 'forum', 'language', 'translate', 'contacts',
-      'call', 'question_answer', 'sms',
-    ],
+    icons: ['phone', 'envelope', 'comment', 'comments', 'language', 'bell'],
   },
   {
     groupKey: 'status',
     icons: [
-      'warning', 'error', 'info', 'check_circle', 'cancel', 'pending', 'done',
-      'schedule', 'priority_high', 'report', 'flag', 'notifications',
+      'exclamation-triangle', 'exclamation-circle', 'info-circle',
+      'check-circle', 'times-circle', 'clock', 'flag',
     ],
   },
   {
     groupKey: 'misc',
     icons: [
-      'settings', 'search', 'add', 'edit', 'delete', 'save', 'download',
-      'upload', 'print', 'filter_list', 'sort', 'refresh', 'visibility',
-      'lock', 'key', 'shield', 'verified', 'star',
+      'cog', 'search', 'plus', 'pencil', 'trash', 'save', 'download',
+      'upload', 'print', 'filter', 'refresh', 'eye', 'lock', 'key', 'star',
     ],
   },
 ];
@@ -106,9 +83,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
         onClick={(e) => overlay.current?.toggle(e)}
         aria-label={t('open')}
       >
-        <span className="material-symbols-outlined" aria-hidden style={styles.triggerIcon}>
-          {value ?? 'add_reaction'}
-        </span>
+        <i className={`pi pi-${value ?? 'plus-circle'}`} aria-hidden style={styles.triggerIcon} />
         <span style={styles.triggerLabel}>{value ?? t('choose')}</span>
       </Button>
       <OverlayPanel ref={overlay} dismissable style={{ maxWidth: 320 }}>
@@ -196,9 +171,7 @@ function IconCell({
       onClick={onPick}
       style={{ ...styles.cell, ...(selected ? styles.cellSelected : {}) }}
     >
-      <span className="material-symbols-outlined" aria-hidden style={styles.cellIcon}>
-        {name}
-      </span>
+      <i className={`pi pi-${name}`} aria-hidden style={styles.cellIcon} />
     </button>
   );
 }

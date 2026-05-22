@@ -29,7 +29,11 @@
     "dismiss": "Descartar"
   },
   "forms": {
-    "offlineCached": "[TODO] Offline — showing cached form"
+    "offlineCached": "[TODO] Offline — showing cached form",
+    "list": {
+      "title": "[TODO] Assigned forms",
+      "empty": "[TODO] No forms assigned to this beneficiary yet."
+    }
   },
   "quickLink": {
     "revokeConfirm": "¿Revocar el enlace público? Cualquiera con la URL actual perderá el acceso.",
@@ -2517,7 +2521,16 @@
       "saveVersion": "[TODO] Save version",
       "unsaved": "[TODO] Unsaved changes",
       "readOnlyPreview": "[TODO] Read-only preview",
-      "preview": "[TODO] Preview",
+      "preview": {
+        "open": "Vista previa",
+        "title": "Vista previa del formulario",
+        "mode": "Modo de vista previa",
+        "modeForm": "Formulario",
+        "modeView": "Vista",
+        "hint": "Vista previa en vivo del esquema actual.",
+        "empty": "Aún no hay campos previsualizables.",
+        "submit": "Enviar (vista previa)"
+      },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
       "current": "[TODO] Current",
@@ -2536,14 +2549,15 @@
       "constraintMessage": "[TODO] Constraint message",
       "relevantLabel": "[TODO] Relevance (skip logic)",
       "calculationLabel": "[TODO] Calculation",
-      "exprPlaceholder": "[TODO] e.g. ${age} >= 18",
+      "exprPlaceholder": "p. ej. $'{'age'}' >= 18",
       "exprReferences": "[TODO] References: {refs}",
       "aiSuggest": "[TODO] Suggest with AI",
       "aiSuggesting": "[TODO] Asking AI…",
       "tab": {
         "basics": "[TODO] Basics",
         "validation": "[TODO] Validation",
-        "qa": "[TODO] QA coverage"
+        "qa": "[TODO] QA coverage",
+        "pdf": "PDF"
       },
       "tabs": {
         "fields": "[TODO] Fields",
@@ -2653,6 +2667,34 @@
           "deleteMessage": "[TODO] Deleting removes the column and unlinks every field bound to it.",
           "affectedFields": "[TODO] Affected fields"
         }
+      },
+      "translations": {
+        "title": "Traducciones"
+      },
+      "pdfHiddenField": "Ocultar en exportación PDF",
+      "ai": {
+        "improveField": "Mejorar con IA",
+        "working": "Trabajando…",
+        "describeRule": "Describe la regla en lenguaje natural:",
+        "describeImprovement": "¿Cómo debería mejorarse este campo?",
+        "expressionReady": "Expresión generada",
+        "messageReady": "Mensaje de validación generado",
+        "improveReady": "Campo actualizado",
+        "needConstraint": "Primero agrega una restricción",
+        "failed": "La solicitud de IA falló",
+        "generateMessage": "Generar mensaje con IA",
+        "suggestFields": "Sugerir campos",
+        "generateFromPrompt": "Generar desde prompt",
+        "generateTitle": "Generar campos desde una descripción",
+        "generatePlaceholder": "Describe el formulario que quieres crear…",
+        "generate": "Generar",
+        "generating": "Generando…",
+        "cancel": "Cancelar",
+        "suggestTitle": "Campos comunes sugeridos",
+        "suggestEmpty": "No se encontraron sugerencias.",
+        "suggestSubtitle": "Campos que aparecen en los formularios de este componente.",
+        "generateApplied": "{count} campos agregados",
+        "close": "Cerrar"
       }
     },
     "sample": {

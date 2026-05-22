@@ -14,13 +14,21 @@
 // dependency concepts are re-expressed here as XLSForm validator slots; the
 // superseded v3 builder files were removed in the Form Engine integration.
 
-import { useCallback, useEffect, useId } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputSwitch } from 'primereact/inputswitch';
 import { InputText } from 'primereact/inputtext';
 import { TabPanel, TabView } from 'primereact/tabview';
+import { useToast } from '@/context/ToastContext';
+import {
+  generateExpression,
+  generateConstraintMessage,
+  improveField,
+  type AiFieldRef,
+} from '@/lib/api/form-engine';
 import {
   isLeafField,
   type FieldElement,
@@ -81,9 +89,7 @@ export function FieldDetailPanel({
   if (element === null) {
     return (
       <aside style={styles.empty} aria-label={t('fieldDetail')}>
-        <span className="material-symbols-outlined" aria-hidden style={styles.emptyIcon}>
-          touch_app
-        </span>
+        <i className="pi pi-arrow-circle-left" aria-hidden style={styles.emptyIcon} />
         <p>{t('selectAField')}</p>
       </aside>
     );
@@ -132,9 +138,7 @@ function SectionDetail({
   return (
     <aside style={styles.panel} aria-label={t('sectionDetail')}>
       <header style={styles.header}>
-        <span className="material-symbols-outlined" aria-hidden style={styles.headerIcon}>
-          segment
-        </span>
+        <i className="pi pi-bars" aria-hidden style={styles.headerIcon} />
         <h2 style={styles.headerTitle}>{t('sectionDetail')}</h2>
       </header>
       <div style={styles.body}>
@@ -178,9 +182,14 @@ function LeafFieldDetail({
 }) {
   const t = useTranslations('formEngine.editor');
   const tErr = useTranslations('formEngine.editor.fieldError');
+  const tAi = useTranslations('formEngine.editor.ai');
+  const toast = useToast();
   const form = useFieldDetail(field);
   const { control, watch, formState } = form;
   const headerId = useId();
+  const [aiBusy, setAiBusy] = useState<
+    null | 'constraint' | 'relevant' | 'calculation' | 'message' | 'improve'
+  >(null);
 
   // Re-emit the rebuilt leaf field on every valid change.
   const emit = useCallback(() => {
@@ -188,6 +197,95 @@ function LeafFieldDetail({
     const draft = form.getValues();
     onChange(draftToLeaf(draft, field.uid));
   }, [form, formState.errors, formState.isValid, field.uid, onChange]);
+
+  // --- Editor AI (REQ-7): per-field expression / message / improve ---
+  const otherFields = useMemo<AiFieldRef[]>(
+    () =>
+      [...knownFields]
+        .filter((k) => k !== field.key)
+        .map((k) => ({ key: k, label: k, type: 'text' })),
+    [knownFields, field.key],
+  );
+  const targetRef = useCallback(
+    (): AiFieldRef => ({ key: field.key, label: field.label || field.key, type: field.type }),
+    [field.key, field.label, field.type],
+  );
+
+  const handleAiExpression = useCallback(
+    async (kind: 'constraint' | 'relevant' | 'calculation') => {
+      const description = window.prompt(tAi('describeRule'));
+      if (!description?.trim()) return;
+      setAiBusy(kind);
+      try {
+        const res = await generateExpression({
+          description: description.trim(),
+          expressionType: kind,
+          targetField: targetRef(),
+          otherFields,
+        });
+        form.setValue(kind, res.expression, { shouldDirty: true, shouldValidate: true });
+        toast.success(tAi('expressionReady'), res.explanation);
+      } catch {
+        toast.error(tAi('failed'));
+      } finally {
+        setAiBusy(null);
+      }
+    },
+    [tAi, targetRef, otherFields, form, toast],
+  );
+
+  const handleGenerateMessage = useCallback(async () => {
+    const constraint = form.getValues('constraint');
+    if (!constraint?.trim()) {
+      toast.warn(tAi('needConstraint'));
+      return;
+    }
+    setAiBusy('message');
+    try {
+      const map = await generateConstraintMessage({
+        constraint,
+        field: targetRef(),
+        languages,
+      });
+      form.setValue('constraintMessage', map, { shouldDirty: true, shouldValidate: true });
+      toast.success(tAi('messageReady'));
+    } catch {
+      toast.error(tAi('failed'));
+    } finally {
+      setAiBusy(null);
+    }
+  }, [form, targetRef, languages, tAi, toast]);
+
+  const handleImproveField = useCallback(async () => {
+    const instruction = window.prompt(tAi('describeImprovement'));
+    if (!instruction?.trim()) return;
+    setAiBusy('improve');
+    try {
+      const res = await improveField({
+        field: {
+          ...targetRef(),
+          relevant: field.validators?.relevant,
+          constraint: field.validators?.constraint,
+          calculation: field.calculation,
+        },
+        formFields: otherFields,
+        messages: [{ role: 'user', content: instruction.trim() }],
+        languages,
+      });
+      const p = res.patch ?? {};
+      if (typeof p.constraint === 'string')
+        form.setValue('constraint', p.constraint, { shouldDirty: true, shouldValidate: true });
+      if (typeof p.relevant === 'string')
+        form.setValue('relevant', p.relevant, { shouldDirty: true, shouldValidate: true });
+      if (typeof p.calculation === 'string')
+        form.setValue('calculation', p.calculation, { shouldDirty: true, shouldValidate: true });
+      toast.info(tAi('improveReady'), res.message);
+    } catch {
+      toast.error(tAi('failed'));
+    } finally {
+      setAiBusy(null);
+    }
+  }, [tAi, targetRef, field.validators, field.calculation, otherFields, languages, form, toast]);
 
   useEffect(() => {
     const sub = watch(() => emit());
@@ -211,10 +309,21 @@ function LeafFieldDetail({
   return (
     <aside style={styles.panel} aria-label={t('fieldDetail')}>
       <header style={styles.header}>
-        <h2 id={headerId} style={styles.headerTitle}>
-          {field.label || field.key}
-        </h2>
-        <span style={styles.headerKey}>{field.key}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2 id={headerId} style={styles.headerTitle}>
+            {field.label || field.key}
+          </h2>
+          <span style={styles.headerKey}>{field.key}</span>
+        </div>
+        <Button
+          type="button"
+          icon="pi pi-sparkles"
+          label={aiBusy === 'improve' ? tAi('working') : tAi('improveField')}
+          size="small"
+          outlined
+          disabled={disabled || aiBusy === 'improve'}
+          onClick={handleImproveField}
+        />
       </header>
 
       <TabView aria-labelledby={headerId}>
@@ -379,6 +488,8 @@ function LeafFieldDetail({
                   onChange={f.onChange}
                   knownFields={knownFields}
                   disabled={disabled}
+                  onAiSuggest={() => handleAiExpression('constraint')}
+                  aiSuggesting={aiBusy === 'constraint'}
                 />
               )}
             />
@@ -387,14 +498,25 @@ function LeafFieldDetail({
               name="constraintMessage"
               control={control}
               render={({ field: f }) => (
-                <I18nLabelEditor
-                  languages={languages}
-                  captionKey="constraintMessage"
-                  value={f.value}
-                  disabled={disabled}
-                  multiline
-                  onChange={f.onChange}
-                />
+                <div style={styles.body}>
+                  <I18nLabelEditor
+                    languages={languages}
+                    captionKey="constraintMessage"
+                    value={f.value}
+                    disabled={disabled}
+                    multiline
+                    onChange={f.onChange}
+                  />
+                  <Button
+                    type="button"
+                    icon="pi pi-sparkles"
+                    label={aiBusy === 'message' ? tAi('working') : tAi('generateMessage')}
+                    size="small"
+                    text
+                    disabled={disabled || aiBusy === 'message'}
+                    onClick={handleGenerateMessage}
+                  />
+                </div>
               )}
             />
 
@@ -409,6 +531,8 @@ function LeafFieldDetail({
                   onChange={f.onChange}
                   knownFields={knownFields}
                   disabled={disabled}
+                  onAiSuggest={() => handleAiExpression('relevant')}
+                  aiSuggesting={aiBusy === 'relevant'}
                 />
               )}
             />
@@ -425,6 +549,8 @@ function LeafFieldDetail({
                     onChange={f.onChange}
                     knownFields={knownFields}
                     disabled={disabled}
+                    onAiSuggest={() => handleAiExpression('calculation')}
+                    aiSuggesting={aiBusy === 'calculation'}
                   />
                 )}
               />
@@ -440,6 +566,25 @@ function LeafFieldDetail({
               disabled={disabled}
               onChange={onChangeQa}
             />
+          </div>
+        </TabPanel>
+
+        <TabPanel header={t('tab.pdf')}>
+          <div style={styles.body}>
+            <ToggleRow label={t('pdfHiddenField')}>
+              <Controller
+                name="pdfHidden"
+                control={control}
+                render={({ field: f }) => (
+                  <InputSwitch
+                    checked={f.value}
+                    onChange={(e) => f.onChange(e.value)}
+                    disabled={disabled}
+                    aria-label={t('pdfHiddenField')}
+                  />
+                )}
+              />
+            </ToggleRow>
           </div>
         </TabPanel>
       </TabView>
@@ -524,7 +669,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '12px 14px',
     borderBottom: '1px solid var(--color-border)',
     display: 'flex',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 8,
   },
   headerIcon: { fontSize: 20, color: 'var(--color-primary)' },

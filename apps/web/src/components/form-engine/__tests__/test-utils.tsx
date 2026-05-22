@@ -15,6 +15,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { cleanup, render, type RenderResult } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
+import { ToastProvider } from '@/context/ToastContext';
 
 // The repo runs Vitest with `globals: false`, so RTL's automatic per-test
 // cleanup is not wired up. Unmount the DOM after every test so renders do not
@@ -41,7 +42,7 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="en" messages={enMessages}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

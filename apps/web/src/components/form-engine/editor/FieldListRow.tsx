@@ -71,9 +71,7 @@ export function FieldListRow({
         {...listeners}
         disabled={disabled}
       >
-        <span className="material-symbols-outlined" aria-hidden style={styles.handleIcon}>
-          drag_indicator
-        </span>
+        <i className="pi pi-bars" aria-hidden style={styles.handleIcon} />
       </button>
 
       <button
@@ -82,22 +80,18 @@ export function FieldListRow({
         onClick={() => onSelect(row.cid)}
         aria-label={t('selectField', { name: label || typeLabel })}
       >
-        <span className="material-symbols-outlined" aria-hidden style={styles.typeIcon}>
-          {elementIcon(row.element)}
-        </span>
+        <i className={elementIcon(row.element)} aria-hidden style={styles.typeIcon} />
         <span style={styles.labelBox}>
           <span style={styles.label}>{label || t('untitledField')}</span>
           <span style={styles.type}>{typeLabel}</span>
         </span>
         {hasIssue && (
-          <span
-            className="material-symbols-outlined"
+          <i
+            className="pi pi-exclamation-triangle"
             style={styles.issueIcon}
             aria-label={t('hasIssue')}
             role="img"
-          >
-            error
-          </span>
+          />
         )}
       </button>
 
@@ -163,7 +157,10 @@ const styles: Record<string, React.CSSProperties> = {
     borderInlineStart: '3px solid var(--color-primary)',
   },
   rowSelected: {
-    borderColor: 'var(--color-primary)',
+    // Use the `border` shorthand (not longhand `borderColor`) so it doesn't
+    // conflict with the base row's `border` shorthand on re-render — mixing
+    // shorthand + longhand for the same box triggers a React styling warning.
+    border: '1px solid var(--color-primary)',
     boxShadow: '0 0 0 1px var(--color-primary)',
   },
   handle: {

@@ -1,10 +1,11 @@
 import { Worker } from 'bullmq';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import { redis, bullmqConnection } from '../redis';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
 import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 import { AGENT_TOOLS, agentToolById, toOpenAiFunctionDef } from '@ga10/shared/types/agent-tools';
 import { systemPrompt } from '@ga10/shared/types/agent-prompts';
 import type { AgentDoneEvent, AgentFailedEvent, AgentHitlRequiredEvent } from '@ga10/shared/types/ws-events';
@@ -21,11 +22,11 @@ const CACHE_KEY = 'ai:semantic:cache';
 const MAX_CACHE_ENTRIES = 200;
 
 async function storeSemanticCache(query: string, response: string): Promise<void> {
-  if (!env.OPENAI_API_KEY) return;
+  if (!hasAiKey()) return;
   try {
-    const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+    const openai = buildAiClient();
     const embedRes = await openai.embeddings.create({
-      model: 'text-embedding-3-small',
+      model: env.AI_EMBEDDING_MODEL,
       input: query.slice(0, 8000),
       dimensions: 1536,
     });
@@ -86,9 +87,9 @@ export const agentWorker = new Worker<AgentJobData>(
     const { prompt, userId, context } = job.data;
     const history = context?.history ?? [];
 
-    if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required for agent jobs');
+    if (!hasAiKey()) throw new Error('AI_KEY required for agent jobs');
 
-    const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+    const openai = buildAiClient();
     const tools = AGENT_TOOLS.map(toOpenAiFunctionDef);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -110,7 +111,7 @@ export const agentWorker = new Worker<AgentJobData>(
       await job.updateProgress(10 + turn * 15);
 
       const res = await openai.chat.completions.create({
-        model: 'gpt-4o',
+        model: env.AI_MODEL,
         messages,
         tools,
         tool_choice: 'auto',
@@ -177,7 +178,7 @@ export const agentWorker = new Worker<AgentJobData>(
         data: {
           userId,
           feature: 'ai-agent',
-          model: 'gpt-4o',
+          model: env.AI_MODEL,
           inputTokens: inputTokensTotal,
           outputTokens: outputTokensTotal,
           durationMs: Date.now() - t0,

@@ -177,9 +177,11 @@ describe('collectUsedUids', () => {
           },
         ]),
       },
-      form_engine_catalog: {
+      // REQ-20: authoring catalogs live in `catalog` (scope='project') with
+      // the authoring uid/options on the `fe*` columns.
+      catalog: {
         findMany: vi.fn().mockResolvedValue([
-          { uid: 'catuid1', options: [{ uid: 'catoptuid1' }] },
+          { feUid: 'catuid1', feOptions: [{ uid: 'catoptuid1' }] },
         ]),
       },
     };

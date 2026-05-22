@@ -51,6 +51,8 @@ export interface UseFormSchemaResult {
   addField: (type: FormEngineFieldType, afterCid: string | null) => string;
   /** Append a section sentinel, optionally after a given cid. */
   addSection: (afterCid: string | null) => string;
+  /** Append a batch of elements (e.g. AI-generated fields) to the end. */
+  appendElements: (fields: FieldElement[]) => void;
   /** Remove the element with the given cid. */
   removeElement: (cid: string) => void;
   /** Duplicate the element with the given cid; returns the new cid. */
@@ -143,6 +145,15 @@ export function useFormSchema(
         return insertAfter(prev, row, afterCid);
       });
       return newCid;
+    },
+    [mutate],
+  );
+
+  /** Append a batch of elements (e.g. AI-generated fields) to the end. */
+  const appendElements = useCallback(
+    (fields: FieldElement[]) => {
+      if (fields.length === 0) return;
+      mutate((prev) => [...prev, ...toEditorElements(fields)]);
     },
     [mutate],
   );
@@ -305,6 +316,7 @@ export function useFormSchema(
     canRedo,
     addField,
     addSection,
+    appendElements,
     removeElement,
     duplicateElement,
     updateElement,

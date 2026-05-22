@@ -97,13 +97,16 @@ export async function collectUsedUids(tx: Tx): Promise<Set<string>> {
     }
   }
 
-  const catRows = await (tx as PrismaClient).form_engine_catalog.findMany({
-    select: { uid: true, options: true },
+  // REQ-20: authoring catalogs now live in `catalog` (scope='project') with
+  // the authoring uid/options on the `fe*` columns.
+  const catRows = await (tx as PrismaClient).catalog.findMany({
+    where: { scope: 'project' },
+    select: { feUid: true, feOptions: true },
   });
 
   for (const r of catRows) {
-    if (r.uid) used.add(r.uid);
-    const opts = r.options as unknown[];
+    if (r.feUid) used.add(r.feUid);
+    const opts = r.feOptions as unknown[];
     if (Array.isArray(opts)) {
       for (const o of opts) {
         if (o && typeof o === 'object' && !Array.isArray(o)) {

@@ -1,7 +1,9 @@
-// Worker-side OpenAI embedding service. Separate from apps/web (different
-// module boundary) but identical contract. Chunk jobs use this directly.
+// Worker-side embedding service. Uses the unified AI config (AI_KEY/
+// AI_BASE_URL/AI_EMBEDDING_MODEL) via the OpenAI-compatible SDK. Separate from
+// apps/web (different module boundary) but identical contract.
 import OpenAI from 'openai';
 import { env } from '../env';
+import { buildAiClient } from './openai-client';
 
 const DIMS = 1536;
 const CHUNK_SIZE = 1000;
@@ -10,16 +12,13 @@ const CHUNK_OVERLAP = 100;
 let client: OpenAI | null = null;
 
 function getClient(): OpenAI {
-  if (!client) {
-    if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required for embeddings');
-    client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-  }
+  if (!client) client = buildAiClient();
   return client;
 }
 
 export async function embed(text: string): Promise<number[]> {
   const res = await getClient().embeddings.create({
-    model: env.OPENAI_EMBEDDING_MODEL,
+    model: env.AI_EMBEDDING_MODEL,
     input: text.slice(0, 8000),
     dimensions: DIMS,
   });
@@ -29,7 +28,7 @@ export async function embed(text: string): Promise<number[]> {
 export async function embedBatch(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   const res = await getClient().embeddings.create({
-    model: env.OPENAI_EMBEDDING_MODEL,
+    model: env.AI_EMBEDDING_MODEL,
     input: texts.map((t) => t.slice(0, 8000)),
     dimensions: DIMS,
   });

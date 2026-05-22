@@ -30,3 +30,6 @@ apps/web/public/sw.js
 
 # Graphify analysis cache (generated artifact)
 graphify-out/
+
+# Playwright MCP session artifacts (snapshots, console logs, screenshots)
+.playwright-mcp/

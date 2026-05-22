@@ -57,6 +57,24 @@ export interface FieldOption {
   label: string;
   /** Stable 8-char hex option identity (optional on inline options). */
   uid?: string;
+  /** REQ-23: option retained for historical responses, suppressed from new captures. */
+  deprecated?: boolean;
+  /** REQ-23: ISO timestamp when this option was marked deprecated. */
+  deprecatedAt?: string;
+  /** REQ-23: human-readable reason surfaced in view/print modes. */
+  deprecatedReason?: string;
+  /** REQ-35: optional numeric score contributed by this option to the response total. */
+  score?: number;
+}
+
+/** REQ-33: per-locale overrides for a single field's user-facing strings. */
+export interface FieldTranslations {
+  [locale: string]: {
+    label?: string;
+    placeholder?: string;
+    helpText?: string;
+    validationMessages?: Record<string, string>;
+  };
 }
 
 /**
@@ -98,6 +116,24 @@ export interface LeafField {
   text?: string;
   /** Severity for `type: "message"`. */
   severity?: 'info' | 'warn' | 'error' | 'success';
+  /** REQ-23: field retained for historical responses, suppressed from new captures. */
+  deprecated?: boolean;
+  /** REQ-23: ISO timestamp when this field was marked deprecated. */
+  deprecatedAt?: string;
+  /** REQ-23: human-readable reason surfaced in view/print modes. */
+  deprecatedReason?: string;
+  /** REQ-33: locale-keyed overrides for label / placeholder / help / validators. */
+  translations?: FieldTranslations;
+  /** REQ-31: cascading select dependency — selecting `dependsOn.field` filters the option set. */
+  dependsOn?: {
+    field: string;
+    via?: string;
+  };
+  /** REQ-17 / REQ-24: per-field PDF/print options. */
+  pdf?: {
+    /** Omit this field from PDF export and the browser print view. */
+    hidden?: boolean;
+  };
 }
 
 /**
@@ -125,6 +161,46 @@ export function isSectionSentinel(el: FieldElement): el is SectionSentinel {
 /** Narrowing guard: is this element a leaf field? */
 export function isLeafField(el: FieldElement): el is LeafField {
   return el.type !== 'title';
+}
+
+/**
+ * Coerce a raw field object to the canonical `FieldElement` shape. The AI
+ * analyze job (and some legacy data) emit `required` / `constraint` /
+ * `constraintMessage` / `relevant` as TOP-LEVEL keys, but `LeafField` keeps
+ * them under `validators`. The strict `fieldElementSchema` rejects the
+ * top-level keys, so normalize on read (DTO) and before persist (analyze) to
+ * keep the autosave path working and validation honored at runtime.
+ */
+export function normalizeFieldElement(raw: unknown): FieldElement {
+  if (!raw || typeof raw !== 'object') return raw as FieldElement;
+  const f = { ...(raw as Record<string, unknown>) };
+  if (f.type === 'title') return f as unknown as SectionSentinel;
+
+  const existing = (f.validators as FieldValidators | undefined) ?? {};
+  const validators: FieldValidators = { ...existing };
+  if (typeof f.required === 'boolean') {
+    validators.required = f.required as boolean;
+    delete f.required;
+  }
+  if (typeof f.constraint === 'string') {
+    validators.constraint = f.constraint as string;
+    delete f.constraint;
+  }
+  if (f.constraintMessage && typeof f.constraintMessage === 'object') {
+    validators.constraintMessage = f.constraintMessage as I18nMap;
+    delete f.constraintMessage;
+  }
+  if (typeof f.relevant === 'string') {
+    validators.relevant = f.relevant as string;
+    delete f.relevant;
+  }
+  if (Object.keys(validators).length > 0) f.validators = validators;
+  return f as unknown as LeafField;
+}
+
+/** Normalize an array of raw field elements (see `normalizeFieldElement`). */
+export function normalizeFieldElements(raw: unknown): FieldElement[] {
+  return Array.isArray(raw) ? raw.map(normalizeFieldElement) : [];
 }
 
 // ─── Workbench form (the central authoring entity) ───────────────────────────

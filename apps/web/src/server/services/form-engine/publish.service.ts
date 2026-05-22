@@ -166,7 +166,7 @@ async function applyForm(
 
   if (!existing) {
     // First publish of this form — no instance data, so no rename migration.
-    await tx.form_definition.create({
+    const created = await tx.form_definition.create({
       data: {
         slug,
         name: form.name || form.formId || slug,
@@ -176,6 +176,19 @@ async function applyForm(
         status: 'active',
         softDelete: false,
         updatedAt: nowEpoch(),
+      },
+      select: { id: true, version: true },
+    });
+    // REQ-23: persist a runtime snapshot so historical responses can be
+    // re-rendered with their pinned schema once `form_response.schemaVersion`
+    // is set on submit.
+    await tx.form_definition_version.create({
+      data: {
+        formId: created.id,
+        version: created.version,
+        schema: fieldsJson,
+        catalogs: Prisma.JsonNull,
+        columns: Prisma.JsonNull,
       },
     });
     return [];
@@ -202,14 +215,26 @@ async function applyForm(
 
   // §6.2 idempotent update — only package-owned columns; `createdAt`,
   // `softDelete` (consumer state) are intentionally NOT overwritten.
+  const nextVersion = existing.version + 1;
   await tx.form_definition.update({
     where: { id: existing.id },
     data: {
       name: form.name || form.formId || slug,
       fields: fieldsJson,
-      version: existing.version + 1,
+      version: nextVersion,
       status: 'active',
       updatedAt: nowEpoch(),
+    },
+  });
+  // REQ-23: snapshot the just-published version. Failing to find a pinned
+  // version when reading old responses must fall back to the live definition.
+  await tx.form_definition_version.create({
+    data: {
+      formId: existing.id,
+      version: nextVersion,
+      schema: fieldsJson,
+      catalogs: Prisma.JsonNull,
+      columns: Prisma.JsonNull,
     },
   });
 

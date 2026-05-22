@@ -35,6 +35,7 @@ import {
   // WorkbenchForm
   findWorkbenchFormsByProject,
   findWorkbenchFormById,
+  resolveWorkbenchFormId,
   createWorkbenchForm,
   updateWorkbenchForm,
   deleteWorkbenchForm,
@@ -68,6 +69,23 @@ async function getProjectId(ctx: RequestContext): Promise<string> {
   const projectId = await resolveSingletonProjectId(ctx.prisma);
   if (!projectId) throw new NotFoundError('no_form_engine_project');
   return projectId;
+}
+
+/**
+ * Resolve a workbench form's primary `id` from either the primary id (`wf_…`)
+ * or the stable 8-char `uid`. The editor + deep links use the uid as the public
+ * identifier, so every authoring endpoint must accept both. The two id spaces
+ * never collide (one is `wf_…`, the other 8-char hex), so an OR match is safe.
+ * Throws `NotFoundError` when neither matches within the project.
+ */
+async function resolveFormId(
+  ctx: RequestContext,
+  projectId: string,
+  idOrUid: string,
+): Promise<string> {
+  const id = await resolveWorkbenchFormId(ctx.prisma, projectId, idOrUid);
+  if (!id) throw new NotFoundError('workbench_form_not_found');
+  return id;
 }
 
 // ─── Project ─────────────────────────────────────────────────────────────────
@@ -248,7 +266,8 @@ export async function createWorkbenchFormService(
 
 export async function getWorkbenchForm(ctx: RequestContext, formId: string) {
   const projectId = await getProjectId(ctx);
-  const form = await findWorkbenchFormById(ctx.prisma, projectId, formId);
+  const id = await resolveFormId(ctx, projectId, formId);
+  const form = await findWorkbenchFormById(ctx.prisma, projectId, id);
   if (!form) throw new NotFoundError('workbench_form_not_found');
   return form;
 }
@@ -273,19 +292,22 @@ export async function autosaveWorkbenchForm(
   data: Record<string, unknown>,
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    await updateWorkbenchForm(ctx.prisma, projectId, formId, data as Parameters<typeof updateWorkbenchForm>[3]);
+    await updateWorkbenchForm(ctx.prisma, projectId, id, data as Parameters<typeof updateWorkbenchForm>[3]);
   } catch (e) {
     const mapped = mapWorkbenchError(e);
     if (mapped) throw mapped;
     throw e;
   }
 
-  // Undo-log writer: a `fields` autosave records an editor checkpoint.
+  // Undo-log writer: a `fields` autosave records an editor checkpoint. Use the
+  // canonical id so undo history keys consistently regardless of whether the
+  // caller passed the uid or the id.
   if (data.fields !== undefined) {
     try {
       await appendUndoEntry(ctx.prisma, {
-        formId,
+        formId: id,
         userId,
         userName: userEmail,
         opType: 'autosave',
@@ -293,7 +315,7 @@ export async function autosaveWorkbenchForm(
       });
     } catch (logErr) {
       // Undo-log failure must never block an autosave.
-      ctx.logger.warn({ err: logErr, formId }, 'fe: undo-log append failed');
+      ctx.logger.warn({ err: logErr, formId: id }, 'fe: undo-log append failed');
     }
   }
 }
@@ -303,8 +325,9 @@ export async function deleteWorkbenchFormService(
   formId: string,
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    await deleteWorkbenchForm(ctx.prisma, projectId, formId);
+    await deleteWorkbenchForm(ctx.prisma, projectId, id);
   } catch (e) {
     const mapped = mapWorkbenchError(e);
     if (mapped) throw mapped;
@@ -324,13 +347,17 @@ export async function approveWorkbenchFormService(
   formId: string,
   approverEmail: string,
 ): Promise<void> {
-  await approveWorkbenchForm(ctx.prisma, formId, approverEmail);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  await approveWorkbenchForm(ctx.prisma, id, approverEmail);
 }
 
 // ─── FormVersions ─────────────────────────────────────────────────────────────
 
 export async function listFormVersions(ctx: RequestContext, formId: string) {
-  return listVersions(ctx.prisma, formId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return listVersions(ctx.prisma, id);
 }
 
 export async function snapshotFormService(
@@ -338,8 +365,10 @@ export async function snapshotFormService(
   formId: string,
   notes: string,
 ) {
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await snapshotForm(ctx.prisma, formId, notes);
+    return await snapshotForm(ctx.prisma, id, notes);
   } catch (e) {
     if (e instanceof Error && e.message.startsWith('WorkbenchForm not found')) {
       throw new NotFoundError('workbench_form_not_found');
@@ -353,8 +382,10 @@ export async function restoreFormVersion(
   formId: string,
   version: number,
 ) {
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await restoreVersion(ctx.prisma, formId, version);
+    return await restoreVersion(ctx.prisma, id, version);
   } catch (e) {
     if (e instanceof Error && /not found/i.test(e.message)) {
       throw new NotFoundError('version_or_form_not_found');
@@ -370,7 +401,9 @@ export async function undoFormEdit(
   formId: string,
   userId: string,
 ) {
-  return applyUndo(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return applyUndo(ctx.prisma, id, userId);
 }
 
 export async function redoFormEdit(
@@ -378,7 +411,9 @@ export async function redoFormEdit(
   formId: string,
   userId: string,
 ) {
-  return applyRedo(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return applyRedo(ctx.prisma, id, userId);
 }
 
 export async function getFormUndoStatus(
@@ -386,7 +421,9 @@ export async function getFormUndoStatus(
   formId: string,
   userId: string,
 ) {
-  return getUndoStatus(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return getUndoStatus(ctx.prisma, id, userId);
 }
 
 // ─── FE Catalogs ─────────────────────────────────────────────────────────────

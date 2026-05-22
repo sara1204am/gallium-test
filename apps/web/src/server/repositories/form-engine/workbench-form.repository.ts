@@ -18,6 +18,7 @@
 
 import type { PrismaClient, Prisma } from '@prisma/client';
 import type { WorkbenchForm, FieldElement, TableColumnDef } from '@ga10/shared';
+import { normalizeFieldElements } from '@ga10/shared';
 import {
   nextRowId,
   collectUsedUids,
@@ -76,7 +77,10 @@ export function workbenchFormRowToDto(f: NonNullable<FormRow>): WorkbenchForm {
     fileKey: f.fileKey ?? null,
     status: f.status as WorkbenchForm['status'],
     serviceGroup: f.serviceGroup ?? null,
-    fields: Array.isArray(f.fields) ? (f.fields as unknown as FieldElement[]) : [],
+    // REQ-23: coerce legacy/AI-analyzed fields (top-level required/relevant/…)
+    // to the canonical `validators`-nested shape so the strict autosave schema
+    // accepts them and runtime validation is honored.
+    fields: normalizeFieldElements(f.fields),
     choiceLists: f.choiceLists ? (f.choiceLists as unknown as WorkbenchForm['choiceLists']) : {},
     choiceListMeta: f.choiceListMeta ? (f.choiceListMeta as unknown as WorkbenchForm['choiceListMeta']) : {},
     columns: Array.isArray(f.columns) ? (f.columns as unknown as TableColumnDef[]) : [],
@@ -161,6 +165,24 @@ export async function findWorkbenchFormById(
   });
   if (!row) return null;
   return decorateFormWithExtras(tx, workbenchFormRowToDto(row));
+}
+
+/**
+ * Resolve a form's canonical primary `id` from either the primary id (`wf_…`)
+ * or the stable 8-char `uid`. The editor + deep links use the uid as the public
+ * identifier, so authoring endpoints accept both. The two id spaces never
+ * collide, so the OR match is unambiguous. Returns null when neither matches.
+ */
+export async function resolveWorkbenchFormId(
+  tx: Tx,
+  projectId: string,
+  idOrUid: string,
+): Promise<string | null> {
+  const row = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
+    where: { projectId, OR: [{ id: idOrUid }, { uid: idOrUid }] },
+    select: { id: true },
+  });
+  return row?.id ?? null;
 }
 
 /** Fetch by unique uid (8-char hex). */

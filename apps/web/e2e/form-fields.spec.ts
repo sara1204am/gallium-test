@@ -37,47 +37,56 @@ test.describe('Form field types', () => {
     }
   });
 
-  test('select field renders a select or combobox', async ({ page }) => {
+  test('select field renders a PrimeReact dropdown (combobox)', async ({ page }) => {
     await page.goto('/forms');
     const firstForm = page.getByRole('link').filter({ hasText: /intake|registro|form/i }).first();
     if (await firstForm.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await firstForm.click();
+      // REQ-22: PrimeReact Dropdown renders a div[role=combobox] with a
+      // .p-dropdown wrapper — not a native <select>.
       const hasSelect = await page.locator('select').first().isVisible().catch(() => false);
       const hasCombobox = await page.getByRole('combobox').first().isVisible().catch(() => false);
-      if (hasSelect || hasCombobox) expect(hasSelect || hasCombobox).toBeTruthy();
-    }
-  });
-
-  test('checkbox field renders an input[type=checkbox]', async ({ page }) => {
-    await page.goto('/forms');
-    const firstForm = page.getByRole('link').filter({ hasText: /intake|registro|form/i }).first();
-    if (await firstForm.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await firstForm.click();
-      if (await page.locator('input[type="checkbox"]').first().isVisible().catch(() => false)) {
-        await expect(page.locator('input[type="checkbox"]').first()).toBeVisible();
+      const hasPrimeDropdown = await page.locator('.p-dropdown').first().isVisible().catch(() => false);
+      if (hasSelect || hasCombobox || hasPrimeDropdown) {
+        expect(hasSelect || hasCombobox || hasPrimeDropdown).toBeTruthy();
       }
     }
   });
 
-  test('number field renders an input[type=number]', async ({ page }) => {
+  test('checkbox field renders a PrimeReact checkbox', async ({ page }) => {
     await page.goto('/forms');
     const firstForm = page.getByRole('link').filter({ hasText: /intake|registro|form/i }).first();
     if (await firstForm.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await firstForm.click();
-      if (await page.locator('input[type="number"]').first().isVisible().catch(() => false)) {
-        await expect(page.locator('input[type="number"]').first()).toBeVisible();
-      }
+      // REQ-22: PrimeReact Checkbox renders a hidden input plus a .p-checkbox box.
+      const hasNative = await page.locator('input[type="checkbox"]').first().isVisible().catch(() => false);
+      const hasPrime = await page.locator('.p-checkbox').first().isVisible().catch(() => false);
+      if (hasNative || hasPrime) expect(hasNative || hasPrime).toBeTruthy();
     }
   });
 
-  test('date field renders a date input or calendar trigger', async ({ page }) => {
+  test('number field renders a PrimeReact InputNumber', async ({ page }) => {
     await page.goto('/forms');
     const firstForm = page.getByRole('link').filter({ hasText: /intake|registro|form/i }).first();
     if (await firstForm.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await firstForm.click();
+      // REQ-22: PrimeReact InputNumber renders <input inputmode="decimal">
+      // inside a .p-inputnumber wrapper (not input[type=number]).
+      const hasNative = await page.locator('input[type="number"]').first().isVisible().catch(() => false);
+      const hasPrime = await page.locator('.p-inputnumber input').first().isVisible().catch(() => false);
+      if (hasNative || hasPrime) expect(hasNative || hasPrime).toBeTruthy();
+    }
+  });
+
+  test('date field renders a PrimeReact Calendar', async ({ page }) => {
+    await page.goto('/forms');
+    const firstForm = page.getByRole('link').filter({ hasText: /intake|registro|form/i }).first();
+    if (await firstForm.isVisible({ timeout: 3_000 }).catch(() => false)) {
+      await firstForm.click();
+      // REQ-22: PrimeReact Calendar renders an input inside a .p-calendar wrapper.
       const hasDate = await page.locator('input[type="date"]').first().isVisible().catch(() => false);
-      const hasPicker = await page.getByRole('textbox').filter({ hasText: /date|fecha/i }).first().isVisible().catch(() => false);
-      if (hasDate || hasPicker) expect(hasDate || hasPicker).toBeTruthy();
+      const hasPrime = await page.locator('.p-calendar').first().isVisible().catch(() => false);
+      if (hasDate || hasPrime) expect(hasDate || hasPrime).toBeTruthy();
     }
   });
 

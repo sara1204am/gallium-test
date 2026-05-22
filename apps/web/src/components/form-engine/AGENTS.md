@@ -64,5 +64,5 @@ components/form-engine/
 
 - Reviewer-questions inbox (PLAN SD-4, P4) — reviewer mode ships; the questions inbox does not.
 - `qa` block persistence — the per-field FORM_QA_RULES `qa` block is editor-local; it is not part of the FE-0 `LeafField` wire shape.
-- Full `material-symbols-names.json` icon search (IconPicker uses a curated set).
+- Icons use PrimeReact `primeicons` (`pi pi-*`) — the single icon system across the app. `IconPicker` offers a curated `pi-*` set; widening to the full primeicons catalog is a follow-up.
 - Catalog "used-as" badge — needs a workbench-form field-scan usage cache.

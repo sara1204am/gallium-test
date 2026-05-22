@@ -86,6 +86,12 @@ function makeDb() {
   const nextId = (p: string) => `${p}_${++seq}`;
 
   const tx = {
+    // REQ-23: runtime publish snapshot table. The publish service writes one
+    // row per published version; the test only needs the create to succeed.
+    form_definition_version: {
+      create: ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: nextId('fdv'), ...data }),
+    },
     form_definition: {
       findUnique: ({ where }: { where: { slug: string } }) =>
         Promise.resolve(

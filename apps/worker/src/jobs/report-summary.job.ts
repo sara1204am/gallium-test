@@ -1,10 +1,10 @@
 import { Worker } from 'bullmq';
-import OpenAI from 'openai';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
 import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 
 interface ReportSummaryJobData {
   executionId: string;
@@ -34,8 +34,8 @@ export const reportSummaryWorker = new Worker<ReportSummaryJobData>(
   async (job) => {
     const { executionId, userId, htmlSample, language = 'en' } = job.data;
 
-    if (!env.OPENAI_API_KEY) {
-      logger.warn({ jobId: job.id }, 'report-summary: OPENAI_API_KEY not set, skipping');
+    if (!hasAiKey()) {
+      logger.warn({ jobId: job.id }, 'report-summary: AI_KEY not set, skipping');
       return;
     }
 
@@ -47,7 +47,7 @@ export const reportSummaryWorker = new Worker<ReportSummaryJobData>(
       return;
     }
 
-    const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 30_000 });
+    const openai = buildAiClient({ timeout: 30_000 });
 
     await job.updateProgress(30);
 
@@ -58,7 +58,7 @@ export const reportSummaryWorker = new Worker<ReportSummaryJobData>(
     const userMsg = `Report content (text excerpt):\n${textSample}\n\nWrite a short insight paragraph in ${langName[language] ?? 'English'}.`;
 
     const response = await openai.chat.completions.create({
-      model: env.AI_MODEL ?? 'gpt-4o-mini',
+      model: env.AI_MODEL,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: userMsg },

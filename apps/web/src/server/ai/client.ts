@@ -1,12 +1,10 @@
-// Provider-agnostic LLM client. Service callers talk to LlmClient and never
-// to a vendor SDK directly, so flipping AI_PROVIDER is a one-line change.
+// Provider-agnostic LLM client. Every AI call in the app flows through this
+// one client, which speaks the OpenAI-compatible API against `AI_BASE_URL`
+// with `AI_KEY` + `AI_MODEL`. That single contract covers OpenAI and every
+// gateway/self-host that exposes an OpenAI-compatible endpoint — so swapping
+// models/providers is just three env vars (see ai/env.ts), no code change.
 import OpenAI, { type ClientOptions } from 'openai';
 import { aiEnv } from './env';
-
-// Anthropic SDK is loaded lazily so the package is optional until
-// AI_PROVIDER=anthropic is actually configured (pnpm add @anthropic-ai/sdk).
-// biome-ignore lint/suspicious/noExplicitAny: dynamic import before SDK is installed
-type AnthropicSdk = any;
 
 export interface LlmCompletionRequest {
   system: string;
@@ -69,11 +67,11 @@ export interface AgentLlmClient extends LlmClient {
   agentComplete(req: LlmAgentRequest): Promise<LlmAgentResponse>;
 }
 
-class OpenAiClient implements AgentLlmClient {
+class OpenAiCompatibleClient implements AgentLlmClient {
   private client: OpenAI;
   constructor(apiKey: string, private model: string) {
     const opts: ClientOptions = { apiKey, timeout: aiEnv.AI_TIMEOUT_MS };
-    if (aiEnv.OPENAI_BASE_URL) opts.baseURL = aiEnv.OPENAI_BASE_URL;
+    if (aiEnv.AI_BASE_URL) opts.baseURL = aiEnv.AI_BASE_URL;
     this.client = new OpenAI(opts);
   }
 
@@ -165,91 +163,40 @@ class OpenAiClient implements AgentLlmClient {
   }
 }
 
-class AnthropicClient implements LlmClient {
-  private client: AnthropicSdk | null = null;
-  constructor(private readonly apiKey: string, private readonly model: string) {}
-
-  private async getClient(): Promise<AnthropicSdk> {
-    if (this.client) return this.client;
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic import — SDK is optional; loaded only when AI_PROVIDER=anthropic
-    const Sdk = (await import('@anthropic-ai/sdk')) as any;
-    const Ctor = Sdk.default ?? Sdk.Anthropic;
-    this.client = new Ctor({ apiKey: this.apiKey, timeout: aiEnv.AI_TIMEOUT_MS });
-    return this.client;
-  }
-
-  async complete(req: LlmCompletionRequest): Promise<LlmCompletionResult> {
-    const client = await this.getClient();
-    const systemSuffix = req.json ? '\n\nRespond only with valid JSON. No prose, no fences.' : '';
-    // biome-ignore lint/suspicious/noExplicitAny: dynamic Anthropic SDK response
-    const res: any = await client.messages.create({
-      model: this.model,
-      system: req.system + systemSuffix,
-      messages: [{ role: 'user', content: req.user }],
-      max_tokens: req.maxTokens ?? aiEnv.AI_MAX_OUTPUT_TOKENS,
-    });
-    const block = res.content?.[0];
-    const text: string = block?.type === 'text' ? (block.text as string) : '';
-    return {
-      text,
-      model: res.model as string,
-      usage: { inputTokens: res.usage?.input_tokens ?? 0, outputTokens: res.usage?.output_tokens ?? 0 },
-    };
-  }
+function requireKey(): string {
+  if (!aiEnv.AI_KEY) throw new Error('AI key not configured (set AI_KEY)');
+  return aiEnv.AI_KEY;
 }
 
 /**
- * Check whether a given provider's API key is available in the environment.
- * Does NOT throw — useful for callers that want to probe before creating.
+ * Whether an AI key is configured. The `provider` argument is accepted for
+ * backward compatibility but ignored — there is one unified key now.
  */
-export function hasProviderKey(provider: 'openai' | 'anthropic'): boolean {
-  return provider === 'openai' ? Boolean(aiEnv.OPENAI_API_KEY) : Boolean(aiEnv.ANTHROPIC_API_KEY);
+export function hasProviderKey(_provider?: 'openai' | 'anthropic'): boolean {
+  return Boolean(aiEnv.AI_KEY);
 }
 
 /**
- * Create a non-cached LLM client for a specific provider.
- * Throws if the provider's API key is not configured.
- *
- * Unlike the singleton `llm()` (which is pinned to AI_PROVIDER at startup),
- * this factory lets callers instantiate a client for any provider at runtime —
- * useful for routes that want a primary + fallback provider strategy.
+ * Create an LLM client. `provider` is accepted for backward compatibility but
+ * ignored — every call uses the unified OpenAI-compatible client. `model`
+ * defaults to `AI_MODEL` when omitted.
  */
-export function createProviderClient(provider: 'openai' | 'anthropic', model: string): LlmClient {
-  switch (provider) {
-    case 'openai': {
-      if (!aiEnv.OPENAI_API_KEY) throw new Error('OpenAI API key not configured');
-      return new OpenAiClient(aiEnv.OPENAI_API_KEY, model);
-    }
-    case 'anthropic': {
-      if (!aiEnv.ANTHROPIC_API_KEY) throw new Error('Anthropic API key not configured');
-      return new AnthropicClient(aiEnv.ANTHROPIC_API_KEY, model);
-    }
-  }
+export function createProviderClient(
+  _provider?: 'openai' | 'anthropic',
+  model?: string,
+): LlmClient {
+  return new OpenAiCompatibleClient(requireKey(), model || aiEnv.AI_MODEL);
 }
 
 let cachedLlm: LlmClient | null = null;
 let cachedAgent: AgentLlmClient | null = null;
 
 export function llm(): LlmClient {
-  if (cachedLlm) return cachedLlm;
-  switch (aiEnv.AI_PROVIDER) {
-    case 'openai':
-      // biome-ignore lint/style/noNonNullAssertion: OPENAI_API_KEY is required when AI_PROVIDER=openai, validated at startup
-      cachedLlm = new OpenAiClient(aiEnv.OPENAI_API_KEY!, aiEnv.AI_MODEL);
-      return cachedLlm;
-    case 'anthropic':
-      // biome-ignore lint/style/noNonNullAssertion: ANTHROPIC_API_KEY is required when AI_PROVIDER=anthropic, validated at startup
-      cachedLlm = new AnthropicClient(aiEnv.ANTHROPIC_API_KEY!, aiEnv.AI_MODEL);
-      return cachedLlm;
-  }
+  if (!cachedLlm) cachedLlm = new OpenAiCompatibleClient(requireKey(), aiEnv.AI_MODEL);
+  return cachedLlm;
 }
 
 export function agentLlm(): AgentLlmClient {
-  if (cachedAgent) return cachedAgent;
-  if (aiEnv.AI_PROVIDER !== 'openai') {
-    throw new Error('agentLlm() requires AI_PROVIDER=openai (OpenAI function-calling)');
-  }
-  // biome-ignore lint/style/noNonNullAssertion: validated at startup
-  cachedAgent = new OpenAiClient(aiEnv.OPENAI_API_KEY!, aiEnv.AI_MODEL);
+  if (!cachedAgent) cachedAgent = new OpenAiCompatibleClient(requireKey(), aiEnv.AI_MODEL);
   return cachedAgent;
 }

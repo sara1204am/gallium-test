@@ -1,10 +1,11 @@
 'use client';
 
 import { Controller } from 'react-hook-form';
-import type { FieldComponentProps } from '../types';
-import { fieldStyles } from '../field-styles';
+import { FileUpload } from 'primereact/fileupload';
+import type { FieldComponentProps, FieldDefinition, ViewComponentProps } from '../types';
+import { ViewImage } from './view-helpers';
 
-export function Ga10FormsImage({ field, control, errors, disabled }: FieldComponentProps) {
+function Component({ field, control, errors, disabled }: FieldComponentProps) {
   const invalid = Boolean(errors[field.name]);
   return (
     <Controller
@@ -12,19 +13,25 @@ export function Ga10FormsImage({ field, control, errors, disabled }: FieldCompon
       control={control}
       defaultValue={null}
       render={({ field: rhf }) => (
-        <input
-          id={`form-${field.name}`}
-          type="file"
+        <FileUpload
+          mode="basic"
           name={rhf.name}
-          ref={rhf.ref}
           accept="image/*"
-          onChange={(e) => rhf.onChange(e.target.files?.[0] ?? null)}
-          onBlur={rhf.onBlur}
+          auto={false}
+          chooseLabel={field.placeholder ?? 'Choose image'}
+          customUpload
+          onSelect={(e) => rhf.onChange(e.files?.[0] ?? null)}
+          onClear={() => rhf.onChange(null)}
           disabled={disabled}
           aria-invalid={invalid}
-          style={fieldStyles.input}
         />
       )}
     />
   );
 }
+
+function View({ value }: ViewComponentProps) {
+  return <ViewImage value={value} />;
+}
+
+export const Ga10FormsImage: FieldDefinition = { component: Component, viewComponent: View };

@@ -20,22 +20,15 @@ import type { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { z } from 'zod';
 
-// @anthropic-ai/sdk: types declared in src/types/anthropic-sdk.d.ts.
-// Runtime: the SDK is in the pnpm workspace store (apps/web dep).
-import Anthropic from '@anthropic-ai/sdk';
-
-function buildAnthropicClient(): Anthropic {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY required for form-engine-analyze');
-  return new Anthropic({ apiKey });
-}
-
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
 import { getFile } from '../storage';
+import { env } from '../env';
+import { buildAiClient } from '../ai/openai-client';
 import type { FormEngineAnalyzeJobData, FormEngineAnalyzeJobResult } from '@ga10/shared/types/jobs';
+import { normalizeFieldElements } from '@ga10/shared/types/form-engine';
 
 // CJS modules
 const require = createRequire(import.meta.url);
@@ -255,9 +248,9 @@ export const formEngineAnalyzeWorker = new Worker<
     hub.emit(channel, 'form-engine:analyze:progress', { jobId: job.id, progress: 20, stage: 'calling_ai' });
     logger.info({ jobId: job.id, textLen: docContent.text.length, isImage: !!docContent.imageBase64 }, 'fe-analyze: extraction done');
 
-    // Step 2: call Anthropic Opus
-    const anthropic = buildAnthropicClient();
-
+    // Step 2: call the unified AI model (any OpenAI-compatible provider). For
+    // image documents we send an OpenAI-style `image_url` data URL; the chosen
+    // model must be vision-capable for image input to work.
     const usrText = buildUserPrompt({
       documentText: docContent.text,
       mimeType: fileMime,
@@ -268,38 +261,44 @@ export const formEngineAnalyzeWorker = new Worker<
     let rawJson: string;
     let inputTokens = 0;
     let outputTokens = 0;
-    const opusModel = 'claude-opus-4-5';
+    const aiModel = env.AI_MODEL;
 
     try {
-      type ContentBlock =
-        | { type: 'text'; text: string }
-        | { type: 'image'; source: { type: 'base64'; media_type: 'image/png' | 'image/jpeg'; data: string } };
+      // Building the client validates AI_KEY. Keep it INSIDE the try so a
+      // missing key surfaces as a recorded `analyzeError` on the workbench
+      // form (otherwise the row is stranded in 'analyzing' with no message —
+      // the job fails silently from the UI's perspective).
+      const openai = buildAiClient();
 
-      const content: ContentBlock[] = docContent.imageBase64
+      type UserContent =
+        | { type: 'text'; text: string }
+        | { type: 'image_url'; image_url: { url: string } };
+
+      const content: UserContent[] = docContent.imageBase64
         ? [
             {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: docContent.mediaType ?? 'image/png',
-                data: docContent.imageBase64,
+              type: 'image_url',
+              image_url: {
+                url: `data:${docContent.mediaType ?? 'image/png'};base64,${docContent.imageBase64}`,
               },
             },
             { type: 'text', text: usrText },
           ]
         : [{ type: 'text', text: usrText }];
 
-      const response = await anthropic.messages.create({
-        model: opusModel,
-        max_tokens: 8_000,
-        system: SYSTEM_PROMPT + '\n\nRespond only with valid JSON. No prose, no fences.',
-        messages: [{ role: 'user', content }],
+      const response = await openai.chat.completions.create({
+        model: aiModel,
+        max_completion_tokens: 8_000,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT + '\n\nRespond only with valid JSON. No prose, no fences.' },
+          { role: 'user', content },
+        ],
       });
 
-      const block = response.content[0];
-      rawJson = block?.type === 'text' && block.text ? block.text : '';
-      inputTokens = response.usage.input_tokens;
-      outputTokens = response.usage.output_tokens;
+      rawJson = response.choices[0]?.message?.content ?? '';
+      inputTokens = response.usage?.prompt_tokens ?? 0;
+      outputTokens = response.usage?.completion_tokens ?? 0;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'ai_call_failed';
       await prisma.form_engine_workbench_form.update({
@@ -315,7 +314,7 @@ export const formEngineAnalyzeWorker = new Worker<
       data: {
         surface: 'form-engine',
         feature: 'form-engine:analyze',
-        model: opusModel,
+        model: aiModel,
         inputTokens,
         outputTokens,
         userId,
@@ -344,12 +343,16 @@ export const formEngineAnalyzeWorker = new Worker<
 
     await job.updateProgress(90);
 
-    // Step 4: persist
+    // Step 4: persist. The AI emits validation flags (required/constraint/
+    // relevant/constraintMessage) at the top level; coerce to the canonical
+    // `validators`-nested LeafField shape so the editor's strict autosave
+    // schema accepts them and runtime validation is honored.
+    const canonicalFields = normalizeFieldElements(parsed.fields) as object[];
     await prisma.form_engine_workbench_form.update({
       where: { id: workbenchFormId },
       data: {
-        schema: parsed.fields as object[],
-        fields: parsed.fields as object[],
+        schema: canonicalFields,
+        fields: canonicalFields,
         detectedLanguages: [parsed.detectedLanguage],
         detectedType: parsed.detectedType,
         confidence: parsed.confidence,

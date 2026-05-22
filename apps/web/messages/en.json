@@ -29,7 +29,11 @@
     "dismiss": "Dismiss"
   },
   "forms": {
-    "offlineCached": "Offline — showing cached form"
+    "offlineCached": "Offline — showing cached form",
+    "list": {
+      "title": "Assigned forms",
+      "empty": "No forms assigned to this beneficiary yet."
+    }
   },
   "quickLink": {
     "revokeConfirm": "Revoke the public link? Anyone with the current URL will lose access.",
@@ -2734,7 +2738,16 @@
       "saveVersion": "Save version",
       "unsaved": "Unsaved changes",
       "readOnlyPreview": "Read-only preview",
-      "preview": "Preview",
+      "preview": {
+        "open": "Preview",
+        "title": "Form preview",
+        "mode": "Preview mode",
+        "modeForm": "Form",
+        "modeView": "View",
+        "hint": "Live preview of the current schema.",
+        "empty": "No previewable fields yet.",
+        "submit": "Submit (preview)"
+      },
       "restore": "Restore",
       "backToLatest": "Back to latest",
       "current": "Current",
@@ -2753,14 +2766,15 @@
       "constraintMessage": "Constraint message",
       "relevantLabel": "Relevance (skip logic)",
       "calculationLabel": "Calculation",
-      "exprPlaceholder": "e.g. ${age} >= 18",
+      "exprPlaceholder": "e.g. $'{'age'}' >= 18",
       "exprReferences": "References: {refs}",
       "aiSuggest": "Suggest with AI",
       "aiSuggesting": "Asking AI…",
       "tab": {
         "basics": "Basics",
         "validation": "Validation",
-        "qa": "QA coverage"
+        "qa": "QA coverage",
+        "pdf": "PDF"
       },
       "tabs": {
         "fields": "Fields",
@@ -2870,6 +2884,34 @@
           "deleteMessage": "Deleting removes the column and unlinks every field bound to it.",
           "affectedFields": "Affected fields"
         }
+      },
+      "translations": {
+        "title": "Translations"
+      },
+      "pdfHiddenField": "Hide in PDF export",
+      "ai": {
+        "improveField": "Improve with AI",
+        "working": "Working…",
+        "describeRule": "Describe the rule in plain language:",
+        "describeImprovement": "How should this field be improved?",
+        "expressionReady": "Expression generated",
+        "messageReady": "Validation message generated",
+        "improveReady": "Field updated",
+        "needConstraint": "Add a constraint first",
+        "failed": "AI request failed",
+        "generateMessage": "Generate message with AI",
+        "suggestFields": "Suggest fields",
+        "generateFromPrompt": "Generate from prompt",
+        "generateTitle": "Generate fields from a description",
+        "generatePlaceholder": "Describe the form you want to build…",
+        "generate": "Generate",
+        "generating": "Generating…",
+        "cancel": "Cancel",
+        "suggestTitle": "Suggested common fields",
+        "suggestEmpty": "No suggestions found.",
+        "suggestSubtitle": "Fields that appear across this component’s forms.",
+        "generateApplied": "{count} fields added",
+        "close": "Close"
       }
     },
     "sample": {

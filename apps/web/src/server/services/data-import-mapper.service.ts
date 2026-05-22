@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { env } from '@/server/env';
+import { aiEnv } from '@/server/ai/env';
 import type { ImportFieldDef } from '@ga10/shared/schemas/import-registry';
 
 function getFieldNames(fields: ImportFieldDef[]): string[] {
@@ -25,15 +25,20 @@ export async function aiMapColumns(
 ): Promise<Record<string, string>> {
   const fieldNames = getFieldNames(fields);
 
-  if (!env.OPENAI_API_KEY) {
+  // Unified AI config (AI_KEY/AI_BASE_URL/AI_MODEL). Without a key, fall back
+  // to the heuristic auto-mapper so imports keep working offline.
+  if (!aiEnv.AI_KEY) {
     return autoMap(csvColumns, fields);
   }
 
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  const client = new OpenAI({
+    apiKey: aiEnv.AI_KEY,
+    ...(aiEnv.AI_BASE_URL ? { baseURL: aiEnv.AI_BASE_URL } : {}),
+  });
   const prompt = `Map CSV column names to target fields. Return a JSON object where keys are target field names and values are CSV column names. Only include fields you are ≥80% confident about. Target fields: ${fieldNames.join(', ')}. CSV columns: ${csvColumns.join(', ')}.`;
 
   const response = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: aiEnv.AI_MODEL,
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_object' },
     temperature: 0,

@@ -205,9 +205,6 @@ export function CatalogEditor({ componentId, projectLanguages }: CatalogEditorPr
         note: vals.note ?? null,
         options: [],
         aliases: [],
-        editable: true,
-        uid: null,
-        projectId: '',
         componentId: componentId ?? null,
       }),
     onSuccess: (created) => {
