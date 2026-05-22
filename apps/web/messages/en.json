@@ -716,6 +716,40 @@
         "defaultFileName": "file",
         "fileUnavailable": "This file is currently unavailable.",
         "viewCount": "{count} views"
+      },
+      "filters": {
+        "type": "Type",
+        "status": "Status",
+        "category": "Category",
+        "tags": "Tags",
+        "scanStatus": "Scan Status",
+        "office": "Office",
+        "allOffices": "All offices",
+        "clearAll": "Clear all",
+        "categoryPlaceholder": "Filter by category",
+        "tagsPlaceholder": "Add tag…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# item selected} other {# items selected}}",
+        "capWarning": "Max 50 items per bulk action. Deselect some to continue.",
+        "publish": "Publish",
+        "archive": "Archive",
+        "tag": "Add Tags",
+        "exportCsv": "Export CSV",
+        "clear": "Clear selection",
+        "tagDialog": {
+          "title": "Add Tags to Selected Items",
+          "hint": "Tags will be merged with existing tags. Existing tags are kept.",
+          "confirm": "Apply Tags",
+          "cancel": "Cancel"
+        },
+        "result": {
+          "title": "Bulk Action Complete",
+          "updated": "{count, plural, one {# item updated} other {# items updated}}",
+          "skipped": "{count, plural, one {# item skipped} other {# items skipped}}",
+          "failed": "{count, plural, one {# item failed} other {# items failed}}",
+          "close": "Close"
+        }
       }
     },
     "notifications": {

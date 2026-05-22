@@ -83,6 +83,12 @@ export async function findAllItems(
     search?: string;
     type?: string;
     status?: string;
+    /** Multiselect: filter by any of these types (takes precedence over single `type`). */
+    types?: string[];
+    /** Multiselect: filter by any of these statuses (takes precedence over single `status`). */
+    statuses?: string[];
+    /** Multiselect: filter by any of these scan statuses (e.g. ['CLEAN', 'PENDING']). */
+    scanStatus?: string[];
     categoryCt?: string;
     officeId?: string;
     tags?: string[];
@@ -91,8 +97,13 @@ export async function findAllItems(
   const limit = Math.min(opts.limit ?? 50, 100);
   const where = {
     softDelete: false,
-    ...(opts.type ? { type: opts.type } : {}),
-    ...(opts.status ? { status: opts.status } : {}),
+    ...(opts.types && opts.types.length > 0
+      ? { type: { in: opts.types } }
+      : opts.type ? { type: opts.type } : {}),
+    ...(opts.statuses && opts.statuses.length > 0
+      ? { status: { in: opts.statuses } }
+      : opts.status ? { status: opts.status } : {}),
+    ...(opts.scanStatus && opts.scanStatus.length > 0 ? { scanStatus: { in: opts.scanStatus } } : {}),
     ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
     ...(opts.officeId ? { officeId: opts.officeId } : {}),
     ...(opts.search

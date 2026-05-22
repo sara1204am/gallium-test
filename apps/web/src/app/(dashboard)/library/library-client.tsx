@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { DataBrowser } from '@/components/DataBrowser/DataBrowser';
 import type { ColumnDef, DataPage, DataParams } from '@/components/DataBrowser/types';
 import { formatDate } from '@/lib/format/datetime';
@@ -10,16 +10,94 @@ import {
   archiveLibraryItem,
   deleteLibraryItem,
   createLinkItem,
+  bulkPublishItems,
+  bulkArchiveItems,
+  bulkTagItems,
   type LibraryItem,
   type LibraryType,
   type LibraryStatus,
+  type BulkResult,
 } from '@/lib/api/library';
-import { useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/client';
 import { LibraryUploadDialog } from '@/components/library/LibraryUploadDialog';
+import { LibraryFilterBar } from '@/components/library/LibraryFilterBar';
+import { LibraryBulkToolbar } from '@/components/library/LibraryBulkToolbar';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
+import Papa from 'papaparse';
+import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+
+// ─── Active filter chips (shown above the table as subToolbar) ────────────────
+
+function ActiveFilterChips({
+  searchParams,
+  router,
+}: {
+  searchParams: ReturnType<typeof import('next/navigation').useSearchParams>;
+  router: AppRouterInstance;
+}) {
+  const types = searchParams.get('types')?.split(',').filter(Boolean) ?? [];
+  const statuses = searchParams.get('statuses')?.split(',').filter(Boolean) ?? [];
+  const scanStatuses = searchParams.get('scanStatus')?.split(',').filter(Boolean) ?? [];
+  const tags = searchParams.get('tags')?.split(',').filter(Boolean) ?? [];
+  const categoryCt = searchParams.get('categoryCt');
+
+  const hasAny = types.length > 0 || statuses.length > 0 || scanStatuses.length > 0 || tags.length > 0 || !!categoryCt;
+  if (!hasAny) return null;
+
+  function removeMulti(key: string, value: string) {
+    const p = new URLSearchParams(searchParams.toString());
+    const current = p.get(key)?.split(',').filter(Boolean) ?? [];
+    const next = current.filter((v) => v !== value);
+    if (next.length === 0) p.delete(key); else p.set(key, next.join(','));
+    router.replace(`?${p.toString()}`, { scroll: false });
+  }
+
+  function removeSingle(key: string) {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete(key);
+    router.replace(`?${p.toString()}`, { scroll: false });
+  }
+
+  function clearAll() {
+    router.replace('?', { scroll: false });
+  }
+
+  const chips: { label: string; remove: () => void }[] = [
+    ...types.map((v) => ({ label: v, remove: () => removeMulti('types', v) })),
+    ...statuses.map((v) => ({ label: v, remove: () => removeMulti('statuses', v) })),
+    ...scanStatuses.map((v) => ({ label: v, remove: () => removeMulti('scanStatus', v) })),
+    ...tags.map((v) => ({ label: `#${v}`, remove: () => removeMulti('tags', v) })),
+    ...(categoryCt ? [{ label: categoryCt, remove: () => removeSingle('categoryCt') }] : []),
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '6px 0 8px' }}>
+      {chips.map(({ label, remove }) => (
+        <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px 3px 10px', background: '#eff6ff', color: '#3730a3', border: '1px solid #c7d2fe', borderRadius: 20, fontSize: 13, fontWeight: 500 }}>
+          {label}
+          <button
+            type="button"
+            onClick={remove}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#818cf8', padding: 0, fontSize: 16, lineHeight: 1, display: 'flex' }}
+            aria-label={`Remove ${label} filter`}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        onClick={clearAll}
+        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#6b7280', textDecoration: 'underline', padding: '2px 4px' }}
+      >
+        Clear all
+      </button>
+    </div>
+  );
+}
 
 const TYPE_LABELS: Record<string, string> = {
   document: 'Document',
@@ -41,27 +119,20 @@ const COLUMNS: ColumnDef<LibraryItem>[] = [
     key: 'name',
     header: 'Name',
     sortable: true,
-    filterable: true,
-    filterType: 'text',
+    filterable: false,
   },
   {
     key: 'type',
     header: 'Type',
-    filterable: true,
-    filterType: 'select',
-    filterOptions: Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label })),
+    sortable: true,
+    filterable: false,
     render: (v) => TYPE_LABELS[v as string] ?? (v as string),
   },
   {
     key: 'status',
     header: 'Status',
-    filterable: true,
-    filterType: 'select',
-    filterOptions: [
-      { value: 'draft', label: 'Draft' },
-      { value: 'published', label: 'Published' },
-      { value: 'archived', label: 'Archived' },
-    ],
+    sortable: true,
+    filterable: false,
     render: (v) => {
       const s = STATUS_COLORS[v as string] ?? { bg: '#f1f5f9', color: '#64748b' };
       return (
@@ -74,9 +145,8 @@ const COLUMNS: ColumnDef<LibraryItem>[] = [
   {
     key: 'categoryCt',
     header: 'Category',
-    filterable: true,
-    filterType: 'text',
-    render: (v) => v as string ?? '—',
+    filterable: false,
+    render: (v) => (v as string) ?? '—',
   },
   {
     key: 'viewCount',
@@ -99,28 +169,135 @@ const COLUMNS: ColumnDef<LibraryItem>[] = [
   },
 ];
 
-async function fetchLibrary(params: DataParams): Promise<DataPage<LibraryItem>> {
-  const result = await listLibrary({
-    cursor: params.cursor,
-    limit: params.limit,
-    search: params.search,
-    type: params.filters.type as LibraryType | undefined,
-    status: params.filters.status as LibraryStatus | undefined,
-    categoryCt: params.filters.categoryCt as string | undefined,
-  });
-  return { rows: result.items, nextCursor: result.nextCursor ?? undefined, total: result.total };
+function exportToCsv(rows: LibraryItem[]) {
+  const data = rows.map((r) => ({
+    name: r.name,
+    type: r.type,
+    status: r.status,
+    category: r.categoryCt ?? '',
+    tags: r.tags.join(', '),
+    viewCount: r.viewCount,
+    downloadCount: r.downloadCount,
+    createdAt: r.createdAt,
+    expiresAt: r.expiresAt ?? '',
+  }));
+  const csv = Papa.unparse(data);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `library-export-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export function LibraryClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const tUpload = useTranslations('library.upload');
   const t = useTranslations('dashboardPages');
   const [showCreate, setShowCreate] = useState(false);
   const [showUpload, setShowUpload] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedRows, setSelectedRows] = useState<LibraryItem[]>([]);
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
   function refresh() { setRefreshKey((k) => k + 1); }
+
+  // Key changes when URL filter params change — causes DataBrowser to remount and re-fetch.
+  const filterKey = useMemo(() => [
+    searchParams.get('types') ?? '',
+    searchParams.get('statuses') ?? '',
+    searchParams.get('categoryCt') ?? '',
+    searchParams.get('tags') ?? '',
+    searchParams.get('scanStatus') ?? '',
+    searchParams.get('officeId') ?? '',
+  ].join('|'), [searchParams]);
+
+  // Capture URL filter values in a ref so fetchLibrary closure stays stable.
+  const filterRef = useRef({
+    types: [] as LibraryType[],
+    statuses: [] as LibraryStatus[],
+    categoryCt: '',
+    tags: [] as string[],
+    scanStatus: '',
+    officeId: '',
+  });
+  filterRef.current = {
+    types: (searchParams.get('types')?.split(',').filter(Boolean) ?? []) as LibraryType[],
+    statuses: (searchParams.get('statuses')?.split(',').filter(Boolean) ?? []) as LibraryStatus[],
+    categoryCt: searchParams.get('categoryCt') ?? '',
+    tags: searchParams.get('tags')?.split(',').filter(Boolean) ?? [],
+    scanStatus: searchParams.get('scanStatus') ?? '',
+    officeId: searchParams.get('officeId') ?? '',
+  };
+
+  const fetchLibrary = useCallback(async (params: DataParams): Promise<DataPage<LibraryItem>> => {
+    const f = filterRef.current;
+    const result = await listLibrary({
+      cursor: params.cursor,
+      limit: params.limit,
+      search: params.search,
+      types: f.types.length > 0 ? f.types : undefined,
+      statuses: f.statuses.length > 0 ? f.statuses : undefined,
+      categoryCt: f.categoryCt || undefined,
+      scanStatus: f.scanStatus || undefined,
+      officeId: f.officeId || undefined,
+    });
+
+    // Client-side tag filter (tags are JSON — server can't filter them efficiently).
+    let items = result.items;
+    if (f.tags.length > 0) {
+      items = items.filter((item) => f.tags.some((tag) => item.tags.includes(tag)));
+    }
+
+    return { rows: items, nextCursor: result.nextCursor ?? undefined, total: result.total };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleSelectionChange(ids: string[], rows: LibraryItem[]) {
+    setSelectedIds(ids);
+    setSelectedRows(rows);
+  }
+
+  async function handleBulkPublish(eligibleIds: string[]): Promise<BulkResult> {
+    if (eligibleIds.length === 0) return { updated: 0, skipped: 0, failed: [] };
+    setBulkBusy(true);
+    try {
+      const result = await bulkPublishItems(eligibleIds);
+      refresh();
+      return result;
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function handleBulkArchive(eligibleIds: string[]): Promise<BulkResult> {
+    if (eligibleIds.length === 0) return { updated: 0, skipped: 0, failed: [] };
+    setBulkBusy(true);
+    try {
+      const result = await bulkArchiveItems(eligibleIds);
+      refresh();
+      return result;
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function handleBulkTag(ids: string[], tags: string[]): Promise<BulkResult> {
+    setBulkBusy(true);
+    try {
+      const result = await bulkTagItems(ids, tags);
+      refresh();
+      return result;
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  const activeChips = <ActiveFilterChips searchParams={searchParams} router={router} />;
 
   return (
     <div>
@@ -133,12 +310,6 @@ export function LibraryClient() {
         </button>
       </div>
 
-      <LibraryUploadDialog
-        visible={showUpload}
-        onHide={() => setShowUpload(false)}
-        onUploaded={refresh}
-      />
-
       {showCreate && (
         <CreateLinkPanel
           onCreated={() => { setShowCreate(false); refresh(); }}
@@ -146,37 +317,68 @@ export function LibraryClient() {
         />
       )}
 
-      <DataBrowser
-        key={refreshKey}
-        moduleId="library"
-        columns={COLUMNS}
-        fetchData={fetchLibrary}
-        onRowClick={(row) => router.push(`/library/${row.id}`)}
-        exportFilename="library"
-        rowActions={[
-          {
-            label: t('library.actions.publish'),
-            disabled: (r) => r.status === 'published',
-            onClick: async (r) => { await publishLibraryItem(r.id); refresh(); },
-          },
-          {
-            label: t('library.actions.archive'),
-            disabled: (r) => r.status === 'archived',
-            onClick: async (r) => { await archiveLibraryItem(r.id); refresh(); },
-            danger: true,
-          },
-          {
-            label: t('library.actions.delete'),
-            onClick: (r) => {
-              showConfirm(
-                t('library.actions.delete'),
-                t('library.deleteConfirm', { name: r.name }),
-                async () => { await deleteLibraryItem(r.id); refresh(); },
-              );
-            },
-            danger: true,
-          },
-        ]}
+      {/* ── Two-column layout: filter sidebar + data table ── */}
+      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+
+        {/* Left: filter sidebar (fixed width, offset aligns card top with search bar) */}
+        <div style={{ width: 260, flexShrink: 0, paddingTop: 10 }}>
+          <LibraryFilterBar />
+        </div>
+
+        {/* Right: bulk toolbar + table */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <LibraryBulkToolbar
+            selectedIds={selectedIds}
+            selectedRows={selectedRows}
+            busy={bulkBusy}
+            onPublish={handleBulkPublish}
+            onArchive={handleBulkArchive}
+            onTag={handleBulkTag}
+            onExportCsv={exportToCsv}
+            onClear={() => { setSelectedIds([]); setSelectedRows([]); refresh(); }}
+          />
+
+          <DataBrowser
+            key={`${filterKey}-${refreshKey}`}
+            moduleId={`library|${filterKey}`}
+            columns={COLUMNS}
+            fetchData={fetchLibrary}
+            onRowClick={(row) => router.push(`/library/${row.id}`)}
+            showCheckboxes
+            onSelectionChange={handleSelectionChange}
+            subToolbar={activeChips}
+            rowActions={[
+              {
+                label: t('library.actions.publish'),
+                disabled: (r) => r.status === 'published',
+                onClick: async (r) => { await publishLibraryItem(r.id); refresh(); },
+              },
+              {
+                label: t('library.actions.archive'),
+                disabled: (r) => r.status === 'archived',
+                onClick: async (r) => { await archiveLibraryItem(r.id); refresh(); },
+                danger: true,
+              },
+              {
+                label: t('library.actions.delete'),
+                onClick: (r) => {
+                  showConfirm(
+                    t('library.actions.delete'),
+                    t('library.deleteConfirm', { name: r.name }),
+                    async () => { await deleteLibraryItem(r.id); refresh(); },
+                  );
+                },
+                danger: true,
+              },
+            ]}
+          />
+        </div>
+      </div>
+
+      <LibraryUploadDialog
+        visible={showUpload}
+        onHide={() => setShowUpload(false)}
+        onUploaded={refresh}
       />
 
       <DeleteConfirmDialog

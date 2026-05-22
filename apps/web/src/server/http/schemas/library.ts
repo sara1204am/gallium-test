@@ -10,6 +10,12 @@ export const libraryQuerySchema = z.object({
   q: z.string().max(500).optional(),
   type: z.enum(LIBRARY_TYPES).optional(),
   status: z.enum(LIBRARY_STATUSES).optional(),
+  /** Comma-separated list of types for multiselect filtering (e.g. "document,link"). */
+  types: z.string().max(200).optional().transform((v) => v?.split(',').filter(Boolean)),
+  /** Comma-separated list of statuses for multiselect filtering (e.g. "draft,published"). */
+  statuses: z.string().max(100).optional().transform((v) => v?.split(',').filter(Boolean)),
+  /** Comma-separated scan status filter (e.g. "CLEAN" or "CLEAN,PENDING"). */
+  scanStatus: z.string().max(200).optional().transform((v) => v?.split(',').filter(Boolean)),
   categoryCt: z.string().max(100).optional(),
   officeId: z.string().max(50).optional(),
 });

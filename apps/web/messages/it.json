@@ -716,6 +716,40 @@
         "defaultFileName": "file",
         "fileUnavailable": "Questo file non è attualmente disponibile.",
         "viewCount": "{count} visualizzazioni"
+      },
+      "filters": {
+        "type": "Tipo",
+        "status": "Stato",
+        "category": "Categoria",
+        "tags": "Tag",
+        "scanStatus": "Stato scansione",
+        "office": "Ufficio",
+        "allOffices": "Tutti gli uffici",
+        "clearAll": "Cancella filtri",
+        "categoryPlaceholder": "Filtra per categoria",
+        "tagsPlaceholder": "Aggiungi tag…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# elemento selezionato} other {# elementi selezionati}}",
+        "capWarning": "Massimo 50 elementi per azione di massa. Deselezionane alcuni per continuare.",
+        "publish": "Pubblica",
+        "archive": "Archivia",
+        "tag": "Aggiungi tag",
+        "exportCsv": "Esporta CSV",
+        "clear": "Cancella selezione",
+        "tagDialog": {
+          "title": "Aggiungi tag agli elementi selezionati",
+          "hint": "I tag verranno uniti a quelli esistenti. I tag attuali vengono mantenuti.",
+          "confirm": "Applica tag",
+          "cancel": "Annulla"
+        },
+        "result": {
+          "title": "Azione di massa completata",
+          "updated": "{count, plural, one {# elemento aggiornato} other {# elementi aggiornati}}",
+          "skipped": "{count, plural, one {# elemento saltato} other {# elementi saltati}}",
+          "failed": "{count, plural, one {# elemento fallito} other {# elementi falliti}}",
+          "close": "Chiudi"
+        }
       }
     },
     "notifications": {

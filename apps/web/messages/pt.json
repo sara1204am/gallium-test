@@ -716,6 +716,40 @@
         "defaultFileName": "ficheiro",
         "fileUnavailable": "Este ficheiro está atualmente indisponível.",
         "viewCount": "{count} visualizações"
+      },
+      "filters": {
+        "type": "Tipo",
+        "status": "Estado",
+        "category": "Categoria",
+        "tags": "Etiquetas",
+        "scanStatus": "Estado de verificação",
+        "office": "Escritório",
+        "allOffices": "Todos os escritórios",
+        "clearAll": "Limpar filtros",
+        "categoryPlaceholder": "Filtrar por categoria",
+        "tagsPlaceholder": "Adicionar etiqueta…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# item selecionado} other {# itens selecionados}}",
+        "capWarning": "Máximo de 50 itens por ação em massa. Desselecione alguns para continuar.",
+        "publish": "Publicar",
+        "archive": "Arquivar",
+        "tag": "Adicionar etiquetas",
+        "exportCsv": "Exportar CSV",
+        "clear": "Limpar seleção",
+        "tagDialog": {
+          "title": "Adicionar etiquetas aos itens selecionados",
+          "hint": "As etiquetas serão combinadas com as existentes. As atuais são mantidas.",
+          "confirm": "Aplicar etiquetas",
+          "cancel": "Cancelar"
+        },
+        "result": {
+          "title": "Ação em massa concluída",
+          "updated": "{count, plural, one {# item atualizado} other {# itens atualizados}}",
+          "skipped": "{count, plural, one {# item ignorado} other {# itens ignorados}}",
+          "failed": "{count, plural, one {# item falhou} other {# itens falharam}}",
+          "close": "Fechar"
+        }
       }
     },
     "notifications": {

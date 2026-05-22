@@ -716,6 +716,40 @@
         "defaultFileName": "ملف",
         "fileUnavailable": "هذا الملف غير متاح حالياً.",
         "viewCount": "{count} مشاهدة"
+      },
+      "filters": {
+        "type": "النوع",
+        "status": "الحالة",
+        "category": "الفئة",
+        "tags": "العلامات",
+        "scanStatus": "حالة الفحص",
+        "office": "المكتب",
+        "allOffices": "جميع المكاتب",
+        "clearAll": "مسح الفلاتر",
+        "categoryPlaceholder": "تصفية حسب الفئة",
+        "tagsPlaceholder": "إضافة علامة…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# عنصر محدد} other {# عناصر محددة}}",
+        "capWarning": "الحد الأقصى 50 عنصرًا للإجراءات الجماعية. قم بإلغاء تحديد بعضها للمتابعة.",
+        "publish": "نشر",
+        "archive": "أرشفة",
+        "tag": "إضافة علامات",
+        "exportCsv": "تصدير CSV",
+        "clear": "مسح التحديد",
+        "tagDialog": {
+          "title": "إضافة علامات إلى العناصر المحددة",
+          "hint": "ستُدمج العلامات مع الموجودة. تُحفظ العلامات الحالية.",
+          "confirm": "تطبيق العلامات",
+          "cancel": "إلغاء"
+        },
+        "result": {
+          "title": "اكتمل الإجراء الجماعي",
+          "updated": "{count, plural, one {# عنصر تم تحديثه} other {# عناصر تم تحديثها}}",
+          "skipped": "{count, plural, one {# عنصر تخطّاه} other {# عناصر تخطّتها}}",
+          "failed": "{count, plural, one {# عنصر فشل} other {# عناصر فشلت}}",
+          "close": "إغلاق"
+        }
       }
     },
     "notifications": {

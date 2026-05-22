@@ -716,6 +716,40 @@
         "defaultFileName": "fichier",
         "fileUnavailable": "Ce fichier est actuellement indisponible.",
         "viewCount": "{count} vues"
+      },
+      "filters": {
+        "type": "Type",
+        "status": "Statut",
+        "category": "Catégorie",
+        "tags": "Étiquettes",
+        "scanStatus": "Statut d'analyse",
+        "office": "Bureau",
+        "allOffices": "Tous les bureaux",
+        "clearAll": "Effacer les filtres",
+        "categoryPlaceholder": "Filtrer par catégorie",
+        "tagsPlaceholder": "Ajouter une étiquette…"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
+        "capWarning": "Maximum 50 éléments par action groupée. Désélectionnez-en pour continuer.",
+        "publish": "Publier",
+        "archive": "Archiver",
+        "tag": "Ajouter des étiquettes",
+        "exportCsv": "Exporter CSV",
+        "clear": "Effacer la sélection",
+        "tagDialog": {
+          "title": "Ajouter des étiquettes aux éléments sélectionnés",
+          "hint": "Les étiquettes seront fusionnées avec les existantes. Les actuelles sont conservées.",
+          "confirm": "Appliquer les étiquettes",
+          "cancel": "Annuler"
+        },
+        "result": {
+          "title": "Action groupée terminée",
+          "updated": "{count, plural, one {# élément mis à jour} other {# éléments mis à jour}}",
+          "skipped": "{count, plural, one {# élément ignoré} other {# éléments ignorés}}",
+          "failed": "{count, plural, one {# élément a échoué} other {# éléments ont échoué}}",
+          "close": "Fermer"
+        }
       }
     },
     "notifications": {

@@ -114,15 +114,70 @@ export async function listLibrary(opts: {
   search?: string;
   type?: LibraryType;
   status?: LibraryStatus;
+  /** Multiselect: filter by any of these types. Serialized as comma-separated `types` param. */
+  types?: LibraryType[];
+  /** Multiselect: filter by any of these statuses. Serialized as comma-separated `statuses` param. */
+  statuses?: LibraryStatus[];
+  /** Single scan status filter (CLEAN | INFECTED | PENDING). */
+  scanStatus?: string;
   categoryCt?: string;
   officeId?: string;
 } = {}): Promise<LibraryListResult> {
   const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(opts)) {
+  const { types, statuses, ...scalar } = opts;
+  for (const [k, v] of Object.entries(scalar)) {
     if (v !== undefined) p.set(k, String(v));
   }
+  if (types && types.length > 0) p.set('types', types.join(','));
+  if (statuses && statuses.length > 0) p.set('statuses', statuses.join(','));
   const qs = p.toString();
   return call(`/api/library${qs ? `?${qs}` : ''}`);
+}
+
+// ─── Bulk operations (Promise.allSettled — partial failures don't abort batch) ──
+
+export interface BulkResult {
+  updated: number;
+  skipped: number;
+  failed: { id: string; error: string }[];
+}
+
+export async function bulkPublishItems(ids: string[]): Promise<BulkResult> {
+  const results = await Promise.allSettled(ids.map((id) => publishLibraryItem(id)));
+  return results.reduce<BulkResult>(
+    (acc, r, i) => {
+      if (r.status === 'fulfilled') acc.updated++;
+      else acc.failed.push({ id: ids[i] ?? '', error: (r.reason as Error)?.message ?? 'error' });
+      return acc;
+    },
+    { updated: 0, skipped: 0, failed: [] },
+  );
+}
+
+export async function bulkArchiveItems(ids: string[]): Promise<BulkResult> {
+  const results = await Promise.allSettled(ids.map((id) => archiveLibraryItem(id)));
+  return results.reduce<BulkResult>(
+    (acc, r, i) => {
+      if (r.status === 'fulfilled') acc.updated++;
+      else acc.failed.push({ id: ids[i] ?? '', error: (r.reason as Error)?.message ?? 'error' });
+      return acc;
+    },
+    { updated: 0, skipped: 0, failed: [] },
+  );
+}
+
+export async function bulkTagItems(ids: string[], tags: string[]): Promise<BulkResult> {
+  const results = await Promise.allSettled(
+    ids.map((id) => updateLibraryItem(id, { tags })),
+  );
+  return results.reduce<BulkResult>(
+    (acc, r, i) => {
+      if (r.status === 'fulfilled') acc.updated++;
+      else acc.failed.push({ id: ids[i] ?? '', error: (r.reason as Error)?.message ?? 'error' });
+      return acc;
+    },
+    { updated: 0, skipped: 0, failed: [] },
+  );
 }
 
 export async function getLibraryItem(id: string): Promise<LibraryItem> {
