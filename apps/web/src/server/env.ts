@@ -88,6 +88,39 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+
+  // REQ-9 / REQ-10: Cloudflare Turnstile keys. Site key is public (shipped to
+  // the client wrapper); secret key is server-only. Both are optional in dev
+  // — when secret is unset, `verifyTurnstile()` skips and returns ok.
+  TURNSTILE_SITE_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+
+  // Queue producer toggles — set to "true" to enable AI background jobs.
+  // All default to "false" (disabled). Restart the web server to apply.
+  QUEUE_EMBED_BENEFICIARY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_EMBED_LIBRARY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_EMBED_DMS_CHUNK_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_BUG_REPORT_AI_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_FORM_ENGINE_ANALYZE_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_FORM_ENGINE_TRANSLATE_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the

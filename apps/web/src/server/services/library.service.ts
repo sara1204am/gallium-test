@@ -41,6 +41,7 @@ import {
 } from '../repositories/library.repository';
 import { embed, fmtVector } from '../ai/embedding';
 import { embedLibraryQueue } from '../queues/embed-library.queue';
+import { env } from '../env';
 // Wired to LU-3's real magic-byte validator (returns `MagicByteResult`) and the
 // real `library-scan` BullMQ queue. De-stub completed by LU-INT (Wave 2).
 import { validateMagicBytes } from '../scan/magic-bytes';
@@ -791,9 +792,11 @@ export async function publishItem(
   if (!row) throw new NotFoundError('library_not_found');
   if (row.status === 'archived') throw new ValidationError({ status: ['cannot re-publish archived item'] });
   await setStatus(ctx.prisma, id, 'published', ctx.user?.id ?? '');
-  embedLibraryQueue.add('embed', { libraryId: id }).catch((err) =>
-    ctx.logger.warn({ err, libraryId: id }, 'embed-library: enqueue failed'),
-  );
+  if (env.QUEUE_EMBED_LIBRARY_ENABLED) {
+    embedLibraryQueue.add('embed', { libraryId: id }).catch((err) =>
+      ctx.logger.warn({ err, libraryId: id }, 'embed-library: enqueue failed'),
+    );
+  }
 }
 
 export async function archiveItem(

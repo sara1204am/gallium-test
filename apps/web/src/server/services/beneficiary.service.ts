@@ -6,6 +6,7 @@ import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
 import type { BulkBeneficiaryInput } from '../http/schemas/beneficiary';
 import { embedBeneficiaryQueue } from '../queues/embed-beneficiary.queue';
+import { env } from '../env';
 import {
   checkEmailExists,
   checkUsernameExists,
@@ -126,9 +127,11 @@ export async function createBeneficiaryService(
 
   ctx.logger.info({ id: row.id, email: row.email }, 'beneficiary.create');
   ctx.qc.invalidate('beneficiary').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
-  embedBeneficiaryQueue.add('embed', { beneficiaryId: row.id }).catch((err) =>
-    ctx.logger.warn({ err, id: row.id }, 'embed-beneficiary: enqueue failed'),
-  );
+  if (env.QUEUE_EMBED_BENEFICIARY_ENABLED) {
+    embedBeneficiaryQueue.add('embed', { beneficiaryId: row.id }).catch((err) =>
+      ctx.logger.warn({ err, id: row.id }, 'embed-beneficiary: enqueue failed'),
+    );
+  }
   return row;
 }
 
@@ -185,9 +188,11 @@ export async function updateBeneficiaryService(
 
   ctx.logger.info({ id, changes: Object.keys(input) }, 'beneficiary.update');
   ctx.qc.invalidate('beneficiary').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
-  embedBeneficiaryQueue.add('embed', { beneficiaryId: id }).catch((err) =>
-    ctx.logger.warn({ err, id }, 'embed-beneficiary: enqueue failed'),
-  );
+  if (env.QUEUE_EMBED_BENEFICIARY_ENABLED) {
+    embedBeneficiaryQueue.add('embed', { beneficiaryId: id }).catch((err) =>
+      ctx.logger.warn({ err, id }, 'embed-beneficiary: enqueue failed'),
+    );
+  }
   return row;
 }
 
