@@ -29,6 +29,7 @@ import { standaloneAlertWorker } from './jobs/standalone-alert.job';
 import { reportRenderDefinitionWorker } from './jobs/report-render-definition.job';
 import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
 import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
+import { formWebhookWorker } from './jobs/form-webhook-dispatch.job';
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
 import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
@@ -79,14 +80,14 @@ wss.on('connection', (socket, req) => {
 initThemeBroadcast();
 
 export const scheduler = new ToadScheduler();
-scheduler.addSimpleIntervalJob(libraryExpiryJob);
-scheduler.addSimpleIntervalJob(libraryOrphanSweepJob);
-scheduler.addSimpleIntervalJob(retentionJob);
-scheduler.addSimpleIntervalJob(refreshViewsJob);
-scheduler.addSimpleIntervalJob(aiSpendRefreshJob);
-scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
-scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
-scheduler.addCronJob(logInsightsNightlyJob);
+if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);
+if (env.SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED)   scheduler.addSimpleIntervalJob(libraryOrphanSweepJob);
+if (env.SCHEDULER_RETENTION_ENABLED)              scheduler.addSimpleIntervalJob(retentionJob);
+if (env.SCHEDULER_REFRESH_VIEWS_ENABLED)          scheduler.addSimpleIntervalJob(refreshViewsJob);
+if (env.SCHEDULER_AI_SPEND_REFRESH_ENABLED)       scheduler.addSimpleIntervalJob(aiSpendRefreshJob);
+if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
+if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
+if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -119,6 +120,7 @@ const shutdown = async (signal: string) => {
     reportRenderDefinitionWorker.close(),
     formEngineAnalyzeWorker.close(),
     formEngineTranslateWorker.close(),
+    formWebhookWorker.close(),
     contactFollowupScoreWorker.close(),
     contactImportBulkWorker.close(),
     contactSmartTagWorker.close(),

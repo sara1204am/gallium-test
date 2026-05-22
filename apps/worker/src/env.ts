@@ -24,15 +24,19 @@ const schema = z.object({
   FILE_SCANNER: z.enum(['clamav', 'stub']).default('stub'),
   CLAMAV_HOST: z.string().min(1).default('localhost'),
   CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
-  // OpenAI — required by embedding jobs. Optional so the worker starts without
-  // the key; jobs simply fail-fast if embedding is attempted without it.
-  OPENAI_API_KEY: z.string().min(1).optional(),
-  OPENAI_EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
-  AI_MODEL: z.string().default('gpt-4o-mini'),
-  // Model used by the nightly log-insights job. Falls back to AI_MODEL via the
-  // job's own default; declared here so the env validator does not strip it
-  // from process.env (Zod ignores unknown keys, but documenting it keeps the
-  // single source-of-truth in this schema).
+  // Unified AI config (mirrors apps/web/src/server/ai/env.ts). One model +
+  // key + base URL drives every AI call; any OpenAI-compatible endpoint works.
+  // Legacy OPENAI_*/ANTHROPIC_* are accepted as fallbacks so old .env files
+  // keep working.
+  AI_MODEL: z.string().optional(),
+  AI_KEY: z.string().optional(),
+  AI_BASE_URL: z.string().optional(),
+  AI_EMBEDDING_MODEL: z.string().optional(),
+  // Legacy fallbacks (deprecated).
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_BASE_URL: z.string().optional(),
+  OPENAI_EMBEDDING_MODEL: z.string().optional(),
+  ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_LOGS_MODEL: z.string().optional(),
   // Puppeteer — path to system Chromium; if unset, Puppeteer looks for its own bundled browser.
   CHROMIUM_PATH: z.string().optional(),
@@ -43,6 +47,40 @@ const schema = z.object({
   ZENDESK_API_KEY: z.string().optional(),
   ZENDESK_SUBDOMAIN: z.string().optional(),
   ZENDESK_EMAIL: z.string().optional(),
+  // Scheduler toggles — set to "true" to enable individual automatic jobs.
+  // All default to "false" (disabled). Jobs marked [LLM] call the language model.
+  SCHEDULER_LIBRARY_EXPIRY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_RETENTION_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_REFRESH_VIEWS_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_AI_SPEND_REFRESH_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_AI_SPIKE_DETECT_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_AI_EVAL_NIGHTLY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 // `.env` files commonly contain `KEY=` with no value, which parses to `''`
@@ -56,4 +94,33 @@ function withoutEmptyValues(source: NodeJS.ProcessEnv): Record<string, string | 
   return out;
 }
 
-export const env = schema.parse(withoutEmptyValues(process.env));
+function firstNonEmpty(...vals: Array<string | undefined>): string | undefined {
+  for (const v of vals) {
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+  }
+  return undefined;
+}
+
+// A base URL may be pasted as a full endpoint; the OpenAI SDK wants the base.
+function normalizeBaseUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  let url = raw.trim();
+  if (!url) return undefined;
+  url = url.replace(/\/(chat\/completions|responses|completions|embeddings)\/?$/i, '');
+  url = url.replace(/\/+$/, '');
+  return url || undefined;
+}
+
+const parsed = schema.parse(withoutEmptyValues(process.env));
+
+// Resolve the canonical AI config once, applying legacy fallbacks. The rest of
+// the worker reads `env.AI_KEY` / `env.AI_BASE_URL` / `env.AI_MODEL` /
+// `env.AI_EMBEDDING_MODEL`.
+export const env = {
+  ...parsed,
+  AI_MODEL: firstNonEmpty(parsed.AI_MODEL, parsed.OPENAI_LOGS_MODEL) ?? 'gpt-4o-mini',
+  AI_KEY: firstNonEmpty(parsed.AI_KEY, parsed.OPENAI_API_KEY, parsed.ANTHROPIC_API_KEY),
+  AI_BASE_URL: normalizeBaseUrl(firstNonEmpty(parsed.AI_BASE_URL, parsed.OPENAI_BASE_URL)),
+  AI_EMBEDDING_MODEL:
+    firstNonEmpty(parsed.AI_EMBEDDING_MODEL, parsed.OPENAI_EMBEDDING_MODEL) ?? 'text-embedding-3-small',
+};
