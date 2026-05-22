@@ -47,6 +47,7 @@ export interface DmsListItem {
   model: string;
   modelId: string;
   ownerUserId: string;
+  tags: string[];
 }
 
 export interface DmsList {
@@ -140,6 +141,7 @@ export interface InitUploadInput {
   fileSize: number;
   categoryCt?: string;
   description?: string;
+  tags?: string[];
   model?: string;
   modelId?: string;
 }

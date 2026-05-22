@@ -374,6 +374,9 @@ model dms {
   groupId     String?   @map("group_id") @db.VarChar(50)
   parseStatus String?   @default("PENDING") @map("parse_status") @db.VarChar(20)
   parsedText  String?   @map("parsed_text") @db.Text
+  // Free-form labels set by the uploader. Stored as a Postgres text[] so
+  // queries can use `array_contains` for fast tag filtering without a join.
+  tags        String[]  @default([])
   // Multi-tenant office scope. Nullable: a polymorphic `dms` row may have no
   // derivable office (e.g. a user-owned doc); a scoped query excludes NULLs
   // (fail-closed), an admin sees all. Set on upload from the uploader's office.

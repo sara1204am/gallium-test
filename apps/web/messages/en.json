@@ -614,7 +614,44 @@
       },
       "preview": {
         "unsupported": "Preview is not available for this file type.",
-        "download": "Download to view"
+        "download": "Download to view",
+        "metadata": {
+          "fileName": "File",
+          "size": "Size",
+          "mime": "Type",
+          "category": "Category",
+          "entity": "Attached to",
+          "created": "Uploaded",
+          "tags": "Tags"
+        }
+      },
+      "upload": {
+        "dialogTitle": "Upload document",
+        "dropHint": "Drop a file here or click to browse",
+        "dropSubhint": "Up to 100 MB",
+        "submit": "Upload",
+        "cancel": "Cancel",
+        "categoryPlaceholder": "Select or type a category…",
+        "tagsPlaceholder": "Type and press Enter",
+        "entityPlaceholder": "Search…",
+        "entityFilterPlaceholder": "Type at least 2 characters",
+        "entityHint": "Type to search",
+        "entityEmpty": "No matches",
+        "field": {
+          "name": "Name",
+          "description": "Description",
+          "category": "Category",
+          "tags": "Tags",
+          "entity": "Attach to",
+          "entityKind": {
+            "none": "Nothing",
+            "beneficiary": "Beneficiary",
+            "office": "Office"
+          }
+        },
+        "errors": {
+          "fileRequired": "Please pick a file first."
+        }
       },
       "errors": {
         "loadFailed": "Failed to load.",

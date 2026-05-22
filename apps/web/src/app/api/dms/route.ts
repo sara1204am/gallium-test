@@ -1,9 +1,14 @@
-import { ZodError, z } from 'zod';
+import { z } from 'zod';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
 import { initUpload, list } from '@/server/services/dms.service';
-import { fileMimeSchema, fileNameSchema, fileSizeSchema } from '@ga10/shared';
+import {
+  fileMimeSchema,
+  fileNameSchema,
+  fileSizeSchema,
+  dmsTagsSchema,
+} from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,6 +61,7 @@ const uploadInitSchema = z
     fileSize: z.coerce.number().pipe(fileSizeSchema),
     categoryCt: z.string().max(100).optional(),
     description: z.string().max(2000).optional(),
+    tags: dmsTagsSchema.optional(),
     model: z.string().max(100).optional(),
     modelId: z.string().max(50).optional(),
   })

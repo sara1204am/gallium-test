@@ -3,6 +3,7 @@ export * from './schemas/bug-report';
 export * from './schemas/client-events';
 export * from './schemas/common';
 export * from './schemas/upload';
+export * from './schemas/dms';
 export * from './schemas/import-registry';
 export * from './schemas/form-engine';
 export * from './schemas/forms';

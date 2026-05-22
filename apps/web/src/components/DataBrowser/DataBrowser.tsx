@@ -102,6 +102,15 @@ interface Props<R extends Row> {
   /** Sync sort/filters to URL search params */
   syncUrl?: boolean;
   /**
+   * Override the generic `DataBrowserCard` rendering when `viewMode === 'card'`.
+   * Receives the row plus a context with `selected` + handlers so the custom
+   * card can wire selection and clicks consistently with the table view.
+   */
+  renderCard?: (
+    row: R,
+    ctx: { selected: boolean; onToggle: () => void; onClick: () => void },
+  ) => React.ReactNode;
+  /**
    * Opt-in DataBrowser AI integration. When set, renders the Cmd-K panel
    * (NL → filter, smart columns, smart sort, summary) above the table and
    * loads quality/anomaly badges for the listed fields. The server-side
@@ -132,6 +141,7 @@ export function DataBrowser<R extends Row>({
   emptyStateCta,
   pageSizes = DEFAULT_PAGE_SIZES,
   syncUrl = false,
+  renderCard,
   ai,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
@@ -788,16 +798,35 @@ export function DataBrowser<R extends Row>({
           emptyNode={isEmpty ? EmptyState : undefined}
         />
       ) : effectiveViewMode === 'card' ? (
-        <DataBrowserCard
-          rows={displayedRows}
-          columns={visibleCols}
-          rowKey={rowKey}
-          selected={selected}
-          onSelect={toggleRow}
-          onRowClick={onRowClick}
-          rowActions={rowActions}
-          emptyNode={isEmpty ? EmptyState : undefined}
-        />
+        renderCard ? (
+          <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+            {isEmpty
+              ? EmptyState
+              : displayedRows.map((r) => {
+                  const id = String(r[rowKey as string]);
+                  return (
+                    <div key={id}>
+                      {renderCard(r, {
+                        selected: selected.has(id),
+                        onToggle: () => toggleRow(id),
+                        onClick: () => onRowClick?.(r),
+                      })}
+                    </div>
+                  );
+                })}
+          </div>
+        ) : (
+          <DataBrowserCard
+            rows={displayedRows}
+            columns={visibleCols}
+            rowKey={rowKey}
+            selected={selected}
+            onSelect={toggleRow}
+            onRowClick={onRowClick}
+            rowActions={rowActions}
+            emptyNode={isEmpty ? EmptyState : undefined}
+          />
+        )
       ) : (
         <div
           ref={enableVirtual ? containerRef : undefined}

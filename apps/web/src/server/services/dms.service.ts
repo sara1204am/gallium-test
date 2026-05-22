@@ -33,6 +33,7 @@ export interface DmsDto {
   model: string;
   modelId: string;
   ownerUserId: string;
+  tags: string[];
 }
 
 type RawListItem = Awaited<ReturnType<typeof listAll>>['items'][number];
@@ -51,6 +52,7 @@ function toDto(row: RawListItem): DmsDto {
     model: row.model,
     modelId: row.modelId,
     ownerUserId: row.userId,
+    tags: row.tags ?? [],
   };
 }
 
@@ -173,6 +175,7 @@ export interface InitUploadInput {
   fileSize: number;
   categoryCt?: string;
   description?: string;
+  tags?: string[];
   model?: string;
   modelId?: string;
 }
@@ -223,6 +226,7 @@ export async function initUpload(
     fileSize: input.fileSize,
     categoryCt: input.categoryCt,
     description: input.description,
+    tags: input.tags,
     model,
     modelId,
     // Office scope: the document belongs to the uploader's office. A scoped
@@ -382,5 +386,6 @@ export async function getDetail(
     ownerUserId: doc.userId,
     filePath: doc.filePath,
     softDelete: doc.softDelete ?? false,
+    tags: doc.tags ?? [],
   };
 }

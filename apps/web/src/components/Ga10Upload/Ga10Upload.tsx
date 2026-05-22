@@ -8,6 +8,7 @@ export interface UploadMeta {
   name?: string;
   categoryCt?: string;
   description?: string;
+  tags?: string[];
   model?: string;
   modelId?: string;
 }
@@ -28,6 +29,23 @@ interface Props {
 
 const MAX_CONCURRENT = 5;
 const MAX_BYTES = 100 * 1024 * 1024;
+const CONFIRM_RETRY_DELAY_MS = 500;
+
+// MinIO sometimes lags by a few hundred ms before HEAD on the object returns
+// 200, so the first confirm attempt occasionally races and fails with
+// `upload_not_found`. One retry after 500 ms is enough in practice.
+async function confirmUploadWithRetry(id: string) {
+  try {
+    return await confirmUpload(id);
+  } catch (err) {
+    const transient =
+      err instanceof ApiError &&
+      (err.status >= 500 || err.code === 'upload_not_found');
+    if (!transient) throw err;
+    await new Promise((r) => setTimeout(r, CONFIRM_RETRY_DELAY_MS));
+    return await confirmUpload(id);
+  }
+}
 
 export function Ga10Upload({ meta = {}, onDone }: Props) {
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -66,6 +84,7 @@ export function Ga10Upload({ meta = {}, onDone }: Props) {
         fileSize: file.size,
         categoryCt: meta.categoryCt,
         description: meta.description,
+        tags: meta.tags,
         model: meta.model,
         modelId: meta.modelId,
       });
@@ -92,14 +111,21 @@ export function Ga10Upload({ meta = {}, onDone }: Props) {
 
       patch(entry.id, { progress: 90 });
 
-      const confirmed = await confirmUpload(init.id);
+      const confirmed = await confirmUploadWithRetry(init.id);
       const scanStatus = (confirmed as { scanStatus?: 'CLEAN' | 'INFECTED' }).scanStatus ?? 'CLEAN';
       patch(entry.id, { status: 'done', progress: 100, scanStatus });
       onDone?.();
     } catch (e) {
-      const msg = e instanceof ApiError
-        ? `Error ${e.status}: ${e.code}`
-        : e instanceof Error ? e.message : 'Upload failed.';
+      // Surface enough detail to debug confirm failures (they leave PENDING
+      // rows hidden by the list filter, so a silent error is worse than ugly).
+      let msg: string;
+      if (e instanceof ApiError) {
+        msg = `Upload confirm failed (${e.status} ${e.code}). The file may need to be re-uploaded.`;
+      } else if (e instanceof Error) {
+        msg = e.message;
+      } else {
+        msg = 'Upload failed.';
+      }
       patch(entry.id, { status: 'error', error: msg });
     } finally {
       activeRef.current--;
@@ -119,12 +145,25 @@ export function Ga10Upload({ meta = {}, onDone }: Props) {
       error: null,
       scanStatus: null,
     }));
-    setEntries((prev) => {
-      const next = [...prev, ...newEntries];
-      newEntries.forEach((e) => { queueRef.current.push(e.id); });
-      setTimeout(() => runNext(next), 0);
-      return next;
-    });
+    // CRITICAL: all side effects live OUTSIDE the setState updater. React
+    // can invoke updaters more than once under StrictMode / concurrent
+    // rendering (and this app has `reactStrictMode: true`). Pushing to
+    // `queueRef` from inside the updater would queue the same file twice
+    // and `runNext` would fire two PUT/confirm cycles → a duplicate row
+    // on the server.
+    for (const e of newEntries) {
+      queueRef.current.push(e.id);
+    }
+    setEntries((prev) => [...prev, ...newEntries]);
+    // Run the queue drain on the next tick, after the state update is
+    // committed. We read the latest entries via the setEntries identity
+    // callback (which is single-fire because setTimeout schedules once).
+    setTimeout(() => {
+      setEntries((current) => {
+        runNext(current);
+        return current;
+      });
+    }, 0);
   }
 
   function onInputChange(e: React.ChangeEvent<HTMLInputElement>) {

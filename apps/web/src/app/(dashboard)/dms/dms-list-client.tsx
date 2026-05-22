@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
 import type { BulkAction, DataPage, DataParams, RowAction } from '@/components/DataBrowser/types';
 import {
@@ -13,18 +14,21 @@ import {
   type DmsListItem,
 } from '@/lib/api/dms';
 import { ApiError } from '@/lib/api/client';
-import { Ga10Upload } from '@/components/Ga10Upload/Ga10Upload';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { buildDmsColumns } from './_browser-schema';
 import { DmsPreviewDialog } from '@/components/dms/DmsPreviewDialog';
+import { DmsUploadDialog } from '@/components/dms/DmsUploadDialog';
+import { DmsFileCard } from '@/components/dms/DmsFileCard';
+
+const DMS_QUERY_KEY = ['dms', 'list'] as const;
 
 export function DmsListClient() {
   const t = useTranslations('dashboardPages');
+  const queryClient = useQueryClient();
   const [showUpload, setShowUpload] = useState(false);
   const [preview, setPreview] = useState<DmsListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
   const resolveError = useCallback(
@@ -66,15 +70,13 @@ export function DmsListClient() {
         search: params.search,
       });
       return { rows: result.items, nextCursor: result.nextCursor, total: result.total };
-      // refreshKey is referenced so a manual refresh re-runs the query
     },
-    // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey forces re-fetch after mutations
-    [refreshKey],
+    [],
   );
 
   const triggerRefresh = useCallback(() => {
-    setRefreshKey((k) => k + 1);
-  }, []);
+    queryClient.invalidateQueries({ queryKey: DMS_QUERY_KEY });
+  }, [queryClient]);
 
   const onPreview = useCallback((row: DmsListItem) => {
     setPreview(row);
@@ -146,24 +148,17 @@ export function DmsListClient() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button
-          label={showUpload ? t('dms.hideUpload') : t('dms.uploadBtn')}
+          label={t('dms.uploadBtn')}
           icon="pi pi-upload"
-          onClick={() => setShowUpload((v) => !v)}
+          onClick={() => setShowUpload(true)}
         />
       </div>
 
-      {showUpload && (
-        <div
-          style={{
-            border: '1px solid var(--color-border)',
-            borderRadius: 'var(--radius)',
-            padding: '16px 20px',
-            background: 'var(--color-surface, #fafafa)',
-          }}
-        >
-          <Ga10Upload onDone={triggerRefresh} />
-        </div>
-      )}
+      <DmsUploadDialog
+        visible={showUpload}
+        onHide={() => setShowUpload(false)}
+        onUploaded={triggerRefresh}
+      />
 
       {error && (
         <p
@@ -189,11 +184,26 @@ export function DmsListClient() {
         bulkActions={bulkActions}
         onRowClick={onPreview}
         exportFilename="documents"
-        viewModes={['table', 'card']}
+        viewModes={['card', 'table']}
         syncUrl
+        renderCard={(row, ctx) => (
+          <DmsFileCard
+            doc={row}
+            selected={ctx.selected}
+            onToggle={ctx.onToggle}
+            onPreview={() => setPreview(row)}
+            onDownload={() => onDownload(row)}
+            onDelete={() => onSingleDelete(row)}
+          />
+        )}
       />
 
-      <DmsPreviewDialog doc={preview} onClose={() => setPreview(null)} />
+      <DmsPreviewDialog
+        doc={preview}
+        onClose={() => setPreview(null)}
+        onDownload={(d) => onDownload(d)}
+        onDelete={(d) => onSingleDelete(d)}
+      />
       <DeleteConfirmDialog
         confirmation={confirmation}
         onConfirm={handleConfirm}
