@@ -1026,15 +1026,23 @@ model catalog {
   feNote                  String?   @map("fe_note") @db.Text
   feComponentId           String?   @map("fe_component_id") @db.VarChar(50)
   feOptions               Json?     @map("fe_options")
+  // Strict single-parent tree for the standalone catalog editor. Kept in sync
+  // with catalog_dependency (the runtime DAG) by catalog.service.
+  parentCatalogId         String?   @map("parent_catalog_id") @db.VarChar(50)
+  sortOrder               Int       @default(0) @map("sort_order")
+  icon                    String?   @db.VarChar(50)
 
   items      catalog_item[]
   dependsOn  catalog_dependency[] @relation("CatalogChild")
   requiredBy catalog_dependency[] @relation("CatalogParent")
+  parentCatalog catalog?  @relation("CatalogTree", fields: [parentCatalogId], references: [id], onDelete: SetNull)
+  childCatalogs catalog[] @relation("CatalogTree")
 
   @@index([code])
   @@index([officeId])
   @@index([scope, projectId], map: "catalog_scope_project_idx")
   @@index([feComponentId], map: "catalog_fe_component_idx")
+  @@index([parentCatalogId], map: "catalog_parent_idx")
 }
 
 model catalog_dependency {
