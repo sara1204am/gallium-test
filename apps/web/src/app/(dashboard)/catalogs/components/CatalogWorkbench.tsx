@@ -138,6 +138,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   const [aiBusyGlobal, setAiBusyGlobal] = useState(false);
   const [aiBusySort, setAiBusySort] = useState(false);
   const [aiBusyDialog, setAiBusyDialog] = useState(false);
+  const [savingDialog, setSavingDialog] = useState(false);
+  const [savingItemId, setSavingItemId] = useState<string | null>(null);
 
   // ─── Table filters ──────────────────────────────────────────────────────────
   const [search, setSearch] = useState('');
@@ -294,6 +296,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   async function saveItemDialog(data: { code: string; parentItemId: string | null; labelTranslations: Record<string, string> }) {
     if (!selectedCatalog) return;
     const label = data.labelTranslations.es || Object.values(data.labelTranslations).find((v) => v?.trim()) || undefined;
+    setSavingDialog(true);
     try {
       if (itemDialog.mode === 'create') {
         await createItem(selectedCatalog.id, {
@@ -314,10 +317,12 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       invalidateItems();
       setItemDialog({ open: false, mode: 'create', initial: {} });
     } catch (e) { showError(e); }
+    finally { setSavingDialog(false); }
   }
 
   async function inlineUpdateItem(updated: CatalogItemRow) {
     if (!selectedCatalog) return;
+    setSavingItemId(updated.id);
     try {
       await updateItem(selectedCatalog.id, updated.id, {
         code: updated.code,
@@ -326,6 +331,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       });
       invalidateItems();
     } catch (e) { showError(e); }
+    finally { setSavingItemId(null); }
   }
 
   function confirmDeleteItem(item: CatalogItemRow) {
@@ -659,6 +665,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
                   aiBusyItemId={aiBusyItemId}
                   aiBusyGlobal={aiBusyGlobal}
                   aiBusySort={aiBusySort}
+                  savingItemId={savingItemId}
                   onUpdate={inlineUpdateItem}
                   onSetSortOrder={setItemSortOrder}
                   onEdit={openEditItem}
@@ -700,6 +707,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           existingCodes={existingCodes}
           crossCatalog={crossCatalogMap}
           aiBusy={aiBusyDialog}
+          saving={savingDialog}
           onClose={() => setItemDialog({ open: false, mode: 'create', initial: {} })}
           onSave={saveItemDialog}
           onAiFill={aiFillDialog}

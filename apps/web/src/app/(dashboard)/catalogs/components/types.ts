@@ -23,7 +23,8 @@ export const DEFAULT_VIEW_SETTINGS: ViewSettings = {
   showIds: false,
   pinFirstCol: false,
   pinLastCol: true,
-  visibleLanguages: ['es', 'en', 'fr'],
+  // All supported languages selected by default.
+  visibleLanguages: ['es', 'en', 'fr', 'pt', 'de', 'it', 'ar'],
 };
 
-export const VIEW_SETTINGS_LS_KEY = 'catalog-workbench:view-settings:v1';
+export const VIEW_SETTINGS_LS_KEY = 'catalog-workbench:view-settings:v2';

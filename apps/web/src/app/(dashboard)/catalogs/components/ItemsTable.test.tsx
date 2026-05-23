@@ -123,6 +123,7 @@ function baseProps() {
     aiBusyItemId: null,
     aiBusyGlobal: false,
     aiBusySort: false,
+    savingItemId: null,
     onUpdate: noop,
     onSetSortOrder: noop,
     onEdit: noop,

@@ -29,6 +29,7 @@ interface ItemDialogProps {
   existingCodes: string[];
   crossCatalog: Map<string, string[]>;
   aiBusy: boolean;
+  saving: boolean;
   onClose: () => void;
   onSave: (data: {
     code: string;
@@ -70,6 +71,7 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
     existingCodes,
     crossCatalog,
     aiBusy,
+    saving,
     onClose,
     onSave,
     onAiFill,
@@ -188,7 +190,8 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
               ? t('catalogs.workbench.create')
               : t('catalogs.workbench.save')
           }
-          icon="pi pi-check"
+          icon={saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'}
+          disabled={saving}
           onClick={handleSubmit(onSubmit)}
         />
       </div>

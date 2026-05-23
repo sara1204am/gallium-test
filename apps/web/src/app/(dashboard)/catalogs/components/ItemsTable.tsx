@@ -17,6 +17,7 @@ import { Button } from 'primereact/button';
 import { MultiSelect } from 'primereact/multiselect';
 import { IconField } from 'primereact/iconfield';
 import { InputIcon } from 'primereact/inputicon';
+import { ProgressSpinner } from 'primereact/progressspinner';
 import { LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
 import type { CatalogRow, CatalogItemRow } from './types';
 
@@ -38,6 +39,7 @@ interface ItemsTableProps {
   aiBusyItemId: string | null;
   aiBusyGlobal: boolean;
   aiBusySort: boolean;
+  savingItemId: string | null;
   onUpdate: (item: CatalogItemRow) => void;
   onSetSortOrder: (itemId: string, position: number) => void;
   onEdit: (item: CatalogItemRow) => void;
@@ -109,6 +111,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
     aiBusyItemId,
     aiBusyGlobal,
     aiBusySort,
+    savingItemId,
     onUpdate,
     onSetSortOrder,
     onEdit,
@@ -284,6 +287,13 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
 
   const actionsBody = (row: CatalogItemRow) => {
     const busy = aiBusyItemId === row.id;
+    if (savingItemId === row.id) {
+      return (
+        <div className="row-saving">
+          <i className="pi pi-spin pi-spinner" style={{ fontSize: 14, color: '#6366f1' }} />
+        </div>
+      );
+    }
     return (
       <div className="row-actions">
         <Button
@@ -523,7 +533,13 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   return (
-    <>
+    <div className="items-table-area">
+      {aiBusyGlobal && (
+        <div className="items-busy-overlay">
+          <ProgressSpinner style={{ width: 48, height: 48 }} strokeWidth="4" />
+          <span className="busy-text">{t('catalogs.workbench.aiRunning')}</span>
+        </div>
+      )}
       <div className="items-toolbar">
         <div className="items-toolbar-start">{leftToolbar}</div>
         <div className="items-toolbar-end">{rightToolbar}</div>
@@ -667,6 +683,6 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
           </DataTable>
         </div>
       )}
-    </>
+    </div>
   );
 }
