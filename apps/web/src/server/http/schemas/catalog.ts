@@ -14,9 +14,9 @@ export const catalogCreateSchema = z
     nameTranslations: translationsSchema,
     description: z.string().max(5000).optional(),
     descriptionTranslations: translationsSchema,
-    officeId: z.string().uuid().optional(),
+    officeId: z.string().min(1).max(50).optional(),
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
-    parentCatalogId: z.string().uuid().nullable().optional(),
+    parentCatalogId: z.string().min(1).max(50).nullable().optional(),
     sortOrder: z.coerce.number().int().min(0).optional(),
     icon: z.string().max(50).nullable().optional(),
   })
@@ -28,16 +28,16 @@ export const catalogUpdateSchema = z
     nameTranslations: translationsSchema,
     description: z.string().max(5000).optional(),
     descriptionTranslations: translationsSchema,
-    officeId: z.string().uuid().nullable().optional(),
+    officeId: z.string().min(1).max(50).nullable().optional(),
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
-    parentCatalogId: z.string().uuid().nullable().optional(),
+    parentCatalogId: z.string().min(1).max(50).nullable().optional(),
     sortOrder: z.coerce.number().int().min(0).optional(),
     icon: z.string().max(50).nullable().optional(),
   })
   .strict();
 
 export const catalogDepSchema = z
-  .object({ parentId: z.string().uuid() })
+  .object({ parentId: z.string().min(1).max(50) })
   .strict();
 
 const itemTranslationsSchema = z
@@ -49,7 +49,7 @@ export const itemCreateSchema = z
     code: z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/),
     label: z.string().max(255).optional(),
     labelTranslations: itemTranslationsSchema,
-    parentItemId: z.string().uuid().optional(),
+    parentItemId: z.string().min(1).max(50).optional(),
     sortOrder: z.coerce.number().int().min(0).optional(),
     objectField: objectFieldSchema,
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
@@ -61,7 +61,7 @@ export const itemUpdateSchema = z
     code: z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/).optional(),
     label: z.string().max(255).optional(),
     labelTranslations: itemTranslationsSchema,
-    parentItemId: z.string().uuid().nullable().optional(),
+    parentItemId: z.string().min(1).max(50).nullable().optional(),
     sortOrder: z.coerce.number().int().min(0).optional(),
     active: z.boolean().optional(),
     objectField: objectFieldSchema,
@@ -70,13 +70,13 @@ export const itemUpdateSchema = z
   .strict();
 
 export const itemListQuerySchema = z.object({
-  parentItemId: z.string().uuid().optional(),
+  parentItemId: z.string().min(1).max(50).optional(),
   activeOnly: z.coerce.boolean().default(false),
 });
 
 export const catalogTranslateSchema = z
   .object({
-    catalogId: z.string().uuid().optional(),
+    catalogId: z.string().min(1).max(50).optional(),
     field: z.enum(['name', 'description', 'label']),
     sourceLang: z.enum(SUPPORTED_LOCALES),
     text: z.string().min(1).max(4000),
@@ -97,7 +97,7 @@ export const catalogSuggestSchema = z
 
 export const catalogImportSchema = z
   .object({
-    catalogId: z.string().uuid(),
+    catalogId: z.string().min(1).max(50),
     csvContent: z.string().optional(),
     rows: z.array(z.record(z.string(), z.unknown())).optional(),
     columnMapping: z.record(z.string(), z.string()),
@@ -113,7 +113,7 @@ export const catalogImportSchema = z
 
 export const catalogExportSchema = z
   .object({
-    catalogIds: z.array(z.string().uuid()).min(1).max(50),
+    catalogIds: z.array(z.string().min(1).max(50)).min(1).max(50),
     format: z.enum(['csv', 'xlsx', 'json']),
     includeTranslations: z.boolean().default(true),
     includeHierarchy: z.boolean().default(true),
@@ -125,8 +125,8 @@ export const catalogExportSchema = z
 
 export const catalogBulkSchema = z
   .object({
-    catalogId: z.string().uuid(),
-    itemIds: z.array(z.string().uuid()).min(1),
+    catalogId: z.string().min(1).max(50),
+    itemIds: z.array(z.string().min(1).max(50)).min(1),
     action: z.enum(['activate', 'deactivate', 'delete', 'translate']),
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
   })
@@ -134,14 +134,14 @@ export const catalogBulkSchema = z
 
 export const catalogReorderSchema = z
   .object({
-    catalogId: z.string().uuid(),
-    items: z.array(z.object({ id: z.string().uuid(), sortOrder: z.number().int().min(0) })),
+    catalogId: z.string().min(1).max(50),
+    items: z.array(z.object({ id: z.string().min(1).max(50), sortOrder: z.number().int().min(0) })),
   })
   .strict();
 
 export const catalogCloneSchema = z
   .object({
-    catalogId: z.string().uuid(),
+    catalogId: z.string().min(1).max(50),
     newCode: z.string().min(1).max(100).regex(/^[a-z0-9_-]+$/, 'Lowercase letters, numbers, hyphens, underscores only'),
     newName: z.string().max(255).optional(),
   })
@@ -153,8 +153,8 @@ export const catalogReorderTreeSchema = z
     nodes: z
       .array(
         z.object({
-          id: z.string().uuid(),
-          parentCatalogId: z.string().uuid().nullable(),
+          id: z.string().min(1).max(50),
+          parentCatalogId: z.string().min(1).max(50).nullable(),
           sortOrder: z.number().int().min(0),
         }),
       )
@@ -164,8 +164,8 @@ export const catalogReorderTreeSchema = z
 
 export const catalogSuggestItemsSchema = z
   .object({
-    catalogId: z.string().uuid(),
-    parentItemId: z.string().uuid().optional(),
+    catalogId: z.string().min(1).max(50),
+    parentItemId: z.string().min(1).max(50).optional(),
     count: z.coerce.number().int().min(1).max(20).default(5),
     targetLocales: z.array(z.enum(SUPPORTED_LOCALES)).min(1),
   })
@@ -173,7 +173,7 @@ export const catalogSuggestItemsSchema = z
 
 export const catalogSortItemsSchema = z
   .object({
-    catalogId: z.string().uuid(),
+    catalogId: z.string().min(1).max(50),
     hint: z.string().max(300).optional(),
   })
   .strict();
