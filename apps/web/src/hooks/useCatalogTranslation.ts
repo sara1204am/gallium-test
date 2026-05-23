@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { aiCatalogTranslate, aiCatalogSuggest } from '@/lib/api/catalog-translation';
 
-const ALL_LOCALES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'ar'] as const;
+export const ALL_LOCALES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'ar'] as const;
 export type Locale = (typeof ALL_LOCALES)[number];
 
 export const LOCALE_CONFIG: Record<Locale, { label: string; flag: string; dir: 'ltr' | 'rtl' }> = {

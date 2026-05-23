@@ -111,6 +111,10 @@ export async function deleteCatalog(id: string): Promise<{ ok: boolean }> {
   return call(`/api/catalogs/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
 }
 
+export async function cloneCatalog(catalogId: string, newCode: string, newName?: string): Promise<CatalogRow> {
+  return call('/api/catalogs/clone', { method: 'POST', body: JSON.stringify({ catalogId, newCode, newName }) }, { csrf: true });
+}
+
 // ─── Dependency management ────────────────────────────────────────────────────
 
 export async function addDependency(catalogId: string, parentId: string): Promise<{ ok: boolean }> {
