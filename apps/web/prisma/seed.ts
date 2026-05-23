@@ -709,6 +709,187 @@ async function seedDemoData() {
     });
   }
 
+  // ── Demo catalogs ported from the design prototype (tmp/catalog editor) ──
+  // Geographic chain (Continents → Countries → Cities → Cantons), Products
+  // (Categories → Subcategories + Brands), Order statuses, and 100 World cities.
+  // Mirrors the prototype sample data: a rich tree with parent/child cascades,
+  // multilingual labels, and intentional gaps (to exercise AI fill / translate).
+  {
+    const protoCatalogs = [
+      { key: 'continents',     code: 'continents',     name: 'Continents',     description: 'Continental subdivisions of the planet.',           parentKey: null,         icon: 'pi-globe',      sortOrder: 10 },
+      { key: 'countries',      code: 'countries',      name: 'Countries',      description: 'Sovereign states grouped by continent.',            parentKey: 'continents', icon: 'pi-flag',       sortOrder: 20 },
+      { key: 'cities',         code: 'cities',         name: 'Cities',         description: 'Main cities of each country.',                       parentKey: 'countries',  icon: 'pi-building',   sortOrder: 30 },
+      { key: 'cantons',        code: 'cantons',        name: 'Cantons',        description: 'Administrative subdivision within a city.',          parentKey: 'cities',     icon: 'pi-map-marker', sortOrder: 40 },
+      { key: 'categories',     code: 'categories',     name: 'Categories',     description: 'Top-level product categories for an online store.', parentKey: null,         icon: 'pi-th-large',   sortOrder: 50 },
+      { key: 'subcategories',  code: 'subcategories',  name: 'Subcategories',  description: 'Subdivision of each product category.',             parentKey: 'categories', icon: 'pi-list',       sortOrder: 60 },
+      { key: 'brands',         code: 'brands',         name: 'Brands',         description: 'Brands associated with a product category.',        parentKey: 'categories', icon: 'pi-bookmark',   sortOrder: 70 },
+      { key: 'order-statuses', code: 'order-statuses', name: 'Order statuses', description: 'Possible states in the order lifecycle.',           parentKey: null,         icon: 'pi-bolt',       sortOrder: 80 },
+      { key: 'world-cities',   code: 'world-cities',   name: 'World cities',   description: 'Top global cities — large catalog for ordering.',    parentKey: null,         icon: 'pi-map',        sortOrder: 90 },
+    ];
+
+    const protoCatId = (key: string) => `seed-proto-cat-${key}`;
+    const protoItemId = (catKey: string, code: string) => `seed-proto-it-${catKey}-${code}`.slice(0, 50);
+
+    for (const c of protoCatalogs) {
+      const parentCatalogId = c.parentKey ? protoCatId(c.parentKey) : null;
+      await prisma.catalog.upsert({
+        where: { id: protoCatId(c.key) },
+        update: { name: c.name, description: c.description, parentCatalogId, sortOrder: c.sortOrder, icon: c.icon, updatedAt: Date.now() },
+        create: { id: protoCatId(c.key), code: c.code, name: c.name, description: c.description, parentCatalogId, sortOrder: c.sortOrder, icon: c.icon, officeId: HQ_OFFICE_ID, updatedAt: Date.now() },
+      });
+    }
+
+    // Mirror the structural parent into catalog_dependency (runtime cascade).
+    for (const c of protoCatalogs) {
+      if (!c.parentKey) continue;
+      await prisma.catalog_dependency.upsert({
+        where: { childId_parentId: { childId: protoCatId(c.key), parentId: protoCatId(c.parentKey) } },
+        update: {},
+        create: { childId: protoCatId(c.key), parentId: protoCatId(c.parentKey) },
+      });
+    }
+
+    type ProtoItem = { cat: string; code: string; parent: string | null; sort: number; l: Record<string, string> };
+    const protoItems: ProtoItem[] = [
+      // Continents
+      { cat: 'continents', code: 'americas', parent: null, sort: 10, l: { es: 'América', en: 'Americas', pt: 'Américas', it: 'Americhe', ar: 'الأمريكتان' } },
+      { cat: 'continents', code: 'europe', parent: null, sort: 20, l: { es: 'Europa', en: 'Europe', fr: 'Europe', pt: 'Europa', de: 'Europa', it: 'Europa', ar: 'أوروبا' } },
+      { cat: 'continents', code: 'asia', parent: null, sort: 30, l: { es: 'Asia', en: 'Asia', fr: 'Asie', pt: 'Ásia', de: 'Asien', it: 'Asia', ar: 'آسيا' } },
+      { cat: 'continents', code: 'africa', parent: null, sort: 40, l: { es: 'África', en: 'Africa', pt: 'África', de: 'Afrika', it: 'Africa' } },
+      { cat: 'continents', code: 'oceania', parent: null, sort: 50, l: { es: 'Oceanía', en: 'Oceania', fr: 'Océanie', pt: 'Oceania', de: 'Ozeanien', it: 'Oceania', ar: 'أوقيانوسيا' } },
+      // Countries
+      { cat: 'countries', code: 'bolivia', parent: 'americas', sort: 10, l: { es: 'Bolivia', en: 'Bolivia', fr: 'Bolivie', pt: 'Bolívia', de: 'Bolivien', it: 'Bolivia', ar: 'بوليفيا' } },
+      { cat: 'countries', code: 'peru', parent: 'americas', sort: 20, l: { es: 'Perú', en: 'Peru', fr: 'Pérou', pt: 'Peru', de: 'Peru', it: 'Perù', ar: 'بيرو' } },
+      { cat: 'countries', code: 'colombia', parent: 'americas', sort: 30, l: { es: 'Colombia', en: 'Colombia', fr: 'Colombie', pt: 'Colômbia', de: 'Kolumbien', it: 'Colombia', ar: 'كولومبيا' } },
+      { cat: 'countries', code: 'brazil', parent: 'americas', sort: 40, l: { es: 'Brasil', en: 'Brazil', pt: 'Brasil', it: 'Brasile' } },
+      { cat: 'countries', code: 'france', parent: 'europe', sort: 50, l: { es: 'Francia', en: 'France', fr: 'France', pt: 'França', de: 'Frankreich', it: 'Francia', ar: 'فرنسا' } },
+      { cat: 'countries', code: 'germany', parent: 'europe', sort: 60, l: { es: 'Alemania', en: 'Germany', fr: 'Allemagne' } },
+      { cat: 'countries', code: 'japan', parent: 'asia', sort: 70, l: { es: 'Japón', en: 'Japan', fr: 'Japon', pt: 'Japão', de: 'Japan', it: 'Giappone', ar: 'اليابان' } },
+      { cat: 'countries', code: 'egypt', parent: 'africa', sort: 80, l: { es: 'Egipto', en: 'Egypt', pt: 'Egito', it: 'Egitto', ar: 'مصر' } },
+      { cat: 'countries', code: 'australia', parent: 'oceania', sort: 90, l: { en: 'Australia', de: 'Australien', it: 'Australia' } },
+      // Cities
+      { cat: 'cities', code: 'la-paz', parent: 'bolivia', sort: 10, l: { es: 'La Paz', en: 'La Paz', fr: 'La Paz', pt: 'La Paz', de: 'La Paz', it: 'La Paz', ar: 'لاباز' } },
+      { cat: 'cities', code: 'santa-cruz', parent: 'bolivia', sort: 20, l: { es: 'Santa Cruz', en: 'Santa Cruz', fr: 'Santa Cruz', pt: 'Santa Cruz', de: 'Santa Cruz', it: 'Santa Cruz', ar: 'سانتا كروز' } },
+      { cat: 'cities', code: 'lima', parent: 'peru', sort: 30, l: { es: 'Lima', en: 'Lima', fr: 'Lima', pt: 'Lima', de: 'Lima', it: 'Lima', ar: 'ليما' } },
+      { cat: 'cities', code: 'cusco', parent: 'peru', sort: 40, l: { es: 'Cusco', en: 'Cusco', fr: 'Cuzco', pt: 'Cuzco', de: 'Cusco', it: 'Cuzco' } },
+      { cat: 'cities', code: 'bogota', parent: 'colombia', sort: 50, l: { es: 'Bogotá', en: 'Bogotá', fr: 'Bogota', pt: 'Bogotá', de: 'Bogotá', it: 'Bogotà', ar: 'بوغوتا' } },
+      { cat: 'cities', code: 'medellin', parent: 'colombia', sort: 60, l: { es: 'Medellín', en: 'Medellín', fr: 'Medellín', pt: 'Medellín' } },
+      { cat: 'cities', code: 'paris', parent: 'france', sort: 70, l: { es: 'París', en: 'Paris', fr: 'Paris', pt: 'Paris', de: 'Paris', it: 'Parigi', ar: 'باريس' } },
+      { cat: 'cities', code: 'berlin', parent: 'germany', sort: 80, l: { es: 'Berlín', en: 'Berlin', fr: 'Berlin', pt: 'Berlim', de: 'Berlin', it: 'Berlino', ar: 'برلين' } },
+      { cat: 'cities', code: 'tokyo', parent: 'japan', sort: 90, l: { es: 'Tokio', en: 'Tokyo' } },
+      { cat: 'cities', code: 'cairo', parent: 'egypt', sort: 100, l: { es: 'El Cairo', en: 'Cairo', fr: 'Le Caire', pt: 'Cairo', de: 'Kairo', it: 'Il Cairo', ar: 'القاهرة' } },
+      // Cantons
+      { cat: 'cantons', code: 'sopocachi', parent: 'la-paz', sort: 10, l: { es: 'Sopocachi', en: 'Sopocachi', fr: 'Sopocachi', pt: 'Sopocachi', de: 'Sopocachi', it: 'Sopocachi' } },
+      { cat: 'cantons', code: 'calacoto', parent: 'la-paz', sort: 20, l: { es: 'Calacoto', en: 'Calacoto', fr: 'Calacoto', pt: 'Calacoto', de: 'Calacoto', it: 'Calacoto' } },
+      { cat: 'cantons', code: 'miraflores', parent: 'la-paz', sort: 30, l: { es: 'Miraflores', en: 'Miraflores', fr: 'Miraflores', pt: 'Miraflores', de: 'Miraflores', it: 'Miraflores' } },
+      { cat: 'cantons', code: 'plan-autopista', parent: 'la-paz', sort: 40, l: { es: 'Plan Autopista' } },
+      { cat: 'cantons', code: 'el-equipetrol', parent: 'santa-cruz', sort: 50, l: { es: 'Equipetrol', en: 'Equipetrol' } },
+      { cat: 'cantons', code: 'primer-anillo', parent: 'santa-cruz', sort: 60, l: { es: 'Primer Anillo', en: 'First Ring' } },
+      // Categories
+      { cat: 'categories', code: 'electronics', parent: null, sort: 10, l: { es: 'Electrónica', en: 'Electronics', fr: 'Électronique', pt: 'Eletrônicos', de: 'Elektronik', it: 'Elettronica', ar: 'إلكترونيات' } },
+      { cat: 'categories', code: 'clothing', parent: null, sort: 20, l: { es: 'Ropa', en: 'Clothing', fr: 'Vêtements', pt: 'Roupas', de: 'Bekleidung', it: 'Abbigliamento', ar: 'ملابس' } },
+      { cat: 'categories', code: 'food', parent: null, sort: 30, l: { es: 'Alimentos', en: 'Food', de: 'Lebensmittel' } },
+      { cat: 'categories', code: 'home', parent: null, sort: 40, l: { es: 'Hogar', en: 'Home', fr: 'Maison', pt: 'Casa', de: 'Haushalt', it: 'Casa' } },
+      { cat: 'categories', code: 'books', parent: null, sort: 50, l: { en: 'Books' } },
+      // Subcategories
+      { cat: 'subcategories', code: 'phones', parent: 'electronics', sort: 10, l: { es: 'Teléfonos', en: 'Phones', fr: 'Téléphones', pt: 'Telefones', de: 'Telefone', it: 'Telefoni', ar: 'هواتف' } },
+      { cat: 'subcategories', code: 'laptops', parent: 'electronics', sort: 20, l: { es: 'Portátiles', en: 'Laptops', fr: 'Ordinateurs portables', pt: 'Notebooks', de: 'Laptops', it: 'Portatili' } },
+      { cat: 'subcategories', code: 'tvs', parent: 'electronics', sort: 30, l: { es: 'Televisores', en: 'TVs', fr: 'Téléviseurs', pt: 'TVs', de: 'Fernseher', it: 'TV' } },
+      { cat: 'subcategories', code: 'shirts', parent: 'clothing', sort: 40, l: { en: 'Shirts' } },
+      { cat: 'subcategories', code: 'pants', parent: 'clothing', sort: 50, l: { es: 'Pantalones', en: 'Pants' } },
+      { cat: 'subcategories', code: 'snacks', parent: 'food', sort: 60, l: { es: 'Snacks', en: 'Snacks', fr: 'Snacks', pt: 'Snacks', de: 'Snacks', it: 'Snack' } },
+      { cat: 'subcategories', code: 'beverages', parent: 'food', sort: 70, l: { es: 'Bebidas', en: 'Beverages', fr: 'Boissons', pt: 'Bebidas', de: 'Getränke', it: 'Bevande' } },
+      { cat: 'subcategories', code: 'fiction', parent: 'books', sort: 80, l: { es: 'Ficción', en: 'Fiction', fr: 'Fiction', pt: 'Ficção', de: 'Belletristik', it: 'Narrativa' } },
+      // Brands
+      { cat: 'brands', code: 'apple', parent: 'electronics', sort: 10, l: { es: 'Apple', en: 'Apple', fr: 'Apple', pt: 'Apple', de: 'Apple', it: 'Apple', ar: 'آبل' } },
+      { cat: 'brands', code: 'samsung', parent: 'electronics', sort: 20, l: { es: 'Samsung', en: 'Samsung', fr: 'Samsung', pt: 'Samsung', de: 'Samsung', it: 'Samsung', ar: 'سامسونغ' } },
+      { cat: 'brands', code: 'sony', parent: 'electronics', sort: 30, l: { es: 'Sony', en: 'Sony', fr: 'Sony', pt: 'Sony', de: 'Sony', it: 'Sony' } },
+      { cat: 'brands', code: 'nike', parent: 'clothing', sort: 40, l: { es: 'Nike', en: 'Nike', fr: 'Nike', pt: 'Nike', de: 'Nike', it: 'Nike', ar: 'نايكي' } },
+      { cat: 'brands', code: 'adidas', parent: 'clothing', sort: 50, l: { es: 'Adidas', en: 'Adidas', fr: 'Adidas', pt: 'Adidas', de: 'Adidas', it: 'Adidas' } },
+      { cat: 'brands', code: 'zara', parent: 'clothing', sort: 60, l: { en: 'Zara', fr: 'Zara' } },
+      { cat: 'brands', code: 'nestle', parent: 'food', sort: 70, l: { es: 'Nestlé', en: 'Nestlé', fr: 'Nestlé', pt: 'Nestlé', de: 'Nestlé', it: 'Nestlé' } },
+      // Order statuses
+      { cat: 'order-statuses', code: 'pending', parent: null, sort: 10, l: { es: 'Pendiente', en: 'Pending', fr: 'En attente', pt: 'Pendente', de: 'Ausstehend', it: 'In attesa', ar: 'قيد الانتظار' } },
+      { cat: 'order-statuses', code: 'paid', parent: null, sort: 20, l: { es: 'Pagado', en: 'Paid', fr: 'Payé', pt: 'Pago', de: 'Bezahlt', it: 'Pagato', ar: 'مدفوع' } },
+      { cat: 'order-statuses', code: 'shipped', parent: null, sort: 30, l: { es: 'Enviado', en: 'Shipped' } },
+      { cat: 'order-statuses', code: 'delivered', parent: null, sort: 40, l: { es: 'Entregado', en: 'Delivered', pt: 'Entregue' } },
+      { cat: 'order-statuses', code: 'returned', parent: null, sort: 50, l: { en: 'Returned' } },
+      { cat: 'order-statuses', code: 'cancelled', parent: null, sort: 60, l: { es: 'Cancelado', en: 'Cancelled', fr: 'Annulé' } },
+    ];
+
+    // World cities (catalog 9): 100 entries; English filled, others sparse.
+    const WORLD_CITIES = [
+      'tokyo', 'delhi', 'shanghai', 'sao-paulo', 'mexico-city', 'cairo', 'mumbai',
+      'beijing', 'dhaka', 'osaka', 'new-york', 'karachi', 'buenos-aires', 'chongqing',
+      'istanbul', 'kolkata', 'manila', 'lagos', 'rio-de-janeiro', 'tianjin', 'kinshasa',
+      'guangzhou', 'los-angeles', 'moscow', 'shenzhen', 'lahore', 'bangalore', 'paris',
+      'bogota', 'jakarta', 'chennai', 'lima', 'bangkok', 'seoul', 'nagoya',
+      'hyderabad', 'london', 'tehran', 'chicago', 'chengdu', 'nanjing', 'wuhan',
+      'ho-chi-minh-city', 'luanda', 'ahmedabad', 'kuala-lumpur', 'xian', 'hong-kong',
+      'dongguan', 'hangzhou', 'foshan', 'shenyang', 'riyadh', 'baghdad', 'santiago',
+      'surat', 'madrid', 'suzhou', 'pune', 'harbin', 'houston', 'dallas',
+      'toronto', 'dar-es-salaam', 'miami', 'belo-horizonte', 'singapore', 'philadelphia',
+      'atlanta', 'fukuoka', 'khartoum', 'barcelona', 'johannesburg', 'saint-petersburg',
+      'qingdao', 'dalian', 'washington-dc', 'yangon', 'alexandria', 'jinan', 'guadalajara',
+      'sydney', 'melbourne', 'nairobi', 'hanoi', 'cape-town', 'changsha', 'urumqi',
+      'jiddah', 'kunming', 'ankara', 'kabul', 'hefei', 'shantou', 'changchun', 'addis-ababa',
+      'new-taipei', 'nanchang', 'taipei', 'tel-aviv', 'monterrey',
+    ];
+    const CITY_OVERRIDES: Record<string, Record<string, string>> = {
+      'tokyo': { es: 'Tokio', fr: 'Tokyo', pt: 'Tóquio', de: 'Tokio', it: 'Tokyo', ar: 'طوكيو' },
+      'mexico-city': { es: 'Ciudad de México', fr: 'Mexico', pt: 'Cidade do México', de: 'Mexiko-Stadt', it: 'Città del Messico', ar: 'مكسيكو سيتي' },
+      'cairo': { es: 'El Cairo', fr: 'Le Caire', pt: 'Cairo', de: 'Kairo', it: 'Il Cairo', ar: 'القاهرة' },
+      'beijing': { es: 'Pekín', fr: 'Pékin', pt: 'Pequim', de: 'Peking', it: 'Pechino', ar: 'بكين' },
+      'moscow': { es: 'Moscú', fr: 'Moscou', pt: 'Moscou', de: 'Moskau', it: 'Mosca', ar: 'موسكو' },
+      'paris': { es: 'París', fr: 'Paris', pt: 'Paris', de: 'Paris', it: 'Parigi', ar: 'باريس' },
+      'london': { es: 'Londres', fr: 'Londres', pt: 'Londres', de: 'London', it: 'Londra', ar: 'لندن' },
+      'new-york': { es: 'Nueva York', fr: 'New York', pt: 'Nova Iorque', de: 'New York', it: 'New York', ar: 'نيويورك' },
+      'sao-paulo': { es: 'São Paulo', fr: 'São Paulo', pt: 'São Paulo', de: 'São Paulo', it: 'San Paolo' },
+      'rio-de-janeiro': { es: 'Río de Janeiro', fr: 'Rio de Janeiro', pt: 'Rio de Janeiro', de: 'Rio de Janeiro', it: 'Rio de Janeiro' },
+      'buenos-aires': { es: 'Buenos Aires', fr: 'Buenos Aires', pt: 'Buenos Aires', de: 'Buenos Aires', it: 'Buenos Aires' },
+      'istanbul': { es: 'Estambul', fr: 'Istanbul', pt: 'Istambul', de: 'Istanbul', it: 'Istanbul', ar: 'إسطنبول' },
+      'lima': { es: 'Lima', fr: 'Lima', pt: 'Lima', de: 'Lima', it: 'Lima', ar: 'ليما' },
+      'madrid': { es: 'Madrid', fr: 'Madrid', pt: 'Madri', de: 'Madrid', it: 'Madrid', ar: 'مدريد' },
+      'singapore': { es: 'Singapur', fr: 'Singapour', pt: 'Singapura', de: 'Singapur', it: 'Singapore', ar: 'سنغافورة' },
+      'jakarta': { es: 'Yakarta', fr: 'Jakarta', pt: 'Jacarta', de: 'Jakarta', it: 'Giacarta', ar: 'جاكرتا' },
+      'seoul': { es: 'Seúl', fr: 'Séoul', pt: 'Seul', de: 'Seoul', it: 'Seul', ar: 'سيول' },
+      'bangkok': { es: 'Bangkok', fr: 'Bangkok', pt: 'Banguecoque', de: 'Bangkok', it: 'Bangkok', ar: 'بانكوك' },
+      'sydney': { es: 'Sídney', fr: 'Sydney', pt: 'Sydney', de: 'Sydney', it: 'Sydney', ar: 'سيدني' },
+      'cape-town': { es: 'Ciudad del Cabo', fr: 'Le Cap', pt: 'Cidade do Cabo', de: 'Kapstadt', it: 'Città del Capo', ar: 'كيب تاون' },
+    };
+    const humanize = (s: string) => s.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    WORLD_CITIES.forEach((code, i) => {
+      const ov = CITY_OVERRIDES[code] ?? {};
+      const l: Record<string, string> = { en: humanize(code) };
+      for (const k of ['es', 'fr', 'pt', 'de', 'it', 'ar'] as const) {
+        const v = ov[k];
+        if (v) l[k] = v;
+      }
+      protoItems.push({ cat: 'world-cities', code, parent: null, sort: (i + 1) * 10, l });
+    });
+
+    // Resolve item ids up-front so cross-catalog parent links resolve regardless
+    // of order. Parent-catalog items are created before children (array order).
+    const parentKeyByCat: Record<string, string | null> = Object.fromEntries(
+      protoCatalogs.map((c) => [c.key, c.parentKey]),
+    );
+    const protoItemIds: Record<string, string> = {};
+    for (const it of protoItems) protoItemIds[`${it.cat}:${it.code}`] = protoItemId(it.cat, it.code);
+
+    for (const it of protoItems) {
+      const pKey = parentKeyByCat[it.cat];
+      const parentItemId = it.parent && pKey ? protoItemIds[`${pKey}:${it.parent}`] : undefined;
+      const label = it.l.es || it.l.en || Object.values(it.l).find(Boolean) || it.code;
+      await prisma.catalog_item.upsert({
+        where: { id: protoItemId(it.cat, it.code) },
+        update: { label, labelTranslations: it.l, parentItemId: parentItemId ?? null, sortOrder: it.sort, updatedAt: Date.now() },
+        create: { id: protoItemId(it.cat, it.code), catalogId: protoCatId(it.cat), code: it.code, label, labelTranslations: it.l, parentItemId, sortOrder: it.sort, updatedAt: Date.now() },
+      });
+    }
+
+    console.log(`  ✓ Seeded ${protoCatalogs.length} prototype catalogs and ${protoItems.length} items (catalog workbench demo)`);
+  }
+
   // Multi-level hierarchical catalog: Organization Structure
   const orgCatalog = await prisma.catalog.upsert({
     where: { id: 'seed-catalog-org-structure-00000000000000' },
