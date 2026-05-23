@@ -882,7 +882,7 @@ async function seedDemoData() {
       const label = it.l.es || it.l.en || Object.values(it.l).find(Boolean) || it.code;
       await prisma.catalog_item.upsert({
         where: { id: protoItemId(it.cat, it.code) },
-        update: { label, labelTranslations: it.l, parentItemId: parentItemId ?? null, sortOrder: it.sort, updatedAt: Date.now() },
+        update: { code: it.code, label, labelTranslations: it.l, parentItemId: parentItemId ?? null, sortOrder: it.sort, updatedAt: Date.now() },
         create: { id: protoItemId(it.cat, it.code), catalogId: protoCatId(it.cat), code: it.code, label, labelTranslations: it.l, parentItemId, sortOrder: it.sort, updatedAt: Date.now() },
       });
     }
