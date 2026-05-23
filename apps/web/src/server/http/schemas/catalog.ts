@@ -16,6 +16,9 @@ export const catalogCreateSchema = z
     descriptionTranslations: translationsSchema,
     officeId: z.string().uuid().optional(),
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
+    parentCatalogId: z.string().uuid().nullable().optional(),
+    sortOrder: z.coerce.number().int().min(0).optional(),
+    icon: z.string().max(50).nullable().optional(),
   })
   .strict();
 
@@ -27,6 +30,9 @@ export const catalogUpdateSchema = z
     descriptionTranslations: translationsSchema,
     officeId: z.string().uuid().nullable().optional(),
     sourceLang: z.enum(SUPPORTED_LOCALES).optional(),
+    parentCatalogId: z.string().uuid().nullable().optional(),
+    sortOrder: z.coerce.number().int().min(0).optional(),
+    icon: z.string().max(50).nullable().optional(),
   })
   .strict();
 
@@ -141,6 +147,40 @@ export const catalogCloneSchema = z
   })
   .strict();
 
+// Tree: reorder + AI item flows
+export const catalogReorderTreeSchema = z
+  .object({
+    nodes: z
+      .array(
+        z.object({
+          id: z.string().uuid(),
+          parentCatalogId: z.string().uuid().nullable(),
+          sortOrder: z.number().int().min(0),
+        }),
+      )
+      .min(1),
+  })
+  .strict();
+
+export const catalogSuggestItemsSchema = z
+  .object({
+    catalogId: z.string().uuid(),
+    parentItemId: z.string().uuid().optional(),
+    count: z.coerce.number().int().min(1).max(20).default(5),
+    targetLocales: z.array(z.enum(SUPPORTED_LOCALES)).min(1),
+  })
+  .strict();
+
+export const catalogSortItemsSchema = z
+  .object({
+    catalogId: z.string().uuid(),
+    hint: z.string().max(300).optional(),
+  })
+  .strict();
+
+export type CatalogReorderTreeInput = z.infer<typeof catalogReorderTreeSchema>;
+export type CatalogSuggestItemsInput = z.infer<typeof catalogSuggestItemsSchema>;
+export type CatalogSortItemsInput = z.infer<typeof catalogSortItemsSchema>;
 export type CatalogCreateInput = z.infer<typeof catalogCreateSchema>;
 export type CatalogUpdateInput = z.infer<typeof catalogUpdateSchema>;
 export type ItemCreateInput = z.infer<typeof itemCreateSchema>;
