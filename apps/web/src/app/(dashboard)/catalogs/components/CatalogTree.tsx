@@ -108,7 +108,9 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
     });
   }, [catalogs]);
 
-  const selectionKeys = selectedCatalogId != null ? { [selectedCatalogId]: true } : {};
+  // Single-selection mode: selectionKeys is the selected key string, and
+  // onSelectionChange returns that key as a string.
+  const selectionKeys = selectedCatalogId ?? undefined;
 
   function nodeTemplate(node: TreeNode): React.ReactElement {
     const data = node.data as CatalogNodeData;
@@ -178,7 +180,9 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
           selectionMode="single"
           selectionKeys={selectionKeys}
           onSelectionChange={(e) => {
-            if (e.value && typeof e.value === 'object') {
+            if (typeof e.value === 'string') {
+              onSelect(e.value);
+            } else if (e.value && typeof e.value === 'object') {
               const keys = Object.keys(e.value as Record<string, boolean>);
               if (keys[0]) {
                 onSelect(keys[0]);
