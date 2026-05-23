@@ -553,6 +553,10 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
       ) : (
         <div className="items-table-wrapper" ref={wrapperRef}>
           <DataTable
+            // Remount when the parent catalog's items finish loading so the
+            // Parent column resolves ids → labels (PrimeReact caches body cells
+            // by row identity and won't otherwise re-render them).
+            key={`${catalog.id}:${parentItems.length}`}
             value={filteredItems}
             dataKey="id"
             className={`density-${density} catalog-items-table ${pinFirstCol ? 'pin-first' : ''} ${pinLastCol ? 'pin-last' : ''}`}
