@@ -286,8 +286,8 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
   );
 
   const actionsBody = (row: CatalogItemRow) => {
-    const busy = aiBusyItemId === row.id;
-    if (savingItemId === row.id) {
+    // Row is blocked while its per-row AI fill or an inline save is running.
+    if (savingItemId === row.id || aiBusyItemId === row.id) {
       return (
         <div className="row-saving">
           <i className="pi pi-spin pi-spinner" style={{ fontSize: 14, color: '#6366f1' }} />
@@ -297,13 +297,13 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
     return (
       <div className="row-actions">
         <Button
-          icon={busy ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
+          icon="pi pi-sparkles"
           rounded
           text
           size="small"
           tooltip={t('catalogs.workbench.aiFillRow')}
           tooltipOptions={{ position: 'top' }}
-          disabled={busy || aiBusyGlobal}
+          disabled={aiBusyGlobal}
           onClick={() => onAiFillRow(row)}
           style={{ color: '#7c3aed' }}
         />
@@ -576,6 +576,9 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
             value={filteredItems}
             dataKey="id"
             className={`density-${density} catalog-items-table ${pinFirstCol ? 'pin-first' : ''} ${pinLastCol ? 'pin-last' : ''}`}
+            rowClassName={(rowData: CatalogItemRow) =>
+              aiBusyItemId === rowData.id || savingItemId === rowData.id ? 'row-busy' : ''
+            }
             editMode="cell"
             stripedRows
             size={density === 'compact' ? 'small' : undefined}
