@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
 import { DataTable } from 'primereact/datatable';
 import type {
@@ -532,8 +532,14 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
   );
 
   // ─── Render ─────────────────────────────────────────────────────────────────
+  // i18n text for the per-row "generating translations" indicator is passed to
+  // CSS via a custom property (PrimeReact memoizes body cells, so the indicator
+  // is drawn with CSS keyed on .row-busy rather than re-rendered per cell).
+  const areaStyle = {
+    '--cw-generating': `"${t('catalogs.workbench.aiGenerating')}"`,
+  } as CSSProperties;
   return (
-    <div className="items-table-area">
+    <div className="items-table-area" style={areaStyle}>
       {aiBusyGlobal && (
         <div className="items-busy-overlay">
           <ProgressSpinner style={{ width: 48, height: 48 }} strokeWidth="4" />

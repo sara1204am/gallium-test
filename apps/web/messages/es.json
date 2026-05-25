@@ -666,7 +666,8 @@
         "aiItemsMissing": "faltantes",
         "aiSelected": "seleccionados",
         "aiPickParent": "Sugerencias para",
-        "aiPlaceholder": "La IA generará sugerencias de ítems."
+        "aiPlaceholder": "La IA generará sugerencias de ítems.",
+        "aiGenerating": "Generando traducciones…"
       }
     },
     "consent": {

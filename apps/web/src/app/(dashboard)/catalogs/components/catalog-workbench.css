@@ -354,20 +354,38 @@
    shows even though PrimeReact memoizes the body cells by row identity. */
 .catalog-items-table .p-datatable-tbody > tr.row-busy > td { pointer-events: none; }
 .catalog-items-table .p-datatable-tbody > tr.row-busy > td:not(.col-actions) { opacity: 0.4; transition: opacity 0.15s ease; }
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions { position: relative; }
+.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions { position: relative; overflow: visible; }
 .catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions .row-actions,
 .catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions .row-saving { visibility: hidden; }
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions::after {
+/* Spinner pinned to the right of the busy row. */
+.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions::before {
   content: '';
   position: absolute;
   top: 50%;
-  right: 16px;
-  margin-top: -9px;
-  width: 18px;
-  height: 18px;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
   border-radius: 50%;
   border: 2px solid #c7d2fe;
   border-top-color: #6366f1;
   animation: cw-row-spin 0.7s linear infinite;
+}
+/* "Generating translations…" label (i18n text passed via the --cw-generating
+   custom property). Rendered as a pill over the dimmed row. */
+.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions::after {
+  content: var(--cw-generating, '""');
+  position: absolute;
+  top: 50%;
+  right: 38px;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(238, 242, 255, 0.96);
+  border: 1px solid #c7d2fe;
+  padding: 3px 9px;
+  border-radius: 999px;
 }
 @keyframes cw-row-spin { to { transform: rotate(360deg); } }
