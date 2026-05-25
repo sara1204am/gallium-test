@@ -1,0 +1,351 @@
+/* Form Engine — Workbench screen styles (spec §5).
+ *
+ * Toolbar (service selector + upload toggle) above a master-detail: a searchable,
+ * sortable form list on the left and an ingest-pipeline detail on the right.
+ * Scoped under `.fe-scope` so it inherits the module tokens (form-engine.css) and
+ * never leaks. Layout uses logical properties (margin-inline / inset-inline) so
+ * it mirrors correctly under RTL.
+ */
+
+.fe-scope .fe-wb {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+.fe-scope .fe-wb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fe-scope .fe-wb-toolbar-service {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-wb-toolbar-service label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+}
+
+/* ── Inline upload dropzone ──────────────────────────────────────────────── */
+.fe-scope .fe-wb-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+  font: inherit;
+  padding: 32px 24px;
+  border: 1.5px dashed var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-3);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.fe-scope .fe-wb-dropzone:hover,
+.fe-scope .fe-wb-dropzone:focus-visible,
+.fe-scope .fe-wb-dropzone.is-dragging {
+  border-color: var(--fe-accent);
+  background: var(--fe-surface);
+  outline: none;
+}
+.fe-scope .fe-wb-dropzone-icon {
+  font-size: 26px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-wb-dropzone-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-dropzone-hint {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-dropzone.is-uploading {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+/* ── List column (lives inside MasterDetail's list slot) ─────────────────── */
+.fe-scope .fe-wb-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fe-scope .fe-wb-list-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-wb-search {
+  width: 100%;
+}
+.fe-scope .fe-wb-list-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fe-scope .fe-wb-count {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  white-space: nowrap;
+}
+
+/* Sort toggle (segmented) */
+.fe-scope .fe-wb-sort {
+  display: inline-flex;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  overflow: hidden;
+}
+.fe-scope .fe-wb-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface);
+  border: 0;
+  cursor: pointer;
+}
+.fe-scope .fe-wb-sort-btn + .fe-wb-sort-btn {
+  border-inline-start: 1px solid var(--fe-line);
+}
+.fe-scope .fe-wb-sort-btn.is-active {
+  color: var(--fe-accent);
+  background: var(--fe-surface-3);
+}
+
+/* ── Rows ────────────────────────────────────────────────────────────────── */
+.fe-scope .fe-wb-rows {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+.fe-scope .fe-wb-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding-inline-end: 8px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+  transition: background 0.12s ease;
+}
+.fe-scope .fe-wb-row:hover {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-wb-row.is-active {
+  background: var(--fe-surface-3);
+  box-shadow: inset 3px 0 0 0 var(--fe-accent);
+}
+.fe-scope .fe-wb-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: start;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.fe-scope .fe-wb-row-main:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: -2px;
+}
+.fe-scope .fe-wb-row-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-wb-row-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fe-scope .fe-wb-common-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fe-status-approved-fg);
+  background: var(--fe-status-approved-bg);
+}
+.fe-scope .fe-wb-row-codes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.fe-scope .fe-wb-row-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-wb-row-delete {
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+
+.fe-scope .fe-wb-list-empty,
+.fe-scope .fe-wb-list-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 18px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  text-align: center;
+}
+
+/* ── Detail column (lives inside MasterDetail's detail slot) ─────────────── */
+.fe-scope .fe-wb-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+.fe-scope .fe-wb-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fe-scope .fe-wb-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.fe-scope .fe-wb-detail-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fe-ink);
+  word-break: break-word;
+}
+.fe-scope .fe-wb-detail-meta {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-detail-meta .fe-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.fe-scope .fe-wb-detail-meta-sep {
+  opacity: 0.6;
+}
+
+/* Pipeline card */
+.fe-scope .fe-wb-pipeline-card {
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  padding: 24px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-wb-pipeline-heading {
+  margin: 0 0 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-detected {
+  margin: 24px 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  padding: 16px;
+  background: var(--fe-surface-2);
+  border-radius: var(--fe-radius);
+}
+.fe-scope .fe-wb-detected dt {
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-detected dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+
+/* Re-analyze card */
+.fe-scope .fe-wb-reanalyze {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  padding: 16px 20px;
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-wb-reanalyze-main {
+  flex: 1;
+  min-width: 220px;
+}
+.fe-scope .fe-wb-reanalyze-heading {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-reanalyze-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  line-height: 1.5;
+}
+
+/* ── Loading / error states ─────────────────────────────────────────────── */
+.fe-scope .fe-wb-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}
