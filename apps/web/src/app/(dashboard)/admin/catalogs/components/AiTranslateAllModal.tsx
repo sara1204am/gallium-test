@@ -86,7 +86,7 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
   }
 
   const footer = (
-    <div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <Button
         label={t('catalogs.workbench.cancel')}
         icon="pi pi-times"
@@ -114,12 +114,12 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
           {t('catalogs.workbench.aiTranslateAll')}
         </span>
       }
-      style={{ width: 480 }}
+      style={{ width: 480, maxWidth: '95vw' }}
       modal
       draggable={false}
       footer={footer}
     >
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
+      <div className="ai-lang-pair-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
         <div style={{ flex: 1 }}>
           <label className="field-label">{t('catalogs.workbench.aiFrom')}</label>
           <Dropdown

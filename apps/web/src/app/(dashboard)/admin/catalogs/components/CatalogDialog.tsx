@@ -46,22 +46,40 @@ const ICON_OPTIONS = [
   'pi-bolt',
 ] as const;
 
-const catalogSchema = z.object({
-  name: z.string().min(1),
-  code: z.string().min(1).regex(/^[a-z0-9_-]+$/),
-  description: z.string().optional(),
-  parentCatalogId: z.string(),
-  icon: z.string().min(1),
-});
+type CatalogFormValues = {
+  name: string;
+  code: string;
+  description: string;
+  parentCatalogId: string;
+  icon: string;
+};
 
-type CatalogFormValues = z.infer<typeof catalogSchema>;
+// Shows "current / max" with color feedback: gray → amber (≥80%) → red (at limit).
+function CharCount({ current, max }: { current: number; max: number }) {
+  const pct = current / max;
+  const color = pct >= 1 ? '#dc2626' : pct >= 0.8 ? '#d97706' : '#9ca3af';
+  return (
+    <span style={{ float: 'right', fontSize: 11, color, userSelect: 'none' }}>
+      {current} / {max}
+    </span>
+  );
+}
 
 export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | null {
   const { open, mode, initial, parentOptions, onClose, onSave } = props;
   const t = useTranslations('dashboardPages');
 
-  const { control, handleSubmit, reset, formState: { errors } } = useForm<CatalogFormValues>({
+  const catalogSchema = z.object({
+    name: z.string().min(1, t('catalogs.workbench.requiredValue')).max(255, t('catalogs.workbench.valueTooLong', { max: 255 })),
+    code: z.string().min(1, t('catalogs.workbench.requiredValue')).max(100, t('catalogs.workbench.valueTooLong', { max: 100 })).regex(/^[a-z0-9_-]+$/, t('catalogs.workbench.requiredValue')),
+    description: z.string().max(500, t('catalogs.workbench.valueTooLong', { max: 500 })).optional(),
+    parentCatalogId: z.string(),
+    icon: z.string().min(1).max(50),
+  });
+
+  const { control, handleSubmit, reset, watch, formState: { errors } } = useForm<CatalogFormValues>({
     resolver: zodResolver(catalogSchema),
+    mode: 'onChange',
     defaultValues: {
       name: '',
       code: '',
@@ -70,6 +88,9 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
       icon: 'pi-folder',
     },
   });
+
+  const nameValue = watch('name');
+  const descValue = watch('description');
 
   useEffect(() => {
     if (open) {
@@ -125,7 +146,7 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
           ? t('catalogs.workbench.newRootCatalog')
           : t('catalogs.workbench.catalogDetails')
       }
-      style={{ width: 540 }}
+      style={{ width: 540, maxWidth: '95vw' }}
       modal
       draggable={false}
       footer={footer}
@@ -148,15 +169,20 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
                   {...field}
                   style={{ width: '100%' }}
                   invalid={!!errors.name}
+                  maxLength={255}
                   autoFocus
                 />
               )}
             />
-            {errors.name && (
-              <div className="field-error">
-                {t('catalogs.workbench.requiredValue')}
-              </div>
-            )}
+            <div style={{ minHeight: 18, marginTop: 2 }}>
+              {errors.name ? (
+                <div className="field-error" style={{ margin: 0 }}>
+                  {errors.name.message ?? t('catalogs.workbench.requiredValue')}
+                </div>
+              ) : (
+                nameValue.length > 0 && <CharCount current={nameValue.length} max={255} />
+              )}
+            </div>
           </div>
 
           {/* Code */}
@@ -177,6 +203,7 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
                   }}
                   style={{ width: '100%', fontFamily: 'ui-monospace, monospace' }}
                   invalid={!!errors.code}
+                  maxLength={100}
                   readOnly={mode === 'edit'}
                   placeholder="kebab-case"
                 />
@@ -184,7 +211,7 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
             />
             {errors.code && (
               <div className="field-error">
-                {t('catalogs.workbench.requiredValue')}
+                {errors.code.message ?? t('catalogs.workbench.requiredValue')}
               </div>
             )}
           </div>
@@ -203,9 +230,22 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
                   style={{ width: '100%' }}
                   rows={2}
                   autoResize
+                  maxLength={500}
+                  invalid={!!errors.description}
                 />
               )}
             />
+            <div style={{ minHeight: 18, marginTop: 2 }}>
+              {errors.description ? (
+                <div className="field-error" style={{ margin: 0 }}>
+                  {errors.description.message}
+                </div>
+              ) : (
+                (descValue?.length ?? 0) > 0 && (
+                  <CharCount current={descValue?.length ?? 0} max={500} />
+                )
+              )}
+            </div>
           </div>
 
           {/* Parent catalog */}

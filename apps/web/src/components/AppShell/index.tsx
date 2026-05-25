@@ -26,8 +26,6 @@ const NAV: NavEntry[] = [
   { kind: 'section', sectionKey: 'operations' },
   { kind: 'link', href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
   { kind: 'link', href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
-  { kind: 'link', href: '/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
-
   { kind: 'section', sectionKey: 'tools' },
   { kind: 'link', href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
   { kind: 'link', href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
@@ -37,15 +35,20 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/address-book', icon: 'pi pi-id-card', labelKey: 'directory' },
 
   { kind: 'section', sectionKey: 'administration' },
+  // Content
   { kind: 'link', href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
+  { kind: 'link', href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
+  // Users & compliance
   { kind: 'link', href: '/admin/users', icon: 'pi pi-user', labelKey: 'users' },
   { kind: 'link', href: '/admin/alerts', icon: 'pi pi-bell', labelKey: 'alerts' },
   { kind: 'link', href: '/admin/consent', icon: 'pi pi-check-circle', labelKey: 'consents' },
+  // Data operations
   { kind: 'link', href: '/admin/import', icon: 'pi pi-upload', labelKey: 'import' },
-  { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
   { kind: 'link', href: '/admin/anonymizer', icon: 'pi pi-lock', labelKey: 'anonymizer' },
   { kind: 'link', href: '/admin/retention', icon: 'pi pi-clock', labelKey: 'retention' },
+  // System
   { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
+  { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
 
   { kind: 'divider' },
   { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },

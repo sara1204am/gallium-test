@@ -73,10 +73,11 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
     setError(null);
     setSuggestions([]);
     setSelected({});
+    const safeCount = Math.min(Math.max(Math.round(count), 1), 20);
     try {
       const result = await suggest({
         parentItemId: selectedParentId ?? undefined,
-        count,
+        count: safeCount,
         targetLocales,
       });
       const cleaned: Suggestion[] = result
@@ -92,7 +93,12 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
       setSuggestions(cleaned);
       setSelected(sel);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const raw = e instanceof Error ? e.message : String(e);
+      setError(
+        raw === 'parent_item_not_found'
+          ? t('catalogs.workbench.errorParentItemNotFound')
+          : raw,
+      );
     } finally {
       setBusy(false);
     }
@@ -117,7 +123,7 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
   const selectedCount = Object.values(selected).filter(Boolean).length;
 
   const footer = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
       <div className="dim" style={{ fontSize: 12 }}>
         {suggestions.length > 0 && (
           <span>
@@ -126,7 +132,7 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
           </span>
         )}
       </div>
-      <div>
+      <div className="ai-suggest-footer-btns">
         <Button
           label={t('catalogs.workbench.cancel')}
           icon="pi pi-times"

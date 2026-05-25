@@ -6,7 +6,7 @@ const ROUTES = [
   { path: '/', label: 'Dashboard' },
   { path: '/beneficiaries', label: 'Beneficiaries' },
   { path: '/offices', label: 'Offices' },
-  { path: '/catalogs', label: 'Catalogs' },
+  { path: '/admin/catalogs', label: 'Catalogs' },
   { path: '/dms', label: 'DMS' },
   { path: '/forms', label: 'Forms' },
   { path: '/reports', label: 'Reports' },

@@ -22,7 +22,7 @@ const QUICK_LINKS: QuickLink[] = [
   { href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
   { href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
   { href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
-  { href: '/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
+  { href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
   { href: '/library', icon: 'pi pi-book', labelKey: 'library' },
   { href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
 ];

@@ -6,7 +6,7 @@ Single-screen workbench that replaced the former list + tabbed-detail editor.
 
 - `page.tsx` → renders `<CatalogWorkbench />` (no preselection).
 - `[id]/page.tsx` → renders `<CatalogWorkbench selectedId={id} />`. Selecting a
-  catalog navigates to `/catalogs/<id>` (deep-linkable).
+  catalog navigates to `/admin/catalogs/<id>` (deep-linkable).
 - `components/` — all workbench UI (client components):
   - `CatalogWorkbench.tsx` — shell + state + TanStack Query + AI handlers +
     dialog orchestration. Integration point; imports the global stylesheet.

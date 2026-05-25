@@ -18,12 +18,13 @@ import { MultiSelect } from 'primereact/multiselect';
 import { IconField } from 'primereact/iconfield';
 import { InputIcon } from 'primereact/inputicon';
 import { ProgressSpinner } from 'primereact/progressspinner';
-import { LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
+import { ALL_LOCALES, LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
 import type { CatalogRow, CatalogItemRow } from './types';
 
 interface ItemsTableProps {
   catalog: CatalogRow;
   items: CatalogItemRow[];
+  itemsLoading?: boolean;
   parentCatalog: CatalogRow | null;
   parentItems: CatalogItemRow[];
   visibleLanguages: Locale[];
@@ -96,6 +97,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
   const {
     catalog,
     items,
+    itemsLoading = false,
     parentCatalog,
     parentItems,
     visibleLanguages,
@@ -432,6 +434,12 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
   };
 
   // ─── Toolbar ────────────────────────────────────────────────────────────────
+  // Sparkles fill-all is disabled when no item has any label value to translate from.
+  const hasAnyTranslatable = useMemo(
+    () => items.some((it) => ALL_LOCALES.some((l) => it.labelTranslations?.[l]?.trim())),
+    [items],
+  );
+
   const leftToolbar = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <Button
@@ -494,14 +502,16 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
       <Button
         className="btn-ai"
         icon={aiBusyGlobal ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
+        label={t('catalogs.workbench.aiFillAll')}
         size="small"
-        disabled={aiBusyGlobal}
+        disabled={aiBusyGlobal || !hasAnyTranslatable}
         onClick={onAiFillAll}
         tooltip={t('catalogs.workbench.aiFillAll')}
         tooltipOptions={{ position: 'bottom' }}
       />
       <Button
         icon="pi pi-language"
+        label={t('catalogs.workbench.aiTranslateAll')}
         size="small"
         severity="help"
         outlined
@@ -511,6 +521,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
       />
       <Button
         icon={aiBusySort ? 'pi pi-spin pi-spinner' : 'pi pi-sort-amount-down'}
+        label={t('catalogs.workbench.aiSort')}
         size="small"
         severity="help"
         outlined
@@ -521,6 +532,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
       />
       <Button
         icon="pi pi-bolt"
+        label={t('catalogs.workbench.aiSuggestItems')}
         size="small"
         severity="help"
         outlined
@@ -551,7 +563,20 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
         <div className="items-toolbar-end">{rightToolbar}</div>
       </div>
 
-      {filteredItems.length === 0 ? (
+      {itemsLoading && items.length === 0 ? (
+        <div
+          style={{
+            padding: '60px 20px',
+            textAlign: 'center',
+            color: '#6b7280',
+            background: '#fff',
+            border: '1px dashed #e5e7eb',
+            borderRadius: 10,
+          }}
+        >
+          <ProgressSpinner style={{ width: 32, height: 32 }} strokeWidth="3" />
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div
           style={{
             padding: '60px 20px',
@@ -582,9 +607,11 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
             value={filteredItems}
             dataKey="id"
             className={`density-${density} catalog-items-table ${pinFirstCol ? 'pin-first' : ''} ${pinLastCol ? 'pin-last' : ''}`}
-            rowClassName={(rowData: CatalogItemRow) =>
-              aiBusyItemId === rowData.id || savingItemId === rowData.id ? 'row-busy' : ''
-            }
+            rowClassName={(rowData: CatalogItemRow) => {
+              if (aiBusyItemId === rowData.id) return 'row-busy-ai';
+              if (savingItemId === rowData.id) return 'row-busy-save';
+              return '';
+            }}
             editMode="cell"
             stripedRows
             size={density === 'compact' ? 'small' : undefined}
@@ -601,6 +628,9 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               <Column
                 rowReorder
                 rowReorderIcon="pi pi-bars"
+                className="col-reorder"
+                headerClassName="col-reorder"
+                bodyClassName="col-reorder"
                 style={{ width: 38, minWidth: 38, textAlign: 'center' }}
                 headerStyle={{ width: 38, minWidth: 38 }}
                 header=""
@@ -613,7 +643,10 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               editor={sortOrderEditor}
               onCellEditComplete={onCellEditComplete}
               sortable
-              style={{ width: 70, minWidth: 70, textAlign: 'center' }}
+              className="col-sort-order"
+              headerClassName="col-sort-order"
+              bodyClassName="col-sort-order"
+              style={{ width: 50, minWidth: 50, textAlign: 'center' }}
             />
             {showIds && (
               <Column
@@ -634,7 +667,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               className="col-value"
               headerClassName="col-value"
               bodyClassName="col-value"
-              style={{ width: 160, minWidth: 130 }}
+              style={{ width: 120, minWidth: 90 }}
             />
             {parentCatalog && (
               <Column
@@ -662,6 +695,9 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               <Column
                 key={locale}
                 field={`lang:${locale}`}
+                className="col-lang"
+                headerClassName="col-lang"
+                bodyClassName="col-lang"
                 header={
                   <span className="lang-header">
                     <span className="flag">{LOCALE_CONFIG[locale].flag}</span>
@@ -677,7 +713,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
                 onCellEditComplete={onCellEditComplete}
                 sortable
                 sortField={`labelTranslations.${locale}`}
-                style={{ minWidth: 140 }}
+                style={{ minWidth: 80 }}
               />
             ))}
             <Column
@@ -686,8 +722,8 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               className="col-actions"
               headerClassName="col-actions"
               bodyClassName="col-actions"
-              style={{ width: 116, minWidth: 116 }}
-              headerStyle={{ width: 116, minWidth: 116 }}
+              style={{ width: 104, minWidth: 104 }}
+              headerStyle={{ width: 104, minWidth: 104 }}
             />
           </DataTable>
         </div>
