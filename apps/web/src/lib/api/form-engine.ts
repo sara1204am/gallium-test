@@ -1,0 +1,938 @@
+// Form Engine — client-side API module (Phase 2d rebuild).
+//
+// Thin, typed wrappers over the `/api/form-engine/*` Route Handlers built in
+// Phase 2c. Auth is the Gallium session cookie — `credentials: 'include'`
+// attaches the HttpOnly `zn45_token`; mutating calls also send the CSRF token
+// (`x-csrf-token` read from the `zn45_csrf` cookie), matching `lib/api/catalog.ts`.
+//
+// CLIENT FILE: imports nothing from `src/server/*`. Domain types come from
+// `@ga10/shared`. A handful of result shapes that live only on the server
+// (catalog DTO, version/undo/analytics/resolve summaries, publish result) are
+// mirrored here as plain interfaces — the canonical definitions remain in
+// `src/server/*` and must be kept in lockstep.
+//
+// AI client helpers are intentionally OUT of scope here — they land in Phase 8.
+
+import type {
+  FieldElement,
+  FormEngineComponent,
+  FormEngineFormUndoLogEntry,
+  FormEngineProject,
+  FormEngineService,
+  FormField,
+  PackageWarnings,
+  WorkbenchForm,
+} from '@ga10/shared';
+import { ApiError } from './client';
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  for (const part of document.cookie.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === name) return decodeURIComponent(rest.join('='));
+  }
+  return null;
+}
+
+async function call<T>(
+  path: string,
+  init: RequestInit = {},
+  opts: { csrf?: boolean } = {},
+): Promise<T> {
+  // FormData bodies must NOT carry a JSON content-type (the browser sets the
+  // multipart boundary itself).
+  const headers: Record<string, string> = {
+    ...(init.body && !(init.body instanceof FormData)
+      ? { 'content-type': 'application/json' }
+      : {}),
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (opts.csrf) {
+    const c = readCookie('zn45_csrf');
+    if (c) headers['x-csrf-token'] = c;
+  }
+  const res = await fetch(path, { ...init, credentials: 'include', headers });
+  let body: unknown = null;
+  const text = await res.text();
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+  if (!res.ok) {
+    const err = (body as { error?: { code?: string; details?: unknown } } | null)
+      ?.error;
+    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
+  }
+  return body as T;
+}
+
+// ─── Project ─────────────────────────────────────────────────────────────────
+
+/** The singleton Form Engine project together with its components. */
+export interface ProjectOverview {
+  project: FormEngineProject;
+  components: FormEngineComponent[];
+}
+
+/** GET /api/form-engine/project — singleton project + count-decorated components. */
+export async function getProjectOverview(): Promise<ProjectOverview> {
+  return call<ProjectOverview>('/api/form-engine/project');
+}
+
+// ─── Components ──────────────────────────────────────────────────────────────
+
+/** GET /api/form-engine/components */
+export async function listComponents(): Promise<FormEngineComponent[]> {
+  return call<FormEngineComponent[]>('/api/form-engine/components');
+}
+
+/** GET /api/form-engine/components/:id */
+export async function getComponent(id: string): Promise<FormEngineComponent> {
+  return call<FormEngineComponent>(
+    `/api/form-engine/components/${encodeURIComponent(id)}`,
+  );
+}
+
+/** Body for `createComponent` — server defaults description/icon/color to ''. */
+export interface ComponentCreateInput {
+  name: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+}
+
+/** POST /api/form-engine/components */
+export async function createComponent(
+  input: ComponentCreateInput,
+): Promise<FormEngineComponent> {
+  return call<FormEngineComponent>(
+    '/api/form-engine/components',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** Body for `updateComponent` — present-in-body keys only; carrying
+ * `commonFields` triggers a server-side General-Information form resync. */
+export interface ComponentUpdateInput {
+  name?: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  active?: boolean;
+  commonFields?: FieldElement[];
+}
+
+/** PUT /api/form-engine/components/:id */
+export async function updateComponent(
+  id: string,
+  input: ComponentUpdateInput,
+): Promise<FormEngineComponent> {
+  return call<FormEngineComponent>(
+    `/api/form-engine/components/${encodeURIComponent(id)}`,
+    { method: 'PUT', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** DELETE /api/form-engine/components/:id — responds `{ ok: true }`. */
+export async function deleteComponent(id: string): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/components/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+/** Result of the General-Information form sync (idempotent). */
+export interface SyncGeneralInfoFormResult {
+  ok: boolean;
+  formId: string;
+  created: boolean;
+}
+
+/**
+ * POST /api/form-engine/components/:id/general-info-form/sync — create/refresh
+ * the `common-fields` workbench form whose schema tracks `commonFields`.
+ */
+export async function syncGeneralInfoForm(
+  componentId: string,
+): Promise<SyncGeneralInfoFormResult> {
+  return call<SyncGeneralInfoFormResult>(
+    `/api/form-engine/components/${encodeURIComponent(componentId)}/general-info-form/sync`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+// ─── Services ────────────────────────────────────────────────────────────────
+
+/** GET /api/form-engine/services — optional ?componentId filter. */
+export async function listServices(
+  componentId?: string,
+): Promise<FormEngineService[]> {
+  const qs = componentId ? `?componentId=${encodeURIComponent(componentId)}` : '';
+  return call<FormEngineService[]>(`/api/form-engine/services${qs}`);
+}
+
+/** GET /api/form-engine/services/:id */
+export async function getService(serviceId: string): Promise<FormEngineService> {
+  return call<FormEngineService>(
+    `/api/form-engine/services/${encodeURIComponent(serviceId)}`,
+  );
+}
+
+/** Body for `createService`. */
+export interface ServiceCreateInput {
+  name: string;
+  description?: string;
+  componentId?: string | null;
+  isDefault?: boolean;
+  color?: string | null;
+  icon?: string | null;
+  tabLabel?: string | null;
+}
+
+/** POST /api/form-engine/services */
+export async function createService(
+  input: ServiceCreateInput,
+): Promise<FormEngineService> {
+  return call<FormEngineService>(
+    '/api/form-engine/services',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/**
+ * Body for `updateService`. Present-in-body semantics: a key present (even as
+ * null) is updated; an absent key is left unchanged.
+ */
+export interface ServiceUpdateInput {
+  name?: string | null;
+  description?: string | null;
+  isDefault?: boolean;
+  color?: string | null;
+  icon?: string | null;
+  tabLabel?: string | null;
+  nameI18n?: Record<string, string> | null;
+  tabLabelI18n?: Record<string, string> | null;
+  descriptionI18n?: Record<string, string> | null;
+}
+
+/** PUT /api/form-engine/services/:id */
+export async function updateService(
+  serviceId: string,
+  input: ServiceUpdateInput,
+): Promise<FormEngineService> {
+  return call<FormEngineService>(
+    `/api/form-engine/services/${encodeURIComponent(serviceId)}`,
+    { method: 'PUT', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** DELETE /api/form-engine/services/:id — responds `{ ok: true }`. */
+export async function deleteService(serviceId: string): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/services/${encodeURIComponent(serviceId)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+/** GET /api/form-engine/services/:id/forms — assigned workbench-form ids. */
+export async function getServiceForms(serviceId: string): Promise<string[]> {
+  return call<string[]>(
+    `/api/form-engine/services/${encodeURIComponent(serviceId)}/forms`,
+  );
+}
+
+/** PUT /api/form-engine/services/:id/forms — full-replace the assignment list. */
+export async function setServiceForms(
+  serviceId: string,
+  formIds: string[],
+): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/services/${encodeURIComponent(serviceId)}/forms`,
+    { method: 'PUT', body: JSON.stringify({ formIds }) },
+    { csrf: true },
+  );
+}
+
+// ─── Workbench forms ──────────────────────────────────────────────────────────
+
+export interface WorkbenchFormQuery {
+  componentId?: string;
+  serviceId?: string;
+}
+
+/** Body for `createWorkbenchForm` — every field optional; server mints the uid. */
+export interface WorkbenchFormCreateInput {
+  componentId?: string | null;
+  formId?: string;
+  title?: string;
+  titleI18n?: Record<string, string>;
+  fileName?: string;
+  fileSize?: number;
+  fileType?: string;
+  fileKey?: string | null;
+  status?: WorkbenchForm['status'];
+  serviceGroup?: string | null;
+  schema?: FieldElement[];
+  choiceLists?: Record<string, unknown>;
+  choiceListMeta?: Record<string, unknown>;
+  columns?: WorkbenchForm['columns'];
+  role?: WorkbenchForm['role'];
+  pdfSettings?: WorkbenchForm['pdfSettings'];
+  note?: string | null;
+}
+
+/** GET /api/form-engine/workbench-forms — optional ?componentId / ?serviceId. */
+export async function listWorkbenchForms(
+  query: WorkbenchFormQuery = {},
+): Promise<WorkbenchForm[]> {
+  const params = new URLSearchParams();
+  if (query.componentId) params.set('componentId', query.componentId);
+  if (query.serviceId) params.set('serviceId', query.serviceId);
+  const qs = params.toString();
+  return call<WorkbenchForm[]>(
+    `/api/form-engine/workbench-forms${qs ? `?${qs}` : ''}`,
+  );
+}
+
+/** POST /api/form-engine/workbench-forms */
+export async function createWorkbenchForm(
+  input: WorkbenchFormCreateInput = {},
+): Promise<WorkbenchForm> {
+  return call<WorkbenchForm>(
+    '/api/form-engine/workbench-forms',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/**
+ * DELETE /api/form-engine/workbench-forms — bulk-delete every non-common-fields
+ * form ("Reset workbench"). Responds `{ ok, deleted }`.
+ */
+export async function bulkDeleteWorkbenchForms(): Promise<{
+  ok: boolean;
+  deleted: number;
+}> {
+  return call<{ ok: boolean; deleted: number }>(
+    '/api/form-engine/workbench-forms',
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+/** GET /api/form-engine/workbench-forms/:id */
+export async function getWorkbenchForm(id: string): Promise<WorkbenchForm> {
+  return call<WorkbenchForm>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(id)}`,
+  );
+}
+
+/**
+ * PUT /api/form-engine/workbench-forms/:id — autosave (partial). Only fields
+ * present in the body are persisted; the handler responds `{ ok: true }`.
+ */
+export async function autosaveWorkbenchForm(
+  formId: string,
+  input: Partial<WorkbenchFormCreateInput> & {
+    detectedType?: string | null;
+    detectedLanguages?: string[];
+    confidence?: number | null;
+    analyzeError?: string | null;
+  },
+): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}`,
+    { method: 'PUT', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** DELETE /api/form-engine/workbench-forms/:id — responds `{ ok: true }`. */
+export async function deleteWorkbenchForm(
+  id: string,
+): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/workbench-forms/:id/approve — Reviewer Mode stamp. */
+export async function approveWorkbenchForm(
+  formId: string,
+): Promise<{ ok: boolean; formId: string }> {
+  return call<{ ok: boolean; formId: string }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/approve`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+// ─── Workbench form versions ──────────────────────────────────────────────────
+
+/** Version metadata (no full payload) — mirrors server `FormVersionMeta`. */
+export interface FormVersionMeta {
+  version: number;
+  createdAt: string;
+  notes: string;
+  label: string | null;
+  fieldCount: number;
+  changeSummary: Record<string, unknown> | null;
+}
+
+/** GET /api/form-engine/workbench-forms/:id/versions — newest first. */
+export async function listFormVersions(
+  formId: string,
+): Promise<FormVersionMeta[]> {
+  return call<FormVersionMeta[]>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/versions`,
+  );
+}
+
+/** POST /api/form-engine/workbench-forms/:id/versions — snapshot current state. */
+export async function snapshotForm(
+  formId: string,
+  input: { notes?: string; label?: string | null } = {},
+): Promise<{ version: number; formId: string }> {
+  return call<{ version: number; formId: string }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/versions`,
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/workbench-forms/:id/versions/:version/restore */
+export async function restoreFormVersion(
+  formId: string,
+  version: number,
+): Promise<{ version: number; restoredFrom: number; formId: string }> {
+  return call<{ version: number; restoredFrom: number; formId: string }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/versions/${version}/restore`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+// ─── Workbench form undo / redo ───────────────────────────────────────────────
+
+/** Undo/redo availability for the editor toolbar — mirrors server `UndoStatus`. */
+export interface UndoStatus {
+  canUndo: boolean;
+  canRedo: boolean;
+  lastDescription: string;
+  nextUndoDescription: string;
+  nextRedoDescription: string;
+}
+
+/** GET /api/form-engine/workbench-forms/:id/undo-status */
+export async function getUndoStatus(formId: string): Promise<UndoStatus> {
+  return call<UndoStatus>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/undo-status`,
+  );
+}
+
+/** POST /api/form-engine/workbench-forms/:id/undo */
+export async function undoFormEdit(formId: string): Promise<{
+  ok: boolean;
+  undone: boolean;
+  entry: FormEngineFormUndoLogEntry | null;
+}> {
+  return call(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/undo`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/workbench-forms/:id/redo */
+export async function redoFormEdit(formId: string): Promise<{
+  ok: boolean;
+  redone: boolean;
+  entry: FormEngineFormUndoLogEntry | null;
+}> {
+  return call(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/redo`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+// ─── FE Catalogs ──────────────────────────────────────────────────────────────
+// The authoring catalog DTO lives in `src/server/repositories/form-engine/
+// catalog.repository.ts` (`FormEngineCatalog`) — a client file may not import
+// from `src/server`, so the shape is mirrored here. Keep the two in lockstep.
+
+/** A single authoring choice option carried on a catalog. */
+export interface FormEngineCatalogOption {
+  value: string;
+  label: Record<string, string> | string;
+  uid?: string;
+  score?: number;
+  [extra: string]: unknown;
+}
+
+/** An authoring catalog (project-scoped). */
+export interface FormEngineCatalog {
+  id: string;
+  projectId: string;
+  componentId: string | null;
+  name: string;
+  description: string;
+  uid: string | null;
+  options: FormEngineCatalogOption[];
+  aliases: string[];
+  editable: boolean;
+  title: string | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: number;
+}
+
+/** GET /api/form-engine/catalogs — optional ?componentId filter. */
+export async function listCatalogs(
+  componentId?: string,
+): Promise<FormEngineCatalog[]> {
+  const qs = componentId ? `?componentId=${encodeURIComponent(componentId)}` : '';
+  return call<FormEngineCatalog[]>(`/api/form-engine/catalogs${qs}`);
+}
+
+/** GET /api/form-engine/catalogs/:id */
+export async function getCatalog(catalogId: string): Promise<FormEngineCatalog> {
+  return call<FormEngineCatalog>(
+    `/api/form-engine/catalogs/${encodeURIComponent(catalogId)}`,
+  );
+}
+
+/** Body for `createCatalog`. */
+export interface CreateCatalogInput {
+  name: string;
+  description?: string;
+  options?: FormEngineCatalogOption[];
+  componentId?: string | null;
+  aliases?: string[];
+  title?: string | null;
+  note?: string | null;
+}
+
+/** POST /api/form-engine/catalogs */
+export async function createCatalog(
+  input: CreateCatalogInput,
+): Promise<FormEngineCatalog> {
+  return call<FormEngineCatalog>(
+    '/api/form-engine/catalogs',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** Body for `updateCatalog` — present-in-body semantics for `title`/`note`. */
+export interface UpdateCatalogInput {
+  name?: string | null;
+  description?: string | null;
+  options?: FormEngineCatalogOption[];
+  aliases?: string[];
+  editable?: boolean;
+  title?: string | null;
+  note?: string | null;
+}
+
+/** PUT /api/form-engine/catalogs/:id */
+export async function updateCatalog(
+  catalogId: string,
+  input: UpdateCatalogInput,
+): Promise<FormEngineCatalog> {
+  return call<FormEngineCatalog>(
+    `/api/form-engine/catalogs/${encodeURIComponent(catalogId)}`,
+    { method: 'PUT', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** DELETE /api/form-engine/catalogs/:id — responds `{ ok: true }`. */
+export async function deleteCatalog(
+  catalogId: string,
+): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/catalogs/${encodeURIComponent(catalogId)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/catalogs/dedup-exact — exact-duplicate catalog merge.
+ * Currently a verified no-op; the route stays live and returns
+ * `{ ok, notImplemented: true, merged, removed }`.
+ */
+export async function dedupCatalogs(): Promise<{
+  ok: boolean;
+  notImplemented: boolean;
+  merged: number;
+  removed: number;
+}> {
+  return call(
+    '/api/form-engine/catalogs/dedup-exact',
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/catalogs/promote-inline-lists — promote inline choice
+ * lists to shared catalogs. Currently a verified no-op; returns
+ * `{ ok, notImplemented: true, promoted }`.
+ */
+export async function promoteInlineLists(): Promise<{
+  ok: boolean;
+  notImplemented: boolean;
+  promoted: number;
+}> {
+  return call(
+    '/api/form-engine/catalogs/promote-inline-lists',
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
+// ─── Templates ────────────────────────────────────────────────────────────────
+
+/** A template-library row — mirrors server `TemplateRow`. */
+export interface TemplateRow {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  category: { id: string; name: string; slug: string } | null;
+  fieldCount: number;
+}
+
+/** GET /api/form-engine/templates */
+export async function listTemplates(): Promise<TemplateRow[]> {
+  const res = await call<{ items: TemplateRow[] }>('/api/form-engine/templates');
+  return res.items;
+}
+
+/** Body for `createTemplate`. */
+export interface CreateTemplateInput {
+  name: string;
+  slug: string;
+  description?: string | null;
+  categoryId?: string | null;
+  fields?: FieldElement[];
+  catalogs?: Record<string, unknown>;
+  columns?: WorkbenchForm['columns'];
+}
+
+/** POST /api/form-engine/templates — create a library template. */
+export async function createTemplate(
+  input: CreateTemplateInput,
+): Promise<{ id: string; slug: string }> {
+  return call<{ id: string; slug: string }>(
+    '/api/form-engine/templates',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/templates?seed=1&templateId=… — clone a template into a
+ * new workbench form on the singleton project.
+ */
+export async function seedFromTemplate(
+  templateId: string,
+  opts: { componentId?: string | null } = {},
+): Promise<{ workbenchFormId: string }> {
+  const qs = new URLSearchParams({ seed: '1', templateId }).toString();
+  return call<{ workbenchFormId: string }>(
+    `/api/form-engine/templates?${qs}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ componentId: opts.componentId ?? null }),
+    },
+    { csrf: true },
+  );
+}
+
+// ─── Package & publish ─────────────────────────────────────────────────────────
+// `PublishResult` / `AppliedRename` / `PublishExpressionIssue` live in
+// `src/server/services/form-engine/publish.service.ts`; mirrored here because a
+// client module may not import from `src/server`. Keep in lockstep.
+
+/** One detected field-key rename, applied to runtime instance data. */
+export interface AppliedRename {
+  formUid: string;
+  fieldUid: string;
+  oldKey: string;
+  newKey: string;
+  /** Number of `form_response` rows whose JSONB was rewritten. */
+  rowsMigrated: number;
+}
+
+/** An advisory expression issue surfaced by the package builder. */
+export interface PublishExpressionIssue {
+  formUid: string;
+  fieldKey: string;
+  kind: string;
+  isError: boolean;
+  message: string;
+}
+
+/** Summary returned by `POST /api/form-engine/publish`. */
+export interface PublishResult {
+  packageVersion: string;
+  formsApplied: number;
+  servicesApplied: number;
+  catalogsApplied: number;
+  renames: AppliedRename[];
+  translationsWritten: number;
+  expressionIssues: PublishExpressionIssue[];
+  warnings?: PackageWarnings;
+}
+
+/**
+ * GET /api/form-engine/package — build the active component's package without
+ * applying it. Returns the JSON artifact plus advisory expression issues. The
+ * `package` payload is the full publish artifact (`FormEnginePackage` shape).
+ */
+export async function getPackage(): Promise<{
+  package: unknown;
+  expressionIssues: PublishExpressionIssue[];
+}> {
+  return call('/api/form-engine/package');
+}
+
+/**
+ * POST /api/form-engine/publish — build the active component's package and apply
+ * it to the runtime tables in one transaction.
+ */
+export async function publishPackage(): Promise<PublishResult> {
+  return call<PublishResult>(
+    '/api/form-engine/publish',
+    { method: 'POST', body: JSON.stringify({ mode: 'apply' }) },
+    { csrf: true },
+  );
+}
+
+// ─── Analytics ─────────────────────────────────────────────────────────────────
+
+/** Aggregate stats for the response browser — mirrors server `AnalyticsPayload`. */
+export interface FormAnalytics {
+  formId: string;
+  totals: { all: number; submitted: number; drafts: number };
+  perField: Array<{
+    fieldKey: string;
+    distinct: number;
+    topValues: Array<{ value: string; count: number }>;
+  }>;
+  numerics: Array<{
+    fieldKey: string;
+    count: number;
+    avg: number | null;
+    min: number | null;
+    max: number | null;
+  }>;
+}
+
+/** GET /api/form-engine/analytics/:formId */
+export async function getFormAnalytics(formId: string): Promise<FormAnalytics> {
+  return call<FormAnalytics>(
+    `/api/form-engine/analytics/${encodeURIComponent(formId)}`,
+  );
+}
+
+// ─── Resolve (renderer single round-trip) ──────────────────────────────────────
+
+/** A resolved catalog option for renderer cascading filters. */
+export interface ResolvedCatalogOption {
+  uid?: string;
+  code?: string;
+  value?: string;
+  label: string;
+  parentCode?: string;
+}
+
+/** Payload returned by `resolveForm` — mirrors server `ResolverPayload`. */
+export interface ResolverPayload {
+  formId: string;
+  slug: string;
+  version: number;
+  schema: FormField[];
+  catalogs: Record<string, ResolvedCatalogOption[]>;
+  columns: unknown[];
+  i18n: Record<string, Record<string, string>>;
+  initialValues: Record<string, unknown> | null;
+}
+
+/** GET /api/form-engine/resolve/:formId — schema + catalogs + i18n + values. */
+export async function resolveForm(
+  formId: string,
+  opts: { recordId?: string | null; recordModel?: string | null } = {},
+): Promise<ResolverPayload> {
+  const params = new URLSearchParams();
+  if (opts.recordId) params.set('recordId', opts.recordId);
+  if (opts.recordModel) params.set('recordModel', opts.recordModel);
+  const qs = params.toString();
+  return call<ResolverPayload>(
+    `/api/form-engine/resolve/${encodeURIComponent(formId)}${qs ? `?${qs}` : ''}`,
+  );
+}
+
+// ─── Draft (renderer autosave / resume) ─────────────────────────────────────────
+
+/** A saved draft, or the empty sentinel when none exists. */
+export interface DraftPayload {
+  id: string | null;
+  values: Record<string, unknown> | null;
+  savedAt: string | null;
+}
+
+/** GET /api/form-engine/draft/:formId — latest draft for the acting user. */
+export async function getDraft(
+  formId: string,
+  opts: { recordId?: string | null; recordModel?: string | null } = {},
+): Promise<DraftPayload> {
+  const params = new URLSearchParams();
+  if (opts.recordId) params.set('recordId', opts.recordId);
+  if (opts.recordModel) params.set('recordModel', opts.recordModel);
+  const qs = params.toString();
+  return call<DraftPayload>(
+    `/api/form-engine/draft/${encodeURIComponent(formId)}${qs ? `?${qs}` : ''}`,
+  );
+}
+
+/** PATCH /api/form-engine/draft/:formId — autosave the partial form state. */
+export async function saveDraft(
+  formId: string,
+  input: {
+    values: Record<string, unknown>;
+    recordId?: string | null;
+    recordModel?: string | null;
+  },
+): Promise<{ id: string; savedAt: string }> {
+  return call<{ id: string; savedAt: string }>(
+    `/api/form-engine/draft/${encodeURIComponent(formId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        values: input.values,
+        recordId: input.recordId ?? null,
+        recordModel: input.recordModel ?? null,
+      }),
+    },
+    { csrf: true },
+  );
+}
+
+// ─── Submit ─────────────────────────────────────────────────────────────────────
+
+/** Result of a successful submit — mirrors server `SubmitResult`. */
+export interface SubmitResult {
+  id: string;
+  submittedAt: string;
+  schemaVersion: number;
+}
+
+/** POST /api/form-engine/submit — final form submission. */
+export async function submitForm(input: {
+  formId: string;
+  values: Record<string, unknown>;
+  recordId?: string | null;
+  recordModel?: string | null;
+  turnstileToken?: string | null;
+}): Promise<SubmitResult> {
+  return call<SubmitResult>(
+    '/api/form-engine/submit',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        formId: input.formId,
+        values: input.values,
+        recordId: input.recordId ?? null,
+        recordModel: input.recordModel ?? null,
+        turnstileToken: input.turnstileToken ?? null,
+      }),
+    },
+    { csrf: true },
+  );
+}
+
+// ─── Files (MinIO-backed source documents) ──────────────────────────────────────
+
+/** Result of `POST /api/form-engine/files` — MinIO metadata + created form. */
+export interface UploadFileResult {
+  key: string;
+  name: string;
+  size: number;
+  mime: string;
+  etag: string;
+  workbenchForm: WorkbenchForm;
+}
+
+/**
+ * POST /api/form-engine/files — upload a source document (multipart). Streams
+ * the file to MinIO and creates the owning workbench form in one round-trip.
+ */
+export async function uploadFile(file: File): Promise<UploadFileResult> {
+  const fd = new FormData();
+  fd.append('file', file);
+  return call<UploadFileResult>(
+    '/api/form-engine/files',
+    { method: 'POST', body: fd },
+    { csrf: true },
+  );
+}
+
+/** File metadata returned by `getFileMeta`. */
+export interface FileMeta {
+  key: string;
+  name: string;
+  size: number | null;
+  mime: string | null;
+}
+
+/** GET /api/form-engine/files/:fileId/meta — metadata without streaming bytes. */
+export async function getFileMeta(fileKey: string): Promise<FileMeta> {
+  return call<FileMeta>(
+    `/api/form-engine/files/${encodeURIComponent(fileKey)}/meta`,
+  );
+}
+
+/**
+ * GET /api/form-engine/files/:fileId — the short-TTL presigned download URL.
+ * The route 302-redirects to MinIO; `fetch` follows the redirect, so the final
+ * resolved URL is the presigned object URL.
+ */
+export function fileDownloadUrl(fileKey: string): string {
+  return `/api/form-engine/files/${encodeURIComponent(fileKey)}`;
+}
+
+/** DELETE /api/form-engine/files/:fileId — remove the object from MinIO. */
+export async function deleteFile(fileKey: string): Promise<{ ok: boolean }> {
+  return call<{ ok: boolean }>(
+    `/api/form-engine/files/${encodeURIComponent(fileKey)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+// ─── Developer Kit export ───────────────────────────────────────────────────────
+
+/**
+ * GET /api/form-engine/export-dev-kit/:workbenchFormId — the URL of the dev-kit
+ * ZIP download. The route streams `application/zip`; navigate or anchor to this
+ * URL to trigger the browser download (cookies attach automatically).
+ */
+export function exportDevKitUrl(workbenchFormId: string): string {
+  return `/api/form-engine/export-dev-kit/${encodeURIComponent(workbenchFormId)}`;
+}
