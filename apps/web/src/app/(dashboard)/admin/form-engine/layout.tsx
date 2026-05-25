@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { FormEngineNav } from './FormEngineNav';
+import { fullWidthPage } from '@/components/full-width-page';
 
 export const metadata = { title: 'Form Engine — Gallium Admin' };
 
@@ -48,7 +49,7 @@ export default async function FormEngineLayout({
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
   header: { paddingBottom: 16, marginBottom: 16 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   crumbLink: { color: 'var(--color-muted)', textDecoration: 'none' },

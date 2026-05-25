@@ -6,6 +6,7 @@
 
 import { notFound } from 'next/navigation';
 import { FormEngineEditorClient } from './editor-client';
+import { fullWidthPage } from '@/components/full-width-page';
 
 export const metadata = { title: 'Form Editor — Form Engine' };
 
@@ -25,5 +26,5 @@ export default async function FormEngineEditorPage({ params }: Props) {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1400, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
 };

@@ -14,7 +14,7 @@ export const metadata = { title: 'Report Designer — Gallium' };
 export default async function ReportsBuilderPage() {
   const t = await getTranslations('reportDesigner.gallery');
   return (
-    <main className="mx-auto max-w-[1200px] px-6 pb-16 pt-6">
+    <main className="px-5 pb-16 pt-6">
       <header className="mb-6 border-b border-[var(--color-border)] pb-4">
         <p className="m-0 text-[13px] text-[var(--color-muted)]">
           <Link href="/" className="no-underline hover:underline">

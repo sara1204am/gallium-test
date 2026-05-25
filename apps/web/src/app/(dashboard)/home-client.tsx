@@ -140,7 +140,7 @@ export function HomeClient() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10">
+    <div className="px-5 py-10">
       {error && (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {t('loadError', { error })}

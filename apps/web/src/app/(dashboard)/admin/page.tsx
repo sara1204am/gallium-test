@@ -35,7 +35,7 @@ export default async function AdminIndexPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10">
+    <div className="px-5 py-10">
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-gray-900">{t('index.title')}</h1>
         <p className="mt-1 text-sm text-gray-500">

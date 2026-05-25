@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { CatalogListClient } from './catalog-list-client';
 import { CatalogImportDialog } from '@/components/catalog/CatalogImportDialog';
 import { CatalogExportDialog } from '@/components/catalog/CatalogExportDialog';
+import { fullWidthPage } from '@/components/full-width-page';
 
 export default function CatalogsPage() {
   const t = useTranslations('dashboardPages');
@@ -53,7 +54,7 @@ export default function CatalogsPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 960, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
   header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 4 },
