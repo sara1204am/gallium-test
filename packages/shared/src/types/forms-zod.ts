@@ -1,0 +1,167 @@
+// Build a Zod schema for a form-response payload from its FormField[]
+// definition. Covers the Tier 1 field types with type-specific validation
+// (email, phone, date formats, signature data-URL, file presence) and applies
+// the field-level `validators` array (min/max/minLength/maxLength/pattern).
+//
+// The same schema is used on both sides: the React renderer via
+// `@hookform/resolvers/zod` and the server submit path in `form.service.ts`.
+// This guarantees client/server parity — a value the form accepts will pass the
+// service, and vice versa.
+import { z, type ZodTypeAny } from 'zod';
+import type { FormField } from './forms';
+
+type ValidatorSpec = { kind: string; args?: Record<string, unknown> };
+
+function applyStringValidators(schema: z.ZodString, validators: ValidatorSpec[]): z.ZodString {
+  let s = schema;
+  for (const v of validators) {
+    const args = v.args ?? {};
+    switch (v.kind) {
+      case 'minLength':
+        if (typeof args.value === 'number') s = s.min(args.value, `must be at least ${args.value} characters`);
+        break;
+      case 'maxLength':
+        if (typeof args.value === 'number') s = s.max(args.value, `must be at most ${args.value} characters`);
+        break;
+      case 'pattern':
+        if (typeof args.value === 'string') {
+          const flags = typeof args.flags === 'string' ? args.flags : undefined;
+          s = s.regex(new RegExp(args.value, flags), typeof args.message === 'string' ? args.message : 'invalid format');
+        }
+        break;
+      case 'url':
+        s = s.url('must be a valid URL') as unknown as z.ZodString;
+        break;
+    }
+  }
+  return s;
+}
+
+function applyNumberValidators(schema: z.ZodNumber, validators: ValidatorSpec[]): z.ZodNumber {
+  let s = schema;
+  for (const v of validators) {
+    const args = v.args ?? {};
+    switch (v.kind) {
+      case 'min':
+        if (typeof args.value === 'number') s = s.min(args.value, `must be ≥ ${args.value}`);
+        break;
+      case 'max':
+        if (typeof args.value === 'number') s = s.max(args.value, `must be ≤ ${args.value}`);
+        break;
+      case 'integer':
+        s = s.int('must be an integer');
+        break;
+    }
+  }
+  return s;
+}
+
+/** For optional string-like fields, treat `''` as `undefined` so the response
+ * JSON stores `null` / nothing instead of an empty string. */
+function optionalString(inner: ZodTypeAny): ZodTypeAny {
+  return z.preprocess((v) => (v === '' ? undefined : v), inner.optional());
+}
+
+export function fieldSchema(field: FormField): ZodTypeAny {
+  const validators: ValidatorSpec[] = Array.isArray(field.validators) ? field.validators : [];
+
+  switch (field.type) {
+    case 'text':
+    case 'textarea': {
+      let s = z.string();
+      if (field.required) s = s.min(1, 'required');
+      s = applyStringValidators(s, validators);
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'number': {
+      let s = z.coerce.number().finite('must be a finite number');
+      s = applyNumberValidators(s, validators);
+      return field.required ? s : z.preprocess((v) => (v === '' ? undefined : v), s.optional());
+    }
+
+    case 'email': {
+      let s = z.string().email('must be a valid email');
+      s = applyStringValidators(s, validators);
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'phone': {
+      let s = z.string().regex(/^\+?[\d\s\-(). ]{6,20}$/, 'must be a valid phone number');
+      s = applyStringValidators(s, validators);
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'date': {
+      const s = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD');
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'datetime': {
+      const s = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, 'expected datetime-local format');
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'select':
+    case 'radio': {
+      const values = (field.options ?? []).map((o) => o.value);
+      const base: ZodTypeAny =
+        values.length > 0 ? z.enum(values as [string, ...string[]]) : z.string().min(1, 'required');
+      return field.required ? base : optionalString(base);
+    }
+
+    case 'multiselect': {
+      const values = (field.options ?? []).map((o) => o.value);
+      const item: ZodTypeAny = values.length > 0 ? z.enum(values as [string, ...string[]]) : z.string();
+      let s: z.ZodArray<ZodTypeAny> = z.array(item);
+      if (field.required) s = s.min(1, 'select at least one option');
+      for (const v of validators) {
+        const args = v.args ?? {};
+        if (v.kind === 'minItems' && typeof args.value === 'number') s = s.min(args.value, `select at least ${args.value}`);
+        if (v.kind === 'maxItems' && typeof args.value === 'number') s = s.max(args.value, `select at most ${args.value}`);
+      }
+      return field.required ? s : s.optional();
+    }
+
+    case 'checkbox': {
+      // When required (e.g. terms of service), must be true.
+      if (field.required) return z.literal(true, { errorMap: () => ({ message: 'must be accepted' }) });
+      return z.boolean().optional().default(false);
+    }
+
+    case 'switch': {
+      return z.boolean().optional().default(false);
+    }
+
+    case 'signature': {
+      // Stored as data-URL string.
+      const s = z.string().regex(/^data:image\/(png|jpeg|svg\+xml);base64,/, 'invalid signature data');
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'file':
+    case 'image': {
+      // Accept a File-like object (browser) or a non-empty string URL/key
+      // (after upload). Using z.custom keeps this portable between Node and
+      // browser without depending on the global `File` constructor.
+      const fileLike = z.custom<File | string>(
+        (v) => {
+          if (typeof v === 'string') return v.length > 0;
+          if (typeof v === 'object' && v !== null && 'size' in v && 'name' in v) return true;
+          return false;
+        },
+        { message: 'file required' },
+      );
+      return field.required ? fileLike : fileLike.optional().nullable();
+    }
+
+    default:
+      return z.unknown();
+  }
+}
+
+export function buildResponseSchema(fields: FormField[]): z.ZodObject<Record<string, ZodTypeAny>> {
+  const shape: Record<string, ZodTypeAny> = {};
+  for (const f of fields) shape[f.name] = fieldSchema(f);
+  return z.object(shape).strict();
+}

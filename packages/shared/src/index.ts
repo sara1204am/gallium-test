@@ -5,7 +5,11 @@ export * from './schemas/common';
 export * from './schemas/upload';
 export * from './schemas/dms';
 export * from './schemas/import-registry';
-// TODO(form-redesign): form-engine + forms schemas/types removed in Phase 0 teardown; rebuilt in Phase 1+.
+export * from './types/form-engine';
+export * from './types/forms';
+export * from './types/forms-zod';
+export * from './schemas/form-engine';
+export * from './schemas/forms';
 export * from './schemas/report-canvas';
 export * from './report-canvas/expression';
 export * from './types/ws-events';
