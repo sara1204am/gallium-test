@@ -52,23 +52,23 @@ export const FIELD_TYPE_CATALOG: ReadonlyArray<{
   type: FormEngineFieldType;
   /** i18n key suffix under `formEngine.editor.fieldType`. */
   labelKey: string;
-  /** Material-symbols icon name. */
+  /** PrimeReact icon class (`pi pi-*`). */
   icon: string;
 }> = [
-  { type: 'text', labelKey: 'text', icon: 'text_fields' },
-  { type: 'textarea', labelKey: 'textarea', icon: 'notes' },
-  { type: 'number', labelKey: 'number', icon: 'tag' },
-  { type: 'select', labelKey: 'select', icon: 'arrow_drop_down_circle' },
-  { type: 'multiselect', labelKey: 'multiselect', icon: 'checklist' },
-  { type: 'radio', labelKey: 'radio', icon: 'radio_button_checked' },
-  { type: 'checkbox', labelKey: 'checkbox', icon: 'check_box' },
-  { type: 'datetime', labelKey: 'datetime', icon: 'calendar_month' },
-  { type: 'rating', labelKey: 'rating', icon: 'star' },
-  { type: 'upload', labelKey: 'upload', icon: 'upload_file' },
-  { type: 'editor', labelKey: 'editor', icon: 'edit_note' },
-  { type: 'message', labelKey: 'message', icon: 'info' },
-  { type: 'calculate', labelKey: 'calculate', icon: 'calculate' },
-  { type: 'hidden', labelKey: 'hidden', icon: 'visibility_off' },
+  { type: 'text', labelKey: 'text', icon: 'pi pi-pencil' },
+  { type: 'textarea', labelKey: 'textarea', icon: 'pi pi-align-left' },
+  { type: 'number', labelKey: 'number', icon: 'pi pi-hashtag' },
+  { type: 'select', labelKey: 'select', icon: 'pi pi-chevron-circle-down' },
+  { type: 'multiselect', labelKey: 'multiselect', icon: 'pi pi-list-check' },
+  { type: 'radio', labelKey: 'radio', icon: 'pi pi-circle' },
+  { type: 'checkbox', labelKey: 'checkbox', icon: 'pi pi-check-square' },
+  { type: 'datetime', labelKey: 'datetime', icon: 'pi pi-calendar' },
+  { type: 'rating', labelKey: 'rating', icon: 'pi pi-star' },
+  { type: 'upload', labelKey: 'upload', icon: 'pi pi-upload' },
+  { type: 'editor', labelKey: 'editor', icon: 'pi pi-file-edit' },
+  { type: 'message', labelKey: 'message', icon: 'pi pi-info-circle' },
+  { type: 'calculate', labelKey: 'calculate', icon: 'pi pi-calculator' },
+  { type: 'hidden', labelKey: 'hidden', icon: 'pi pi-eye-slash' },
 ];
 
 /** Field types whose options are catalog/inline backed. */
@@ -83,11 +83,11 @@ export function isChoiceField(type: FormEngineFieldType): boolean {
   return CHOICE_FIELD_TYPES.has(type);
 }
 
-/** Material-symbols icon for any element (section or leaf). */
+/** PrimeReact icon class (`pi pi-*`) for any element (section or leaf). */
 export function elementIcon(element: FieldElement): string {
-  if (isSectionSentinel(element)) return 'segment';
+  if (isSectionSentinel(element)) return 'pi pi-bars';
   const entry = FIELD_TYPE_CATALOG.find((e) => e.type === element.type);
-  return entry ? entry.icon : 'help';
+  return entry ? entry.icon : 'pi pi-question-circle';
 }
 
 /**

@@ -39,13 +39,7 @@ export function StructureTree({
                 }}
                 onClick={() => onSelect(node.cid as string)}
               >
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden
-                  style={styles.icon}
-                >
-                  segment
-                </span>
+                <i className="pi pi-bars" aria-hidden style={styles.icon} />
                 <span style={styles.nodeLabel}>
                   {displayLabel(node.section) || t('untitledSection')}
                 </span>
@@ -66,13 +60,11 @@ export function StructureTree({
                     }}
                     onClick={() => onSelect(field.cid)}
                   >
-                    <span
-                      className="material-symbols-outlined"
+                    <i
+                      className={elementIcon(field.element)}
                       aria-hidden
                       style={styles.fieldIcon}
-                    >
-                      {elementIcon(field.element)}
-                    </span>
+                    />
                     <span style={styles.nodeLabel}>
                       {displayLabel(field.element) || t('untitledField')}
                     </span>

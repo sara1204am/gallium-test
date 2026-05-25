@@ -68,9 +68,7 @@ export function ServiceList({ services, selectedId, onSelect, onCreateService }:
                 )}
                 {/* Icon */}
                 {svc.icon && (
-                  <span className="material-symbols-outlined text-base shrink-0" aria-hidden>
-                    {svc.icon}
-                  </span>
+                  <i className={`pi pi-${svc.icon} text-base shrink-0`} aria-hidden />
                 )}
                 <span className="flex-1 truncate text-sm font-medium">{svc.name}</span>
               </div>

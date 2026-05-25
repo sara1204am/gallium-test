@@ -115,9 +115,26 @@ export async function listCatalogs(componentId?: string): Promise<FormEngineCata
   return call<FormEngineCatalog[]>(`/api/form-engine/catalogs${qs}`);
 }
 
-/** POST /api/form-engine/catalogs */
+/**
+ * POST /api/form-engine/catalogs
+ *
+ * Server-controlled fields (`id`, `uid`, `projectId`, `editable`, timestamps)
+ * are NOT sent — the route mints the uid, resolves the project, and defaults
+ * `editable`. The route schema is `.strict()`, so sending those extra keys
+ * yields a 400.
+ */
+export interface CreateCatalogInput {
+  name: string;
+  title?: string | null;
+  description?: string;
+  note?: string | null;
+  options?: FormEngineCatalog['options'];
+  aliases?: string[];
+  componentId?: string | null;
+}
+
 export async function createCatalog(
-  body: Omit<FormEngineCatalog, 'id' | 'createdAt' | 'updatedAt'>,
+  body: CreateCatalogInput,
 ): Promise<FormEngineCatalog> {
   return call<FormEngineCatalog>(
     '/api/form-engine/catalogs',
@@ -210,6 +227,109 @@ export async function translateCatalogOptions(body: {
     { csrf: true },
   );
   return { translations };
+}
+
+// ─── Editor-side AI (REQ-7) — per-field + toolbar affordances ─────────────────
+
+/** A minimal field reference passed to the editor AI endpoints. */
+export interface AiFieldRef {
+  key: string;
+  label: string;
+  type: string;
+}
+
+/**
+ * POST /api/form-engine/ai/generate-expression — AI-author an XLSForm
+ * `constraint` / `relevant` / `calculation` expression from a natural-language
+ * description. Drives the "Suggest with AI" button in `ExpressionInput`.
+ */
+export async function generateExpression(body: {
+  description: string;
+  expressionType: 'constraint' | 'relevant' | 'calculation';
+  targetField: AiFieldRef;
+  otherFields: AiFieldRef[];
+}): Promise<{ expression: string; explanation: string; confidence: number }> {
+  return call(
+    '/api/form-engine/ai/generate-expression',
+    { method: 'POST', body: JSON.stringify(body) },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/ai/generate-constraint-message — write localized
+ * validation messages for a constraint. Returns an i18n map (`{ <lang>: msg }`).
+ */
+export async function generateConstraintMessage(body: {
+  constraint: string;
+  field: AiFieldRef;
+  languages: string[];
+}): Promise<Record<string, string>> {
+  return call(
+    '/api/form-engine/ai/generate-constraint-message',
+    { method: 'POST', body: JSON.stringify(body) },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/ai/field-conversation — single-shot "improve this
+ * field" turn. Returns an assistant message + an optional partial-field patch.
+ */
+export async function improveField(body: {
+  field: AiFieldRef & {
+    relevant?: string;
+    constraint?: string;
+    calculation?: string;
+  };
+  formFields: AiFieldRef[];
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  languages: string[];
+}): Promise<{ message: string; patch?: Record<string, unknown> }> {
+  return call(
+    '/api/form-engine/ai/field-conversation',
+    { method: 'POST', body: JSON.stringify(body) },
+    { csrf: true },
+  );
+}
+
+/** One AI-suggested common field (analyze-common-fields output row). */
+export interface SuggestedCommonField {
+  key: string;
+  label: string;
+  type: string;
+  appearsIn: string[];
+  sourceKeys: Record<string, string>;
+  confidence: number;
+}
+
+/**
+ * POST /api/form-engine/ai/analyze-common-fields — scan a component's forms and
+ * suggest fields to promote to the shared/common form. Toolbar "Suggest fields".
+ */
+export async function suggestCommonFields(
+  componentId: string,
+): Promise<{ suggestedCommonFields: SuggestedCommonField[] }> {
+  return call(
+    '/api/form-engine/ai/analyze-common-fields',
+    { method: 'POST', body: JSON.stringify({ componentId }) },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/ai/generate-schema — author a list of fields from a
+ * free-text description. Toolbar "Generate from prompt".
+ */
+export async function generateSchemaFromPrompt(body: {
+  description: string;
+  languages: string[];
+}): Promise<{ fields: unknown[] }> {
+  return call(
+    '/api/form-engine/ai/generate-schema',
+    { method: 'POST', body: JSON.stringify(body) },
+    { csrf: true },
+  );
 }
 
 // ─── Services ────────────────────────────────────────────────────────────────

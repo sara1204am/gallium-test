@@ -98,6 +98,20 @@ const MOCK_DATA_SOURCES: DataSourceMeta[] = [
       { key: 'totalSize', label: 'Total size', dataType: 'number', aggregatable: true },
     ],
   },
+  // REQ-19: Form Engine response datasource. The backend resolver maps these
+  // columns onto `form_response` joined to `form_field_value` for fast
+  // option/numeric aggregations.
+  {
+    queryKey: 'form-responses',
+    label: 'Form responses',
+    columns: [
+      { key: 'formSlug', label: 'Form', dataType: 'string' },
+      { key: 'status', label: 'Status', dataType: 'string' },
+      { key: 'recordModel', label: 'Record model', dataType: 'string' },
+      { key: 'submittedAt', label: 'Submitted at', dataType: 'date' },
+      { key: 'responseCount', label: 'Responses', dataType: 'number', aggregatable: true },
+    ],
+  },
 ];
 
 /** List the bindable data sources (`runner.ts` whitelist + `ColumnMeta`). */

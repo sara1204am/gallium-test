@@ -26,7 +26,11 @@ import {
 } from '@dnd-kit/sortable';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { Sidebar } from 'primereact/sidebar';
+import { Splitter, SplitterPanel } from 'primereact/splitter';
 import { TabPanel, TabView } from 'primereact/tabview';
 import { Toast } from 'primereact/toast';
 import {
@@ -44,6 +48,7 @@ import { emptyQaBlock, syncQaMirror, type QaBlock } from '../field-detail/qa-cov
 import { validateExpression } from '../field-detail/expression-validator';
 import { AddFieldMenu } from './AddFieldMenu';
 import { FieldListRow } from './FieldListRow';
+import { FormPreview } from './FormPreview';
 import { StructureTree } from './StructureTree';
 import { TableColumnsPanel } from './TableColumnsPanel';
 import { VersionHistory } from './VersionHistory';
@@ -57,6 +62,11 @@ import {
   useUndoForm,
 } from './editor-data';
 import { schemaOf, useFormSchema } from './useFormSchema';
+import {
+  generateSchemaFromPrompt,
+  suggestCommonFields,
+  type SuggestedCommonField,
+} from '@/lib/api/form-engine';
 
 interface FormEngineEditorProps {
   /** The workbench form being authored. */
@@ -84,6 +94,8 @@ export function EditorInner({
   catalogsOverride: FormEngineCatalog[] | undefined;
 }) {
   const t = useTranslations('formEngine.editor');
+  const tAi = useTranslations('formEngine.editor.ai');
+  const tPreview = useTranslations('formEngine.editor.preview');
   const schema = useFormSchema(form.fields, form.columns ?? []);
   const {
     elements,
@@ -94,6 +106,7 @@ export function EditorInner({
     canRedo,
     addField,
     addSection,
+    appendElements,
     removeElement,
     duplicateElement,
     updateElement,
@@ -124,7 +137,15 @@ export function EditorInner({
   );
   const [search, setSearch] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [previewVersion, setPreviewVersion] = useState<number | null>(null);
+  // Editor AI (REQ-7) toolbar: generate-from-prompt + suggest-common-fields.
+  const [genOpen, setGenOpen] = useState(false);
+  const [genPrompt, setGenPrompt] = useState('');
+  const [genBusy, setGenBusy] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestBusy, setSuggestBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestedCommonField[]>([]);
   // QA blocks keyed by field uid — editor-local authoring metadata.
   // FOLLOW-UP: the `qa` sub-block is not part of the FE-0 `LeafField` wire
   // shape; persisting it (e.g. inside the field JSON via the autosave PUT)
@@ -277,6 +298,43 @@ export function EditorInner({
     );
   }, [schema, columns, saveMutation, form.uid, form.id, markClean]);
 
+  // --- Editor AI toolbar (REQ-7) ---
+  const handleGenerateFromPrompt = useCallback(async () => {
+    const description = genPrompt.trim();
+    if (!description) return;
+    setGenBusy(true);
+    try {
+      const res = await generateSchemaFromPrompt({
+        description,
+        languages: form.detectedLanguages ?? ['en'],
+      });
+      appendElements(res.fields as FieldElement[]);
+      notify('success', tAi('generateApplied', { count: res.fields.length }));
+      setGenOpen(false);
+      setGenPrompt('');
+    } catch {
+      notify('error', tAi('failed'));
+    } finally {
+      setGenBusy(false);
+    }
+  }, [genPrompt, form.detectedLanguages, appendElements, notify, tAi]);
+
+  const handleSuggestFields = useCallback(async () => {
+    if (!form.componentId) return;
+    setSuggestOpen(true);
+    setSuggestBusy(true);
+    setSuggestions([]);
+    try {
+      const res = await suggestCommonFields(form.componentId);
+      setSuggestions(res.suggestedCommonFields);
+    } catch {
+      notify('error', tAi('failed'));
+      setSuggestOpen(false);
+    } finally {
+      setSuggestBusy(false);
+    }
+  }, [form.componentId, notify, tAi]);
+
   const handleUndo = useCallback(() => {
     undoMutation.mutate(
       { formUid: form.uid ?? form.id },
@@ -371,6 +429,33 @@ export function EditorInner({
           />
           <Button
             type="button"
+            icon="pi pi-sparkles"
+            label={tAi('generateFromPrompt')}
+            size="small"
+            text
+            disabled={readOnly}
+            onClick={() => setGenOpen(true)}
+          />
+          <Button
+            type="button"
+            icon="pi pi-lightbulb"
+            label={tAi('suggestFields')}
+            size="small"
+            text
+            disabled={readOnly || !form.componentId}
+            loading={suggestBusy}
+            onClick={handleSuggestFields}
+          />
+          <Button
+            type="button"
+            icon="pi pi-eye"
+            label={tPreview('open')}
+            size="small"
+            text
+            onClick={() => setPreviewOpen(true)}
+          />
+          <Button
+            type="button"
             icon="pi pi-history"
             label={t('history')}
             size="small"
@@ -382,24 +467,34 @@ export function EditorInner({
             icon="pi pi-save"
             label={t('saveVersion')}
             size="small"
-            disabled={readOnly || !dirty}
+            // Enable when there are unsaved edits OR when no version exists yet
+            // (so a freshly-analyzed form can be snapshotted as v1).
+            disabled={readOnly || (!dirty && (form.currentVersion ?? 0) > 0)}
             loading={saveMutation.isPending}
             onClick={handleSave}
           />
         </div>
       </header>
 
-      <div style={styles.layout}>
-        <section style={styles.listColumn} aria-label={t('fieldList')}>
+      <Splitter
+        style={styles.splitter}
+        gutterSize={6}
+        stateKey="fe-editor-splitter"
+        stateStorage="local"
+      >
+        <SplitterPanel size={24} minSize={14} style={styles.treePanel}>
+          <StructureTree
+            nodes={structure}
+            selectedCid={selectedCid}
+            onSelect={setSelectedCid}
+          />
+        </SplitterPanel>
+
+        <SplitterPanel size={42} minSize={26} style={styles.centerPanel}>
+          <section aria-label={t('fieldList')} style={styles.panelFill}>
           <TabView>
             <TabPanel header={t('tabs.fields')}>
               <div style={styles.tabBody}>
-                <StructureTree
-                  nodes={structure}
-                  selectedCid={selectedCid}
-                  onSelect={setSelectedCid}
-                />
-
                 <div style={styles.listHeader}>
                   <span className="p-input-icon-left" style={{ flex: 1 }}>
                     <InputText
@@ -473,9 +568,10 @@ export function EditorInner({
               </div>
             </TabPanel>
           </TabView>
-        </section>
+          </section>
+        </SplitterPanel>
 
-        <section style={styles.detailColumn}>
+        <SplitterPanel size={34} minSize={20} style={styles.detailPanel}>
           <FieldDetailPanel
             element={selected?.element ?? null}
             languages={form.detectedLanguages ?? ['en']}
@@ -493,28 +589,144 @@ export function EditorInner({
             onChangeSection={handleSectionChange}
             onChangeQa={handleQaChange}
           />
-        </section>
+        </SplitterPanel>
+      </Splitter>
 
-        {historyOpen && (
-          <aside style={styles.historyColumn}>
-            <VersionHistory
-              versions={versionsQuery.data}
-              loading={versionsQuery.isPending}
-              currentVersion={form.currentVersion}
-              previewingVersion={previewVersion}
-              onPreview={handlePreview}
-              onBackToLatest={handleBackToLatest}
-              onRestore={handleRestore}
-              restoring={restoreMutation.isPending}
+      <Sidebar
+        visible={historyOpen}
+        position="right"
+        onHide={() => setHistoryOpen(false)}
+        style={{ width: 'min(92vw, 440px)' }}
+        header={t('history')}
+      >
+        <VersionHistory
+          versions={versionsQuery.data}
+          loading={versionsQuery.isPending}
+          currentVersion={form.currentVersion}
+          previewingVersion={previewVersion}
+          onPreview={handlePreview}
+          onBackToLatest={handleBackToLatest}
+          onRestore={handleRestore}
+          restoring={restoreMutation.isPending}
+        />
+      </Sidebar>
+
+      <Sidebar
+        visible={previewOpen}
+        position="right"
+        onHide={() => setPreviewOpen(false)}
+        style={{ width: 'min(96vw, 560px)' }}
+        header={tPreview('title')}
+      >
+        <FormPreview
+          elements={elements}
+          catalogs={catalogs}
+          locale={(form.detectedLanguages ?? ['en'])[0] ?? 'en'}
+        />
+      </Sidebar>
+
+      <Dialog
+        header={tAi('generateTitle')}
+        visible={genOpen}
+        onHide={() => setGenOpen(false)}
+        style={{ width: 'min(90vw, 540px)' }}
+        modal
+      >
+        <div style={styles.dialogBody}>
+          <InputTextarea
+            value={genPrompt}
+            onChange={(e) => setGenPrompt(e.target.value)}
+            placeholder={tAi('generatePlaceholder')}
+            rows={5}
+            autoResize
+            disabled={genBusy}
+            aria-label={tAi('generateTitle')}
+          />
+          <div style={styles.dialogActions}>
+            <Button
+              type="button"
+              label={tAi('cancel')}
+              size="small"
+              text
+              disabled={genBusy}
+              onClick={() => setGenOpen(false)}
             />
-          </aside>
-        )}
-      </div>
+            <Button
+              type="button"
+              icon="pi pi-sparkles"
+              label={genBusy ? tAi('generating') : tAi('generate')}
+              size="small"
+              disabled={genBusy || !genPrompt.trim()}
+              loading={genBusy}
+              onClick={handleGenerateFromPrompt}
+            />
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        header={tAi('suggestTitle')}
+        visible={suggestOpen}
+        onHide={() => setSuggestOpen(false)}
+        style={{ width: 'min(90vw, 560px)' }}
+        modal
+      >
+        <div style={styles.dialogBody}>
+          <p style={styles.dialogHint}>{tAi('suggestSubtitle')}</p>
+          {suggestBusy ? (
+            <p>{tAi('working')}</p>
+          ) : suggestions.length === 0 ? (
+            <p>{tAi('suggestEmpty')}</p>
+          ) : (
+            <ul style={styles.suggestList}>
+              {suggestions.map((s) => (
+                <li key={s.key} style={styles.suggestItem}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <strong>{s.label}</strong>{' '}
+                    <code style={styles.suggestCode}>{s.key}</code>
+                    <span style={styles.suggestMeta}>
+                      {s.type} · {Math.round(s.confidence * 100)}%
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    icon="pi pi-plus"
+                    size="small"
+                    text
+                    aria-label={t('addField')}
+                    onClick={() =>
+                      appendElements([
+                        { type: s.type, key: s.key, label: s.label } as unknown as FieldElement,
+                      ])
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          <div style={styles.dialogActions}>
+            <Button
+              type="button"
+              label={tAi('close')}
+              size="small"
+              text
+              onClick={() => setSuggestOpen(false)}
+            />
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
+  dialogBody: { display: 'flex', flexDirection: 'column', gap: 12 },
+  dialogActions: { display: 'flex', justifyContent: 'flex-end', gap: 8 },
+  dialogHint: { margin: 0, fontSize: 12, color: 'var(--color-muted)' },
+  suggestList: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflow: 'auto' },
+  suggestItem: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 6 },
+  suggestCode: { fontSize: 11, color: 'var(--color-muted)' },
+  suggestMeta: { display: 'block', fontSize: 11, color: 'var(--color-muted)' },
   root: { display: 'flex', flexDirection: 'column', gap: 16 },
   toolbar: {
     display: 'flex',
@@ -539,13 +751,18 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'var(--color-muted)',
   },
   toolbarActions: { display: 'flex', gap: 4, alignItems: 'center' },
-  layout: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(280px, 360px) 1fr',
-    gap: 16,
-    alignItems: 'start',
+  // REQ-18: three-pane editor — Tree (left) | Canvas/list (centre) | Detail
+  // (right) — via PrimeReact Splitter with persisted sizes.
+  splitter: {
+    height: 'calc(100vh - 260px)',
+    minHeight: 420,
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius, 8px)',
   },
-  listColumn: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 },
+  treePanel: { overflow: 'auto', padding: 8, minWidth: 0 },
+  centerPanel: { overflow: 'auto', minWidth: 0 },
+  detailPanel: { overflow: 'auto', minWidth: 0 },
+  panelFill: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, height: '100%' },
   tabBody: { display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 2px' },
   listHeader: { display: 'flex', gap: 8, alignItems: 'center' },
   fieldList: {

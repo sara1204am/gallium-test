@@ -42,17 +42,19 @@ export async function POST(req: NextRequest) {
     const { catalogId } = bodySchema.parse(raw);
 
     // Targeted projection — only the columns the P-FE-8 prompt consumes.
-    const catalog = await prisma.form_engine_catalog.findUnique({
-      where: { id: catalogId },
-      select: { uid: true, name: true, editable: true, options: true, projectId: true },
+    // REQ-20: authoring catalogs live in `catalog` with the authoring fields on
+    // the `fe*` columns (scope='project').
+    const catalog = await prisma.catalog.findFirst({
+      where: { id: catalogId, scope: 'project' },
+      select: { feUid: true, name: true, feEditable: true, feOptions: true, projectId: true },
     });
     if (!catalog) return NextResponse.json({ error: { code: 'catalog_not_found' } }, { status: 404 });
 
     const project = await prisma.form_engine_project.findFirst({ select: { languages: true } });
     const languages = (project?.languages as string[] | null) ?? ['en'];
 
-    const opts = Array.isArray(catalog.options)
-      ? (catalog.options as Array<{ value: string; label: unknown; uid: string }>).map((o) => ({
+    const opts = Array.isArray(catalog.feOptions)
+      ? (catalog.feOptions as Array<{ value: string; label: unknown; uid: string }>).map((o) => ({
           value: o.value ?? '',
           label: typeof o.label === 'string' ? o.label : String(o.label ?? ''),
           uid: o.uid ?? '',
@@ -62,9 +64,9 @@ export async function POST(req: NextRequest) {
     const input: CatalogReviewInput = {
       catalog: {
         // `uid` used as catalog code in the AI prompt (stable identity).
-        code: catalog.uid ?? catalog.name,
-        name: catalog.name,
-        editable: catalog.editable ?? false,
+        code: catalog.feUid ?? catalog.name ?? '',
+        name: catalog.name ?? '',
+        editable: catalog.feEditable ?? false,
         options: opts,
       },
       languages,

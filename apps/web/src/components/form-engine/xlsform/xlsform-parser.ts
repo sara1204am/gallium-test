@@ -160,6 +160,14 @@ function parseSurvey(rows: RowMap[], languages: string[]): FieldElement[] {
     if (row.default) (field as LeafField & { default: string }).default = row.default;
     if (row.appearance) (field as LeafField & { appearance: string }).appearance = row.appearance;
 
+    // REQ-11 + REQ-23: deprecated flag. Source column is `deprecated` (yes/true/1)
+    // with an optional `deprecated_reason` mirroring constraint_message.
+    const deprecatedRaw = (row.deprecated ?? '').toLowerCase();
+    if (deprecatedRaw === 'yes' || deprecatedRaw === 'true' || deprecatedRaw === '1') {
+      field.deprecated = true;
+      if (row.deprecated_reason) field.deprecatedReason = row.deprecated_reason;
+    }
+
     fields.push(field);
   }
   return fields;

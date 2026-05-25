@@ -1,11 +1,11 @@
 import { Worker } from 'bullmq';
-import OpenAI from 'openai';
 import { z } from 'zod';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
 import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 
 const PII_FIELDS_SCHEMA = z.object({
   fields: z.array(z.string()),
@@ -26,15 +26,15 @@ export interface AnonymizerJobData {
 }
 
 async function detectPiiFields(entityType: string, record: Record<string, unknown>): Promise<string[]> {
-  if (!env.OPENAI_API_KEY) {
+  if (!hasAiKey()) {
     return SENSITIVE_FIELDS[entityType] ?? [];
   }
 
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  const client = buildAiClient();
   const fieldNames = Object.keys(record).filter((k) => record[k] !== null && record[k] !== undefined);
 
   const response = await client.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: env.AI_MODEL,
     messages: [
       {
         role: 'system',

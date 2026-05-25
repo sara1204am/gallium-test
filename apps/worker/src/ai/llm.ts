@@ -1,16 +1,14 @@
-// Minimal LLM completion client for the worker. Mirrors apps/web/src/server/ai/client.ts
-// but without the provider-switching complexity — the worker only needs summarisation
-// and auto-tagging which are OpenAI-only today.
+// Minimal LLM completion client for the worker. Uses the unified AI config
+// (AI_KEY/AI_BASE_URL/AI_MODEL) via the OpenAI-compatible SDK — any provider/
+// model works without code changes.
 import OpenAI from 'openai';
 import { env } from '../env';
+import { buildAiClient } from './openai-client';
 
 let client: OpenAI | null = null;
 
 function getClient(): OpenAI {
-  if (!client) {
-    if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required for LLM completions');
-    client = new OpenAI({ apiKey: env.OPENAI_API_KEY });
-  }
+  if (!client) client = buildAiClient();
   return client;
 }
 
@@ -21,7 +19,7 @@ export async function complete(params: {
   maxTokens?: number;
 }): Promise<string> {
   const res = await getClient().chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: env.AI_MODEL,
     messages: [
       { role: 'system', content: params.system },
       { role: 'user', content: params.user },

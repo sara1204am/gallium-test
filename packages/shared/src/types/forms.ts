@@ -19,7 +19,15 @@ export type FieldType =
   | 'signature'
   | 'address'
   | 'rich-text'
-  | 'ai-suggest';
+  | 'ai-suggest'
+  // REQ-26 / REQ-35 / REQ-37 / REQ-6: new built-ins introduced by the
+  // Form Engine rebuild.
+  | 'consent'
+  | 'rating'
+  | 'matrix'
+  | 'group'
+  // Display-only section heading (renders as a heading; no value/validation).
+  | 'section';
 
 export interface CatalogRef {
   catalog: string;
@@ -51,6 +59,14 @@ export interface FormField {
   validators?: { kind: string; args?: Record<string, unknown> }[];
   /** UI hints (col-span, conditional show, etc.). */
   ui?: Record<string, unknown>;
+  /**
+   * REQ-5: conditional visibility. A formula.js-subset expression over other
+   * fields' values. When it evaluates falsy the field is hidden (not unmounted)
+   * and omitted from the submit payload. Distinct from the block-based
+   * `showWhen` (FieldBlocks) which is configured per-office; `visibleIf` lives
+   * in the form schema itself.
+   */
+  visibleIf?: string;
 }
 
 /** Field types supported by the Tier 1 renderer + validator. */

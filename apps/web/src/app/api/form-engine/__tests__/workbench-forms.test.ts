@@ -25,6 +25,8 @@ vi.mock('@/server/auth/acl', () => ({
 // under test, not the Prisma data layer.
 vi.mock('@/server/repositories/form-engine', () => ({
   resolveSingletonProjectId: vi.fn(async () => 'proj-1'),
+  // Resolve any id/uid to the canonical id so undo/redo/etc. proceed.
+  resolveWorkbenchFormId: vi.fn(async (_tx: unknown, _projectId: string, idOrUid: string) => idOrUid),
   findWorkbenchFormsByProject: vi.fn(async () => []),
   createWorkbenchForm: vi.fn(async () => ({ id: 'wf-001', uid: 'aaaaaaaa' })),
   bulkDeleteWorkbenchForms: vi.fn(async () => 0),

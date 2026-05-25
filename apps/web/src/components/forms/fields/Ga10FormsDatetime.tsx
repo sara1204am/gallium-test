@@ -1,10 +1,18 @@
 'use client';
 
 import { Controller } from 'react-hook-form';
-import type { FieldComponentProps } from '../types';
-import { fieldStyles } from '../field-styles';
+import { Calendar } from 'primereact/calendar';
+import type { FieldComponentProps, FieldDefinition, ViewComponentProps } from '../types';
+import { ViewText } from './view-helpers';
 
-export function Ga10FormsDatetime({ field, control, errors, disabled }: FieldComponentProps) {
+function toDate(v: unknown): Date | null {
+  if (!v) return null;
+  if (v instanceof Date) return v;
+  const d = new Date(String(v));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function Component({ field, control, errors, disabled }: FieldComponentProps) {
   const invalid = Boolean(errors[field.name]);
   return (
     <Controller
@@ -12,19 +20,31 @@ export function Ga10FormsDatetime({ field, control, errors, disabled }: FieldCom
       control={control}
       defaultValue={(field.defaultValue as string) ?? ''}
       render={({ field: rhf }) => (
-        <input
+        <Calendar
           id={`form-${field.name}`}
-          type="datetime-local"
           name={rhf.name}
-          ref={rhf.ref}
-          value={(rhf.value as string) ?? ''}
-          onChange={(e) => rhf.onChange(e.target.value)}
+          value={toDate(rhf.value)}
+          onChange={(e) => {
+            const d = e.value as Date | null;
+            rhf.onChange(d ? d.toISOString() : '');
+          }}
           onBlur={rhf.onBlur}
           disabled={disabled}
-          aria-invalid={invalid}
-          style={fieldStyles.input}
+          showTime
+          hourFormat="24"
+          dateFormat="yy-mm-dd"
+          showIcon
+          invalid={invalid}
+          className="w-full"
         />
       )}
     />
   );
 }
+
+function View({ value }: ViewComponentProps) {
+  const d = toDate(value);
+  return <ViewText value={d ? d.toLocaleString() : ''} />;
+}
+
+export const Ga10FormsDatetime: FieldDefinition = { component: Component, viewComponent: View };

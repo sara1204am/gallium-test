@@ -14,8 +14,8 @@
 // Output is Zod-validated against `reportCanvasSchema` from @ga10/shared
 // before it reaches the caller. Invalid output → blank-canvas fallback.
 //
-// Token budget: 3 k input + 2 k output (well inside the G01–G05 4k/1k default;
-// the column list + sample rows are the bulk of input).
+// Token budget: 3 k input + 4 k output (bumped from 2 k — complex queries with
+// many columns produce ReportCanvas JSON that exceeds 2 k and truncates mid-JSON).
 //
 // Prompt ID: P-RD-1.
 
@@ -171,6 +171,6 @@ export const meta = {
   // Sonnet per SD-3 (REPORT_DESIGNER_DESIGN §10): bounded structured output.
   model: 'claude-sonnet-4-6',
   maxInputTokens: 3_000,
-  maxOutputTokens: 2_000,
+  maxOutputTokens: 4_000,
   latencyBudgetMs: 8_000,
 } as const;

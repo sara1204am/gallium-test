@@ -29,7 +29,11 @@
     "dismiss": "تجاهل"
   },
   "forms": {
-    "offlineCached": "[TODO] Offline — showing cached form"
+    "offlineCached": "[TODO] Offline — showing cached form",
+    "list": {
+      "title": "[TODO] Assigned forms",
+      "empty": "[TODO] No forms assigned to this beneficiary yet."
+    }
   },
   "quickLink": {
     "revokeConfirm": "إلغاء الرابط العام؟ سيفقد أي شخص لديه الرابط الحالي إمكانية الوصول.",
@@ -2606,7 +2610,16 @@
       "saveVersion": "[TODO] Save version",
       "unsaved": "[TODO] Unsaved changes",
       "readOnlyPreview": "[TODO] Read-only preview",
-      "preview": "[TODO] Preview",
+      "preview": {
+        "open": "معاينة",
+        "title": "معاينة النموذج",
+        "mode": "وضع المعاينة",
+        "modeForm": "نموذج",
+        "modeView": "عرض",
+        "hint": "معاينة حية للمخطط الحالي.",
+        "empty": "لا توجد حقول قابلة للمعاينة بعد.",
+        "submit": "إرسال (معاينة)"
+      },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
       "current": "[TODO] Current",
@@ -2625,14 +2638,15 @@
       "constraintMessage": "[TODO] Constraint message",
       "relevantLabel": "[TODO] Relevance (skip logic)",
       "calculationLabel": "[TODO] Calculation",
-      "exprPlaceholder": "[TODO] e.g. ${age} >= 18",
+      "exprPlaceholder": "مثال: $'{'age'}' >= 18",
       "exprReferences": "[TODO] References: {refs}",
       "aiSuggest": "[TODO] Suggest with AI",
       "aiSuggesting": "[TODO] Asking AI…",
       "tab": {
         "basics": "[TODO] Basics",
         "validation": "[TODO] Validation",
-        "qa": "[TODO] QA coverage"
+        "qa": "[TODO] QA coverage",
+        "pdf": "PDF"
       },
       "tabs": {
         "fields": "[TODO] Fields",
@@ -2742,6 +2756,34 @@
           "deleteMessage": "[TODO] Deleting removes the column and unlinks every field bound to it.",
           "affectedFields": "[TODO] Affected fields"
         }
+      },
+      "translations": {
+        "title": "الترجمات"
+      },
+      "pdfHiddenField": "إخفاء في تصدير PDF",
+      "ai": {
+        "improveField": "تحسين بالذكاء الاصطناعي",
+        "working": "جارٍ العمل…",
+        "describeRule": "صف القاعدة بلغة طبيعية:",
+        "describeImprovement": "كيف ينبغي تحسين هذا الحقل؟",
+        "expressionReady": "تم إنشاء التعبير",
+        "messageReady": "تم إنشاء رسالة التحقق",
+        "improveReady": "تم تحديث الحقل",
+        "needConstraint": "أضف قيدًا أولًا",
+        "failed": "فشل طلب الذكاء الاصطناعي",
+        "generateMessage": "إنشاء رسالة بالذكاء الاصطناعي",
+        "suggestFields": "اقتراح حقول",
+        "generateFromPrompt": "إنشاء من وصف",
+        "generateTitle": "إنشاء حقول من وصف",
+        "generatePlaceholder": "صف النموذج الذي تريد إنشاءه…",
+        "generate": "إنشاء",
+        "generating": "جارٍ الإنشاء…",
+        "cancel": "إلغاء",
+        "suggestTitle": "الحقول المشتركة المقترحة",
+        "suggestEmpty": "لم يتم العثور على اقتراحات.",
+        "suggestSubtitle": "الحقول التي تظهر في نماذج هذا المكوّن.",
+        "generateApplied": "تمت إضافة {count} حقول",
+        "close": "إغلاق"
       }
     },
     "sample": {

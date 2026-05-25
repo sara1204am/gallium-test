@@ -163,8 +163,13 @@ export function useSaveForm() {
             }
           : prev,
       );
+      // The versions list is keyed by `form.id` while the mutation receives the
+      // uid; a prefix invalidation matches every `versions(*)` query. Use
+      // `refetchType: 'all'` so even the History query (disabled when the panel
+      // is closed) is refetched and never shows stale/empty data.
       void queryClient.invalidateQueries({
         queryKey: ['form-engine', 'versions'],
+        refetchType: 'all',
       });
     },
   });

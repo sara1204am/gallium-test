@@ -1,17 +1,19 @@
 /**
  * Form Engine — Catalog repository
  *
- * Covers `form_engine_catalog` CRUD:
+ * REQ-20: form-engine authoring catalogs now live in the unified `catalog`
+ * table (scope='project'), NOT the eliminated `form_engine_catalog`. The
+ * authoring-specific fields are stored on the `fe*` columns:
+ *   feUid · feAliases · feEditable · feTitle · feNote · feComponentId · feOptions
+ * The public DTO (`FormEngineCatalog`) and every function signature are
+ * unchanged so call sites need no edits.
+ *
+ * Covers:
  *  - List by project / component
  *  - Create with UID mint + option UID stamping
  *  - Update with option UID stamping
  *  - Delete + unlink catalogRef from all project forms
- *  - Dedup-by-value stub (unimplemented future feature — see below)
- *  - Promote-inline-lists stub (same status)
- *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (GET/POST/PUT/DELETE /catalogs, catalogToWire, cleanCatalogText)
+ *  - Dedup-by-value stub / Promote-inline-lists stub (unimplemented)
  */
 
 import type { PrismaClient, Prisma } from '@prisma/client';
@@ -37,27 +39,34 @@ function cleanCatalogText(value: unknown): string | null {
   return null;
 }
 
+// Project-scoped catalogs use a synthetic unique `code` derived from the
+// authoring uid so they never collide with global catalog codes.
+function feCode(catalogUid: string): string {
+  return `fe-${catalogUid}`;
+}
+
+// epoch-ms `updatedAt` — the legacy Float convention shared with `catalog`.
+const nowEpoch = (): number => Date.now();
+
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type CatalogRow = Awaited<
-  ReturnType<PrismaClient['form_engine_catalog']['findFirst']>
->;
+type CatalogRow = Awaited<ReturnType<PrismaClient['catalog']['findFirst']>>;
 
 export function catalogRowToDto(c: NonNullable<CatalogRow>): FormEngineCatalog {
   return {
     id: c.id,
-    projectId: c.projectId,
-    componentId: c.componentId ?? null,
-    name: c.name,
-    description: c.description,
-    uid: c.uid ?? null,
-    options: Array.isArray(c.options) ? (c.options as unknown as CatalogOption[]) : [],
-    aliases: Array.isArray(c.aliases) ? (c.aliases as string[]) : [],
-    editable: c.editable,
-    title: c.title ?? null,
-    note: c.note ?? null,
-    createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
+    projectId: c.projectId ?? '',
+    componentId: c.feComponentId ?? null,
+    name: c.name ?? '',
+    description: c.description ?? '',
+    uid: c.feUid ?? null,
+    options: Array.isArray(c.feOptions) ? (c.feOptions as unknown as CatalogOption[]) : [],
+    aliases: Array.isArray(c.feAliases) ? (c.feAliases as string[]) : [],
+    editable: c.feEditable,
+    title: c.feTitle ?? null,
+    note: c.feNote ?? null,
+    createdAt: (c.createdAt ?? new Date()).toISOString(),
+    updatedAt: new Date(c.updatedAt).toISOString(),
   };
 }
 
@@ -69,8 +78,12 @@ export async function findCatalogsByProject(
   projectId: string,
   componentId?: string,
 ): Promise<FormEngineCatalog[]> {
-  const rows = await (tx as PrismaClient).form_engine_catalog.findMany({
-    where: { projectId, ...(componentId ? { componentId } : {}) },
+  const rows = await (tx as PrismaClient).catalog.findMany({
+    where: {
+      scope: 'project',
+      projectId,
+      ...(componentId ? { feComponentId: componentId } : {}),
+    },
     orderBy: { createdAt: 'asc' },
   });
   return rows.map(catalogRowToDto);
@@ -82,8 +95,8 @@ export async function findCatalogById(
   projectId: string,
   catalogId: string,
 ): Promise<FormEngineCatalog | null> {
-  const row = await (tx as PrismaClient).form_engine_catalog.findFirst({
-    where: { id: catalogId, projectId },
+  const row = await (tx as PrismaClient).catalog.findFirst({
+    where: { id: catalogId, scope: 'project', projectId },
   });
   return row ? catalogRowToDto(row) : null;
 }
@@ -93,8 +106,8 @@ export async function findCatalogByUid(
   tx: Tx,
   uid: string,
 ): Promise<FormEngineCatalog | null> {
-  const row = await (tx as PrismaClient).form_engine_catalog.findFirst({
-    where: { uid },
+  const row = await (tx as PrismaClient).catalog.findFirst({
+    where: { feUid: uid, scope: 'project' },
   });
   return row ? catalogRowToDto(row) : null;
 }
@@ -132,18 +145,22 @@ export async function createCatalog(
   ensureCatalogOptionUids(options, used);
 
   const id = nextRowId('cat');
-  const row = await (tx as PrismaClient).form_engine_catalog.create({
+  const row = await (tx as PrismaClient).catalog.create({
     data: {
       id,
+      code: feCode(catalogUid),
+      scope: 'project',
       projectId: data.projectId,
       name: data.name,
       description: data.description ?? '',
-      options: options as Prisma.InputJsonValue,
-      componentId: data.componentId ?? null,
-      aliases: (data.aliases ?? []) as Prisma.InputJsonValue,
-      uid: catalogUid,
-      title: cleanCatalogText(data.title),
-      note: cleanCatalogText(data.note),
+      feOptions: options as Prisma.InputJsonValue,
+      feComponentId: data.componentId ?? null,
+      feAliases: (data.aliases ?? []) as Prisma.InputJsonValue,
+      feUid: catalogUid,
+      feEditable: true,
+      feTitle: cleanCatalogText(data.title),
+      feNote: cleanCatalogText(data.note),
+      updatedAt: nowEpoch(),
     },
   });
   return catalogRowToDto(row);
@@ -167,25 +184,25 @@ export async function updateCatalog(
     note: string | null;
   }>,
 ): Promise<FormEngineCatalog> {
-  const update: Record<string, unknown> = { updatedAt: new Date() };
+  const update: Record<string, unknown> = { updatedAt: nowEpoch() };
 
   if (data.name != null) update.name = data.name;
   if (data.description != null) update.description = data.description;
-  if (data.editable !== undefined) update.editable = !!data.editable;
-  if (Array.isArray(data.aliases)) update.aliases = data.aliases;
-  if ('title' in data) update.title = cleanCatalogText(data.title);
-  if ('note' in data) update.note = cleanCatalogText(data.note);
+  if (data.editable !== undefined) update.feEditable = !!data.editable;
+  if (Array.isArray(data.aliases)) update.feAliases = data.aliases;
+  if ('title' in data) update.feTitle = cleanCatalogText(data.title);
+  if ('note' in data) update.feNote = cleanCatalogText(data.note);
 
   if (Array.isArray(data.options)) {
     const used = await collectUsedUids(tx);
     const opts = [...data.options];
     ensureCatalogOptionUids(opts, used);
-    update.options = opts;
+    update.feOptions = opts;
   }
 
-  const row = await (tx as PrismaClient).form_engine_catalog.update({
+  const row = await (tx as PrismaClient).catalog.update({
     where: { id },
-    data: update as Prisma.form_engine_catalogUpdateInput,
+    data: update as Prisma.catalogUpdateInput,
   });
   return catalogRowToDto(row);
 }
@@ -222,19 +239,17 @@ export async function deleteCatalog(
       });
     }
   }
-  await (tx as PrismaClient).form_engine_catalog.deleteMany({
-    where: { id: catalogId, projectId },
+  await (tx as PrismaClient).catalog.deleteMany({
+    where: { id: catalogId, scope: 'project', projectId },
   });
 }
 
 // ─── Dedup + promote helpers (intentional no-op stubs) ───────────────────────
 //
 // These two are stubs for a POSSIBLE future catalog-maintenance feature.
-// The functionality did NOT exist in the legacy platform — there is nothing
-// to "port" — and it has not been specified. They are deliberately verified
-// no-ops; their routes return `{ notImplemented: true, ... }`. Implementing
-// either is net-new feature work that needs a spec first (what counts as a
-// duplicate; how form references are re-pointed when catalogs are merged).
+// They are deliberately verified no-ops; their routes return
+// `{ notImplemented: true, ... }`. Implementing either is net-new feature work
+// that needs a spec first.
 
 /**
  * Deduplicate catalogs that share the same option values across a project.

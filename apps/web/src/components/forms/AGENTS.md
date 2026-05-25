@@ -9,11 +9,11 @@ forms/
 ├── Ga10FormsRenderer.tsx   — top-level: useForm + zodResolver(buildResponseSchema)
 ├── FieldRow.tsx            — per-field wrapper: label, help, error, AI suggest slot
 ├── SuggestButton.tsx       — AI auto-suggest popover (text/textarea only)
-├── registry.ts             — FieldType → Component map
-├── types.ts                — FieldComponentProps shared by all 15 fields
-├── field-styles.ts         — shared inline styles (theme-aware via CSS vars)
+├── registry.ts             — FieldType → FieldDefinition map ({ component, viewComponent })
+├── types.ts                — FieldComponentProps, ViewComponentProps, FieldDefinition, RenderMode
 ├── index.ts                — public exports
 └── fields/
+    ├── view-helpers.tsx    — shared read-only primitives (ViewText, ViewOption, ViewBoolean, …)
     ├── Ga10FormsText.tsx
     ├── Ga10FormsTextarea.tsx
     ├── Ga10FormsNumber.tsx

@@ -56,10 +56,13 @@ export async function POST(req: NextRequest) {
       user: userPrompt(input),
       promptId: 'P-FE-6',
       feature: 'constraint-message',
-      maxTokens: 500,
+      // Headroom for reasoning models (reasoning tokens precede the answer).
+      maxTokens: 3_000,
     });
 
-    const parsed: unknown = JSON.parse(stripFence(rawText));
+    const text = stripFence(rawText).trim();
+    if (!text) throw new ValidationError('ai_empty_response');
+    const parsed: unknown = JSON.parse(text);
     const result = outputSchema.parse(parsed);
     return json(result);
   } catch (e) {

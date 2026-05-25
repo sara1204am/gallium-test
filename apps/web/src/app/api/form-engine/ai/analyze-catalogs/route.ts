@@ -49,9 +49,10 @@ export async function POST(req: NextRequest) {
 
     const choiceLists = form.choiceLists as Record<string, Array<{ value: string; label: string }>> ?? {};
 
-    const existingCatalogs = await prisma.form_engine_catalog.findMany({
-      where: { projectId: form.projectId },
-      select: { uid: true, name: true, options: true },
+    // REQ-20: authoring catalogs live in `catalog` (scope='project').
+    const existingCatalogs = await prisma.catalog.findMany({
+      where: { scope: 'project', projectId: form.projectId },
+      select: { feUid: true, name: true, feOptions: true },
     });
 
     const project = await prisma.form_engine_project.findFirst({ select: { languages: true } });
@@ -60,9 +61,9 @@ export async function POST(req: NextRequest) {
     const input: AnalyzeCatalogsInput = {
       choiceLists,
       existingCatalogs: existingCatalogs.map((c) => ({
-        code: c.uid ?? c.name,
-        name: c.name,
-        optionCount: Array.isArray(c.options) ? (c.options as unknown[]).length : 0,
+        code: c.feUid ?? c.name ?? '',
+        name: c.name ?? '',
+        optionCount: Array.isArray(c.feOptions) ? (c.feOptions as unknown[]).length : 0,
       })),
       languages,
     };

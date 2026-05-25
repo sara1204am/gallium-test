@@ -1,9 +1,9 @@
 import { Worker } from 'bullmq';
-import OpenAI from 'openai';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
 import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 
 interface EvalCase {
   id: string;
@@ -177,12 +177,12 @@ const EVAL_CASES: EvalCase[] = [
 export const aiEvalWorker = new Worker(
   'ai-eval',
   async (job) => {
-    if (!env.OPENAI_API_KEY) {
-      logger.warn({ jobId: job.id }, 'ai-eval: OPENAI_API_KEY not set, skipping');
+    if (!hasAiKey()) {
+      logger.warn({ jobId: job.id }, 'ai-eval: AI_KEY not set, skipping');
       return { skipped: true };
     }
 
-    const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 30_000 });
+    const openai = buildAiClient({ timeout: 30_000 });
     const now = new Date();
     let passed = 0;
     let failed = 0;
@@ -190,7 +190,7 @@ export const aiEvalWorker = new Worker(
     for (const ec of EVAL_CASES) {
       try {
         const response = await openai.chat.completions.create({
-          model: env.AI_MODEL ?? 'gpt-4o-mini',
+          model: env.AI_MODEL,
           messages: [
             { role: 'system', content: ec.system },
             { role: 'user', content: ec.user(ec.input) },

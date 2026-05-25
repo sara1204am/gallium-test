@@ -158,3 +158,70 @@ button {
 /* Library upload dialog — override PrimeReact Chips focus border/ring to match other form fields */
 .lib-upload-chips:focus-within,
 .lib-upload-chips.p-focus { border-color: var(--color-fg) !important; box-shadow: none !important; }
+/* ── PrimeReact theme bridge (REQ-22) ─────────────────────────────────────────
+   Maps PrimeReact's lara-light-blue CSS vars to Gallium tokens so theme switches
+   propagate to PrimeReact components without re-importing a theme bundle.
+   When a Gallium theme/dark-mode toggle updates `--color-primary` etc., the
+   `--primary-color` family follows automatically.
+*/
+:root,
+[data-theme],
+[data-mode="dark"] {
+  --primary-color: var(--color-primary);
+  --primary-color-text: var(--color-primary-fg);
+  --surface-0: var(--color-bg);
+  --surface-50: var(--color-surface);
+  --surface-100: var(--color-surface-raised);
+  --surface-200: var(--color-muted-bg);
+  --surface-border: var(--color-border);
+  --surface-ground: var(--color-surface);
+  --surface-section: var(--color-bg);
+  --surface-card: var(--color-bg);
+  --surface-overlay: var(--color-bg);
+  --text-color: var(--color-fg);
+  --text-color-secondary: var(--color-muted);
+  --border-radius: var(--radius);
+}
+
+/* ── Form Engine viewComponent styles (REQ-14) ──────────────────────────────── */
+.form-view-text,
+.form-view-multiline,
+.form-view-option,
+.form-view-file,
+.form-view-email,
+.form-view-phone {
+  display: inline-block;
+  color: var(--color-fg);
+  font: inherit;
+}
+
+.form-view-multiline {
+  display: block;
+}
+
+.form-view-option-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc inside;
+}
+
+.form-view-boolean {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-view-boolean.is-on {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.form-view-boolean.is-off {
+  background: var(--color-muted-bg);
+  color: var(--color-muted);
+}

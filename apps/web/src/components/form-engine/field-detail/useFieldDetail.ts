@@ -43,6 +43,8 @@ export interface FieldDetailDraft {
    * `undefined` on the wire shape.
    */
   linkedColumnKey: string;
+  /** REQ-17: omit this field from PDF export / print view. */
+  pdfHidden: boolean;
 }
 
 /** Zod schema for the draft — client + RHF resolver share it. */
@@ -62,6 +64,7 @@ export const fieldDetailDraftSchema = z.object({
   hidden: z.boolean(),
   catalogCode: z.string(),
   linkedColumnKey: z.string(),
+  pdfHidden: z.boolean(),
 });
 
 /** Convert a stored `LeafField` into the flat RHF draft. */
@@ -86,6 +89,7 @@ export function leafToDraft(field: LeafField): FieldDetailDraft {
     hidden: field.hidden ?? false,
     catalogCode: field.catalogCode ?? '',
     linkedColumnKey: field.linkedColumnKey ?? '',
+    pdfHidden: field.pdf?.hidden ?? false,
   };
 }
 
@@ -115,6 +119,7 @@ export function draftToLeaf(draft: FieldDetailDraft, uid: string | undefined): L
   if (draft.linkedColumnKey.trim()) {
     leaf.linkedColumnKey = draft.linkedColumnKey.trim();
   }
+  if (draft.pdfHidden) leaf.pdf = { hidden: true };
   return leaf;
 }
 

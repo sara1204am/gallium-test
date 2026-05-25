@@ -373,29 +373,9 @@ describe('POST /api/reports/ai/suggest-layout', () => {
       expect(res.status).toBe(502);
     });
 
-    it('falls back to OpenAI when Anthropic call fails and OpenAI key is present', async () => {
-      // First call (Anthropic) fails, second call (OpenAI fallback) succeeds.
-      mockComplete
-        .mockRejectedValueOnce(new Error('anthropic: 401 unauthorized'))
-        .mockResolvedValueOnce({
-          text: JSON.stringify(validCanvas),
-          model: 'gpt-4o-2024-08-06',
-          usage: { inputTokens: 400, outputTokens: 900 },
-        });
-
-      const res = await POST(makeRequest(validBody), { params: Promise.resolve({}) });
-      const data = await res.json() as { canvas: unknown; fallback: boolean };
-
-      expect(res.status).toBe(200);
-      expect(data.fallback).toBe(false);
-      // createProviderClient was called twice (anthropic then openai).
-      expect(mockCreateProviderClient).toHaveBeenCalledTimes(2);
-      expect(mockCreateProviderClient).toHaveBeenNthCalledWith(1, 'anthropic', 'claude-sonnet-4-6');
-      expect(mockCreateProviderClient).toHaveBeenNthCalledWith(2, 'openai', 'gpt-4o');
-    });
-
-    it('skips Anthropic and goes straight to OpenAI when no Anthropic key is configured', async () => {
-      mockHasProviderKey.mockReturnValue(false);
+    it('REQ unified AI: makes a single provider-agnostic call with AI_MODEL', async () => {
+      // The unified client takes one call: provider arg is undefined (one key),
+      // model is AI_MODEL ('gpt-4o' here).
       mockComplete.mockResolvedValue({
         text: JSON.stringify(validCanvas),
         model: 'gpt-4o-2024-08-06',
@@ -408,7 +388,7 @@ describe('POST /api/reports/ai/suggest-layout', () => {
       expect(res.status).toBe(200);
       expect(data.fallback).toBe(false);
       expect(mockCreateProviderClient).toHaveBeenCalledTimes(1);
-      expect(mockCreateProviderClient).toHaveBeenCalledWith('openai', 'gpt-4o');
+      expect(mockCreateProviderClient).toHaveBeenCalledWith(undefined, 'gpt-4o');
     });
   });
 });

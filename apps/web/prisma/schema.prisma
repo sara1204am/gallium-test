@@ -74,8 +74,8 @@ model user {
   formResponses           form_response[]
   formDefinitionHistory   form_definition_h[]
   schemaDrafts            form_schema_draft[]
-  marketplacePublished    form_marketplace[]    @relation("user_marketplace_published")
-  formAssignmentsMade     form_assignment[]     @relation("user_form_assignments_made")
+  marketplacePublished    form_marketplace[]          @relation("user_marketplace_published")
+  formAssignmentsMade     form_assignment[]           @relation("user_form_assignments_made")
   standaloneFormsCreated  form_standalone[]
   formPagesCreated        form_page[]
   formAccessTokensCreated form_access_token[]
@@ -381,6 +381,8 @@ model dms {
   // derivable office (e.g. a user-owned doc); a scoped query excludes NULLs
   // (fail-closed), an admin sees all. Set on upload from the uploader's office.
   officeId    String?   @map("office_id") @db.VarChar(50)
+  // Free-form labels (Chips widget). Postgres text[] with GIN-friendly lookups.
+  tags        String[]  @default([])
 
   user user @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "user_dms_ibfk_1")
 
@@ -434,13 +436,14 @@ model form_definition {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   Float    @default(10) @map("updated_at")
 
-  responses           form_response[]
-  history             form_definition_h[]
-  fieldConfigs        form_field_config[]
-  fieldOverrides      form_field_override[]
-  relations           form_relation[]
-  marketplaceListings form_marketplace[]
-  standalone          form_standalone[]
+  responses              form_response[]
+  history                form_definition_h[]
+  fieldConfigs           form_field_config[]
+  fieldOverrides         form_field_override[]
+  relations              form_relation[]
+  marketplaceListings    form_marketplace[]
+  standalone             form_standalone[]
+  beneficiaryAssignments beneficiary_form_assignment[]
 
   @@index([status], map: "form_definition_status_idx")
 }
@@ -518,20 +521,20 @@ model form_field_config {
 // ─── Form Marketplace (Tier 3 Wave 4) ────────────────────────────────────────
 
 model form_marketplace {
-  id                String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId  String   @map("form_definition_id") @db.VarChar(50)
-  title             String   @db.VarChar(200)
-  summary           String?  @db.Text
-  tags              String[]
-  publishedVersion  Int      @map("published_version")
-  publishedBy       String   @map("published_by") @db.VarChar(50)
-  status            String   @default("active") @db.VarChar(20)
-  aiQualityScore    Float?   @map("ai_quality_score")
-  aiDuplicateOf     String?  @map("ai_duplicate_of") @db.VarChar(50)
-  aiGapsJson        Json     @default("[]") @map("ai_gaps_json")
-  aiWorkflowJson    Json     @default("{}") @map("ai_workflow_json")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt         Float    @default(0) @map("updated_at")
+  id               String   @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
+  title            String   @db.VarChar(200)
+  summary          String?  @db.Text
+  tags             String[]
+  publishedVersion Int      @map("published_version")
+  publishedBy      String   @map("published_by") @db.VarChar(50)
+  status           String   @default("active") @db.VarChar(20)
+  aiQualityScore   Float?   @map("ai_quality_score")
+  aiDuplicateOf    String?  @map("ai_duplicate_of") @db.VarChar(50)
+  aiGapsJson       Json     @default("[]") @map("ai_gaps_json")
+  aiWorkflowJson   Json     @default("{}") @map("ai_workflow_json")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float    @default(0) @map("updated_at")
 
   formDefinition form_definition    @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
   publisher      user               @relation("user_marketplace_published", fields: [publishedBy], references: [id], onDelete: Restrict)
@@ -570,19 +573,19 @@ model form_assignment {
 // placement + anonymous-submit metadata. AI auto-routes submissions to a role.
 
 model form_standalone {
-  id                String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId  String   @map("form_definition_id") @db.VarChar(50)
-  name              String   @db.VarChar(200)
-  description       String?  @db.Text
-  activationKind    String   @default("always") @map("activation_kind") @db.VarChar(20)
-  activationValue   Json     @default("{}") @map("activation_value")
-  portalVisible     Boolean  @default(false) @map("portal_visible")
-  anonymousAllowed  Boolean  @default(false) @map("anonymous_allowed")
-  alertTargetRole   String?  @map("alert_target_role") @db.VarChar(100)
-  status            String   @default("active") @db.VarChar(20)
-  createdBy         String   @map("created_by") @db.VarChar(50)
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt         Float    @default(0) @map("updated_at")
+  id               String   @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
+  name             String   @db.VarChar(200)
+  description      String?  @db.Text
+  activationKind   String   @default("always") @map("activation_kind") @db.VarChar(20)
+  activationValue  Json     @default("{}") @map("activation_value")
+  portalVisible    Boolean  @default(false) @map("portal_visible")
+  anonymousAllowed Boolean  @default(false) @map("anonymous_allowed")
+  alertTargetRole  String?  @map("alert_target_role") @db.VarChar(100)
+  status           String   @default("active") @db.VarChar(20)
+  createdBy        String   @map("created_by") @db.VarChar(50)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float    @default(0) @map("updated_at")
 
   formDefinition form_definition     @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
   creator        user                @relation(fields: [createdBy], references: [id], onDelete: Restrict)
@@ -596,13 +599,13 @@ model form_standalone {
 }
 
 model form_placement {
-  id                String   @id @default(uuid()) @db.VarChar(50)
-  formStandaloneId  String   @map("form_standalone_id") @db.VarChar(50)
-  kind              String   @db.VarChar(30)
-  target            String   @db.VarChar(200)
-  configJson        Json     @default("{}") @map("config_json")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt         Float    @default(0) @map("updated_at")
+  id               String   @id @default(uuid()) @db.VarChar(50)
+  formStandaloneId String   @map("form_standalone_id") @db.VarChar(50)
+  kind             String   @db.VarChar(30)
+  target           String   @db.VarChar(200)
+  configJson       Json     @default("{}") @map("config_json")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float    @default(0) @map("updated_at")
 
   standalone form_standalone @relation(fields: [formStandaloneId], references: [id], onDelete: Cascade)
 
@@ -612,15 +615,15 @@ model form_placement {
 }
 
 model form_page {
-  id                String    @id @default(uuid()) @db.VarChar(50)
-  slug              String    @unique @db.VarChar(100)
-  title             String    @db.VarChar(200)
-  body              String?   @db.Text
-  formStandaloneId  String?   @map("form_standalone_id") @db.VarChar(50)
-  publishedAt       DateTime? @map("published_at") @db.Timestamp(0)
-  createdBy         String    @map("created_by") @db.VarChar(50)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt         Float     @default(0) @map("updated_at")
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  slug             String    @unique @db.VarChar(100)
+  title            String    @db.VarChar(200)
+  body             String?   @db.Text
+  formStandaloneId String?   @map("form_standalone_id") @db.VarChar(50)
+  publishedAt      DateTime? @map("published_at") @db.Timestamp(0)
+  createdBy        String    @map("created_by") @db.VarChar(50)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(0) @map("updated_at")
 
   standalone form_standalone? @relation(fields: [formStandaloneId], references: [id], onDelete: SetNull)
   creator    user             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
@@ -631,15 +634,15 @@ model form_page {
 }
 
 model form_access_token {
-  id                String    @id @default(uuid()) @db.VarChar(50)
-  formStandaloneId  String    @map("form_standalone_id") @db.VarChar(50)
-  tokenHash         String    @unique @map("token_hash") @db.VarChar(128)
-  recipient         String?   @db.VarChar(254)
-  expiresAt         DateTime  @map("expires_at") @db.Timestamp(0)
-  consumedAt        DateTime? @map("consumed_at") @db.Timestamp(0)
-  ipAddress         String?   @map("ip_address") @db.VarChar(45)
-  createdBy         String    @map("created_by") @db.VarChar(50)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  formStandaloneId String    @map("form_standalone_id") @db.VarChar(50)
+  tokenHash        String    @unique @map("token_hash") @db.VarChar(128)
+  recipient        String?   @db.VarChar(254)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamp(0)
+  consumedAt       DateTime? @map("consumed_at") @db.Timestamp(0)
+  ipAddress        String?   @map("ip_address") @db.VarChar(45)
+  createdBy        String    @map("created_by") @db.VarChar(50)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
 
   standalone form_standalone @relation(fields: [formStandaloneId], references: [id], onDelete: Cascade)
   creator    user            @relation(fields: [createdBy], references: [id], onDelete: Restrict)
@@ -684,12 +687,117 @@ model form_response {
   values           Json
   submittedAt      DateTime @default(now()) @map("submitted_at") @db.Timestamp(0)
   ipAddress        String?  @map("ip_address") @db.VarChar(45)
+  // REQ-23 / REQ-26: runtime fields linking the response to an entity, pinning
+  // a schema version, and distinguishing drafts from submitted records.
+  recordId         String?  @map("record_id") @db.VarChar(50)
+  recordModel      String?  @map("record_model") @db.VarChar(50)
+  schemaVersion    Int?     @map("schema_version")
+  status           String   @default("submitted") @db.VarChar(20)
 
-  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
-  user           user?           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  formDefinition form_definition    @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
+  user           user?              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  fieldValues    form_field_value[]
 
   @@index([formDefinitionId, submittedAt], map: "form_response_form_submitted_idx")
   @@index([userId], map: "form_response_user_idx")
+  @@index([recordModel, recordId], map: "form_response_record_idx")
+  @@index([status], map: "form_response_status_idx")
+}
+
+// REQ-1.1: GIN-indexable auxiliary table for filtering form responses by field
+// value. Populated on submit; one row per (response, fieldKey). Hybrid encoding
+// stores both stable `uid` and human-readable `code`.
+model form_field_value {
+  id         String   @id @default(uuid()) @db.VarChar(50)
+  responseId String   @map("response_id") @db.VarChar(50)
+  recordId   String?  @map("record_id") @db.VarChar(50)
+  formId     String   @map("form_id") @db.VarChar(50)
+  fieldKey   String   @map("field_key") @db.VarChar(100)
+  uid        String?  @db.VarChar(50)
+  code       String?  @db.VarChar(200)
+  valueText  String?  @map("value_text") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  response form_response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([recordId, formId], map: "form_field_value_record_form_idx")
+  @@index([formId, fieldKey, code], map: "form_field_value_form_field_code_idx")
+  @@index([formId, fieldKey, uid], map: "form_field_value_form_field_uid_idx")
+  @@map("form_field_value")
+}
+
+// REQ-23: runtime publish snapshot. Distinct from the authoring undo log
+// (form_engine_form_undo_log) and from form_definition_h (legacy versioning).
+// Pins the schema, catalogs, and table columns at publish time so historical
+// responses render correctly.
+model form_definition_version {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  formId      String   @map("form_id") @db.VarChar(50)
+  version     Int
+  schema      Json
+  catalogs    Json     @default("{}")
+  columns     Json     @default("[]")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamp(0)
+  publishedBy String?  @map("published_by") @db.VarChar(50)
+
+  @@unique([formId, version])
+  @@index([formId], map: "form_definition_version_form_idx")
+  @@map("form_definition_version")
+}
+
+// REQ-29: reusable form templates. A template seeds new workbench forms but
+// editing the seeded form does NOT propagate back to the template.
+model form_template_category {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  name      String   @db.VarChar(150)
+  slug      String   @unique @db.VarChar(150)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  templates form_template[]
+
+  @@map("form_template_category")
+}
+
+model form_template {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  categoryId  String?  @map("category_id") @db.VarChar(50)
+  name        String   @db.VarChar(200)
+  slug        String   @unique @db.VarChar(200)
+  description String?  @db.Text
+  fields      Json     @default("[]")
+  catalogs    Json     @default("{}")
+  columns     Json     @default("[]")
+  createdBy   String?  @map("created_by") @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   Float    @default(0) @map("updated_at")
+
+  category form_template_category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([categoryId], map: "form_template_category_idx")
+  @@map("form_template")
+}
+
+// REQ-26: explicit assignment of a form to a beneficiary. Distinct from the
+// marketplace `form_assignment` (scope-level) — this is per-subject.
+model beneficiary_form_assignment {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId    String    @map("beneficiary_id") @db.VarChar(50)
+  formDefinitionId String    @map("form_definition_id") @db.VarChar(50)
+  assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamp(0)
+  assignedBy       String?   @map("assigned_by") @db.VarChar(50)
+  dueAt            DateTime? @map("due_at") @db.Timestamp(0)
+  completedAt      DateTime? @map("completed_at") @db.Timestamp(0)
+  status           String    @default("pending") @db.VarChar(30)
+  note             String?   @db.Text
+
+  beneficiary    beneficiary     @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId], map: "beneficiary_form_assignment_beneficiary_idx")
+  @@index([formDefinitionId], map: "beneficiary_form_assignment_form_idx")
+  @@index([status, dueAt], map: "beneficiary_form_assignment_status_due_idx")
+  @@map("beneficiary_form_assignment")
 }
 
 // ─── Reports (Tier 1 light runner) ───────────────────────────────────────────
@@ -873,8 +981,9 @@ model beneficiary {
   // pull endpoint can return rows changed since the client's last sync.
   lastSyncedAt DateTime? @map("last_synced_at") @db.Timestamp(0)
 
-  office        office?         @relation(fields: [officeId], references: [id])
-  personAccount person_account?
+  office          office?                       @relation(fields: [officeId], references: [id])
+  personAccount   person_account?
+  formAssignments beneficiary_form_assignment[]
 
   @@index([email])
   @@index([officeId])
@@ -902,13 +1011,41 @@ model catalog {
   descriptionTranslations Json?     @map("description_translations")
   officeId                String?   @map("office_id") @db.VarChar(50)
   softDelete              Boolean?  @default(false) @map("soft_delete")
+  // REQ-20: catalog unification — scope partitions global vs project-owned catalogs.
+  scope                   String    @default("global") @db.VarChar(20)
+  projectId               String?   @map("project_id") @db.VarChar(50)
+  // REQ-20: form-engine authoring metadata, absorbed from the eliminated
+  // `form_engine_catalog`. Only populated for scope='project' catalogs:
+  //  - feUid: stable 8-char hex authoring id (distinct from runtime `code`).
+  //  - feAliases: list_name strings on forms that map to this catalog.
+  //  - feEditable: whether the workbench may edit it.
+  //  - feTitle/feNote: authoring annotations.
+  //  - feComponentId: owning form-engine component.
+  //  - feOptions: authoring choice list `[{ value, label: {lang}, uid }]`.
+  feUid                   String?   @unique @map("fe_uid") @db.Char(8)
+  feAliases               Json?     @map("fe_aliases")
+  feEditable              Boolean   @default(true) @map("fe_editable")
+  feTitle                 String?   @map("fe_title") @db.Text
+  feNote                  String?   @map("fe_note") @db.Text
+  feComponentId           String?   @map("fe_component_id") @db.VarChar(50)
+  feOptions               Json?     @map("fe_options")
+  // Strict single-parent tree for the standalone catalog editor. Kept in sync
+  // with catalog_dependency (the runtime DAG) by catalog.service.
+  parentCatalogId         String?   @map("parent_catalog_id") @db.VarChar(50)
+  sortOrder               Int       @default(0) @map("sort_order")
+  icon                    String?   @db.VarChar(50)
 
   items      catalog_item[]
   dependsOn  catalog_dependency[] @relation("CatalogChild")
   requiredBy catalog_dependency[] @relation("CatalogParent")
+  parentCatalog catalog?  @relation("CatalogTree", fields: [parentCatalogId], references: [id], onDelete: SetNull)
+  childCatalogs catalog[] @relation("CatalogTree")
 
   @@index([code])
   @@index([officeId])
+  @@index([scope, projectId], map: "catalog_scope_project_idx")
+  @@index([feComponentId], map: "catalog_fe_component_idx")
+  @@index([parentCatalogId], map: "catalog_parent_idx")
 }
 
 model catalog_dependency {
@@ -924,18 +1061,18 @@ model catalog_dependency {
 }
 
 model catalog_item {
-  id               String    @id @default(uuid()) @db.VarChar(50)
-  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt        Float     @default(10) @map("updated_at")
-  catalogId        String    @map("catalog_id") @db.VarChar(50)
-  code             String    @db.VarChar(100)
-  label            String?   @db.VarChar(255)
-  labelTranslations Json?    @map("label_translations")
-  parentItemId     String?   @map("parent_item_id") @db.VarChar(50)
-  sortOrder        Int?      @default(0) @map("sort_order")
-  active           Boolean   @default(true)
-  softDelete       Boolean?  @default(false) @map("soft_delete")
-  objectField      Json?     @map("object_field")
+  id                String    @id @default(uuid()) @db.VarChar(50)
+  createdAt         DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt         Float     @default(10) @map("updated_at")
+  catalogId         String    @map("catalog_id") @db.VarChar(50)
+  code              String    @db.VarChar(100)
+  label             String?   @db.VarChar(255)
+  labelTranslations Json?     @map("label_translations")
+  parentItemId      String?   @map("parent_item_id") @db.VarChar(50)
+  sortOrder         Int?      @default(0) @map("sort_order")
+  active            Boolean   @default(true)
+  softDelete        Boolean?  @default(false) @map("soft_delete")
+  objectField       Json?     @map("object_field")
 
   catalog    catalog        @relation(fields: [catalogId], references: [id], onDelete: Cascade)
   parentItem catalog_item?  @relation("CatalogItemHierarchy", fields: [parentItemId], references: [id])
@@ -963,9 +1100,9 @@ model alert {
   sent        Boolean   @default(false)
   softDelete  Boolean?  @default(false) @map("soft_delete")
 
-  alertUsers  alert_user[]      @relation("alert_users")
-  recipients  alert_recipient[] @relation("alert_recipients")
-  createdBy   user              @relation(fields: [userId], references: [id])
+  alertUsers alert_user[]      @relation("alert_users")
+  recipients alert_recipient[] @relation("alert_recipients")
+  createdBy  user              @relation(fields: [userId], references: [id])
 
   @@index([type])
   @@index([userId])
@@ -1177,24 +1314,24 @@ model address_book {
 
   // ── v2 Address Book fields ──────────────────────────────────────────────────
   // Tags for grouping and filtering (JSON string array, e.g. ["proveedor","familia"])
-  tags              Json      @default("[]") @map("tags")
+  tags               Json                         @default("[]") @map("tags")
   // AI follow-up scoring: updated nightly by BullMQ job.
-  aiScore           Float?    @map("ai_score") @db.DoublePrecision
-  followUpAt        DateTime? @map("follow_up_at") @db.Timestamp(0)
-  lastContactedAt   DateTime? @map("last_contacted_at") @db.Timestamp(0)
+  aiScore            Float?                       @map("ai_score") @db.DoublePrecision
+  followUpAt         DateTime?                    @map("follow_up_at") @db.Timestamp(0)
+  lastContactedAt    DateTime?                    @map("last_contacted_at") @db.Timestamp(0)
   // Merge: soft-pointer to the canonical record this contact was merged into.
-  mergedIntoId      String?   @map("merged_into_id") @db.VarChar(50)
+  mergedIntoId       String?                      @map("merged_into_id") @db.VarChar(50)
   // External enrichment payload (Hunter.io / Clearbit / PDL). Env-gated.
-  enrichedJson      Json?     @map("enriched_json")
+  enrichedJson       Json?                        @map("enriched_json")
   // pgvector embedding for semantic duplicate detection (populated by worker).
-  embedding         Unsupported("vector(1536)")?
+  embedding          Unsupported("vector(1536)")?
   // GDPR consent tracking
-  consentGiven      Boolean   @default(false) @map("consent_given")
-  consentDate       DateTime? @map("consent_date") @db.Timestamp(0)
+  consentGiven       Boolean                      @default(false) @map("consent_given")
+  consentDate        DateTime?                    @map("consent_date") @db.Timestamp(0)
   // Contact language preference (ISO 639-1 code or free text, e.g. "es", "ca")
-  languagePref      String?   @map("language_pref") @db.VarChar(50)
+  languagePref       String?                      @map("language_pref") @db.VarChar(50)
   // Accessibility / meeting notes (interpreter needed, mobility, etc.)
-  accessibilityNotes String?  @map("accessibility_notes") @db.Text
+  accessibilityNotes String?                      @map("accessibility_notes") @db.Text
 
   commsLog      comms_log[]
   relationsFrom address_book_relationship[] @relation("RelFrom")
@@ -1539,23 +1676,23 @@ model entity_audit_log {
 // review endpoint `/api/admin/bug-reports/[id]/media` mints fresh 15-minute
 // presigned URLs on demand.
 model bug_report {
-  id            String   @id @default(uuid()) @db.VarChar(50)
-  userId        String   @map("user_id") @db.VarChar(50)
-  description   String   @db.Text
-  severity      String   @db.VarChar(20)
-  pageUrl       String?  @map("page_url") @db.Text
-  userAgent     String?  @map("user_agent") @db.Text
+  id            String                       @id @default(uuid()) @db.VarChar(50)
+  userId        String                       @map("user_id") @db.VarChar(50)
+  description   String                       @db.Text
+  severity      String                       @db.VarChar(20)
+  pageUrl       String?                      @map("page_url") @db.Text
+  userAgent     String?                      @map("user_agent") @db.Text
   answers       Json
-  screenshotKey String?  @map("screenshot_key") @db.Text
-  recordingKey  String?  @map("recording_key") @db.Text
-  recentActions Json     @map("recent_actions")
-  consoleErrors Json     @default("[]") @map("console_errors")
-  status        String   @default("open") @db.VarChar(20)
-  priority      String?  @default("medium") @db.VarChar(20)
-  duplicateOf   String?  @map("duplicate_of") @db.VarChar(50)
+  screenshotKey String?                      @map("screenshot_key") @db.Text
+  recordingKey  String?                      @map("recording_key") @db.Text
+  recentActions Json                         @map("recent_actions")
+  consoleErrors Json                         @default("[]") @map("console_errors")
+  status        String                       @default("open") @db.VarChar(20)
+  priority      String?                      @default("medium") @db.VarChar(20)
+  duplicateOf   String?                      @map("duplicate_of") @db.VarChar(50)
   embedding     Unsupported("vector(1536)")?
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt     DateTime                     @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime                     @updatedAt @map("updated_at") @db.Timestamp(0)
 
   duplicateOfReport bug_report?  @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
   duplicates        bug_report[] @relation("BugReportDuplicate")
@@ -1834,17 +1971,17 @@ model form_engine_project {
 }
 
 model form_engine_component {
-  id          String   @id @db.VarChar(50)
-  projectId   String   @map("project_id") @db.VarChar(50)
-  name        String   @db.VarChar(255)
-  description String   @default("") @db.Text
-  icon        String   @default("") @db.VarChar(100)
-  color       String   @default("") @db.VarChar(20)
+  id           String   @id @db.VarChar(50)
+  projectId    String   @map("project_id") @db.VarChar(50)
+  name         String   @db.VarChar(255)
+  description  String   @default("") @db.Text
+  icon         String   @default("") @db.VarChar(100)
+  color        String   @default("") @db.VarChar(20)
   // Component-level common fields (JSON array of field objects). Seeds the
   // role='common-fields' workbench form for this component.
-  commonFields Json    @default("[]") @map("common_fields")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  commonFields Json     @default("[]") @map("common_fields")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
 
   project        form_engine_project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
   services       form_engine_service[]
@@ -1939,6 +2076,9 @@ model form_engine_workbench_form {
   // Form role: 'data-collection' (default) | 'common-fields'.
   role String @default("data-collection") @db.VarChar(30)
 
+  // REQ-24: per-form PDF configuration — { logoPath?, headerTitle?, footerNote?, pageSize?, orientation? }.
+  pdfSettings Json? @map("pdf_settings")
+
   // Versioning: monotonic counter; full snapshots live in form_engine_form_version.
   currentVersion Int @default(0) @map("current_version")
 
@@ -1952,8 +2092,8 @@ model form_engine_workbench_form {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
 
-  project      form_engine_project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  component    form_engine_component?       @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  project      form_engine_project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  component    form_engine_component?      @relation(fields: [componentId], references: [id], onDelete: Cascade)
   serviceForms form_engine_service_form[]
   versions     form_engine_form_version[]
   undoLog      form_engine_form_undo_log[]
@@ -1982,8 +2122,8 @@ model form_engine_form_version {
 }
 
 model form_engine_form_undo_log {
-  id     Int     @id @default(autoincrement())
-  formId String  @map("form_id") @db.VarChar(50)
+  id          Int      @id @default(autoincrement())
+  formId      String   @map("form_id") @db.VarChar(50)
   // JWT `sub` claim of the authoring user (no FK — auth lives outside this DB scope).
   userId      String?  @map("user_id") @db.VarChar(50)
   userName    String?  @map("user_name") @db.VarChar(255)
@@ -2001,21 +2141,27 @@ model form_engine_form_undo_log {
   @@map("form_engine_form_undo_log")
 }
 
+// REQ-20: DEPRECATED — code cutover COMPLETE. Data migrated into `catalog`
+// (scope='project') with authoring fields on the `fe*` columns; NO code path
+// references this model anymore (verified by grep + 867 passing tests). The
+// table is retained ONLY pending a workbench smoke-check in a running app; the
+// physical drop is a one-line follow-up migration once verified. New code MUST
+// NOT reference this model — use `catalog` with `scope='project'`.
 model form_engine_catalog {
-  id          String  @id @db.VarChar(50)
-  projectId   String  @map("project_id") @db.VarChar(50)
-  componentId String? @map("component_id") @db.VarChar(50)
-  name        String  @db.VarChar(255)
-  description String  @default("") @db.Text
+  id          String   @id @db.VarChar(50)
+  projectId   String   @map("project_id") @db.VarChar(50)
+  componentId String?  @map("component_id") @db.VarChar(50)
+  name        String   @db.VarChar(255)
+  description String   @default("") @db.Text
   // Stable 8-char hex.
-  uid         String? @unique @db.Char(8)
+  uid         String?  @unique @db.Char(8)
   // JSON array of { value, label: { lang: str }, uid }.
-  options     Json    @default("[]")
+  options     Json     @default("[]")
   // Aliases (list_name strings on forms that map to this catalog).
-  aliases     Json    @default("[]")
-  editable    Boolean @default(true)
-  title       String? @db.Text
-  note        String? @db.Text
+  aliases     Json     @default("[]")
+  editable    Boolean  @default(true)
+  title       String?  @db.Text
+  note        String?  @db.Text
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
 
@@ -2031,19 +2177,18 @@ model custom_query_definition {
   id          String   @id @default(uuid()) @db.VarChar(50)
   name        String   @db.VarChar(200)
   description String?  @db.Text
-  models      Json     // Array de nombres de modelos seleccionados
-  relations   Json     // Array de rutas de relaciones
-  columns     Json     // Columnas seleccionadas
-  filters     Json     // Reglas de filtrado recursivo
+  models      Json // Array de nombres de modelos seleccionados
+  relations   Json // Array de rutas de relaciones
+  columns     Json // Columnas seleccionadas
+  filters     Json // Reglas de filtrado recursivo
   createdBy   String   @map("created_by") @db.VarChar(50)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
   softDelete  Boolean? @default(false) @map("soft_delete")
 
-  creator     user     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  creator user @relation(fields: [createdBy], references: [id], onDelete: Restrict)
 
   @@index([createdBy], map: "custom_query_definition_created_by_idx")
   @@index([softDelete], map: "custom_query_definition_soft_delete_idx")
   @@map("custom_query_definition")
 }
-

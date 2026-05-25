@@ -53,7 +53,8 @@ export async function decorateComponentWithCounts(
   const client = tx as PrismaClient;
   const [serviceCount, catalogCount, formCount, analyzedFormCount] = await Promise.all([
     client.form_engine_service.count({ where: { componentId: component.id } }),
-    client.form_engine_catalog.count({ where: { componentId: component.id } }),
+    // REQ-20: authoring catalogs live in `catalog` (scope='project').
+    client.catalog.count({ where: { scope: 'project', feComponentId: component.id } }),
     client.form_engine_workbench_form.count({ where: { componentId: component.id } }),
     client.form_engine_workbench_form.count({
       where: { componentId: component.id, status: 'analyzed' },

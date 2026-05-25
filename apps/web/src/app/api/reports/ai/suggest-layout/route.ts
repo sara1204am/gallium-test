@@ -159,18 +159,15 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   let outputTokens = 0;
   let aiStatus: 'ok' | 'error' = 'ok';
 
-  // Prefer Anthropic for report layout reasoning; fallback to OpenAI if the
-  // Anthropic key is missing or the call fails. Each provider's model can be
-  // set via env (OPENAI_MODEL / ANTHROPIC_MODEL), falling back to AI_MODEL
-  // or the prompt's default (claude-sonnet-4-6).
-  const PRIMARY_MODEL = aiEnv.ANTHROPIC_MODEL || promptMeta.model;
-  const FALLBACK_MODEL = aiEnv.OPENAI_MODEL || aiEnv.AI_MODEL;
+  // Unified AI config: one model/key/base-url drives every call (see ai/env.ts).
+  // The model defaults to AI_MODEL; the prompt's suggested model is used only
+  // when AI_MODEL is unset.
+  const MODEL = aiEnv.AI_MODEL || promptMeta.model;
 
   async function tryComplete(
-    provider: 'openai' | 'anthropic',
     model: string,
   ): Promise<{ rawText: string; aiModel: string; usage: { inputTokens: number; outputTokens: number } }> {
-    const client = createProviderClient(provider, model);
+    const client = createProviderClient(undefined, model);
     const result = await client.complete({
       system: systemPrompt,
       user: userPrompt(input),
@@ -186,28 +183,11 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
 
   let rawText: string;
   try {
-    if (hasProviderKey('anthropic')) {
-      try {
-        const r = await tryComplete('anthropic', PRIMARY_MODEL);
-        rawText = r.rawText;
-        aiModel = r.aiModel;
-        inputTokens = r.usage.inputTokens;
-        outputTokens = r.usage.outputTokens;
-      } catch (anthropicErr) {
-        ctx.logger.warn({ err: anthropicErr }, 'suggest-layout: Anthropic call failed, falling back to OpenAI');
-        const r = await tryComplete('openai', FALLBACK_MODEL);
-        rawText = r.rawText;
-        aiModel = r.aiModel;
-        inputTokens = r.usage.inputTokens;
-        outputTokens = r.usage.outputTokens;
-      }
-    } else {
-      const r = await tryComplete('openai', FALLBACK_MODEL);
-      rawText = r.rawText;
-      aiModel = r.aiModel;
-      inputTokens = r.usage.inputTokens;
-      outputTokens = r.usage.outputTokens;
-    }
+    const r = await tryComplete(MODEL);
+    rawText = r.rawText;
+    aiModel = r.aiModel;
+    inputTokens = r.usage.inputTokens;
+    outputTokens = r.usage.outputTokens;
   } catch (err) {
     aiStatus = 'error';
     logAiCall(ctx, { model: aiModel, inputTokens, outputTokens, durationMs: Date.now() - t0, status: aiStatus });
@@ -237,7 +217,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
     // Zod infer type is structurally compatible with ReportCanvas.
     canvas = validated as unknown as ReportCanvas;
   } catch (parseErr) {
-    ctx.logger.warn({ err: parseErr, queryKey: body.queryKey }, 'suggest-layout: AI output failed Zod validation — returning blank-canvas fallback');
+    ctx.logger.warn({ err: parseErr, queryKey: body.queryKey, rawHead: rawText.slice(0, 200) }, 'suggest-layout: AI output failed Zod validation — returning blank-canvas fallback');
     canvas = blankCanvas(body.queryKey);
     fallback = true;
   }

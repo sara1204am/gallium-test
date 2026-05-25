@@ -65,6 +65,7 @@ export {
   findWorkbenchFormsByProject,
   findWorkbenchFormById,
   findWorkbenchFormByUid,
+  resolveWorkbenchFormId,
   createWorkbenchForm,
   workbenchFormSlugExists,
   updateWorkbenchForm,

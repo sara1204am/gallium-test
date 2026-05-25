@@ -10,6 +10,9 @@ export type CatalogRow = {
   description: string | null;
   descriptionTranslations: Record<string, string> | null;
   officeId: string | null;
+  parentCatalogId: string | null;
+  sortOrder: number | null;
+  icon: string | null;
   softDelete: boolean | null;
   createdAt: Date | null;
   _count: { items: number };
@@ -40,6 +43,9 @@ const CATALOG_SELECT = {
   description: true,
   descriptionTranslations: true,
   officeId: true,
+  parentCatalogId: true,
+  sortOrder: true,
+  icon: true,
   softDelete: true,
   createdAt: true,
   _count: { select: { items: true } },
@@ -54,7 +60,7 @@ export async function findAllCatalogs(
   return prisma.catalog.findMany({
     where: { softDelete: false },
     select: CATALOG_SELECT,
-    orderBy: [{ name: 'asc' }, { code: 'asc' }],
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }, { code: 'asc' }],
   }) as unknown as Promise<CatalogRow[]>;
 }
 
@@ -99,6 +105,9 @@ export async function createCatalog(
     description?: string;
     descriptionTranslations?: Record<string, string>;
     officeId?: string;
+    parentCatalogId?: string | null;
+    sortOrder?: number;
+    icon?: string | null;
   },
 ): Promise<CatalogRow> {
   return prisma.catalog.create({
@@ -109,6 +118,9 @@ export async function createCatalog(
       description: data.description,
       descriptionTranslations: data.descriptionTranslations as never,
       officeId: data.officeId,
+      parentCatalogId: data.parentCatalogId,
+      sortOrder: data.sortOrder ?? 0,
+      icon: data.icon,
       updatedAt: Date.now(),
     },
     select: CATALOG_SELECT,
@@ -124,6 +136,9 @@ export async function updateCatalog(
     description: string;
     descriptionTranslations: Record<string, string>;
     officeId: string | null;
+    parentCatalogId: string | null;
+    sortOrder: number;
+    icon: string | null;
   }>,
 ): Promise<CatalogRow> {
   return prisma.catalog.update({
@@ -134,6 +149,9 @@ export async function updateCatalog(
       ...(data.description !== undefined && { description: data.description }),
       ...(data.descriptionTranslations !== undefined && { descriptionTranslations: data.descriptionTranslations as never }),
       ...('officeId' in data && { officeId: data.officeId }),
+      ...('parentCatalogId' in data && { parentCatalogId: data.parentCatalogId }),
+      ...(data.sortOrder !== undefined && { sortOrder: data.sortOrder }),
+      ...('icon' in data && { icon: data.icon }),
       updatedAt: Date.now(),
     },
     select: CATALOG_SELECT,
@@ -170,6 +188,83 @@ export async function removeCatalogDependency(
   parentId: string,
 ): Promise<void> {
   await prisma.catalog_dependency.deleteMany({ where: { childId, parentId } });
+}
+
+// ─── Tree / structure queries ──────────────────────────────────────────────────
+
+export async function reorderCatalogTree(
+  prisma: PrismaClient,
+  nodes: Array<{ id: string; parentCatalogId: string | null; sortOrder: number }>,
+): Promise<number> {
+  const operations = nodes.map((node) =>
+    prisma.catalog.update({
+      where: { id: node.id },
+      data: {
+        parentCatalogId: node.parentCatalogId,
+        sortOrder: node.sortOrder,
+        updatedAt: Date.now(),
+      },
+      select: { id: true },
+    }),
+  );
+  const results = await prisma.$transaction(operations);
+  return results.length;
+}
+
+export async function findCatalogOverlap(
+  prisma: PrismaClient,
+  catalogId: string,
+): Promise<
+  Array<{ catalogId: string; code: string; name: string | null; count: number; sharedCodes: string[] }>
+> {
+  const myItems = await prisma.catalog_item.findMany({
+    where: { catalogId, softDelete: false },
+    select: { code: true },
+  });
+  const myCodes = myItems.map((i) => i.code);
+  if (myCodes.length === 0) return [];
+
+  const others = await prisma.catalog_item.findMany({
+    where: {
+      catalogId: { not: catalogId },
+      softDelete: false,
+      code: { in: myCodes },
+    },
+    select: {
+      code: true,
+      catalogId: true,
+      catalog: { select: { code: true, name: true } },
+    },
+  });
+
+  const grouped = new Map<
+    string,
+    { catalogId: string; code: string; name: string | null; sharedCodes: Set<string> }
+  >();
+  for (const row of others) {
+    let entry = grouped.get(row.catalogId);
+    if (!entry) {
+      entry = {
+        catalogId: row.catalogId,
+        code: row.catalog?.code ?? '',
+        name: row.catalog?.name ?? null,
+        sharedCodes: new Set<string>(),
+      };
+      grouped.set(row.catalogId, entry);
+    }
+    entry.sharedCodes.add(row.code);
+  }
+
+  return Array.from(grouped.values())
+    .map((entry) => ({
+      catalogId: entry.catalogId,
+      code: entry.code,
+      name: entry.name,
+      count: entry.sharedCodes.size,
+      sharedCodes: Array.from(entry.sharedCodes),
+    }))
+    .filter((entry) => entry.count >= 2 || entry.count / myCodes.length >= 0.5)
+    .sort((a, b) => b.count - a.count);
 }
 
 // ─── Item queries ─────────────────────────────────────────────────────────────

@@ -41,6 +41,9 @@ export interface CatalogRow {
   description: string | null;
   descriptionTranslations: Record<string, string> | null;
   officeId: string | null;
+  parentCatalogId: string | null;
+  sortOrder: number | null;
+  icon: string | null;
   softDelete: boolean | null;
   createdAt: string | null;
   _count: { items: number };
@@ -79,6 +82,9 @@ export interface CatalogCreateInput {
   descriptionTranslations?: Record<string, string>;
   officeId?: string;
   sourceLang?: string;
+  parentCatalogId?: string | null;
+  sortOrder?: number;
+  icon?: string | null;
 }
 
 export async function createCatalog(input: CatalogCreateInput): Promise<CatalogRow> {
@@ -92,6 +98,9 @@ export interface CatalogUpdateInput {
   descriptionTranslations?: Record<string, string>;
   officeId?: string | null;
   sourceLang?: string;
+  parentCatalogId?: string | null;
+  sortOrder?: number;
+  icon?: string | null;
 }
 
 export async function updateCatalog(id: string, input: CatalogUpdateInput): Promise<CatalogRow> {
@@ -100,6 +109,10 @@ export async function updateCatalog(id: string, input: CatalogUpdateInput): Prom
 
 export async function deleteCatalog(id: string): Promise<{ ok: boolean }> {
   return call(`/api/catalogs/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
+}
+
+export async function cloneCatalog(catalogId: string, newCode: string, newName?: string): Promise<CatalogRow> {
+  return call('/api/catalogs/clone', { method: 'POST', body: JSON.stringify({ catalogId, newCode, newName }) }, { csrf: true });
 }
 
 // ─── Dependency management ────────────────────────────────────────────────────
@@ -156,4 +169,84 @@ export async function updateItem(catalogId: string, itemId: string, input: ItemU
 
 export async function deleteItem(catalogId: string, itemId: string): Promise<{ ok: boolean }> {
   return call(`/api/catalogs/${encodeURIComponent(catalogId)}/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' }, { csrf: true });
+}
+
+// ─── Tree reorder ──────────────────────────────────────────────────────────────
+
+export interface CatalogTreeNode {
+  id: string;
+  parentCatalogId: string | null;
+  sortOrder: number;
+}
+
+export async function reorderCatalogTree(nodes: CatalogTreeNode[]): Promise<{ updated: number }> {
+  return call('/api/catalogs/reorder-tree', { method: 'PATCH', body: JSON.stringify({ nodes }) }, { csrf: true });
+}
+
+// ─── Item reorder (existing endpoint) ───────────────────────────────────────────
+
+export async function reorderItems(
+  catalogId: string,
+  items: Array<{ id: string; sortOrder: number }>,
+): Promise<{ updated: number }> {
+  return call('/api/catalogs/reorder', { method: 'PATCH', body: JSON.stringify({ catalogId, items }) }, { csrf: true });
+}
+
+// ─── Cross-catalog overlap ──────────────────────────────────────────────────────
+
+export interface CatalogOverlap {
+  catalogId: string;
+  code: string;
+  name: string | null;
+  count: number;
+  sharedCodes: string[];
+}
+
+export async function getCatalogOverlap(catalogId: string): Promise<CatalogOverlap[]> {
+  return call(`/api/catalogs/${encodeURIComponent(catalogId)}/overlap`, { method: 'GET' });
+}
+
+// ─── AI: suggest items / sort items / translate label ────────────────────────────
+
+export interface AiSuggestedItem {
+  code: string;
+  labels: Record<string, string>;
+}
+
+export async function aiSuggestItems(input: {
+  catalogId: string;
+  parentItemId?: string;
+  count: number;
+  targetLocales: string[];
+}): Promise<AiSuggestedItem[]> {
+  const res = await call<{ items: AiSuggestedItem[] }>(
+    '/api/ai/catalog-suggest-items',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+  return res.items;
+}
+
+export async function aiSortItems(input: { catalogId: string; hint?: string }): Promise<string[]> {
+  const res = await call<{ orderedIds: string[] }>(
+    '/api/ai/catalog-sort-items',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+  return res.orderedIds;
+}
+
+export async function aiTranslateLabel(input: {
+  catalogId?: string;
+  text: string;
+  sourceLang: string;
+  targetLocales: string[];
+  context?: string;
+}): Promise<Record<string, string>> {
+  const res = await call<{ translations: Record<string, string> }>(
+    '/api/ai/catalog-translate',
+    { method: 'POST', body: JSON.stringify({ ...input, field: 'label' }) },
+    { csrf: true },
+  );
+  return res.translations;
 }

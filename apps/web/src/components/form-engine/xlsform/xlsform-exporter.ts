@@ -82,6 +82,13 @@ function buildSurveyRows(fields: FieldElement[], languages: string[]): RowObj[] 
       if (lf.calculation) row.calculation = lf.calculation;
       if (lf.default !== undefined && lf.default !== '') row.default = String(lf.default);
       if (lf.appearance) row.appearance = lf.appearance;
+      // REQ-11 + REQ-23: persist the deprecation marker so round-trips
+      // preserve it. KoboToolbox treats unknown columns as opaque, so this
+      // stays harmless when the file is re-imported elsewhere.
+      if (lf.deprecated) {
+        row.deprecated = 'yes';
+        if (lf.deprecatedReason) row.deprecated_reason = lf.deprecatedReason;
+      }
     }
     rows.push(row);
   }

@@ -105,8 +105,15 @@ export function useWorkbenchForms(query: WorkbenchFormQuery = {}) {
     queryKey: formEngineKeys.workbenchForms(query),
     queryFn: () => listWorkbenchForms(query),
     // Forms move through the ingest pipeline (uploaded → analyzing → ready).
-    // While any form is mid-analysis the caller can opt into polling; the
-    // default is the app-wide 30s staleTime.
+    // The `form-engine:analyze:*` WS events refresh the list, but a missed
+    // event (worker restart, network blip, backgrounded tab) would otherwise
+    // strand a card in "analyzing" forever. Poll every 3s WHILE any form is
+    // analyzing so the UI always reconciles with the real DB status; stops
+    // polling once nothing is in flight.
+    refetchInterval: (q) => {
+      const data = q.state.data as Array<{ status?: string }> | undefined;
+      return data?.some((f) => f.status === 'analyzing') ? 3000 : false;
+    },
   });
 }
 
@@ -115,6 +122,12 @@ export function useWorkbenchForm(id: string | null) {
     queryKey: formEngineKeys.workbenchForm(id ?? ''),
     queryFn: () => getWorkbenchForm(id as string),
     enabled: id != null && id !== '',
+    // Same self-healing poll as the list: keep refreshing a single form while
+    // it is mid-analysis so a dropped WS event never leaves it stuck.
+    refetchInterval: (q) => {
+      const data = q.state.data as { status?: string } | undefined;
+      return data?.status === 'analyzing' ? 3000 : false;
+    },
   });
 }
 

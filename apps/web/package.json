@@ -39,6 +39,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^3.9.1",
     "@prisma/client": "^6.1.0",
+    "@react-pdf/renderer": "^4.1.6",
     "@sentry/nextjs": "^10.53.1",
     "@serwist/next": "^9.0.0",
     "@simplewebauthn/browser": "^11.0.0",
@@ -56,6 +57,7 @@
     "d3": "^7.9.0",
     "dexie": "^4.0.10",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.2",
     "file-type": "16.5.4",
     "handlebars": "^4.7.9",
     "html2canvas": "^1.4.1",
@@ -81,6 +83,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.0",
+    "react-to-print": "^3.0.5",
     "serwist": "^9.0.0",
     "tailwindcss": "^4.0.0",
     "ws": "^8.18.0",
@@ -89,6 +92,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
     "@asteasolutions/zod-to-openapi": "^7.3.4",
     "@biomejs/biome": "^2.4.15",
     "@opentelemetry/exporter-trace-otlp-http": "^0.218.0",

@@ -13,21 +13,12 @@
 // Registered in apps/worker/src/index.ts (import + graceful-shutdown array).
 import { Worker } from 'bullmq';
 import { z } from 'zod';
-
-// @anthropic-ai/sdk: types declared in src/types/anthropic-sdk.d.ts.
-// Runtime: the SDK is in the pnpm workspace store (apps/web dep).
-import Anthropic from '@anthropic-ai/sdk';
-
-function buildAnthropicClient(): Anthropic {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY required for form-engine-translate');
-  return new Anthropic({ apiKey });
-}
-
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
+import { env } from '../env';
+import { buildAiClient } from '../ai/openai-client';
 import type { FormEngineTranslateJobData, FormEngineTranslateJobResult } from '@ga10/shared/types/jobs';
 import type { FieldElement } from '@ga10/shared/types/form-engine';
 
@@ -149,30 +140,29 @@ export const formEngineTranslateWorker = new Worker<
     await job.updateProgress(20);
     hub.emit(channel, 'form-engine:translate:progress', { jobId: job.id, progress: 20, stage: 'calling_ai', stringCount });
 
-    // Step 2: call Anthropic Sonnet
-    const anthropic = buildAnthropicClient();
-
-    const sonnetModel = 'claude-sonnet-4-6';
+    // Step 2: call the unified AI model (any OpenAI-compatible provider).
+    const model = env.AI_MODEL;
     let rawJson: string;
     let inputTokens = 0;
     let outputTokens = 0;
 
     try {
-      const response = await anthropic.messages.create({
-        model: sonnetModel,
-        max_tokens: 8_000,
-        system: SYSTEM_PROMPT + '\n\nRespond only with valid JSON. No prose, no fences.',
+      const openai = buildAiClient();
+      const response = await openai.chat.completions.create({
+        model,
+        max_completion_tokens: 8_000,
+        response_format: { type: 'json_object' },
         messages: [
+          { role: 'system', content: SYSTEM_PROMPT + '\n\nRespond only with valid JSON. No prose, no fences.' },
           {
             role: 'user',
             content: buildUserPrompt({ strings, sourceLanguage, targetLanguages, formContext }),
           },
         ],
       });
-      const block = response.content[0];
-      rawJson = block?.type === 'text' && block.text ? block.text : '';
-      inputTokens = response.usage.input_tokens;
-      outputTokens = response.usage.output_tokens;
+      rawJson = response.choices[0]?.message?.content ?? '';
+      inputTokens = response.usage?.prompt_tokens ?? 0;
+      outputTokens = response.usage?.completion_tokens ?? 0;
     } catch (err) {
       hub.emit(channel, 'form-engine:translate:error', {
         jobId: job.id,
@@ -186,7 +176,7 @@ export const formEngineTranslateWorker = new Worker<
       data: {
         surface: 'form-engine',
         feature: 'form-engine:translate-schema',
-        model: sonnetModel,
+        model,
         inputTokens,
         outputTokens,
         userId,

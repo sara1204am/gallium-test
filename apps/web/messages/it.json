@@ -29,7 +29,11 @@
     "dismiss": "Ignora"
   },
   "forms": {
-    "offlineCached": "[TODO] Offline — showing cached form"
+    "offlineCached": "[TODO] Offline — showing cached form",
+    "list": {
+      "title": "[TODO] Assigned forms",
+      "empty": "[TODO] No forms assigned to this beneficiary yet."
+    }
   },
   "quickLink": {
     "revokeConfirm": "Revocare il link pubblico? Chiunque abbia l'URL attuale perderà l'accesso.",
@@ -2606,7 +2610,16 @@
       "saveVersion": "[TODO] Save version",
       "unsaved": "[TODO] Unsaved changes",
       "readOnlyPreview": "[TODO] Read-only preview",
-      "preview": "[TODO] Preview",
+      "preview": {
+        "open": "Anteprima",
+        "title": "Anteprima del modulo",
+        "mode": "Modalità anteprima",
+        "modeForm": "Modulo",
+        "modeView": "Vista",
+        "hint": "Anteprima dal vivo dello schema attuale.",
+        "empty": "Ancora nessun campo da visualizzare.",
+        "submit": "Invia (anteprima)"
+      },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
       "current": "[TODO] Current",
@@ -2625,14 +2638,15 @@
       "constraintMessage": "[TODO] Constraint message",
       "relevantLabel": "[TODO] Relevance (skip logic)",
       "calculationLabel": "[TODO] Calculation",
-      "exprPlaceholder": "[TODO] e.g. ${age} >= 18",
+      "exprPlaceholder": "es. $'{'age'}' >= 18",
       "exprReferences": "[TODO] References: {refs}",
       "aiSuggest": "[TODO] Suggest with AI",
       "aiSuggesting": "[TODO] Asking AI…",
       "tab": {
         "basics": "[TODO] Basics",
         "validation": "[TODO] Validation",
-        "qa": "[TODO] QA coverage"
+        "qa": "[TODO] QA coverage",
+        "pdf": "PDF"
       },
       "tabs": {
         "fields": "[TODO] Fields",
@@ -2742,6 +2756,34 @@
           "deleteMessage": "[TODO] Deleting removes the column and unlinks every field bound to it.",
           "affectedFields": "[TODO] Affected fields"
         }
+      },
+      "translations": {
+        "title": "Traduzioni"
+      },
+      "pdfHiddenField": "Nascondi nell esportazione PDF",
+      "ai": {
+        "improveField": "Migliora con IA",
+        "working": "In corso…",
+        "describeRule": "Descrivi la regola in linguaggio naturale:",
+        "describeImprovement": "Come migliorare questo campo?",
+        "expressionReady": "Espressione generata",
+        "messageReady": "Messaggio di validazione generato",
+        "improveReady": "Campo aggiornato",
+        "needConstraint": "Aggiungi prima un vincolo",
+        "failed": "Richiesta IA non riuscita",
+        "generateMessage": "Genera messaggio con IA",
+        "suggestFields": "Suggerisci campi",
+        "generateFromPrompt": "Genera da descrizione",
+        "generateTitle": "Genera campi da una descrizione",
+        "generatePlaceholder": "Descrivi il modulo che vuoi creare…",
+        "generate": "Genera",
+        "generating": "Generazione…",
+        "cancel": "Annulla",
+        "suggestTitle": "Campi comuni suggeriti",
+        "suggestEmpty": "Nessun suggerimento trovato.",
+        "suggestSubtitle": "Campi presenti nei moduli di questo componente.",
+        "generateApplied": "{count} campi aggiunti",
+        "close": "Chiudi"
       }
     },
     "sample": {

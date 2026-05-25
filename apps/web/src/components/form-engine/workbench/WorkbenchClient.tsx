@@ -13,6 +13,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Splitter, SplitterPanel } from 'primereact/splitter';
 import { ApiError } from '@/lib/api/client';
 import {
   useComponent,
@@ -35,6 +36,12 @@ export function WorkbenchClient({ componentId }: WorkbenchClientProps) {
   const [serviceId, setServiceId] = useState<string>('');
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+
+  // REQ-18: PrimeReact Splitter persists its own sizes via `stateKey` +
+  // `stateStorage="local"`. A `user_browser_preset` row
+  // (moduleId='form-engine-workbench') can back this later without changing
+  // the call sites.
+  const PRESET_KEY = 'fe-workbench-splitter';
 
   const componentQuery = useComponent(componentId);
   const servicesQuery = useServices(componentId ?? undefined);
@@ -115,8 +122,13 @@ export function WorkbenchClient({ componentId }: WorkbenchClientProps) {
 
       {loadError && <div style={styles.error}>{loadError}</div>}
 
-      <div style={styles.masterDetail}>
-        <aside style={styles.master}>
+      <Splitter
+        style={styles.splitter}
+        gutterSize={6}
+        stateKey={PRESET_KEY}
+        stateStorage="local"
+      >
+        <SplitterPanel size={30} minSize={18} style={styles.master}>
           {formsQuery.isPending ? (
             <p style={styles.muted}>{t('loading')}</p>
           ) : (
@@ -127,9 +139,9 @@ export function WorkbenchClient({ componentId }: WorkbenchClientProps) {
               onDelete={onDelete}
             />
           )}
-        </aside>
+        </SplitterPanel>
 
-        <section style={styles.detail}>
+        <SplitterPanel size={70} minSize={30} style={styles.detail}>
           {selectedForm ? (
             <WorkbenchDetail form={selectedForm} />
           ) : componentQuery.data ? (
@@ -147,8 +159,8 @@ export function WorkbenchClient({ componentId }: WorkbenchClientProps) {
               <p style={styles.muted}>{t('selectFormHint')}</p>
             </div>
           )}
-        </section>
-      </div>
+        </SplitterPanel>
+      </Splitter>
     </div>
   );
 }
@@ -182,17 +194,18 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13,
     cursor: 'pointer',
   },
-  masterDetail: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(260px, 340px) 1fr',
-    gap: 20,
-    alignItems: 'start',
+  // REQ-18: resizable splitter replaces the fixed grid. Explicit height keeps
+  // PrimeReact Splitter from collapsing (it needs a sized container).
+  splitter: {
+    minHeight: 'calc(100vh - 240px)',
+    border: 'none',
+    background: 'transparent',
   },
   master: {
-    borderInlineEnd: '1px solid var(--color-border)',
+    overflow: 'auto',
     paddingInlineEnd: 16,
   },
-  detail: { minWidth: 0 },
+  detail: { minWidth: 0, overflow: 'auto', paddingInlineStart: 16 },
   placeholder: {
     display: 'flex',
     flexDirection: 'column',
