@@ -16,7 +16,7 @@ storybook-static
 apps/web/e2e/.auth/*.json
 .pnpm-store
 pnpm-lock.yaml
-reqs.md
+tmp/
 
 # OPFS / uploads (dev only)
 apps/web/uploads
