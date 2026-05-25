@@ -2115,7 +2115,8 @@
     "delete": "Delete",
     "edit": "Edit",
     "back": "Back",
-    "discardChanges": "Discard changes?"
+    "discardChanges": "Discard changes?",
+    "underReconstruction": "This section is being rebuilt and is temporarily unavailable."
   },
   "modal": {
     "close": "Close",

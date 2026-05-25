@@ -84,48 +84,8 @@ export interface AgentFailedEvent {
   error: string;
 }
 
-// ─── Form Engine ingest channel ───────────────────────────────────────────────
-// Emitted by the `form-engine-analyze` / `form-engine-translate` worker jobs
-// on channel `user:<id>`. Wire format is the standard { event, payload } JSON.
-
-export interface FormEngineAnalyzeProgressEvent {
-  jobId: string;
-  progress: number; // 0-100
-  stage: string;
-}
-
-export interface FormEngineAnalyzeDoneEvent {
-  jobId: string;
-  workbenchFormId: string;
-  fieldCount: number;
-  detectedLanguage: string;
-  confidence: number;
-}
-
-export interface FormEngineAnalyzeErrorEvent {
-  jobId: string;
-  error: string;
-}
-
-export interface FormEngineTranslateProgressEvent {
-  jobId: string;
-  progress: number; // 0-100
-  stage: string;
-  stringCount?: number;
-}
-
-export interface FormEngineTranslateDoneEvent {
-  jobId: string;
-  workbenchFormId: string;
-  translatedLanguages: string[];
-  stringCount: number;
-  translations: Record<string, Record<string, string>>;
-}
-
-export interface FormEngineTranslateErrorEvent {
-  jobId: string;
-  error: string;
-}
+// TODO(form-redesign): Form Engine ingest channel events (FormEngineAnalyze*/FormEngineTranslate*)
+// removed in Phase 0 teardown; rebuilt in Phase 7.
 
 // ─── Event maps ───────────────────────────────────────────────────────────────
 
@@ -143,12 +103,7 @@ export interface ServerToClientEvents {
   'agent:done': (e: AgentDoneEvent) => void;
   'agent:hitl_required': (e: AgentHitlRequiredEvent) => void;
   'agent:failed': (e: AgentFailedEvent) => void;
-  'form-engine:analyze:progress': (e: FormEngineAnalyzeProgressEvent) => void;
-  'form-engine:analyze:done': (e: FormEngineAnalyzeDoneEvent) => void;
-  'form-engine:analyze:error': (e: FormEngineAnalyzeErrorEvent) => void;
-  'form-engine:translate:progress': (e: FormEngineTranslateProgressEvent) => void;
-  'form-engine:translate:done': (e: FormEngineTranslateDoneEvent) => void;
-  'form-engine:translate:error': (e: FormEngineTranslateErrorEvent) => void;
+  // TODO(form-redesign): 'form-engine:analyze:*' / 'form-engine:translate:*' events removed in Phase 0 teardown; rebuilt in Phase 7.
 }
 
 export interface ClientToServerEvents {

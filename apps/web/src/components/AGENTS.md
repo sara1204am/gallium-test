@@ -13,10 +13,12 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
 - `DataBrowser/` — the generic list browser (table / card / kanban views, filters,
   saved views, virtual rows). Reused by every list screen.
 - Shared primitives at top level: `EmptyState`, `PageSkeleton`, `TableSkeleton`,
-  `DeleteConfirmDialog`, `FormRenderer`, `Providers`, `QueryProvider`, `ThemeSelector`,
+  `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`,
   `AIGate`, `CommandPalette`, and others.
 - Sub-modules with their **own `AGENTS.md`** — read it before editing them:
-  `form-engine/`, `forms/`, `modal/`, `report-designer/`.
+  `modal/`, `report-designer/`.
+  <!-- TODO(form-redesign): `form-engine/` + `forms/` component trees (and `FormRenderer`)
+       were removed in the Phase 0 teardown of the Form Engine; rebuilt in Phase 7. -->
 
 ## Conventions
 

@@ -20,9 +20,8 @@
 //
 // Backward-compat exports (`startSyncEngine`, `flushOfflineQueue`,
 // `subscribeSyncPending`, `stopSyncEngine`) keep `useOfflineSync` happy.
-import type { SerializedFormDefinition } from '@ga10/shared';
+// TODO(form-redesign): SerializedFormDefinition + form-definition caching removed in Phase 0 teardown; rebuilt in Phase 7.
 import {
-  type FormDefinitionRecord,
   type SyncEntityType,
   type SyncOpRecord,
   type SyncConflictRow,
@@ -34,7 +33,6 @@ import {
   markSyncOpConflict,
   markSyncOpDone,
   markSyncOpError,
-  putFormDefinitions,
   setPullCursor,
   upsertConflict,
   upsertSnapshot,
@@ -271,23 +269,11 @@ class SyncEngineV3 {
   }
 
   // ── Refresh cached form definitions ─────────────────────────────────────
+  // TODO(form-redesign): form-definition offline caching gutted in Phase 0 teardown.
+  // The /api/forms/definitions endpoint and SerializedFormDefinition were removed;
+  // rebuilt in Phase 7. Kept as a no-op so the scheduler timers below stay valid.
   private async refreshFormDefinitions(): Promise<void> {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-    try {
-      const res = await fetch('/api/forms/definitions', { credentials: 'include' });
-      if (res.status === 401 || res.status === 403) return;
-      if (!res.ok) return;
-      const body = (await res.json()) as { items: SerializedFormDefinition[] };
-      const cachedAt = Date.now();
-      const records: FormDefinitionRecord[] = body.items.map((item) => ({
-        formId: item.formId,
-        definition: item,
-        cachedAt,
-      }));
-      await putFormDefinitions(records);
-    } catch {
-      // Best-effort; retried on the next tick.
-    }
+    return;
   }
 
   // ── Pull every registered entity type ───────────────────────────────────

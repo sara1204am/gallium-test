@@ -9,7 +9,7 @@ import { me } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { listBeneficiaries } from '@/lib/api/beneficiary';
 import { listNotifications } from '@/lib/api/notifications';
-import { listForms } from '@/lib/api/forms';
+// TODO(form-redesign): listForms (lib/api/forms) removed in Phase 0 teardown; rebuilt in Phase 7.
 import { listOffices } from '@/lib/api/office';
 import { RecentItems } from '@/components/RecentItems/RecentItems';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -72,11 +72,8 @@ export function HomeClient() {
     enabled: !!user,
   });
 
-  const formsQuery = useQuery({
-    queryKey: ['forms', 'count'],
-    queryFn: () => listForms(),
-    enabled: !!user,
-  });
+  // TODO(form-redesign): forms count query stubbed during Phase 0 teardown; rebuilt in Phase 7.
+  const formsQuery = { data: undefined as { items?: unknown[] } | undefined, isLoading: false };
 
   const officesQuery = useQuery({
     queryKey: ['offices', 'count'],

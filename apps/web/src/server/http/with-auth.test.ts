@@ -130,9 +130,7 @@ vi.mock('@/server/services/office.service', () => ({
   createOfficeService: vi.fn().mockResolvedValue({ id: 'o1' }),
 }));
 
-vi.mock('@/server/services/form.service', () => ({
-  list: vi.fn().mockResolvedValue([]),
-}));
+// TODO(form-redesign): @/server/services/form.service mock removed in Phase 0 teardown; rebuilt in Phase 7.
 
 vi.mock('@/server/repositories/browser-preset.repository', () => ({
   listPresets: vi.fn().mockResolvedValue([]),
@@ -541,11 +539,7 @@ describe('Sampled route handlers — 401 when no auth cookie', () => {
     expect(res.status).toBe(401);
   });
 
-  it('GET /api/forms → 401', async () => {
-    const { GET } = await import('@/app/api/forms/route');
-    const res = await GET(noCookieReq('http://localhost/api/forms'), emptyParams);
-    expect(res.status).toBe(401);
-  });
+  // TODO(form-redesign): /api/forms 401 smoke test removed in Phase 0 teardown; rebuilt in Phase 7.
 
   it('GET /api/browser-presets → 401', async () => {
     const { GET } = await import('@/app/api/browser-presets/route');

@@ -6,7 +6,11 @@
 // no-ops to keep stale callers from crashing during the rollout. Once all
 // callers move to the new sync registry, the v1 exports can be deleted.
 import Dexie, { type Table } from 'dexie';
-import type { SerializedFormDefinition } from '@ga10/shared';
+
+// TODO(form-redesign): SerializedFormDefinition (from @ga10/shared) removed in Phase 0 teardown.
+// Cached-form-definition shape is rebuilt in Phase 7; until then we keep the Dexie table/migration
+// intact with an opaque placeholder type so existing offline DBs are not invalidated.
+type SerializedFormDefinition = Record<string, unknown>;
 
 // ─── Op-log entries (mirrors server SyncOp) ──────────────────────────────────
 

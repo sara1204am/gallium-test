@@ -1912,7 +1912,8 @@
     "delete": "Excluir",
     "edit": "Editar",
     "back": "Voltar",
-    "discardChanges": "[TODO] Discard changes?"
+    "discardChanges": "[TODO] Discard changes?",
+    "underReconstruction": "[TODO] This section is being rebuilt and is temporarily unavailable."
   },
   "auth": {
     "login": {
