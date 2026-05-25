@@ -1,0 +1,192 @@
+/* Form Engine — Reviewer mode styles (spec §9).
+ *
+ * A single centered review column under the section chrome: Back link, form-title
+ * header, global progress bar + counter, prev/next nav, the current-field card,
+ * and the Finish gate. Scoped under `.fe-scope` so it inherits the module tokens
+ * (form-engine.css) and never leaks. Layout uses logical properties
+ * (margin-inline / inset-inline / chevrons via PrimeIcons) so it mirrors
+ * correctly under RTL.
+ */
+
+.fe-scope .fe-rev {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* ── Back link ───────────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  text-decoration: none;
+}
+.fe-scope .fe-rev-back:hover {
+  color: var(--fe-accent);
+}
+/* Flip the leading arrow under RTL. */
+[dir='rtl'] .fe-scope .fe-rev-back .pi-arrow-left,
+.fe-scope [dir='rtl'] .fe-rev-back .pi-arrow-left {
+  transform: scaleX(-1);
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fe-scope .fe-rev-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fe-ink);
+  word-break: break-word;
+}
+.fe-scope .fe-rev-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Global progress ─────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fe-scope .fe-rev-progressbar {
+  flex: 1;
+  height: 8px;
+}
+.fe-scope .fe-rev-progressbar .p-progressbar-value {
+  background: var(--fe-accent);
+}
+.fe-scope .fe-rev-progress-counter {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  white-space: nowrap;
+}
+
+/* ── Prev / next nav ─────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.fe-scope .fe-rev-nav-indicator {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  min-width: 64px;
+  text-align: center;
+}
+
+/* ── Field card ──────────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  padding: 24px;
+  background: var(--fe-surface);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.04));
+}
+.fe-scope .fe-rev-card-head {
+  display: flex;
+  align-items: center;
+}
+.fe-scope .fe-rev-card-counter {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fe-ink-3);
+}
+
+.fe-scope .fe-rev-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-rev-field-inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-rev-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-rev-required-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+  cursor: pointer;
+}
+.fe-scope .fe-rev-label-input,
+.fe-scope .fe-rev-type-input {
+  width: 100%;
+}
+
+.fe-scope .fe-rev-detected {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-rev-detected .fe-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--fe-ink-2);
+}
+
+/* ── Card actions ────────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--fe-line);
+}
+.fe-scope .fe-rev-action-active {
+  color: var(--fe-accent);
+  font-weight: 600;
+}
+
+/* ── Finish gate ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-rev-finish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+.fe-scope .fe-rev-finish-hint {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Loading / not-found / empty states ──────────────────────────────────── */
+.fe-scope .fe-rev-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 24px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  text-align: center;
+}
