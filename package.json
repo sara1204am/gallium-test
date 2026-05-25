@@ -30,6 +30,7 @@
     "db:erd": "pnpm --filter @ga10/web prisma generate",
     "knip": "knip",
     "knip:check": "knip --no-progress",
+    "kill-ports": "node scripts/kill-ports.mjs",
     "doctor": "node scripts/ga10-doctor/index.mjs",
     "doctor:json": "node scripts/ga10-doctor/index.mjs --json",
     "orchestration:generate": "node scripts/orchestration/generate.mjs",
