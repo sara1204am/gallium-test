@@ -1,0 +1,409 @@
+/* Form Engine — module-scoped design system (Phase 3 foundation).
+ *
+ * The new visual language for the authoring studio. Implements spec §1 tokens
+ * (color, status pills, typography, shape) on top of the app's global CSS
+ * variables (--color-*, --radius from globals.css). Everything is scoped under
+ * `.fe-scope` so it never leaks into the rest of the dashboard; the section
+ * layout adds that class to its root.
+ *
+ * RTL: spacing uses logical properties (inset-inline / margin-inline) so the
+ * chrome mirrors correctly under `dir="rtl"`. Never use ml-/mr- here.
+ */
+
+.fe-scope {
+  /* ── Local tokens layered on the global palette ──────────────────────── */
+  --fe-surface: var(--color-bg);
+  --fe-surface-2: var(--color-surface);
+  --fe-surface-3: var(--color-surface-raised);
+  --fe-line: var(--color-border);
+  --fe-ink: var(--color-fg);
+  --fe-ink-2: #374151;
+  --fe-ink-3: var(--color-muted);
+  --fe-accent: var(--color-primary);
+  --fe-accent-fg: var(--color-primary-fg);
+  --fe-radius: var(--radius);
+  --fe-radius-lg: 10px;
+
+  /* Status palette (spec §1 status table). */
+  --fe-status-ready-bg: #dcfce7;
+  --fe-status-ready-fg: #15803d;
+  --fe-status-ready-dot: #22c55e;
+  --fe-status-approved-bg: #dbeafe;
+  --fe-status-approved-fg: #1d4ed8;
+  --fe-status-approved-dot: #3b82f6;
+  --fe-status-uploaded-bg: #fef9c3;
+  --fe-status-uploaded-fg: #a16207;
+  --fe-status-uploaded-dot: #eab308;
+  --fe-status-analyzing-bg: #ffedd5;
+  --fe-status-analyzing-fg: #c2410c;
+  --fe-status-analyzing-dot: #f97316;
+  --fe-status-analyzed-bg: #e0e7ff;
+  --fe-status-analyzed-fg: #4338ca;
+  --fe-status-analyzed-dot: #6366f1;
+  --fe-status-neutral-bg: #f3f4f6;
+  --fe-status-neutral-fg: #6b7280;
+  --fe-status-neutral-dot: #9ca3af;
+
+  color: var(--fe-ink);
+}
+
+/* ── Section header (breadcrumb + title + sub-nav) ──────────────────────── */
+.fe-section-header {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.fe-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-breadcrumb a {
+  color: var(--fe-ink-3);
+  text-decoration: none;
+}
+.fe-breadcrumb a:hover {
+  color: var(--fe-ink-2);
+  text-decoration: underline;
+}
+.fe-breadcrumb .fe-breadcrumb-sep {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  opacity: 0.7;
+}
+.fe-breadcrumb .fe-breadcrumb-current {
+  color: var(--fe-ink-2);
+  font-weight: 500;
+}
+.fe-section-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fe-ink);
+}
+.fe-section-header .fe-section-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  max-width: 720px;
+  line-height: 1.5;
+}
+.fe-section-header-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.fe-section-header-top > .fe-section-header-main {
+  flex: 1;
+  min-width: 0;
+}
+.fe-section-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Sub-nav (underline tabs) ───────────────────────────────────────────── */
+.fe-nav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--fe-line);
+  margin-top: 14px;
+}
+.fe-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--fe-ink-3);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition:
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+.fe-nav-link:hover {
+  color: var(--fe-ink-2);
+}
+.fe-nav-link.is-active {
+  color: var(--fe-accent);
+  border-bottom-color: var(--fe-accent);
+}
+.fe-nav-link .pi {
+  font-size: 13px;
+}
+
+/* ── Status badge (pill + dot) ──────────────────────────────────────────── */
+.fe-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+}
+.fe-status-badge .fe-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-dot);
+  flex-shrink: 0;
+}
+.fe-status-badge.is-ready {
+  background: var(--fe-status-ready-bg);
+  color: var(--fe-status-ready-fg);
+}
+.fe-status-badge.is-ready .fe-status-dot {
+  background: var(--fe-status-ready-dot);
+}
+.fe-status-badge.is-approved {
+  background: var(--fe-status-approved-bg);
+  color: var(--fe-status-approved-fg);
+}
+.fe-status-badge.is-approved .fe-status-dot {
+  background: var(--fe-status-approved-dot);
+}
+.fe-status-badge.is-uploaded {
+  background: var(--fe-status-uploaded-bg);
+  color: var(--fe-status-uploaded-fg);
+}
+.fe-status-badge.is-uploaded .fe-status-dot {
+  background: var(--fe-status-uploaded-dot);
+}
+.fe-status-badge.is-analyzing {
+  background: var(--fe-status-analyzing-bg);
+  color: var(--fe-status-analyzing-fg);
+}
+.fe-status-badge.is-analyzing .fe-status-dot {
+  background: var(--fe-status-analyzing-dot);
+}
+.fe-status-badge.is-analyzed {
+  background: var(--fe-status-analyzed-bg);
+  color: var(--fe-status-analyzed-fg);
+}
+.fe-status-badge.is-analyzed .fe-status-dot {
+  background: var(--fe-status-analyzed-dot);
+}
+
+/* ── Ingest pipeline (5-step horizontal tracker) ────────────────────────── */
+.fe-pipeline {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+.fe-pipeline-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+/* Connector line drawn from the marker toward the next step. */
+.fe-pipeline-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  inset-inline-start: calc(50% + 16px);
+  inset-inline-end: calc(-50% + 16px);
+  height: 2px;
+  background: var(--fe-line);
+}
+.fe-pipeline-step.is-complete:not(:last-child)::after {
+  background: var(--fe-status-ready-dot);
+}
+.fe-pipeline-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--fe-surface-3);
+  color: var(--fe-ink-3);
+  border: 2px solid var(--fe-line);
+  z-index: 1;
+}
+.fe-pipeline-step.is-complete .fe-pipeline-marker {
+  background: var(--fe-status-ready-dot);
+  color: #ffffff;
+  border-color: var(--fe-status-ready-dot);
+}
+.fe-pipeline-step.is-current .fe-pipeline-marker {
+  background: var(--fe-accent);
+  color: var(--fe-accent-fg);
+  border-color: var(--fe-accent);
+}
+.fe-pipeline-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--fe-ink-3);
+  line-height: 1.2;
+}
+.fe-pipeline-step.is-current .fe-pipeline-label,
+.fe-pipeline-step.is-complete .fe-pipeline-label {
+  color: var(--fe-ink-2);
+}
+
+/* ── Master-detail shell ────────────────────────────────────────────────── */
+.fe-master-detail {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  min-height: 0;
+}
+.fe-master-detail-list {
+  flex: 0 0 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  overflow: hidden;
+}
+.fe-master-detail-detail {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  overflow: hidden;
+}
+.fe-master-detail-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--fe-ink-3);
+  padding: 40px 24px;
+}
+.fe-master-detail-empty .pi {
+  font-size: 30px;
+  color: var(--fe-line);
+}
+@media (max-width: 860px) {
+  .fe-master-detail {
+    flex-direction: column;
+  }
+  .fe-master-detail-list {
+    flex-basis: auto;
+  }
+  /* When a row is selected, the parent toggles this class to swap panes. */
+  .fe-master-detail.is-detail-open .fe-master-detail-list {
+    display: none;
+  }
+  .fe-master-detail:not(.is-detail-open) .fe-master-detail-detail {
+    display: none;
+  }
+}
+
+/* ── i18n label editor ──────────────────────────────────────────────────── */
+.fe-i18n-editor {
+  /* Reset the <fieldset> default chrome — we lay rows out ourselves. */
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-i18n-editor-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.fe-i18n-lang-code {
+  flex: 0 0 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-3);
+  border-radius: var(--fe-radius);
+  padding: 0 6px;
+}
+.fe-i18n-editor-row.is-multiline .fe-i18n-lang-code {
+  align-items: flex-start;
+  padding-top: 8px;
+}
+.fe-i18n-editor-row .fe-i18n-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Expression input ───────────────────────────────────────────────────── */
+.fe-expression {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fe-expression-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-expression-field {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.fe-expression-field.p-invalid input,
+.fe-expression-field.p-invalid {
+  border-color: var(--color-danger);
+}
+.fe-expression-ai-slot {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.fe-expression-error {
+  font-size: 11px;
+  color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fe-expression-unknown-ref {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+
+/* ── Resizable splitter wrapper ─────────────────────────────────────────── */
+.fe-splitter {
+  height: 100%;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  overflow: hidden;
+}
+.fe-splitter.p-splitter {
+  background: var(--fe-surface);
+}

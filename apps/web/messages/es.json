@@ -2156,17 +2156,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "Abrir búsqueda",
-      "placeholder": "Buscar…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "Seleccionar idioma"
   },
   "home": {
     "welcome": "Bienvenido, {name}",
@@ -2507,7 +2503,8 @@
       "analyzing": "[NEEDS REVIEW] Analyzing",
       "analyzed": "[NEEDS REVIEW] Analyzed",
       "ready": "[NEEDS REVIEW] Ready",
-      "approved": "[NEEDS REVIEW] Approved"
+      "approved": "[NEEDS REVIEW] Approved",
+      "draft": "[TODO] Draft"
     },
     "dashboard": {
       "loading": "[NEEDS REVIEW] Loading project…",
@@ -2979,6 +2976,15 @@
       "labelRenames": "[TODO] Field renames migrated",
       "warningsTitle": "[TODO] Duplicate form IDs",
       "expressionIssues": "[TODO] {count, plural, =0 {No expression issues} one {# expression issue} other {# expression issues}}"
+    },
+    "masterDetail": {
+      "emptyDetail": "[TODO] Select an item from the list."
+    },
+    "i18nEditor": {
+      "ariaLabel": "[TODO] Translations by language"
+    },
+    "expression": {
+      "unknownRefs": "[TODO] {count, plural, one {Unknown reference} other {Unknown references}}: {refs}"
     }
   },
   "reportDesigner": {

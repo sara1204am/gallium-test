@@ -2703,7 +2703,17 @@
       "analyzing": "Analyzing",
       "analyzed": "Analyzed",
       "ready": "Ready",
-      "approved": "Approved"
+      "approved": "Approved",
+      "draft": "Draft"
+    },
+    "masterDetail": {
+      "emptyDetail": "Select an item from the list."
+    },
+    "i18nEditor": {
+      "ariaLabel": "Translations by language"
+    },
+    "expression": {
+      "unknownRefs": "{count, plural, one {Unknown reference} other {Unknown references}}: {refs}"
     },
     "dashboard": {
       "loading": "Loading project…",
