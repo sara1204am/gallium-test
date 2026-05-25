@@ -10,7 +10,6 @@ import { notificationWorker } from './jobs/notification.job';
 import { emailWorker } from './jobs/email.job';
 import { dmsScanWorker } from './jobs/dms-scan.job';
 import { libraryScanWorker } from './jobs/library-scan.job';
-import { reportRenderWorker } from './jobs/report-render.job';
 import { embedBeneficiaryWorker } from './jobs/embed-beneficiary.job';
 import { embedDmsChunkWorker } from './jobs/embed-dms-chunk.job';
 import { embedLibraryWorker } from './jobs/embed-library.job';
@@ -20,16 +19,12 @@ import { whisperWorker } from './jobs/whisper.job';
 import { parseDocWorker } from './jobs/parse-doc.job';
 import { anonymizerWorker } from './jobs/anonymizer.job';
 import { dataImportWorker } from './jobs/data-import.job';
-import { reportPdfWorker } from './jobs/report-pdf.job';
-import { reportSummaryWorker } from './jobs/report-summary.job';
 import { aiEvalWorker } from './jobs/ai-eval.job';
 import { helpdeskWorker } from './jobs/helpdesk.job';
 import { agentWorker } from './jobs/agent.job';
 import { standaloneAlertWorker } from './jobs/standalone-alert.job';
-import { reportRenderDefinitionWorker } from './jobs/report-render-definition.job';
 import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
 import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
-import { formWebhookWorker } from './jobs/form-webhook-dispatch.job';
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
 import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
@@ -101,7 +96,6 @@ const shutdown = async (signal: string) => {
     emailWorker.close(),
     dmsScanWorker.close(),
     libraryScanWorker.close(),
-    reportRenderWorker.close(),
     embedBeneficiaryWorker.close(),
     embedDmsChunkWorker.close(),
     embedLibraryWorker.close(),
@@ -111,16 +105,12 @@ const shutdown = async (signal: string) => {
     parseDocWorker.close(),
     anonymizerWorker.close(),
     dataImportWorker.close(),
-    reportPdfWorker.close(),
-    reportSummaryWorker.close(),
     aiEvalWorker.close(),
     helpdeskWorker.close(),
     agentWorker.close(),
     standaloneAlertWorker.close(),
-    reportRenderDefinitionWorker.close(),
     formEngineAnalyzeWorker.close(),
     formEngineTranslateWorker.close(),
-    formWebhookWorker.close(),
     contactFollowupScoreWorker.close(),
     contactImportBulkWorker.close(),
     contactSmartTagWorker.close(),

@@ -864,28 +864,6 @@ async function seedCompleteDemoData() {
     });
   }
 
-  // Report definitions
-  const reports = [
-    { name: 'Activity Summary', description: 'Overview of system activities', queryKey: 'activity' },
-    { name: 'User Engagement Report', description: 'User activity and engagement metrics', queryKey: 'engagement' },
-    { name: 'Data Export Report', description: 'Full exportable data snapshot', queryKey: 'export' },
-  ];
-
-  for (let i = 0; i < reports.length; i++) {
-    const report = reports[i]!;
-    await prisma.report_definition.upsert({
-      where: { id: `seed-report-${i}-00000000000000000000000000000` },
-      update: {},
-      create: {
-        id: `seed-report-${i}-00000000000000000000000000000`,
-        name: report.name,
-        description: report.description,
-        queryKey: report.queryKey,
-        createdBy: ADMIN_USER_ID,
-        status: 'draft',
-      },
-    });
-  }
 }
 
 async function main() {

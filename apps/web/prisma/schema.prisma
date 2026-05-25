@@ -692,51 +692,6 @@ model form_response {
   @@index([userId], map: "form_response_user_idx")
 }
 
-// ─── Reports (Tier 1 light runner) ───────────────────────────────────────────
-// Templates stored in DB; queries are a server-side hardcoded whitelist —
-// no user-supplied SQL ever reaches Prisma. Parameters validated with Zod
-// before the query runs. Casbin: report:read (list/render), report:create (admin).
-
-model report_template {
-  id          String             @id @default(uuid()) @db.VarChar(50)
-  name        String             @db.VarChar(200)
-  description String?            @db.Text
-  queryKey    String             @map("query_key") @db.VarChar(100)
-  parameters  Json               @default("[]")
-  template    String             @db.Text
-  active      Boolean            @default(true)
-  createdBy   String             @map("created_by") @db.VarChar(50)
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   Float              @default(0) @map("updated_at")
-  executions  report_execution[]
-  subreports  report_subreport[] @relation("subreport_parent")
-  asChild     report_subreport[] @relation("subreport_child")
-
-  @@index([active])
-}
-
-// format: html | csv | xlsx | pdf
-model report_execution {
-  id         String   @id @default(uuid()) @db.VarChar(50)
-  templateId String   @map("template_id") @db.VarChar(50)
-  userId     String   @map("user_id") @db.VarChar(50)
-  params     Json     @default("{}")
-  format     String   @default("html") @db.VarChar(10)
-  rowCount   Int?     @map("row_count")
-  durationMs Int?     @map("duration_ms")
-  storageKey String?  @map("storage_key") @db.VarChar(500)
-  pdfStatus  String?  @default("NA") @map("pdf_status") @db.VarChar(20)
-  aiSummary  String?  @map("ai_summary") @db.Text
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-
-  template report_template @relation(fields: [templateId], references: [id], onDelete: Cascade)
-
-  @@index([templateId])
-  @@index([userId])
-  @@index([createdAt])
-  @@index([pdfStatus])
-}
-
 // ─── AI — Library chunks (Tier 2) ────────────────────────────────────────────
 // Text chunks extracted from library documents on publish. Used for RAG Q&A.
 
@@ -1430,49 +1385,6 @@ model library_upload_session {
 
 // ─── Reports builder ──────────────────────────────────────────────────────────
 // report_definition stores canvas-based report layouts (drag-drop builder).
-// report_definition_h is the versioning history table.
-
-model report_definition {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  name        String   @db.VarChar(200)
-  description String?  @db.Text
-  queryKey    String   @map("query_key") @db.VarChar(100)
-  canvas      Json     @default("{}")
-  status      String   @default("draft") @db.VarChar(20)
-  // Report Designer: report vs template,
-  // gallery search tags, optional MinIO key for a gallery thumbnail.
-  kind        String   @default("report") @db.VarChar(20)
-  tags        Json     @default("[]")
-  thumbnail   String?  @db.VarChar(255)
-  version     Int      @default(1)
-  createdBy   String   @map("created_by") @db.VarChar(50)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   Float    @default(0) @map("updated_at")
-  softDelete  Boolean  @default(false) @map("soft_delete")
-
-  history report_definition_h[]
-
-  @@index([status])
-  @@index([createdBy])
-  // Performance — default sort by createdAt desc.
-  @@index([softDelete, createdAt(sort: Desc)], map: "report_definition_soft_delete_created_at_idx")
-}
-
-model report_definition_h {
-  id           String   @id @default(uuid()) @db.VarChar(50)
-  definitionId String   @map("definition_id") @db.VarChar(50)
-  name         String   @db.VarChar(200)
-  canvas       Json     @default("{}")
-  version      Int
-  savedBy      String   @map("saved_by") @db.VarChar(50)
-  savedAt      DateTime @default(now()) @map("saved_at") @db.Timestamp(0)
-
-  definition report_definition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
-
-  @@index([definitionId])
-  @@index([savedAt])
-}
-
 // ─── DataBrowser saved views ──────────────────────────────────────────────────
 // Persists named filter/sort presets per user per module.
 
@@ -1662,23 +1574,6 @@ model data_import_row {
   @@index([batchId])
   @@index([status])
   @@map("data_import_row")
-}
-
-// ─── Report sub-reports + PDF output (Tier 3 Wave 1) ─────────────────────────
-
-model report_subreport {
-  id             String @id @default(uuid()) @db.VarChar(50)
-  parentId       String @map("parent_id") @db.VarChar(50)
-  childId        String @map("child_id") @db.VarChar(50)
-  placeholderKey String @map("placeholder_key") @db.VarChar(100)
-  sortOrder      Int    @default(0) @map("sort_order")
-
-  parent report_template @relation("subreport_parent", fields: [parentId], references: [id], onDelete: Cascade)
-  child  report_template @relation("subreport_child", fields: [childId], references: [id], onDelete: Restrict)
-
-  @@unique([parentId, placeholderKey])
-  @@index([parentId])
-  @@map("report_subreport")
 }
 
 // ─── PersonAccount + Beneficiary Portal (Tier 3 Wave 1) ──────────────────────

@@ -21,20 +21,6 @@ if (fs.existsSync(envPath)) {
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("=== REPORT DEFINITIONS ===");
-  const reports = await prisma.report_definition.findMany({
-    where: { softDelete: false },
-    select: {
-      id: true,
-      name: true,
-      queryKey: true,
-      tags: true,
-      kind: true,
-      status: true,
-    }
-  });
-  console.dir(reports, { depth: null });
-
   console.log("\n=== CUSTOM QUERY DEFINITIONS ===");
   const customQueries = await prisma.custom_query_definition.findMany({
     where: { softDelete: false },
