@@ -60,6 +60,17 @@ function emptyLabels(): Record<string, string> {
   return labels;
 }
 
+// Shows "current / max" with color feedback: gray → amber (≥80%) → red (at limit).
+function CharCount({ current, max }: { current: number; max: number }) {
+  const pct = current / max;
+  const color = pct >= 1 ? '#dc2626' : pct >= 0.8 ? '#d97706' : '#9ca3af';
+  return (
+    <span style={{ fontSize: 10.5, color, userSelect: 'none', whiteSpace: 'nowrap' }}>
+      {current}/{max}
+    </span>
+  );
+}
+
 export function ItemDialog(props: ItemDialogProps): ReactElement | null {
   const {
     open,
@@ -84,11 +95,12 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
       .string()
       .trim()
       .min(1, t('catalogs.workbench.requiredValue'))
+      .max(100, t('catalogs.workbench.valueTooLong', { max: 100 }))
       .refine((v) => !existingCodes.includes(v), {
         message: t('catalogs.workbench.duplicateInCatalog'),
       }),
     parentItemId: z.string().nullable(),
-    labels: z.record(z.string()),
+    labels: z.record(z.string().max(255, t('catalogs.workbench.valueTooLong', { max: 255 }))),
   }).refine((data) => !(parentCatalog && !data.parentItemId), {
     message: t('catalogs.workbench.parentRequired'),
     path: ['parentItemId'],
@@ -104,6 +116,7 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
     defaultValues: { code: '', parentItemId: null, labels: emptyLabels() },
   });
 
@@ -123,6 +136,9 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
   }, [open]);
 
   const code = watch('code');
+  const labelsValues = watch('labels');
+  // Fill-all is only useful when at least one label provides a source to translate from.
+  const hasAnyLabelValue = Object.values(labelsValues).some((v) => v?.trim());
 
   // Non-blocking cross-catalog warning (blocking duplicateInCatalog handled by schema).
   const crossNames =
@@ -160,28 +176,27 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
   const footer = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <div>
-        {mode === 'edit' && (
-          <Button
-            label={t('catalogs.workbench.aiFillRow')}
-            icon={aiBusy ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
-            size="small"
-            outlined
-            severity="help"
-            disabled={aiBusy}
-            onClick={() =>
-              onAiFill(snapshot(), (merged) => {
-                const current = getValues('labels');
-                setValue('labels', { ...current, ...merged }, { shouldDirty: true });
-              })
-            }
-          />
-        )}
+        <Button
+          label={t('catalogs.workbench.aiFillRow')}
+          icon="pi pi-sparkles"
+          outlined
+          severity="help"
+          loading={aiBusy}
+          disabled={!hasAnyLabelValue}
+          onClick={() =>
+            onAiFill(snapshot(), (merged) => {
+              const current = getValues('labels');
+              setValue('labels', { ...current, ...merged }, { shouldDirty: true });
+            })
+          }
+        />
       </div>
-      <div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <Button
           label={t('catalogs.workbench.cancel')}
           icon="pi pi-times"
           text
+          disabled={aiBusy}
           onClick={onClose}
         />
         <Button
@@ -191,7 +206,7 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
               : t('catalogs.workbench.save')
           }
           icon={saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'}
-          disabled={saving}
+          disabled={saving || aiBusy}
           onClick={handleSubmit(onSubmit)}
         />
       </div>
@@ -216,17 +231,25 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
             name="code"
             render={({ field }) => (
               <InputText
-                value={field.value}
-                onChange={(e) => field.onChange(sanitizeCode(e.target.value))}
-                onBlur={field.onBlur}
-                style={{ width: '100%', fontFamily: 'ui-monospace, monospace' }}
-                invalid={!!errors.code}
-                placeholder="kebab-case"
-                autoFocus
-              />
+                  value={field.value}
+                  onChange={(e) => field.onChange(sanitizeCode(e.target.value))}
+                  onBlur={field.onBlur}
+                  style={{ width: '100%', fontFamily: 'ui-monospace, monospace' }}
+                  invalid={!!errors.code}
+                  placeholder="kebab-case"
+                  maxLength={100}
+                  disabled={aiBusy}
+                  autoFocus
+                />
             )}
           />
-          {errors.code && <div className="field-error">{errors.code.message}</div>}
+          <div style={{ minHeight: 18, marginTop: 2 }}>
+            {errors.code ? (
+              <div className="field-error" style={{ margin: 0 }}>{errors.code.message}</div>
+            ) : (
+              code.length > 0 && <CharCount current={code.length} max={100} />
+            )}
+          </div>
           {!errors.code && crossNames && crossNames.length > 0 && (
             <div
               style={{
@@ -272,6 +295,7 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
                   placeholder={t('catalogs.workbench.addParent')}
                   style={{ width: '100%' }}
                   invalid={!!errors.parentItemId}
+                  disabled={aiBusy}
                   itemTemplate={(opt: { item: CatalogItemRow; label: string }) => (
                     <span>
                       <span className="cell-value" style={{ marginRight: 6 }}>
@@ -290,60 +314,86 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
         )}
       </div>
 
-      <label className="field-label">{t('catalogs.workbench.labels')}</label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 5 }}>
+        <label className="field-label" style={{ margin: 0 }}>{t('catalogs.workbench.labels')}</label>
+        {aiBusy && (
+          <span className="ai-running" style={{ fontSize: 12 }}>
+            <i className="pi pi-spin pi-spinner" />
+            {t('catalogs.workbench.aiGenerating')}
+          </span>
+        )}
+      </div>
       <div
         style={{
           border: '1px solid #e5e7eb',
           borderRadius: 8,
           padding: '6px 12px',
           background: '#fafbfd',
+          opacity: aiBusy ? 0.55 : 1,
+          transition: 'opacity 0.15s ease',
+          pointerEvents: aiBusy ? 'none' : undefined,
         }}
       >
         {ALL_LOCALES.map((locale) => {
           const cfg = LOCALE_CONFIG[locale];
+          const labelLen = labelsValues[locale]?.length ?? 0;
+          const labelError = (errors.labels as Record<string, { message?: string }> | undefined)?.[locale];
           return (
-            <div key={locale} className="lang-input-row">
-              <span className="lang-name">
-                <span style={{ fontSize: 16 }}>{cfg.flag}</span>
-                {cfg.label}
-                <span className="lang-code">{locale}</span>
-              </span>
-              <Controller
-                control={control}
-                name={`labels.${locale}`}
-                render={({ field }) => (
-                  <InputText
-                    value={field.value ?? ''}
-                    onChange={(e) => field.onChange(e.target.value)}
-                    dir={cfg.dir}
-                    style={{ width: '100%', fontSize: 13.5 }}
-                    placeholder={code || '—'}
-                  />
-                )}
-              />
-              <Button
-                icon="pi pi-sparkles"
-                rounded
-                text
-                size="small"
-                tooltip={t('catalogs.workbench.aiFillRow')}
-                tooltipOptions={{ position: 'left' }}
-                disabled={aiBusy}
-                onClick={() =>
-                  onAiFill(
-                    snapshot(),
-                    (merged) => {
-                      const next = merged[locale];
-                      if (next !== undefined) {
-                        setValue(`labels.${locale}`, next, { shouldDirty: true });
-                      }
-                    },
-                    [locale],
-                    true,
-                  )
-                }
-                style={{ color: '#7c3aed' }}
-              />
+            <div key={locale}>
+              <div className="lang-input-row">
+                <span className="lang-name">
+                  <span style={{ fontSize: 16 }}>{cfg.flag}</span>
+                  {cfg.label}
+                  <span className="lang-code">{locale}</span>
+                </span>
+                <Controller
+                  control={control}
+                  name={`labels.${locale}`}
+                  render={({ field }) => (
+                    <InputText
+                      value={field.value ?? ''}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      dir={cfg.dir}
+                      style={{ width: '100%', fontSize: 13.5 }}
+                      placeholder={code || '—'}
+                      maxLength={255}
+                      invalid={!!labelError}
+                    />
+                  )}
+                />
+                {/* Inline counter — only visible when field has content */}
+                <span style={{ minWidth: 46, textAlign: 'right' }}>
+                  {labelLen > 0 && <CharCount current={labelLen} max={255} />}
+                </span>
+                <Button
+                  icon="pi pi-sparkles"
+                  rounded
+                  text
+                  size="small"
+                  tooltip={t('catalogs.workbench.aiFillRow')}
+                  tooltipOptions={{ position: 'left' }}
+                  disabled={aiBusy}
+                  onClick={() =>
+                    onAiFill(
+                      snapshot(),
+                      (merged) => {
+                        const next = merged[locale];
+                        if (next !== undefined) {
+                          setValue(`labels.${locale}`, next, { shouldDirty: true });
+                        }
+                      },
+                      [locale],
+                      true,
+                    )
+                  }
+                  style={{ color: '#7c3aed' }}
+                />
+              </div>
+              {labelError && (
+                <div className="field-error" style={{ marginBottom: 4 }}>
+                  {labelError.message}
+                </div>
+              )}
             </div>
           );
         })}

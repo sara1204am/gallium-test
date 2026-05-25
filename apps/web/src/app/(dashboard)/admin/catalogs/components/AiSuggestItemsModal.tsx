@@ -73,10 +73,11 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
     setError(null);
     setSuggestions([]);
     setSelected({});
+    const safeCount = Math.min(Math.max(Math.round(count), 1), 20);
     try {
       const result = await suggest({
         parentItemId: selectedParentId ?? undefined,
-        count,
+        count: safeCount,
         targetLocales,
       });
       const cleaned: Suggestion[] = result
@@ -92,7 +93,12 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
       setSuggestions(cleaned);
       setSelected(sel);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const raw = e instanceof Error ? e.message : String(e);
+      setError(
+        raw === 'parent_item_not_found'
+          ? t('catalogs.workbench.errorParentItemNotFound')
+          : raw,
+      );
     } finally {
       setBusy(false);
     }

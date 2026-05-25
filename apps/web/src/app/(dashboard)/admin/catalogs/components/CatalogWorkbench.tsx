@@ -6,9 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from 'primereact/button';
+import { InputText } from 'primereact/inputtext';
 import { SelectButton } from 'primereact/selectbutton';
 import { InputSwitch } from 'primereact/inputswitch';
+import { Tag } from 'primereact/tag';
 import { Toast } from 'primereact/toast';
+import { Dialog } from 'primereact/dialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { ALL_LOCALES, LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
 import {
@@ -81,7 +84,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   const selectedCatalogId = selectedId ?? null;
 
   // ─── Queries ────────────────────────────────────────────────────────────────
-  const { data: catalogs = [] } = useQuery<CatalogRow[]>({
+  const { data: catalogs = [], isFetching: catalogsLoading } = useQuery<CatalogRow[]>({
     queryKey: ['catalogs'],
     queryFn: listCatalogs,
   });
@@ -95,7 +98,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
     [catalogs, selectedCatalog],
   );
 
-  const { data: items = [] } = useQuery<CatalogItemRow[]>({
+  const { data: items = [], isFetching: itemsLoading } = useQuery<CatalogItemRow[]>({
     queryKey: ['catalog-items', selectedCatalogId],
     queryFn: () => listItems(selectedCatalogId as string),
     enabled: !!selectedCatalogId,
@@ -115,6 +118,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
 
   // ─── View settings (localStorage) ────────────────────────────────────────────
   const [view, setView] = useState<ViewSettings>(DEFAULT_VIEW_SETTINGS);
+  const [viewSettingsOpen, setViewSettingsOpen] = useState(false);
   useEffect(() => { setView(loadViewSettings()); }, []);
   const setViewSetting = useCallback(<K extends keyof ViewSettings>(k: K, v: ViewSettings[K]) => {
     setView((prev) => {
@@ -127,6 +131,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   // ─── Dialog / modal state ─────────────────────────────────────────────────────
   const [catalogDialog, setCatalogDialog] = useState<{ open: boolean; mode: 'create' | 'edit'; initial: Partial<CatalogRow> & { parentCatalogId?: string | null } }>({ open: false, mode: 'create', initial: {} });
   const [itemDialog, setItemDialog] = useState<{ open: boolean; mode: 'create' | 'edit'; initial: Partial<CatalogItemRow> & { parentItemId?: string | null } }>({ open: false, mode: 'create', initial: {} });
+  const [cloneDialog, setCloneDialog] = useState<{ open: boolean; code: string; error: string | null; busy: boolean }>({ open: false, code: '', error: null, busy: false });
   const [translateAllOpen, setTranslateAllOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [depsOpen, setDepsOpen] = useState(false);
@@ -245,7 +250,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         const created = await createCatalog({ code: data.code, name: data.name, description: data.description, parentCatalogId: data.parentCatalogId, icon: data.icon, sourceLang: 'es' });
         invalidateCatalogs();
         toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.createdCatalog'), detail: created.name ?? created.code, life: 2400 });
-        router.push(`/catalogs/${created.id}`);
+        router.push(`/admin/catalogs/${created.id}`);
       } else if (catalogDialog.initial.id) {
         await updateCatalog(catalogDialog.initial.id, { name: data.name, description: data.description, parentCatalogId: data.parentCatalogId, icon: data.icon, sourceLang: 'es' });
         invalidateCatalogs();
@@ -272,7 +277,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.deletedCatalog'), life: 2400 });
           if (id === selectedCatalogId) {
             const fallback = catalogs.find((x) => x.id !== id);
-            router.push(fallback ? `/catalogs/${fallback.id}` : '/catalogs');
+            router.push(fallback ? `/admin/catalogs/${fallback.id}` : '/admin/catalogs');
           }
         } catch (e) { showError(e); }
       },
@@ -518,36 +523,49 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   // ─── Render ───────────────────────────────────────────────────────────────────
   const sidebarFooter = (
     <div>
-      <div className="sidebar-footer-title">
+      <button
+        type="button"
+        className="sidebar-footer-title-btn"
+        onClick={() => setViewSettingsOpen((v) => !v)}
+        aria-expanded={viewSettingsOpen}
+      >
         <i className="pi pi-sliders-h" style={{ fontSize: 10 }} />
         {t('catalogs.workbench.viewSettings')}
-      </div>
-      <div className="sidebar-footer-row">
-        <span className="label">{t('catalogs.workbench.density')}</span>
-        <SelectButton
-          value={view.density}
-          onChange={(e) => e.value && setViewSetting('density', e.value as ViewSettings['density'])}
-          options={[
-            { label: t('catalogs.workbench.compact'), value: 'compact' },
-            { label: t('catalogs.workbench.normal'), value: 'normal' },
-          ]}
-          optionLabel="label"
-          optionValue="value"
-          allowEmpty={false}
+        <i
+          className={`pi ${viewSettingsOpen ? 'pi-chevron-up' : 'pi-chevron-down'}`}
+          style={{ marginLeft: 'auto', fontSize: 10 }}
         />
-      </div>
-      <div className="sidebar-footer-row">
-        <span className="label">{t('catalogs.workbench.showIds')}</span>
-        <InputSwitch checked={view.showIds} onChange={(e) => setViewSetting('showIds', !!e.value)} />
-      </div>
-      <div className="sidebar-footer-row">
-        <span className="label">{t('catalogs.workbench.pinValueCol')}</span>
-        <InputSwitch checked={view.pinFirstCol} onChange={(e) => setViewSetting('pinFirstCol', !!e.value)} />
-      </div>
-      <div className="sidebar-footer-row">
-        <span className="label">{t('catalogs.workbench.pinActionsCol')}</span>
-        <InputSwitch checked={view.pinLastCol} onChange={(e) => setViewSetting('pinLastCol', !!e.value)} />
-      </div>
+      </button>
+      {viewSettingsOpen && (
+        <>
+          <div className="sidebar-footer-row">
+            <span className="label">{t('catalogs.workbench.density')}</span>
+            <SelectButton
+              value={view.density}
+              onChange={(e) => e.value && setViewSetting('density', e.value as ViewSettings['density'])}
+              options={[
+                { label: t('catalogs.workbench.compact'), value: 'compact' },
+                { label: t('catalogs.workbench.normal'), value: 'normal' },
+              ]}
+              optionLabel="label"
+              optionValue="value"
+              allowEmpty={false}
+            />
+          </div>
+          <div className="sidebar-footer-row">
+            <span className="label">{t('catalogs.workbench.showIds')}</span>
+            <InputSwitch checked={view.showIds} onChange={(e) => setViewSetting('showIds', !!e.value)} />
+          </div>
+          <div className="sidebar-footer-row">
+            <span className="label">{t('catalogs.workbench.pinValueCol')}</span>
+            <InputSwitch checked={view.pinFirstCol} onChange={(e) => setViewSetting('pinFirstCol', !!e.value)} />
+          </div>
+          <div className="sidebar-footer-row">
+            <span className="label">{t('catalogs.workbench.pinActionsCol')}</span>
+            <InputSwitch checked={view.pinLastCol} onChange={(e) => setViewSetting('pinLastCol', !!e.value)} />
+          </div>
+        </>
+      )}
     </div>
   );
 
@@ -556,39 +574,12 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       <Toast ref={toast} position="top-right" />
       <ConfirmDialog />
 
-      <header className="app-topbar">
-        <div className="app-brand">
-          <div className="app-brand-mark">CE</div>
-          <div className="app-brand-text">
-            <h1>{t('catalogs.workbench.appTitle')}</h1>
-            <p>{t('catalogs.workbench.appSubtitle')}</p>
-          </div>
-        </div>
-        <div className="app-topbar-actions">
-          <span className="dim" style={{ fontSize: 12, marginRight: 6 }}>
-            <i className="pi pi-database" style={{ marginRight: 6 }} />
-            {catalogs.length} · {items.length}
-          </span>
-          {selectedCatalog && (
-            <>
-              <Button icon="pi pi-sitemap" label={t('catalogs.workbench.dependencies')} size="small" text severity="secondary" onClick={() => setDepsOpen(true)} />
-              <Button icon="pi pi-copy" label={t('catalogs.workbench.clone')} size="small" text severity="secondary" onClick={() => {
-                const newCode = window.prompt(t('catalogs.workbench.clone'), `${selectedCatalog.code}-copy`);
-                if (!newCode) return;
-                cloneCatalog(selectedCatalog.id, newCode).then((c) => { invalidateCatalogs(); router.push(`/catalogs/${c.id}`); }).catch(showError);
-              }} />
-              <Button icon="pi pi-upload" label={t('catalogs.workbench.import')} size="small" text severity="secondary" onClick={() => setImportOpen(true)} />
-            </>
-          )}
-          <Button icon="pi pi-download" label={t('catalogs.workbench.export')} size="small" text severity="secondary" onClick={() => setExportOpen(true)} />
-        </div>
-      </header>
-
       <div className="app-body">
         <CatalogTree
           catalogs={catalogs}
+          loading={catalogsLoading}
           selectedCatalogId={selectedCatalogId}
-          onSelect={(id) => router.push(`/catalogs/${id}`)}
+          onSelect={(id) => router.push(`/admin/catalogs/${id}`)}
           onAddRoot={openCreateRoot}
           onAddChild={openCreateChild}
           onEdit={openEditCatalog}
@@ -599,11 +590,21 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
 
         <main className="app-main">
           {!selectedCatalog ? (
-            <div className="empty-state">
-              <i className="pi pi-folder-open" />
-              <h3>{t('catalogs.workbench.noCatalog')}</h3>
-              <p>{t('catalogs.workbench.noCatalogHint')}</p>
-            </div>
+            <>
+              <div className="empty-state">
+                <i className="pi pi-folder-open" />
+                <h3>{t('catalogs.workbench.noCatalog')}</h3>
+                <p>{t('catalogs.workbench.noCatalogHint')}</p>
+                <Button
+                  icon="pi pi-download"
+                  label={t('catalogs.workbench.export')}
+                  outlined
+                  className="empty-state-export-btn"
+                  loading={catalogsLoading}
+                  onClick={() => setExportOpen(true)}
+                />
+              </div>
+            </>
           ) : (
             <>
               <div className="main-header">
@@ -615,7 +616,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
                           {i > 0 && <span style={{ margin: '0 6px', color: '#cbd5e1' }}>›</span>}
                           {i === breadcrumb.length - 1
                             ? <b style={{ color: '#1f2937' }}>{c.name ?? c.code}</b>
-                            : <button type="button" onClick={() => router.push(`/catalogs/${c.id}`)} style={{ cursor: 'pointer', color: '#6b7280', background: 'none', border: 'none', padding: 0, font: 'inherit' }}>{c.name ?? c.code}</button>}
+                            : <button type="button" onClick={() => router.push(`/admin/catalogs/${c.id}`)} style={{ cursor: 'pointer', color: '#6b7280', background: 'none', border: 'none', padding: 0, font: 'inherit' }}>{c.name ?? c.code}</button>}
                         </span>
                       ))}
                     </div>
@@ -640,16 +641,25 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
                     </div>
                   </div>
                 </div>
+                <div className="main-header-actions">
+                  <Button icon="pi pi-sitemap" label={t('catalogs.workbench.dependencies')} size="small" text severity="secondary" onClick={() => setDepsOpen(true)} />
+                  <Button icon="pi pi-copy" label={t('catalogs.workbench.clone')} size="small" text severity="secondary" onClick={() => {
+                    setCloneDialog({ open: true, code: `${selectedCatalog.code}-copy`, error: null, busy: false });
+                  }} />
+                  <Button icon="pi pi-upload" label={t('catalogs.workbench.import')} size="small" text severity="secondary" onClick={() => setImportOpen(true)} />
+                  <Button icon="pi pi-download" label={t('catalogs.workbench.export')} size="small" text severity="secondary" onClick={() => setExportOpen(true)} />
+                </div>
               </div>
 
               <div className="main-body">
                 <OverlapBanner
                   overlaps={overlapRows.map((o) => ({ catalogId: o.catalogId, name: o.name, code: o.code, count: o.count }))}
-                  onOpenCatalog={(id) => router.push(`/catalogs/${id}`)}
+                  onOpenCatalog={(id) => router.push(`/admin/catalogs/${id}`)}
                 />
                 <ItemsTable
                   catalog={selectedCatalog}
                   items={items}
+                  itemsLoading={itemsLoading}
                   parentCatalog={parentCatalog}
                   parentItems={parentItems}
                   visibleLanguages={view.visibleLanguages}
@@ -760,6 +770,86 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           onClose={() => setExportOpen(false)}
           preselectedIds={selectedCatalog ? [selectedCatalog.id] : undefined}
         />
+      )}
+
+      {/* Clone dialog */}
+      {selectedCatalog && (
+        <Dialog
+          visible={cloneDialog.open}
+          onHide={() => setCloneDialog({ open: false, code: '', error: null, busy: false })}
+          header={
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <i className="pi pi-copy" />
+              {t('catalogs.workbench.cloneTitle')}
+              <Tag value={selectedCatalog.name ?? selectedCatalog.code} severity="secondary" style={{ marginLeft: 8, fontWeight: 500 }} />
+            </span>
+          }
+          style={{ width: 420 }}
+          modal
+          draggable={false}
+          footer={
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Button
+                label={t('catalogs.workbench.cancel')}
+                icon="pi pi-times"
+                text
+                disabled={cloneDialog.busy}
+                onClick={() => setCloneDialog({ open: false, code: '', error: null, busy: false })}
+              />
+              <Button
+                label={cloneDialog.busy ? t('catalogs.workbench.aiRunning') : t('catalogs.workbench.cloneBtn')}
+                icon={cloneDialog.busy ? 'pi pi-spin pi-spinner' : 'pi pi-copy'}
+                disabled={cloneDialog.busy || !cloneDialog.code.trim() || !/^[a-z0-9_-]+$/.test(cloneDialog.code.trim()) || cloneDialog.code.trim().length > 100}
+                onClick={async () => {
+                  const code = cloneDialog.code.trim();
+                  if (!code || !/^[a-z0-9_-]+$/.test(code) || code.length > 100) return;
+                  setCloneDialog((d) => ({ ...d, busy: true, error: null }));
+                  try {
+                    const c = await cloneCatalog(selectedCatalog.id, code);
+                    invalidateCatalogs();
+                    setCloneDialog({ open: false, code: '', error: null, busy: false });
+                    router.push(`/admin/catalogs/${c.id}`);
+                  } catch (e) {
+                    setCloneDialog((d) => ({ ...d, busy: false, error: e instanceof Error ? e.message : String(e) }));
+                  }
+                }}
+              />
+            </div>
+          }
+        >
+          <div style={{ marginBottom: 4 }}>
+            <label className="field-label">{t('catalogs.workbench.cloneNewCodeLabel')}</label>
+            <InputText
+              value={cloneDialog.code}
+              onChange={(e) => {
+                const v = e.target.value.replace(/[^a-z0-9_-]/g, '').toLowerCase();
+                setCloneDialog((d) => ({ ...d, code: v, error: null }));
+              }}
+              placeholder={t('catalogs.workbench.cloneCodePlaceholder')}
+              style={{ width: '100%', fontFamily: 'ui-monospace, monospace' }}
+              maxLength={100}
+              autoFocus
+              invalid={!!cloneDialog.code && !/^[a-z0-9_-]+$/.test(cloneDialog.code)}
+            />
+            <div style={{ minHeight: 18, marginTop: 2 }}>
+              {cloneDialog.code && !/^[a-z0-9_-]+$/.test(cloneDialog.code) ? (
+                <div className="field-error" style={{ margin: 0 }}>{t('catalogs.workbench.cloneCodeInvalid')}</div>
+              ) : cloneDialog.code.length > 0 ? (
+                <span style={{
+                  float: 'right',
+                  fontSize: 11,
+                  userSelect: 'none',
+                  color: cloneDialog.code.length >= 100 ? '#dc2626' : cloneDialog.code.length >= 80 ? '#d97706' : '#9ca3af',
+                }}>
+                  {cloneDialog.code.length} / 100
+                </span>
+              ) : null}
+            </div>
+            {cloneDialog.error && (
+              <div className="field-error" style={{ marginTop: 4 }}>{cloneDialog.error}</div>
+            )}
+          </div>
+        </Dialog>
       )}
     </div>
   );

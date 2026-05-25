@@ -106,6 +106,14 @@
   align-items: center;
   gap: 6px;
 }
+/* Semantic <button> variant of the view-settings toggle */
+.sidebar-footer-title-btn {
+  appearance: none; border: 0; background: transparent; padding: 0; margin: 0 0 8px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--app-muted); cursor: pointer; width: 100%;
+  display: flex; align-items: center; gap: 6px;
+}
+.sidebar-footer-title-btn:hover { color: var(--app-fg); }
 .sidebar-footer-row {
   display: flex;
   align-items: center;
@@ -152,9 +160,13 @@
 
 /* Main area */
 .main-header {
-  flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 20px; background: var(--app-surface);
+  flex-direction: column; align-items: stretch; gap: 0; padding: 16px 20px 0; background: var(--app-surface);
 }
-.main-header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.main-header-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 8px 0 10px; border-top: 1px solid var(--app-border); margin-top: 12px;
+}
+.main-header-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .main-header-meta h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .main-header-meta .breadcrumb-text { margin: 2px 0 6px; font-size: 12px; color: var(--app-muted); }
 .main-header-meta p.desc { margin: 0; color: var(--app-muted); font-size: 13px; max-width: 60ch; }
@@ -178,6 +190,7 @@
 .empty-state .pi { font-size: 36px; color: #cbd5e1; }
 .empty-state h3 { margin: 0; font-size: 16px; color: var(--app-fg); font-weight: 600; }
 .empty-state p { margin: 0; max-width: 40ch; }
+.empty-state-export-btn { margin-top: 8px; }
 
 /* Custom toolbar */
 .items-toolbar {
@@ -195,16 +208,17 @@
   overflow: hidden; display: flex; flex-direction: column;
 }
 .items-table-wrapper .p-datatable { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.items-table-wrapper .p-datatable-wrapper {
+.items-table-wrapper .p-datatable .p-datatable-wrapper {
   border: 0; border-radius: 0; box-shadow: none; background: transparent;
   flex: 1; min-height: 0; overflow: auto; cursor: grab;
 }
-.items-table-wrapper .p-datatable-wrapper.is-dragging { cursor: grabbing; user-select: none; }
-.items-table-wrapper .p-datatable-wrapper button,
-.items-table-wrapper .p-datatable-wrapper input,
-.items-table-wrapper .p-datatable-wrapper .p-row-editor-init,
-.items-table-wrapper .p-datatable-wrapper .p-datatable-reorderablerow-handle { cursor: pointer; }
-.items-table-wrapper .p-datatable-wrapper .p-datatable-reorderablerow-handle:hover { cursor: grab; }
+.items-table-wrapper .p-datatable .p-datatable-wrapper.is-dragging { cursor: grabbing; user-select: none; }
+.items-table-wrapper .p-datatable .p-datatable-wrapper button,
+.items-table-wrapper .p-datatable .p-datatable-wrapper input,
+.items-table-wrapper .p-datatable .p-datatable-wrapper .p-row-editor-init,
+.items-table-wrapper .p-datatable .p-datatable-wrapper .p-datatable-reorderablerow-handle,
+.items-table-wrapper .p-datatable .p-datatable-wrapper .p-editable-column { cursor: pointer; }
+.items-table-wrapper .p-datatable .p-datatable-wrapper .p-datatable-reorderablerow-handle:hover { cursor: grab; }
 
 /* Sticky table header */
 .items-table-wrapper .p-datatable .p-datatable-thead > tr > th { position: sticky; top: 0; z-index: 3; }
@@ -310,7 +324,7 @@
   letter-spacing: 0.04em; margin-bottom: 5px; display: block;
 }
 .field-error { font-size: 11.5px; color: var(--app-danger); margin-top: 4px; }
-.lang-input-row { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; }
+.lang-input-row { display: grid; grid-template-columns: 130px 1fr auto auto; align-items: center; gap: 10px; padding: 6px 0; }
 .lang-input-row .lang-name { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--app-fg); font-weight: 500; }
 .lang-input-row .lang-name .lang-code { font-family: ui-monospace, monospace; font-size: 11px; color: var(--app-muted); font-weight: 400; }
 .lang-input-row input[dir="rtl"] { text-align: right; }
@@ -349,16 +363,26 @@
 /* Per-row inline-save spinner */
 .row-saving { display: inline-flex; align-items: center; justify-content: flex-end; color: #6366f1; width: 100%; }
 
-/* Blocked row (per-row AI fill / inline save): dim content + block interaction.
-   The actions-cell spinner is drawn via CSS (::after) keyed on .row-busy so it
-   shows even though PrimeReact memoizes the body cells by row identity. */
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td { pointer-events: none; }
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td:not(.col-actions) { opacity: 0.4; transition: opacity 0.15s ease; }
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions { position: relative; overflow: visible; }
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions .row-actions,
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions .row-saving { visibility: hidden; }
-/* Spinner pinned to the right of the busy row. */
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions::before {
+/* Blocked row (per-row AI fill or inline save): dim content + block interaction.
+   row-busy-ai  → spinner + "Generating translations…" pill (AI fill in progress).
+   row-busy-save → spinner only (quiet inline save). */
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td { pointer-events: none; }
+
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td:not(.col-actions),
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td:not(.col-actions) { opacity: 0.4; transition: opacity 0.15s ease; }
+
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td.col-actions,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td.col-actions { position: relative; overflow: visible; }
+
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td.col-actions .row-actions,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td.col-actions .row-saving,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td.col-actions .row-actions,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td.col-actions .row-saving { visibility: hidden; }
+
+/* Spinner pinned to the right — shared by both AI and save rows. */
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td.col-actions::before,
+.catalog-items-table .p-datatable-tbody > tr.row-busy-save > td.col-actions::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -371,9 +395,8 @@
   border-top-color: #6366f1;
   animation: cw-row-spin 0.7s linear infinite;
 }
-/* "Generating translations…" label (i18n text passed via the --cw-generating
-   custom property). Rendered as a pill over the dimmed row. */
-.catalog-items-table .p-datatable-tbody > tr.row-busy > td.col-actions::after {
+/* "Generating translations…" pill — AI rows only (i18n text via --cw-generating). */
+.catalog-items-table .p-datatable-tbody > tr.row-busy-ai > td.col-actions::after {
   content: var(--cw-generating, '""');
   position: absolute;
   top: 50%;

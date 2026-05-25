@@ -60,6 +60,16 @@ export function DependenciesDialog(props: DependenciesDialogProps): ReactElement
       style={{ width: 520 }}
       modal
       draggable={false}
+      footer={
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <Button
+            label={t('catalogs.workbench.cancel')}
+            icon="pi pi-times"
+            text
+            onClick={onClose}
+          />
+        </div>
+      }
     >
       {catalog.dependsOn.length === 0 ? (
         <p className="dim" style={{ fontSize: 13, margin: '4px 0 12px' }}>—</p>

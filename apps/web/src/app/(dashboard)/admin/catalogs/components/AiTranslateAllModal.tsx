@@ -86,7 +86,7 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
   }
 
   const footer = (
-    <div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <Button
         label={t('catalogs.workbench.cancel')}
         icon="pi pi-times"

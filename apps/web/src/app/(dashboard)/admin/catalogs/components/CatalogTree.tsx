@@ -1,7 +1,7 @@
 'use client';
 
 import type React from 'react';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Tree } from 'primereact/tree';
 import { Button } from 'primereact/button';
@@ -11,6 +11,7 @@ import type { CatalogRow } from './types';
 
 interface CatalogTreeProps {
   catalogs: CatalogRow[];
+  loading?: boolean;
   selectedCatalogId: string | null;
   onSelect: (id: string) => void;
   onAddRoot: () => void;
@@ -72,6 +73,7 @@ function flattenNodes(
 export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
   const {
     catalogs,
+    loading = false,
     selectedCatalogId,
     onSelect,
     onAddRoot,
@@ -85,6 +87,11 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
   const t = useTranslations('dashboardPages');
 
   const treeData = useMemo(() => buildTree(catalogs, null), [catalogs]);
+
+  // Track the catalog id that was selected via mouse click so the
+  // onSelectionChange handler can skip it (avoids PrimeReact Tree firing the
+  // event for the wrong node when a parent with children is clicked).
+  const clickedIdRef = useRef<string | null>(null);
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>(() => {
     const k: Record<string, boolean> = {};
@@ -115,7 +122,14 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
   function nodeTemplate(node: TreeNode): React.ReactElement {
     const data = node.data as CatalogNodeData;
     return (
-      <div className="tree-node-row">
+      <div
+        className="tree-node-row"
+        onClick={() => {
+          // Authoritative mouse-click path: record intent and navigate directly.
+          clickedIdRef.current = data.catalogId;
+          onSelect(data.catalogId);
+        }}
+      >
         <span className="tree-node-label">{node.label}</span>
         <span className="tree-node-count">{data.count}</span>
         <span className="tree-node-actions">
@@ -163,7 +177,15 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
   return (
     <aside className="app-sidebar">
       <div className="sidebar-header">
-        <h2>{t('catalogs.workbench.appTitle')}</h2>
+        <h2>
+          {t('catalogs.workbench.appTitle')}
+          {loading && (
+            <i
+              className="pi pi-spin pi-spinner"
+              style={{ fontSize: 11, marginLeft: 8, color: '#6366f1', verticalAlign: 'middle' }}
+            />
+          )}
+        </h2>
         <Button
           icon="pi pi-plus"
           label={t('catalogs.workbench.newRootCatalog')}
@@ -175,27 +197,39 @@ export function CatalogTree(props: CatalogTreeProps): React.ReactElement {
         />
       </div>
       <div className="sidebar-tree">
-        <Tree
-          value={treeData}
-          selectionMode="single"
-          selectionKeys={selectionKeys}
-          onSelectionChange={(e) => {
-            if (typeof e.value === 'string') {
-              onSelect(e.value);
-            } else if (e.value && typeof e.value === 'object') {
-              const keys = Object.keys(e.value as Record<string, boolean>);
-              if (keys[0]) {
-                onSelect(keys[0]);
+        {loading && catalogs.length === 0 ? (
+          <div style={{ padding: '40px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: '#6b7280' }}>
+            <i className="pi pi-spin pi-spinner" style={{ fontSize: 22, color: '#6366f1' }} />
+          </div>
+        ) : (
+          <Tree
+            value={treeData}
+            selectionMode="single"
+            selectionKeys={selectionKeys}
+            onSelectionChange={(e) => {
+              // Skip when this was already handled by onClick above (mouse path).
+              if (clickedIdRef.current) {
+                clickedIdRef.current = null;
+                return;
               }
-            }
-          }}
-          expandedKeys={expandedKeys}
-          onToggle={(e) => setExpandedKeys(e.value as Record<string, boolean>)}
-          nodeTemplate={nodeTemplate}
-          dragdropScope="catalogs"
-          onDragDrop={handleDragDrop}
-          emptyMessage=" "
-        />
+              // Keyboard-navigation path.
+              if (typeof e.value === 'string') {
+                onSelect(e.value);
+              } else if (e.value && typeof e.value === 'object') {
+                const keys = Object.keys(e.value as Record<string, boolean>);
+                if (keys[0]) {
+                  onSelect(keys[0]);
+                }
+              }
+            }}
+            expandedKeys={expandedKeys}
+            onToggle={(e) => setExpandedKeys(e.value as Record<string, boolean>)}
+            nodeTemplate={nodeTemplate}
+            dragdropScope="catalogs"
+            onDragDrop={handleDragDrop}
+            emptyMessage=" "
+          />
+        )}
       </div>
       {footer && <div className="sidebar-footer">{footer}</div>}
     </aside>
