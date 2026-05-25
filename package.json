@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @ga10/web dev",
     "build": "pnpm -r --filter \"./apps/*\" build",
     "start": "pnpm -r --parallel --filter \"./apps/*\" start",
     "typecheck": "pnpm -r --no-bail typecheck",

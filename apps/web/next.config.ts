@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
   // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
   // Mark it external so webpack does not attempt to bundle an uninstalled package.
   serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk'],
+  // Trim the dev/build module graph for barrel-heavy UI libs. Works with both
+  // webpack and Turbopack. primereact is already imported per-component, so the
+  // gain there is modest, but @dnd-kit and the icon set benefit.
+  experimental: {
+    optimizePackageImports: ['primereact', 'primeicons', '@dnd-kit/core', '@dnd-kit/sortable'],
+  },
   // Handlebars (used by reports.service.ts via templating) emits a
   // `require.extensions is not supported by webpack` warning because its CJS
   // entry probes Node's legacy require hooks. The warning is benign — runtime

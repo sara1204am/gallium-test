@@ -66,6 +66,8 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
     }
     return body as T;
   } catch (e) {
+    // Re-throw ApiError as-is (e.g. HTTP 401 thrown from the try block above).
+    if (e instanceof ApiError) throw e;
     // Network failure (offline, DNS, CORS, etc.)
     const networkErr = new ApiError(0, 'network_error', e instanceof Error ? e.message : String(e));
     throw networkErr;

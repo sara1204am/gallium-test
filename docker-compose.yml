@@ -204,6 +204,21 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # Adminer — web-based DB GUI for the ga10-postgres container.
+  # UI: http://localhost:8036
+  # System: PostgreSQL | Server: postgres | User: ga10 | Password: ga10dev | DB: ga10
+  adminer:
+    image: dockette/adminer:latest
+    container_name: ga10-adminer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    ports:
+      - "8036:80"
+
   # Web + worker run on host via `pnpm -w dev` during development.
   # In production, add web/ and worker/ services below using their Dockerfiles.
 
