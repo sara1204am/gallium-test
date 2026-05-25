@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
@@ -14,16 +14,25 @@ export function ConsentClient({ next }: { next: string }) {
   const t = useTranslations('dashboardPages');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Synchronous guard: catches same-tick double-clicks before React can
+  // re-render and apply the disabled={busy} attribute.
+  const acceptingRef = useRef(false);
 
   async function onAccept() {
+    if (acceptingRef.current) return;
+    acceptingRef.current = true;
     setBusy(true);
     setError(null);
     try {
       await acceptStaffConsent();
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
+      // refetchQueries waits for fresh ['me'] data (with staffConsentAcceptedAt
+      // set) to land in cache before navigating. Without this, home-client.tsx
+      // could mount with stale null and bounce back to /consent.
+      await queryClient.refetchQueries({ queryKey: ['me'] });
       router.replace(next);
     } catch (e) {
       setError(e instanceof ApiError ? e.code : t('consent.acceptFailed'));
+      acceptingRef.current = false; // allow retry after error
       setBusy(false);
     }
   }

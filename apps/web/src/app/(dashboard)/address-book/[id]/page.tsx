@@ -12,7 +12,7 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import * as d3 from 'd3';
+import type * as d3 from 'd3';
 import {
   getContact,
   listCommsLog,
@@ -331,67 +331,75 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentional
   useEffect(() => { void load(); }, []);
 
-  // D3 force graph
+  // D3 force graph — d3 is imported lazily so it stays out of this route's
+  // initial compile/bundle graph (faster dev navigation).
   useEffect(() => {
     if (view !== 'graph' || !items || !svgRef.current) return;
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
+    let cancelled = false;
+    let cleanup: (() => void) | undefined;
+    void (async () => {
+      const d3 = await import('d3');
+      if (cancelled || view !== 'graph' || !items || !svgRef.current) return;
+      const svg = d3.select(svgRef.current);
+      svg.selectAll('*').remove();
 
-    const width = svgRef.current.clientWidth || 500;
-    const height = 320;
+      const width = svgRef.current.clientWidth || 500;
+      const height = 320;
 
-    type GraphNode = d3.SimulationNodeDatum & { id: string; label: string; isSelf: boolean };
-    type GraphLink = d3.SimulationLinkDatum<GraphNode> & { label: string };
+      type GraphNode = d3.SimulationNodeDatum & { id: string; label: string; isSelf: boolean };
+      type GraphLink = d3.SimulationLinkDatum<GraphNode> & { label: string };
 
-    const nodes: GraphNode[] = [{ id: contactId, label: 'Self', isSelf: true }];
-    const links: GraphLink[] = [];
-    for (const rel of items) {
-      const otherId = rel.fromId === contactId ? rel.toId : rel.fromId;
-      if (!nodes.find((n) => n.id === otherId)) {
-        nodes.push({ id: otherId, label: otherId.slice(0, 8) + '…', isSelf: false });
+      const nodes: GraphNode[] = [{ id: contactId, label: 'Self', isSelf: true }];
+      const links: GraphLink[] = [];
+      for (const rel of items) {
+        const otherId = rel.fromId === contactId ? rel.toId : rel.fromId;
+        if (!nodes.find((n) => n.id === otherId)) {
+          nodes.push({ id: otherId, label: otherId.slice(0, 8) + '…', isSelf: false });
+        }
+        links.push({ source: contactId, target: otherId, label: rel.relationshipType });
       }
-      links.push({ source: contactId, target: otherId, label: rel.relationshipType });
-    }
 
-    const sim = d3.forceSimulation<GraphNode>(nodes)
-      .force('link', d3.forceLink<GraphNode, GraphLink>(links).id((d) => d.id).distance(100))
-      .force('charge', d3.forceManyBody().strength(-200))
-      .force('center', d3.forceCenter(width / 2, height / 2));
+      const sim = d3.forceSimulation<GraphNode>(nodes)
+        .force('link', d3.forceLink<GraphNode, GraphLink>(links).id((d) => d.id).distance(100))
+        .force('charge', d3.forceManyBody().strength(-200))
+        .force('center', d3.forceCenter(width / 2, height / 2));
 
-    const link = svg.append('g').selectAll('line').data(links).join('line')
-      .attr('stroke', '#cbd5e1').attr('stroke-width', 2);
+      const link = svg.append('g').selectAll('line').data(links).join('line')
+        .attr('stroke', '#cbd5e1').attr('stroke-width', 2);
 
-    const linkLabel = svg.append('g').selectAll('text').data(links).join('text')
-      .text((d) => d.label).attr('font-size', 10).attr('fill', '#64748b').attr('text-anchor', 'middle');
+      const linkLabel = svg.append('g').selectAll('text').data(links).join('text')
+        .text((d) => d.label).attr('font-size', 10).attr('fill', '#64748b').attr('text-anchor', 'middle');
 
-    const node = svg.append('g').selectAll<SVGCircleElement, GraphNode>('circle').data(nodes).join('circle')
-      .attr('r', (d) => d.isSelf ? 16 : 12)
-      .attr('fill', (d) => d.isSelf ? 'var(--color-primary)' : '#94a3b8')
-      .attr('stroke', '#fff').attr('stroke-width', 2)
-      .call(d3.drag<SVGCircleElement, GraphNode>()
-        .on('start', (event, d) => { if (!event.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
-        .on('drag', (event, d) => { d.fx = event.x; d.fy = event.y; })
-        .on('end', (event, d) => { if (!event.active) sim.alphaTarget(0); d.fx = null; d.fy = null; })
-      );
+      const node = svg.append('g').selectAll<SVGCircleElement, GraphNode>('circle').data(nodes).join('circle')
+        .attr('r', (d) => d.isSelf ? 16 : 12)
+        .attr('fill', (d) => d.isSelf ? 'var(--color-primary)' : '#94a3b8')
+        .attr('stroke', '#fff').attr('stroke-width', 2)
+        .call(d3.drag<SVGCircleElement, GraphNode>()
+          .on('start', (event, d) => { if (!event.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+          .on('drag', (event, d) => { d.fx = event.x; d.fy = event.y; })
+          .on('end', (event, d) => { if (!event.active) sim.alphaTarget(0); d.fx = null; d.fy = null; })
+        );
 
-    const label = svg.append('g').selectAll('text').data(nodes).join('text')
-      .text((d) => d.label).attr('font-size', 11).attr('fill', '#1e293b')
-      .attr('text-anchor', 'middle').attr('dy', 28);
+      const label = svg.append('g').selectAll('text').data(nodes).join('text')
+        .text((d) => d.label).attr('font-size', 11).attr('fill', '#1e293b')
+        .attr('text-anchor', 'middle').attr('dy', 28);
 
-    sim.on('tick', () => {
-      link
-        .attr('x1', (d) => (d.source as GraphNode).x ?? 0)
-        .attr('y1', (d) => (d.source as GraphNode).y ?? 0)
-        .attr('x2', (d) => (d.target as GraphNode).x ?? 0)
-        .attr('y2', (d) => (d.target as GraphNode).y ?? 0);
-      linkLabel
-        .attr('x', (d) => (((d.source as GraphNode).x ?? 0) + ((d.target as GraphNode).x ?? 0)) / 2)
-        .attr('y', (d) => (((d.source as GraphNode).y ?? 0) + ((d.target as GraphNode).y ?? 0)) / 2);
-      node.attr('cx', (d) => d.x ?? 0).attr('cy', (d) => d.y ?? 0);
-      label.attr('x', (d) => d.x ?? 0).attr('y', (d) => d.y ?? 0);
-    });
+      sim.on('tick', () => {
+        link
+          .attr('x1', (d) => (d.source as GraphNode).x ?? 0)
+          .attr('y1', (d) => (d.source as GraphNode).y ?? 0)
+          .attr('x2', (d) => (d.target as GraphNode).x ?? 0)
+          .attr('y2', (d) => (d.target as GraphNode).y ?? 0);
+        linkLabel
+          .attr('x', (d) => (((d.source as GraphNode).x ?? 0) + ((d.target as GraphNode).x ?? 0)) / 2)
+          .attr('y', (d) => (((d.source as GraphNode).y ?? 0) + ((d.target as GraphNode).y ?? 0)) / 2);
+        node.attr('cx', (d) => d.x ?? 0).attr('cy', (d) => d.y ?? 0);
+        label.attr('x', (d) => d.x ?? 0).attr('y', (d) => d.y ?? 0);
+      });
 
-    return () => { sim.stop(); };
+      cleanup = () => sim.stop();
+    })();
+    return () => { cancelled = true; cleanup?.(); };
   }, [view, items, contactId]);
 
   async function submit(e: React.FormEvent) {

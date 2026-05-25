@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "dotenv -e ../../.env -- next dev --turbopack -p 3650",
     "generate:openapi": "tsx scripts/generate-openapi.ts",
+    "generate:erd": "dotenv -e ../../.env -- tsx scripts/generate-erd.ts",
     "prebuild": "tsx scripts/generate-openapi.ts",
     "build": "dotenv -e ../../.env -- next build",
     "start": "dotenv -e ../../.env -- next start -p 3650",

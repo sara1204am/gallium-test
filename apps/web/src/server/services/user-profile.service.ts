@@ -87,12 +87,13 @@ export async function acceptStaffConsent(
   userId: string,
   version: string,
 ): Promise<void> {
-  await ctx.prisma.staff_consent_agreement.create({
-    data: {
-      userId,
-      version,
-      ipAddress: ctx.ip,
-    },
+  // Idempotent: a second POST for the same user+version (e.g. from a
+  // double-fire useEffect or a fast double-click) is a no-op thanks to the
+  // @@unique([userId, version]) constraint. We keep the earliest row.
+  await ctx.prisma.staff_consent_agreement.upsert({
+    where: { userId_version: { userId, version } },
+    update: {},
+    create: { userId, version, ipAddress: ctx.ip },
   });
 }
 

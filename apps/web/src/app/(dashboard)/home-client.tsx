@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -43,6 +43,10 @@ export function HomeClient() {
   const tCommon = useTranslations('common');
   const router = useRouter();
   const meQuery = useQuery({ queryKey: ['me'], queryFn: me });
+  // Prevent the redirect from firing more than once per mount even if rawUser
+  // or router change reference due to TanStack Query background refetches or
+  // React StrictMode double-invoking effects.
+  const hasNavigatedRef = useRef(false);
 
   const rawUser = meQuery.data?.user;
   const user =
@@ -87,10 +91,17 @@ export function HomeClient() {
   });
 
   useEffect(() => {
+    if (hasNavigatedRef.current) return;
     if (rawUser) {
-      if (!rawUser.staffConsentAcceptedAt) router.replace('/consent?next=/');
-      else if (!rawUser.firstLoginCompletedAt) router.replace('/welcome');
+      if (!rawUser.staffConsentAcceptedAt) {
+        hasNavigatedRef.current = true;
+        router.replace('/consent?next=/');
+      } else if (!rawUser.firstLoginCompletedAt) {
+        hasNavigatedRef.current = true;
+        router.replace('/welcome');
+      }
     } else if (meQuery.error instanceof ApiError && meQuery.error.status === 401) {
+      hasNavigatedRef.current = true;
       router.replace('/login');
     }
   }, [rawUser, meQuery.error, router]);
@@ -289,7 +300,7 @@ export function HomeClient() {
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{t('recent')}</h2>
             </div>
             <div className="px-4 py-3">
-              <RecentItems emptyMessage={t('noRecentItems')} clearLabel={t('clearAll')} />
+              <RecentItems emptyMessage={t('noRecentItems')} clearLabel={tCommon('clearAll')} />
             </div>
           </div>
 

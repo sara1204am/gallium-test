@@ -100,7 +100,12 @@ export function WelcomeWizard() {
     setBusy(true);
     try {
       await completeWelcome();
-      await queryClient.invalidateQueries({ queryKey: ['me'] });
+      // refetchQueries (not invalidateQueries) waits for the fresh ['me'] data
+      // to land in cache before navigating. invalidateQueries only marks the
+      // entry as stale; home-client.tsx would mount with the stale
+      // firstLoginCompletedAt: null still cached and immediately bounce back
+      // here before the background refetch could complete.
+      await queryClient.refetchQueries({ queryKey: ['me'] });
       router.replace('/');
     } catch {
       setError(t('errorComplete'));
