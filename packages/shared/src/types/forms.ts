@@ -38,6 +38,13 @@ export type FieldType =
   | 'rating'
   | 'matrix'
   | 'group'
+  // Display-only / non-data runtime types (lowered from the authoring
+  // `message` / `calculate` / `hidden` field types by the publish pipeline).
+  // They carry no validated value — the response-schema builder falls through
+  // to `z.unknown()` for them.
+  | 'message'
+  | 'calculate'
+  | 'hidden'
   // Display-only section heading (renders as a heading; no value/validation).
   | 'section';
 

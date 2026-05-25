@@ -1,0 +1,307 @@
+/* Ga10Forms — runtime renderer styles.
+ *
+ * Restyled to the Form Engine redesign (spec §1 tokens + §6.5 live preview).
+ * Everything is layered on the app's global CSS variables (--color-*, --radius,
+ * --shadow-* from globals.css) and scoped under `.ga10-form` / `.form-view` so
+ * it never leaks into the rest of the dashboard.
+ *
+ * RTL: spacing uses logical properties (margin-inline, inset-inline, text-align
+ * start/end) so the form mirrors correctly under `dir="rtl"`. Never use
+ * ml-/mr-/left/right here.
+ */
+
+/* ── Local tokens layered on the global palette ─────────────────────────── */
+.ga10-form,
+.form-view {
+  --ga10f-line: var(--color-border);
+  --ga10f-line-strong: color-mix(in oklab, var(--color-border) 70%, var(--color-fg));
+  --ga10f-ink: var(--color-fg);
+  --ga10f-ink-2: var(--color-muted);
+  --ga10f-surface: var(--color-bg);
+  --ga10f-surface-2: var(--color-surface);
+  --ga10f-accent: var(--color-primary);
+  --ga10f-accent-fg: var(--color-primary-fg);
+  --ga10f-accent-soft: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  --ga10f-accent-ink: color-mix(in oklab, var(--color-primary) 80%, var(--color-fg));
+  --ga10f-bad: var(--color-danger);
+  --ga10f-info-soft: color-mix(in oklab, var(--color-primary) 6%, var(--color-surface));
+}
+
+/* ── Form layout ────────────────────────────────────────────────────────── */
+.ga10-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--ga10f-ink);
+}
+
+/* ── Per-field row ──────────────────────────────────────────────────────── */
+.ga10-form .form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ga10-form .form-field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ga10-form .form-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ga10f-ink);
+}
+.ga10-form .form-field-required {
+  color: var(--ga10f-bad);
+  margin-inline-start: 2px;
+}
+.ga10-form .form-field-help {
+  font-size: 12px;
+  color: var(--ga10f-ink-2);
+  line-height: 1.4;
+}
+.ga10-form .form-field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ga10f-bad);
+}
+.ga10-form .form-field-unsupported {
+  font-size: 13px;
+  color: var(--ga10f-ink-2);
+  font-style: italic;
+}
+
+/* Make all PrimeReact controls span the row width by default. */
+.ga10-form .p-inputtext,
+.ga10-form .p-inputtextarea,
+.ga10-form .p-inputnumber,
+.ga10-form .p-dropdown,
+.ga10-form .p-multiselect,
+.ga10-form .p-calendar {
+  width: 100%;
+}
+
+/* ── Section heading ────────────────────────────────────────────────────── */
+.ga10-form .form-section {
+  margin: 8px 0 0;
+  padding-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ga10f-accent-ink);
+  border-bottom: 1px solid var(--ga10f-line);
+}
+
+/* ── Read-only "message" / note field ───────────────────────────────────── */
+.ga10-form .form-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--ga10f-info-soft);
+  border: 1px solid color-mix(in oklab, var(--ga10f-accent) 22%, var(--ga10f-info-soft));
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ga10f-ink-2);
+}
+.ga10-form .form-message .pi {
+  color: var(--ga10f-accent);
+  margin-top: 2px;
+}
+
+/* ── Computed / read-only display (calculate) ───────────────────────────── */
+.ga10-form .form-computed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  background: var(--ga10f-surface-2);
+  border: 1px dashed var(--ga10f-line-strong);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--ga10f-ink);
+}
+.ga10-form .form-computed .pi {
+  color: var(--ga10f-ink-2);
+}
+
+/* ── Consent block ──────────────────────────────────────────────────────── */
+.ga10-form .form-consent-text {
+  background: var(--ga10f-surface-2);
+  border: 1px solid var(--ga10f-line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+/* ── Submit / draft chrome ──────────────────────────────────────────────── */
+.ga10-form .form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ga10f-line);
+}
+.ga10-form .form-draft-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: color-mix(in oklab, var(--color-warning) 14%, var(--ga10f-surface));
+  border: 1px solid color-mix(in oklab, var(--color-warning) 40%, var(--ga10f-surface));
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.ga10-form .form-draft-banner .form-draft-spacer {
+  flex: 1;
+}
+
+/* ── AI suggest popover ─────────────────────────────────────────────────── */
+.ga10-form .form-suggest {
+  position: relative;
+}
+.ga10-form .form-suggest-pop {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  margin-top: 6px;
+  min-width: 260px;
+  max-width: 360px;
+  background: var(--ga10f-surface);
+  border: 1px solid var(--ga10f-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  z-index: 30;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ga10-form .form-suggest-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: start;
+}
+.ga10-form .form-suggest-item:hover {
+  background: var(--ga10f-surface-2);
+  border-color: var(--ga10f-line);
+}
+.ga10-form .form-suggest-confidence {
+  color: var(--ga10f-ink-2);
+  font-size: 12px;
+}
+
+/* ── Matrix grid ────────────────────────────────────────────────────────── */
+.ga10-form .form-matrix {
+  border-collapse: collapse;
+  width: 100%;
+}
+.ga10-form .form-matrix th,
+.ga10-form .form-matrix td {
+  padding: 8px;
+  border-bottom: 1px solid var(--ga10f-line);
+  font-size: 13px;
+}
+.ga10-form .form-matrix thead th {
+  text-align: center;
+  font-weight: 500;
+  color: var(--ga10f-ink-2);
+}
+.ga10-form .form-matrix tbody th {
+  text-align: start;
+  font-weight: 500;
+}
+.ga10-form .form-matrix tbody td {
+  text-align: center;
+}
+
+/* ── Read-only view modes (REQ-14) ──────────────────────────────────────── */
+.form-view {
+  margin: 0;
+  color: var(--ga10f-ink);
+}
+.form-view-detail .form-view-row,
+.form-view-card .form-view-row,
+.form-view-print .form-view-row,
+.form-view-summary .form-view-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 200px) 1fr;
+  gap: 14px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--ga10f-line);
+}
+.form-view-table .form-view-row {
+  display: contents;
+}
+.form-view-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ga10f-ink-2);
+}
+.form-view-value {
+  font-size: 13px;
+  color: var(--ga10f-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.form-view-help {
+  font-size: 11px;
+  color: var(--ga10f-ink-2);
+}
+.form-view-section {
+  margin: 18px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ga10f-accent-ink);
+}
+.form-view-text,
+.form-view-multiline,
+.form-view-option {
+  color: var(--ga10f-ink);
+}
+.form-view-boolean.is-on {
+  color: var(--color-primary);
+}
+.form-view-boolean.is-off {
+  color: var(--ga10f-ink-2);
+}
+.form-view-option-list {
+  margin: 0;
+  padding-inline-start: 18px;
+}
+.form-view-unsupported {
+  color: var(--ga10f-ink-2);
+  font-style: italic;
+}
+.form-view-matrix-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 4px 0;
+}
+.form-view-group {
+  margin: 0;
+  padding-inline-start: 18px;
+}
