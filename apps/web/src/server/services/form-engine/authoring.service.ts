@@ -484,6 +484,26 @@ export async function dedupCatalogsService(ctx: RequestContext) {
 /** Re-export so publish/package routes resolve the project id without the repo. */
 export { resolveSingletonProjectId };
 
+// ─── Uploaded-file metadata (MinIO key → owning workbench form) ───────────────
+
+/**
+ * Look up the size/mime/name recorded on the workbench form that owns a given
+ * MinIO object key (set at upload time by POST /files). Returns `null` when no
+ * row references the key. The route layer combines this with a storage
+ * existence check — keeping Prisma out of the route per the Controller→Service
+ * boundary.
+ */
+export async function getUploadedFileOwner(
+  ctx: RequestContext,
+  key: string,
+): Promise<{ fileName: string; fileSize: number; fileType: string } | null> {
+  const owner = await ctx.prisma.fe_workbench_form.findFirst({
+    where: { fileKey: key },
+    select: { fileName: true, fileSize: true, fileType: true },
+  });
+  return owner;
+}
+
 // ─── AI Analyze pre-flight (non-AI portion only) ─────────────────────────────
 
 /**
