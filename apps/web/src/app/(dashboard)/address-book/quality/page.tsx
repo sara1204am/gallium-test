@@ -21,6 +21,7 @@ import {
   type Contact,
   type DataQuality,
 } from '@/lib/api/address-book';
+import { fullWidthPage } from '@/components/full-width-page';
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 
@@ -336,7 +337,7 @@ export default function DataQualityPage() {
   const visiblePairs = dupePairs.filter((p) => !dismissedPairs.has(p.id));
 
   return (
-    <main style={{ maxWidth: 900, margin: '0 auto', padding: '24px 24px 64px' }}>
+    <main style={fullWidthPage}>
       <Toast ref={toast} />
       <ConfirmDialog />
 

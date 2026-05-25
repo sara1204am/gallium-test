@@ -19,6 +19,7 @@ import {
   type ImportPreviewResult,
   type ImportConfirmResult,
 } from '@/lib/api/address-book';
+import { fullWidthPage } from '@/components/full-width-page';
 
 type Step = 0 | 1 | 2;
 type Strategy = 'skip' | 'overwrite' | 'merge';
@@ -276,7 +277,7 @@ export default function ImportWizardPage() {
   }
 
   return (
-    <main style={{ maxWidth: 860, margin: '0 auto', padding: '24px 24px 64px' }}>
+    <main style={fullWidthPage}>
       <Toast ref={toast} />
       <p style={{ margin: '0 0 16px', color: 'var(--color-muted)', fontSize: 13 }}>
         <Link href="/address-book">{t('addressBook.title')}</Link> / {t('addressBook.import.title')}

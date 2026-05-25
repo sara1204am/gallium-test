@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { fullWidthPage } from '@/components/full-width-page';
 
 interface HealthStatus {
   status: 'ok' | 'error';
@@ -179,7 +180,7 @@ function StatusCard({
 }
 
 const styles = {
-  page: { maxWidth: 880, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
   header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13, marginBottom: 4 },
   titleRow: { display: 'flex', alignItems: 'center', gap: 12 },
