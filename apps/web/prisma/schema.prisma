@@ -67,7 +67,6 @@ model user {
   dmsList                 dms[]
   dmsLogs                 dms_log[]
   formResponses           form_response[]
-  formDefinitionHistory   form_definition_h[]
   schemaDrafts            form_schema_draft[]
   marketplacePublished    form_marketplace[]          @relation("user_marketplace_published")
   formAssignmentsMade     form_assignment[]           @relation("user_form_assignments_made")
@@ -431,85 +430,11 @@ model form_definition {
   updatedAt   Float    @default(10) @map("updated_at")
 
   responses              form_response[]
-  history                form_definition_h[]
-  fieldConfigs           form_field_config[]
-  fieldOverrides         form_field_override[]
-  relations              form_relation[]
   marketplaceListings    form_marketplace[]
   standalone             form_standalone[]
   beneficiaryAssignments beneficiary_form_assignment[]
 
   @@index([status], map: "form_definition_status_idx")
-}
-
-// ─── Forms (v3 base — versioning, overrides, relations, per-field config) ────
-// Per Wave 4 (Tier 3).
-
-model form_definition_h {
-  id               String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
-  version          Int
-  schemaJson       Json     @map("schema_json")
-  createdBy        String   @map("created_by") @db.VarChar(50)
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-
-  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
-  creator        user            @relation(fields: [createdBy], references: [id], onDelete: Restrict)
-
-  @@unique([formDefinitionId, version])
-  @@index([formDefinitionId], map: "form_definition_h_form_idx")
-  @@map("form_definition_h")
-}
-
-model form_field_override {
-  id               String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
-  fieldName        String   @map("field_name") @db.VarChar(100)
-  officeId         String   @map("office_id") @db.VarChar(50)
-  overrides        Json     @default("{}")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt        Float    @default(0) @map("updated_at")
-
-  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
-
-  @@unique([formDefinitionId, fieldName, officeId])
-  @@index([formDefinitionId], map: "form_field_override_form_idx")
-  @@index([officeId], map: "form_field_override_office_idx")
-  @@map("form_field_override")
-}
-
-model form_relation {
-  id               String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
-  fieldName        String   @map("field_name") @db.VarChar(100)
-  targetModel      String   @map("target_model") @db.VarChar(100)
-  targetField      String   @map("target_field") @db.VarChar(100)
-  displayField     String?  @map("display_field") @db.VarChar(100)
-  casbinScope      String?  @map("casbin_scope") @db.VarChar(100)
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-
-  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
-
-  @@unique([formDefinitionId, fieldName])
-  @@index([formDefinitionId], map: "form_relation_form_idx")
-  @@map("form_relation")
-}
-
-model form_field_config {
-  id               String   @id @default(uuid()) @db.VarChar(50)
-  formDefinitionId String   @map("form_definition_id") @db.VarChar(50)
-  fieldName        String   @map("field_name") @db.VarChar(100)
-  blocksJson       Json     @default("{}") @map("blocks_json")
-  nlJson           Json     @default("{}") @map("nl_json")
-  meta             Json     @default("{}")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt        Float    @default(0) @map("updated_at")
-
-  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
-
-  @@unique([formDefinitionId, fieldName])
-  @@index([formDefinitionId], map: "form_field_config_form_idx")
-  @@map("form_field_config")
 }
 
 // ─── Form Marketplace (Tier 3 Wave 4) ────────────────────────────────────────
@@ -696,6 +621,8 @@ model form_response {
   @@index([userId], map: "form_response_user_idx")
   @@index([recordModel, recordId], map: "form_response_record_idx")
   @@index([status], map: "form_response_status_idx")
+  // GIN index on the response JSON for filtering responses by field value.
+  @@index([values(ops: JsonbPathOps)], type: Gin, map: "form_response_values_gin_idx")
 }
 
 // REQ-1.1: GIN-indexable auxiliary table for filtering form responses by field
@@ -1029,11 +956,11 @@ model catalog {
   sortOrder               Int       @default(0) @map("sort_order")
   icon                    String?   @db.VarChar(50)
 
-  items      catalog_item[]
-  dependsOn  catalog_dependency[] @relation("CatalogChild")
-  requiredBy catalog_dependency[] @relation("CatalogParent")
-  parentCatalog catalog?  @relation("CatalogTree", fields: [parentCatalogId], references: [id], onDelete: SetNull)
-  childCatalogs catalog[] @relation("CatalogTree")
+  items         catalog_item[]
+  dependsOn     catalog_dependency[] @relation("CatalogChild")
+  requiredBy    catalog_dependency[] @relation("CatalogParent")
+  parentCatalog catalog?             @relation("CatalogTree", fields: [parentCatalogId], references: [id], onDelete: SetNull)
+  childCatalogs catalog[]            @relation("CatalogTree")
 
   @@index([code])
   @@index([officeId])
@@ -1928,44 +1855,45 @@ model sync_conflict {
   @@map("sync_conflict")
 }
 
-// ─── Form Engine (Tier 3 — authoring studio) ─────────────────────────────────
-// The Form Engine is Gallium's form-authoring studio (supersedes Form Builder
-// v3). Translated 1:1 from casper-zn45/backend/prisma/form-engine.prisma,
-// adapted to Gallium's naming convention. Tables mapped `form_engine_*`.
+// ─── Form Engine (authoring studio) ──────────────────────────────────────────
+// Gallium's form-authoring studio. A document (PDF/Word/image/HTML) is ingested,
+// the AI extracts a schema, the author refines it visually, then it is published
+// to the runtime (form_definition / form_definition_version).
 //
-// Dropped vs Casper (FORM_ENGINE_INTEGRATION_PLAN.md §2.3/§4):
-//   - fe_file (BYTEA blobs) — source documents stream to MinIO; only file
-//     metadata (fileName/fileSize/fileType + the MinIO key in fileKey) lives
-//     on form_engine_workbench_form.
-//   - fe_token_log — AI spend is recorded in `ai_prompt_log` with
-//     surface = "form-engine".
+// Models prefixed `fe_`. Source documents stream to MinIO — only file metadata
+// (fileName/fileSize/fileType) + the object key (fileKey) live on the row; no
+// BYTEA blob. AI spend is recorded in `ai_prompt_log` (surface = "form-engine").
 //
-// `uid` (8-char hex, @db.Char(8)) is the stable identity key on forms,
-// fields, catalogs, and catalog items — survives renames. `id`/`formId`/
-// `serviceKey`/`code` are display slugs and may change.
+// `uid` (8-char hex, @db.Char(8)) is the stable identity key on forms, fields,
+// catalogs, and catalog items — it survives renames. `id`/`formId`/`code` are
+// display slugs and may change. Catalogs are NOT modeled here: the authoring UI
+// binds to the shared `catalog`/`catalog_item` models (scope='project').
 
-model form_engine_project {
-  id                String   @id @db.VarChar(50)
+// Singleton per Gallium instance — one project, languages + default language.
+model fe_project {
+  id                String   @id @default(uuid()) @db.VarChar(50)
   name              String   @db.VarChar(255)
   code              String   @default("") @db.VarChar(50)
   description       String   @default("") @db.Text
   // JSON array of language codes, e.g. ["en","fr","es","bg"].
   languages         Json     @default("[\"en\"]")
   defaultLanguage   String   @default("en") @map("default_language") @db.VarChar(10)
+  // The component whose package is built/applied on "Publish to runtime".
   activeComponentId String?  @map("active_component_id") @db.VarChar(50)
   createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  updatedAt         Float    @default(0) @map("updated_at")
 
-  components     form_engine_component[]
-  services       form_engine_service[]
-  workbenchForms form_engine_workbench_form[]
-  catalogs       form_engine_catalog[]
+  components     fe_component[]
+  services       fe_service[]
+  workbenchForms fe_workbench_form[]
 
-  @@map("form_engine_project")
+  @@map("fe_project")
 }
 
-model form_engine_component {
-  id           String   @id @db.VarChar(50)
+// A component groups forms + catalogs under a project. Has its own common
+// fields (the role='common-fields' workbench form mirrors these) + active flag.
+model fe_component {
+  id           String   @id @default(uuid()) @db.VarChar(50)
   projectId    String   @map("project_id") @db.VarChar(50)
   name         String   @db.VarChar(255)
   description  String   @default("") @db.Text
@@ -1974,28 +1902,29 @@ model form_engine_component {
   // Component-level common fields (JSON array of field objects). Seeds the
   // role='common-fields' workbench form for this component.
   commonFields Json     @default("[]") @map("common_fields")
+  // Dashboard "Active" pill. Inactive components are hidden from authoring.
+  active       Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  updatedAt    Float    @default(0) @map("updated_at")
 
-  project        form_engine_project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  services       form_engine_service[]
-  catalogs       form_engine_catalog[]
-  workbenchForms form_engine_workbench_form[]
+  project        fe_project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  services       fe_service[]
+  workbenchForms fe_workbench_form[]
 
-  @@index([projectId], map: "form_engine_component_project_idx")
-  @@map("form_engine_component")
+  @@index([projectId], map: "fe_component_project_idx")
+  @@map("fe_component")
 }
 
-model form_engine_service {
-  id              String   @id @db.VarChar(50)
+// A service groups forms into a runtime tab (color/label/icon). N:N to forms
+// via fe_service_form.
+model fe_service {
+  id              String   @id @default(uuid()) @db.VarChar(50)
   projectId       String   @map("project_id") @db.VarChar(50)
   componentId     String?  @map("component_id") @db.VarChar(50)
   name            String   @db.VarChar(255)
   description     String   @default("") @db.Text
-  // Legacy compat column kept from Casper.
-  sharedFields    Json     @default("[]") @map("shared_fields")
   isDefault       Boolean  @default(false) @map("is_default")
-  // Branding (null = leave the seeded value alone).
+  // Runtime tab branding.
   color           String?  @db.VarChar(20)
   icon            String?  @db.VarChar(100)
   tabLabel        String?  @map("tab_label") @db.VarChar(100)
@@ -2004,41 +1933,46 @@ model form_engine_service {
   tabLabelI18n    Json?    @map("tab_label_i18n")
   descriptionI18n Json?    @map("description_i18n")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  updatedAt       Float    @default(0) @map("updated_at")
 
-  project      form_engine_project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  component    form_engine_component?     @relation(fields: [componentId], references: [id], onDelete: Cascade)
-  serviceForms form_engine_service_form[]
+  project      fe_project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  component    fe_component?     @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  serviceForms fe_service_form[]
 
-  @@index([projectId], map: "form_engine_service_project_idx")
-  @@index([componentId], map: "form_engine_service_component_idx")
-  @@map("form_engine_service")
+  @@index([projectId], map: "fe_service_project_idx")
+  @@index([componentId], map: "fe_service_component_idx")
+  @@map("fe_service")
 }
 
-model form_engine_service_form {
+// Service ↔ form N:N junction (the Services screen "assign forms" matrix).
+model fe_service_form {
   serviceId String @map("service_id") @db.VarChar(50)
   formId    String @map("form_id") @db.VarChar(50)
 
-  service form_engine_service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  form    form_engine_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
+  service fe_service        @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  form    fe_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
 
   @@id([serviceId, formId])
-  @@index([serviceId], map: "form_engine_service_form_service_idx")
-  @@index([formId], map: "form_engine_service_form_form_idx")
-  @@map("form_engine_service_form")
+  @@index([serviceId], map: "fe_service_form_service_idx")
+  @@index([formId], map: "fe_service_form_form_idx")
+  @@map("fe_service_form")
 }
 
-model form_engine_workbench_form {
-  id          String  @id @db.VarChar(50)
+// The central authoring entity. JSONB-heavy by design: `schema` is the array of
+// sections + fields (FieldElement[]), `columns` are user-defined table columns,
+// `choiceLists`/`choiceListMeta` hold inline option sets before promotion to a
+// shared catalog. Carries AI-ingest metadata (detected document type / detected
+// languages / confidence / field count) and a status lifecycle.
+model fe_workbench_form {
+  id          String  @id @default(uuid()) @db.VarChar(50)
   projectId   String  @map("project_id") @db.VarChar(50)
   componentId String? @map("component_id") @db.VarChar(50)
-  serviceId   String? @map("service_id") @db.VarChar(50)
 
   formId    String  @default("") @map("form_id") @db.VarChar(100)
   title     String  @default("") @db.VarChar(255)
   // Per-language { en: "Foo", fr: "..." }.
   titleI18n Json?   @map("title_i18n")
-  // Stable 8-char hex form UID (XOR-checksum-validated).
+  // Stable 8-char hex form UID (XOR-checksum-validated). Identity survives rename.
   uid       String? @unique @db.Char(8)
 
   // Source-file metadata (when ingested from PDF/DOCX/image). The document
@@ -2048,32 +1982,33 @@ model form_engine_workbench_form {
   fileType String  @default("") @map("file_type") @db.VarChar(100)
   fileKey  String? @map("file_key") @db.VarChar(255)
 
-  // Authoring status: uploaded / analyzing / ready / approved.
+  // Authoring lifecycle: uploaded → analyzing → analyzed → ready → approved.
   status       String  @default("uploaded") @db.VarChar(30)
   serviceGroup String? @map("service_group") @db.VarChar(100)
 
-  // The schema (XLSForm-shaped fields[] + choiceLists{}).
-  fields         Json @default("[]")
+  // The schema (array of section sentinels + leaf fields — FieldElement[]).
+  schema         Json @default("[]")
+  // User-defined table columns ({ id, name, type, linkedFieldKeys }[]).
+  columns        Json @default("[]")
+  // Inline choice lists keyed by list name (pre-promotion to a catalog).
   choiceLists    Json @default("{}") @map("choice_lists")
   // Per-list metadata (uid, backfilled, type, catalogId).
   choiceListMeta Json @default("{}") @map("choice_list_meta")
-  // User-defined table columns ({ id, name, type, linkedFieldKeys }[]).
-  columns        Json @default("[]")
 
-  // AI ingest annotations.
+  // AI-ingest annotations (Workbench detail panel).
   detectedType      String? @map("detected_type") @db.VarChar(50)
   detectedLanguages Json?   @map("detected_languages")
   confidence        Float?
+  fieldCount        Int     @default(0) @map("field_count")
   analyzeError      String? @map("analyze_error") @db.Text
-  schema            Json?
 
   // Form role: 'data-collection' (default) | 'common-fields'.
   role String @default("data-collection") @db.VarChar(30)
 
-  // REQ-24: per-form PDF configuration — { logoPath?, headerTitle?, footerNote?, pageSize?, orientation? }.
+  // Per-form PDF configuration — { logoPath?, headerTitle?, footerNote?, pageSize?, orientation? }.
   pdfSettings Json? @map("pdf_settings")
 
-  // Versioning: monotonic counter; full snapshots live in form_engine_form_version.
+  // Versioning: monotonic counter; full snapshots live in fe_form_version.
   currentVersion Int @default(0) @map("current_version")
 
   // Reviewer Mode stamps.
@@ -2081,90 +2016,66 @@ model form_engine_workbench_form {
   reviewerApprovedAt DateTime? @map("reviewer_approved_at") @db.Timestamp(0)
   reviewerApprovedBy String?   @map("reviewer_approved_by") @db.VarChar(50)
 
-  note String? @db.Text
+  note       String?  @db.Text
+  softDelete Boolean? @default(false) @map("soft_delete")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+  updatedAt Float    @default(0) @map("updated_at")
 
-  project      form_engine_project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  component    form_engine_component?      @relation(fields: [componentId], references: [id], onDelete: Cascade)
-  serviceForms form_engine_service_form[]
-  versions     form_engine_form_version[]
-  undoLog      form_engine_form_undo_log[]
+  project      fe_project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  component    fe_component?     @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  serviceForms fe_service_form[]
+  versions     fe_form_version[]
+  undoLog      fe_undo_log[]
 
-  @@index([projectId], map: "form_engine_workbench_form_project_idx")
-  @@index([componentId], map: "form_engine_workbench_form_component_idx")
-  @@index([status], map: "form_engine_workbench_form_status_idx")
-  @@map("form_engine_workbench_form")
+  @@index([projectId], map: "fe_workbench_form_project_idx")
+  @@index([componentId], map: "fe_workbench_form_component_idx")
+  @@index([status], map: "fe_workbench_form_status_idx")
+  @@map("fe_workbench_form")
 }
 
-model form_engine_form_version {
-  id            Int      @id @default(autoincrement())
+// Authoring version snapshot (the editor's History drawer). Full schema dump per
+// saved version. Distinct from the runtime publish snapshot (form_definition_version).
+model fe_form_version {
+  id            String   @id @default(uuid()) @db.VarChar(50)
   formId        String   @map("form_id") @db.VarChar(50)
   version       Int
-  fields        Json     @default("[]")
+  schema        Json     @default("[]")
+  columns       Json     @default("[]")
   choiceLists   Json     @default("{}") @map("choice_lists")
-  changeSummary Json?    @map("change_summary")
+  // Short author-facing label (e.g. "formEngine.editor.preview").
+  label         String?  @db.VarChar(255)
   notes         String   @default("") @db.Text
-  savedAt       DateTime @default(now()) @map("saved_at") @db.Timestamp(0)
+  changeSummary Json?    @map("change_summary")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  createdBy     String?  @map("created_by") @db.VarChar(50)
 
-  form form_engine_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
+  form fe_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
 
   @@unique([formId, version])
-  @@index([formId], map: "form_engine_form_version_form_idx")
-  @@map("form_engine_form_version")
+  @@index([formId], map: "fe_form_version_form_idx")
+  @@map("fe_form_version")
 }
 
-model form_engine_form_undo_log {
-  id          Int      @id @default(autoincrement())
+// Field-level edit log powering undo/redo in the editor. No FK to user — the
+// authoring identity is stored as a denormalized id/name pair.
+model fe_undo_log {
+  id          String   @id @default(uuid()) @db.VarChar(50)
   formId      String   @map("form_id") @db.VarChar(50)
-  // JWT `sub` claim of the authoring user (no FK — auth lives outside this DB scope).
   userId      String?  @map("user_id") @db.VarChar(50)
   userName    String?  @map("user_name") @db.VarChar(255)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   opType      String   @map("op_type") @db.VarChar(50)
   fieldUid    String?  @map("field_uid") @db.Char(8)
   beforeState Json?    @map("before_state")
   afterState  Json?    @map("after_state")
   description String   @default("") @db.Text
   isUndone    Boolean  @default(false) @map("is_undone")
-
-  form form_engine_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
-
-  @@index([formId, createdAt], map: "form_engine_form_undo_log_form_idx")
-  @@map("form_engine_form_undo_log")
-}
-
-// REQ-20: DEPRECATED — code cutover COMPLETE. Data migrated into `catalog`
-// (scope='project') with authoring fields on the `fe*` columns; NO code path
-// references this model anymore (verified by grep + 867 passing tests). The
-// table is retained ONLY pending a workbench smoke-check in a running app; the
-// physical drop is a one-line follow-up migration once verified. New code MUST
-// NOT reference this model — use `catalog` with `scope='project'`.
-model form_engine_catalog {
-  id          String   @id @db.VarChar(50)
-  projectId   String   @map("project_id") @db.VarChar(50)
-  componentId String?  @map("component_id") @db.VarChar(50)
-  name        String   @db.VarChar(255)
-  description String   @default("") @db.Text
-  // Stable 8-char hex.
-  uid         String?  @unique @db.Char(8)
-  // JSON array of { value, label: { lang: str }, uid }.
-  options     Json     @default("[]")
-  // Aliases (list_name strings on forms that map to this catalog).
-  aliases     Json     @default("[]")
-  editable    Boolean  @default(true)
-  title       String?  @db.Text
-  note        String?  @db.Text
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
 
-  project   form_engine_project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  component form_engine_component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  form fe_workbench_form @relation(fields: [formId], references: [id], onDelete: Cascade)
 
-  @@index([projectId], map: "form_engine_catalog_project_idx")
-  @@index([componentId], map: "form_engine_catalog_component_idx")
-  @@map("form_engine_catalog")
+  @@index([formId, createdAt], map: "fe_undo_log_form_idx")
+  @@map("fe_undo_log")
 }
 
 model custom_query_definition {

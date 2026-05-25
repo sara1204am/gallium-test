@@ -284,7 +284,10 @@ export async function exportListing(
       formDefinition: {
         select: {
           slug: true, name: true, description: true, version: true, fields: true,
-          fieldConfigs: { select: { fieldName: true, blocksJson: true, nlJson: true, meta: true } },
+          // TODO(form-redesign): `form_field_config` (legacy v3 per-field config)
+          // was removed in the Form Engine redesign. Per-field config now lives
+          // in the workbench-form schema JSON; restore export once the new
+          // forms subsystem is rebuilt.
         },
       },
     },
@@ -311,12 +314,9 @@ export async function exportListing(
         ? (listing.formDefinition.fields as Record<string, unknown>[])
         : [],
     },
-    fieldConfigs: listing.formDefinition.fieldConfigs.map((c) => ({
-      fieldName: c.fieldName,
-      blocks: (c.blocksJson ?? {}) as Record<string, unknown>,
-      nl: (c.nlJson ?? {}) as Record<string, unknown>,
-      meta: (c.meta ?? {}) as Record<string, unknown>,
-    })),
+    // TODO(form-redesign): `form_field_config` removed — see note above. Emit an
+    // empty list so the payload contract stays stable until the rebuild.
+    fieldConfigs: [],
   };
 }
 
@@ -350,18 +350,10 @@ export async function importListing(
       },
     });
 
-    for (const cfg of payload.fieldConfigs) {
-      await tx.form_field_config.create({
-        data: {
-          formDefinitionId: form.id,
-          fieldName: cfg.fieldName,
-          blocksJson: cfg.blocks as object,
-          nlJson: (cfg.nl ?? {}) as object,
-          meta: (cfg.meta ?? {}) as object,
-          updatedAt: Date.now(),
-        },
-      });
-    }
+    // TODO(form-redesign): `form_field_config` (legacy v3 per-field config) was
+    // removed in the Form Engine redesign. Imported `payload.fieldConfigs` are
+    // ignored until the new forms subsystem absorbs per-field config into the
+    // workbench-form schema JSON.
 
     const listing = await tx.form_marketplace.create({
       data: {

@@ -377,10 +377,216 @@ async function seedAiCapabilities() {
   }
 }
 
+// ─── Form Engine field types catalog ─────────────────────────────────────────
+// The 14 core leaf-field types the engine renders (spec §6.6). Seeded as a
+// shared `catalog` (code FORMS_FIELD_TYPE) so the editor's type pickers can bind
+// to it like any other option list.
+const FORMS_FIELD_TYPES: Array<{ code: string; label: string; icon: string }> = [
+  { code: 'text', label: 'Text', icon: 'pi pi-pencil' },
+  { code: 'textarea', label: 'Text area', icon: 'pi pi-align-left' },
+  { code: 'number', label: 'Number', icon: 'pi pi-hashtag' },
+  { code: 'select', label: 'Dropdown (one)', icon: 'pi pi-chevron-circle-down' },
+  { code: 'multiselect', label: 'Dropdown (multiple)', icon: 'pi pi-list-check' },
+  { code: 'radio', label: 'Radio buttons', icon: 'pi pi-circle' },
+  { code: 'checkbox', label: 'Checkbox', icon: 'pi pi-check-square' },
+  { code: 'datetime', label: 'Date & time', icon: 'pi pi-calendar' },
+  { code: 'rating', label: 'Rating', icon: 'pi pi-star' },
+  { code: 'upload', label: 'File upload', icon: 'pi pi-upload' },
+  { code: 'editor', label: 'Rich text', icon: 'pi pi-file-edit' },
+  { code: 'message', label: 'Message', icon: 'pi pi-info-circle' },
+  { code: 'calculate', label: 'Calculation', icon: 'pi pi-calculator' },
+  { code: 'hidden', label: 'Hidden', icon: 'pi pi-eye-slash' },
+];
+
+const FORMS_FIELD_TYPE_CATALOG_ID = 'seed-catalog-fieldtype-0000000000';
+
+// ─── Sample workbench forms (ported from the prototype SCHEMA) ───────────────
+// Schema shape (the `fe_workbench_form.schema` JSON contract):
+//   section sentinel: { type: 'title', text: <i18n key/label>, style: 'section' }
+//   leaf field:       { type, key, uid?, label, validators?, catalogCode?, ... }
+type SeedI18nMap = Record<string, string>;
+type SeedSchemaElement = Record<string, unknown>;
+type SeedSampleForm = {
+  id: string;
+  uid: string;
+  formId: string;
+  title: string;
+  titleI18n: SeedI18nMap;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  status: string;
+  role: string;
+  detectedType: string | null;
+  detectedLanguages: string[] | null;
+  confidence: number | null;
+  schema: SeedSchemaElement[];
+};
+
+const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Section I — Applicant Information', style: 'section' },
+  {
+    type: 'text',
+    key: 'applicant_name',
+    label: "Applicant's name",
+    validators: { required: true },
+    default: '',
+  },
+  { type: 'datetime', key: 'application_date', label: 'Date', validators: { required: true }, showTime: false },
+  {
+    type: 'radio',
+    key: 'application_type',
+    label: 'Type of application',
+    validators: { required: true },
+    catalogCode: 'APPLICATION_TYPES',
+  },
+  { type: 'text', key: 'license_type', label: 'Type of license', validators: { required: true } },
+  { type: 'text', key: 'license_number', label: 'License #' },
+  { type: 'title', text: 'Section II — Citizenship or Nationality', style: 'section' },
+  {
+    type: 'message',
+    key: 'citizenship_notice',
+    label: 'Read carefully before answering',
+    text: 'Under Arizona law, only US citizens, nationals, or qualified aliens may be issued a license.',
+    severity: 'info',
+  },
+  {
+    type: 'radio',
+    key: 'is_us_citizen',
+    label: 'Are you a US citizen or national?',
+    validators: { required: true },
+    catalogCode: 'YES_NO',
+  },
+  { type: 'title', text: 'Section III — Documentation', style: 'section' },
+  {
+    type: 'select',
+    key: 'document_type',
+    label: 'Documentation type',
+    validators: { required: true },
+    catalogCode: 'ID_DOCUMENTS',
+  },
+  { type: 'title', text: 'Section IV — Proof of legal presence', style: 'section' },
+  {
+    type: 'radio',
+    key: 'received_work_auth',
+    label: 'Have you been issued a work authorization?',
+    validators: { required: true },
+    catalogCode: 'YES_NO',
+  },
+  {
+    type: 'upload',
+    key: 'work_auth_doc',
+    label: 'If yes, attach copy of front and back',
+    validators: { relevant: '${received_work_auth} = "yes"' },
+    formats: ['application/pdf', 'image/*'],
+    maxSize: 8388608,
+  },
+  { type: 'title', text: 'Section V — Declaration', style: 'section' },
+  {
+    type: 'message',
+    key: 'declaration_text',
+    label: 'Declaration under penalty of perjury',
+    text: 'All applicants must declare under penalty of perjury that the information given on this form is true and correct.',
+    severity: 'warn',
+  },
+  { type: 'upload', key: 'signature', label: "Applicant's signature", validators: { required: true } },
+  { type: 'datetime', key: 'today_date', label: "Today's date", validators: { required: true }, showTime: false },
+];
+
+const SUBSTITUTE_CERT_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Substitute Information', style: 'section' },
+  { type: 'text', key: 'full_name', label: 'Full name', validators: { required: true } },
+  { type: 'text', key: 'employee_id', label: 'Employee ID' },
+  { type: 'datetime', key: 'cert_date', label: 'Certification date', validators: { required: true }, showTime: false },
+  {
+    type: 'select',
+    key: 'cert_level',
+    label: 'Certification level',
+    validators: { required: true },
+    catalogCode: 'YES_NO',
+  },
+  { type: 'textarea', key: 'subjects', label: 'Subjects qualified to teach' },
+  { type: 'rating', key: 'self_rating', label: 'Self-assessed readiness (1-5)' },
+  { type: 'upload', key: 'cert_doc', label: 'Attach certification document', formats: ['application/pdf'] },
+  {
+    type: 'message',
+    key: 'cert_attest',
+    label: 'Attestation',
+    text: 'I certify that the information provided is accurate.',
+    severity: 'info',
+  },
+  { type: 'upload', key: 'signature', label: 'Signature', validators: { required: true } },
+];
+
+const GENERAL_INFO_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'General Information', style: 'section' },
+  { type: 'text', key: 'first_name', label: 'First name', validators: { required: true } },
+  { type: 'text', key: 'last_name', label: 'Last name', validators: { required: true } },
+  { type: 'datetime', key: 'date_of_birth', label: 'Date of birth', showTime: false },
+  { type: 'text', key: 'email', label: 'Email' },
+  { type: 'text', key: 'phone', label: 'Phone' },
+  { type: 'textarea', key: 'address', label: 'Address' },
+  { type: 'select', key: 'gender', label: 'Gender', catalogCode: 'YES_NO' },
+];
+
+const SAMPLE_WORKBENCH_FORMS: SeedSampleForm[] = [
+  {
+    id: 'seed-fe-form-arizona-barber-00000',
+    uid: '1da64114',
+    formId: 'arizona_barber_citizenship',
+    title: 'Arizona Barber Citizenship Form',
+    titleI18n: { en: 'Arizona Barber Citizenship Form' },
+    fileName: 'Arizona Barber Citizenship Form - Jul 2018.pdf',
+    fileSize: 95232,
+    fileType: 'application/pdf',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'registration',
+    detectedLanguages: ['en'],
+    confidence: 0.92,
+    schema: ARIZONA_BARBER_SCHEMA,
+  },
+  {
+    id: 'seed-fe-form-substitute-cert-0000',
+    uid: '57e325b3',
+    formId: 'substitute_certification',
+    title: 'Substitute Certification Form',
+    titleI18n: { en: 'Substitute Certification Form' },
+    fileName: 'Substitute Certification - 2025.pdf',
+    fileSize: 145408,
+    fileType: 'application/pdf',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'certification',
+    detectedLanguages: ['en', 'es'],
+    confidence: 0.87,
+    schema: SUBSTITUTE_CERT_SCHEMA,
+  },
+  {
+    // role='common-fields' form. Deterministic id keyed by component so a
+    // re-run (or runtime sync) is a no-op.
+    id: `wf_gi_${FE_COMPONENT_GENERAL_ID}`,
+    uid: FE_GENERAL_INFO_FORM_UID,
+    formId: `general_information_${FE_COMPONENT_GENERAL_ID}`,
+    title: 'General Information',
+    titleI18n: { en: 'General Information' },
+    fileName: 'general_information_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
+    status: 'analyzed',
+    role: 'common-fields',
+    detectedType: 'common',
+    detectedLanguages: ['en'],
+    confidence: 1.0,
+    schema: GENERAL_INFO_SCHEMA,
+  },
+];
+
 async function seedFormEngine() {
-  await prisma.form_engine_project.upsert({
+  // Singleton project.
+  await prisma.fe_project.upsert({
     where: { id: FE_PROJECT_ID },
-    update: { updatedAt: new Date() },
+    update: { updatedAt: Date.now() },
     create: {
       id: FE_PROJECT_ID,
       name: 'Gallium Forms',
@@ -389,12 +595,14 @@ async function seedFormEngine() {
       languages: ['en'],
       defaultLanguage: 'en',
       activeComponentId: FE_COMPONENT_GENERAL_ID,
+      updatedAt: Date.now(),
     },
   });
 
-  await prisma.form_engine_component.upsert({
+  // "General" component.
+  await prisma.fe_component.upsert({
     where: { id: FE_COMPONENT_GENERAL_ID },
-    update: { updatedAt: new Date() },
+    update: { updatedAt: Date.now() },
     create: {
       id: FE_COMPONENT_GENERAL_ID,
       projectId: FE_PROJECT_ID,
@@ -403,43 +611,79 @@ async function seedFormEngine() {
       icon: '',
       color: '',
       commonFields: [],
+      active: true,
+      updatedAt: Date.now(),
     },
   });
 
   // Ensure activeComponentId points at the seeded component (in case it was
   // cleared by a previous run before the component existed).
-  await prisma.form_engine_project.update({
+  await prisma.fe_project.update({
     where: { id: FE_PROJECT_ID },
-    data: { activeComponentId: FE_COMPONENT_GENERAL_ID },
+    data: { activeComponentId: FE_COMPONENT_GENERAL_ID, updatedAt: Date.now() },
   });
 
-  // The role='common-fields' workbench form mirrors `component.commonFields`.
-  // syncGeneralInfoForm at runtime is keyed by (projectId, componentId, role)
-  // and uses a deterministic id of `wf_gi_<componentId>` — match it here so
-  // re-running the seed (or a runtime sync) is a no-op.
-  const generalInfoFormId = `wf_gi_${FE_COMPONENT_GENERAL_ID}`;
-  await prisma.form_engine_workbench_form.upsert({
-    where: { id: generalInfoFormId },
-    update: { updatedAt: new Date() },
+  // Field-type catalog (14 core types — spec §6.6).
+  await prisma.catalog.upsert({
+    where: { id: FORMS_FIELD_TYPE_CATALOG_ID },
+    update: { updatedAt: Date.now() },
     create: {
-      id: generalInfoFormId,
-      projectId: FE_PROJECT_ID,
-      componentId: FE_COMPONENT_GENERAL_ID,
-      serviceId: null,
-      formId: `general_information_${FE_COMPONENT_GENERAL_ID}`,
-      title: 'General Information',
-      titleI18n: { en: 'General Information' },
-      uid: FE_GENERAL_INFO_FORM_UID,
-      fileName: 'general-information.json',
-      fileType: 'application/json',
-      status: 'analyzed',
-      fields: [],
-      choiceLists: {},
-      choiceListMeta: {},
-      columns: [],
-      role: 'common-fields',
+      id: FORMS_FIELD_TYPE_CATALOG_ID,
+      code: 'FORMS_FIELD_TYPE',
+      name: 'Form field types',
+      description: 'The core leaf-field types the Form Engine can render.',
+      feEditable: false,
+      updatedAt: Date.now(),
     },
   });
+  for (let i = 0; i < FORMS_FIELD_TYPES.length; i++) {
+    const ft = FORMS_FIELD_TYPES[i];
+    if (!ft) continue;
+    await prisma.catalog_item.upsert({
+      where: { catalogId_code: { catalogId: FORMS_FIELD_TYPE_CATALOG_ID, code: ft.code } },
+      update: { label: ft.label, sortOrder: i, objectField: { icon: ft.icon }, updatedAt: Date.now() },
+      create: {
+        id: `seed-item-fieldtype-${ft.code}`.padEnd(34, '0').slice(0, 34),
+        catalogId: FORMS_FIELD_TYPE_CATALOG_ID,
+        code: ft.code,
+        label: ft.label,
+        sortOrder: i,
+        objectField: { icon: ft.icon },
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  // The 3 sample workbench forms.
+  for (const form of SAMPLE_WORKBENCH_FORMS) {
+    await prisma.fe_workbench_form.upsert({
+      where: { id: form.id },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: form.id,
+        projectId: FE_PROJECT_ID,
+        componentId: FE_COMPONENT_GENERAL_ID,
+        formId: form.formId,
+        title: form.title,
+        titleI18n: form.titleI18n as InputJsonValue,
+        uid: form.uid,
+        fileName: form.fileName,
+        fileSize: form.fileSize,
+        fileType: form.fileType,
+        status: form.status,
+        role: form.role,
+        detectedType: form.detectedType,
+        detectedLanguages: (form.detectedLanguages ?? undefined) as InputJsonValue | undefined,
+        confidence: form.confidence,
+        fieldCount: form.schema.filter((el) => el.type !== 'title').length,
+        schema: form.schema as InputJsonValue,
+        columns: [],
+        choiceLists: {},
+        choiceListMeta: {},
+        updatedAt: Date.now(),
+      },
+    });
+  }
 }
 
 // i18n translations for new catalogs
