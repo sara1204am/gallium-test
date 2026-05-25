@@ -151,6 +151,14 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   const [parentFilter, setParentFilter] = useState<string | null>(null);
   useEffect(() => { setSearch(''); setParentFilter(null); }, [selectedCatalogId]);
 
+  // ─── Mobile panel toggle ────────────────────────────────────────────────────
+  // On narrow screens, only one panel is visible at a time.
+  // 'tree' = sidebar (catalog list), 'items' = main panel (items table).
+  const [mobilePanel, setMobilePanel] = useState<'tree' | 'items'>('tree');
+  useEffect(() => {
+    setMobilePanel(selectedCatalogId ? 'items' : 'tree');
+  }, [selectedCatalogId]);
+
   // ─── Derived ──────────────────────────────────────────────────────────────────
   const breadcrumb = useMemo(() => {
     if (!selectedCatalog) return [] as CatalogRow[];
@@ -574,7 +582,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       <Toast ref={toast} position="top-right" />
       <ConfirmDialog />
 
-      <div className="app-body">
+      <div className={`app-body mobile-${mobilePanel}`}>
         <CatalogTree
           catalogs={catalogs}
           loading={catalogsLoading}
@@ -608,6 +616,14 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           ) : (
             <>
               <div className="main-header">
+                <button
+                  type="button"
+                  className="mobile-back-btn"
+                  onClick={() => setMobilePanel('tree')}
+                >
+                  <i className="pi pi-arrow-left" />
+                  {t('catalogs.workbench.appTitle')}
+                </button>
                 <div className="main-header-top">
                   <div className="main-header-meta">
                     <div className="breadcrumb-text">
@@ -784,7 +800,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
               <Tag value={selectedCatalog.name ?? selectedCatalog.code} severity="secondary" style={{ marginLeft: 8, fontWeight: 500 }} />
             </span>
           }
-          style={{ width: 420 }}
+          style={{ width: 420, maxWidth: '95vw' }}
           modal
           draggable={false}
           footer={

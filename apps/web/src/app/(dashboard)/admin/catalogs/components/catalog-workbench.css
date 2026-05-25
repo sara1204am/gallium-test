@@ -412,3 +412,300 @@
   border-radius: 999px;
 }
 @keyframes cw-row-spin { to { transform: rotate(360deg); } }
+
+/* ── Mobile / Responsive ──────────────────────────────────────────────────── */
+
+/* Back button: hidden on desktop, shown on mobile via media query */
+.mobile-back-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--app-accent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.2;
+}
+.mobile-back-btn:hover { color: #1d4ed8; }
+.mobile-back-btn .pi { font-size: 12px; }
+
+@media (max-width: 768px) {
+  /* Prevent horizontal page overflow on mobile */
+  .app-shell {
+    overflow-x: hidden;
+  }
+
+  /* Stack panels vertically */
+  .app-body {
+    flex-direction: column;
+  }
+
+  /* Default state: show tree panel (sidebar), hide items panel (main) */
+  .app-body:not(.mobile-items) .app-sidebar {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--app-border);
+    flex: 1;
+    min-height: 0;
+  }
+  .app-body:not(.mobile-items) .app-main {
+    display: none;
+  }
+
+  /* Items panel active: hide sidebar, show main */
+  .app-body.mobile-items .app-sidebar {
+    display: none;
+  }
+  .app-body.mobile-items .app-main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Show the back button only on mobile */
+  .mobile-back-btn {
+    display: inline-flex;
+  }
+
+  /* Sidebar header: allow wrapping for narrow screens */
+  .sidebar-header {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  /* Title: clip with ellipsis if crowded */
+  .sidebar-header h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: calc(100% - 140px);
+  }
+
+  /* Sidebar tree: give it enough room to scroll */
+  .sidebar-tree {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Sidebar footer: tighten spacing */
+  .sidebar-footer {
+    padding: 10px 12px 12px;
+  }
+
+  /* Main header: stack title/stats vertically */
+  .main-header {
+    padding: 12px 14px 0;
+  }
+  .main-header-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .main-header-meta h1 {
+    font-size: 17px;
+  }
+  .main-stats {
+    gap: 16px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .stat {
+    align-items: flex-start;
+  }
+  .main-header-actions {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding-bottom: 8px;
+  }
+
+  /* Main body: tighter padding */
+  .main-body {
+    padding: 10px 12px 12px;
+  }
+
+  /* Items toolbar: stack controls vertically */
+  .items-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .items-toolbar-start {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  /* Right toolbar (AI buttons): scroll horizontally instead of overflowing */
+  .items-toolbar-end {
+    width: 100%;
+    justify-content: flex-start; /* override flex-end so scroll starts from left */
+    flex-wrap: nowrap;            /* no wrapping — let it scroll horizontally */
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* hide scrollbar on Firefox */
+  }
+  .items-toolbar-end::-webkit-scrollbar { display: none; } /* hide scrollbar on Chrome/Safari */
+  .items-toolbar-end > * {
+    min-width: max-content; /* prevent internal wrapping */
+  }
+  .items-toolbar .toolbar-spacer {
+    display: none;
+  }
+
+  /* Empty state: less padding on small screens */
+  .empty-state {
+    padding: 24px 16px;
+  }
+
+  /* Overlap banner: tighter on mobile */
+  .overlap-banner {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  /* ── Dialog internals ─────────────────────────────────────────────────── */
+
+  /* form-grid (CatalogDialog): single column on mobile */
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* AiTranslateAllModal: stack from/to language pickers vertically */
+  .ai-lang-pair-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .ai-lang-pair-row > i.pi-arrow-right {
+    transform: rotate(90deg);
+    margin: 4px auto !important;
+    align-self: center;
+  }
+
+  /* ItemDialog: tighten lang-input-row columns for 390px viewports */
+  .lang-input-row {
+    grid-template-columns: 90px 1fr auto auto;
+    gap: 6px;
+  }
+  .lang-input-row .lang-name {
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .lang-input-row .lang-name .lang-code {
+    display: none; /* reclaim space; flag + label is enough */
+  }
+
+  /* AiSuggestItemsModal: allow footer button group to wrap */
+  .ai-suggest-footer-btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  /* CatalogImportDialog: column mapping labels wrap to full width */
+  .import-map-label {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  /* ── DataTable: compact columns + smaller action buttons ──────────────── */
+  /* Hide drag-reorder column on mobile (not usable by touch) */
+  .catalog-items-table th.col-reorder,
+  .catalog-items-table td.col-reorder {
+    display: none !important;
+  }
+  /* # (sort order): compact badge */
+  .catalog-items-table .cell-sort-order {
+    min-width: 20px !important;
+    padding: 1px 4px !important;
+  }
+  .catalog-items-table .col-sort-order {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+  /* CODE column: constrain flex wrapper + truncate code text with ellipsis */
+  .catalog-items-table td.col-value > span {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .catalog-items-table .cell-value {
+    display: block !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 90px;
+  }
+  /* Language columns: truncate long labels with ellipsis */
+  .catalog-items-table .cell-label {
+    display: block !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 90px;
+  }
+  /* Lang column headers: hide /code suffix and constrain width so they
+     don't force columns wider than the cell content */
+  .catalog-items-table th.col-lang .lang-code {
+    display: none !important;
+  }
+  .catalog-items-table th.col-lang .lang-header {
+    max-width: 90px;
+    overflow: hidden;
+    flex-wrap: nowrap;
+  }
+  /* Hide sort icon in lang column headers — saves ~18px per column */
+  .catalog-items-table th.col-lang .p-sortable-column-icon {
+    display: none !important;
+  }
+  /* Always pin the actions column to the right on mobile, regardless of
+     the user's pin-last view-setting */
+  .catalog-items-table .col-actions,
+  .catalog-items-table thead th.col-actions,
+  .catalog-items-table tbody td.col-actions {
+    position: sticky !important;
+    right: 0 !important;
+    z-index: 2 !important;
+    background: #fff !important;
+  }
+  .catalog-items-table thead th.col-actions {
+    z-index: 4 !important;
+  }
+  .catalog-items-table .p-datatable-tbody > tr:nth-child(even) > td.col-actions { background: #fbfcfe !important; }
+  .catalog-items-table .p-datatable-tbody > tr:hover > td.col-actions { background: #f3f7ff !important; }
+  .catalog-items-table .p-datatable-thead > tr > th.col-actions { background: #fafbfd !important; }
+  /* Actions cell: tighter horizontal padding */
+  .catalog-items-table .col-actions {
+    padding-left: 2px !important;
+    padding-right: 4px !important;
+  }
+  /* Smaller row action buttons: 24px square with no extra padding */
+  .row-actions {
+    gap: 0 !important;
+  }
+  .row-actions .p-button.p-button-icon-only.p-button-rounded {
+    width: 1.5rem !important;
+    height: 1.5rem !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .row-actions .p-button .p-button-icon {
+    font-size: 11px !important;
+  }
+  /* Cell padding: tighter on mobile to maximise row density */
+  .catalog-items-table.p-datatable .p-datatable-thead > tr > th,
+  .catalog-items-table.p-datatable .p-datatable-tbody > tr > td {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+}

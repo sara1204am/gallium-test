@@ -628,6 +628,9 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               <Column
                 rowReorder
                 rowReorderIcon="pi pi-bars"
+                className="col-reorder"
+                headerClassName="col-reorder"
+                bodyClassName="col-reorder"
                 style={{ width: 38, minWidth: 38, textAlign: 'center' }}
                 headerStyle={{ width: 38, minWidth: 38 }}
                 header=""
@@ -640,7 +643,10 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               editor={sortOrderEditor}
               onCellEditComplete={onCellEditComplete}
               sortable
-              style={{ width: 70, minWidth: 70, textAlign: 'center' }}
+              className="col-sort-order"
+              headerClassName="col-sort-order"
+              bodyClassName="col-sort-order"
+              style={{ width: 50, minWidth: 50, textAlign: 'center' }}
             />
             {showIds && (
               <Column
@@ -661,7 +667,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               className="col-value"
               headerClassName="col-value"
               bodyClassName="col-value"
-              style={{ width: 160, minWidth: 130 }}
+              style={{ width: 120, minWidth: 90 }}
             />
             {parentCatalog && (
               <Column
@@ -689,6 +695,9 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               <Column
                 key={locale}
                 field={`lang:${locale}`}
+                className="col-lang"
+                headerClassName="col-lang"
+                bodyClassName="col-lang"
                 header={
                   <span className="lang-header">
                     <span className="flag">{LOCALE_CONFIG[locale].flag}</span>
@@ -704,7 +713,7 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
                 onCellEditComplete={onCellEditComplete}
                 sortable
                 sortField={`labelTranslations.${locale}`}
-                style={{ minWidth: 140 }}
+                style={{ minWidth: 80 }}
               />
             ))}
             <Column
@@ -713,8 +722,8 @@ export function ItemsTable(props: ItemsTableProps): ReactElement {
               className="col-actions"
               headerClassName="col-actions"
               bodyClassName="col-actions"
-              style={{ width: 116, minWidth: 116 }}
-              headerStyle={{ width: 116, minWidth: 116 }}
+              style={{ width: 104, minWidth: 104 }}
+              headerStyle={{ width: 104, minWidth: 104 }}
             />
           </DataTable>
         </div>

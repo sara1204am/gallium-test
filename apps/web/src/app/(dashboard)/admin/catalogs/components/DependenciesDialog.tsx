@@ -57,7 +57,7 @@ export function DependenciesDialog(props: DependenciesDialogProps): ReactElement
           {t('catalogs.workbench.dependencies')}
         </span>
       }
-      style={{ width: 520 }}
+      style={{ width: 520, maxWidth: '95vw' }}
       modal
       draggable={false}
       footer={

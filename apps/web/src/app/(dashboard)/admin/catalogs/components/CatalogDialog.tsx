@@ -146,7 +146,7 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
           ? t('catalogs.workbench.newRootCatalog')
           : t('catalogs.workbench.catalogDetails')
       }
-      style={{ width: 540 }}
+      style={{ width: 540, maxWidth: '95vw' }}
       modal
       draggable={false}
       footer={footer}

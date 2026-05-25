@@ -342,7 +342,7 @@ export function CatalogImportDialog({ catalogId, catalogCode, onClose, onImporte
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {mappedFields.map((field) => (
               <div key={field} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{
+                <span className="import-map-label" style={{
                   fontSize: 13,
                   minWidth: 160,
                   fontWeight: field === 'code' ? 600 : 400,
