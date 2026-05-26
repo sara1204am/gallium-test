@@ -26,7 +26,8 @@ components/form-engine/
 │   ├── FormEngineBreadcrumb.tsx
 │   ├── FormEngineNav.tsx    horizontal sub-tabs (ONLY Dashboard + Workbench)
 │   ├── HeaderActions.tsx    client: Docs dropdown + "Publish to runtime" button
-│   └── DocsDropdown.tsx     client: documentation shortcuts popover
+│   ├── DocsDropdown.tsx     client: documentation shortcuts popover
+│   └── DocsModal.tsx        client: per-topic article modal launched from DocsDropdown
 ├── ui/                     reusable presentational primitives
 │   ├── Pill                 tone'd label + optional dot (prototype atom)
 │   ├── Stat                 label-over-value (optional left rule)

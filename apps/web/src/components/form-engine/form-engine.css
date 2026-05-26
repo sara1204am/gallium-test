@@ -739,35 +739,223 @@
   color: var(--fe-ink-4);
   font-size: 12px;
 }
-.fe-docs-menu-footer {
-  border-top: 1px solid var(--fe-line);
-  margin-top: 6px;
-  padding: 6px 4px 0;
+
+/* ── Docs modal (article viewer) ─────────────────────────────────────────── */
+/* PrimeReact portals the Dialog to <body>, so these `.fe-docs-modal-dialog`
+ * rules are intentionally NOT scoped under `.fe-scope`. The modal body itself
+ * is wrapped in `.fe-scope` by the component so the article styles below cascade
+ * inside the portaled subtree. */
+.fe-docs-modal-dialog.p-dialog {
+  border-radius: var(--fe-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--fe-shadow-lg);
 }
-.fe-docs-menu-support.p-button {
+.fe-docs-modal-dialog .p-dialog-header {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-docs-modal-dialog .p-dialog-content {
+  background: var(--fe-bg);
+  padding: 0;
+}
+.fe-scope .fe-docs-modal-header {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 10px;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--fe-accent-ink);
-  font-size: 12px;
-  font-weight: 500;
+  gap: 12px;
 }
-.fe-docs-menu-support.p-button .p-button-icon {
-  font-size: 12px;
-}
-.fe-docs-menu-support.p-button .p-button-label {
-  font-weight: 500;
-  flex: 0 1 auto;
-}
-.fe-docs-menu-support.p-button:hover,
-.fe-docs-menu-support.p-button:enabled:hover {
+.fe-scope .fe-docs-modal-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--fe-radius);
   background: var(--fe-accent-soft);
   color: var(--fe-accent-ink);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-docs-modal-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.fe-scope .fe-docs-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  line-height: 1.25;
+}
+.fe-scope .fe-docs-modal-subtitle {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  line-height: 1.3;
+}
+.fe-scope .fe-docs-modal-root {
+  padding: 22px 24px 24px;
+  max-height: min(72vh, 720px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--fe-ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.fe-scope .fe-docs-intro {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--fe-ink-2);
+  line-height: 1.6;
+}
+.fe-scope .fe-docs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-docs-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fe-scope .fe-docs-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-docs-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  line-height: 1.3;
+}
+.fe-scope .fe-docs-section-body {
+  padding-inline-start: 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-docs-section-body p {
+  margin: 0;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-docs-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-docs-list.is-numbered {
+  list-style: decimal;
+}
+.fe-scope .fe-docs-list li {
+  line-height: 1.55;
+}
+.fe-scope .fe-docs-list li strong {
+  color: var(--fe-ink);
+  font-weight: 600;
+}
+.fe-scope .fe-docs-code-block {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--fe-surface-3);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  font-family: var(--fe-font-mono);
+  font-size: 12.5px;
+  color: var(--fe-ink);
+  overflow-x: auto;
+}
+.fe-scope .fe-docs-code-block code {
+  font-family: inherit;
+  font-size: inherit;
+}
+.fe-scope .fe-docs-inline-code,
+.fe-scope .fe-docs-chip {
+  font-family: var(--fe-font-mono);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--fe-surface-3);
+  color: var(--fe-ink);
+  border: 1px solid var(--fe-line);
+}
+.fe-scope .fe-docs-chip-row {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fe-scope .fe-docs-callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--fe-radius);
+  background: var(--fe-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--fe-accent) 18%, transparent);
+  color: var(--fe-accent-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fe-scope .fe-docs-callout.is-note {
+  background: var(--fe-info-soft);
+  border-color: color-mix(in srgb, var(--fe-info) 22%, transparent);
+  color: #075985;
+}
+.fe-scope .fe-docs-callout.is-see-also {
+  background: var(--fe-surface-3);
+  border-color: var(--fe-line);
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-docs-callout-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.fe-scope .fe-docs-callout-body {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-docs-callout-label {
+  font-weight: 600;
+}
+.fe-scope .fe-docs-callout-text {
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .fe-docs-modal-dialog.p-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: 100vh;
+    height: 100vh;
+    border-radius: 0;
+  }
+  .fe-scope .fe-docs-modal-root {
+    max-height: none;
+    padding: 18px;
+  }
+  .fe-scope .fe-docs-section-body {
+    padding-inline-start: 0;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

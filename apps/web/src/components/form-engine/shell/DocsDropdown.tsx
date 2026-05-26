@@ -2,35 +2,58 @@
 
 // Form Engine — DocsDropdown (header action).
 //
-// Faithful port of the prototype's `DocsDropdown` (tmp/form_engine/src/ai.jsx):
-// a "Docs" ghost button that opens a 320px menu of documentation shortcuts plus
-// a "Contact support" footer link. Used in the SectionHeader actions slot.
-//
-// The menu items are presentational shortcuts (no live doc routes yet); they
-// render with PrimeIcons and translated labels. Closes on outside click / Escape.
+// A "Docs" ghost button that opens a 320px menu of documentation shortcuts.
+// Each item closes the dropdown and launches `DocsModal` with the article
+// for that doc key. The 6 keys (`gettingStarted`, `fieldTypes`, `expressions`,
+// `catalogs`, `aiTools`, `publishing`) are defined in `DOC_ITEMS`. Closes the
+// dropdown on outside click / Escape.
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { DocsModal, type DocsTopic } from './DocsModal';
 
 interface DocItem {
   icon: string;
+  topic: DocsTopic;
   labelKey: string;
   subKey: string;
 }
 
 const DOC_ITEMS: DocItem[] = [
-  { icon: 'pi pi-book', labelKey: 'gettingStarted', subKey: 'gettingStartedSub' },
+  {
+    icon: 'pi pi-book',
+    topic: 'gettingStarted',
+    labelKey: 'gettingStarted',
+    subKey: 'gettingStartedSub',
+  },
   {
     icon: 'pi pi-th-large',
+    topic: 'fieldTypes',
     labelKey: 'fieldTypes',
     subKey: 'fieldTypesSub',
   },
-  { icon: 'pi pi-code', labelKey: 'expressions', subKey: 'expressionsSub' },
-  { icon: 'pi pi-tags', labelKey: 'catalogs', subKey: 'catalogsSub' },
-  { icon: 'pi pi-sparkles', labelKey: 'aiTools', subKey: 'aiToolsSub' },
+  {
+    icon: 'pi pi-code',
+    topic: 'expressions',
+    labelKey: 'expressions',
+    subKey: 'expressionsSub',
+  },
+  {
+    icon: 'pi pi-tags',
+    topic: 'catalogs',
+    labelKey: 'catalogs',
+    subKey: 'catalogsSub',
+  },
+  {
+    icon: 'pi pi-sparkles',
+    topic: 'aiTools',
+    labelKey: 'aiTools',
+    subKey: 'aiToolsSub',
+  },
   {
     icon: 'pi pi-cloud-upload',
+    topic: 'publishing',
     labelKey: 'publishing',
     subKey: 'publishingSub',
   },
@@ -39,6 +62,7 @@ const DOC_ITEMS: DocItem[] = [
 export function DocsDropdown() {
   const t = useTranslations('formEngine.docs');
   const [open, setOpen] = useState(false);
+  const [activeTopic, setActiveTopic] = useState<DocsTopic | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,6 +82,11 @@ export function DocsDropdown() {
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  function openTopic(topic: DocsTopic) {
+    setOpen(false);
+    setActiveTopic(topic);
+  }
 
   return (
     <div className="fe-docs-trigger" ref={ref}>
@@ -89,10 +118,11 @@ export function DocsDropdown() {
           <div className="fe-docs-menu-heading">{t('heading')}</div>
           {DOC_ITEMS.map((item) => (
             <button
-              key={item.labelKey}
+              key={item.topic}
               type="button"
               className="fe-docs-menu-item"
               role="menuitem"
+              onClick={() => openTopic(item.topic)}
             >
               <span className="fe-docs-menu-item-icon">
                 <i className={item.icon} aria-hidden />
@@ -109,17 +139,13 @@ export function DocsDropdown() {
               />
             </button>
           ))}
-          <div className="fe-docs-menu-footer">
-            <Button
-              text
-              size="small"
-              icon="pi pi-comment"
-              label={t('contactSupport')}
-              className="fe-docs-menu-support"
-            />
-          </div>
         </div>
       )}
+      <DocsModal
+        open={activeTopic !== null}
+        topic={activeTopic ?? 'gettingStarted'}
+        onClose={() => setActiveTopic(null)}
+      />
     </div>
   );
 }
