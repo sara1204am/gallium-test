@@ -15,6 +15,7 @@ export default async function AdminIndexPage() {
   }
 
   const t = await getTranslations('adminPages');
+  const tInt = await getTranslations('integrations.admin');
 
   const ADMIN_SECTIONS = [
     { href: '/admin/users', icon: 'pi pi-user', label: t('index.sections.users.label'), description: t('index.sections.users.description') },
@@ -29,6 +30,7 @@ export default async function AdminIndexPage() {
     { href: '/admin/forge', icon: 'pi pi-wrench', label: t('index.sections.forge.label'), description: t('index.sections.forge.description') },
     { href: '/admin/schema-studio', icon: 'pi pi-database', label: t('index.sections.schemaStudio.label'), description: t('index.sections.schemaStudio.description') },
     { href: '/admin/marketplace', icon: 'pi pi-shopping-bag', label: t('index.sections.marketplace.label'), description: t('index.sections.marketplace.description') },
+    { href: '/admin/standalone-forms', icon: 'pi pi-link', label: tInt('standaloneForms.label'), description: tInt('standaloneForms.description') },
     { href: '/admin/roles', icon: 'pi pi-shield', label: t('index.sections.roles.label'), description: t('index.sections.roles.description') },
     { href: '/admin/ai-settings', icon: 'pi pi-sliders-h', label: t('index.sections.aiSettings.label'), description: t('index.sections.aiSettings.description') },
     { href: '/admin/i18n', icon: 'pi pi-globe', label: t('index.sections.i18n.label'), description: t('index.sections.i18n.description') },

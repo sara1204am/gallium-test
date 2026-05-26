@@ -1,29 +1,208 @@
-// Standalone Forms service — PUBLIC token surface (Phase 7a).
+// Standalone Forms service.
+// Owns: authoring (list/detail/create from an existing published form,
+// placement CRUD, single-use access tokens) + the public token surface
+// (render + anonymous submit + auto-routing alert enqueue).
 //
-// Restored from master, scoped to ONLY the two functions the public token route
-// (`/api/forms/public/[token]`) needs:
-//   - getStandaloneByToken — render a token-gated form (anonymous read)
-//   - submitStandalone     — single-use submit (anonymous write) + alert enqueue
+// Phase 7b restores the AUTHORING surface that Phase 7a left out. The runtime
+// models (`form_standalone`, `form_placement`, `form_access_token`,
+// `form_response`) are unchanged from master.
 //
-// The authoring/management surface (AI form-from-description, placement CRUD,
-// token issuing, admin list/detail) is NOT restored here — it belongs to the
-// standalone-forms admin module. TODO(Phase 7b): rebuild those alongside the
-// admin UI; they pull in `ai/client`, `ai/prompts/*`, and placement schemas
-// that are out of scope for the runtime fill flow.
+// AI NOTE: master created standalones from a natural-language description via
+// the LLM (`createFromDescription`). That AI path is Phase 8 — see the
+// TODO(form-redesign Phase 8) seam below. For now authoring binds a standalone
+// to an EXISTING published `form_definition`.
 
 import crypto from 'node:crypto';
 import type { RequestContext } from '../http/context';
 import {
   ConflictError,
   ForbiddenError,
+  NotFoundError,
   UnauthorizedError,
 } from '../http/errors';
+import { enforce as aclEnforce } from '../auth/acl';
 import { standaloneAlertQueue } from '../queues/standalone-alert.queue';
-import type { SubmitStandaloneInput } from '../http/schemas/standalone-forms';
+import type {
+  AddPlacementInput,
+  CreateStandaloneInput,
+  IssueTokenInput,
+  SubmitStandaloneInput,
+} from '../http/schemas/standalone-forms';
+
+const STANDALONE_LIST_SELECT = {
+  id: true,
+  name: true,
+  description: true,
+  activationKind: true,
+  portalVisible: true,
+  anonymousAllowed: true,
+  alertTargetRole: true,
+  status: true,
+  createdAt: true,
+  formDefinition: { select: { id: true, slug: true, version: true } },
+} as const;
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
+
+function generateToken(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+// ─── admin: list / detail ────────────────────────────────────────────────────
+
+export async function listStandalones(ctx: RequestContext, roles: string[]) {
+  if (!(await aclEnforce(roles, 'form:*', 'read'))) throw new ForbiddenError('forbidden');
+  return ctx.prisma.form_standalone.findMany({
+    select: STANDALONE_LIST_SELECT,
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+}
+
+export async function getStandalone(ctx: RequestContext, roles: string[], id: string) {
+  if (!(await aclEnforce(roles, 'form:*', 'read'))) throw new ForbiddenError('forbidden');
+  const row = await ctx.prisma.form_standalone.findUnique({
+    where: { id },
+    include: {
+      formDefinition: { select: { id: true, slug: true, name: true, version: true, fields: true } },
+      placements: { select: { id: true, kind: true, target: true, configJson: true } },
+      accessTokens: {
+        select: { id: true, recipient: true, expiresAt: true, consumedAt: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      },
+    },
+  });
+  if (!row) throw new NotFoundError('standalone_not_found');
+  return row;
+}
+
+/** Published forms a standalone can be bound to. Powers the create picker. */
+export async function listPublishableForms(ctx: RequestContext, roles: string[]) {
+  if (!(await aclEnforce(roles, 'form:*', 'read'))) throw new ForbiddenError('forbidden');
+  return ctx.prisma.form_definition.findMany({
+    where: { status: 'active', softDelete: false },
+    select: { id: true, slug: true, name: true, version: true },
+    orderBy: { name: 'asc' },
+    take: 200,
+  });
+}
+
+// ─── admin: create from an existing published form ───────────────────────────
+
+export async function createStandalone(
+  ctx: RequestContext,
+  roles: string[],
+  input: CreateStandaloneInput,
+) {
+  if (!(await aclEnforce(roles, 'form:*', 'update'))) throw new ForbiddenError('forbidden');
+
+  const form = await ctx.prisma.form_definition.findUnique({
+    where: { id: input.formDefinitionId },
+    select: { id: true, name: true, description: true, status: true, softDelete: true },
+  });
+  if (!form || form.softDelete || form.status !== 'active') throw new NotFoundError('form_not_found');
+
+  // biome-ignore lint/style/noNonNullAssertion: route handler injects user
+  const userId = ctx.user!.id;
+
+  const standalone = await ctx.prisma.form_standalone.create({
+    data: {
+      formDefinitionId: form.id,
+      name: input.name ?? form.name,
+      description: input.description ?? form.description ?? null,
+      activationKind: input.activationKind,
+      activationValue: input.activationValue as object,
+      portalVisible: input.portalVisible,
+      anonymousAllowed: input.anonymousAllowed,
+      alertTargetRole: input.alertTargetRole ?? null,
+      status: 'active',
+      createdBy: userId,
+      updatedAt: Date.now(),
+    },
+  });
+
+  return { standalone };
+}
+
+// TODO(form-redesign Phase 8): AI — `createFromDescription`. Master generated a
+// brand-new form_definition from a natural-language description via the LLM
+// (prompt `ai/prompts/standalone-form-from-description`, removed in Phase 0).
+// Rebuild that AI authoring path in Phase 8: prompt → schema → create
+// form_definition + form_standalone in one transaction, defaulting
+// `alertTargetRole` to the AI's suggested role.
+
+// ─── admin: placements ───────────────────────────────────────────────────────
+
+export async function addPlacement(
+  ctx: RequestContext,
+  roles: string[],
+  standaloneId: string,
+  input: AddPlacementInput,
+) {
+  if (!(await aclEnforce(roles, 'form:*', 'update'))) throw new ForbiddenError('forbidden');
+  const exists = await ctx.prisma.form_standalone.findUnique({
+    where: { id: standaloneId },
+    select: { id: true },
+  });
+  if (!exists) throw new NotFoundError('standalone_not_found');
+
+  return ctx.prisma.form_placement.create({
+    data: {
+      formStandaloneId: standaloneId,
+      kind: input.kind,
+      target: input.target,
+      configJson: input.config as object,
+      updatedAt: Date.now(),
+    },
+  });
+}
+
+// ─── admin: tokens ───────────────────────────────────────────────────────────
+
+export async function issueAccessToken(
+  ctx: RequestContext,
+  roles: string[],
+  standaloneId: string,
+  input: IssueTokenInput,
+) {
+  if (!(await aclEnforce(roles, 'form:*', 'update'))) throw new ForbiddenError('forbidden');
+  const standalone = await ctx.prisma.form_standalone.findUnique({
+    where: { id: standaloneId },
+    select: { id: true, status: true },
+  });
+  if (!standalone) throw new NotFoundError('standalone_not_found');
+  if (standalone.status !== 'active') throw new ConflictError('standalone_inactive');
+
+  const token = generateToken();
+  const expiresAt = new Date(Date.now() + input.expiresInMinutes * 60_000);
+  // biome-ignore lint/style/noNonNullAssertion: route handler injects user
+  const userId = ctx.user!.id;
+
+  const row = await ctx.prisma.form_access_token.create({
+    data: {
+      formStandaloneId: standaloneId,
+      tokenHash: hashToken(token),
+      recipient: input.recipient ?? null,
+      expiresAt,
+      createdBy: userId,
+    },
+    select: { id: true, expiresAt: true, recipient: true },
+  });
+
+  // The plain token is returned ONCE. The DB stores only the hash.
+  return {
+    ...row,
+    token,
+    url: `/f/${token}`,
+  };
+}
+
+// ─── public: render + submit ─────────────────────────────────────────────────
 
 /**
  * Resolve a token-gated standalone form for anonymous filling. Validates the

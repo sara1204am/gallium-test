@@ -282,13 +282,10 @@ export async function exportListing(
     where: { id },
     include: {
       formDefinition: {
-        select: {
-          slug: true, name: true, description: true, version: true, fields: true,
-          // TODO(form-redesign): `form_field_config` (legacy v3 per-field config)
-          // was removed in the Form Engine redesign. Per-field config now lives
-          // in the workbench-form schema JSON; restore export once the new
-          // forms subsystem is rebuilt.
-        },
+        // `fields` is the full form schema, including per-field config (the
+        // Form Engine redesign folded the old `form_field_config` table into
+        // each field object). Exporting `fields` round-trips everything.
+        select: { slug: true, name: true, description: true, version: true, fields: true },
       },
     },
   });
@@ -314,9 +311,6 @@ export async function exportListing(
         ? (listing.formDefinition.fields as Record<string, unknown>[])
         : [],
     },
-    // TODO(form-redesign): `form_field_config` removed — see note above. Emit an
-    // empty list so the payload contract stays stable until the rebuild.
-    fieldConfigs: [],
   };
 }
 
@@ -338,6 +332,9 @@ export async function importListing(
   }
 
   return ctx.prisma.$transaction(async (tx) => {
+    // `payload.form.fields` carries the full form schema including per-field
+    // config (no separate `form_field_config` table in the redesign), so a
+    // single create restores everything.
     const form = await tx.form_definition.create({
       data: {
         slug: targetSlug,
@@ -349,11 +346,6 @@ export async function importListing(
         updatedAt: Date.now(),
       },
     });
-
-    // TODO(form-redesign): `form_field_config` (legacy v3 per-field config) was
-    // removed in the Form Engine redesign. Imported `payload.fieldConfigs` are
-    // ignored until the new forms subsystem absorbs per-field config into the
-    // workbench-form schema JSON.
 
     const listing = await tx.form_marketplace.create({
       data: {
