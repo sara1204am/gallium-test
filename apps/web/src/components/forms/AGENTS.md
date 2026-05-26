@@ -18,6 +18,9 @@ forms/
 ├── preview-adapter.ts      — FieldElement[] → FormField[] for the editor live preview
 ├── forms.css               — renderer styles (restyled to the Form Engine redesign)
 ├── index.ts                — public exports
+├── pdf/
+│   ├── FormResponsePdf.tsx — print/PDF layout for a submitted response
+│   └── PrintFormButton.tsx — trigger button (uses `print` render mode)
 └── fields/
     ├── view-helpers.tsx    — shared read-only primitives (ViewText, ViewOption, …)
     ├── Ga10FormsText / Textarea / Number / Email / Phone
