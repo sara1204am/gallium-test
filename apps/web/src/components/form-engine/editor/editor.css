@@ -1101,22 +1101,9 @@
 .fe-scope .fe-ed-drawer .p-sidebar-content {
   padding: 0;
 }
-.fe-scope .fe-ed-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-.fe-scope .fe-ed-preview-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.fe-scope .fe-ed-preview-hint {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fe-ink-3);
-}
+/* `.fe-ed-preview` styles live below in the "Preview drawer" block — they
+ * intentionally take the column-flex shell wholesale and override any stray
+ * rules from this generic Drawers section. */
 
 .fe-scope .fe-ed-versions {
   display: flex;
@@ -2057,22 +2044,201 @@
   min-height: 0;
 }
 
-/* ── Preview drawer (richer) ────────────────────────────────────────────── */
+/* ── Preview drawer (faithful to the prototype's LivePreview) ───────────── */
+/* The drawer body is portaled by PrimeReact's Sidebar; `.fe-scope` re-applies
+ * the editor CSS scope on the portaled subtree. The shell is a column flex
+ * (header → modes → hint → body) where only the body scrolls and the
+ * renderer's Submit button stays sticky at the bottom (mirrors the
+ * CatalogPicker footer fix). */
+.fe-scope .fe-ed-preview-drawer .p-sidebar-content {
+  padding: 0;
+  background: var(--fe-surface);
+}
 .fe-scope .fe-ed-preview {
-  background: var(--fe-surface-2);
+  background: var(--fe-surface);
   min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
 }
-.fe-scope .fe-ed-preview-toggle .p-selectbutton {
-  width: 100%;
-}
-.fe-scope .fe-ed-preview .p-selectbutton .p-button {
+.fe-scope .fe-ed-preview-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   flex: 1;
+}
+.fe-scope .fe-ed-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-preview-header-icon {
+  color: var(--fe-ink-3);
+  font-size: 14px;
+}
+.fe-scope .fe-ed-preview-header-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-preview-spacer {
+  flex: 1;
+}
+.fe-scope .fe-ed-preview-seed {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-4);
+  margin-inline-start: 6px;
+  padding-inline: 6px;
+  padding-block: 2px;
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-preview-device .p-button {
+  padding-inline: 10px;
+  padding-block: 6px;
+}
+.fe-scope .fe-ed-preview-iconbtn.p-button-rounded {
+  width: 32px;
+  height: 32px;
+}
+.fe-scope .fe-ed-preview-modes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--fe-line);
+  background: var(--fe-surface-2);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-preview-modeswitch .p-button {
+  padding-inline: 12px;
+}
+.fe-scope .fe-ed-preview-mode-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-preview-hint {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border-block-end: 1px solid var(--fe-line);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 16px;
+  background: var(--fe-bg, var(--fe-surface-2));
+  display: flex;
   justify-content: center;
 }
-.fe-scope .fe-ed-preview > .ga10-forms-renderer,
-.fe-scope .fe-ed-preview > .ga10-forms-form {
+.fe-scope .fe-ed-preview-viewport {
+  width: 100%;
+  margin-inline: auto;
   background: var(--fe-surface);
   border: 1px solid var(--fe-line);
   border-radius: var(--fe-radius);
   padding: 18px;
+  transition: max-width 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: fit-content;
+}
+.fe-scope .fe-ed-preview-viewport[data-device='mobile'],
+.fe-scope .fe-ed-preview-viewport[data-device='tablet'] {
+  box-shadow: var(--fe-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+.fe-scope .fe-ed-preview-viewport > .ga10-form,
+.fe-scope .fe-ed-preview-viewport > .ga10-forms-renderer,
+.fe-scope .fe-ed-preview-viewport > .ga10-forms-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Sticky Submit button — mirror the CatalogPicker footer pattern so the
+ * preview's primary action stays reachable as the form gets tall. */
+.fe-scope .fe-ed-preview-viewport .form-actions {
+  position: sticky;
+  inset-block-end: -18px;
+  background: var(--fe-surface);
+  margin-block-start: 12px;
+  padding-block: 12px 14px;
+  border-block-start: 1px solid var(--fe-line);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1;
+}
+
+/* Radio orientation — `Ga10FormsRadio` ships `flex flex-column gap-2` (PrimeFlex
+ * utility classes that PrimeFlex is not installed for in this app). Inside the
+ * preview drawer, the renderer's wrapper inherits `display: flex` from elsewhere
+ * and the radios wrap horizontally. Force vertical stack here. */
+.fe-scope .fe-ed-preview-viewport [role='radiogroup'] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-ed-preview-viewport [role='radiogroup'] > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Data-view table */
+.fe-scope .fe-ed-preview-datatable {
+  width: 100%;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  overflow: hidden;
+}
+.fe-scope .fe-ed-preview-datatable .p-datatable-wrapper {
+  background: var(--fe-surface);
+}
+
+/* JSON view */
+.fe-scope .fe-ed-preview-json {
+  margin: 0;
+  padding: 14px 16px;
+  width: 100%;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fe-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 100%;
+}
+
+/* Fullscreen dialog wrapper */
+.fe-scope .fe-ed-preview-fullscreen {
+  height: 100%;
+}
+.fe-ed-preview-dialog .p-dialog-content,
+.fe-ed-preview-dialog-content {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.fe-ed-preview-dialog .p-dialog {
+  border-radius: 14px;
+  overflow: hidden;
 }
