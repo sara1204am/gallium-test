@@ -105,4 +105,35 @@ describe('SettingsTab', () => {
     const next = onChange.mock.calls[0]?.[0] as LeafField | undefined;
     expect(next?.settings).toEqual({ placeholder: 'Maria' });
   });
+
+  it('renders the per-type controls for `message` fields (format + tone + showIcon + collapsible)', () => {
+    setup({
+      field: {
+        type: 'message',
+        key: 'm1',
+        label: 'Note',
+        uid: 'bbbbbbbb',
+      } satisfies LeafField,
+    });
+    expect(screen.getByText('Format')).toBeInTheDocument();
+    expect(screen.getByText('Visual tone')).toBeInTheDocument();
+    expect(screen.getByText('Show tone icon')).toBeInTheDocument();
+    expect(screen.getByText('Collapsible')).toBeInTheDocument();
+    expect(screen.getByText('Body content')).toBeInTheDocument();
+  });
+
+  it('renders the per-type controls for `editor` fields (toolbar chips)', () => {
+    setup({
+      field: {
+        type: 'editor',
+        key: 'rt',
+        label: 'Notes',
+        uid: 'cccccccc',
+      } satisfies LeafField,
+    });
+    expect(screen.getByText('Toolbar buttons')).toBeInTheDocument();
+    expect(screen.getByText('Bold')).toBeInTheDocument();
+    expect(screen.getByText('Italic')).toBeInTheDocument();
+    expect(screen.getByText('Allow HTML paste')).toBeInTheDocument();
+  });
 });

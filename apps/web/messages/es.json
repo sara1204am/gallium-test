@@ -3305,7 +3305,46 @@
           "calcOnChange": "[TODO] Any field change",
           "calcOnBlur": "[TODO] On dependency blur",
           "calcOnSubmit": "[TODO] On submit",
-          "defaultChecked": "[TODO] Default checked"
+          "defaultChecked": "[TODO] Default checked",
+          "acceptImages": "[TODO] Images (any)",
+          "acceptPdf": "[TODO] PDF",
+          "acceptWord": "[TODO] Word",
+          "acceptSheets": "[TODO] Spreadsheets",
+          "acceptVideo": "[TODO] Video",
+          "acceptAudio": "[TODO] Audio",
+          "mustBeChecked": "[TODO] Must be checked to submit",
+          "mustBeCheckedHint": "[TODO] For \"I agree\" gates.",
+          "allowAll": "[TODO] Show \"Select all\"",
+          "minSizeKb": "[TODO] Min file size (KB)",
+          "maxResolution": "[TODO] Max image resolution",
+          "storeAs": "[TODO] Storage",
+          "storeAsPrivate": "[TODO] Private bucket",
+          "storeAsSubmission": "[TODO] Attached to submission",
+          "showLabels": "[TODO] Show \"Poor / Excellent\" labels",
+          "iconSize": "[TODO] Icon size",
+          "iconSizeSm": "[TODO] Small",
+          "iconSizeMd": "[TODO] Medium",
+          "iconSizeLg": "[TODO] Large",
+          "showIcon": "[TODO] Show tone icon",
+          "collapsible": "[TODO] Collapsible",
+          "minHeight": "[TODO] Min height (px)",
+          "toolbar": "[TODO] Toolbar buttons",
+          "toolbarBold": "[TODO] Bold",
+          "toolbarItalic": "[TODO] Italic",
+          "toolbarUnderline": "[TODO] Underline",
+          "toolbarList": "[TODO] Lists",
+          "toolbarLink": "[TODO] Link",
+          "toolbarImage": "[TODO] Image",
+          "toolbarQuote": "[TODO] Quote",
+          "toolbarCode": "[TODO] Code",
+          "toolbarHeading": "[TODO] Heading",
+          "allowPasteHtml": "[TODO] Allow HTML paste",
+          "returnType": "[TODO] Return type",
+          "returnTypeNumber": "[TODO] Number",
+          "returnTypeString": "[TODO] String",
+          "returnTypeDate": "[TODO] Date",
+          "returnTypeBoolean": "[TODO] Boolean",
+          "preserveOnReset": "[TODO] Preserve on form reset"
         }
       },
       "logicTab": {
@@ -3329,7 +3368,9 @@
           "contains": "[TODO] contains"
         },
         "value": "[TODO] Value",
-        "fieldKey": "[TODO] Field"
+        "fieldKey": "[TODO] Field",
+        "alwaysShownExpr": "[TODO] (always shown)",
+        "noOtherFieldsHint": "[TODO] Add at least one other field to use conditions."
       },
       "styleTab": {
         "previewLabel": "[TODO] Live preview",
@@ -3351,7 +3392,8 @@
         "labelIcon": "[TODO] Label icon",
         "iconPlaceholder": "[TODO] e.g. user, calendar, map-pin",
         "iconClear": "[TODO] No icon",
-        "previewSampleAnswer": "[TODO] Sample answer"
+        "previewSampleAnswer": "[TODO] Sample answer",
+        "iconSuggestions": "[TODO] Suggested icons"
       },
       "theme": {
         "open": "[TODO] Theme",

@@ -190,6 +190,28 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
           disabled={readOnly}
           placeholder={t('iconPlaceholder')}
         />
+        <div className="fe-ed-icon-suggestions" role="group" aria-label={t('iconSuggestions')}>
+          {ICON_SUGGESTIONS.map((icon) => {
+            const on = labelIcon === icon;
+            return (
+              <Button
+                key={icon}
+                type="button"
+                text
+                size="small"
+                aria-pressed={on}
+                aria-label={icon}
+                title={icon}
+                className={`fe-ed-icon-suggestion${on ? ' is-on' : ''}`}
+                disabled={readOnly}
+                onClick={() =>
+                  setStyle({ labelIcon: on ? undefined : icon })
+                }
+                icon={`pi pi-${icon}`}
+              />
+            );
+          })}
+        </div>
         {labelIcon && (
           <Button
             type="button"
@@ -206,3 +228,28 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
     </div>
   );
 }
+
+/**
+ * Curated PrimeIcon shortlist matching the prototype's `IconPickerRow` choices
+ * for `AppearanceTab` (file-extras.jsx). Names omit the `pi-` prefix.
+ */
+const ICON_SUGGESTIONS = [
+  'user',
+  'envelope',
+  'phone',
+  'calendar',
+  'star',
+  'flag',
+  'heart',
+  'check-circle',
+  'exclamation-triangle',
+  'globe',
+  'map-marker',
+  'briefcase',
+  'book',
+  'key',
+  'file',
+  'image',
+  'video',
+  'dollar',
+];

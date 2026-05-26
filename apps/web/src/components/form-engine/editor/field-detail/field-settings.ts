@@ -382,6 +382,13 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       read: readSetting('searchable'),
       apply: applySetting('searchable'),
     },
+    {
+      key: 'allowAll',
+      kind: 'toggle',
+      labelKey: 'allowAll',
+      read: readSetting('allowAll'),
+      apply: applySetting('allowAll'),
+    },
   ],
   checkbox: [
     {
@@ -390,6 +397,14 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       labelKey: 'defaultChecked',
       read: readSetting('defaultChecked'),
       apply: applySetting('defaultChecked'),
+    },
+    {
+      key: 'mustBeChecked',
+      kind: 'toggle',
+      labelKey: 'mustBeChecked',
+      hintKey: 'mustBeCheckedHint',
+      read: readSetting('mustBeChecked'),
+      apply: applySetting('mustBeChecked'),
     },
   ],
   upload: [
@@ -400,12 +415,12 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       labelKey: 'accept',
       multi: true,
       options: [
-        { value: 'image/*', labelKey: 'placeholder' }, // labels overridden in component
-        { value: 'application/pdf', labelKey: 'placeholder' },
-        { value: '.doc,.docx', labelKey: 'placeholder' },
-        { value: '.xls,.xlsx,.csv', labelKey: 'placeholder' },
-        { value: 'video/*', labelKey: 'placeholder' },
-        { value: 'audio/*', labelKey: 'placeholder' },
+        { value: 'image/*', labelKey: 'acceptImages' },
+        { value: 'application/pdf', labelKey: 'acceptPdf' },
+        { value: '.doc,.docx', labelKey: 'acceptWord' },
+        { value: '.xls,.xlsx,.csv', labelKey: 'acceptSheets' },
+        { value: 'video/*', labelKey: 'acceptVideo' },
+        { value: 'audio/*', labelKey: 'acceptAudio' },
       ],
       read: (f) => f.formats ?? [],
       apply: (f, v) => {
@@ -431,12 +446,39 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       },
     },
     {
+      key: 'minSizeKb',
+      kind: 'number',
+      labelKey: 'minSizeKb',
+      read: readSetting('minSizeKb'),
+      apply: applySetting('minSizeKb'),
+    },
+    {
+      key: 'maxResolution',
+      kind: 'text',
+      labelKey: 'maxResolution',
+      placeholder: '4096×4096',
+      read: readSetting('maxResolution'),
+      apply: applySetting('maxResolution'),
+    },
+    {
       key: 'allowCamera',
       kind: 'toggle',
       labelKey: 'allowCamera',
       defaultValue: true,
       read: readSetting('allowCamera'),
       apply: applySetting('allowCamera'),
+    },
+    {
+      key: 'storeAs',
+      kind: 'select',
+      labelKey: 'storeAs',
+      options: [
+        { value: 'private', labelKey: 'storeAsPrivate' },
+        { value: 'submission', labelKey: 'storeAsSubmission' },
+      ],
+      defaultValue: 'submission',
+      read: readSetting('storeAs'),
+      apply: applySetting('storeAs'),
     },
   ],
   rating: [
@@ -469,8 +511,40 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       read: readSetting('allowHalf'),
       apply: applySetting('allowHalf'),
     },
+    {
+      key: 'showLabels',
+      kind: 'toggle',
+      labelKey: 'showLabels',
+      read: readSetting('showLabels'),
+      apply: applySetting('showLabels'),
+    },
+    {
+      key: 'iconSize',
+      kind: 'select',
+      labelKey: 'iconSize',
+      options: [
+        { value: 'sm', labelKey: 'iconSizeSm' },
+        { value: 'md', labelKey: 'iconSizeMd' },
+        { value: 'lg', labelKey: 'iconSizeLg' },
+      ],
+      defaultValue: 'md',
+      read: readSetting('iconSize'),
+      apply: applySetting('iconSize'),
+    },
   ],
   message: [
+    {
+      key: 'format',
+      kind: 'select',
+      labelKey: 'format',
+      options: [
+        { value: 'plain', labelKey: 'formatPlain' },
+        { value: 'markdown', labelKey: 'formatMarkdown' },
+      ],
+      defaultValue: 'markdown',
+      read: readSetting('format'),
+      apply: applySetting('format'),
+    },
     {
       key: 'tone',
       kind: 'select',
@@ -493,6 +567,21 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       },
     },
     {
+      key: 'showIcon',
+      kind: 'toggle',
+      labelKey: 'showIcon',
+      defaultValue: true,
+      read: readSetting('showIcon'),
+      apply: applySetting('showIcon'),
+    },
+    {
+      key: 'collapsible',
+      kind: 'toggle',
+      labelKey: 'collapsible',
+      read: readSetting('collapsible'),
+      apply: applySetting('collapsible'),
+    },
+    {
       // Promoted: LeafField.text (display body).
       key: 'messageBody',
       kind: 'code',
@@ -511,12 +600,39 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
     {
       key: 'minHeight',
       kind: 'number',
-      labelKey: 'min',
+      labelKey: 'minHeight',
       defaultValue: 180,
       read: readSetting('minHeight'),
       apply: applySetting('minHeight'),
     },
     maxLengthNum,
+    {
+      key: 'toolbar',
+      kind: 'chips',
+      labelKey: 'toolbar',
+      multi: true,
+      options: [
+        { value: 'bold', labelKey: 'toolbarBold' },
+        { value: 'italic', labelKey: 'toolbarItalic' },
+        { value: 'underline', labelKey: 'toolbarUnderline' },
+        { value: 'list', labelKey: 'toolbarList' },
+        { value: 'link', labelKey: 'toolbarLink' },
+        { value: 'image', labelKey: 'toolbarImage' },
+        { value: 'quote', labelKey: 'toolbarQuote' },
+        { value: 'code', labelKey: 'toolbarCode' },
+        { value: 'h2', labelKey: 'toolbarHeading' },
+      ],
+      defaultValue: ['bold', 'italic', 'list', 'link'],
+      read: readSetting('toolbar'),
+      apply: applySetting('toolbar'),
+    },
+    {
+      key: 'allowPasteHtml',
+      kind: 'toggle',
+      labelKey: 'allowPasteHtml',
+      read: readSetting('allowPasteHtml'),
+      apply: applySetting('allowPasteHtml'),
+    },
   ],
   calculate: [
     {
@@ -528,6 +644,20 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       mono: true,
       read: (f) => f.calculation ?? '',
       apply: (f, v) => ({ ...f, calculation: String(v ?? '') }),
+    },
+    {
+      key: 'returnType',
+      kind: 'select',
+      labelKey: 'returnType',
+      options: [
+        { value: 'number', labelKey: 'returnTypeNumber' },
+        { value: 'string', labelKey: 'returnTypeString' },
+        { value: 'date', labelKey: 'returnTypeDate' },
+        { value: 'boolean', labelKey: 'returnTypeBoolean' },
+      ],
+      defaultValue: 'number',
+      read: readSetting('returnType'),
+      apply: applySetting('returnType'),
     },
     {
       key: 'showInForm',
@@ -558,6 +688,14 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       mono: true,
       read: readSetting('defaultExpr'),
       apply: applySetting('defaultExpr'),
+    },
+    {
+      key: 'preserveOnReset',
+      kind: 'toggle',
+      labelKey: 'preserveOnReset',
+      defaultValue: true,
+      read: readSetting('preserveOnReset'),
+      apply: applySetting('preserveOnReset'),
     },
   ],
 };

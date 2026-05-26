@@ -76,4 +76,14 @@ describe('StyleTab', () => {
     const next = onChange.mock.calls[0]?.[0] as LeafField | undefined;
     expect(next?.style?.labelWeight).toBe('bold');
   });
+
+  it('toggles labelIcon when a suggested icon chip is clicked', () => {
+    const { onChange } = setup();
+    // The icon chips render as PrimeReact Buttons with aria-label = icon name.
+    const userIconBtn = screen.getByRole('button', { name: 'user' });
+    fireEvent.click(userIconBtn);
+    expect(onChange).toHaveBeenCalled();
+    const next = onChange.mock.calls[0]?.[0] as LeafField | undefined;
+    expect(next?.style?.labelIcon).toBe('user');
+  });
 });

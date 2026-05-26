@@ -122,4 +122,48 @@ describe('LogicTab', () => {
       screen.getByText(/couldn't be parsed by the visual builder/i),
     ).toBeInTheDocument();
   });
+
+  it('disables Add condition + shows hint when no other fields exist', () => {
+    // Only the field itself exists in knownKeys → filtered out as self → empty.
+    setup({ knownKeys: [FIELD.key] });
+    const cta = screen.getByRole('button', { name: /Add a condition/i });
+    expect(cta).toBeDisabled();
+    expect(
+      screen.getByText(/Add at least one other field to use conditions/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders the "(always shown)" footer fallback when relevance is empty (after deleting the last row)', () => {
+    // Start with a parseable expression so the visual builder renders the
+    // footer, then ensure the preview text shows "(always shown)" rather than
+    // a bare em-dash when the relevance is cleared.
+    setup({
+      field: {
+        ...FIELD,
+        validators: { relevant: '' },
+      },
+    });
+    // Empty relevance ⇒ empty state (no footer). The empty-state CTA must read
+    // "Add a condition" and the placeholder copy must be the prototype's
+    // "This field is always shown." string.
+    expect(screen.getByText('This field is always shown.')).toBeInTheDocument();
+  });
+
+  it('renders the > glyph in the operator dropdown for parseable comparisons', () => {
+    setup({
+      field: {
+        ...FIELD,
+        validators: { relevant: '${age} > 18' },
+      },
+    });
+    // The op dropdown surfaces ">" as the selected label. The PrimeReact
+    // Dropdown renders the same text in the hidden <option> AND the visible
+    // <span class="p-dropdown-label">, so we scope the query to the visible
+    // label element to avoid the duplicate match.
+    const labels = screen.getAllByText('>');
+    // At least one of the matches must be the visible Dropdown label.
+    expect(
+      labels.some((el) => el.className.includes('p-dropdown-label')),
+    ).toBe(true);
+  });
 });

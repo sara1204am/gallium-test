@@ -156,6 +156,14 @@ function ControlRow({ control, field, readOnly, onChange, tCtl, pickAny }: Contr
         <div className="fe-ed-chips">
           {(control.options ?? []).map((o) => {
             const on = arr.includes(o.value as string);
+            // Resolve the friendly label via i18n; fall back to the raw value
+            // when the labelKey is missing from the messages bundle.
+            let label: string;
+            try {
+              label = tCtl(o.labelKey);
+            } catch {
+              label = String(o.value);
+            }
             return (
               <Button
                 key={String(o.value)}
@@ -174,7 +182,7 @@ function ControlRow({ control, field, readOnly, onChange, tCtl, pickAny }: Contr
                     style={{ fontSize: 10 }}
                   />
                 )}
-                {String(o.value)}
+                {label}
               </Button>
             );
           })}

@@ -875,6 +875,11 @@
 .fe-scope .fe-ed-logic-empty-text {
   font-weight: 500;
 }
+.fe-scope .fe-ed-logic-empty-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
 .fe-scope .fe-ed-logic-card {
   padding: 12px;
   background: var(--fe-surface-2);
@@ -1050,6 +1055,30 @@
   border-radius: 8px;
   color: var(--fe-ink-3);
   cursor: pointer;
+}
+.fe-scope .fe-ed-icon-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface);
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion .p-button-icon {
+  font-size: 13px;
+  margin: 0;
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion.is-on {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 10%, var(--fe-surface));
+  color: var(--fe-accent);
 }
 
 /* ── Theme popover ─────────────────────────────────────────────────────── */

@@ -139,7 +139,11 @@ export function LogicTab({
     setRows(rows.filter((_, i) => i !== idx));
   };
 
+  /** No other fields exist → the visual builder can't seed a usable row. */
+  const noOtherFields = knownKeyOptions.length === 0;
+
   const addRow = () => {
+    if (noOtherFields) return;
     const fallbackKey = knownKeyOptions[0]?.value ?? '';
     setRows([...rows, { key: fallbackKey, op: '=', value: '' }]);
   };
@@ -199,9 +203,13 @@ export function LogicTab({
             label={t('addCondition')}
             text
             size="small"
-            disabled={readOnly}
+            disabled={readOnly || noOtherFields}
             onClick={addRow}
+            title={noOtherFields ? t('noOtherFieldsHint') : undefined}
           />
+          {noOtherFields && (
+            <p className="fe-ed-logic-empty-hint">{t('noOtherFieldsHint')}</p>
+          )}
         </div>
       ) : (
         <div className="fe-ed-logic-card">
@@ -262,7 +270,7 @@ export function LogicTab({
         <div className="fe-ed-logic-preview">
           <i className="pi pi-code" aria-hidden />
           <span className="fe-ed-logic-preview-expr" title={rawExpression || ''}>
-            {rawExpression || '—'}
+            {rawExpression || t('alwaysShownExpr')}
           </span>
           <Button
             type="button"
