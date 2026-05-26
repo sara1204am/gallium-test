@@ -83,30 +83,123 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
 }
 
-/* Upload toggle — outlined indigo button matching prototype */
-.fe-scope .fe-wb-upload-toggle.p-button {
+/* "+ Add form" primary button + dropdown trigger wrap.
+ * The wrap is positioned so the absolutely-positioned `.fe-wb-addmenu` panel
+ * docks to the trigger's bottom-end. */
+.fe-scope .fe-wb-addform-trigger {
+  position: relative;
+}
+.fe-scope .fe-wb-addform-btn.p-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 34px;
   padding: 0 14px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   border-radius: 8px;
+  background: var(--fe-accent);
+  border: 1px solid var(--fe-accent);
+  color: white;
+}
+.fe-scope .fe-wb-addform-btn.p-button:enabled:hover {
+  background: color-mix(in oklab, var(--fe-accent) 88%, black);
+  border-color: color-mix(in oklab, var(--fe-accent) 88%, black);
+  color: white;
+}
+.fe-scope .fe-wb-addform-btn.p-button:enabled:focus,
+.fe-scope .fe-wb-addform-btn.p-button:enabled:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 25%, transparent);
+}
+.fe-scope .fe-wb-addform-btn.p-button .pi {
+  font-size: 13px;
+  color: inherit;
+}
+.fe-scope .fe-wb-addform-btn.p-button .fe-wb-addform-caret {
+  font-size: 11px;
+  margin-inline-start: 2px;
+  opacity: 0.85;
+}
+
+/* "+ Add form" dropdown panel ── 320px, surface, shadow-lg, 12-radius. */
+.fe-scope .fe-wb-addmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  width: 320px;
+  padding: 6px;
   background: var(--fe-surface);
-  border: 1px solid var(--fe-line-strong);
-  color: var(--fe-ink-2);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  box-shadow: var(--fe-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.fe-scope .fe-wb-upload-toggle.p-button:enabled:hover {
+.fe-scope .fe-wb-addmenu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: background 0.1s ease;
+}
+.fe-scope .fe-wb-addmenu-item:hover {
+  background: var(--fe-surface-3, color-mix(in oklab, var(--fe-accent) 5%, var(--fe-surface-2)));
+}
+.fe-scope .fe-wb-addmenu-item:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: -2px;
+}
+.fe-scope .fe-wb-addmenu-item.is-primary {
+  background: color-mix(in oklab, var(--fe-accent) 6%, transparent);
+}
+.fe-scope .fe-wb-addmenu-item.is-primary:hover {
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+}
+.fe-scope .fe-wb-addmenu-tile {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
   background: var(--fe-surface-2);
-  border-color: var(--fe-accent);
-  color: var(--fe-accent-ink);
+  color: var(--fe-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.fe-scope .fe-wb-upload-toggle.p-button .pi {
-  font-size: 14px;
-  color: var(--fe-accent);
-}
-.fe-scope .fe-wb-upload-toggle.is-open.p-button {
+.fe-scope .fe-wb-addmenu-item.is-primary .fe-wb-addmenu-tile {
   background: var(--fe-accent-soft);
-  border-color: var(--fe-accent);
   color: var(--fe-accent-ink);
+}
+.fe-scope .fe-wb-addmenu-tile .pi {
+  font-size: 16px;
+}
+.fe-scope .fe-wb-addmenu-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-wb-addmenu-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-addmenu-sub {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  line-height: 1.4;
 }
 
 /* ── Inline upload dropzone (warm dashed surface card) ─────────────────── */
@@ -615,4 +708,71 @@
   background: var(--fe-surface);
   border: 1px solid var(--fe-line);
   border-radius: var(--fe-radius-lg);
+}
+
+/* ── "Create blank form" dialog ───────────────────────────────────────── */
+/* Dialog portals to <body>, so styles are NOT under `.fe-scope` here. The
+ * dialog content itself wraps a `.fe-scope` block so FE tokens cascade in. */
+.fe-wb-blank-dialog .p-dialog-content {
+  padding-block: 8px 16px;
+}
+.fe-scope .fe-wb-blank-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 8px 4px;
+}
+.fe-scope .fe-wb-blank-dialog-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-wb-blank-dialog-body .p-inputtext {
+  height: 36px;
+  font-size: 14px;
+}
+.fe-wb-blank-dialog .fe-wb-blank-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── "From template" modal ────────────────────────────────────────────── */
+.fe-wb-template-dialog .p-dialog-content {
+  padding-block: 8px 16px;
+  background: var(--fe-bg, var(--fe-surface-2));
+}
+.fe-scope .fe-wb-template-dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-wb-template-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-template-dialog-subtitle {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-template-dialog-body {
+  padding-block: 8px 4px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.fe-scope .fe-wb-template-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.fe-scope .fe-wb-template-dialog-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 16px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
 }

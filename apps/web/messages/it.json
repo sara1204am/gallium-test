@@ -2653,7 +2653,35 @@
       "translateStarted": "[TODO] Schema translation started.",
       "translateDone": "[TODO] Schema translated into {languages}.",
       "translateFailed": "[TODO] Schema translation failed: {error}",
-      "backToList": "[TODO] Back to list"
+      "backToList": "[TODO] Back to list",
+      "addForm": {
+        "label": "[TODO] Add form",
+        "uploadLabel": "[TODO] Upload a document",
+        "uploadSub": "[TODO] PDF, Word, image — AI extracts the schema",
+        "blankLabel": "[TODO] Create blank form",
+        "blankSub": "[TODO] Start with an empty schema; AI helps along the way",
+        "templateLabel": "[TODO] From template",
+        "templateSub": "[TODO] Pre-built schemas you can refine"
+      },
+      "blankDialog": {
+        "title": "[TODO] Create blank form",
+        "titleLabel": "[TODO] Form title",
+        "titlePlaceholder": "[TODO] Untitled form",
+        "cancel": "[TODO] Cancel",
+        "create": "[TODO] Create",
+        "creating": "[TODO] Creating…",
+        "createSuccess": "[TODO] Form created.",
+        "createError": "[TODO] Could not create the form. Please try again."
+      },
+      "templateDialog": {
+        "title": "[TODO] Start from a template",
+        "subtitle": "[TODO] Pre-built schemas you can refine",
+        "loading": "[TODO] Loading templates…",
+        "loadError": "[TODO] Could not load templates.",
+        "empty": "[TODO] No templates available yet.",
+        "pickSuccess": "[TODO] Created a form from “{name}”.",
+        "pickError": "[TODO] Could not start from this template. Please try again."
+      }
     },
     "pipeline": {
       "ariaLabel": "[NEEDS REVIEW] Form ingest pipeline",

@@ -2991,7 +2991,35 @@
       "translateStarted": "Schema translation started.",
       "translateDone": "Schema translated into {languages}.",
       "translateFailed": "Schema translation failed: {error}",
-      "backToList": "Back to list"
+      "backToList": "Back to list",
+      "addForm": {
+        "label": "Add form",
+        "uploadLabel": "Upload a document",
+        "uploadSub": "PDF, Word, image — AI extracts the schema",
+        "blankLabel": "Create blank form",
+        "blankSub": "Start with an empty schema; AI helps along the way",
+        "templateLabel": "From template",
+        "templateSub": "Pre-built schemas you can refine"
+      },
+      "blankDialog": {
+        "title": "Create blank form",
+        "titleLabel": "Form title",
+        "titlePlaceholder": "Untitled form",
+        "cancel": "Cancel",
+        "create": "Create",
+        "creating": "Creating…",
+        "createSuccess": "Form created.",
+        "createError": "Could not create the form. Please try again."
+      },
+      "templateDialog": {
+        "title": "Start from a template",
+        "subtitle": "Pre-built schemas you can refine",
+        "loading": "Loading templates…",
+        "loadError": "Could not load templates.",
+        "empty": "No templates available yet.",
+        "pickSuccess": "Created a form from “{name}”.",
+        "pickError": "Could not start from this template. Please try again."
+      }
     },
     "pipeline": {
       "ariaLabel": "Form ingest pipeline",

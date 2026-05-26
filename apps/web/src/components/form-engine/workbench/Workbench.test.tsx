@@ -4,9 +4,9 @@
 //
 // Light render test: every data/mutation hook is mocked (no network), so we
 // assert the list renders forms (title + status + mono codes), the per-row delete
-// is hidden for the common-fields master, and the "Upload documents" toggle
-// reveals the inline dropzone — all under `dir="rtl"`. Messages come straight
-// from the consolidated `en.json` (the workbench keys now live there).
+// is hidden for the common-fields master, and the "+ Add form" dropdown drives
+// the Upload / Blank / Template flows — all under `dir="rtl"`. Messages come
+// straight from the consolidated `en.json` (the workbench keys now live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,21 @@ const deleteMutate = vi.fn();
 const useDeleteWorkbenchForm = vi.fn(() => ({ mutate: deleteMutate }));
 const uploadMutate = vi.fn();
 const useUploadFile = vi.fn(() => ({ mutate: uploadMutate, isPending: false }));
+const createMutate = vi.fn();
+const useCreateWorkbenchForm = vi.fn(() => ({
+  mutate: createMutate,
+  isPending: false,
+}));
+const seedMutate = vi.fn();
+const useSeedFromTemplate = vi.fn(() => ({
+  mutate: seedMutate,
+  isPending: false,
+}));
+const useTemplates = vi.fn(() => ({
+  data: [],
+  isLoading: false,
+  isError: false,
+}));
 
 vi.mock('../hooks/useFormEngine', () => ({
   useWorkbenchForms: () => useWorkbenchForms(),
@@ -39,11 +54,17 @@ vi.mock('../hooks/useFormEngine', () => ({
   useProjectOverview: () => useProjectOverview(),
   useDeleteWorkbenchForm: () => useDeleteWorkbenchForm(),
   useUploadFile: () => useUploadFile(),
+  useCreateWorkbenchForm: () => useCreateWorkbenchForm(),
+  useSeedFromTemplate: () => useSeedFromTemplate(),
+  useTemplates: () => useTemplates(),
 }));
 
-// `next/navigation` — the screen reads `?component` / `?service`.
+// `next/navigation` — the screen reads `?component` / `?service` and pushes to
+// the editor after a blank-form create / template-seed.
+const routerPush = vi.fn();
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: routerPush }),
 }));
 
 // Import AFTER the mocks are registered.
@@ -143,7 +164,7 @@ describe('Workbench', () => {
     expect(container.querySelector('[dir="rtl"]')).toBeInTheDocument();
   });
 
-  it('toggles the inline upload dropzone via the toolbar button', () => {
+  it('opens the "+ Add form" dropdown and closes on Escape', () => {
     useWorkbenchForms.mockReturnValue({
       data: [],
       isLoading: false,
@@ -154,19 +175,85 @@ describe('Workbench', () => {
 
     // Hidden initially.
     expect(
-      screen.queryByText('Drop documents here or click to browse'),
+      screen.queryByRole('menuitem', { name: /Upload a document/i }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Upload documents/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Add form/i }));
 
-    // Revealed after the toggle.
+    // All three items render.
+    expect(
+      screen.getByRole('menuitem', { name: /Upload a document/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: /Create blank form/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: /From template/i }),
+    ).toBeInTheDocument();
+
+    // Escape closes the menu.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(
+      screen.queryByRole('menuitem', { name: /Upload a document/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reveals the inline upload dropzone from the "Upload a document" menu item', () => {
+    useWorkbenchForms.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+
+    renderRtl(<Workbench />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Add form/i }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: /Upload a document/i }),
+    );
+
+    // The legacy dropzone surfaces just like the old toggle.
     expect(
       screen.getByText('Drop documents here or click to browse'),
     ).toBeInTheDocument();
-    // The button label flips to "Hide upload".
-    expect(
-      screen.getByRole('button', { name: /Hide upload/i }),
-    ).toBeInTheDocument();
+  });
+
+  it('creates a blank form with schema=[] and status=ready, then routes to the editor', () => {
+    useWorkbenchForms.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+    // Simulate a successful create response (uid is what the editor URL uses).
+    createMutate.mockImplementation((_input, opts) => {
+      opts?.onSuccess?.({ id: 'wf_new', uid: '01234567' });
+    });
+
+    renderRtl(<Workbench />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Add form/i }));
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: /Create blank form/i }),
+    );
+
+    // Dialog is visible; submit straight away (empty title is allowed).
+    const createBtns = screen.getAllByRole('button', { name: /^Create$/i });
+    fireEvent.click(createBtns[createBtns.length - 1]!);
+
+    expect(createMutate).toHaveBeenCalledTimes(1);
+    const [input] = createMutate.mock.calls[0]!;
+    expect(input).toMatchObject({
+      schema: [],
+      status: 'ready',
+      componentId: 'cmp_1',
+    });
+    // Empty title is normalized to `undefined` so the server can default it.
+    expect(input.title).toBeUndefined();
+
+    // Router was pushed to the editor route using the returned uid.
+    expect(routerPush).toHaveBeenCalledWith(
+      '/admin/form-engine/editor/01234567',
+    );
   });
 
   it('shows the empty detail prompt when nothing is selected', () => {

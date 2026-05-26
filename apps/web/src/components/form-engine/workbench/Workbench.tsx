@@ -6,9 +6,11 @@
 // (tmp/form_engine/src/workbench.jsx). Lives inside the section chrome
 // (breadcrumb + H1 + sub-nav) supplied by the route layout. Top to bottom:
 //   • Toolbar     — Service combobox (All forms / Unassigned / each service)
-//                   + right-aligned "Upload documents" toggle.
-//   • Upload zone — Toggled inline dashed warm card; on upload-success the new
-//                   workbench-form becomes selected and the zone collapses.
+//                   + right-aligned "+ Add form" primary dropdown (Upload a
+//                   document / Create blank form / From template).
+//   • Upload zone — Inline dashed warm card; expanded by "Upload a document".
+//                   On upload-success the new workbench-form becomes selected
+//                   and the zone collapses.
 //   • Master/Det. — 380px scrollable list (left) + sticky detail panel (right);
 //                   stacks on narrow viewports.
 //
@@ -45,6 +47,9 @@ import { useMediaQuery, FE_BREAKPOINT_TABLET } from '../hooks/useMediaQuery';
 import { WorkbenchList } from './WorkbenchList';
 import { WorkbenchDetail } from './WorkbenchDetail';
 import { UploadDropzone } from './UploadDropzone';
+import { AddFormMenu } from './AddFormMenu';
+import { CreateBlankFormDialog } from './CreateBlankFormDialog';
+import { WorkbenchTemplateModal } from './WorkbenchTemplateModal';
 import './workbench.css';
 
 /** Sentinel option values for the Service combobox. */
@@ -108,6 +113,12 @@ export function Workbench() {
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showUpload, setShowUpload] = useState(false);
+  // "+ Add form" dropdown state. The menu opens below the trigger and pivots
+  // into one of three flows: expand the inline upload dropzone, open the
+  // blank-form dialog, or open the templates modal.
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [showBlankDialog, setShowBlankDialog] = useState(false);
+  const [showTemplateModal, setShowTemplateModal] = useState(false);
 
   const forms = useMemo(() => formsQuery.data ?? [], [formsQuery.data]);
   const services = useMemo(
@@ -219,13 +230,35 @@ export function Workbench() {
             ]}
           />
         </div>
-        <Button
-          className={`fe-wb-upload-toggle${showUpload ? ' is-open' : ''}`}
-          icon={showUpload ? 'pi pi-times' : 'pi pi-cloud-upload'}
-          label={showUpload ? t('uploadToggleHide') : t('uploadToggle')}
-          onClick={() => setShowUpload((v) => !v)}
-          aria-expanded={showUpload}
-        />
+        <div className="fe-wb-addform-trigger">
+          <Button
+            className="fe-wb-addform-btn"
+            onClick={() => setAddMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
+          >
+            <i className="pi pi-plus" aria-hidden />
+            <span>{t('addForm.label')}</span>
+            <i className="pi pi-chevron-down fe-wb-addform-caret" aria-hidden />
+          </Button>
+          {addMenuOpen && (
+            <AddFormMenu
+              onClose={() => setAddMenuOpen(false)}
+              onUpload={() => {
+                setAddMenuOpen(false);
+                setShowUpload(true);
+              }}
+              onBlank={() => {
+                setAddMenuOpen(false);
+                setShowBlankDialog(true);
+              }}
+              onTemplate={() => {
+                setAddMenuOpen(false);
+                setShowTemplateModal(true);
+              }}
+            />
+          )}
+        </div>
       </div>
 
       {showUpload && (
@@ -272,6 +305,19 @@ export function Workbench() {
           </div>
         )}
       </div>
+
+      <CreateBlankFormDialog
+        visible={showBlankDialog}
+        onHide={() => setShowBlankDialog(false)}
+        componentId={componentId ?? null}
+        toastRef={toastRef}
+      />
+      <WorkbenchTemplateModal
+        visible={showTemplateModal}
+        onHide={() => setShowTemplateModal(false)}
+        componentId={componentId ?? null}
+        toastRef={toastRef}
+      />
     </div>
   );
 }
