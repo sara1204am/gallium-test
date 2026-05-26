@@ -2717,6 +2717,9 @@
     "docs": {
       "label": "Docs",
       "heading": "Documentation",
+      "copy": "Copy",
+      "copied": "Copied",
+      "toc": "Contents",
       "gettingStarted": "Getting started",
       "gettingStartedSub": "Build your first form in 5 minutes",
       "fieldTypes": "Field types reference",

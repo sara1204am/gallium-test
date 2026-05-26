@@ -3499,7 +3499,10 @@
           "versionsBody": "[TODO] Save version takes a schema snapshot independent of publish — you can restore it from History at any time.",
           "tip": "[TODO] Re-publish to apply later schema changes — clients see the new version on the next refresh."
         }
-      }
+      },
+      "copy": "[TODO] Copy",
+      "copied": "[TODO] Copied",
+      "toc": "[TODO] Contents"
     }
   },
   "reportDesigner": {
