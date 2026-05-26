@@ -1,56 +1,105 @@
-/* Form Engine — module-scoped design system (Phase 3 foundation).
+/* Form Engine — module-scoped design system.
  *
- * The new visual language for the authoring studio. Implements spec §1 tokens
- * (color, status pills, typography, shape) on top of the app's global CSS
- * variables (--color-*, --radius from globals.css). Everything is scoped under
- * `.fe-scope` so it never leaks into the rest of the dashboard; the section
- * layout adds that class to its root.
+ * Faithful port of the Claude Design prototype (`tmp/form_engine/`). The token
+ * palette below is lifted directly from the prototype's `:root` block (see
+ * `Form Engine.html`) and `app.jsx` accent/background options: an indigo accent
+ * (#4f46e5) on a warm-paper background with soft shadows, mono accents, and
+ * card radii of 12–14px.
+ *
+ * Everything is scoped under `.fe-scope` ONLY so it never leaks into the rest of
+ * the dashboard or the global Gallium theme; the section layout adds that class
+ * to its root. PrimeReact components rendered inside `.fe-scope` are themed to
+ * this look via the variables here.
  *
  * RTL: spacing uses logical properties (inset-inline / margin-inline) so the
  * chrome mirrors correctly under `dir="rtl"`. Never use ml-/mr- here.
  */
 
 .fe-scope {
-  /* ── Local tokens layered on the global palette ──────────────────────── */
-  --fe-surface: var(--color-bg);
-  --fe-surface-2: var(--color-surface);
-  --fe-surface-3: var(--color-surface-raised);
-  --fe-line: var(--color-border);
-  --fe-ink: var(--color-fg);
-  --fe-ink-2: #374151;
-  --fe-ink-3: var(--color-muted);
-  --fe-accent: var(--color-primary);
-  --fe-accent-fg: var(--color-primary-fg);
-  --fe-radius: var(--radius);
-  --fe-radius-lg: 10px;
+  /* ── Accent (indigo) ─────────────────────────────────────────────────── */
+  --fe-accent: #4f46e5;
+  --fe-accent-soft: #eef2ff;
+  --fe-accent-ink: #312e81;
+  --fe-accent-fg: #ffffff;
+  /* Secondary accent for the brand/AI gradient (accent → pink). */
+  --fe-accent-grad-2: #ec4899;
 
-  /* Status palette (spec §1 status table). */
-  --fe-status-ready-bg: #dcfce7;
-  --fe-status-ready-fg: #15803d;
-  --fe-status-ready-dot: #22c55e;
-  --fe-status-approved-bg: #dbeafe;
-  --fe-status-approved-fg: #1d4ed8;
-  --fe-status-approved-dot: #3b82f6;
-  --fe-status-uploaded-bg: #fef9c3;
-  --fe-status-uploaded-fg: #a16207;
-  --fe-status-uploaded-dot: #eab308;
+  /* ── Warm paper background + surfaces ────────────────────────────────── */
+  --fe-bg: #f7f6f3;
+  --fe-surface: #ffffff;
+  --fe-surface-2: #fbfaf7;
+  --fe-surface-3: #f1efe9;
+
+  /* ── Ink (text) levels ───────────────────────────────────────────────── */
+  --fe-ink: #1a1a1a;
+  --fe-ink-2: #3d3d3d;
+  --fe-ink-3: #6b6863;
+  --fe-ink-4: #a09a90;
+
+  /* ── Lines / borders ─────────────────────────────────────────────────── */
+  --fe-line: #e8e5dc;
+  --fe-line-2: #ede9df;
+  --fe-line-strong: #d6d1c4;
+
+  /* ── Semantic colors (good / warn / bad / info) ──────────────────────── */
+  --fe-good: #16a34a;
+  --fe-good-soft: #dcfce7;
+  --fe-warn: #d97706;
+  --fe-warn-soft: #fef3c7;
+  --fe-bad: #dc2626;
+  --fe-bad-soft: #fee2e2;
+  --fe-info: #0284c7;
+  --fe-info-soft: #e0f2fe;
+
+  /* ── Shape ───────────────────────────────────────────────────────────── */
+  --fe-radius-sm: 6px;
+  --fe-radius: 10px;
+  --fe-radius-lg: 14px;
+  --fe-radius-xl: 20px;
+
+  /* ── Shadows ─────────────────────────────────────────────────────────── */
+  --fe-shadow-sm: 0 1px 2px rgba(20, 18, 14, 0.04);
+  --fe-shadow:
+    0 2px 6px rgba(20, 18, 14, 0.04), 0 8px 24px -8px rgba(20, 18, 14, 0.08);
+  --fe-shadow-lg:
+    0 4px 12px rgba(20, 18, 14, 0.06), 0 24px 48px -12px rgba(20, 18, 14, 0.16);
+
+  /* ── Typography ──────────────────────────────────────────────────────── */
+  --fe-font-mono: 'Geist Mono', var(--font-mono, ui-monospace), monospace;
+  --fe-font-display: 'Instrument Serif', serif;
+
+  /* ── Status palette (workbench lifecycle pills) ──────────────────────── */
+  --fe-status-ready-bg: var(--fe-good-soft);
+  --fe-status-ready-fg: #166534;
+  --fe-status-ready-dot: var(--fe-good);
+  --fe-status-approved-bg: var(--fe-info-soft);
+  --fe-status-approved-fg: #075985;
+  --fe-status-approved-dot: var(--fe-info);
+  --fe-status-uploaded-bg: var(--fe-warn-soft);
+  --fe-status-uploaded-fg: #92400e;
+  --fe-status-uploaded-dot: var(--fe-warn);
   --fe-status-analyzing-bg: #ffedd5;
   --fe-status-analyzing-fg: #c2410c;
   --fe-status-analyzing-dot: #f97316;
-  --fe-status-analyzed-bg: #e0e7ff;
-  --fe-status-analyzed-fg: #4338ca;
-  --fe-status-analyzed-dot: #6366f1;
-  --fe-status-neutral-bg: #f3f4f6;
-  --fe-status-neutral-fg: #6b7280;
-  --fe-status-neutral-dot: #9ca3af;
+  --fe-status-analyzed-bg: var(--fe-accent-soft);
+  --fe-status-analyzed-fg: var(--fe-accent-ink);
+  --fe-status-analyzed-dot: var(--fe-accent);
+  --fe-status-neutral-bg: var(--fe-surface-3);
+  --fe-status-neutral-fg: var(--fe-ink-2);
+  --fe-status-neutral-dot: var(--fe-ink-3);
 
+  background: var(--fe-bg);
   color: var(--fe-ink);
 }
 
 /* ── Section header (breadcrumb + title + sub-nav) ──────────────────────── */
+/* Matches the prototype's SectionHeader: warm surface-2 band, top padding, and
+ * a bottom hairline that the underline tabs sit on. */
 .fe-section-header {
-  padding-bottom: 16px;
+  padding: 20px 32px 0;
   margin-bottom: 16px;
+  background: var(--fe-surface-2);
+  border-bottom: 1px solid var(--fe-line);
 }
 .fe-breadcrumb {
   display: flex;
@@ -342,7 +391,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--fe-font-mono);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -374,11 +423,11 @@
 .fe-expression-field {
   flex: 1;
   min-width: 0;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--fe-font-mono);
 }
 .fe-expression-field.p-invalid input,
 .fe-expression-field.p-invalid {
-  border-color: var(--color-danger);
+  border-color: var(--fe-bad);
 }
 .fe-expression-ai-slot {
   flex-shrink: 0;
@@ -387,13 +436,13 @@
 }
 .fe-expression-error {
   font-size: 11px;
-  color: var(--color-danger);
+  color: var(--fe-bad);
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .fe-expression-unknown-ref {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--fe-font-mono);
   font-weight: 600;
 }
 
@@ -406,4 +455,318 @@
 }
 .fe-splitter.p-splitter {
   background: var(--fe-surface);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Prototype atoms (used by R2/R3/R4). Ported from `tmp/form_engine/src/atoms.jsx`.
+ * Each atom is a thin CSS class consumed by a small React component in `ui/`.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Mono helper (prototype `.mono`). */
+.fe-scope .fe-mono {
+  font-family: var(--fe-font-mono);
+  letter-spacing: -0.01em;
+}
+
+/* ── Card wrapper (prototype's surface card) ─────────────────────────────── */
+.fe-scope .fe-card {
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  padding: 20px 24px;
+}
+.fe-scope .fe-card.is-interactive {
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.fe-scope .fe-card.is-interactive:hover {
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+
+/* ── Pill (tones neutral/good/warn/bad/info/accent + optional dot) ───────── */
+.fe-scope .fe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+}
+.fe-scope .fe-pill .fe-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-dot);
+  flex-shrink: 0;
+}
+.fe-scope .fe-pill.is-mono {
+  font-family: var(--fe-font-mono);
+}
+.fe-scope .fe-pill.tone-good {
+  background: var(--fe-good-soft);
+  color: #166534;
+}
+.fe-scope .fe-pill.tone-good .fe-pill-dot {
+  background: var(--fe-good);
+}
+.fe-scope .fe-pill.tone-warn {
+  background: var(--fe-warn-soft);
+  color: #92400e;
+}
+.fe-scope .fe-pill.tone-warn .fe-pill-dot {
+  background: var(--fe-warn);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+}
+.fe-scope .fe-pill.tone-bad {
+  background: var(--fe-bad-soft);
+  color: #991b1b;
+}
+.fe-scope .fe-pill.tone-bad .fe-pill-dot {
+  background: var(--fe-bad);
+}
+.fe-scope .fe-pill.tone-info {
+  background: var(--fe-info-soft);
+  color: #075985;
+}
+.fe-scope .fe-pill.tone-info .fe-pill-dot {
+  background: var(--fe-info);
+}
+.fe-scope .fe-pill.tone-accent {
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-pill.tone-accent .fe-pill-dot {
+  background: var(--fe-accent);
+}
+
+/* ── Stat (label over value, optional left rule) ─────────────────────────── */
+.fe-scope .fe-stat {
+  display: flex;
+  flex-direction: column;
+}
+.fe-scope .fe-stat.has-rule {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--fe-line);
+}
+.fe-scope .fe-stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.fe-scope .fe-stat-value {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 2px;
+  color: var(--fe-ink);
+}
+
+/* ── BrandLogo (gradient "G") ────────────────────────────────────────────── */
+.fe-scope .fe-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(
+    135deg,
+    var(--fe-accent),
+    var(--fe-accent-grad-2)
+  );
+  color: #ffffff;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ── TemplateCard ────────────────────────────────────────────────────────── */
+.fe-scope .fe-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.fe-scope .fe-template-card:hover {
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+.fe-scope .fe-template-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-template-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  flex-shrink: 0;
+}
+.fe-scope .fe-template-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-template-card-desc {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Docs dropdown (header action) ───────────────────────────────────────── */
+.fe-scope .fe-docs-trigger {
+  position: relative;
+}
+.fe-docs-menu {
+  width: 320px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  box-shadow: var(--fe-shadow-lg);
+  padding: 6px;
+}
+.fe-docs-menu-heading {
+  padding: 8px 10px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.fe-docs-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--fe-ink);
+  transition: background 0.1s ease;
+}
+.fe-docs-menu-item:hover {
+  background: var(--fe-surface-3);
+}
+.fe-docs-menu-item-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--fe-surface-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fe-ink-2);
+  flex-shrink: 0;
+}
+.fe-docs-menu-item-body {
+  flex: 1;
+  min-width: 0;
+}
+.fe-docs-menu-item-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+}
+.fe-docs-menu-item-sub {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-docs-menu-item-arrow {
+  color: var(--fe-ink-4);
+  font-size: 12px;
+}
+.fe-docs-menu-footer {
+  border-top: 1px solid var(--fe-line);
+  margin-top: 6px;
+  padding: 6px 4px 0;
+}
+.fe-docs-menu-support {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: var(--fe-accent-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.fe-docs-menu-support:hover {
+  background: var(--fe-accent-soft);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * PrimeReact theming — scoped to `.fe-scope` only. Re-skins the primitives the
+ * authoring screens use so they read as the prototype (indigo accent, warm
+ * surfaces, soft radii) without touching the global Gallium PrimeReact theme.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Primary button → indigo accent. */
+.fe-scope .p-button:not(.p-button-text):not(.p-button-outlined):not(
+    .p-button-secondary
+  ):not(.p-button-success):not(.p-button-danger) {
+  background: var(--fe-accent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent-fg);
+  border-radius: 8px;
+}
+.fe-scope
+  .p-button:not(.p-button-text):not(.p-button-outlined):not(
+    .p-button-secondary
+  ):not(.p-button-success):not(.p-button-danger):enabled:hover {
+  background: color-mix(in oklab, var(--fe-accent) 88%, black);
+  border-color: color-mix(in oklab, var(--fe-accent) 88%, black);
+}
+.fe-scope .p-button.p-button-text {
+  color: var(--fe-ink-2);
+  border-radius: 8px;
+}
+.fe-scope .p-button.p-button-text:enabled:hover {
+  background: var(--fe-surface-3);
+  color: var(--fe-ink);
+}
+.fe-scope .p-button:focus {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
+}
+
+/* Inputs → warm surface, accent focus ring. */
+.fe-scope .p-inputtext,
+.fe-scope .p-dropdown,
+.fe-scope .p-multiselect,
+.fe-scope .p-inputtextarea {
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  color: var(--fe-ink);
+}
+.fe-scope .p-inputtext:enabled:focus,
+.fe-scope .p-dropdown:not(.p-disabled).p-focus,
+.fe-scope .p-multiselect:not(.p-disabled).p-focus,
+.fe-scope .p-inputtextarea:enabled:focus {
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
 }

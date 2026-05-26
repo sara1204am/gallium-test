@@ -16,11 +16,14 @@ app/(dashboard)/admin/form-engine/
 ├── layout.tsx                section chrome + auth gate + `.fe-scope` wrapper
 ├── page.tsx                  Dashboard      → <Dashboard />
 ├── workbench/page.tsx        Workbench      → <Workbench />        (Suspense; ?component/?service)
-├── catalogs/page.tsx         Catalogs       → <Catalogs />         (Suspense; ?component)
-├── services/page.tsx         Services       → <Services />         (Suspense; ?component)
-├── editor/[formUid]/page.tsx Editor         → <FormEngineEditor /> (Suspense)
-└── reviewer/[formUid]/page.tsx Reviewer     → <Reviewer />         (Suspense)
+├── catalogs/page.tsx         Catalogs       → <Catalogs />         (Suspense; ?component) (R4: → in-editor modal)
+└── editor/[formUid]/page.tsx Editor         → <FormEngineEditor /> (Suspense)
 ```
+
+The Services + Reviewer **front-end routes were removed** in the redesign (they
+weren't in the Claude Design prototype). Their back ends stay: the service API
+(`app/api/form-engine/services/*`) and the workbench-form `/approve` endpoint are
+untouched.
 
 `[formUid]` is the 8-hex stable `uid` (the Workbench links to `<uid ?? id>`).
 There is NO by-uid endpoint — the client resolves it to a workbench-form id by
@@ -29,9 +32,10 @@ scanning `useWorkbenchForms()`.
 ## Layout & auth
 
 - `layout.tsx` renders the `Gallium / Admin / Form Engine` breadcrumb, the H1 +
-  subtitle, and the horizontal `FormEngineNav` (Dashboard / Workbench / Catalogs
-  / Services). The Editor and Reviewer are dynamic and reached from the
-  Workbench, so they have no static tab.
+  subtitle, the header actions (a "Docs" dropdown + a "Publish to runtime"
+  primary button — `HeaderActions`), and the horizontal `FormEngineNav` (ONLY
+  Dashboard + Workbench, per the prototype). The Editor is dynamic and reached
+  from the Workbench, so it has no static tab.
 - Auth = the Gallium session cookie (`zn45_token`); an unauthenticated visitor is
   redirected to `/login?next=/admin/form-engine`.
 - Casbin gating of the `form-engine` resource happens in the Route Handlers
@@ -71,5 +75,5 @@ runtime `form_definition` → `Ga10FormsRenderer`. See
 
 ## i18n key prefix
 
-`formEngine.*` (sub-keys include `.shell`, `.nav`, `.dashboard`, `.workbench`,
-`.editor`, `.reviewer`, `.catalogs`, `.services`).
+`formEngine.*` (sub-keys include `.shell`, `.nav`, `.header`, `.docs`,
+`.dashboard`, `.workbench`, `.editor`, `.catalogs`).

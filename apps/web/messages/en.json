@@ -2709,10 +2709,27 @@
     "nav": {
       "ariaLabel": "Form Engine sections",
       "dashboard": "Dashboard",
-      "workbench": "Workbench",
-      "catalogs": "Catalogs",
-      "services": "Services",
-      "reviewer": "Reviewer"
+      "workbench": "Workbench"
+    },
+    "header": {
+      "publish": "Publish to runtime"
+    },
+    "docs": {
+      "label": "Docs",
+      "heading": "Documentation",
+      "gettingStarted": "Getting started",
+      "gettingStartedSub": "Build your first form in 5 minutes",
+      "fieldTypes": "Field types reference",
+      "fieldTypesSub": "All field types with examples",
+      "expressions": "Expression reference",
+      "expressionsSub": "formula.js + custom functions",
+      "catalogs": "Catalogs guide",
+      "catalogsSub": "Library, inline JSON, DB tables",
+      "aiTools": "AI tools",
+      "aiToolsSub": "Generate, suggest, improve",
+      "publishing": "Publishing",
+      "publishingSub": "From schema to runtime",
+      "contactSupport": "Contact support"
     },
     "status": {
       "uploaded": "Uploaded",

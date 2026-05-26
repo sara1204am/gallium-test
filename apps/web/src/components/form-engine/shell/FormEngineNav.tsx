@@ -1,18 +1,17 @@
 'use client';
 
-// Form Engine — FormEngineNav (spec §2).
+// Form Engine — FormEngineNav.
 //
 // Horizontal sub-tabs for the Form Engine section. Underline-style tabs with the
-// active one in the primary color (see `.fe-nav-link.is-active`). Icons are
-// PrimeIcons.
+// active one in the accent color (see `.fe-nav-link.is-active`). Icons are
+// PrimeIcons. Per the Claude Design prototype (tmp/form_engine/src/app.jsx) the
+// section sub-nav has ONLY two tabs:
 //
-//   Dashboard → /admin/form-engine        (pi pi-th-large)
-//   Workbench → /admin/form-engine/workbench (pi pi-inbox)
-//   Catalogs  → /admin/form-engine/catalogs  (pi pi-tags)
-//   Services  → /admin/form-engine/services  (pi pi-sitemap)
+//   Dashboard → /admin/form-engine            (pi pi-th-large)
+//   Workbench → /admin/form-engine/workbench  (pi pi-inbox)
 //
-// The Editor (`editor/[formUid]`) and Reviewer (`reviewer/[formUid]`) routes are
-// dynamic and reached from the Workbench, so they have no static tab here.
+// The Editor (`editor/[formUid]`) is reached from the Workbench, so it has no
+// static tab here. There are no Catalogs / Services / Reviewer tabs.
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -21,7 +20,7 @@ import { useTranslations } from 'next-intl';
 interface NavItem {
   href: string;
   icon: string;
-  labelKey: 'dashboard' | 'workbench' | 'catalogs' | 'services';
+  labelKey: 'dashboard' | 'workbench';
 }
 
 const NAV: NavItem[] = [
@@ -30,16 +29,6 @@ const NAV: NavItem[] = [
     href: '/admin/form-engine/workbench',
     icon: 'pi pi-inbox',
     labelKey: 'workbench',
-  },
-  {
-    href: '/admin/form-engine/catalogs',
-    icon: 'pi pi-tags',
-    labelKey: 'catalogs',
-  },
-  {
-    href: '/admin/form-engine/services',
-    icon: 'pi pi-sitemap',
-    labelKey: 'services',
   },
 ];
 

@@ -1,8 +1,12 @@
 # AGENTS.md — Form Engine components
 
 > Form Engine is Gallium's form-authoring studio. This directory holds the React
-> rewrite that replaced Form Builder v3. All UI for the six authoring screens
-> (Dashboard, Workbench, Editor, Reviewer, Catalogs, Services) lives here.
+> rewrite that replaced Form Builder v3, faithful to the Claude Design prototype
+> (`tmp/form_engine/`). The front-end has three screens — **Dashboard**,
+> **Workbench**, **Editor** (reached from the Workbench) — plus a Catalogs screen
+> that R4 will fold into an in-editor modal. The Services + Reviewer **back end**
+> (repositories / services / API + the approve endpoint) is intact, but their
+> front-end screens were removed in the redesign.
 > The runtime renderer is a sibling (`../forms`); the server side is
 > `src/server/services/form-engine` + `src/server/repositories/form-engine`.
 
@@ -15,11 +19,18 @@ components/form-engine/
 ├── hooks/
 │   ├── useFormEngine.ts     TanStack Query hooks + `formEngineKeys` over /api/form-engine/*
 │   └── useWorkbenchIngestProgress.ts  live analyze/translate WS progress map
-├── shell/                  section chrome (server-safe except FormEngineNav)
+├── shell/                  section chrome (server-safe except client bits)
 │   ├── SectionHeader.tsx    breadcrumb + H1 + subtitle + actions/nav slots
 │   ├── FormEngineBreadcrumb.tsx
-│   └── FormEngineNav.tsx    horizontal sub-tabs (Dashboard/Workbench/Catalogs/Services)
+│   ├── FormEngineNav.tsx    horizontal sub-tabs (ONLY Dashboard + Workbench)
+│   ├── HeaderActions.tsx    client: Docs dropdown + "Publish to runtime" button
+│   └── DocsDropdown.tsx     client: documentation shortcuts popover
 ├── ui/                     reusable presentational primitives
+│   ├── Pill                 tone'd label + optional dot (prototype atom)
+│   ├── Stat                 label-over-value (optional left rule)
+│   ├── BrandLogo            gradient "G" mark (accent → pink)
+│   ├── Card                 themed surface card (interactive variant)
+│   ├── TemplateCard         starter-schema card (icon + Pill + preview chips)
 │   ├── StatusBadge / IngestPipeline / MasterDetail
 │   ├── I18nLabelEditor      per-language label editor (project languages)
 │   ├── ExpressionInput      XLSForm expr field (+ extractRefs / unknownRefs)
@@ -43,14 +54,9 @@ components/form-engine/
 │       ├── SectionDetail / QaCoveragePanel
 │       ├── AiExpressionButton / ImproveFieldButton  (AI helpers)
 │       └── i18n-bridge.ts
-├── reviewer/               /admin/form-engine/reviewer/[formUid] — guided review
-│   ├── Reviewer.tsx / ReviewerFieldCard.tsx / field-types.ts
 ├── catalogs/              /admin/form-engine/catalogs — multilingual choice lists
 │   ├── Catalogs.tsx (screen) / CatalogList / CatalogOptionEditor / CatalogDialog
-│   └── usage.ts            catalog "used-as" computation
-├── services/             /admin/form-engine/services — service + N:N form matrix
-│   ├── Services.tsx (screen) / ServiceList / ServiceFormMatrix
-│   └── ServiceDialog / AssignFormsDialog
+│   └── usage.ts            catalog "used-as" computation  (R4: → in-editor modal)
 └── __tests__/             cross-cutting RTL tests + test-utils
 ```
 
@@ -71,10 +77,16 @@ co-located `<area>.css`. Screen barrels are NOT re-exported by the top-level
 - **Project languages** come from `useProjectOverview()`, not a hardcoded list.
 - **i18n.** All visible text via `useTranslations('formEngine.*')`. Keys live
   under `formEngine` in `apps/web/messages/*.json`.
-- **Styling.** PrimeReact + PrimeIcons (`pi pi-*`) for controls; CSS variables
-  (`--color-*`, `--radius`, local `--fe-*` tokens) + logical properties for RTL.
-  Module styles are scoped under `.fe-scope` (applied by the route layout) so
-  they never leak into the rest of the dashboard.
+- **Styling.** PrimeReact + PrimeIcons (`pi pi-*`) for controls, themed to the
+  prototype via `.fe-scope` overrides in `form-engine.css`. The design tokens are
+  ported from the Claude Design prototype: indigo accent (`--fe-accent #4f46e5`,
+  `--fe-accent-soft #eef2ff`, `--fe-accent-ink #312e81`), a warm-paper background
+  (`--fe-bg #f7f6f3`, `--fe-surface`, `--fe-surface-2/3`, `--fe-line[-2/-strong]`),
+  ink levels (`--fe-ink` … `--fe-ink-4`), semantic colors (`--fe-good/warn/bad/info`
+  + `*-soft`), radii (`--fe-radius-sm/--fe-radius/--fe-radius-lg` 6/10/14px),
+  shadows (`--fe-shadow-sm/--fe-shadow/--fe-shadow-lg`), and `--fe-font-mono`.
+  Everything is scoped under `.fe-scope` (applied by the route layout) so it
+  never leaks into the rest of the dashboard. Use logical properties for RTL.
 - **AI gating.** AI buttons are shown/disabled per the `ai.form-builder-nl`
   capability via `useFormEngineAiEnabled()` / `useAICapabilities()`.
 
@@ -100,10 +112,9 @@ co-located `<area>.css`. Screen barrels are NOT re-exported by the top-level
 
 ## Identity & resolution
 
-`uid` (8-hex, XOR checksum) is the stable identity. The Editor/Reviewer routes
-take `[formUid]` but there is NO by-uid endpoint — the client resolves it to a
-workbench-form id by scanning `useWorkbenchForms()` (see `editor-data.ts` /
-`Reviewer.tsx`).
+`uid` (8-hex, XOR checksum) is the stable identity. The Editor route takes
+`[formUid]` but there is NO by-uid endpoint — the client resolves it to a
+workbench-form id by scanning `useWorkbenchForms()` (see `editor-data.ts`).
 
 ## Rules to follow when editing
 

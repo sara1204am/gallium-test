@@ -1,9 +1,11 @@
-// Form Engine — admin section shell (Phase 3).
+// Form Engine — admin section shell.
 //
-// Wraps every `/admin/form-engine/*` route with the section chrome: the
-// `Gallium / Admin / Form Engine` breadcrumb, the H1 title + descriptive
-// subtitle, and the horizontal sub-nav (Dashboard / Workbench / Catalogs /
-// Services). Renders inside the global dashboard layout (left sidebar + topbar).
+// Wraps every `/admin/form-engine/*` route with the section chrome that matches
+// the Claude Design prototype: the `Gallium / Admin / Form Engine` breadcrumb,
+// the H1 title + descriptive subtitle, the header actions (a "Docs" dropdown +
+// "Publish to runtime" primary button), and the horizontal sub-nav (only
+// Dashboard + Workbench). Renders inside the global dashboard layout (left
+// sidebar + topbar).
 //
 // Auth: the Gallium session cookie (`zn45_token`). An unauthenticated visitor is
 // redirected to `/login?next=/admin/form-engine` (mirrors master + the sibling
@@ -16,6 +18,7 @@ import { getTranslations } from 'next-intl/server';
 import { fullWidthPage } from '@/components/full-width-page';
 import {
   FormEngineNav,
+  HeaderActions,
   SectionHeader,
 } from '@/components/form-engine';
 import '@/components/form-engine/form-engine.css';
@@ -47,6 +50,7 @@ export default async function FormEngineLayout({
         ]}
         title={t('title')}
         subtitle={t('subtitle')}
+        actions={<HeaderActions />}
         nav={<FormEngineNav />}
       />
       {children}

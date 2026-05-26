@@ -3238,6 +3238,26 @@
     },
     "expression": {
       "unknownRefs": "[TODO] {count, plural, one {Unknown reference} other {Unknown references}}: {refs}"
+    },
+    "header": {
+      "publish": "[TODO] Publish to runtime"
+    },
+    "docs": {
+      "label": "[TODO] Docs",
+      "heading": "[TODO] Documentation",
+      "gettingStarted": "[TODO] Getting started",
+      "gettingStartedSub": "[TODO] Build your first form in 5 minutes",
+      "fieldTypes": "[TODO] Field types reference",
+      "fieldTypesSub": "[TODO] All field types with examples",
+      "expressions": "[TODO] Expression reference",
+      "expressionsSub": "[TODO] formula.js + custom functions",
+      "catalogs": "[TODO] Catalogs guide",
+      "catalogsSub": "[TODO] Library, inline JSON, DB tables",
+      "aiTools": "[TODO] AI tools",
+      "aiToolsSub": "[TODO] Generate, suggest, improve",
+      "publishing": "[TODO] Publishing",
+      "publishingSub": "[TODO] From schema to runtime",
+      "contactSupport": "[TODO] Contact support"
     }
   },
   "reportDesigner": {
