@@ -3268,7 +3268,7 @@
         "modeData": "Data",
         "modeJson": "JSON",
         "hint": "Sample data is pre-filled — change anything to test interactions.",
-        "hintJson": "Prettified JSON of the current sample values.",
+        "hintJson": "Prettified JSON of the current schema and sample values.",
         "empty": "No previewable fields yet.",
         "submit": "Submit (preview)",
         "submitToastTitle": "Preview submitted",

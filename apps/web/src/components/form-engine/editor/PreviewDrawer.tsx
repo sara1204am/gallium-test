@@ -97,6 +97,7 @@ export function PreviewDrawer({
 
   const body = (
     <PreviewBody
+      schema={schema}
       fields={fields}
       values={sampleValues}
       catalogs={catalogs}
@@ -156,6 +157,7 @@ export function PreviewDrawer({
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface PreviewBodyProps {
+  schema: FieldElement[];
   fields: FormField[];
   values: SampleValues;
   catalogs: PreviewCatalogs;
@@ -173,6 +175,7 @@ interface PreviewBodyProps {
 }
 
 function PreviewBody({
+  schema,
   fields,
   values,
   catalogs,
@@ -271,7 +274,7 @@ function PreviewBody({
         )}
         {mode === 'json' && (
           <CopyJsonButton
-            json={JSON.stringify(values, null, 2)}
+            json={JSON.stringify({ schema, values }, null, 2)}
             toastRef={toastRef}
           />
         )}
@@ -291,7 +294,7 @@ function PreviewBody({
           </div>
         ) : mode === 'json' ? (
           <pre className="fe-ed-preview-json">
-            <code>{JSON.stringify(values, null, 2)}</code>
+            <code>{JSON.stringify({ schema, values }, null, 2)}</code>
           </pre>
         ) : mode === 'data' ? (
           <DataModeTable fields={fields} values={values} catalogs={catalogs} />
