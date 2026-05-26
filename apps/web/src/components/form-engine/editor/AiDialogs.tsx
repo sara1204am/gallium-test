@@ -1,30 +1,39 @@
 'use client';
 
-// Form Engine — Editor AI dialogs (spec §6.5). UI ONLY — Phase 8 wires the AI.
+// Form Engine — Editor AI dialogs (spec §6.5). Wired in Phase 8a.
 //
 //   • GenerateFromPromptDialog: a textarea ("Describe the form you want to
-//     build…") + Cancel / Generate. The Generate action is disabled with a
-//     Phase-8 note — no fields are generated yet.
-//   • SuggestFieldsDialog: a list of suggested common fields (label + mono key
-//     + type + confidence %) each with a "+ Add" button. The list is empty
-//     until Phase 8 produces suggestions; the empty + disabled states render.
+//     build…") + Cancel / Generate. Generate calls the AI, then appends the
+//     returned fields to the schema (handled by the parent's onGenerate).
+//   • SuggestFieldsDialog: a list of AI-suggested common fields (label + mono
+//     key + type + confidence %) each with a "+ Add" button. The parent drives
+//     loading/error/empty states and the add action.
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
+import { Message } from 'primereact/message';
 
 export interface GenerateFromPromptDialogProps {
   visible: boolean;
   onHide: () => void;
+  /** Run the AI generation for the given description. */
+  onGenerate: (description: string) => void;
+  /** True while the generation request is in flight. */
+  loading: boolean;
+  /** Localised error message to surface, or null. */
+  error: string | null;
 }
 
 export function GenerateFromPromptDialog({
   visible,
   onHide,
+  onGenerate,
+  loading,
+  error,
 }: GenerateFromPromptDialogProps) {
-  const t = useTranslations('formEngine.editor');
   const tAi = useTranslations('formEngine.editor.ai');
   const [prompt, setPrompt] = useState('');
 
@@ -37,22 +46,20 @@ export function GenerateFromPromptDialog({
       style={{ width: 'min(560px, 92vw)' }}
       footer={
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button type="button" label={tAi('cancel')} text onClick={onHide} />
+          <Button type="button" label={tAi('cancel')} text onClick={onHide} disabled={loading} />
           <Button
             type="button"
             icon="pi pi-sparkles"
             label={tAi('generate')}
-            disabled
-            // TODO(form-redesign Phase 8): AI — generate fields from prompt.
+            loading={loading}
+            disabled={loading || prompt.trim().length === 0}
+            onClick={() => onGenerate(prompt.trim())}
           />
         </div>
       }
     >
       <div className="fe-ed-ai-body">
-        <p className="fe-ed-ai-disabled-note">
-          <i className="pi pi-info-circle" aria-hidden />
-          {t('aiPhase8Note')}
-        </p>
+        {error && <Message severity="error" text={error} className="w-full" />}
         <InputTextarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -61,13 +68,14 @@ export function GenerateFromPromptDialog({
           placeholder={tAi('generatePlaceholder')}
           className="w-full"
           aria-label={tAi('generateTitle')}
+          disabled={loading}
         />
       </div>
     </Dialog>
   );
 }
 
-/** A single suggested field (shape mirrors what Phase 8 will produce). */
+/** A single suggested field. */
 export interface FieldSuggestion {
   key: string;
   label: string;
@@ -80,6 +88,10 @@ export interface SuggestFieldsDialogProps {
   onHide: () => void;
   suggestions: FieldSuggestion[];
   onAdd: (suggestion: FieldSuggestion) => void;
+  /** True while suggestions are being fetched. */
+  loading: boolean;
+  /** Localised error message to surface, or null. */
+  error: string | null;
 }
 
 export function SuggestFieldsDialog({
@@ -87,6 +99,8 @@ export function SuggestFieldsDialog({
   onHide,
   suggestions,
   onAdd,
+  loading,
+  error,
 }: SuggestFieldsDialogProps) {
   const t = useTranslations('formEngine.editor');
   const tAi = useTranslations('formEngine.editor.ai');
@@ -103,12 +117,14 @@ export function SuggestFieldsDialog({
       }
     >
       <div className="fe-ed-ai-body">
-        <p className="fe-ed-ai-disabled-note">
-          <i className="pi pi-info-circle" aria-hidden />
-          {t('aiPhase8Note')}
-        </p>
         <p className="fe-ed-preview-hint">{tAi('suggestSubtitle')}</p>
-        {suggestions.length === 0 ? (
+        {error && <Message severity="error" text={error} className="w-full" />}
+        {loading ? (
+          <div className="fe-ed-empty">
+            <i className="pi pi-spinner pi-spin" aria-hidden />
+            <span className="fe-ed-empty-text">{tAi('loading')}</span>
+          </div>
+        ) : suggestions.length === 0 ? (
           <div className="fe-ed-empty">
             <i className="pi pi-lightbulb" aria-hidden />
             <span className="fe-ed-empty-text">{tAi('suggestEmpty')}</span>

@@ -9,19 +9,29 @@
 // Expressions validate live against the known field keys; invalidity bubbles up
 // through `onExprValidity` so the field's list row raises the red issue badge.
 
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputSwitch } from 'primereact/inputswitch';
+import type { AiFieldRef } from '@/lib/api/form-engine';
 import type { LeafField } from '@ga10/shared';
 import { ExpressionInput } from '../../ui/ExpressionInput';
 import { I18nLabelEditor } from '../../ui/I18nLabelEditor';
 import { applyMessageMap, messageMap } from './i18n-bridge';
+import { AiExpressionButton } from './AiExpressionButton';
+import {
+  useAiGenerateConstraintMessage,
+  useFormEngineAiEnabled,
+} from '../../hooks/useFormEngine';
+import { aiErrorMessage } from '../ai-errors';
 
 export interface ValidationTabProps {
   field: LeafField;
   languages: string[];
   /** Field keys an expression may reference. */
   knownKeys: string[];
+  /** Other fields (key/label/type) for AI cross-field context. */
+  otherFields: AiFieldRef[];
   readOnly: boolean;
   onChange: (next: LeafField) => void;
   /** Per-expression validity → the parent ANDs them to drive the issue badge. */
@@ -34,6 +44,7 @@ export function ValidationTab({
   field,
   languages,
   knownKeys,
+  otherFields,
   readOnly,
   onChange,
   onConstraintValidity,
@@ -41,23 +52,50 @@ export function ValidationTab({
   onCalculationValidity,
 }: ValidationTabProps) {
   const t = useTranslations('formEngine.editor');
+  const tAi = useTranslations('formEngine.editor.ai');
+  const aiEnabled = useFormEngineAiEnabled();
+  const constraintMsgMut = useAiGenerateConstraintMessage();
+  const [msgError, setMsgError] = useState<string | null>(null);
 
   const validators = field.validators ?? {};
   const showCalculation = field.type === 'calculate' || field.calculation != null;
 
-  // AI seam (Phase 8): renders the button but the action is disabled.
-  const aiSuggestButton = (
-    <Button
-      type="button"
-      icon="pi pi-sparkles"
-      size="small"
-      text
-      label={t('aiSuggest')}
-      disabled
-      title={t('aiSuggest')}
-      // TODO(form-redesign Phase 8): AI — suggest expression.
-    />
+  const targetRef: AiFieldRef = useMemo(
+    () => ({ key: field.key, label: field.label || field.key, type: field.type }),
+    [field.key, field.label, field.type],
   );
+
+  const expressionButton = (
+    type: 'constraint' | 'relevant' | 'calculation',
+    onApply: (expr: string) => void,
+  ) =>
+    aiEnabled ? (
+      <AiExpressionButton
+        expressionType={type}
+        targetField={targetRef}
+        otherFields={otherFields}
+        disabled={readOnly}
+        onApply={onApply}
+      />
+    ) : undefined;
+
+  const handleGenerateMessage = () => {
+    const constraint = validators.constraint;
+    if (!constraint) return;
+    setMsgError(null);
+    constraintMsgMut.mutate(
+      { constraint, field: targetRef, languages },
+      {
+        onSuccess: (map) => {
+          // Merge the generated per-language messages into the field's
+          // constraintMessage map (existing values are overwritten).
+          const next = applyMessageMap(field, { ...messageMap(field, languages), ...map });
+          onChange(next);
+        },
+        onError: (e) => setMsgError(aiErrorMessage(e, tAi)),
+      },
+    );
+  };
 
   return (
     <div>
@@ -91,7 +129,12 @@ export function ValidationTab({
           knownKeys={knownKeys}
           placeholder={t('exprPlaceholder')}
           disabled={readOnly}
-          aiSlot={aiSuggestButton}
+          aiSlot={expressionButton('constraint', (expr) =>
+            onChange({
+              ...field,
+              validators: { ...validators, constraint: expr || undefined },
+            }),
+          )}
           aria-label={t('constraintLabel')}
           onValidityChange={onConstraintValidity}
         />
@@ -107,17 +150,26 @@ export function ValidationTab({
           rows={2}
           disabled={readOnly}
         />
-        <div style={{ marginTop: 6 }}>
-          <Button
-            type="button"
-            icon="pi pi-sparkles"
-            size="small"
-            text
-            label={t('ai.generateMessage')}
-            disabled
-            // TODO(form-redesign Phase 8): AI — generate constraint message.
-          />
-        </div>
+        {aiEnabled && (
+          <div style={{ marginTop: 6 }}>
+            <Button
+              type="button"
+              icon="pi pi-sparkles"
+              size="small"
+              text
+              label={t('ai.generateMessage')}
+              loading={constraintMsgMut.isPending}
+              disabled={readOnly || !validators.constraint}
+              title={!validators.constraint ? tAi('needConstraint') : undefined}
+              onClick={handleGenerateMessage}
+            />
+            {msgError && (
+              <span className="fe-expression-error" role="alert" style={{ marginLeft: 8 }}>
+                {msgError}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="fe-ed-field">
@@ -133,7 +185,12 @@ export function ValidationTab({
           knownKeys={knownKeys}
           placeholder={t('exprPlaceholder')}
           disabled={readOnly}
-          aiSlot={aiSuggestButton}
+          aiSlot={expressionButton('relevant', (expr) =>
+            onChange({
+              ...field,
+              validators: { ...validators, relevant: expr || undefined },
+            }),
+          )}
           aria-label={t('relevantLabel')}
           onValidityChange={onRelevantValidity}
         />
@@ -148,7 +205,9 @@ export function ValidationTab({
             knownKeys={knownKeys}
             placeholder={t('exprPlaceholder')}
             disabled={readOnly}
-            aiSlot={aiSuggestButton}
+            aiSlot={expressionButton('calculation', (expr) =>
+              onChange({ ...field, calculation: expr }),
+            )}
             aria-label={t('calculationLabel')}
             onValidityChange={onCalculationValidity}
           />

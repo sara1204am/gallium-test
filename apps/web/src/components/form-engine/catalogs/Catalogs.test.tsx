@@ -40,6 +40,8 @@ const deleteMutate = vi.fn();
 const useCreateCatalog = vi.fn(() => ({ mutate: createMutate, isPending: false }));
 const useUpdateCatalog = vi.fn(() => ({ mutate: updateMutate, isPending: false }));
 const useDeleteCatalog = vi.fn(() => ({ mutate: deleteMutate, isPending: false }));
+// AI capability gate — default OFF (Translate-all hidden) unless a test opts in.
+const useFormEngineAiEnabled = vi.fn(() => false);
 
 vi.mock('../hooks/useFormEngine', () => ({
   useCatalogs: () => useCatalogs(),
@@ -48,6 +50,7 @@ vi.mock('../hooks/useFormEngine', () => ({
   useCreateCatalog: () => useCreateCatalog(),
   useUpdateCatalog: () => useUpdateCatalog(),
   useDeleteCatalog: () => useDeleteCatalog(),
+  useFormEngineAiEnabled: () => useFormEngineAiEnabled(),
 }));
 
 // `next/navigation` — the screen reads `?component`.
@@ -131,7 +134,7 @@ describe('Catalogs', () => {
     expect(container.querySelector('[dir="rtl"]')).toBeInTheDocument();
   });
 
-  it('opens the option editor on select, showing the UID, the option table, and the DISABLED Phase 8 Translate-all seam', () => {
+  it('opens the option editor on select, showing the UID + option table; Translate-all is hidden when AI is off', () => {
     useCatalogs.mockReturnValue({
       data: [makeCatalog()],
       isLoading: false,
@@ -151,10 +154,24 @@ describe('Catalogs', () => {
     expect(screen.getByDisplayValue('United States')).toBeInTheDocument();
     expect(screen.getByDisplayValue('États-Unis')).toBeInTheDocument();
 
-    // The multi-language project (en+fr) shows the Translate-all button DISABLED
-    // (Phase 8 AI seam).
+    // AI capability OFF (default mock) → the Translate-all button is not rendered.
+    expect(screen.queryByRole('button', { name: /Translate all/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the Translate-all button (enabled) when the AI capability is on', () => {
+    useCatalogs.mockReturnValue({
+      data: [makeCatalog()],
+      isLoading: false,
+      isError: false,
+    });
+    useFormEngineAiEnabled.mockReturnValue(true);
+
+    renderRtl(<Catalogs />);
+    fireEvent.click(screen.getByRole('button', { name: /countries/i }));
+
+    // Multi-language project (en+fr) + AI on → the wired Translate-all button.
     const translateBtn = screen.getByRole('button', { name: /Translate all/i });
-    expect(translateBtn).toBeDisabled();
+    expect(translateBtn).toBeEnabled();
   });
 
   it('shows the empty detail prompt when nothing is selected', () => {

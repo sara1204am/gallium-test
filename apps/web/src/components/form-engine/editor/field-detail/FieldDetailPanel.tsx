@@ -14,13 +14,13 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from 'primereact/button';
 import {
   isSectionSentinel,
   type ColumnDef,
   type FieldElement,
   type LeafField,
 } from '@ga10/shared';
+import type { AiFieldRef } from '@/lib/api/form-engine';
 import { elementIcon } from '../field-element';
 import type { QaBlock } from '../qa-coverage';
 import { BasicsTab, type CatalogChoice } from './BasicsTab';
@@ -28,6 +28,7 @@ import { ValidationTab } from './ValidationTab';
 import { QaCoveragePanel } from './QaCoveragePanel';
 import { PdfTab } from './PdfTab';
 import { SectionDetail } from './SectionDetail';
+import { ImproveFieldButton } from './ImproveFieldButton';
 
 type DetailTab = 'basics' | 'validation' | 'qa' | 'pdf';
 
@@ -40,6 +41,8 @@ export interface FieldDetailPanelProps {
   catalogs: CatalogChoice[];
   /** Field keys an expression may reference (all leaf keys in the form). */
   knownKeys: string[];
+  /** All leaf fields (key/label/type) for AI cross-field context. */
+  allFields: AiFieldRef[];
   /** Keys referenced by saved submissions → locked from rename (best-effort). */
   lockedKeys: ReadonlySet<string>;
   readOnly: boolean;
@@ -57,6 +60,7 @@ export function FieldDetailPanel({
   columns,
   catalogs,
   knownKeys,
+  allFields,
   lockedKeys,
   readOnly,
   qa,
@@ -106,6 +110,9 @@ export function FieldDetailPanel({
   const field = element as LeafField;
   const label = field.label || field.key;
 
+  // Other fields = every leaf except the one being edited (for AI context).
+  const otherFields = allFields.filter((f) => f.key !== field.key);
+
   const TABS: Array<{ key: DetailTab; labelKey: string }> = [
     { key: 'basics', labelKey: 'basics' },
     { key: 'validation', labelKey: 'validation' },
@@ -125,14 +132,12 @@ export function FieldDetailPanel({
           </div>
           <div className="fe-ed-detail-key">{field.key}</div>
         </div>
-        <Button
-          type="button"
-          icon="pi pi-sparkles"
-          size="small"
-          outlined
-          label={t('ai.improveField')}
-          disabled
-          // TODO(form-redesign Phase 8): AI — improve this field.
+        <ImproveFieldButton
+          field={field}
+          otherFields={otherFields}
+          languages={languages}
+          disabled={readOnly}
+          onApply={(next) => onChange(cid, next)}
         />
       </div>
 
@@ -171,6 +176,7 @@ export function FieldDetailPanel({
             field={field}
             languages={languages}
             knownKeys={knownKeys}
+            otherFields={otherFields}
             readOnly={readOnly}
             onChange={(next) => onChange(cid, next)}
             onConstraintValidity={(v) => {

@@ -2,7 +2,8 @@
 
 > Server-side domain services for the rebuilt Form Engine (Phase 2b).
 > They author the `fe_*` tables, build the publish artifact, and apply it
-> in-process to the Gallium runtime tables. Non-AI only — AI is Phase 8.
+> in-process to the Gallium runtime tables. The SYNCHRONOUS AI surfaces live in
+> `ai.service.ts` (Phase 8a). The heavy analyze/translate JOBS are Phase 8b.
 
 ## Structure
 
@@ -30,7 +31,12 @@ server/services/form-engine/
 │                                 structural validator (fail-safe; advisory).
 ├── cross-field.ts                cross-field rule evaluator (gte / sum-equals / required-if).
 ├── classify-operation.ts        schema-diff classifier (safe / forward-only / unsafe).
-└── turnstile.ts                  Cloudflare Turnstile verifier for public submits.
+├── turnstile.ts                  Cloudflare Turnstile verifier for public submits.
+└── ai.service.ts                 SYNCHRONOUS AI surfaces (Phase 8a): generate-schema,
+                                  suggest common fields, field conversation (improve),
+                                  generate-expression, constraint-message, translate-text,
+                                  catalog-review. All flow through `llm()` + log to
+                                  `ai_prompt_log` (feature `form-engine.<surface>`).
 ```
 
 ## Layering
@@ -58,12 +64,21 @@ server/services/form-engine/
 - Editable catalogs merge; non-editable overwrite.
 - Services are count-only — Gallium has no runtime service table.
 
-## AI seams (Phase 8 — DO NOT implement here)
+## AI (Phase 8a — synchronous, in `ai.service.ts`)
+
+- One exported fn per AI surface; routes (`app/api/form-engine/ai/*`) stay thin
+  (gate → validate → call fn → `json()`). Gating: `ai.form-builder-nl` capability
+  + `form-engine`/`author` Casbin, enforced in the route via `gateFeAi`.
+- All calls go through the unified `llm()` client and log spend to `ai_prompt_log`.
+- Empty / malformed model output surfaces as `ValidationError` (clean 400s).
+
+## AI seams still deferred (Phase 8b — DO NOT implement here)
 
 - `authoring.service.ts → getAnalyzableForm` is the NON-AI analyze pre-flight
   only. The actual AI analyze enqueue (document → model → schema write-back) is
   deferred; the marker is `TODO(form-redesign Phase 8): AI` in that file.
-- No AI service files exist in this directory by design.
+- The heavy schema-translation JOB (full workbench form → translated schema) is
+  Phase 8b (BullMQ worker), not in `ai.service.ts`.
 
 ## Rules to follow when editing
 

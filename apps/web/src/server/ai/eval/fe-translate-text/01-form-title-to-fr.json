@@ -1,0 +1,12 @@
+{
+  "name": "Translate form title from English to French",
+  "input": {
+    "text": "Beneficiary Registration Form",
+    "sourceLanguage": "en",
+    "targetLanguages": ["fr"],
+    "context": "form title"
+  },
+  "expected": {
+    "fr": { "containsAny": ["inscription", "bénéficiaire", "formulaire", "enregistrement"] }
+  }
+}

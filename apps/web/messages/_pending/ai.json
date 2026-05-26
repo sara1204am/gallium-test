@@ -1,0 +1,23 @@
+{
+  "formEngine.editor.ai.loading": "Asking AI…",
+  "formEngine.editor.ai.apply": "Apply",
+  "formEngine.editor.ai.applyPatch": "Apply change",
+  "formEngine.editor.ai.expressionPromptLabel": "Describe the rule in plain language",
+  "formEngine.editor.ai.expressionPromptPlaceholder": "e.g. must be at least 18 and a valid email",
+  "formEngine.editor.ai.improveTitle": "Improve this field with AI",
+  "formEngine.editor.ai.improveSubtitle": "Describe how the field should change — the AI proposes a one-click update.",
+  "formEngine.editor.ai.improvePlaceholder": "e.g. make the label clearer and add a max length",
+  "formEngine.editor.ai.error.ai_feature_disabled": "AI is turned off for this workspace.",
+  "formEngine.editor.ai.error.ai_empty_response": "The AI returned an empty response. Try rephrasing.",
+  "formEngine.editor.ai.error.ai_invalid_response": "The AI returned an unexpected response. Try again.",
+  "formEngine.editor.ai.error.form_engine_forbidden": "You don't have permission to use AI here.",
+  "formEngine.editor.ai.error.catalog_not_found": "Catalog not found.",
+  "formEngine.editor.ai.error.project_not_found": "Form Engine project not found.",
+  "formEngine.editor.ai.error.invalid": "The request was invalid. Try rephrasing.",
+  "formEngine.editor.ai.error.generic": "AI request failed. Please try again.",
+  "integrations.standaloneForms.newFromDescription": "New from a description (AI)",
+  "integrations.standaloneForms.describePlaceholder": "Describe the form you want, e.g. a volunteer sign-up with name, email, availability…",
+  "integrations.standaloneForms.generateWithAi": "Generate with AI",
+  "integrations.standaloneForms.generating": "Generating…",
+  "integrations.standaloneForms.describeFirst": "Describe the form first"
+}

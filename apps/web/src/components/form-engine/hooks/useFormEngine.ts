@@ -17,6 +17,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  aiCatalogReview,
+  aiGenerateConstraintMessage,
+  aiGenerateExpression,
+  aiGenerateSchema,
+  aiImproveField,
+  aiSuggestFields,
+  aiTranslateText,
   approveWorkbenchForm,
   autosaveWorkbenchForm,
   bulkDeleteWorkbenchForms,
@@ -30,6 +37,7 @@ import {
   deleteFile,
   deleteService,
   deleteWorkbenchForm,
+  getAICapabilities,
   getCatalog,
   getComponent,
   getFileMeta,
@@ -594,5 +602,80 @@ export function useResolveForm(
 export function usePublishPackage() {
   return useMutation<PublishResult, Error, void>({
     mutationFn: () => publishPackage(),
+  });
+}
+
+// ─── AI (Phase 8a — synchronous capabilities) ─────────────────────────────────
+
+/**
+ * AI capability flags. Editors read this to show/hide/disable AI buttons per
+ * the `ai.form-builder-nl` flag — matching how master gated FE AI surfaces.
+ */
+export function useAICapabilities() {
+  return useQuery({
+    queryKey: [...formEngineKeys.all, 'ai-capabilities'] as const,
+    queryFn: () => getAICapabilities(),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Convenience: is the Form Engine AI capability (`ai.form-builder-nl`) on? */
+export function useFormEngineAiEnabled(): boolean {
+  const { data } = useAICapabilities();
+  return data?.capabilities?.['ai.form-builder-nl']?.enabled ?? false;
+}
+
+/** Generate a list of field additions from a free-text description (toolbar). */
+export function useAiGenerateSchema() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiGenerateSchema>[0]) =>
+      aiGenerateSchema(input),
+  });
+}
+
+/** Suggest common fields (with confidence) for the current form (toolbar). */
+export function useAiSuggestFields() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiSuggestFields>[0]) =>
+      aiSuggestFields(input),
+  });
+}
+
+/** Improve a single field per an instruction (field-detail header). */
+export function useAiImproveField() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiImproveField>[0]) =>
+      aiImproveField(input),
+  });
+}
+
+/** Generate an XLSForm expression from NL (validation tab). */
+export function useAiGenerateExpression() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiGenerateExpression>[0]) =>
+      aiGenerateExpression(input),
+  });
+}
+
+/** Generate a multilingual constraint error message (validation tab). */
+export function useAiGenerateConstraintMessage() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiGenerateConstraintMessage>[0]) =>
+      aiGenerateConstraintMessage(input),
+  });
+}
+
+/** Translate one string into N languages (catalogs "Translate all"). */
+export function useAiTranslateText() {
+  return useMutation({
+    mutationFn: (input: Parameters<typeof aiTranslateText>[0]) =>
+      aiTranslateText(input),
+  });
+}
+
+/** Review a catalog → editable recommendation + duplicate/missing suggestions. */
+export function useAiCatalogReview() {
+  return useMutation({
+    mutationFn: (catalogId: string) => aiCatalogReview(catalogId),
   });
 }

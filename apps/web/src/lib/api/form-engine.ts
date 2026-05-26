@@ -11,7 +11,8 @@
 // mirrored here as plain interfaces — the canonical definitions remain in
 // `src/server/*` and must be kept in lockstep.
 //
-// AI client helpers are intentionally OUT of scope here — they land in Phase 8.
+// AI client helpers (synchronous surfaces) live at the bottom of this file —
+// added in Phase 8a. The async analyze/translate jobs are Phase 8b.
 
 import type {
   FieldElement,
@@ -924,6 +925,139 @@ export async function deleteFile(fileKey: string): Promise<{ ok: boolean }> {
     { method: 'DELETE' },
     { csrf: true },
   );
+}
+
+// ─── AI (Phase 8a — synchronous capabilities) ───────────────────────────────────
+// Thin POST wrappers over `/api/form-engine/ai/*`. Each is gated server-side by
+// the `ai.form-builder-nl` capability + the `form-engine`/`author` Casbin action;
+// a disabled capability or denied role surfaces as an `ApiError` (403).
+
+/** A single field reference passed to the AI for cross-field context. */
+export interface AiFieldRef {
+  key: string;
+  label: string;
+  type: string;
+}
+
+/** POST /api/form-engine/ai/generate-schema — NL description → field additions. */
+export async function aiGenerateSchema(input: {
+  description: string;
+  languages: string[];
+}): Promise<{ fields: FieldElement[] }> {
+  return call<{ fields: FieldElement[] }>(
+    '/api/form-engine/ai/generate-schema',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** One suggested common field — mirrors the P-FE-4 prompt output entry. */
+export interface AiSuggestedField {
+  key: string;
+  label: string;
+  type: string;
+  appearsIn: string[];
+  sourceKeys: Record<string, string>;
+  confidence: number;
+}
+
+/** POST /api/form-engine/ai/suggest-fields — suggest common fields w/ confidence. */
+export async function aiSuggestFields(input: {
+  formFields: AiFieldRef[];
+  title?: string;
+  languages: string[];
+}): Promise<{ suggestedCommonFields: AiSuggestedField[] }> {
+  return call<{ suggestedCommonFields: AiSuggestedField[] }>(
+    '/api/form-engine/ai/suggest-fields',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/ai/improve-field — refine one field; message + patch. */
+export async function aiImproveField(input: {
+  field: AiFieldRef & {
+    validators?: Record<string, unknown>;
+    relevant?: string;
+    constraint?: string;
+    calculation?: string;
+  };
+  formFields: AiFieldRef[];
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+  languages: string[];
+}): Promise<{ message: string; patch?: Record<string, unknown> }> {
+  return call<{ message: string; patch?: Record<string, unknown> }>(
+    '/api/form-engine/ai/improve-field',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/ai/generate-expression — NL → XLSForm `${ref}` expression. */
+export async function aiGenerateExpression(input: {
+  description: string;
+  expressionType: 'constraint' | 'relevant' | 'calculation';
+  targetField: AiFieldRef;
+  otherFields: AiFieldRef[];
+}): Promise<{ expression: string; explanation: string; confidence: number }> {
+  return call<{ expression: string; explanation: string; confidence: number }>(
+    '/api/form-engine/ai/generate-expression',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/ai/generate-constraint-message — constraint → i18n message. */
+export async function aiGenerateConstraintMessage(input: {
+  constraint: string;
+  field: AiFieldRef;
+  languages: string[];
+}): Promise<Record<string, string>> {
+  return call<Record<string, string>>(
+    '/api/form-engine/ai/generate-constraint-message',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** POST /api/form-engine/ai/translate-text — translate one string into N langs. */
+export async function aiTranslateText(input: {
+  text: string;
+  sourceLanguage: string;
+  targetLanguages: string[];
+  context?: string;
+}): Promise<Record<string, string>> {
+  return call<Record<string, string>>(
+    '/api/form-engine/ai/translate-text',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** Result of `POST /api/form-engine/ai/catalog-review`. */
+export interface AiCatalogReview {
+  editableRecommendation: boolean;
+  editableRationale: string;
+  duplicateSuggestions: Array<{ valueA: string; valueB: string; reason: string }>;
+  missingSuggestions: Array<{ value: string; label: string; reason: string }>;
+}
+
+/** POST /api/form-engine/ai/catalog-review — review a catalog (editable + dups). */
+export async function aiCatalogReview(catalogId: string): Promise<AiCatalogReview> {
+  return call<AiCatalogReview>(
+    '/api/form-engine/ai/catalog-review',
+    { method: 'POST', body: JSON.stringify({ catalogId }) },
+    { csrf: true },
+  );
+}
+
+// ─── AI capability flags (client-side gating) ────────────────────────────────────
+
+/** GET /api/ai/capabilities — the per-key enabled/visibility map. */
+export async function getAICapabilities(): Promise<{
+  capabilities: Record<string, { enabled: boolean; visibility: string }>;
+}> {
+  return call('/api/ai/capabilities');
 }
 
 // ─── Developer Kit export ───────────────────────────────────────────────────────

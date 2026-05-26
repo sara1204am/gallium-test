@@ -32,6 +32,7 @@ import { useAutosaveWorkbenchForm } from '../hooks/useFormEngine';
 import {
   cloneElement,
   collectKeys,
+  generateUid,
   makeLeafField,
   makeSectionSentinel,
   nextCid,
@@ -63,6 +64,12 @@ export interface UseFormSchemaResult {
   // Field mutations ───────────────────────────────────────────────────────────
   addFieldType: (type: FormEngineFieldType) => string | null;
   addSection: () => string | null;
+  /**
+   * Append AI-generated `FieldElement[]` to the end of the schema. Leaf keys
+   * are de-duplicated against the existing key set, and leaf fields get a fresh
+   * `uid`. Returns the cid of the first appended element (for selection).
+   */
+  appendElements: (incoming: FieldElement[]) => string | null;
   updateElement: (cid: string, next: FieldElement) => void;
   duplicateElement: (cid: string) => void;
   removeElement: (cid: string) => void;
@@ -202,6 +209,34 @@ export function useFormSchema(
     commit([...elements, row]);
     return cid;
   }, [commit, elements, readOnly]);
+
+  const appendElements = useCallback(
+    (incoming: FieldElement[]): string | null => {
+      if (readOnly || incoming.length === 0) return null;
+      const keys = collectKeys(elements);
+      const rows: EditorElement[] = [];
+      const newQa: Record<string, QaBlock> = {};
+      for (const raw of incoming) {
+        const cid = nextCid();
+        let element = raw;
+        if (isLeafField(raw)) {
+          // De-duplicate the leaf key against the live set + already-appended.
+          let key = raw.key;
+          if (keys.has(key)) key = uniqueCopyKey(key, keys);
+          keys.add(key);
+          element = { ...raw, key, uid: generateUid() };
+          newQa[cid] = emptyQaBlock();
+        }
+        rows.push({ cid, element });
+      }
+      if (Object.keys(newQa).length > 0) {
+        setQaByCid((prev) => ({ ...prev, ...newQa }));
+      }
+      commit([...elements, ...rows]);
+      return rows[0]?.cid ?? null;
+    },
+    [commit, elements, readOnly],
+  );
 
   const updateElement = useCallback(
     (cid: string, next: FieldElement) => {
@@ -344,6 +379,7 @@ export function useFormSchema(
       setReadOnly,
       addFieldType,
       addSection,
+      appendElements,
       updateElement,
       duplicateElement,
       removeElement,
@@ -365,6 +401,7 @@ export function useFormSchema(
       readOnly,
       addFieldType,
       addSection,
+      appendElements,
       updateElement,
       duplicateElement,
       removeElement,

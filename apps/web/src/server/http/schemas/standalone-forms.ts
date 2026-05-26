@@ -26,6 +26,27 @@ export const createStandaloneSchema = z
   .strict();
 export type CreateStandaloneInput = z.infer<typeof createStandaloneSchema>;
 
+/**
+ * Phase 8a — create a brand-new standalone form from a natural-language
+ * description via the LLM. `name`/`slug` are optional overrides; the AI
+ * suggests them when absent.
+ */
+export const createFromDescriptionSchema = z
+  .object({
+    description: z.string().min(1).max(2000),
+    name: z.string().min(1).max(200).optional(),
+    slug: z
+      .string()
+      .min(1)
+      .max(100)
+      .regex(/^[a-z][a-z0-9-]*$/)
+      .optional(),
+    portalVisible: z.boolean().optional().default(false),
+    anonymousAllowed: z.boolean().optional().default(false),
+  })
+  .strict();
+export type CreateFromDescriptionInput = z.infer<typeof createFromDescriptionSchema>;
+
 export const addPlacementSchema = z
   .object({
     kind: z.enum(PLACEMENT_KINDS),

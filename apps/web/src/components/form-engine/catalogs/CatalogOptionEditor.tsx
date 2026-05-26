@@ -17,10 +17,12 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import type { I18nMap } from '@ga10/shared';
-import type {
-  FormEngineCatalog,
-  FormEngineCatalogOption,
+import {
+  aiTranslateText,
+  type FormEngineCatalog,
+  type FormEngineCatalogOption,
 } from '@/lib/api/form-engine';
+import { useFormEngineAiEnabled } from '../hooks/useFormEngine';
 
 /** A draft option row — label is always a per-language map while editing. */
 interface DraftOption {
@@ -84,10 +86,14 @@ export function CatalogOptionEditor({
   onSaveOptions,
 }: CatalogOptionEditorProps) {
   const t = useTranslations('formEngine.catalogs');
+  const tAi = useTranslations('formEngine.editor.ai');
+  const aiEnabled = useFormEngineAiEnabled();
   const locked = !catalog.editable;
 
   const [draft, setDraft] = useState<DraftOption[]>([]);
   const [dirty, setDirty] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState<string | null>(null);
 
   // Reseed whenever the persisted options change. The parent also keys this
   // editor by `catalog.id`, so a different catalog remounts it from scratch.
@@ -144,6 +150,50 @@ export function CatalogOptionEditor({
     onSaveOptions(draft.map(fromDraft));
   }
 
+  /**
+   * Fill every missing non-primary label from its primary-language value via the
+   * AI translate-text route (one call per source string; results fan out to all
+   * target languages). Only options with a primary label and ≥1 missing target
+   * are touched; the result is staged into the draft (the user still saves).
+   */
+  async function translateAll() {
+    const primary = langs[0];
+    if (!primary) return;
+    const targets = langs.slice(1);
+    if (targets.length === 0) return;
+
+    setTranslating(true);
+    setTranslateError(null);
+    try {
+      const next = draft.map((o) => ({ ...o, label: { ...o.label } }));
+      for (const opt of next) {
+        const source = opt.label[primary]?.trim();
+        if (!source) continue;
+        const missing = targets.filter((lang) => !opt.label[lang]?.trim());
+        if (missing.length === 0) continue;
+        const translated = await aiTranslateText({
+          text: source,
+          sourceLanguage: primary,
+          targetLanguages: missing,
+          context: 'catalog option label',
+        });
+        for (const lang of missing) {
+          const value = translated[lang];
+          if (value) opt.label[lang] = value;
+        }
+      }
+      setDraft(next);
+      setDirty(true);
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      setTranslateError(
+        code === 'ai_feature_disabled' ? tAi('error.ai_feature_disabled') : tAi('error.generic'),
+      );
+    } finally {
+      setTranslating(false);
+    }
+  }
+
   const multiLang = langs.length > 1;
 
   return (
@@ -183,15 +233,15 @@ export function CatalogOptionEditor({
           {catalog.title || catalog.name}
         </h2>
         <div className="fe-cat-options-head-actions">
-          {multiLang && (
-            // TODO(form-redesign Phase 8): AI translate-all — fill missing
-            // option labels from the primary language via /api/form-engine/ai/*.
+          {multiLang && aiEnabled && (
             <Button
               icon="pi pi-sparkles"
               label={t('translateAll')}
               outlined
               size="small"
-              disabled
+              loading={translating}
+              disabled={locked || translating || draft.length === 0}
+              onClick={() => void translateAll()}
             />
           )}
           <Button
@@ -203,6 +253,12 @@ export function CatalogOptionEditor({
           />
         </div>
       </div>
+
+      {translateError && (
+        <p className="fe-cat-locked-notice" role="alert">
+          <i className="pi pi-exclamation-triangle" aria-hidden /> {translateError}
+        </p>
+      )}
 
       {draft.length === 0 ? (
         <p className="fe-cat-options-empty">{t('optionsEmpty')}</p>

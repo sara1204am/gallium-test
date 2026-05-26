@@ -19,12 +19,20 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
+  ValidationError,
 } from '../http/errors';
 import { enforce as aclEnforce } from '../auth/acl';
 import { standaloneAlertQueue } from '../queues/standalone-alert.queue';
+import { llm } from '../ai/client';
+import {
+  systemPrompt as fromDescSystem,
+  userPrompt as fromDescUser,
+  responseSchema as fromDescSchema,
+} from '../ai/prompts/standalone-form-from-description';
 import type {
   AddPlacementInput,
   CreateStandaloneInput,
+  CreateFromDescriptionInput,
   IssueTokenInput,
   SubmitStandaloneInput,
 } from '../http/schemas/standalone-forms';
@@ -129,12 +137,133 @@ export async function createStandalone(
   return { standalone };
 }
 
-// TODO(form-redesign Phase 8): AI — `createFromDescription`. Master generated a
-// brand-new form_definition from a natural-language description via the LLM
-// (prompt `ai/prompts/standalone-form-from-description`, removed in Phase 0).
-// Rebuild that AI authoring path in Phase 8: prompt → schema → create
-// form_definition + form_standalone in one transaction, defaulting
-// `alertTargetRole` to the AI's suggested role.
+// ─── admin: create from a natural-language description (AI) ───────────────────
+
+/** Strip markdown JSON fences the model may emit despite instructions. */
+function stripFence(raw: string): string {
+  return raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/, '')
+    .trim();
+}
+
+/** Mint a slug that doesn't collide with an existing `form_definition.slug`. */
+async function uniqueSlug(ctx: RequestContext, base: string): Promise<string> {
+  const root = base.slice(0, 90);
+  let candidate = root;
+  let n = 1;
+  // Bounded probe — slugs are low-cardinality per office, so a few tries suffice.
+  while (await ctx.prisma.form_definition.findUnique({ where: { slug: candidate }, select: { id: true } })) {
+    n += 1;
+    candidate = `${root}-${n}`;
+  }
+  return candidate;
+}
+
+/**
+ * P38 — Generate a brand-new form from a natural-language description via the
+ * LLM, then create the `form_definition` + bind a `form_standalone` to it in one
+ * transaction. The AI's `suggestedAlertRole` (if any) seeds `alertTargetRole`.
+ *
+ * Capability gating (`ai.form-builder-nl`) is enforced in the Route Handler.
+ */
+export async function createFromDescription(
+  ctx: RequestContext,
+  roles: string[],
+  input: CreateFromDescriptionInput,
+) {
+  if (!(await aclEnforce(roles, 'form:*', 'update'))) throw new ForbiddenError('forbidden');
+  // biome-ignore lint/style/noNonNullAssertion: route handler injects user
+  const userId = ctx.user!.id;
+
+  // 1. Prompt → schema (logged to ai_prompt_log under surface='web').
+  const t0 = Date.now();
+  let status: 'ok' | 'error' = 'ok';
+  let model = 'unknown';
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let rawText: string;
+  try {
+    const result = await llm().complete({
+      system: fromDescSystem,
+      user: fromDescUser({ description: input.description }),
+      json: true,
+      maxTokens: 4_000,
+    });
+    rawText = result.text;
+    model = result.model;
+    inputTokens = result.usage?.inputTokens ?? 0;
+    outputTokens = result.usage?.outputTokens ?? 0;
+  } catch (err) {
+    status = 'error';
+    throw err;
+  } finally {
+    void ctx.prisma.ai_prompt_log
+      .create({
+        data: {
+          userId,
+          officeId: ctx.user?.officeIds?.[0] ?? null,
+          feature: 'standalone.from-description',
+          surface: 'web',
+          model,
+          inputTokens,
+          outputTokens,
+          durationMs: Date.now() - t0,
+          status,
+        },
+      })
+      .catch((e: unknown) => ctx.logger.warn({ err: e }, 'standalone: ai prompt log failed'));
+  }
+
+  const text = stripFence(rawText).trim();
+  if (!text) throw new ValidationError('ai_empty_response');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new ValidationError('ai_invalid_response');
+  }
+  const spec = fromDescSchema.parse(parsed);
+
+  // 2. Create the form_definition + bind a standalone in one transaction.
+  const slug = await uniqueSlug(ctx, input.slug ?? spec.slug);
+  const name = input.name ?? spec.name;
+
+  const { standalone, formDefinitionId } = await ctx.prisma.$transaction(async (tx) => {
+    const form = await tx.form_definition.create({
+      data: {
+        id: crypto.randomUUID(),
+        slug,
+        name,
+        description: spec.description ?? null,
+        fields: spec.fields as object,
+        status: 'active',
+        updatedAt: Date.now(),
+      },
+      select: { id: true },
+    });
+
+    const created = await tx.form_standalone.create({
+      data: {
+        formDefinitionId: form.id,
+        name,
+        description: spec.description ?? null,
+        activationKind: 'always',
+        activationValue: {},
+        portalVisible: input.portalVisible,
+        anonymousAllowed: input.anonymousAllowed,
+        alertTargetRole: spec.suggestedAlertRole ?? null,
+        status: 'active',
+        createdBy: userId,
+        updatedAt: Date.now(),
+      },
+    });
+
+    return { standalone: created, formDefinitionId: form.id };
+  });
+
+  return { standalone, formDefinitionId, suggestedAlertRole: spec.suggestedAlertRole ?? null };
+}
 
 // ─── admin: placements ───────────────────────────────────────────────────────
 

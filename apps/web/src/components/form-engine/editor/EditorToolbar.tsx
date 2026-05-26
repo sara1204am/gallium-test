@@ -25,6 +25,8 @@ export interface EditorToolbarProps {
   redoBusy: boolean;
   saveBusy: boolean;
   previewOpen: boolean;
+  /** Whether the Form Engine AI capability is enabled (gates the AI buttons). */
+  aiEnabled: boolean;
   onUndo: () => void;
   onRedo: () => void;
   onGenerate: () => void;
@@ -45,6 +47,7 @@ export function EditorToolbar({
   redoBusy,
   saveBusy,
   previewOpen,
+  aiEnabled,
   onUndo,
   onRedo,
   onGenerate,
@@ -109,23 +112,29 @@ export function EditorToolbar({
           loading={redoBusy}
           onClick={onRedo}
         />
-        <span className="fe-ed-toolbar-divider" aria-hidden />
-        <Button
-          type="button"
-          icon="pi pi-sparkles"
-          text
-          size="small"
-          label={t('ai.generateFromPrompt')}
-          onClick={onGenerate}
-        />
-        <Button
-          type="button"
-          icon="pi pi-lightbulb"
-          text
-          size="small"
-          label={t('ai.suggestFields')}
-          onClick={onSuggest}
-        />
+        {aiEnabled && (
+          <>
+            <span className="fe-ed-toolbar-divider" aria-hidden />
+            <Button
+              type="button"
+              icon="pi pi-sparkles"
+              text
+              size="small"
+              label={t('ai.generateFromPrompt')}
+              disabled={readOnly}
+              onClick={onGenerate}
+            />
+            <Button
+              type="button"
+              icon="pi pi-lightbulb"
+              text
+              size="small"
+              label={t('ai.suggestFields')}
+              disabled={readOnly}
+              onClick={onSuggest}
+            />
+          </>
+        )}
         <span className="fe-ed-toolbar-divider" aria-hidden />
         <Button
           type="button"

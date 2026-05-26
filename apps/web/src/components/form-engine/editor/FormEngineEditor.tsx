@@ -36,6 +36,12 @@ import {
   useUndoFormEdit,
   useUndoStatus,
 } from './editor-data';
+import {
+  useAiGenerateSchema,
+  useAiSuggestFields,
+  useFormEngineAiEnabled,
+} from '../hooks/useFormEngine';
+import { aiErrorMessage } from './ai-errors';
 import { useFormSchema } from './useFormSchema';
 import { collectKeys } from './field-element';
 import { EditorToolbar } from './EditorToolbar';
@@ -83,6 +89,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     setReadOnly,
     addFieldType,
     addSection,
+    appendElements,
     updateElement,
     duplicateElement,
     removeElement,
@@ -95,6 +102,17 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     applyServerSchema,
     flush,
   } = schema;
+
+  // ── AI (Phase 8a) ────────────────────────────────────────────────────────────
+  const tAi = useTranslations('formEngine.editor.ai');
+  const aiEnabled = useFormEngineAiEnabled();
+  const generateMut = useAiGenerateSchema();
+  const suggestMut = useAiSuggestFields();
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<
+    Array<{ key: string; label: string; type: string; confidence: number }>
+  >([]);
 
   // ── Catalogs for choice binding + preview resolution ────────────────────────
   const catalogsQuery = useEditorCatalogs(form?.componentId ?? null);
@@ -306,6 +324,80 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     [removeElement],
   );
 
+  // ── AI: generate from prompt / suggest fields ────────────────────────────────
+  const fieldRefs = useMemo(
+    () =>
+      elements
+        .filter((row) => isLeafField(row.element))
+        .map((row) => {
+          const f = row.element as LeafField;
+          return { key: f.key, label: f.label || f.key, type: f.type };
+        }),
+    [elements],
+  );
+
+  const handleGenerate = useCallback(
+    (description: string) => {
+      setGenerateError(null);
+      generateMut.mutate(
+        { description, languages },
+        {
+          onSuccess: (res) => {
+            const cid = appendElements(res.fields);
+            if (cid) {
+              setSelectedCid(cid);
+              setCenterTab('fields');
+            }
+            setGenerateOpen(false);
+            toastRef.current?.show({
+              severity: 'success',
+              detail: tAi('generateApplied', { count: res.fields.length }),
+              life: 3000,
+            });
+          },
+          onError: (e) => setGenerateError(aiErrorMessage(e, tAi)),
+        },
+      );
+    },
+    [appendElements, generateMut, languages, tAi],
+  );
+
+  const handleOpenSuggest = useCallback(() => {
+    setSuggestError(null);
+    setSuggestions([]);
+    setSuggestOpen(true);
+    suggestMut.mutate(
+      { formFields: fieldRefs, title: form?.title, languages },
+      {
+        onSuccess: (res) =>
+          setSuggestions(
+            res.suggestedCommonFields.map((s) => ({
+              key: s.key,
+              label: s.label,
+              type: s.type,
+              confidence: s.confidence,
+            })),
+          ),
+        onError: (e) => setSuggestError(aiErrorMessage(e, tAi)),
+      },
+    );
+  }, [fieldRefs, form?.title, languages, suggestMut, tAi]);
+
+  const handleAddSuggestion = useCallback(
+    (s: { key: string; label: string; type: string }) => {
+      const cid = appendElements([
+        { type: s.type as LeafField['type'], key: s.key, label: s.label },
+      ]);
+      if (cid) {
+        setSelectedCid(cid);
+        setCenterTab('fields');
+      }
+      // Remove the added suggestion from the list (it's now in the form).
+      setSuggestions((prev) => prev.filter((x) => x.key !== s.key));
+    },
+    [appendElements],
+  );
+
   // ── Locked keys (best-effort): approved forms guard their existing keys. ─────
   const lockedKeys = useMemo<ReadonlySet<string>>(() => {
     if (!form || (form.status !== 'approved' && !form.reviewerApproved)) {
@@ -367,10 +459,14 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           redoBusy={redoEdit.isPending}
           saveBusy={snapshot.isPending}
           previewOpen={previewOpen}
+          aiEnabled={aiEnabled}
           onUndo={handleUndo}
           onRedo={handleRedo}
-          onGenerate={() => setGenerateOpen(true)}
-          onSuggest={() => setSuggestOpen(true)}
+          onGenerate={() => {
+            setGenerateError(null);
+            setGenerateOpen(true);
+          }}
+          onSuggest={handleOpenSuggest}
           onPreview={() => setPreviewOpen((o) => !o)}
           onHistory={() => setHistoryOpen(true)}
           onSave={handleSaveVersion}
@@ -429,6 +525,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
                 columns={columns}
                 catalogs={catalogChoices}
                 knownKeys={knownKeys}
+                allFields={fieldRefs}
                 lockedKeys={lockedKeys}
                 readOnly={readOnly}
                 qa={selectedCid ? getQa(selectedCid) : { must: {}, should: {}, nice: {} }}
@@ -460,14 +557,17 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       <GenerateFromPromptDialog
         visible={generateOpen}
         onHide={() => setGenerateOpen(false)}
+        onGenerate={handleGenerate}
+        loading={generateMut.isPending}
+        error={generateError}
       />
       <SuggestFieldsDialog
         visible={suggestOpen}
         onHide={() => setSuggestOpen(false)}
-        suggestions={[]}
-        onAdd={() => {
-          // TODO(form-redesign Phase 8): AI — add a suggested field.
-        }}
+        suggestions={suggestions}
+        onAdd={handleAddSuggestion}
+        loading={suggestMut.isPending}
+        error={suggestError}
       />
     </div>
   );
