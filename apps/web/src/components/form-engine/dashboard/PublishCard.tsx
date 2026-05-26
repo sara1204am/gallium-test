@@ -1,12 +1,15 @@
 'use client';
 
-// Form Engine — Dashboard / Block C (spec §4): publish to runtime.
+// Form Engine — Dashboard / Block D: publish to runtime.
 //
-// H3 + description + a primary "Publish to runtime" button (pi pi-cloud-upload)
-// that calls `usePublishPackage()` (the active component). Shows a loading
-// state on the button and reports success/error via a PrimeReact Toast (the ref
-// is owned by the Dashboard root so a single toast container serves the screen).
-// On success it also renders an inline summary of what was applied.
+// Faithful port of the prototype's publish card (tmp/form_engine/src/app.jsx): a
+// soft accent→pink gradient surface with a white cloud-upload tile, the heading +
+// description, and a large primary "Publish to runtime" button. The button calls
+// `usePublishPackage()` (the active component) and reports the outcome via the
+// shared Dashboard Toast; on success it also renders an inline applied-summary.
+//
+// The layout header also exposes a Publish button; the prototype keeps this
+// in-page card too, so both remain — they target the same mutation.
 
 import { useState, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
@@ -54,16 +57,20 @@ export function PublishCard({ toastRef }: PublishCardProps) {
   }
 
   return (
-    <section className="fe-card fe-dash-publish">
-      <div className="fe-dash-publish-main">
+    <section className="fe-dash-publish">
+      <span className="fe-dash-publish-tile">
+        <i className="pi pi-cloud-upload" aria-hidden />
+      </span>
+      <div className="fe-dash-publish-body">
         <h3 className="fe-dash-publish-heading">{t('publishHeading')}</h3>
         <p className="fe-dash-publish-desc">{t('publishDescription')}</p>
         {summary && <p className="fe-dash-publish-summary">{summary}</p>}
       </div>
-      <div className="fe-dash-publish-actions">
+      <div className="fe-dash-publish-action">
         <Button
           icon="pi pi-cloud-upload"
           label={publish.isPending ? t('publishing') : t('publishButton')}
+          size="large"
           onClick={handlePublish}
           loading={publish.isPending}
           disabled={publish.isPending}

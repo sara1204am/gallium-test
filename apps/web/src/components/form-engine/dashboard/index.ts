@@ -1,4 +1,4 @@
-// Form Engine — Dashboard screen barrel (spec §4).
+// Form Engine — Dashboard screen barrel.
 //
 // Co-located exports for the /admin/form-engine dashboard. The route page
 // imports `Dashboard` from here. The module-level barrel
@@ -11,4 +11,12 @@ export {
   ComponentsSection,
   type ComponentsSectionProps,
 } from './ComponentsSection';
+export {
+  TemplatesSection,
+  type TemplatesSectionProps,
+} from './TemplatesSection';
 export { PublishCard, type PublishCardProps } from './PublishCard';
+export {
+  NewComponentDialog,
+  type NewComponentDialogProps,
+} from './NewComponentDialog';

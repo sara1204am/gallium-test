@@ -35,9 +35,10 @@ components/form-engine/
 │   ├── I18nLabelEditor      per-language label editor (project languages)
 │   ├── ExpressionInput      XLSForm expr field (+ extractRefs / unknownRefs)
 │   └── ResizableSplitter
-├── dashboard/              /admin/form-engine — project overview + publish
-│   ├── Dashboard.tsx        screen
-│   ├── ProjectCard / ComponentsSection / PublishCard
+├── dashboard/              /admin/form-engine — project + components + templates + publish
+│   ├── Dashboard.tsx        screen (overview + per-component form counts + active-forms stat)
+│   ├── ProjectCard / ComponentsSection / TemplatesSection / PublishCard
+│   ├── NewComponentDialog   useCreateComponent(); TemplatesSection → useSeedFromTemplate()
 ├── workbench/              /admin/form-engine/workbench — master-detail + upload
 │   ├── Workbench.tsx        screen (reads ?component / ?service)
 │   ├── WorkbenchList / WorkbenchDetail / UploadDropzone

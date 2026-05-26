@@ -1,173 +1,241 @@
-/* Form Engine — Dashboard screen styles (spec §4).
+/* Form Engine — Dashboard screen styles.
  *
- * The landing screen: three stacked cards (project overview, components list,
- * publish-to-runtime). Scoped under `.fe-scope` so it inherits the module's
- * design tokens (declared in `form-engine.css`) and never leaks out. Layout uses
- * logical properties (margin-inline / inset-inline) so it mirrors under RTL.
+ * Faithful port of the Claude Design prototype's `DashboardView`
+ * (tmp/form_engine/src/app.jsx). Top to bottom:
+ *   A. Project card        — gradient "G" + name/code/Singleton pill + Stats row
+ *   B. Components section   — uppercase H2 + "New component" + responsive grid
+ *   C. Templates section    — uppercase H2 + caption + TemplateCard grid
+ *   D. Publish card        — accent→pink gradient + cloud tile + primary button
+ *
+ * Scoped under `.fe-scope` so it inherits the module's `--fe-*` tokens and never
+ * leaks. Layout uses logical properties (padding-inline / border-inline) so it
+ * mirrors under RTL. The shared atoms (.fe-card, .fe-pill, .fe-stat,
+ * .fe-brand-logo, .fe-template-card) are styled in `form-engine.css`.
  */
 
 .fe-scope .fe-dashboard {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
+  padding: 32px;
+  max-width: 1180px;
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-/* ── Card shell shared by the three blocks ──────────────────────────────── */
-.fe-scope .fe-card {
-  background: var(--fe-surface);
-  border: 1px solid var(--fe-line);
-  border-radius: var(--fe-radius-lg);
-  padding: 20px 24px;
+/* ── Block A — project card ─────────────────────────────────────────────── */
+.fe-scope .fe-dash-project {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
 }
-
-/* ── Block A — project overview ─────────────────────────────────────────── */
+.fe-scope .fe-dash-project-body {
+  flex: 1;
+  min-width: 200px;
+}
 .fe-scope .fe-dash-project-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 .fe-scope .fe-dash-project-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--fe-ink);
 }
-.fe-scope .fe-code-chip {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--fe-ink-3);
-  background: var(--fe-surface-3);
-  border-radius: var(--fe-radius);
-  padding: 2px 8px;
-}
 .fe-scope .fe-dash-project-desc {
-  margin: 6px 0 0;
-  font-size: 13px;
+  margin: 2px 0 0;
+  font-size: 12px;
   color: var(--fe-ink-3);
+}
+.fe-scope .fe-dash-stats {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  flex-wrap: wrap;
 }
 
-/* 3-column definition list (Languages / Default language / Components). */
-.fe-scope .fe-dl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 18px 0 0;
+/* ── Section heading row (Components / Templates) ───────────────────────── */
+.fe-scope .fe-dash-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.fe-scope .fe-dl-term {
-  margin: 0 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fe-ink-3);
-}
-.fe-scope .fe-dl-def {
+.fe-scope .fe-dash-section-head h2 {
   margin: 0;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--fe-ink);
 }
-.fe-scope .fe-dl-langs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.fe-scope .fe-dash-section-spacer {
+  flex: 1;
 }
-
-/* ── Block B — components ───────────────────────────────────────────────── */
-.fe-scope .fe-dash-section-heading {
-  margin: 0 0 12px;
+.fe-scope .fe-dash-section-caption {
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--fe-ink-3);
 }
+
+/* ── Block B — components grid ──────────────────────────────────────────── */
 .fe-scope .fe-dash-components-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 .fe-scope .fe-component-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: block;
+  width: 100%;
   text-align: start;
   text-decoration: none;
   color: inherit;
   background: var(--fe-surface);
   border: 1px solid var(--fe-line);
-  border-radius: var(--fe-radius-lg);
+  border-radius: 12px;
   padding: 16px;
   cursor: pointer;
   transition:
-    border-color 0.12s ease,
-    box-shadow 0.12s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 .fe-scope .fe-component-card:hover {
   border-color: var(--fe-accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
 }
 .fe-scope .fe-component-card:focus-visible {
-  outline: 2px solid var(--fe-accent);
-  outline-offset: 2px;
+  outline: none;
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 25%, transparent);
 }
 .fe-scope .fe-component-card-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 8px;
+}
+.fe-scope .fe-component-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  flex-shrink: 0;
+}
+.fe-scope .fe-component-card-titles {
+  flex: 1;
+  min-width: 0;
 }
 .fe-scope .fe-component-card-name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--fe-ink);
 }
-.fe-scope .fe-component-card-desc {
-  margin: 0;
-  font-size: 13px;
-  color: var(--fe-ink-2);
-  line-height: 1.45;
+.fe-scope .fe-component-card-kind {
+  font-size: 11px;
+  color: var(--fe-ink-3);
 }
 .fe-scope .fe-component-card-meta {
   font-size: 12px;
   color: var(--fe-ink-3);
 }
 
-/* ── Block C — publish to runtime ───────────────────────────────────────── */
+/* ── Block C — templates grid ───────────────────────────────────────────── */
+.fe-scope .fe-dash-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.fe-scope .fe-dash-templates-empty {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Block D — publish card ─────────────────────────────────────────────── */
 .fe-scope .fe-dash-publish {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
+  align-items: center;
+  gap: 18px;
   flex-wrap: wrap;
+  border-radius: var(--fe-radius-lg);
+  padding: 22px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fe-accent) 8%, white),
+    color-mix(in oklab, var(--fe-accent-grad-2) 5%, white)
+  );
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 18%, var(--fe-line));
 }
-.fe-scope .fe-dash-publish-main {
+.fe-scope .fe-dash-publish-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--fe-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fe-scope .fe-dash-publish-tile .pi {
+  font-size: 24px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-dash-publish-body {
   flex: 1;
-  min-width: 240px;
+  min-width: 220px;
 }
 .fe-scope .fe-dash-publish-heading {
-  margin: 0 0 6px;
-  font-size: 16px;
+  margin: 0;
+  font-size: 15px;
   font-weight: 600;
   color: var(--fe-ink);
 }
 .fe-scope .fe-dash-publish-desc {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 13px;
-  color: var(--fe-ink-3);
+  color: var(--fe-ink-2);
   line-height: 1.5;
   max-width: 560px;
 }
-.fe-scope .fe-dash-publish-actions {
-  flex-shrink: 0;
-}
 .fe-scope .fe-dash-publish-summary {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 12px;
   color: var(--fe-status-ready-fg);
+}
+.fe-scope .fe-dash-publish-action {
+  flex-shrink: 0;
+}
+
+/* ── New-component dialog ───────────────────────────────────────────────── */
+.fe-scope .fe-dash-dialog-body,
+.p-dialog .fe-dash-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fe-dash-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-dash-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-dash-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* ── Loading / error states ─────────────────────────────────────────────── */
@@ -175,7 +243,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 32px 24px;
+  padding: 32px;
   font-size: 13px;
   color: var(--fe-ink-3);
 }
