@@ -691,9 +691,22 @@
 .fe-scope .fe-ed-field-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fe-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+/* AI buttons inside a field label-row — accent-soft tint instead of bare text */
+.fe-scope .fe-ed-field-label-actions .p-button.p-button-text:has(.pi-sparkles) {
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  border-radius: 999px;
+  padding-block: 4px;
+  padding-inline: 10px;
+}
+.fe-scope .fe-ed-field-label-actions .p-button.p-button-text:has(.pi-sparkles):hover {
+  background: color-mix(in oklab, var(--fe-accent) 18%, var(--fe-accent-soft));
 }
 .fe-scope .fe-ed-field-hint {
   margin: 4px 0 0;
