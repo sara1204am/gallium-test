@@ -16,9 +16,6 @@
 // Undo / redo are SERVER-authoritative (the wire keeps the per-field undo log):
 // `applyServerSchema` re-seeds the working copy from a fresh server fetch after
 // an undo/redo/restore, replacing local history with the canonical state.
-//
-// The QA-coverage block is authoring-only metadata (spec §6.4 note) — it is not
-// on the wire, so it lives in a parallel record keyed by field `uid`/`cid`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -41,8 +38,6 @@ import {
   uniqueCopyKey,
   type EditorElement,
 } from './field-element';
-import { emptyQaBlock, type QaBlock } from './qa-coverage';
-
 /** Toolbar save-state machine. */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -81,10 +76,6 @@ export interface UseFormSchemaResult {
   updateColumn: (id: string, patch: Partial<ColumnDef>) => void;
   removeColumn: (id: string) => void;
 
-  // QA coverage (editor-local) ──────────────────────────────────────────────────
-  getQa: (cid: string) => QaBlock;
-  setQa: (cid: string, next: QaBlock) => void;
-
   /** Re-seed the working copy from a server fetch (undo/redo/restore). */
   applyServerSchema: (schema: FieldElement[], columns: ColumnDef[]) => void;
   /** Force an immediate flush of any pending autosave (e.g. before snapshot). */
@@ -103,8 +94,6 @@ export function useFormSchema(
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [ready, setReady] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
-  // QA blocks keyed by client id (parallel, authoring-only).
-  const [qaByCid, setQaByCid] = useState<Record<string, QaBlock>>({});
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Snapshot of the latest working state so a debounced flush sends fresh data.
@@ -163,12 +152,6 @@ export function useFormSchema(
       const seeded = toEditorElements(schema);
       setElements(seeded);
       setColumns(cols);
-      // Seed an empty QA block per leaf (keyed by cid).
-      const qa: Record<string, QaBlock> = {};
-      for (const el of seeded) {
-        if (isLeafField(el.element)) qa[el.cid] = emptyQaBlock();
-      }
-      setQaByCid(qa);
       setReady(true);
       setSaveState('idle');
       pendingRef.current = null;
@@ -195,7 +178,6 @@ export function useFormSchema(
       const field = makeLeafField(type, collectKeys(elements));
       const row: EditorElement = { cid, element: field };
       const next = [...elements, row];
-      setQaByCid((prev) => ({ ...prev, [cid]: emptyQaBlock() }));
       commit(next);
       return cid;
     },
@@ -215,7 +197,6 @@ export function useFormSchema(
       if (readOnly || incoming.length === 0) return null;
       const keys = collectKeys(elements);
       const rows: EditorElement[] = [];
-      const newQa: Record<string, QaBlock> = {};
       for (const raw of incoming) {
         const cid = nextCid();
         let element = raw;
@@ -225,12 +206,8 @@ export function useFormSchema(
           if (keys.has(key)) key = uniqueCopyKey(key, keys);
           keys.add(key);
           element = { ...raw, key, uid: generateUid() };
-          newQa[cid] = emptyQaBlock();
         }
         rows.push({ cid, element });
-      }
-      if (Object.keys(newQa).length > 0) {
-        setQaByCid((prev) => ({ ...prev, ...newQa }));
       }
       commit([...elements, ...rows]);
       return rows[0]?.cid ?? null;
@@ -259,7 +236,6 @@ export function useFormSchema(
         clone.key = uniqueCopyKey(clone.key, keys);
         // A duplicate is a NEW field identity.
         clone.uid = undefined;
-        setQaByCid((prev) => ({ ...prev, [newCid]: emptyQaBlock() }));
       }
       const next = [
         ...elements.slice(0, idx + 1),
@@ -275,10 +251,6 @@ export function useFormSchema(
     (cid: string) => {
       if (readOnly) return;
       commit(elements.filter((e) => e.cid !== cid));
-      setQaByCid((prev) => {
-        const { [cid]: _drop, ...rest } = prev;
-        return rest;
-      });
     },
     [commit, elements, readOnly],
   );
@@ -360,15 +332,6 @@ export function useFormSchema(
     [columns, elements, readOnly, scheduleSave],
   );
 
-  // ── QA coverage (editor-local) ────────────────────────────────────────────────
-  const getQa = useCallback(
-    (cid: string): QaBlock => qaByCid[cid] ?? emptyQaBlock(),
-    [qaByCid],
-  );
-  const setQa = useCallback((cid: string, next: QaBlock) => {
-    setQaByCid((prev) => ({ ...prev, [cid]: next }));
-  }, []);
-
   return useMemo(
     () => ({
       elements,
@@ -388,8 +351,6 @@ export function useFormSchema(
       addColumn,
       updateColumn,
       removeColumn,
-      getQa,
-      setQa,
       applyServerSchema,
       flush,
     }),
@@ -410,8 +371,6 @@ export function useFormSchema(
       addColumn,
       updateColumn,
       removeColumn,
-      getQa,
-      setQa,
       applyServerSchema,
       flush,
     ],

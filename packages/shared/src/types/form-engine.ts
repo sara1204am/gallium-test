@@ -141,6 +141,27 @@ export interface LeafField {
     /** Omit this field from PDF export and the browser print view. */
     hidden?: boolean;
   };
+  /**
+   * Extra per-type settings not promoted to top-level columns on `LeafField`.
+   * Authored via the Settings tab in the Field Detail panel; the form schema is
+   * `Json` in Prisma so this is additive — no migration needed. Keys map to the
+   * prototype's `FIELD_TYPES[type].config[]` controls (placeholder, minLength,
+   * maxLength, pattern, trim, transform, rows, mask, requireUpper, …).
+   */
+  settings?: Record<string, unknown>;
+  /**
+   * Per-field label cosmetics, authored via the Style tab in the Field Detail
+   * panel. All sub-keys are optional; the publisher passes them through to the
+   * renderer so a label can be bolded, uppercased, accent-coloured, or prefixed
+   * with a small icon without touching the global theme.
+   */
+  style?: {
+    labelWeight?: 'regular' | 'medium' | 'bold';
+    labelCase?: 'normal' | 'upper' | 'small-caps';
+    labelColor?: 'default' | 'muted' | 'accent' | 'success' | 'warning' | 'danger';
+    /** Optional PrimeIcon name (`pi-*` without the prefix) shown before the label. */
+    labelIcon?: string;
+  };
 }
 
 /**

@@ -120,6 +120,24 @@ export const leafFieldSchema = z
       .strict()
       .optional(),
     pdf: z.object({ hidden: z.boolean().optional() }).strict().optional(),
+    /**
+     * Extra per-type settings authored via the Settings tab (placeholder, mask,
+     * rows, requireUpper, …). Open-shaped — keys come from the per-type config
+     * tables in the editor.
+     */
+    settings: z.record(z.unknown()).optional(),
+    /** Per-field label cosmetics authored via the Style tab. */
+    style: z
+      .object({
+        labelWeight: z.enum(['regular', 'medium', 'bold']).optional(),
+        labelCase: z.enum(['normal', 'upper', 'small-caps']).optional(),
+        labelColor: z
+          .enum(['default', 'muted', 'accent', 'success', 'warning', 'danger'])
+          .optional(),
+        labelIcon: z.string().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

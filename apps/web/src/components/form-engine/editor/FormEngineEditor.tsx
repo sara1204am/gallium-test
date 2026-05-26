@@ -57,7 +57,12 @@ import {
 import { aiErrorMessage } from './ai-errors';
 import { useFormSchema } from './useFormSchema';
 import { collectKeys } from './field-element';
-import { EditorToolbar } from './EditorToolbar';
+import {
+  EditorToolbar,
+  THEME_ACCENTS,
+  THEME_BACKGROUNDS,
+  type ThemeBackground,
+} from './EditorToolbar';
 import { StructureTree } from './StructureTree';
 import { CenterPanel, type CenterTab } from './CenterPanel';
 import { FieldDetailPanel } from './field-detail/FieldDetailPanel';
@@ -111,8 +116,6 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     reorder,
     addColumn,
     removeColumn,
-    getQa,
-    setQa,
     applyServerSchema,
     flush,
   } = schema;
@@ -181,6 +184,47 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     }
     if (selectedCid) setDetailDrawerOpen(true);
   }, [isTablet, selectedCid]);
+
+  // ── Editor theme (scoped to `.fe-scope`, persisted in localStorage) ─────────
+  const editorScopeRef = useRef<HTMLDivElement>(null);
+  const [themeAccentId, setThemeAccentId] = useState<string>(
+    THEME_ACCENTS[0]?.id ?? 'indigo',
+  );
+  const [themeBackground, setThemeBackground] = useState<ThemeBackground>(
+    THEME_BACKGROUNDS[0]?.id ?? 'warm',
+  );
+
+  // Restore persisted theme once on mount.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const a = window.localStorage.getItem('fe.theme.accent');
+    const b = window.localStorage.getItem('fe.theme.bg') as ThemeBackground | null;
+    if (a && THEME_ACCENTS.some((x) => x.id === a)) setThemeAccentId(a);
+    if (b && THEME_BACKGROUNDS.some((x) => x.id === b)) setThemeBackground(b);
+  }, []);
+
+  // Apply CSS variables to the editor scope whenever theme changes.
+  useEffect(() => {
+    const scope = editorScopeRef.current;
+    if (!scope) return;
+    const accent = THEME_ACCENTS.find((a) => a.id === themeAccentId);
+    const bg = THEME_BACKGROUNDS.find((b) => b.id === themeBackground);
+    if (accent) scope.style.setProperty('--fe-accent', accent.color);
+    if (bg) scope.style.setProperty('--fe-bg', bg.bg);
+  }, [themeAccentId, themeBackground]);
+
+  const handleThemeAccent = useCallback((id: string) => {
+    setThemeAccentId(id);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('fe.theme.accent', id);
+    }
+  }, []);
+  const handleThemeBackground = useCallback((id: ThemeBackground) => {
+    setThemeBackground(id);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('fe.theme.bg', id);
+    }
+  }, []);
 
   // ── Drawers / dialogs ───────────────────────────────────────────────────────
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -494,6 +538,14 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     />
   );
 
+  const showAiDisabledToast = useCallback(() => {
+    toastRef.current?.show({
+      severity: 'warn',
+      detail: t('aiDisabledToast'),
+      life: 3500,
+    });
+  }, [t]);
+
   const detailPane = (
     <FieldDetailPanel
       selection={selection}
@@ -505,11 +557,10 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       allFields={fieldRefs}
       lockedKeys={lockedKeys}
       readOnly={readOnly}
-      qa={selectedCid ? getQa(selectedCid) : { must: {}, should: {}, nice: {} }}
       onChange={updateElement}
-      onQaChange={setQa}
       onExprValidity={setFieldExprValidity}
       onOpenCatalogPicker={(cid) => setCatalogPickerCid(cid)}
+      onAiDisabledHint={showAiDisabledToast}
     />
   );
 
@@ -598,7 +649,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       <Toast ref={toastRef} position="top-right" />
       {backLink}
 
-      <div className="fe-ed">
+      <div className="fe-ed" ref={editorScopeRef}>
         <EditorToolbar
           title={form.title}
           version={form.currentVersion}
@@ -611,16 +662,30 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           saveBusy={snapshot.isPending}
           previewOpen={previewOpen}
           aiEnabled={aiEnabled}
+          themeAccentId={themeAccentId}
+          themeBackground={themeBackground}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onGenerate={() => {
+            if (!aiEnabled) {
+              showAiDisabledToast();
+              return;
+            }
             setGenerateError(null);
             setGenerateOpen(true);
           }}
-          onSuggest={handleOpenSuggest}
+          onSuggest={() => {
+            if (!aiEnabled) {
+              showAiDisabledToast();
+              return;
+            }
+            handleOpenSuggest();
+          }}
           onPreview={() => setPreviewOpen((o) => !o)}
           onHistory={() => setHistoryOpen(true)}
           onSave={handleSaveVersion}
+          onThemeAccent={handleThemeAccent}
+          onThemeBackground={handleThemeBackground}
         />
 
         {readOnly && (

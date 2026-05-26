@@ -1,18 +1,51 @@
 'use client';
 
-// Form Engine — Editor toolbar (spec §6.1).
+// Form Engine — Editor toolbar (Claude prototype parity).
 //
 // Left: form title + `v{version}` chip + contextual state pill (Unsaved when
 // dirty / Saved when clean / Read-only preview when viewing a historical
-// version). Right: the action buttons — Undo, Redo, Generate from prompt (AI,
-// Phase 8), Suggest fields (AI, Phase 8), Preview, History, Save version.
+// version). Right: action buttons in order — Undo, Redo, Generate from prompt
+// (AI), Suggest fields (AI), Theme, Preview, History, Save version.
 //
-// Presentational: every action is a callback; AI buttons open their dialogs but
-// the action itself is wired in Phase 8 (the dialogs render the disabled note).
+// AI buttons are ALWAYS visible. When the workspace AI capability is off the
+// onClick handlers surface a toast (handled in the parent). The Theme button
+// opens an `OverlayPanel` popover that sets two CSS variables on the editor's
+// `.fe-scope` outer container and persists the choices to `localStorage`.
 
+import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { OverlayPanel } from 'primereact/overlaypanel';
 import type { SaveState } from './useFormSchema';
+
+export interface ThemeAccent {
+  id: string;
+  /** i18n key under `formEngine.editor.theme`. */
+  labelKey: string;
+  /** CSS color used both for the swatch and as `--fe-accent`. */
+  color: string;
+}
+
+/** The five prototype accents — applied as `--fe-accent` on `.fe-scope`. */
+export const THEME_ACCENTS: ThemeAccent[] = [
+  { id: 'indigo', labelKey: 'indigo', color: '#4f46e5' },
+  { id: 'teal', labelKey: 'teal', color: '#0f766e' },
+  { id: 'amber', labelKey: 'amber', color: '#b45309' },
+  { id: 'rose', labelKey: 'rose', color: '#be185d' },
+  { id: 'neutral', labelKey: 'neutral', color: '#1f2937' },
+];
+
+export type ThemeBackground = 'warm' | 'cool' | 'paper';
+
+export const THEME_BACKGROUNDS: Array<{
+  id: ThemeBackground;
+  labelKey: string;
+  bg: string;
+}> = [
+  { id: 'warm', labelKey: 'bgWarm', bg: '#f7f6f3' },
+  { id: 'cool', labelKey: 'bgCool', bg: '#f3f4f6' },
+  { id: 'paper', labelKey: 'bgPaper', bg: '#ffffff' },
+];
 
 export interface EditorToolbarProps {
   title: string;
@@ -25,8 +58,10 @@ export interface EditorToolbarProps {
   redoBusy: boolean;
   saveBusy: boolean;
   previewOpen: boolean;
-  /** Whether the Form Engine AI capability is enabled (gates the AI buttons). */
+  /** Workspace AI capability — Generate / Suggest stay visible but click-gated. */
   aiEnabled: boolean;
+  themeAccentId: string;
+  themeBackground: ThemeBackground;
   onUndo: () => void;
   onRedo: () => void;
   onGenerate: () => void;
@@ -34,6 +69,8 @@ export interface EditorToolbarProps {
   onPreview: () => void;
   onHistory: () => void;
   onSave: () => void;
+  onThemeAccent: (id: string) => void;
+  onThemeBackground: (id: ThemeBackground) => void;
 }
 
 export function EditorToolbar({
@@ -47,7 +84,9 @@ export function EditorToolbar({
   redoBusy,
   saveBusy,
   previewOpen,
-  aiEnabled,
+  aiEnabled: _aiEnabled,
+  themeAccentId,
+  themeBackground,
   onUndo,
   onRedo,
   onGenerate,
@@ -55,8 +94,12 @@ export function EditorToolbar({
   onPreview,
   onHistory,
   onSave,
+  onThemeAccent,
+  onThemeBackground,
 }: EditorToolbarProps) {
   const t = useTranslations('formEngine.editor');
+  const tTheme = useTranslations('formEngine.editor.theme');
+  const themeOpRef = useRef<OverlayPanel>(null);
   const dirty = saveState === 'dirty' || saveState === 'saving' || saveState === 'error';
 
   return (
@@ -112,30 +155,77 @@ export function EditorToolbar({
           loading={redoBusy}
           onClick={onRedo}
         />
-        {aiEnabled && (
-          <>
-            <span className="fe-ed-toolbar-divider" aria-hidden />
-            <Button
-              type="button"
-              icon="pi pi-sparkles"
-              text
-              size="small"
-              label={t('ai.generateFromPrompt')}
-              disabled={readOnly}
-              onClick={onGenerate}
-            />
-            <Button
-              type="button"
-              icon="pi pi-lightbulb"
-              text
-              size="small"
-              label={t('ai.suggestFields')}
-              disabled={readOnly}
-              onClick={onSuggest}
-            />
-          </>
-        )}
         <span className="fe-ed-toolbar-divider" aria-hidden />
+        <Button
+          type="button"
+          icon="pi pi-sparkles"
+          text
+          size="small"
+          label={t('ai.generateFromPrompt')}
+          disabled={readOnly}
+          onClick={onGenerate}
+        />
+        <Button
+          type="button"
+          icon="pi pi-lightbulb"
+          text
+          size="small"
+          label={t('ai.suggestFields')}
+          disabled={readOnly}
+          onClick={onSuggest}
+        />
+        <span className="fe-ed-toolbar-divider" aria-hidden />
+        <Button
+          type="button"
+          icon="pi pi-palette"
+          text
+          size="small"
+          label={tTheme('open')}
+          onClick={(e) => themeOpRef.current?.toggle(e)}
+        />
+        <OverlayPanel ref={themeOpRef} className="fe-ed-theme-popover">
+          <div className="fe-scope fe-ed-theme-popover-body">
+            <h4 className="fe-ed-theme-title">{tTheme('title')}</h4>
+            <p className="fe-ed-theme-subtitle">{tTheme('subtitle')}</p>
+
+            <div className="fe-ed-theme-section">
+              <span className="fe-ed-field-label">{tTheme('accent')}</span>
+              <div className="fe-ed-theme-swatches">
+                {THEME_ACCENTS.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    title={tTheme(a.labelKey)}
+                    aria-label={tTheme(a.labelKey)}
+                    onClick={() => onThemeAccent(a.id)}
+                    className={`fe-ed-theme-accent-dot${
+                      themeAccentId === a.id ? ' is-on' : ''
+                    }`}
+                    style={{ background: a.color }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="fe-ed-theme-section">
+              <span className="fe-ed-field-label">{tTheme('background')}</span>
+              <div className="fe-ed-segmented" role="group">
+                {THEME_BACKGROUNDS.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={`fe-ed-segment${
+                      themeBackground === b.id ? ' is-on' : ''
+                    }`}
+                    onClick={() => onThemeBackground(b.id)}
+                  >
+                    {tTheme(b.labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </OverlayPanel>
         <Button
           type="button"
           icon="pi pi-eye"

@@ -3,14 +3,15 @@
 // Form Engine — Field detail · Basics tab RTL test.
 //
 // Asserts the Basics tab renders the field-type dropdown, the field-key input
-// (locked + hinted when referenced by saved submissions), one label input per
-// project language (via `I18nLabelEditor`), the catalog binding for choice
-// types only, and that editing the key calls back the patched field. Under
-// `dir="rtl"`.
+// (locked + padlock + hint when referenced by saved submissions), one label
+// input per project language (via the inline I18nLabelEditor), the Auto-
+// translate toggle, the catalog binding for choice types only, and that
+// editing the key calls back the patched field. Under `dir="rtl"`.
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
 import {
   cleanup,
@@ -29,14 +30,22 @@ afterEach(() => {
 });
 
 function renderRtl(ui: ReactElement): RenderResult {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <NextIntlClientProvider
-        locale="ar"
-        messages={enMessages as AbstractIntlMessages}
-      >
-        <div dir="rtl">{children}</div>
-      </NextIntlClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <NextIntlClientProvider
+          locale="ar"
+          messages={enMessages as AbstractIntlMessages}
+        >
+          <div dir="rtl">{children}</div>
+        </NextIntlClientProvider>
+      </QueryClientProvider>
     );
   }
   return render(ui, { wrapper: Wrapper });
@@ -73,9 +82,11 @@ describe('BasicsTab', () => {
     const key = screen.getByLabelText('Field key') as HTMLInputElement;
     expect(key.value).toBe('applicant_name');
     expect(screen.getByText('Field type')).toBeInTheDocument();
-    // One I18nLabelEditor input per language code caption (EN / ES).
+    // One label input per project language (EN / ES).
     expect(screen.getByText('en')).toBeInTheDocument();
     expect(screen.getByText('es')).toBeInTheDocument();
+    // Auto-translate toggle is present in the Basics tab.
+    expect(screen.getByLabelText('Auto-translate')).toBeInTheDocument();
   });
 
   it('locks the key + shows the hint when referenced by submissions', () => {

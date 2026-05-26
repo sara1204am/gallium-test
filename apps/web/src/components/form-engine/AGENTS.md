@@ -48,14 +48,16 @@ components/form-engine/
 │   ├── FormEngineEditor.tsx screen: toolbar over 3-pane splitter + drawers
 │   ├── editor-data.ts       editor-scoped composition over useFormEngine hooks
 │   ├── useFormSchema.ts     in-memory EditorElement[] mirror + debounced autosave
-│   ├── field-element.ts / qa-coverage.ts / ai-errors.ts  helpers
+│   ├── field-element.ts / ai-errors.ts  helpers
 │   ├── StructureTree / CenterPanel / FieldList(+Row) / TableColumnsPanel
 │   ├── EditorToolbar / AddFieldMenu / AiDialogs
 │   ├── CatalogPicker        in-editor modal (replaces the standalone Catalogs)
 │   ├── PreviewDrawer / HistoryDrawer
-│   └── field-detail/        per-field detail panel
-│       ├── FieldDetailPanel / BasicsTab / ValidationTab / PdfTab
-│       ├── SectionDetail / QaCoveragePanel
+│   └── field-detail/        per-field detail panel (5 tabs)
+│       ├── FieldDetailPanel
+│       ├── BasicsTab / SettingsTab / ValidationTab / LogicTab / StyleTab
+│       ├── SectionDetail
+│       ├── field-settings.ts  per-type Settings controls registry
 │       ├── AiExpressionButton / ImproveFieldButton  (AI helpers)
 │       └── i18n-bridge.ts
 └── __tests__/             cross-cutting RTL tests + test-utils

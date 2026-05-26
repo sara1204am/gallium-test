@@ -1,10 +1,11 @@
 'use client';
 
-// Form Engine — Field detail · Validation tab (spec §6.4).
+// Form Engine — Field detail · Validation tab (Claude prototype parity).
 //
-// Required switch · Constraint expression (ExpressionInput + AI slot, Phase 8) ·
-// Constraint message (I18nLabelEditor multiline + AI, Phase 8) · Relevance /
-// skip-logic (ExpressionInput + AI, Phase 8) · Calculation (calculate fields).
+// Required switch · Constraint expression (ExpressionInput + AI slot) ·
+// Constraint message (I18nLabelEditor multiline + AI) · Calculation (calculate
+// fields). Relevance (skip-logic) lives in the Logic tab — it has its own
+// visual builder.
 //
 // Expressions validate live against the known field keys; invalidity bubbles up
 // through `onExprValidity` so the field's list row raises the red issue badge.
@@ -36,7 +37,6 @@ export interface ValidationTabProps {
   onChange: (next: LeafField) => void;
   /** Per-expression validity → the parent ANDs them to drive the issue badge. */
   onConstraintValidity: (valid: boolean) => void;
-  onRelevantValidity: (valid: boolean) => void;
   onCalculationValidity: (valid: boolean) => void;
 }
 
@@ -48,7 +48,6 @@ export function ValidationTab({
   readOnly,
   onChange,
   onConstraintValidity,
-  onRelevantValidity,
   onCalculationValidity,
 }: ValidationTabProps) {
   const t = useTranslations('formEngine.editor');
@@ -170,30 +169,6 @@ export function ValidationTab({
             )}
           </div>
         )}
-      </div>
-
-      <div className="fe-ed-field">
-        <span className="fe-ed-field-label">{t('relevantLabel')}</span>
-        <ExpressionInput
-          value={validators.relevant ?? ''}
-          onChange={(v) =>
-            onChange({
-              ...field,
-              validators: { ...validators, relevant: v || undefined },
-            })
-          }
-          knownKeys={knownKeys}
-          placeholder={t('exprPlaceholder')}
-          disabled={readOnly}
-          aiSlot={expressionButton('relevant', (expr) =>
-            onChange({
-              ...field,
-              validators: { ...validators, relevant: expr || undefined },
-            }),
-          )}
-          aria-label={t('relevantLabel')}
-          onValidityChange={onRelevantValidity}
-        />
       </div>
 
       {showCalculation && (

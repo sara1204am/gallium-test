@@ -696,55 +696,371 @@
   color: var(--fe-ink-3);
 }
 
-/* ── QA coverage tab ────────────────────────────────────────────────────── */
-.fe-scope .fe-ed-qa-bars {
+/* ── Field detail · Basics tab — polished locked key + label row ───────── */
+.fe-scope .fe-ed-key-input {
+  position: relative;
+  display: block;
+}
+.fe-scope .fe-ed-key-input.is-locked .p-inputtext {
+  padding-inline-start: 30px;
+}
+.fe-scope .fe-ed-key-input-lock {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  pointer-events: none;
+}
+.fe-scope .fe-ed-field-labelrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.fe-scope .fe-ed-field-labelrow .fe-ed-field-label {
+  margin-bottom: 0;
+}
+.fe-scope .fe-ed-field-label-actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-field-label-toggle-label {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-i18n-translate-btn {
+  margin-inline-start: 4px;
+}
+
+/* ── Settings tab ──────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-settings {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 20px;
 }
-.fe-scope .fe-ed-qa-bar-head {
+.fe-scope .fe-ed-settings-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
+  gap: 8px;
+  padding: 8px 10px;
   font-size: 12px;
-  font-weight: 600;
   color: var(--fe-ink-2);
+  background: color-mix(in oklab, var(--fe-accent) 6%, var(--fe-surface-2));
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 16%, var(--fe-line));
+  border-radius: 9px;
+  margin-bottom: 4px;
 }
-.fe-scope .fe-ed-qa-bar .p-progressbar {
-  height: 8px;
+.fe-scope .fe-ed-settings-banner .pi {
+  color: var(--fe-accent);
 }
-.fe-scope .fe-ed-qa-tier {
-  margin-bottom: 16px;
+.fe-scope .fe-ed-settings-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line-strong, var(--fe-line));
+  border-radius: 9px;
 }
-.fe-scope .fe-ed-qa-tier-title {
-  margin: 0 0 8px;
+.fe-scope .fe-ed-mono-input,
+.fe-scope .fe-ed-mono-input.p-inputtext,
+.fe-scope .fe-ed-mono-input.p-inputtextarea {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fe-scope .fe-ed-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 999px;
+  background: var(--fe-surface);
+  color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-chip-toggle.is-on {
+  background: color-mix(in oklab, var(--fe-accent) 14%, transparent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
+  font-weight: 500;
+}
+.fe-scope .fe-ed-chip-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fe-scope .fe-ed-field-suffix {
   font-size: 11px;
+  font-weight: 400;
+  color: var(--fe-ink-3);
+}
+
+/* ── Logic tab ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-logic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-logic-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  background: color-mix(in oklab, var(--fe-info, #0284c7) 6%, var(--fe-surface-2));
+  border: 1px solid color-mix(in oklab, var(--fe-info, #0284c7) 18%, var(--fe-line));
+  border-radius: 9px;
+}
+.fe-scope .fe-ed-logic-banner .pi {
+  color: var(--fe-info, #0284c7);
+}
+.fe-scope .fe-ed-logic-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line);
+  border-radius: 10px;
+}
+.fe-scope .fe-ed-logic-empty-text {
+  font-weight: 500;
+}
+.fe-scope .fe-ed-logic-card {
+  padding: 12px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+}
+.fe-scope .fe-ed-logic-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.fe-scope .fe-ed-logic-conj {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-logic-key.p-dropdown {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-logic-op.p-dropdown {
+  width: 100px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-logic-value {
+  width: 120px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-logic-add {
+  margin-top: 4px;
+}
+.fe-scope .fe-ed-logic-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-logic-preview-expr {
+  flex: 1;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fe-scope .fe-ed-logic-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-logic-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── Style tab ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-style {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fe-scope .fe-ed-style-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-style-preview-caption {
+  font-size: 11px;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--fe-ink-3);
 }
-.fe-scope .fe-ed-qa-rule {
+.fe-scope .fe-ed-style-preview-card {
+  padding: 14px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 8px;
-  padding: 7px 10px;
-  margin-bottom: 4px;
+}
+.fe-scope .fe-ed-style-preview-label {
+  font-size: 13px;
+}
+.fe-scope .fe-ed-style-preview-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: var(--fe-surface-2);
   border: 1px solid var(--fe-line);
   border-radius: 8px;
-  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  gap: 2px;
+}
+.fe-scope .fe-ed-segment {
+  padding: 5px 10px;
   font-size: 12px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fe-ink-3);
+  border: none;
+  cursor: pointer;
 }
-.fe-scope .fe-ed-qa-rule.is-declared {
-  background: var(--fe-status-ready-bg);
-  border-color: transparent;
+.fe-scope .fe-ed-segment.is-on {
+  background: var(--fe-surface);
+  color: var(--fe-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  font-weight: 500;
 }
-.fe-scope .fe-ed-qa-rule-name {
-  font-family: var(--font-mono, monospace);
+.fe-scope .fe-ed-segment:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fe-scope .fe-ed-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fe-scope .fe-ed-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: var(--fe-surface);
+  border: 1.5px solid var(--fe-line);
+  border-radius: 999px;
   color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-swatch.is-on {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 8%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.fe-scope .fe-ed-style-icon-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px dashed var(--fe-line);
+  border-radius: 8px;
+  color: var(--fe-ink-3);
+  cursor: pointer;
+}
+
+/* ── Theme popover ─────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-theme-popover .p-overlaypanel-content,
+.fe-ed-theme-popover .p-overlaypanel-content {
+  padding: 0;
+}
+.fe-scope .fe-ed-theme-popover-body,
+.fe-ed-theme-popover-body {
+  width: 260px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-theme-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-theme-subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-theme-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-theme-swatches {
+  display: flex;
+  gap: 6px;
+}
+.fe-scope .fe-ed-theme-accent-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 2px var(--fe-surface);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-theme-accent-dot.is-on {
+  border-color: var(--fe-ink);
 }
 
 /* ── Drawers ────────────────────────────────────────────────────────────── */

@@ -1,16 +1,17 @@
 'use client';
 
-// Form Engine — Field detail panel (spec §6.4, right pane).
+// Form Engine — Field detail panel (Claude prototype parity).
 //
 // Switches on the current selection:
 //   • nothing selected → empty state ("Select a field to edit its details");
 //   • a section sentinel → `SectionDetail` (multilingual heading);
-//   • a leaf field → a header (label + mono key + "Improve with AI" [Phase 8
-//     disabled]) over four tabs: Basics / Validation / QA coverage / PDF.
+//   • a leaf field → a header (label + mono key + "Improve with AI") over
+//     FIVE tabs: Basics / Settings / Validation / Logic / Style.
 //
-// Expression validity from the Validation tab is ANDed across constraint /
-// relevance / calculation and reported up via `onExprValidity(cid, valid)` so
-// the field's list + tree rows raise the red issue badge.
+// Expression validity from the Validation + Logic tabs is ANDed across
+// constraint / relevant / calculation and reported up via
+// `onExprValidity(cid, valid)` so the field's list + tree rows raise the red
+// issue badge.
 
 import { useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -22,15 +23,15 @@ import {
 } from '@ga10/shared';
 import type { AiFieldRef } from '@/lib/api/form-engine';
 import { elementIcon } from '../field-element';
-import type { QaBlock } from '../qa-coverage';
 import { BasicsTab, type CatalogChoice } from './BasicsTab';
+import { SettingsTab } from './SettingsTab';
 import { ValidationTab } from './ValidationTab';
-import { QaCoveragePanel } from './QaCoveragePanel';
-import { PdfTab } from './PdfTab';
+import { LogicTab } from './LogicTab';
+import { StyleTab } from './StyleTab';
 import { SectionDetail } from './SectionDetail';
 import { ImproveFieldButton } from './ImproveFieldButton';
 
-type DetailTab = 'basics' | 'validation' | 'qa' | 'pdf';
+type DetailTab = 'basics' | 'settings' | 'validation' | 'logic' | 'style';
 
 export interface FieldDetailPanelProps {
   /** The selected element + its client id, or null when nothing is selected. */
@@ -46,13 +47,13 @@ export interface FieldDetailPanelProps {
   /** Keys referenced by saved submissions → locked from rename (best-effort). */
   lockedKeys: ReadonlySet<string>;
   readOnly: boolean;
-  qa: QaBlock;
   onChange: (cid: string, next: FieldElement) => void;
-  onQaChange: (cid: string, next: QaBlock) => void;
   /** Report aggregate expression validity for this field → issue badge. */
   onExprValidity: (cid: string, valid: boolean) => void;
   /** Open the in-editor CatalogPicker modal for the given field cid. */
   onOpenCatalogPicker?: (cid: string) => void;
+  /** Surface an "AI capabilities are disabled" toast from a child tab. */
+  onAiDisabledHint?: () => void;
 }
 
 export function FieldDetailPanel({
@@ -65,11 +66,10 @@ export function FieldDetailPanel({
   allFields,
   lockedKeys,
   readOnly,
-  qa,
   onChange,
-  onQaChange,
   onExprValidity,
   onOpenCatalogPicker,
+  onAiDisabledHint,
 }: FieldDetailPanelProps) {
   const t = useTranslations('formEngine.editor');
   const [tab, setTab] = useState<DetailTab>('basics');
@@ -118,9 +118,10 @@ export function FieldDetailPanel({
 
   const TABS: Array<{ key: DetailTab; labelKey: string }> = [
     { key: 'basics', labelKey: 'basics' },
+    { key: 'settings', labelKey: 'settings' },
     { key: 'validation', labelKey: 'validation' },
-    { key: 'qa', labelKey: 'qa' },
-    { key: 'pdf', labelKey: 'pdf' },
+    { key: 'logic', labelKey: 'logic' },
+    { key: 'style', labelKey: 'style' },
   ];
 
   return (
@@ -170,9 +171,17 @@ export function FieldDetailPanel({
             keyLocked={field.key != null && lockedKeys.has(field.key)}
             readOnly={readOnly}
             onChange={(next) => onChange(cid, next)}
+            onAiDisabledHint={onAiDisabledHint}
             onOpenCatalogPicker={
               onOpenCatalogPicker ? () => onOpenCatalogPicker(cid) : undefined
             }
+          />
+        )}
+        {tab === 'settings' && (
+          <SettingsTab
+            field={field}
+            readOnly={readOnly}
+            onChange={(next) => onChange(cid, next)}
           />
         )}
         {tab === 'validation' && (
@@ -189,26 +198,32 @@ export function FieldDetailPanel({
               validityRef.current.constraint = v;
               reportValidity(cid);
             }}
-            onRelevantValidity={(v) => {
-              validityRef.current.relevant = v;
-              reportValidity(cid);
-            }}
             onCalculationValidity={(v) => {
               validityRef.current.calculation = v;
               reportValidity(cid);
             }}
           />
         )}
-        {tab === 'qa' && (
-          <QaCoveragePanel
+        {tab === 'logic' && (
+          <LogicTab
+            key={cid}
             field={field}
-            qa={qa}
+            knownKeys={knownKeys}
+            otherFields={otherFields}
             readOnly={readOnly}
-            onChange={(next) => onQaChange(cid, next)}
+            onChange={(next) => onChange(cid, next)}
+            onValidityChange={(v) => {
+              validityRef.current.relevant = v;
+              reportValidity(cid);
+            }}
           />
         )}
-        {tab === 'pdf' && (
-          <PdfTab field={field} readOnly={readOnly} onChange={(next) => onChange(cid, next)} />
+        {tab === 'style' && (
+          <StyleTab
+            field={field}
+            readOnly={readOnly}
+            onChange={(next) => onChange(cid, next)}
+          />
         )}
       </div>
     </div>

@@ -1,29 +1,41 @@
 'use client';
 
-// Form Engine — Field detail · Basics tab (spec §6.4).
+// Form Engine — Field detail · Basics tab (Claude prototype parity).
 //
-// Field type dropdown · field key (locked when referenced by saved submissions)
-// · label (I18nLabelEditor across project languages) · catalog binding (choice
-// types only — surfaces the in-editor CatalogPicker modal via
-// `onOpenCatalogPicker`) · linked column · default value · hidden switch.
+// Field type dropdown · field key (locked + padlock icon + gray "Locked:
+// referenced by saved submissions" hint when the key is referenced by saved
+// submissions) · field label (I18nLabelEditor + "Auto-translate" toggle that,
+// when on, surfaces a "Translate…" button on each non-default-language row —
+// the actual call goes through `useAiTranslateText` and a toast bubbles up the
+// "AI translate is disabled" message when the capability is off) · catalog
+// binding (choice types — surfaces the in-editor CatalogPicker) · linked column
+// · default value. The `hidden` switch moved to Settings.
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
-import { InputSwitch } from 'primereact/inputswitch';
 import { Button } from 'primereact/button';
+import { InputSwitch } from 'primereact/inputswitch';
+import { InputTextarea } from 'primereact/inputtextarea';
 import type {
   ColumnDef,
   FormEngineFieldType,
+  I18nMap,
   LeafField,
 } from '@ga10/shared';
-import { I18nLabelEditor } from '../../ui/I18nLabelEditor';
 import {
   FIELD_TYPE_CATALOG,
   isChoiceField,
 } from '../field-element';
+import {
+  useAiTranslateText,
+  useFormEngineAiEnabled,
+} from '../../hooks/useFormEngine';
 import { applyLeafLabelMap, leafLabelMap } from './i18n-bridge';
+
+/** Languages that read right-to-left — flip input direction for these. */
+const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
 
 export interface CatalogChoice {
   /** Catalog `code` written to `field.catalogCode`. */
@@ -41,6 +53,8 @@ export interface BasicsTabProps {
   keyLocked: boolean;
   readOnly: boolean;
   onChange: (next: LeafField) => void;
+  /** Surface AI-disabled toast back to the editor. */
+  onAiDisabledHint?: () => void;
   /**
    * Open the in-editor CatalogPicker modal. When omitted (tests / non-choice
    * fields), the binding section falls back to a plain dropdown so the panel
@@ -58,11 +72,17 @@ export function BasicsTab({
   keyLocked,
   readOnly,
   onChange,
+  onAiDisabledHint,
   onOpenCatalogPicker,
 }: BasicsTabProps) {
   const t = useTranslations('formEngine.editor');
   const tType = useTranslations('formEngine.editor.fieldType');
   const tCol = useTranslations('formEngine.editor.linkedColumn');
+  const tAt = useTranslations('formEngine.editor.autoTranslate');
+  const aiEnabled = useFormEngineAiEnabled();
+  const translateMut = useAiTranslateText();
+  const [autoTranslate, setAutoTranslate] = useState(false);
+  const [translatingLang, setTranslatingLang] = useState<string | null>(null);
 
   const typeOptions = useMemo(
     () =>
@@ -111,6 +131,40 @@ export function BasicsTab({
     onChange(next);
   };
 
+  const setLang = (lang: string, next: string) => {
+    onChange(applyLeafLabelMap(field, { ...labelMap, [lang]: next }, defaultLang));
+  };
+
+  const handleTranslate = useCallback(
+    (lang: string) => {
+      if (!aiEnabled) {
+        onAiDisabledHint?.();
+        return;
+      }
+      const sourceText = labelMap[defaultLang];
+      if (!sourceText) return;
+      setTranslatingLang(lang);
+      translateMut.mutate(
+        {
+          text: sourceText,
+          sourceLanguage: defaultLang,
+          targetLanguages: [lang],
+        },
+        {
+          onSuccess: (res: Record<string, string>) => {
+            const value = res[lang];
+            if (typeof value === 'string') {
+              const nextMap: I18nMap = { ...labelMap, [lang]: value };
+              onChange(applyLeafLabelMap(field, nextMap, defaultLang));
+            }
+          },
+          onSettled: () => setTranslatingLang(null),
+        },
+      );
+    },
+    [aiEnabled, defaultLang, field, labelMap, onAiDisabledHint, onChange, translateMut],
+  );
+
   return (
     <div>
       <div className="fe-ed-field">
@@ -136,24 +190,78 @@ export function BasicsTab({
         <label className="fe-ed-field-label" htmlFor="fe-ed-basics-key">
           {t('fieldKeyLabel')}
         </label>
-        <InputText
-          id="fe-ed-basics-key"
-          value={field.key}
-          onChange={(e) => onChange({ ...field, key: e.target.value })}
-          disabled={readOnly || keyLocked}
-          className="w-full"
-        />
+        <span className={`fe-ed-key-input${keyLocked ? ' is-locked' : ''}`}>
+          {keyLocked && (
+            <i className="pi pi-lock fe-ed-key-input-lock" aria-hidden />
+          )}
+          <InputText
+            id="fe-ed-basics-key"
+            value={field.key}
+            onChange={(e) => onChange({ ...field, key: e.target.value })}
+            disabled={readOnly || keyLocked}
+            className="w-full"
+          />
+        </span>
         {keyLocked && <p className="fe-ed-field-hint">{t('keyLockedHint')}</p>}
       </div>
 
       <div className="fe-ed-field">
-        <span className="fe-ed-field-label">{t('fieldLabel')}</span>
-        <I18nLabelEditor
-          value={labelMap}
-          languages={languages}
-          onChange={(map) => onChange(applyLeafLabelMap(field, map, defaultLang))}
-          disabled={readOnly}
-        />
+        <div className="fe-ed-field-labelrow">
+          <span className="fe-ed-field-label">{t('fieldLabel')}</span>
+          <span className="fe-ed-field-label-actions">
+            <span className="fe-ed-field-label-toggle-label">
+              {tAt('toggleLabel')}
+            </span>
+            <InputSwitch
+              checked={autoTranslate}
+              onChange={(e) => setAutoTranslate(!!e.value)}
+              disabled={readOnly}
+              aria-label={tAt('toggleLabel')}
+            />
+          </span>
+        </div>
+        <fieldset className="fe-i18n-editor" aria-label={t('fieldLabel')}>
+          {languages.map((lang) => {
+            const isDefault = lang === defaultLang;
+            const dir = RTL_LANGS.has(lang) ? 'rtl' : undefined;
+            const fieldId = `fe-i18n-${lang}`;
+            const value = labelMap[lang] ?? '';
+            const isMultiline = false;
+            return (
+              <div
+                key={lang}
+                className={`fe-i18n-editor-row${isMultiline ? ' is-multiline' : ''}`}
+              >
+                <label className="fe-i18n-lang-code" htmlFor={fieldId}>
+                  {lang}
+                </label>
+                <InputText
+                  id={fieldId}
+                  className="fe-i18n-input"
+                  value={value}
+                  onChange={(e) => setLang(lang, e.target.value)}
+                  disabled={readOnly}
+                  dir={dir}
+                />
+                {autoTranslate && !isDefault && (
+                  <Button
+                    type="button"
+                    icon="pi pi-sparkles"
+                    size="small"
+                    text
+                    label={tAt('translateButton')}
+                    loading={translatingLang === lang}
+                    disabled={
+                      readOnly || !labelMap[defaultLang]
+                    }
+                    onClick={() => handleTranslate(lang)}
+                    className="fe-i18n-translate-btn"
+                  />
+                )}
+              </div>
+            );
+          })}
+        </fieldset>
       </div>
 
       {choice && (
@@ -253,27 +361,29 @@ export function BasicsTab({
         <label className="fe-ed-field-label" htmlFor="fe-ed-basics-default">
           {t('defaultValue')}
         </label>
-        <InputText
-          id="fe-ed-basics-default"
-          value={field.default == null ? '' : String(field.default)}
-          onChange={(e) =>
-            onChange({ ...field, default: e.target.value || null })
-          }
-          disabled={readOnly}
-          className="w-full"
-        />
-      </div>
-
-      <div className="fe-ed-switch-row">
-        <span className="fe-ed-switch-text">
-          <span className="fe-ed-switch-title">{t('hiddenField')}</span>
-        </span>
-        <InputSwitch
-          checked={field.hidden === true}
-          onChange={(e) => onChange({ ...field, hidden: e.value })}
-          disabled={readOnly}
-          aria-label={t('hiddenField')}
-        />
+        {field.type === 'message' ? (
+          <InputTextarea
+            id="fe-ed-basics-default"
+            value={field.default == null ? '' : String(field.default)}
+            onChange={(e) =>
+              onChange({ ...field, default: e.target.value || null })
+            }
+            disabled={readOnly}
+            rows={2}
+            autoResize
+            className="w-full"
+          />
+        ) : (
+          <InputText
+            id="fe-ed-basics-default"
+            value={field.default == null ? '' : String(field.default)}
+            onChange={(e) =>
+              onChange({ ...field, default: e.target.value || null })
+            }
+            disabled={readOnly}
+            className="w-full"
+          />
+        )}
       </div>
     </div>
   );
