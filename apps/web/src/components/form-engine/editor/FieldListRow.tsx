@@ -1,0 +1,194 @@
+'use client';
+
+// Form Engine — Editor field-list row (spec §6.3).
+//
+// One `@dnd-kit/sortable` sortable row in the center Fields list — either a leaf
+// field or a section sentinel. Renders the drag handle, type icon, label + key
+// (and catalog tag / required marker), a red issue badge when an expression on
+// this field is invalid, and the per-row actions Move up / Move down /
+// Duplicate / Delete. Selecting the row syncs the structure tree + detail pane.
+
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
+import { isLeafField, isSectionSentinel } from '@ga10/shared';
+import {
+  displayLabel,
+  elementIcon,
+  isRequired,
+  type EditorElement,
+} from './field-element';
+
+export interface FieldListRowProps {
+  row: EditorElement;
+  index: number;
+  total: number;
+  selected: boolean;
+  /** True when an `${ref}` issue was detected on this field. */
+  hasIssue: boolean;
+  /** Catalog display name when the field is catalog-bound (else null). */
+  catalogName: string | null;
+  /** Disable drag reorder (e.g. while searching, or read-only). */
+  reorderDisabled: boolean;
+  readOnly: boolean;
+  onSelect: (cid: string) => void;
+  onDuplicate: (cid: string) => void;
+  onRemove: (cid: string) => void;
+  onMove: (cid: string, direction: -1 | 1) => void;
+}
+
+export function FieldListRow({
+  row,
+  index,
+  total,
+  selected,
+  hasIssue,
+  catalogName,
+  reorderDisabled,
+  readOnly,
+  onSelect,
+  onDuplicate,
+  onRemove,
+  onMove,
+}: FieldListRowProps) {
+  const t = useTranslations('formEngine.editor');
+  const tType = useTranslations('formEngine.editor.fieldType');
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: row.cid, disabled: reorderDisabled });
+
+  const section = isSectionSentinel(row.element);
+  const leaf = isLeafField(row.element) ? row.element : null;
+  const label = displayLabel(row.element);
+  const typeLabel = section ? t('sectionBreak') : tType(row.element.type);
+  const required = isRequired(row.element);
+
+  return (
+    <li
+      ref={setNodeRef}
+      className={`fe-ed-row${section ? ' is-section' : ''}${
+        selected ? ' is-selected' : ''
+      }`}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+      }}
+      data-testid={`fe-ed-row-${row.cid}`}
+      aria-current={selected}
+    >
+      <button
+        type="button"
+        className="fe-ed-row-handle"
+        aria-label={t('dragToReorder')}
+        disabled={reorderDisabled}
+        {...attributes}
+        {...listeners}
+      >
+        <i className="pi pi-bars" aria-hidden style={{ fontSize: 13 }} />
+      </button>
+
+      <i
+        className={`fe-ed-row-type-icon ${elementIcon(row.element)}`}
+        aria-hidden
+        style={{ fontSize: 14 }}
+      />
+
+      <button
+        type="button"
+        className="fe-ed-row-main"
+        onClick={() => onSelect(row.cid)}
+        aria-label={t('selectField', { name: label || typeLabel })}
+      >
+        <span className="fe-ed-row-label-line">
+          <span className="fe-ed-row-label">{label || t('untitledField')}</span>
+          {required && (
+            <span className="fe-ed-row-req" aria-hidden>
+              *
+            </span>
+          )}
+        </span>
+        <span className="fe-ed-row-sub">
+          {section ? (
+            <span className="fe-ed-row-type-tag">{t('sectionBreak')}</span>
+          ) : (
+            <>
+              <span className="fe-ed-row-key">{leaf?.key}</span>
+              <span aria-hidden>·</span>
+              <span>{typeLabel}</span>
+              {catalogName && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span className="fe-ed-row-catalog">
+                    <i className="pi pi-tag" aria-hidden style={{ fontSize: 10 }} />
+                    {catalogName}
+                  </span>
+                </>
+              )}
+              {hasIssue && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span
+                    className="fe-ed-row-issue"
+                    role="img"
+                    aria-label={t('hasIssue')}
+                  >
+                    <i
+                      className="pi pi-exclamation-triangle"
+                      aria-hidden
+                      style={{ fontSize: 10 }}
+                    />
+                  </span>
+                </>
+              )}
+            </>
+          )}
+        </span>
+      </button>
+
+      <span className="fe-ed-row-actions">
+        <Button
+          type="button"
+          icon="pi pi-arrow-up"
+          rounded
+          text
+          size="small"
+          disabled={readOnly || index === 0}
+          onClick={() => onMove(row.cid, -1)}
+          aria-label={t('moveUp')}
+        />
+        <Button
+          type="button"
+          icon="pi pi-arrow-down"
+          rounded
+          text
+          size="small"
+          disabled={readOnly || index === total - 1}
+          onClick={() => onMove(row.cid, 1)}
+          aria-label={t('moveDown')}
+        />
+        <Button
+          type="button"
+          icon="pi pi-copy"
+          rounded
+          text
+          size="small"
+          disabled={readOnly}
+          onClick={() => onDuplicate(row.cid)}
+          aria-label={t('duplicate')}
+        />
+        <Button
+          type="button"
+          icon="pi pi-trash"
+          rounded
+          text
+          severity="danger"
+          size="small"
+          disabled={readOnly}
+          onClick={() => onRemove(row.cid)}
+          aria-label={t('delete')}
+        />
+      </span>
+    </li>
+  );
+}

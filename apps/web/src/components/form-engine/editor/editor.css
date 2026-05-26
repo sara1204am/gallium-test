@@ -1,0 +1,857 @@
+/* Form Engine — Editor (visual schema editor) styles (spec §6).
+ *
+ * The flagship screen: a top toolbar over a 3-pane resizable layout
+ * (Structure | Fields/Columns | Field detail), plus the Preview + History
+ * drawers and the AI dialogs. Scoped under `.fe-scope` so it inherits the
+ * module tokens (form-engine.css) and never leaks. Spacing uses logical
+ * properties (margin-inline / inset-inline / padding-inline) so the chrome
+ * mirrors correctly under RTL; PrimeIcons chevrons/arrows flip explicitly.
+ */
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 220px);
+  min-height: 520px;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  background: var(--fe-surface);
+  overflow: hidden;
+}
+
+/* ── Back link ──────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  text-decoration: none;
+}
+.fe-scope .fe-ed-back:hover {
+  color: var(--fe-accent);
+}
+[dir='rtl'] .fe-scope .fe-ed-back .pi-arrow-left {
+  transform: scaleX(-1);
+}
+
+/* ── Toolbar ────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.fe-scope .fe-ed-toolbar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-toolbar-titlebox {
+  min-width: 0;
+}
+.fe-scope .fe-ed-toolbar-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-ed-toolbar-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 360px;
+}
+.fe-scope .fe-ed-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--fe-line);
+}
+
+/* Version + state chips. */
+.fe-scope .fe-ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.fe-scope .fe-ed-chip.is-version {
+  font-family: var(--font-mono, monospace);
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+}
+.fe-scope .fe-ed-chip.is-unsaved {
+  background: var(--fe-status-uploaded-bg);
+  color: var(--fe-status-uploaded-fg);
+}
+.fe-scope .fe-ed-chip.is-saved {
+  background: var(--fe-status-ready-bg);
+  color: var(--fe-status-ready-fg);
+}
+.fe-scope .fe-ed-chip.is-readonly {
+  background: var(--fe-status-analyzing-bg);
+  color: var(--fe-status-analyzing-fg);
+}
+.fe-scope .fe-ed-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* Read-only banner under the toolbar. */
+.fe-scope .fe-ed-readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  background: var(--fe-status-analyzing-bg);
+  color: var(--fe-status-analyzing-fg);
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-readonly-banner-spacer {
+  flex: 1;
+}
+
+/* ── 3-pane body ────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-body {
+  flex: 1;
+  min-height: 0;
+}
+.fe-scope .fe-ed-body .fe-splitter {
+  height: 100%;
+  border: none;
+  background: transparent;
+}
+.fe-scope .fe-ed-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.fe-scope .fe-ed-pane.is-structure,
+.fe-scope .fe-ed-pane.is-center {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-pane.is-detail {
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-pane-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 14px 8px;
+}
+.fe-scope .fe-ed-pane-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-pane-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 16px;
+}
+
+/* ── Structure tree ─────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-tree-section {
+  margin-bottom: 4px;
+}
+.fe-scope .fe-ed-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fe-ink-2);
+  cursor: pointer;
+  text-align: start;
+  font-size: 12px;
+}
+.fe-scope .fe-ed-tree-row:hover {
+  background: var(--fe-surface-3);
+}
+.fe-scope .fe-ed-tree-row.is-section {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.fe-scope .fe-ed-tree-row.is-selected {
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+[dir='rtl'] .fe-scope .fe-ed-tree-toggle .pi-chevron-right {
+  transform: scaleX(-1);
+}
+.fe-scope .fe-ed-tree-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-tree-children {
+  margin-inline-start: 14px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px dashed var(--fe-line);
+  margin-top: 1px;
+}
+.fe-scope .fe-ed-tree-req {
+  color: #dc2626;
+  font-size: 11px;
+}
+.fe-scope .fe-ed-tree-issue {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #dc2626;
+}
+
+/* ── Center pane (tabs + fields/columns) ────────────────────────────────── */
+.fe-scope .fe-ed-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 8px 14px 0;
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fe-scope .fe-ed-tab:hover {
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-tab.is-active {
+  color: var(--fe-accent);
+  border-bottom-color: var(--fe-accent);
+}
+.fe-scope .fe-ed-tab-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Fields toolbar (search + add). */
+.fe-scope .fe-ed-fields-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 14px 8px;
+}
+.fe-scope .fe-ed-search {
+  position: relative;
+  flex: 1;
+}
+.fe-scope .fe-ed-search .p-inputtext {
+  width: 100%;
+  padding-inline-start: 30px;
+}
+.fe-scope .fe-ed-search .fe-ed-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  pointer-events: none;
+}
+.fe-scope .fe-ed-add {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Add-field menu. */
+.fe-scope .fe-ed-addmenu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 380px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.fe-scope .fe-ed-addmenu-group {
+  margin-bottom: 12px;
+}
+.fe-scope .fe-ed-addmenu-group-label {
+  padding: 0 4px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-addmenu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.fe-scope .fe-ed-addmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  color: var(--fe-ink);
+  font-size: 13px;
+}
+.fe-scope .fe-ed-addmenu-item:hover {
+  background: var(--fe-surface-3);
+}
+.fe-scope .fe-ed-addmenu-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 7px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-addmenu-section {
+  border-top: 1px solid var(--fe-line);
+  margin-top: 4px;
+  padding-top: 10px;
+}
+.fe-scope .fe-ed-addmenu-section .fe-ed-addmenu-item {
+  width: 100%;
+}
+
+/* ── Field list rows ────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-fieldlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-row.is-section {
+  background: var(--fe-surface-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fe-scope .fe-ed-row.is-selected {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 6%, var(--fe-surface));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+.fe-scope .fe-ed-row-handle {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--fe-ink-3);
+  cursor: grab;
+  touch-action: none;
+}
+.fe-scope .fe-ed-row-handle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.fe-scope .fe-ed-row-type-icon {
+  color: var(--fe-ink-3);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-row-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.fe-scope .fe-ed-row-label-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-row-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-row.is-section .fe-ed-row-label {
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-row-req {
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fe-scope .fe-ed-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-row-key {
+  font-family: var(--font-mono, monospace);
+}
+.fe-scope .fe-ed-row-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-row-issue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #dc2626;
+  font-weight: 600;
+}
+.fe-scope .fe-ed-row-type-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.fe-scope .fe-ed-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+.fe-scope .fe-ed-reorder-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-ink-3);
+  font-size: 12px;
+}
+
+/* ── Empty states ───────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-empty i {
+  font-size: 26px;
+  opacity: 0.6;
+}
+.fe-scope .fe-ed-empty-text {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ── Columns tab ────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-columns {
+  padding: 14px;
+  flex: 1;
+  overflow-y: auto;
+}
+.fe-scope .fe-ed-columns-add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-columns-add .fe-ed-columns-name {
+  flex: 1;
+}
+.fe-scope .fe-ed-columns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-column-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-column-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-column-bindings {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Field detail (right pane) ──────────────────────────────────────────── */
+.fe-scope .fe-ed-detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 14px 16px 0;
+}
+.fe-scope .fe-ed-detail-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-detail-titlebox {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-detail-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-detail-key {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-detail-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--fe-line);
+  overflow-x: auto;
+}
+.fe-scope .fe-ed-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.fe-scope .fe-ed-field {
+  margin-bottom: 16px;
+}
+.fe-scope .fe-ed-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-field-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-field .p-inputtext,
+.fe-scope .fe-ed-field .p-dropdown {
+  width: 100%;
+}
+.fe-scope .fe-ed-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface-2);
+  margin-bottom: 12px;
+}
+.fe-scope .fe-ed-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-ed-switch-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-switch-hint {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── QA coverage tab ────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-qa-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.fe-scope .fe-ed-qa-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-qa-bar .p-progressbar {
+  height: 8px;
+}
+.fe-scope .fe-ed-qa-tier {
+  margin-bottom: 16px;
+}
+.fe-scope .fe-ed-qa-tier-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-qa-rule {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-qa-rule.is-declared {
+  background: var(--fe-status-ready-bg);
+  border-color: transparent;
+}
+.fe-scope .fe-ed-qa-rule-name {
+  font-family: var(--font-mono, monospace);
+  color: var(--fe-ink-2);
+}
+
+/* ── Drawers ────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-drawer .p-sidebar-content {
+  padding: 0;
+}
+.fe-scope .fe-ed-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.fe-scope .fe-ed-preview-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-ed-preview-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+.fe-scope .fe-ed-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.fe-scope .fe-ed-version {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-version-main {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-version-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-ed-version-num {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-version-current {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fe-status-approved-bg);
+  color: var(--fe-status-approved-fg);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.fe-scope .fe-ed-version-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── AI dialogs ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-ai-dialog .fe-ed-ai-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-ai-disabled-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fe-status-uploaded-bg);
+  color: var(--fe-status-uploaded-fg);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-ai-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-ai-suggest-main {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-ai-suggest-key {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Page-level states ──────────────────────────────────────────────────── */
+.fe-scope .fe-ed-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 320px;
+  color: var(--fe-ink-3);
+  font-size: 14px;
+}

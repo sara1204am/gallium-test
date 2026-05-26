@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+//
+// Form Engine — Field detail · Basics tab RTL test.
+//
+// Asserts the Basics tab renders the field-type dropdown, the field-key input
+// (locked + hinted when referenced by saved submissions), one label input per
+// project language (via `I18nLabelEditor`), the catalog binding for choice
+// types only, and that editing the key calls back the patched field. Under
+// `dir="rtl"`.
+
+import '@testing-library/jest-dom/vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ReactElement, ReactNode } from 'react';
+import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  type RenderResult,
+} from '@testing-library/react';
+import type { LeafField } from '@ga10/shared';
+import enMessages from '../../../../../messages/en.json';
+import { BasicsTab } from './BasicsTab';
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+function renderRtl(ui: ReactElement): RenderResult {
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <NextIntlClientProvider
+        locale="ar"
+        messages={enMessages as AbstractIntlMessages}
+      >
+        <div dir="rtl">{children}</div>
+      </NextIntlClientProvider>
+    );
+  }
+  return render(ui, { wrapper: Wrapper });
+}
+
+const FIELD: LeafField = {
+  type: 'text',
+  key: 'applicant_name',
+  label: 'Applicant name',
+  uid: 'aaaaaaaa',
+};
+
+function setup(props: Partial<React.ComponentProps<typeof BasicsTab>> = {}) {
+  const onChange = vi.fn();
+  renderRtl(
+    <BasicsTab
+      field={FIELD}
+      languages={['en', 'es']}
+      defaultLang="en"
+      columns={[]}
+      catalogs={[{ code: 'cat_app', name: 'Application Types' }]}
+      keyLocked={false}
+      readOnly={false}
+      onChange={onChange}
+      {...props}
+    />,
+  );
+  return { onChange };
+}
+
+describe('BasicsTab', () => {
+  it('renders the key, type, and one label input per language', () => {
+    setup();
+    const key = screen.getByLabelText('Field key') as HTMLInputElement;
+    expect(key.value).toBe('applicant_name');
+    expect(screen.getByText('Field type')).toBeInTheDocument();
+    // One I18nLabelEditor input per language code caption (EN / ES).
+    expect(screen.getByText('en')).toBeInTheDocument();
+    expect(screen.getByText('es')).toBeInTheDocument();
+  });
+
+  it('locks the key + shows the hint when referenced by submissions', () => {
+    setup({ keyLocked: true });
+    expect(screen.getByLabelText('Field key')).toBeDisabled();
+    expect(
+      screen.getByText('Locked: this key is referenced by saved submissions.'),
+    ).toBeInTheDocument();
+  });
+
+  it('patches the key on edit', () => {
+    const { onChange } = setup();
+    fireEvent.change(screen.getByLabelText('Field key'), {
+      target: { value: 'full_name' },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'full_name' }),
+    );
+  });
+
+  it('hides catalog binding for non-choice types and shows it for choice types', () => {
+    setup();
+    expect(screen.queryByText('Catalog binding')).not.toBeInTheDocument();
+    cleanup();
+    setup({ field: { ...FIELD, type: 'select' } });
+    expect(screen.getByText('Catalog binding')).toBeInTheDocument();
+  });
+});
