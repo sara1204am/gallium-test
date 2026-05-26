@@ -2997,7 +2997,7 @@
       "addForm": {
         "label": "Add form",
         "uploadLabel": "Upload a document",
-        "uploadSub": "PDF, Word, image — AI extracts the schema",
+        "uploadSub": "PDF, Word, image \u2014 AI extracts the schema",
         "blankLabel": "Create blank form",
         "blankSub": "Start with an empty schema; AI helps along the way",
         "templateLabel": "From template",
@@ -3009,17 +3009,17 @@
         "titlePlaceholder": "Untitled form",
         "cancel": "Cancel",
         "create": "Create",
-        "creating": "Creating…",
+        "creating": "Creating\u2026",
         "createSuccess": "Form created.",
         "createError": "Could not create the form. Please try again."
       },
       "templateDialog": {
         "title": "Start from a template",
         "subtitle": "Pre-built schemas you can refine",
-        "loading": "Loading templates…",
+        "loading": "Loading templates\u2026",
         "loadError": "Could not load templates.",
         "empty": "No templates available yet.",
-        "pickSuccess": "Created a form from “{name}”.",
+        "pickSuccess": "Created a form from \u201c{name}\u201d.",
         "pickError": "Could not start from this template. Please try again."
       }
     },
@@ -3297,14 +3297,14 @@
         "modeView": "View",
         "modeData": "Data",
         "modeJson": "JSON",
-        "hint": "Sample data is pre-filled — change anything to test interactions.",
+        "hint": "Sample data is pre-filled \u2014 change anything to test interactions.",
         "hintJson": "Prettified JSON of the current schema and sample values.",
         "empty": "No previewable fields yet.",
         "submit": "Submit (preview)",
         "submitToastTitle": "Preview submitted",
-        "submitToastDetail": "Looks good — schema validates with the sample values.",
+        "submitToastDetail": "Looks good \u2014 schema validates with the sample values.",
         "submitToastErrorTitle": "Preview blocked",
-        "submitToastErrorDetail": "Sample values failed validation — see inline errors.",
+        "submitToastErrorDetail": "Sample values failed validation \u2014 see inline errors.",
         "regenerate": "Regenerate",
         "regenerateHint": "Generate a fresh set of sample values",
         "expand": "Expand",
@@ -3446,7 +3446,7 @@
           "messageBody": "Body content",
           "messageBodyHint": "Shown read-only to the user. Markdown is supported.",
           "expression": "Formula",
-          "expressionHint": "An XLSForm-style expression. Uses ${field_key} refs.",
+          "expressionHint": "An XLSForm-style expression. Uses $'{field_key}' refs.",
           "defaultExpr": "Default value expression",
           "calcShowInForm": "Show in form (read-only)",
           "calcRecomputeOn": "Recompute on",
@@ -3563,7 +3563,7 @@
         "switchToRaw": "Edit as raw",
         "switchToVisual": "Back to builder",
         "rawLabel": "Raw expression",
-        "rawHint": "Use ${ref} variables and formula.js functions."
+        "rawHint": "Use $'{ref}' variables and formula.js functions."
       },
       "theme": {
         "open": "Theme",
@@ -3735,17 +3735,17 @@
         "exprHelp": {
           "constraint": {
             "0": "Describe the rule in plain language",
-            "1": "AI writes a boolean expression using ${variable} references",
+            "1": "AI writes a boolean expression using $'{variable}' references",
             "2": "Applies straight to this field \u2014 you can still edit by hand"
           },
           "relevant": {
             "0": "Describe when the field should appear",
-            "1": "AI writes a boolean expression using ${variable} references",
+            "1": "AI writes a boolean expression using $'{variable}' references",
             "2": "Applies straight to this field \u2014 you can still edit by hand"
           },
           "calculation": {
             "0": "Describe what should be computed",
-            "1": "AI writes a formula using ${variable} references and built-in functions",
+            "1": "AI writes a formula using $'{variable}' references and built-in functions",
             "2": "Applies straight to this field \u2014 you can still edit by hand"
           }
         },
@@ -3837,7 +3837,7 @@
         "emptyLibrary": "No catalogs in this project yet. Create one from the next tab.",
         "selectHint": "Select a catalog to preview.",
         "previewTitle": "Live preview",
-        "previewPlaceholderSelect": "Select an option…",
+        "previewPlaceholderSelect": "Select an option\u2026",
         "showAllOptions": "Show all options ({count, plural, one {# option} other {# options}})",
         "hideAllOptions": "Hide options",
         "allOptions": "All options ({count})",
