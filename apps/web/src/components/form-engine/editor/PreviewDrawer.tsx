@@ -226,7 +226,7 @@ function PreviewBody({
             </span>
           )}
           aria-label={t('device.desktop')}
-          className="fe-ed-preview-device"
+          className="fe-segmented fe-segmented--icon fe-ed-preview-device"
         />
         <Button
           type="button"
@@ -254,7 +254,7 @@ function PreviewBody({
               <span>{opt.label}</span>
             </span>
           )}
-          className="fe-ed-preview-modeswitch"
+          className="fe-segmented fe-ed-preview-modeswitch"
         />
         <span className="fe-ed-preview-spacer" />
         {mode === 'form' && (

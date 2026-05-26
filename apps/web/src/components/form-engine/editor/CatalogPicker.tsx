@@ -644,10 +644,10 @@ function OptionsDisclosure({
 }
 
 // Compact segmented control — uses PrimeReact `SelectButton` for keyboard,
-// focus-ring and `role="group"` + `role="button"` semantics, with a
-// `.fe-ed-cp-segmented` className override pinning the visual to the
-// prototype's compact pill row (token-driven). The pill chrome lives in
-// `editor.css` under the `.fe-ed-cp-segmented` selector.
+// focus-ring and `role="group"` + `role="button"` semantics. The pill chrome
+// lives in `form-engine.css` under the shared `.fe-segmented` rule (with a
+// `.fe-ed-cp-segmented` alias retained for placement inside the picker's
+// detail-section head).
 function SegmentedRenderToggle({
   value,
   onChange,
@@ -675,7 +675,7 @@ function SegmentedRenderToggle({
       }}
       allowEmpty={false}
       aria-label={ariaLabel}
-      className="fe-ed-cp-segmented"
+      className="fe-segmented fe-ed-cp-segmented"
     />
   );
 }

@@ -1461,3 +1461,91 @@
   border-color: var(--fe-accent);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
 }
+
+/* ── Segmented pill control (shared) ───────────────────────────────────────
+ *
+ * Reusable pill-segmented look for PrimeReact `SelectButton` inside the
+ * form-engine surface. Without this override the app theme paints every
+ * `.p-button` item with the accent fill, so all options appear "pressed"
+ * simultaneously. This rule resets non-highlighted items to a ghost look
+ * (transparent track, neutral ink) and only paints `.p-button.p-highlight`
+ * with the accent.
+ *
+ * Variants:
+ *   • `.fe-segmented`           — label items with horizontal padding.
+ *   • `.fe-segmented--icon`     — icon-only items (e.g. device toggles);
+ *                                tighter horizontal padding for a square hit.
+ *
+ * The legacy `.fe-ed-cp-segmented` alias (originally introduced in R15) keeps
+ * working: it pairs with `.fe-segmented` in CatalogPicker for the picker's
+ * `margin-inline-start: auto` placement inside `.fe-ed-cp-detail-section-head`.
+ *
+ * Logical properties (padding-inline, margin-inline) keep RTL correct.
+ */
+.fe-scope .fe-segmented,
+.fe-scope .fe-ed-cp-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  height: 30px;
+  background: var(--fe-surface-3, var(--fe-surface-2));
+  border: 1px solid var(--fe-line);
+  border-radius: 999px;
+}
+.fe-scope .fe-segmented .p-button,
+.fe-scope .fe-ed-cp-segmented .p-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 0;
+  padding-inline: 10px;
+  padding-block: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fe-ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.fe-scope .fe-segmented .p-button .p-button-label,
+.fe-scope .fe-ed-cp-segmented .p-button .p-button-label {
+  font-weight: inherit;
+  font-size: inherit;
+}
+.fe-scope .fe-segmented .p-button:hover:not(.p-highlight),
+.fe-scope .fe-ed-cp-segmented .p-button:hover:not(.p-highlight) {
+  color: var(--fe-ink);
+  background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
+}
+.fe-scope .fe-segmented .p-button.p-highlight,
+.fe-scope .fe-ed-cp-segmented .p-button.p-highlight {
+  background: var(--fe-accent);
+  color: var(--fe-accent-fg, #fff);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.fe-scope .fe-segmented .p-button:focus-visible,
+.fe-scope .fe-segmented .p-button.p-focus,
+.fe-scope .fe-ed-cp-segmented .p-button:focus-visible,
+.fe-scope .fe-ed-cp-segmented .p-button.p-focus {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Icon-only variant — square pill, tighter padding, fixed min-width so the
+ * icon centers cleanly without a label. */
+.fe-scope .fe-segmented.fe-segmented--icon .p-button {
+  padding-inline: 8px;
+  min-width: 28px;
+}

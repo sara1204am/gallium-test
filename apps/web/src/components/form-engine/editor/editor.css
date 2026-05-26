@@ -1610,63 +1610,13 @@
 }
 
 /*
- * Compact segmented pill control — now rendered via PrimeReact `SelectButton`
- * (`.p-selectbutton` wrapper, `.p-button` items). The override below pins the
- * visual to the prototype's pill row: a single rounded track, transparent
- * pills, accent-filled active pill. Hits PR's own internal selectors because
- * the component disables the default Tailwind / theme button chrome.
+ * Compact segmented pill control — base styles now live as the shared
+ * `.fe-segmented` (+ legacy `.fe-ed-cp-segmented` alias) rule in
+ * `form-engine.css` so any form-engine surface inherits the "active-only
+ * highlight" PrimeReact `SelectButton` skin by default. Placement inside
+ * `.fe-ed-cp-detail-section-head` is already covered by the
+ * `.p-selectbutton { margin-inline-start: auto; }` rule above.
  */
-.fe-scope .fe-ed-cp-segmented {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-inline-start: auto;
-  padding: 2px;
-  height: 30px;
-  background: var(--fe-surface-3, var(--fe-surface-2));
-  border: 1px solid var(--fe-line);
-  border-radius: 999px;
-}
-.fe-scope .fe-ed-cp-segmented .p-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  min-width: 0;
-  padding: 0 10px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--fe-ink-2);
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-.fe-scope .fe-ed-cp-segmented .p-button .p-button-label {
-  font-weight: inherit;
-  font-size: inherit;
-}
-.fe-scope .fe-ed-cp-segmented .p-button:hover:not(.p-highlight) {
-  color: var(--fe-ink);
-  background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
-}
-.fe-scope .fe-ed-cp-segmented .p-button.p-highlight {
-  background: var(--fe-accent);
-  color: var(--fe-accent-fg, #fff);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-.fe-scope .fe-ed-cp-segmented .p-button:focus-visible,
-.fe-scope .fe-ed-cp-segmented .p-button.p-focus {
-  outline: 2px solid var(--fe-accent);
-  outline-offset: 2px;
-  box-shadow: none;
-}
 .fe-scope .fe-ed-cp-preview-box {
   background: var(--fe-surface);
   border: 1px solid var(--fe-line);
@@ -2101,10 +2051,8 @@
   border-radius: 6px;
   background: var(--fe-surface-2);
 }
-.fe-scope .fe-ed-preview-device .p-button {
-  padding-inline: 10px;
-  padding-block: 6px;
-}
+/* Device toggle pill chrome comes from the shared `.fe-segmented` +
+ * `.fe-segmented--icon` rule in `form-engine.css`. */
 .fe-scope .fe-ed-preview-iconbtn.p-button-rounded {
   width: 32px;
   height: 32px;
@@ -2118,9 +2066,8 @@
   background: var(--fe-surface-2);
   flex-shrink: 0;
 }
-.fe-scope .fe-ed-preview-modeswitch .p-button {
-  padding-inline: 12px;
-}
+/* Mode switcher pill chrome comes from the shared `.fe-segmented` rule
+ * in `form-engine.css`. */
 .fe-scope .fe-ed-preview-mode-item {
   display: inline-flex;
   align-items: center;
