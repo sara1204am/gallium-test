@@ -2,17 +2,20 @@
 
 // Form Engine — Workbench detail panel (spec §5, right column).
 //
-// Shown when a form is selected. Header (title + StatusBadge) + meta line
-// (uid · filename · size · v{version}) + an "Open in editor" link, then the
-// `IngestPipeline` (5-step tracker primitive) with the AI-detected metadata
-// (document type / languages / confidence / field count), and finally a
-// "Re-run AI analysis" card.
+// Faithful port of the prototype's right detail (tmp/form_engine/src/workbench.jsx).
+// Three stacked warm surface cards (sticky to the viewport):
+//   1. Header card     — title + StatusBadge + meta line (mono uid · filename ·
+//      size · v{currentVersion}) + a primary "Open in editor" button.
+//   2. Pipeline card   — "INGEST PIPELINE" eyebrow + the 5-step IngestPipeline
+//      tracker, then a `<dl>` of detected metadata (document type, languages,
+//      AI confidence, fields in schema).
+//   3. Re-analyze card — soft accent→pink gradient with a cloud tile, copy,
+//      and a Re-analyze action (wired Phase 8b via `useAnalyzeWorkbenchForm`).
 //
 // The editor link resolves by `uid` (the stable identity) when present, falling
-// back to `id` only when a form has no uid yet. The "Re-analyze" action (Phase
-// 8b) POSTs to /api/form-engine/ai/analyze, which enqueues the async analyze
-// job; live progress streams in via the `progress` prop (fed by the Workbench's
-// WS subscription) and advances the IngestPipeline + a progress bar.
+// back to `id` only when a form has no uid yet. Live ingest progress (Phase 8b)
+// arrives via the `progress` prop fed by the Workbench's WS subscription, and
+// advances both the IngestPipeline status and a slim progress bar under it.
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -21,6 +24,7 @@ import { ProgressBar } from 'primereact/progressbar';
 import type { WorkbenchForm, WorkbenchFormStatus } from '@ga10/shared';
 import { StatusBadge } from '../ui/StatusBadge';
 import { IngestPipeline } from '../ui/IngestPipeline';
+import { Card } from '../ui/Card';
 import { useAnalyzeWorkbenchForm } from '../hooks/useFormEngine';
 import type { IngestProgress } from '../hooks/useWorkbenchIngestProgress';
 
@@ -66,44 +70,48 @@ export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
 
   return (
     <div className="fe-wb-detail">
-      <div className="fe-wb-detail-head">
-        <div>
-          <div className="fe-wb-detail-title-row">
-            <h2 className="fe-wb-detail-title">{form.title}</h2>
-            <StatusBadge status={form.status} />
-          </div>
-          <p className="fe-wb-detail-meta">
-            {form.uid && <span className="fe-mono">{form.uid}</span>}
-            {form.uid && form.fileName && (
-              <span className="fe-wb-detail-meta-sep" aria-hidden>
-                ·
-              </span>
-            )}
-            {form.fileName && <span>{form.fileName}</span>}
-            {form.fileSize > 0 && (
-              <>
+      {/* 1 — Header card */}
+      <Card>
+        <div className="fe-wb-detail-head">
+          <div className="fe-wb-detail-head-body">
+            <div className="fe-wb-detail-title-row">
+              <h2 className="fe-wb-detail-title">{form.title}</h2>
+              <StatusBadge status={form.status} />
+            </div>
+            <p className="fe-wb-detail-meta">
+              {form.uid && <span className="fe-mono">{form.uid}</span>}
+              {form.uid && form.fileName && (
                 <span className="fe-wb-detail-meta-sep" aria-hidden>
                   ·
                 </span>
-                <span>{formatSize(form.fileSize)}</span>
-              </>
-            )}
-            <span className="fe-wb-detail-meta-sep" aria-hidden>
-              ·
-            </span>
-            <span>{t('metaVersion', { version: form.currentVersion })}</span>
-          </p>
+              )}
+              {form.fileName && <span>{form.fileName}</span>}
+              {form.fileSize > 0 && (
+                <>
+                  <span className="fe-wb-detail-meta-sep" aria-hidden>
+                    ·
+                  </span>
+                  <span>{formatSize(form.fileSize)}</span>
+                </>
+              )}
+              <span className="fe-wb-detail-meta-sep" aria-hidden>
+                ·
+              </span>
+              <span>{t('metaVersion', { version: form.currentVersion })}</span>
+            </p>
+          </div>
+          <Link
+            href={`/admin/form-engine/editor/${encodeURIComponent(editorKey)}`}
+            className="p-button p-component fe-wb-detail-open"
+          >
+            <span className="p-button-icon p-button-icon-left pi pi-pencil" aria-hidden />
+            <span className="p-button-label">{t('openInEditor')}</span>
+          </Link>
         </div>
-        <Link
-          href={`/admin/form-engine/editor/${encodeURIComponent(editorKey)}`}
-          className="p-button p-component"
-        >
-          <span className="p-button-icon p-button-icon-left pi pi-pencil" aria-hidden />
-          <span className="p-button-label">{t('openInEditor')}</span>
-        </Link>
-      </div>
+      </Card>
 
-      <div className="fe-wb-pipeline-card">
+      {/* 2 — Pipeline + detected metadata card */}
+      <Card className="fe-wb-pipeline-card">
         <h3 className="fe-wb-pipeline-heading">{tPipe('title')}</h3>
         <IngestPipeline status={pipelineStatus} />
         {progress && !progress.error && (
@@ -129,15 +137,20 @@ export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
           <dt>{tPipe('fieldCount')}</dt>
           <dd>{tPipe('fields', { count: form.fieldCount })}</dd>
         </dl>
-      </div>
+      </Card>
 
+      {/* 3 — Re-analyze card (soft accent→pink gradient) */}
       <div className="fe-wb-reanalyze">
+        <div className="fe-wb-reanalyze-tile" aria-hidden>
+          <i className="pi pi-sparkles" />
+        </div>
         <div className="fe-wb-reanalyze-main">
           <h3 className="fe-wb-reanalyze-heading">{t('reanalyzeHeading')}</h3>
           <p className="fe-wb-reanalyze-desc">{t('reanalyzeDescription')}</p>
         </div>
         <Button
-          icon="pi pi-sparkles"
+          className="fe-wb-reanalyze-btn"
+          icon="pi pi-refresh"
           label={isAnalyzing ? t('reanalyzeBusy') : t('reanalyzeButton')}
           onClick={handleReanalyze}
           loading={analyze.isPending}

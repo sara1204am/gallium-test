@@ -2,15 +2,16 @@
 
 // Form Engine — Workbench form list (spec §5, left column).
 //
-// Lives inside MasterDetail's `list` slot. Search box (title / formId / uid),
-// a Name↑ / Recent sort toggle, a result count, and the scrollable rows. Each
-// row shows the title, a `StatusBadge` (with dot), a "Common" badge for the
-// per-component master (`common-fields` role), the mono formId + uid, and a
-// per-row Delete (hidden for common/seed forms). Selection highlights the row.
+// Faithful port of the prototype's left list (tmp/form_engine/src/workbench.jsx):
+//   • Search box (title / formId / uid).
+//   • Sort toggle (Name↑ / Recent) + a right-aligned "N forms" counter.
+//   • Scrollable column of `FormCard`-style rows: title + StatusBadge on top,
+//     a "Common" Pill (when `role === 'common-fields'`) above the mono formId
+//     and 8-hex uid, with a right-aligned Delete (hidden for protected rows).
 //
-// Pure presentation over already-filtered data the parent owns; the parent does
-// the service filtering and selection. This component only handles the in-list
-// search text, sort order, and emits select / delete intents.
+// Pure presentation over already-filtered data the parent owns (the parent
+// handles service filtering + selection); this component only owns the in-list
+// search text and the sort order, emitting select / delete intents upward.
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -18,6 +19,7 @@ import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import type { WorkbenchForm } from '@ga10/shared';
 import { StatusBadge } from '../ui/StatusBadge';
+import { Pill } from '../ui/Pill';
 
 export interface WorkbenchListProps {
   forms: WorkbenchForm[];
@@ -62,18 +64,17 @@ export function WorkbenchList({
   }, [forms, search, sort]);
 
   return (
-    <div className="fe-wb-list">
+    <>
       <div className="fe-wb-list-controls">
-        <span className="p-input-icon-left fe-wb-search">
+        <div className="fe-wb-search">
           <i className="pi pi-search" aria-hidden />
           <InputText
-            className="fe-wb-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchAria')}
           />
-        </span>
+        </div>
         <div className="fe-wb-list-controls-row">
           {/* biome-ignore lint/a11y/useSemanticElements: a sort toggle outside a <form> must not introduce <fieldset> form chrome; role="group" + aria-label is the correct grouping semantics here */}
           <div
@@ -124,17 +125,17 @@ export function WorkbenchList({
                   aria-pressed={active}
                   onClick={() => onSelect(form.id)}
                 >
-                  <span className="fe-wb-row-title" title={form.title}>
-                    {form.title}
-                  </span>
-                  <span className="fe-wb-row-badges">
+                  <span className="fe-wb-row-title-line">
+                    <span className="fe-wb-row-title" title={form.title}>
+                      {form.title}
+                    </span>
                     <StatusBadge status={form.status} />
-                    {protectedRow && (
-                      <span className="fe-wb-common-badge">
-                        {t('commonBadge')}
-                      </span>
-                    )}
                   </span>
+                  {protectedRow && (
+                    <span className="fe-wb-row-badges">
+                      <Pill tone="accent">{t('commonBadge')}</Pill>
+                    </span>
+                  )}
                   <span className="fe-wb-row-codes">
                     <span className="fe-wb-row-code" title={form.formId}>
                       {form.formId}
@@ -164,6 +165,6 @@ export function WorkbenchList({
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }

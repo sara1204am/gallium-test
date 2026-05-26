@@ -1,19 +1,33 @@
 /* Form Engine — Workbench screen styles (spec §5).
  *
- * Toolbar (service selector + upload toggle) above a master-detail: a searchable,
- * sortable form list on the left and an ingest-pipeline detail on the right.
- * Scoped under `.fe-scope` so it inherits the module tokens (form-engine.css) and
- * never leaks. Layout uses logical properties (margin-inline / inset-inline) so
- * it mirrors correctly under RTL.
+ * Faithful port of the Claude Design prototype `WorkbenchView`
+ * (tmp/form_engine/src/workbench.jsx). Top to bottom:
+ *   • Toolbar row     — Service combobox + "Upload documents" toggle.
+ *   • Upload dropzone — Inline dashed warm card with cloud icon (toggled).
+ *   • Master / detail — 380px scrollable list + sticky detail panel.
+ *     - List rows: hover/active accent ring, status pill right-aligned,
+ *       optional "Common" pill above the mono formId + uid (8-hex).
+ *     - Detail: header card (title + StatusBadge + meta line + Open-in-editor),
+ *       INGEST PIPELINE card with the 5-step tracker + a Stat-style detected
+ *       metadata grid, then a Re-run AI analysis card (accent→pink gradient).
+ *
+ * Scoped under `.fe-scope` so it inherits `--fe-*` tokens from `form-engine.css`
+ * and never leaks. Layout uses logical properties (inset-inline / margin-inline)
+ * so it mirrors correctly under `dir="rtl"` — never use `ml-/mr-` here.
  */
 
 .fe-scope .fe-wb {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 28px 32px;
+  max-width: 1280px;
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-/* ── Toolbar ─────────────────────────────────────────────────────────────── */
+/* ── Toolbar (Service + Upload toggle) ─────────────────────────────────── */
 .fe-scope .fe-wb-toolbar {
   display: flex;
   align-items: center;
@@ -24,15 +38,77 @@
 .fe-scope .fe-wb-toolbar-service {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 .fe-scope .fe-wb-toolbar-service label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--fe-ink-3);
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-wb-service-select {
+  height: 34px;
+  padding: 0 30px 0 12px;
+  font-size: 13px;
+  color: var(--fe-ink-2);
+  background-color: var(--fe-surface);
+  background-image: linear-gradient(
+      45deg,
+      transparent 50%,
+      var(--fe-ink-3) 50%
+    ),
+    linear-gradient(135deg, var(--fe-ink-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) calc(50% - 2px),
+    calc(100% - 10px) calc(50% - 2px);
+  background-size:
+    4px 4px,
+    4px 4px;
+  background-repeat: no-repeat;
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+}
+.fe-scope .fe-wb-service-select:focus {
+  outline: none;
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
+}
+[dir='rtl'] .fe-scope .fe-wb-service-select {
+  padding: 0 12px 0 30px;
+  background-position:
+    14px calc(50% - 2px),
+    10px calc(50% - 2px);
 }
 
-/* ── Inline upload dropzone ──────────────────────────────────────────────── */
+/* Upload toggle — outlined indigo button matching prototype */
+.fe-scope .fe-wb-upload-toggle.p-button {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-wb-upload-toggle.p-button:enabled:hover {
+  background: var(--fe-surface-2);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-wb-upload-toggle.p-button .pi {
+  font-size: 14px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-wb-upload-toggle.is-open.p-button {
+  background: var(--fe-accent-soft);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent-ink);
+}
+
+/* ── Inline upload dropzone (warm dashed surface card) ─────────────────── */
 .fe-scope .fe-wb-dropzone {
   display: flex;
   flex-direction: column;
@@ -42,25 +118,42 @@
   text-align: center;
   font: inherit;
   padding: 32px 24px;
-  border: 1.5px dashed var(--fe-line);
+  border: 1.5px dashed var(--fe-line-strong);
   border-radius: var(--fe-radius-lg);
   background: var(--fe-surface-2);
   color: var(--fe-ink-3);
   cursor: pointer;
   transition:
     border-color 0.16s ease,
-    background 0.16s ease;
+    background 0.16s ease,
+    transform 0.16s ease;
 }
 .fe-scope .fe-wb-dropzone:hover,
 .fe-scope .fe-wb-dropzone:focus-visible,
 .fe-scope .fe-wb-dropzone.is-dragging {
   border-color: var(--fe-accent);
-  background: var(--fe-surface);
+  background: color-mix(in oklab, var(--fe-accent) 4%, var(--fe-surface-2));
   outline: none;
 }
-.fe-scope .fe-wb-dropzone-icon {
-  font-size: 26px;
+.fe-scope .fe-wb-dropzone-icon-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
   color: var(--fe-accent);
+  margin-bottom: 4px;
+  transition: background 0.16s ease;
+}
+.fe-scope .fe-wb-dropzone:hover .fe-wb-dropzone-icon-tile,
+.fe-scope .fe-wb-dropzone.is-dragging .fe-wb-dropzone-icon-tile {
+  background: var(--fe-accent-soft);
+}
+.fe-scope .fe-wb-dropzone-icon-tile .pi {
+  font-size: 22px;
 }
 .fe-scope .fe-wb-dropzone-title {
   font-size: 14px;
@@ -76,40 +169,70 @@
   opacity: 0.8;
 }
 
-/* ── List column (lives inside MasterDetail's list slot) ─────────────────── */
+/* ── Master / Detail layout ────────────────────────────────────────────── */
+.fe-scope .fe-wb-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: flex-start;
+}
+@media (max-width: 860px) {
+  .fe-scope .fe-wb-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── List column ───────────────────────────────────────────────────────── */
 .fe-scope .fe-wb-list {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  gap: 14px;
+  min-width: 0;
 }
 .fe-scope .fe-wb-list-controls {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
-  border-bottom: 1px solid var(--fe-line);
 }
 .fe-scope .fe-wb-search {
+  position: relative;
   width: 100%;
+}
+.fe-scope .fe-wb-search > .pi {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 11px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  pointer-events: none;
+}
+.fe-scope .fe-wb-search input.p-inputtext {
+  width: 100%;
+  height: 34px;
+  padding-inline: 30px 12px;
+  font-size: 13px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
 }
 .fe-scope .fe-wb-list-controls-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 8px;
 }
 .fe-scope .fe-wb-count {
+  margin-inline-start: auto;
   font-size: 11px;
   color: var(--fe-ink-3);
   white-space: nowrap;
 }
 
-/* Sort toggle (segmented) */
+/* Sort toggle (segmented A–Z / Recent) */
 .fe-scope .fe-wb-sort {
   display: inline-flex;
-  border: 1px solid var(--fe-line);
-  border-radius: var(--fe-radius);
-  overflow: hidden;
+  gap: 4px;
 }
 .fe-scope .fe-wb-sort-btn {
   display: inline-flex;
@@ -120,40 +243,54 @@
   font-weight: 500;
   color: var(--fe-ink-3);
   background: var(--fe-surface);
-  border: 0;
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 7px;
   cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
-.fe-scope .fe-wb-sort-btn + .fe-wb-sort-btn {
-  border-inline-start: 1px solid var(--fe-line);
+.fe-scope .fe-wb-sort-btn:hover {
+  color: var(--fe-ink-2);
+  background: var(--fe-surface-2);
 }
 .fe-scope .fe-wb-sort-btn.is-active {
   color: var(--fe-accent);
-  background: var(--fe-surface-3);
+  background: var(--fe-accent-soft);
+  border-color: color-mix(in oklab, var(--fe-accent) 30%, var(--fe-line));
+}
+.fe-scope .fe-wb-sort-btn .pi {
+  font-size: 12px;
 }
 
-/* ── Rows ────────────────────────────────────────────────────────────────── */
+/* ── Rows ──────────────────────────────────────────────────────────────── */
 .fe-scope .fe-wb-rows {
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  min-height: 0;
+  gap: 6px;
 }
 .fe-scope .fe-wb-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  padding-inline-end: 8px;
-  border-bottom: 1px solid var(--fe-line);
+  gap: 10px;
+  padding: 12px 14px;
   background: var(--fe-surface);
-  transition: background 0.12s ease;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 .fe-scope .fe-wb-row:hover {
   background: var(--fe-surface-2);
 }
 .fe-scope .fe-wb-row.is-active {
-  background: var(--fe-surface-3);
-  box-shadow: inset 3px 0 0 0 var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 7%, var(--fe-surface));
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
 }
 .fe-scope .fe-wb-row-main {
   flex: 1;
@@ -163,7 +300,7 @@
   align-items: stretch;
   gap: 4px;
   text-align: start;
-  padding: 12px 14px;
+  padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -172,50 +309,59 @@
 }
 .fe-scope .fe-wb-row-main:focus-visible {
   outline: 2px solid var(--fe-accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.fe-scope .fe-wb-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .fe-scope .fe-wb-row-title {
+  flex: 1;
   font-size: 13px;
   font-weight: 600;
   color: var(--fe-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 .fe-scope .fe-wb-row-badges {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-}
-.fe-scope .fe-wb-common-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--fe-status-approved-fg);
-  background: var(--fe-status-approved-bg);
+  margin-top: 2px;
 }
 .fe-scope .fe-wb-row-codes {
   display: flex;
   flex-direction: column;
   gap: 1px;
+  margin-top: 2px;
 }
 .fe-scope .fe-wb-row-code {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--fe-font-mono);
   font-size: 11px;
   color: var(--fe-ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: -0.01em;
 }
 .fe-scope .fe-wb-row-delete {
   flex-shrink: 0;
-  margin-top: 8px;
+  align-self: center;
+}
+.fe-scope .fe-wb-row-delete.p-button {
+  width: 32px;
+  height: 32px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-row-delete.p-button:enabled:hover {
+  background: var(--fe-bad-soft);
+  color: var(--fe-bad);
 }
 
 .fe-scope .fe-wb-list-empty,
@@ -228,15 +374,19 @@
   font-size: 13px;
   color: var(--fe-ink-3);
   text-align: center;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
 }
 
-/* ── Detail column (lives inside MasterDetail's detail slot) ─────────────── */
+/* ── Detail column ─────────────────────────────────────────────────────── */
 .fe-scope .fe-wb-detail {
+  position: sticky;
+  top: 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 24px;
-  overflow-y: auto;
+  gap: 14px;
+  min-width: 0;
 }
 .fe-scope .fe-wb-detail-head {
   display: flex;
@@ -244,6 +394,10 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+.fe-scope .fe-wb-detail-head-body {
+  flex: 1;
+  min-width: 0;
 }
 .fe-scope .fe-wb-detail-title-row {
   display: flex;
@@ -270,21 +424,22 @@
   color: var(--fe-ink-3);
 }
 .fe-scope .fe-wb-detail-meta .fe-mono {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: -0.01em;
 }
 .fe-scope .fe-wb-detail-meta-sep {
   opacity: 0.6;
 }
+.fe-scope .fe-wb-detail-open.p-button {
+  flex-shrink: 0;
+  height: 34px;
+}
 
 /* Pipeline card */
 .fe-scope .fe-wb-pipeline-card {
-  border: 1px solid var(--fe-line);
-  border-radius: var(--fe-radius-lg);
-  padding: 24px;
-  background: var(--fe-surface);
+  padding: 20px 24px;
 }
 .fe-scope .fe-wb-pipeline-heading {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -306,19 +461,21 @@
   height: 6px;
   border-radius: var(--fe-radius);
 }
+.fe-scope .fe-wb-pipeline-progress .p-progressbar .p-progressbar-value {
+  background: var(--fe-accent);
+}
 .fe-scope .fe-wb-pipeline-error {
   margin: 16px 0 0;
   font-size: 13px;
-  color: var(--fe-danger, #c0392b);
+  color: var(--fe-bad);
 }
+
+/* Detected metadata — Stat-style grid (label uppercase / value bold). */
 .fe-scope .fe-wb-detected {
-  margin: 24px 0 0;
+  margin: 18px 0 0;
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 8px 16px;
-  padding: 16px;
-  background: var(--fe-surface-2);
-  border-radius: var(--fe-radius);
+  gap: 10px 18px;
 }
 .fe-scope .fe-wb-detected dt {
   font-size: 13px;
@@ -331,36 +488,93 @@
   color: var(--fe-ink);
 }
 
-/* Re-analyze card */
+/* Re-analyze card (accent → pink soft gradient) */
 .fe-scope .fe-wb-reanalyze {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-  border: 1px solid var(--fe-line);
   border-radius: var(--fe-radius-lg);
   padding: 16px 20px;
-  background: var(--fe-surface-2);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fe-accent) 5%, white),
+    color-mix(in oklab, var(--fe-accent-grad-2) 4%, white)
+  );
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 16%, var(--fe-line));
+}
+.fe-scope .fe-wb-reanalyze-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-wb-reanalyze-tile .pi {
+  font-size: 18px;
 }
 .fe-scope .fe-wb-reanalyze-main {
   flex: 1;
   min-width: 220px;
 }
 .fe-scope .fe-wb-reanalyze-heading {
-  margin: 0 0 4px;
-  font-size: 14px;
+  margin: 0 0 2px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--fe-ink);
 }
 .fe-scope .fe-wb-reanalyze-desc {
   margin: 0;
   font-size: 12px;
+  color: var(--fe-ink-2);
+  line-height: 1.5;
+}
+.fe-scope .fe-wb-reanalyze-btn {
+  flex-shrink: 0;
+}
+
+/* ── Empty detail (no row selected) ────────────────────────────────────── */
+.fe-scope .fe-wb-empty {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  min-height: 380px;
+  padding: 48px 24px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+}
+.fe-scope .fe-wb-empty-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-surface-3);
   color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-empty-tile .pi {
+  font-size: 22px;
+}
+.fe-scope .fe-wb-empty-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  max-width: 360px;
   line-height: 1.5;
 }
 
-/* ── Loading / error states ─────────────────────────────────────────────── */
+/* ── Loading / error states ────────────────────────────────────────────── */
 .fe-scope .fe-wb-state {
   display: flex;
   align-items: center;
@@ -368,4 +582,7 @@
   padding: 32px 24px;
   font-size: 13px;
   color: var(--fe-ink-3);
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
 }

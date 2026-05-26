@@ -2,20 +2,25 @@
 
 // Form Engine — Workbench screen (spec §5).
 //
-// Master-detail authoring inbox, rendered inside the section chrome (breadcrumb +
-// H1 + sub-nav) from the route layout. A toolbar above the MasterDetail carries
-// a Service selector (All forms / Unassigned / each service) that filters the
-// list, plus an "Upload documents" toggle that reveals an INLINE drag-and-drop
-// dropzone (not a modal). Selecting a row opens its ingest-pipeline detail.
+// Faithful port of the Claude Design prototype `WorkbenchView`
+// (tmp/form_engine/src/workbench.jsx). Lives inside the section chrome
+// (breadcrumb + H1 + sub-nav) supplied by the route layout. Top to bottom:
+//   • Toolbar     — Service combobox (All forms / Unassigned / each service)
+//                   + right-aligned "Upload documents" toggle.
+//   • Upload zone — Toggled inline dashed warm card; on upload-success the new
+//                   workbench-form becomes selected and the zone collapses.
+//   • Master/Det. — 380px scrollable list (left) + sticky detail panel (right);
+//                   stacks on narrow viewports.
 //
 // Data flow:
-//   • `useWorkbenchForms({ componentId })`  — the list (self-healing 3s poll while
-//     any form is `analyzing`).
-//   • `useServices(componentId)`            — the service combobox + client-side
+//   • `useWorkbenchForms({ componentId })`     — the list (self-healing 3s poll
+//     while any form is `analyzing`).
+//   • `useServices(componentId)`               — the combobox + client-side
 //     service filtering (a service's `formIds` are the resolved N:N matrix).
-//   • `useUploadFile()` (in UploadDropzone) — POST /files → MinIO + a new
-//     workbench-form at status `uploaded`; AI analysis is Phase 8.
-//   • `useDeleteWorkbenchForm()`            — per-row delete (not common/seed).
+//   • `useUploadFile()` (in UploadDropzone)    — POST /files → MinIO + a new
+//     workbench-form at status `uploaded`.
+//   • `useDeleteWorkbenchForm()`               — per-row delete (not protected).
+//   • `useAnalyzeWorkbenchForm()`              — Re-analyze (in WorkbenchDetail).
 //
 // URL filters: `?component=<id>` scopes the whole screen to a component (falls
 // back to the project's active component); `?service=<id>` pre-selects a service
@@ -25,7 +30,6 @@ import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dropdown } from 'primereact/dropdown';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import type { WorkbenchForm } from '@ga10/shared';
@@ -36,13 +40,12 @@ import {
   useDeleteWorkbenchForm,
 } from '../hooks/useFormEngine';
 import { useWorkbenchIngestProgress } from '../hooks/useWorkbenchIngestProgress';
-import { MasterDetail } from '../ui/MasterDetail';
 import { WorkbenchList } from './WorkbenchList';
 import { WorkbenchDetail } from './WorkbenchDetail';
 import { UploadDropzone } from './UploadDropzone';
 import './workbench.css';
 
-/** Sentinel option values for the service combobox. */
+/** Sentinel option values for the Service combobox. */
 const SERVICE_ALL = '__all__';
 const SERVICE_UNASSIGNED = '__unassigned__';
 
@@ -123,15 +126,6 @@ export function Workbench() {
     return forms.filter((f) => ids.has(f.id));
   }, [forms, services, serviceFilter]);
 
-  const serviceOptions = useMemo(
-    () => [
-      { label: t('serviceAll'), value: SERVICE_ALL },
-      { label: t('serviceUnassigned'), value: SERVICE_UNASSIGNED },
-      ...services.map((s) => ({ label: s.name, value: s.id })),
-    ],
-    [services, t],
-  );
-
   const selected = useMemo(
     () => filteredForms.find((f) => f.id === selectedId) ?? null,
     [filteredForms, selectedId],
@@ -173,7 +167,7 @@ export function Workbench() {
   const list = (() => {
     if (formsQuery.isLoading) {
       return (
-        <div className="fe-wb-list-state" role="status">
+        <div className="fe-wb-state" role="status">
           <i className="pi pi-spinner pi-spin" aria-hidden />
           {t('loading')}
         </div>
@@ -181,7 +175,7 @@ export function Workbench() {
     }
     if (formsQuery.isError) {
       return (
-        <div className="fe-wb-list-state" role="alert">
+        <div className="fe-wb-state" role="alert">
           <i className="pi pi-exclamation-triangle" aria-hidden />
           {t('loadError')}
         </div>
@@ -205,17 +199,25 @@ export function Workbench() {
       <div className="fe-wb-toolbar">
         <div className="fe-wb-toolbar-service">
           <label htmlFor="fe-wb-service">{t('serviceLabel')}</label>
-          <Dropdown
-            inputId="fe-wb-service"
+          <select
+            id="fe-wb-service"
+            className="fe-wb-service-select"
             value={serviceFilter}
-            options={serviceOptions}
-            onChange={(e) => setServiceFilter(e.value)}
-          />
+            onChange={(e) => setServiceFilter(e.target.value)}
+          >
+            <option value={SERVICE_ALL}>{t('serviceAll')}</option>
+            <option value={SERVICE_UNASSIGNED}>{t('serviceUnassigned')}</option>
+            {services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </div>
         <Button
+          className={`fe-wb-upload-toggle${showUpload ? ' is-open' : ''}`}
           icon={showUpload ? 'pi pi-times' : 'pi pi-cloud-upload'}
           label={showUpload ? t('uploadToggleHide') : t('uploadToggle')}
-          outlined
           onClick={() => setShowUpload((v) => !v)}
           aria-expanded={showUpload}
         />
@@ -234,25 +236,22 @@ export function Workbench() {
         />
       )}
 
-      <MasterDetail
-        list={list}
-        detail={
-          selected ? (
-            <WorkbenchDetail
-              form={selected}
-              progress={progressById[selected.id]}
-            />
-          ) : undefined
-        }
-        emptyIcon="pi pi-arrow-left"
-        empty={
-          <div className="fe-master-detail-empty">
-            <i className="pi pi-arrow-left" aria-hidden />
-            <p>{t('emptyDetail')}</p>
+      <div className="fe-wb-grid">
+        <div className="fe-wb-list">{list}</div>
+        {selected ? (
+          <WorkbenchDetail
+            form={selected}
+            progress={progressById[selected.id]}
+          />
+        ) : (
+          <div className="fe-wb-empty">
+            <div className="fe-wb-empty-tile">
+              <i className="pi pi-arrow-left" aria-hidden />
+            </div>
+            <p className="fe-wb-empty-text">{t('emptyDetail')}</p>
           </div>
-        }
-        detailOpen={selected != null}
-      />
+        )}
+      </div>
     </div>
   );
 }

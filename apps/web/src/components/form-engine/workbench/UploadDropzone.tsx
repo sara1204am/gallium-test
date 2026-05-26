@@ -3,14 +3,17 @@
 // Form Engine — Workbench inline upload dropzone (spec §5).
 //
 // The "Upload documents" toolbar toggle reveals THIS inline drag-and-drop zone
-// (not a modal). Dropping or selecting a file calls `useUploadFile`, which POSTs
-// to `/api/form-engine/files` — the handler streams the file to MinIO and creates
-// the owning workbench-form (status `uploaded`) in one round-trip. The created
-// form's id is handed back to the parent so it can select the new row.
+// (not a modal). Faithful port of the prototype `UploadZone`
+// (tmp/form_engine/src/workbench.jsx): a warm `--fe-surface-2` card with a
+// dashed border, a centered cloud icon tile, a "Drop documents here or click
+// to browse" title, and the accepted-types hint underneath. Hover/drag flips
+// the accent on the border + tile.
 //
-// Presentational + a single mutation: it owns only the drag-hover state. AI
-// analysis of the uploaded document is Phase 8 — the server creates the form at
-// `uploaded` and the schema is extracted later.
+// Dropping or selecting a file calls `useUploadFile`, which POSTs to
+// `/api/form-engine/files` — the handler streams the file to MinIO and creates
+// the owning workbench-form (status `uploaded`) in one round-trip. The created
+// form's id is handed back so the parent can select the new row and collapse
+// the dropzone. AI analysis runs asynchronously (Phase 8b).
 
 import { useRef, useState, type DragEvent } from 'react';
 import { useTranslations } from 'next-intl';
@@ -66,14 +69,13 @@ export function UploadDropzone({ onUploaded, onError }: UploadDropzoneProps) {
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
-      <i
-        className={
-          upload.isPending
-            ? 'pi pi-spinner pi-spin fe-wb-dropzone-icon'
-            : 'pi pi-cloud-upload fe-wb-dropzone-icon'
-        }
-        aria-hidden
-      />
+      <span className="fe-wb-dropzone-icon-tile" aria-hidden>
+        <i
+          className={
+            upload.isPending ? 'pi pi-spinner pi-spin' : 'pi pi-cloud-upload'
+          }
+        />
+      </span>
       <span className="fe-wb-dropzone-title">
         {upload.isPending ? t('uploading') : t('dropzoneTitle')}
       </span>
