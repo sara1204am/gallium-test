@@ -1,7 +1,0 @@
-{
-  "forms.renderer.submit": "Submit",
-  "forms.renderer.required": "Required",
-  "forms.renderer.draftAvailable": "You have an unsaved draft. Restore it?",
-  "forms.renderer.restore": "Restore",
-  "forms.renderer.dismiss": "Dismiss"
-}
