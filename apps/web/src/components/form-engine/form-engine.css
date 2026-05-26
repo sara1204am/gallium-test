@@ -1462,6 +1462,21 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
 }
 
+/* PrimeReact compound inputs (Dropdown / MultiSelect / AutoComplete / Calendar)
+ * render their visible label as an inner `<span class="p-inputtext ...">`. The
+ * `.p-inputtext` rule above would paint THAT inner span with the same border
+ * + radius as the outer wrapper, producing a visible double border. Reset the
+ * inner label so only the outer compound wrapper carries the chrome. */
+.fe-scope .p-dropdown .p-inputtext,
+.fe-scope .p-multiselect .p-inputtext,
+.fe-scope .p-autocomplete .p-inputtext,
+.fe-scope .p-calendar .p-inputtext {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* ── Segmented pill control (shared) ───────────────────────────────────────
  *
  * Reusable pill-segmented look for PrimeReact `SelectButton` inside the
