@@ -684,6 +684,385 @@ async function seedFormEngine() {
       },
     });
   }
+
+  await seedFormEngineCatalogs();
+  await seedFormEngineTemplates();
+  await seedFormEngineServices();
+}
+
+// ─── Form Engine: project-scope catalogs referenced by seeded form schemas ────
+// The 3 sample workbench forms reference these catalog codes via the field
+// `catalogCode` property — they MUST exist for the editor's CatalogPicker to
+// resolve the binding pill. `scope='project'` and `projectId=FE_PROJECT_ID`
+// per the unified catalog model.
+type SeedCatalogOption = { code: string; labelEn: string; labelEs?: string };
+type SeedProjectCatalog = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  feUid: string;
+  items: SeedCatalogOption[];
+};
+
+const FE_PROJECT_CATALOGS: SeedProjectCatalog[] = [
+  {
+    id: 'seed-cat-yesno-00000000000000000',
+    code: 'YES_NO',
+    name: 'Yes / No',
+    description: 'Standard yes/no answer set.',
+    feUid: 'a1b2c3d0',
+    items: [
+      { code: 'yes', labelEn: 'Yes', labelEs: 'Sí' },
+      { code: 'no', labelEn: 'No', labelEs: 'No' },
+    ],
+  },
+  {
+    id: 'seed-cat-application-types-000000',
+    code: 'APPLICATION_TYPES',
+    name: 'Application Types',
+    description: 'New, renewal, replacement, change of name/address.',
+    feUid: 'e4f50617',
+    items: [
+      { code: 'new', labelEn: 'New license' },
+      { code: 'renewal', labelEn: 'Renewal' },
+      { code: 'replacement', labelEn: 'Replacement of lost / stolen license' },
+      { code: 'change_name', labelEn: 'Change of name' },
+      { code: 'change_address', labelEn: 'Change of address' },
+    ],
+  },
+  {
+    id: 'seed-cat-id-documents-0000000000',
+    code: 'ID_DOCUMENTS',
+    name: 'ID Documents',
+    description: 'US-recognized identification documents.',
+    feUid: '2c4e6a80',
+    items: [
+      { code: 'passport', labelEn: 'US Passport' },
+      { code: 'birth_cert', labelEn: 'Birth certificate' },
+      { code: 'state_id', labelEn: 'State-issued ID' },
+      { code: 'permanent_resident', labelEn: 'Permanent resident card' },
+      { code: 'naturalization', labelEn: 'Certificate of naturalization' },
+      { code: 'consular_report', labelEn: 'Consular report of birth abroad' },
+    ],
+  },
+];
+
+async function seedFormEngineCatalogs() {
+  for (const cat of FE_PROJECT_CATALOGS) {
+    await prisma.catalog.upsert({
+      where: { id: cat.id },
+      update: {
+        name: cat.name,
+        description: cat.description,
+        updatedAt: Date.now(),
+      },
+      create: {
+        id: cat.id,
+        code: cat.code,
+        name: cat.name,
+        description: cat.description,
+        scope: 'project',
+        projectId: FE_PROJECT_ID,
+        feUid: cat.feUid,
+        feEditable: true,
+        feComponentId: FE_COMPONENT_GENERAL_ID,
+        feTitle: cat.name,
+        updatedAt: Date.now(),
+      },
+    });
+
+    for (let i = 0; i < cat.items.length; i++) {
+      const opt = cat.items[i]!;
+      const labelTranslations: Record<string, string> = { en: opt.labelEn };
+      if (opt.labelEs) labelTranslations.es = opt.labelEs;
+      // Compose a deterministic VARCHAR(50)-safe id: `seed-ci-<catUid>-<idx>`.
+      // Using the index (not the option code) keeps it short and unique even
+      // when option codes are long (e.g. `change_address` / `change_name`).
+      const itemId = `seed-ci-${cat.feUid}-${String(i).padStart(2, '0')}`;
+      await prisma.catalog_item.upsert({
+        where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
+        update: {
+          label: opt.labelEn,
+          labelTranslations: labelTranslations as InputJsonValue,
+          sortOrder: i,
+          updatedAt: Date.now(),
+        },
+        create: {
+          id: itemId,
+          catalogId: cat.id,
+          code: opt.code,
+          label: opt.labelEn,
+          labelTranslations: labelTranslations as InputJsonValue,
+          sortOrder: i,
+          active: true,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+  }
+}
+
+// ─── Form Engine: template gallery (Dashboard "Start from a template") ───────
+// Backs `useTemplates()` (via `listTemplates` service → `form_template`). Each
+// template carries a small but valid FieldElement[] in `fields` (3-6 leaf
+// fields per template). Category slugs MUST match the per-category accent map
+// in TemplatesSection.tsx (basics / hr / surveys / events / operations /
+// health / education) so the dashboard cards render with the right icon+color.
+type SeedTemplateCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+};
+
+const FE_TEMPLATE_CATEGORIES: SeedTemplateCategory[] = [
+  { id: 'seed-tplcat-basics-00000000000000', name: 'Intake', slug: 'basics', sortOrder: 10 },
+  { id: 'seed-tplcat-hr-000000000000000000', name: 'Operations', slug: 'hr', sortOrder: 20 },
+  { id: 'seed-tplcat-surveys-0000000000000', name: 'Surveys', slug: 'surveys', sortOrder: 30 },
+  { id: 'seed-tplcat-events-00000000000000', name: 'Events', slug: 'events', sortOrder: 40 },
+  { id: 'seed-tplcat-operations-000000000', name: 'Safety', slug: 'operations', sortOrder: 50 },
+  { id: 'seed-tplcat-health-00000000000000', name: 'Health', slug: 'health', sortOrder: 60 },
+];
+
+type SeedTemplate = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  categoryId: string;
+  fields: SeedSchemaElement[];
+};
+
+// FieldElement[] starter schemas. Every leaf is a known FormEngineFieldType
+// (`text`/`textarea`/`number`/`select`/`radio`/`datetime`/`rating`/`upload`/
+// `multiselect`) and section sentinels use `{type:'title', style:'section'}`.
+const TPL_GENERAL_INFO: SeedSchemaElement[] = [
+  { type: 'title', text: 'Identity', style: 'section' },
+  { type: 'text', key: 'first_name', label: 'First name', validators: { required: true } },
+  { type: 'text', key: 'last_name', label: 'Last name', validators: { required: true } },
+  { type: 'datetime', key: 'date_of_birth', label: 'Date of birth', showTime: false },
+  { type: 'title', text: 'Contact', style: 'section' },
+  { type: 'text', key: 'email', label: 'Email' },
+  { type: 'text', key: 'phone', label: 'Phone' },
+  { type: 'textarea', key: 'address', label: 'Address' },
+];
+
+const TPL_EMPLOYEE_ONBOARDING: SeedSchemaElement[] = [
+  { type: 'title', text: 'New Hire', style: 'section' },
+  { type: 'text', key: 'full_name', label: 'Full name', validators: { required: true } },
+  { type: 'text', key: 'position', label: 'Position', validators: { required: true } },
+  { type: 'datetime', key: 'start_date', label: 'Start date', validators: { required: true }, showTime: false },
+  { type: 'text', key: 'department', label: 'Department' },
+  { type: 'text', key: 'manager', label: 'Manager' },
+  { type: 'upload', key: 'id_document', label: 'ID document', formats: ['application/pdf', 'image/*'] },
+];
+
+const TPL_CUSTOMER_FEEDBACK: SeedSchemaElement[] = [
+  { type: 'title', text: 'Your experience', style: 'section' },
+  { type: 'rating', key: 'overall_satisfaction', label: 'Overall satisfaction', validators: { required: true } },
+  { type: 'number', key: 'nps_score', label: 'How likely are you to recommend us? (0-10)', step: 1 },
+  { type: 'textarea', key: 'what_worked_well', label: 'What worked well?' },
+  { type: 'textarea', key: 'what_to_improve', label: 'What could we improve?' },
+  { type: 'radio', key: 'contact_me', label: 'May we contact you to follow up?', catalogCode: 'YES_NO' },
+  { type: 'text', key: 'contact_email', label: 'Email', validators: { relevant: '${contact_me} = "yes"' } },
+];
+
+const TPL_EVENT_REGISTRATION: SeedSchemaElement[] = [
+  { type: 'title', text: 'Attendee', style: 'section' },
+  { type: 'text', key: 'attendee_name', label: 'Attendee name', validators: { required: true } },
+  { type: 'text', key: 'email', label: 'Email', validators: { required: true } },
+  { type: 'text', key: 'company', label: 'Company / organization' },
+  { type: 'title', text: 'Preferences', style: 'section' },
+  { type: 'textarea', key: 'dietary_restrictions', label: 'Dietary restrictions' },
+  { type: 'textarea', key: 'accessibility_needs', label: 'Accessibility needs' },
+];
+
+const TPL_INCIDENT_REPORT: SeedSchemaElement[] = [
+  { type: 'title', text: 'When & where', style: 'section' },
+  { type: 'datetime', key: 'incident_date', label: 'Incident date & time', validators: { required: true } },
+  { type: 'text', key: 'location', label: 'Location', validators: { required: true } },
+  { type: 'title', text: 'Details', style: 'section' },
+  { type: 'text', key: 'reporter_name', label: 'Reporter name', validators: { required: true } },
+  { type: 'rating', key: 'severity', label: 'Severity (1-5)' },
+  { type: 'textarea', key: 'description', label: 'Description', validators: { required: true } },
+  { type: 'upload', key: 'photos', label: 'Photos', formats: ['image/*'] },
+];
+
+const TPL_MEDICAL_INTAKE: SeedSchemaElement[] = [
+  { type: 'title', text: 'Patient', style: 'section' },
+  { type: 'text', key: 'patient_name', label: 'Patient name', validators: { required: true } },
+  { type: 'datetime', key: 'dob', label: 'Date of birth', validators: { required: true }, showTime: false },
+  { type: 'title', text: 'Medical history', style: 'section' },
+  { type: 'textarea', key: 'allergies', label: 'Known allergies' },
+  { type: 'textarea', key: 'medications', label: 'Current medications' },
+  { type: 'textarea', key: 'symptoms', label: 'Current symptoms' },
+  { type: 'radio', key: 'consent_treatment', label: 'I consent to treatment', validators: { required: true }, catalogCode: 'YES_NO' },
+];
+
+const TPL_VISIT_LOG: SeedSchemaElement[] = [
+  { type: 'title', text: 'Visit', style: 'section' },
+  { type: 'datetime', key: 'visit_date', label: 'Visit date', validators: { required: true } },
+  { type: 'text', key: 'visited_by', label: 'Visited by', validators: { required: true } },
+  { type: 'textarea', key: 'notes', label: 'Notes' },
+  { type: 'rating', key: 'progress', label: 'Progress (1-5)' },
+];
+
+const FE_TEMPLATES: SeedTemplate[] = [
+  {
+    id: 'seed-tpl-general-info-000000000000',
+    slug: 'general-information',
+    name: 'General Information',
+    description: 'Basic personal information collection — name, contact, address.',
+    categoryId: 'seed-tplcat-basics-00000000000000',
+    fields: TPL_GENERAL_INFO,
+  },
+  {
+    id: 'seed-tpl-employee-onboarding-0000',
+    slug: 'employee-onboarding',
+    name: 'Employee Onboarding',
+    description: 'New-hire intake with role, start date, and supporting documents.',
+    categoryId: 'seed-tplcat-hr-000000000000000000',
+    fields: TPL_EMPLOYEE_ONBOARDING,
+  },
+  {
+    id: 'seed-tpl-customer-feedback-000000',
+    slug: 'customer-feedback',
+    name: 'Customer Feedback',
+    description: 'Satisfaction survey with NPS and free-form comments.',
+    categoryId: 'seed-tplcat-surveys-0000000000000',
+    fields: TPL_CUSTOMER_FEEDBACK,
+  },
+  {
+    id: 'seed-tpl-event-registration-00000',
+    slug: 'event-registration',
+    name: 'Event Registration',
+    description: 'Conference / workshop attendee registration with preferences.',
+    categoryId: 'seed-tplcat-events-00000000000000',
+    fields: TPL_EVENT_REGISTRATION,
+  },
+  {
+    id: 'seed-tpl-incident-report-00000000',
+    slug: 'incident-report',
+    name: 'Incident Report',
+    description: 'Detailed incident logging — what, when, where, who, attachments.',
+    categoryId: 'seed-tplcat-operations-000000000',
+    fields: TPL_INCIDENT_REPORT,
+  },
+  {
+    id: 'seed-tpl-medical-intake-0000000000',
+    slug: 'medical-intake',
+    name: 'Medical Intake',
+    description: 'Patient intake with history, allergies, medications, consent.',
+    categoryId: 'seed-tplcat-health-00000000000000',
+    fields: TPL_MEDICAL_INTAKE,
+  },
+  {
+    id: 'seed-tpl-visit-log-00000000000000',
+    slug: 'visit-log',
+    name: 'Visit Log',
+    description: 'Short follow-up visit log with notes and progress rating.',
+    categoryId: 'seed-tplcat-basics-00000000000000',
+    fields: TPL_VISIT_LOG,
+  },
+];
+
+async function seedFormEngineTemplates() {
+  for (const cat of FE_TEMPLATE_CATEGORIES) {
+    await prisma.form_template_category.upsert({
+      where: { id: cat.id },
+      update: { name: cat.name, sortOrder: cat.sortOrder },
+      create: {
+        id: cat.id,
+        name: cat.name,
+        slug: cat.slug,
+        sortOrder: cat.sortOrder,
+      },
+    });
+  }
+
+  for (const tpl of FE_TEMPLATES) {
+    await prisma.form_template.upsert({
+      where: { id: tpl.id },
+      update: {
+        name: tpl.name,
+        description: tpl.description,
+        categoryId: tpl.categoryId,
+        fields: tpl.fields as InputJsonValue,
+        updatedAt: Date.now(),
+      },
+      create: {
+        id: tpl.id,
+        slug: tpl.slug,
+        name: tpl.name,
+        description: tpl.description,
+        categoryId: tpl.categoryId,
+        fields: tpl.fields as InputJsonValue,
+        catalogs: {},
+        columns: [],
+        updatedAt: Date.now(),
+      },
+    });
+  }
+}
+
+// ─── Form Engine: services (runtime distribution metadata) ───────────────────
+// The Services screen was removed in R4 but `fe_service` is kept so a
+// published package can carry tab grouping metadata. Seed 2 services on the
+// default component; leave `fe_service_form` empty.
+type SeedFeService = {
+  id: string;
+  name: string;
+  tabLabel: string;
+  color: string;
+  icon: string;
+  isDefault: boolean;
+};
+
+const FE_SERVICES: SeedFeService[] = [
+  {
+    id: 'seed-fe-service-intake-0000000000',
+    name: 'Intake',
+    tabLabel: 'Intake',
+    color: '#4f46e5',
+    icon: 'pi pi-user-plus',
+    isDefault: true,
+  },
+  {
+    id: 'seed-fe-service-followup-00000000',
+    name: 'Follow-up',
+    tabLabel: 'Follow-up',
+    color: '#0f766e',
+    icon: 'pi pi-replay',
+    isDefault: false,
+  },
+];
+
+async function seedFormEngineServices() {
+  for (const svc of FE_SERVICES) {
+    await prisma.fe_service.upsert({
+      where: { id: svc.id },
+      update: {
+        name: svc.name,
+        tabLabel: svc.tabLabel,
+        color: svc.color,
+        icon: svc.icon,
+        isDefault: svc.isDefault,
+        updatedAt: Date.now(),
+      },
+      create: {
+        id: svc.id,
+        projectId: FE_PROJECT_ID,
+        componentId: FE_COMPONENT_GENERAL_ID,
+        name: svc.name,
+        tabLabel: svc.tabLabel,
+        color: svc.color,
+        icon: svc.icon,
+        isDefault: svc.isDefault,
+        updatedAt: Date.now(),
+      },
+    });
+  }
 }
 
 // i18n translations for new catalogs
