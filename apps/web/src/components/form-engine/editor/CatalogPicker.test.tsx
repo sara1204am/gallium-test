@@ -29,6 +29,7 @@ import {
   waitFor,
   type RenderResult,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import enMessages from '../../../../messages/en.json';
 
 const useCatalogs = vi.fn();
@@ -347,6 +348,222 @@ describe('CatalogPicker', () => {
       />,
     );
     await waitForEmptyState();
+  });
+
+  it('Dropdown live preview is interactive — selecting an option updates the displayed value', async () => {
+    useCatalogs.mockReturnValue({
+      data: PROJECT_CATALOGS,
+      isLoading: false,
+      isError: false,
+    });
+    listSystemCatalogs.mockResolvedValue([]);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderRtl(
+      <CatalogPicker
+        open
+        componentId="cmp_1"
+        defaultLanguage="en"
+        fieldType="select"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitForSearchVisible();
+
+    // Application Types is selected by default — its options are Federal /
+    // State / Local. Open the dropdown by clicking its visible root.
+    const dropdownRoot = document.querySelector<HTMLElement>(
+      '.fe-ed-cp-preview-dropdown',
+    );
+    expect(dropdownRoot).not.toBeNull();
+    await user.click(dropdownRoot!);
+
+    // PrimeReact portals the panel to <body>; find "State" inside the panel
+    // (the catalog card also shows it as a chip, so scope to the open panel).
+    const panel = await waitFor(() => {
+      const p = document.querySelector<HTMLElement>('.p-dropdown-panel');
+      if (!p) throw new Error('panel not open yet');
+      return p;
+    });
+    const stateItem = Array.from(
+      panel.querySelectorAll<HTMLElement>('.p-dropdown-item'),
+    ).find((el) => el.textContent?.trim() === 'State');
+    expect(stateItem).toBeDefined();
+    await user.click(stateItem!);
+
+    // The selected label surfaces inside the dropdown trigger.
+    await waitFor(() =>
+      expect(
+        dropdownRoot!.querySelector('.p-dropdown-label')?.textContent,
+      ).toContain('State'),
+    );
+  });
+
+  it('MultiSelect live preview is interactive — selecting options renders chips', async () => {
+    useCatalogs.mockReturnValue({
+      data: PROJECT_CATALOGS,
+      isLoading: false,
+      isError: false,
+    });
+    listSystemCatalogs.mockResolvedValue([]);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderRtl(
+      <CatalogPicker
+        open
+        componentId="cmp_1"
+        defaultLanguage="en"
+        fieldType="select"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitForSearchVisible();
+
+    // Switch the segmented preview to Multi.
+    const group = screen.getByRole('group', { name: 'Live preview' });
+    const [, multiPill] = Array.from(group.querySelectorAll('button')) as [
+      HTMLButtonElement,
+      HTMLButtonElement,
+      HTMLButtonElement,
+    ];
+    await user.click(multiPill);
+
+    // Open the multiselect panel and check Federal + Local.
+    const multiRoot = document.querySelector<HTMLElement>(
+      '.fe-ed-cp-preview-multiselect',
+    );
+    expect(multiRoot).not.toBeNull();
+    await user.click(multiRoot!);
+
+    const panel = await waitFor(() => {
+      const p = document.querySelector<HTMLElement>('.p-multiselect-panel');
+      if (!p) throw new Error('panel not open yet');
+      return p;
+    });
+    const items = Array.from(
+      panel.querySelectorAll<HTMLElement>('.p-multiselect-item'),
+    );
+    const federal = items.find((el) => el.textContent?.includes('Federal'));
+    const local = items.find((el) => el.textContent?.includes('Local'));
+    expect(federal).toBeDefined();
+    expect(local).toBeDefined();
+    await user.click(federal!);
+    await user.click(local!);
+
+    // Two chips appear inside the trigger when the panel closes.
+    await waitFor(() => {
+      const chips = multiRoot!.querySelectorAll('.p-multiselect-token');
+      expect(chips.length).toBe(2);
+    });
+  });
+
+  it('"Show all options" disclosure starts collapsed, expands on click, collapses on second click', async () => {
+    useCatalogs.mockReturnValue({
+      data: PROJECT_CATALOGS,
+      isLoading: false,
+      isError: false,
+    });
+    listSystemCatalogs.mockResolvedValue([]);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderRtl(
+      <CatalogPicker
+        open
+        componentId="cmp_1"
+        defaultLanguage="en"
+        fieldType="select"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitForSearchVisible();
+
+    // Collapsed by default: the toggle reads "Show all options (3)" and the
+    // option-list table is absent.
+    const toggle = screen.getByRole('button', {
+      name: /Show all options/,
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('.fe-ed-cp-option-list')).toBeNull();
+
+    // Expand — toggle flips to "Hide options" and the list renders.
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Hide options');
+    expect(document.querySelector('.fe-ed-cp-option-list')).not.toBeNull();
+
+    // Collapse again.
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent(/Show all options/);
+    expect(document.querySelector('.fe-ed-cp-option-list')).toBeNull();
+  });
+
+  it('switching catalogs resets the preview state and collapses the options list', async () => {
+    useCatalogs.mockReturnValue({
+      data: PROJECT_CATALOGS,
+      isLoading: false,
+      isError: false,
+    });
+    listSystemCatalogs.mockResolvedValue([]);
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    renderRtl(
+      <CatalogPicker
+        open
+        componentId="cmp_1"
+        defaultLanguage="en"
+        fieldType="select"
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitForSearchVisible();
+
+    // Pick a value in the Dropdown preview for Application Types.
+    const dropdownRoot = document.querySelector<HTMLElement>(
+      '.fe-ed-cp-preview-dropdown',
+    )!;
+    await user.click(dropdownRoot);
+    const panel = await waitFor(() => {
+      const p = document.querySelector<HTMLElement>('.p-dropdown-panel');
+      if (!p) throw new Error('panel not open yet');
+      return p;
+    });
+    const federalItem = Array.from(
+      panel.querySelectorAll<HTMLElement>('.p-dropdown-item'),
+    ).find((el) => el.textContent?.trim() === 'Federal');
+    await user.click(federalItem!);
+    await waitFor(() =>
+      expect(
+        dropdownRoot.querySelector('.p-dropdown-label')?.textContent,
+      ).toContain('Federal'),
+    );
+
+    // Expand the options disclosure.
+    const toggle = screen.getByRole('button', { name: /Show all options/ });
+    await user.click(toggle);
+    expect(
+      screen.getByRole('button', { name: /Hide options/ }),
+    ).toBeInTheDocument();
+
+    // Switch to the other project catalog (Risk Levels).
+    await user.click(screen.getByRole('option', { name: /Risk Levels/ }));
+
+    // Preview state reset: Dropdown trigger reverts to its placeholder (the
+    // resolved label is no longer present).
+    await waitFor(() => {
+      const newDropdownRoot = document.querySelector<HTMLElement>(
+        '.fe-ed-cp-preview-dropdown',
+      )!;
+      expect(
+        newDropdownRoot.querySelector('.p-dropdown-label')?.textContent,
+      ).not.toContain('Federal');
+    });
+
+    // Disclosure collapsed again.
+    const newToggle = screen.getByRole('button', {
+      name: /Show all options/,
+    });
+    expect(newToggle).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('switches to the Create tab and renders its inputs', async () => {

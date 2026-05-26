@@ -3163,7 +3163,10 @@
         "loadError": "[TODO] Could not load catalogs.",
         "catalogOptionsCount": "[TODO] {count, plural, =0 {No options} one {# option} other {# options}}",
         "groupProject": "[TODO] Project catalogs",
-        "groupSystem": "[TODO] System catalogs"
+        "groupSystem": "[TODO] System catalogs",
+        "previewPlaceholderSelect": "[TODO] Select an option…",
+        "showAllOptions": "[TODO] Show all options ({count, plural, one {# option} other {# options}})",
+        "hideAllOptions": "[TODO] Hide options"
       },
       "showStructure": "[TODO] Show structure",
       "autoTranslate": {

@@ -1504,7 +1504,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 .fe-scope .fe-ed-cp-detail-head {
   padding: 16px 18px;
@@ -1526,11 +1526,40 @@
   border-bottom: 1px solid var(--fe-line);
 }
 .fe-scope .fe-ed-cp-detail-section.is-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   padding-block: 10px;
   border-bottom: none;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-inline-start: -8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--fe-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle:hover {
+  color: var(--fe-ink);
+  background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
+}
+.fe-scope .fe-ed-cp-disclosure-toggle:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle i {
+  font-size: 10px;
+}
+.fe-scope .fe-ed-cp-disclosure-body {
+  margin-top: 8px;
 }
 .fe-scope .fe-ed-cp-detail-section-head {
   display: flex;

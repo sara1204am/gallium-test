@@ -32,6 +32,9 @@ import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
+import { Dropdown } from 'primereact/dropdown';
+import { MultiSelect } from 'primereact/multiselect';
+import { RadioButton } from 'primereact/radiobutton';
 import {
   useCatalogs,
   useCreateCatalog,
@@ -448,6 +451,15 @@ function CatalogGroup({
   );
 }
 
+/** Local state shape for the live-preview demo controls. */
+interface PreviewDemoState {
+  select?: string;
+  multi?: string[];
+  radio?: string;
+}
+
+const EMPTY_PREVIEW: PreviewDemoState = {};
+
 function CatalogDetail({
   catalog,
   defaultLanguage,
@@ -461,10 +473,20 @@ function CatalogDetail({
 }) {
   const t = useTranslations('formEngine.editor.catalogPicker');
   const [renderAs, setRenderAs] = useState<RenderAs>(fieldType);
+  const [demo, setDemo] = useState<PreviewDemoState>(EMPTY_PREVIEW);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     setRenderAs(fieldType);
   }, [fieldType, catalog?.rowKey]);
+
+  // Reset the demo controls and collapse the disclosure when the user picks a
+  // different catalog — the previously selected values do not apply to a new
+  // option set.
+  useEffect(() => {
+    setDemo(EMPTY_PREVIEW);
+    setShowAll(false);
+  }, [catalog?.rowKey]);
 
   // Lazy-load system catalog items when the user selects a system row.
   const itemsQuery = useQuery({
@@ -528,25 +550,21 @@ function CatalogDetail({
               options={options}
               renderAs={renderAs}
               defaultLanguage={defaultLanguage}
+              demo={demo}
+              onDemoChange={setDemo}
+              selectPlaceholder={t('previewPlaceholderSelect')}
             />
           )}
         </div>
       </div>
 
       <div className="fe-ed-cp-detail-section is-list">
-        <div className="fe-ed-cp-detail-section-title">
-          {t('allOptions', { count: options.length })}
-        </div>
-        <ul className="fe-ed-cp-option-list">
-          {options.map((o, idx) => (
-            <li key={`${o.value}-${idx}`} className="fe-ed-cp-option-row">
-              <span className="fe-ed-cp-option-value">{o.value}</span>
-              <span className="fe-ed-cp-option-label">
-                {renderOptionLabel(o, defaultLanguage)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <OptionsDisclosure
+          options={options}
+          defaultLanguage={defaultLanguage}
+          open={showAll}
+          onToggle={() => setShowAll((v) => !v)}
+        />
       </div>
 
       <div className="fe-ed-cp-detail-footer">
@@ -558,6 +576,58 @@ function CatalogDetail({
         />
       </div>
     </aside>
+  );
+}
+
+/**
+ * Collapsible "Show all options (N)" disclosure used in both the Library tab
+ * (catalog detail pane) and the Create tab (live-built preview). Renders the
+ * option list inline once expanded, without an internal scroll container — the
+ * enclosing pane scrolls if needed.
+ */
+function OptionsDisclosure({
+  options,
+  defaultLanguage,
+  open,
+  onToggle,
+}: {
+  options: FormEngineCatalogOption[];
+  defaultLanguage: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations('formEngine.editor.catalogPicker');
+  return (
+    <>
+      <button
+        type="button"
+        className="fe-ed-cp-disclosure-toggle"
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        <i
+          className={`pi ${open ? 'pi-chevron-up' : 'pi-chevron-down'}`}
+          aria-hidden
+        />
+        {open
+          ? t('hideAllOptions')
+          : t('showAllOptions', { count: options.length })}
+      </button>
+      {open && (
+        <div className="fe-ed-cp-disclosure-body">
+          <ul className="fe-ed-cp-option-list">
+            {options.map((o, idx) => (
+              <li key={`${o.value}-${idx}`} className="fe-ed-cp-option-row">
+                <span className="fe-ed-cp-option-value">{o.value}</span>
+                <span className="fe-ed-cp-option-label">
+                  {renderOptionLabel(o, defaultLanguage)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -607,49 +677,76 @@ function RenderPreview({
   options,
   renderAs,
   defaultLanguage,
+  demo,
+  onDemoChange,
+  selectPlaceholder,
 }: {
   options: FormEngineCatalogOption[];
   renderAs: RenderAs;
   defaultLanguage: string;
+  demo: PreviewDemoState;
+  onDemoChange: (next: PreviewDemoState) => void;
+  selectPlaceholder: string;
 }) {
-  const sample = options.slice(0, 5);
+  // Map catalog options into PrimeReact's `{label, value}` shape. The label is
+  // already resolved against the project's default language, so the dropdown /
+  // multiselect panels render the same text as the option list.
+  const items = useMemo(
+    () =>
+      options.map((o) => ({
+        label: renderOptionLabel(o, defaultLanguage),
+        value: o.value,
+      })),
+    [options, defaultLanguage],
+  );
+
   if (renderAs === 'select') {
     return (
-      <div className="fe-ed-cp-preview-select">
-        <span>
-          {renderOptionLabel(
-            sample[0] ?? { value: '', label: '' },
-            defaultLanguage,
-          )}
-        </span>
-        <i className="pi pi-chevron-down" aria-hidden />
-      </div>
+      <Dropdown
+        value={demo.select ?? null}
+        options={items}
+        onChange={(e) => onDemoChange({ ...demo, select: e.value ?? undefined })}
+        placeholder={selectPlaceholder}
+        className="fe-ed-cp-preview-dropdown w-full"
+        panelClassName="fe-scope"
+        showClear
+      />
     );
   }
   if (renderAs === 'multiselect') {
     return (
-      <div className="fe-ed-cp-preview-multi">
-        {sample.slice(0, 2).map((o, idx) => (
-          <span key={idx} className="fe-ed-cp-preview-chip">
-            {renderOptionLabel(o, defaultLanguage)}
-            <i className="pi pi-times" aria-hidden />
-          </span>
-        ))}
-      </div>
+      <MultiSelect
+        value={demo.multi ?? []}
+        options={items}
+        onChange={(e) => onDemoChange({ ...demo, multi: e.value })}
+        placeholder={selectPlaceholder}
+        display="chip"
+        className="fe-ed-cp-preview-multiselect w-full"
+        panelClassName="fe-scope"
+      />
     );
   }
-  // radio
+  // radio — real RadioButton group, every label clickable.
   return (
     <ul className="fe-ed-cp-preview-radio">
-      {sample.map((o, idx) => (
-        <li key={idx}>
-          <span
-            className={`fe-ed-cp-radio-dot${idx === 0 ? ' is-on' : ''}`}
-            aria-hidden
-          />
-          <span>{renderOptionLabel(o, defaultLanguage)}</span>
-        </li>
-      ))}
+      {items.map((it, idx) => {
+        const inputId = `fe-cp-preview-radio-${idx}`;
+        const checked = demo.radio === it.value;
+        return (
+          <li key={`${it.value}-${idx}`}>
+            <RadioButton
+              inputId={inputId}
+              name="fe-cp-preview-radio"
+              value={it.value}
+              checked={checked}
+              onChange={(e) => onDemoChange({ ...demo, radio: e.value })}
+            />
+            <label htmlFor={inputId} style={{ cursor: 'pointer' }}>
+              {it.label}
+            </label>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -669,6 +766,7 @@ function CreateTab({ componentId, defaultLanguage, onPick }: CreateTabProps) {
   const [description, setDescription] = useState('');
   const [optionsText, setOptionsText] = useState('yes|Yes\nno|No');
   const [error, setError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const parsed = useMemo(() => parseOptionsText(optionsText, defaultLanguage), [
     optionsText,
@@ -758,19 +856,12 @@ function CreateTab({ componentId, defaultLanguage, onPick }: CreateTabProps) {
       </div>
 
       <aside className="fe-ed-cp-create-preview">
-        <div className="fe-ed-cp-detail-section-title" style={{ marginBottom: 8 }}>
-          {t('allOptions', { count: parsed.length })}
-        </div>
-        <ul className="fe-ed-cp-option-list">
-          {parsed.map((o, idx) => (
-            <li key={`${o.value}-${idx}`} className="fe-ed-cp-option-row">
-              <span className="fe-ed-cp-option-value">{o.value}</span>
-              <span className="fe-ed-cp-option-label">
-                {renderOptionLabel(o, defaultLanguage)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <OptionsDisclosure
+          options={parsed}
+          defaultLanguage={defaultLanguage}
+          open={showAll}
+          onToggle={() => setShowAll((v) => !v)}
+        />
         <div className="fe-ed-cp-detail-footer">
           <Button
             type="button"
