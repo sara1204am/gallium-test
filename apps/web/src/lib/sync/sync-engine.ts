@@ -20,8 +20,9 @@
 //
 // Backward-compat exports (`startSyncEngine`, `flushOfflineQueue`,
 // `subscribeSyncPending`, `stopSyncEngine`) keep `useOfflineSync` happy.
-// TODO(form-redesign): SerializedFormDefinition + form-definition caching removed in Phase 0 teardown; rebuilt in Phase 7.
+import type { SerializedFormDefinition } from '@ga10/shared';
 import {
+  type FormDefinitionRecord,
   type SyncEntityType,
   type SyncOpRecord,
   type SyncConflictRow,
@@ -33,6 +34,7 @@ import {
   markSyncOpConflict,
   markSyncOpDone,
   markSyncOpError,
+  putFormDefinitions,
   setPullCursor,
   upsertConflict,
   upsertSnapshot,
@@ -269,11 +271,26 @@ class SyncEngineV3 {
   }
 
   // ── Refresh cached form definitions ─────────────────────────────────────
-  // TODO(form-redesign): form-definition offline caching gutted in Phase 0 teardown.
-  // The /api/forms/definitions endpoint and SerializedFormDefinition were removed;
-  // rebuilt in Phase 7. Kept as a no-op so the scheduler timers below stay valid.
+  // Fetch the active form definitions feed and mirror it into Dexie so
+  // `Ga10FormsRenderer` can resolve a form's schema while offline. Best-effort:
+  // 401/403/network failures are swallowed and retried on the next tick.
   private async refreshFormDefinitions(): Promise<void> {
-    return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const res = await fetch('/api/forms/definitions', { credentials: 'include' });
+      if (res.status === 401 || res.status === 403) return;
+      if (!res.ok) return;
+      const body = (await res.json()) as { items: SerializedFormDefinition[] };
+      const cachedAt = Date.now();
+      const records: FormDefinitionRecord[] = body.items.map((item) => ({
+        formId: item.formId,
+        definition: item,
+        cachedAt,
+      }));
+      await putFormDefinitions(records);
+    } catch {
+      // Best-effort; retried on the next tick.
+    }
   }
 
   // ── Pull every registered entity type ───────────────────────────────────

@@ -16,9 +16,8 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
   `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`,
   `AIGate`, `CommandPalette`, and others.
 - Sub-modules with their **own `AGENTS.md`** — read it before editing them:
-  `modal/`, `report-designer/`.
-  <!-- TODO(form-redesign): `form-engine/` + `forms/` component trees (and `FormRenderer`)
-       were removed in the Phase 0 teardown of the Form Engine; rebuilt in Phase 7. -->
+  `modal/`, `report-designer/`, `forms/` (the Ga10Forms runtime renderer + the
+  `pdf/` export components), `form-engine/` (the authoring workbench).
 
 ## Conventions
 

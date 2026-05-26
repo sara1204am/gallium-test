@@ -1,0 +1,15 @@
+{
+  "dashboardPages.forms.subtitle": "Fill a published form or review its responses.",
+  "dashboardPages.forms.error": "Could not load forms.",
+  "dashboardPages.forms.versionLabel": "v{version}",
+  "dashboardPages.forms.fill.title": "Fill form",
+  "dashboardPages.forms.fill.notFound": "This form could not be found.",
+  "dashboardPages.forms.fill.errorGeneric": "Could not submit the form. Please try again.",
+  "dashboardPages.forms.fill.submitAnother": "Submit another response",
+  "dashboardPages.forms.responses.errorGeneric": "Could not load responses.",
+  "dashboardPages.forms.responses.colActions": "Actions",
+  "dashboardPages.forms.responses.anonymous": "Anonymous",
+  "dashboardPages.forms.responses.exportPdf": "PDF",
+  "dashboardPages.forms.responses.print": "Print",
+  "dashboardPages.forms.responses.back": "Back to forms"
+}

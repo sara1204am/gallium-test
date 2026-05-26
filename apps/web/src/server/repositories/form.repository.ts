@@ -57,7 +57,11 @@ export async function listResponsesByForm(
   formId: string,
   opts: { limit: number; offset: number },
 ) {
-  const where: Prisma.form_responseWhereInput = { formDefinitionId: formId };
+  // Exclude in-progress drafts from the admin response browser.
+  const where: Prisma.form_responseWhereInput = {
+    formDefinitionId: formId,
+    status: { not: 'draft' },
+  };
   const [items, total] = await prisma.$transaction([
     prisma.form_response.findMany({
       where,
