@@ -32,6 +32,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { Dropdown } from 'primereact/dropdown';
 import type { WorkbenchForm } from '@ga10/shared';
 import {
   useWorkbenchForms,
@@ -206,20 +207,17 @@ export function Workbench() {
       <div className="fe-wb-toolbar">
         <div className="fe-wb-toolbar-service">
           <label htmlFor="fe-wb-service">{t('serviceLabel')}</label>
-          <select
-            id="fe-wb-service"
+          <Dropdown
+            inputId="fe-wb-service"
             className="fe-wb-service-select"
             value={serviceFilter}
-            onChange={(e) => setServiceFilter(e.target.value)}
-          >
-            <option value={SERVICE_ALL}>{t('serviceAll')}</option>
-            <option value={SERVICE_UNASSIGNED}>{t('serviceUnassigned')}</option>
-            {services.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={(e) => setServiceFilter(e.value)}
+            options={[
+              { label: t('serviceAll'), value: SERVICE_ALL },
+              { label: t('serviceUnassigned'), value: SERVICE_UNASSIGNED },
+              ...services.map((s) => ({ label: s.name, value: s.id })),
+            ]}
+          />
         </div>
         <Button
           className={`fe-wb-upload-toggle${showUpload ? ' is-open' : ''}`}

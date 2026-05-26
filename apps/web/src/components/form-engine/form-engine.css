@@ -744,22 +744,30 @@
   margin-top: 6px;
   padding: 6px 4px 0;
 }
-.fe-docs-menu-support {
+.fe-docs-menu-support.p-button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
   padding: 6px 10px;
   border-radius: 7px;
-  border: 0;
   background: transparent;
-  cursor: pointer;
   color: var(--fe-accent-ink);
   font-size: 12px;
   font-weight: 500;
 }
-.fe-docs-menu-support:hover {
+.fe-docs-menu-support.p-button .p-button-icon {
+  font-size: 12px;
+}
+.fe-docs-menu-support.p-button .p-button-label {
+  font-weight: 500;
+  flex: 0 1 auto;
+}
+.fe-docs-menu-support.p-button:hover,
+.fe-docs-menu-support.p-button:enabled:hover {
   background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

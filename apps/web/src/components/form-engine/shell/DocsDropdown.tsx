@@ -110,10 +110,13 @@ export function DocsDropdown() {
             </button>
           ))}
           <div className="fe-docs-menu-footer">
-            <button type="button" className="fe-docs-menu-support">
-              <i className="pi pi-comment" aria-hidden />
-              {t('contactSupport')}
-            </button>
+            <Button
+              text
+              size="small"
+              icon="pi pi-comment"
+              label={t('contactSupport')}
+              className="fe-docs-menu-support"
+            />
           </div>
         </div>
       )}

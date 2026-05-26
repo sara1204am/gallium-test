@@ -286,6 +286,34 @@ export async function autosaveWorkbenchForm(
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
   const id = await resolveFormId(ctx, projectId, formId);
+
+  // When the autosave touches `schema` and/or `columns`, capture the pre-update
+  // state so the undo log can roll the form back to it. R9.1: every editor
+  // mutation flows through autosave; without before/after snapshots the entry
+  // exists but `applyUndo` finds no `fieldUid`/`beforeState` and the toolbar
+  // Undo button never lights up.
+  const tracksUndo = data.schema !== undefined || data.columns !== undefined;
+  let beforeState: { schema?: unknown[]; columns?: unknown[] } | null = null;
+  if (tracksUndo) {
+    const existing = await ctx.prisma.fe_workbench_form.findFirst({
+      where: { id, projectId, softDelete: false },
+      select: { schema: true, columns: true },
+    });
+    if (existing) {
+      beforeState = {};
+      if (data.schema !== undefined) {
+        beforeState.schema = Array.isArray(existing.schema)
+          ? (existing.schema as unknown[])
+          : [];
+      }
+      if (data.columns !== undefined) {
+        beforeState.columns = Array.isArray(existing.columns)
+          ? (existing.columns as unknown[])
+          : [];
+      }
+    }
+  }
+
   try {
     await updateWorkbenchForm(ctx.prisma, projectId, id, data);
   } catch (e) {
@@ -294,14 +322,20 @@ export async function autosaveWorkbenchForm(
     throw e;
   }
 
-  // Undo-log writer: a `schema` autosave records an editor checkpoint.
-  if (data.schema !== undefined) {
+  // Undo-log writer: a `schema`/`columns` autosave records a full-form
+  // checkpoint. `applyUndo` rolls the schema + columns back to `beforeState`.
+  if (tracksUndo && beforeState) {
+    const afterState: { schema?: unknown[]; columns?: unknown[] } = {};
+    if (data.schema !== undefined) afterState.schema = data.schema ?? [];
+    if (data.columns !== undefined) afterState.columns = data.columns ?? [];
     try {
       await appendUndoEntry(ctx.prisma, {
         formId: id,
         userId,
         userName: userEmail,
         opType: 'autosave',
+        beforeState,
+        afterState,
         description: 'Schema autosave',
       });
     } catch (logErr) {

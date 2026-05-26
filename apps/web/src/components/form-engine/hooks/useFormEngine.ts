@@ -402,10 +402,13 @@ export function useCreateWorkbenchForm() {
 
 /**
  * Autosave a workbench form. Editors debounce this themselves; deliberately NO
- * query invalidation on settle (the editor owns the in-memory draft and a
- * refetch would clobber unsaved keystrokes).
+ * invalidation of the workbench-form query on settle (the editor owns the
+ * in-memory draft and a refetch would clobber unsaved keystrokes). We DO
+ * refresh the undo-status query — the server appends an undo-log checkpoint
+ * per schema/columns autosave, and the toolbar Undo button is driven by it.
  */
 export function useAutosaveWorkbenchForm() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
       formId,
@@ -414,6 +417,11 @@ export function useAutosaveWorkbenchForm() {
       formId: string;
       input: Parameters<typeof autosaveWorkbenchForm>[1];
     }) => autosaveWorkbenchForm(formId, input),
+    onSettled: (_data, _err, vars) => {
+      void qc.invalidateQueries({
+        queryKey: formEngineKeys.undoStatus(vars.formId),
+      });
+    },
   });
 }
 
@@ -480,6 +488,11 @@ export function useSnapshotForm() {
     onSettled: (_data, _err, vars) => {
       void qc.invalidateQueries({
         queryKey: formEngineKeys.formVersions(vars.formId),
+      });
+      // Refresh the form too — `currentVersion` advances on a successful
+      // snapshot and the toolbar `v{n}` pill is driven by it.
+      void qc.invalidateQueries({
+        queryKey: formEngineKeys.workbenchForm(vars.formId),
       });
     },
   });

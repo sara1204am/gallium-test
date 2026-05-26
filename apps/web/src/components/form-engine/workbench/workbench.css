@@ -51,41 +51,36 @@
   font-weight: 500;
   color: var(--fe-ink-2);
 }
-.fe-scope .fe-wb-service-select {
+.fe-scope .fe-wb-service-select.p-dropdown {
   height: 34px;
-  padding: 0 30px 0 12px;
+  min-width: 200px;
   font-size: 13px;
   color: var(--fe-ink-2);
-  background-color: var(--fe-surface);
-  background-image: linear-gradient(
-      45deg,
-      transparent 50%,
-      var(--fe-ink-3) 50%
-    ),
-    linear-gradient(135deg, var(--fe-ink-3) 50%, transparent 50%);
-  background-position:
-    calc(100% - 14px) calc(50% - 2px),
-    calc(100% - 10px) calc(50% - 2px);
-  background-size:
-    4px 4px,
-    4px 4px;
-  background-repeat: no-repeat;
+  background: var(--fe-surface);
   border: 1px solid var(--fe-line-strong);
   border-radius: 8px;
-  appearance: none;
+  align-items: center;
   cursor: pointer;
-  font: inherit;
 }
-.fe-scope .fe-wb-service-select:focus {
+.fe-scope .fe-wb-service-select.p-dropdown .p-dropdown-label {
+  padding-block: 0;
+  padding-inline: 12px;
+  font-size: 13px;
+  color: var(--fe-ink-2);
+  display: flex;
+  align-items: center;
+}
+.fe-scope .fe-wb-service-select.p-dropdown .p-dropdown-trigger {
+  width: 30px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-service-select.p-dropdown:not(.p-disabled):hover {
+  border-color: var(--fe-accent);
+}
+.fe-scope .fe-wb-service-select.p-dropdown:not(.p-disabled).p-focus {
   outline: none;
   border-color: var(--fe-accent);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
-}
-[dir='rtl'] .fe-scope .fe-wb-service-select {
-  padding: 0 12px 0 30px;
-  background-position:
-    14px calc(50% - 2px),
-    10px calc(50% - 2px);
 }
 
 /* Upload toggle — outlined indigo button matching prototype */

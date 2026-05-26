@@ -153,6 +153,31 @@ async function applyStateToField(
 }
 
 /**
+ * Apply a recorded whole-form snapshot — used by autosave-style checkpoints
+ * where the editor saves the full `schema`/`columns` per debounce flush.
+ * Restores any of `schema`/`columns` present in `state`.
+ */
+async function applyStateToForm(
+  client: PrismaClient,
+  formId: string,
+  state: Record<string, unknown>,
+): Promise<void> {
+  const update: Record<string, unknown> = { updatedAt: nowEpoch() };
+  if (Array.isArray(state.schema)) {
+    update.schema = state.schema as Prisma.InputJsonValue;
+  }
+  if (Array.isArray(state.columns)) {
+    update.columns = state.columns as Prisma.InputJsonValue;
+  }
+  // Nothing recognised to restore.
+  if (Object.keys(update).length <= 1) return;
+  await client.fe_workbench_form.update({
+    where: { id: formId },
+    data: update as Prisma.fe_workbench_formUpdateInput,
+  });
+}
+
+/**
  * Apply undo: find the most recent non-undone log entry for the user, restore
  * `beforeState` onto the affected field, mark the entry as undone. Returns the
  * undone entry, or null if nothing to undo.
@@ -169,13 +194,14 @@ export async function applyUndo(
   });
   if (!entry) return null;
 
-  if (entry.fieldUid && entry.beforeState) {
-    await applyStateToField(
-      client,
-      formId,
-      entry.fieldUid,
-      entry.beforeState as Record<string, unknown>,
-    );
+  if (entry.beforeState) {
+    const state = entry.beforeState as Record<string, unknown>;
+    if (entry.fieldUid) {
+      await applyStateToField(client, formId, entry.fieldUid, state);
+    } else {
+      // Whole-form snapshot (autosave checkpoint) — restore schema/columns.
+      await applyStateToForm(client, formId, state);
+    }
   }
 
   const updated = await client.fe_undo_log.update({
@@ -203,13 +229,14 @@ export async function applyRedo(
   });
   if (!entry) return null;
 
-  if (entry.fieldUid && entry.afterState) {
-    await applyStateToField(
-      client,
-      formId,
-      entry.fieldUid,
-      entry.afterState as Record<string, unknown>,
-    );
+  if (entry.afterState) {
+    const state = entry.afterState as Record<string, unknown>;
+    if (entry.fieldUid) {
+      await applyStateToField(client, formId, entry.fieldUid, state);
+    } else {
+      // Whole-form snapshot (autosave checkpoint) — restore schema/columns.
+      await applyStateToForm(client, formId, state);
+    }
   }
 
   const updated = await client.fe_undo_log.update({
