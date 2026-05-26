@@ -1724,6 +1724,67 @@
   .fe-scope .fe-ed-back {
     margin-bottom: 8px;
   }
+
+  /* Toolbar on mobile: keep the title block pinned (with the version + state
+   * chip), and let the action buttons scroll horizontally as a separate row.
+   * The actions collapse to icon-only (tooltips/aria-labels provide context)
+   * except for the indigo "Save version" button, which keeps its label. */
+  .fe-scope .fe-ed-toolbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .fe-scope .fe-ed-toolbar-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .fe-scope .fe-ed-toolbar-name {
+    max-width: 40vw;
+  }
+  .fe-scope .fe-ed-toolbar-actions {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fe-line-strong) transparent;
+    /* Avoid clipping focus rings vertically while still allowing horizontal
+     * scroll, and leave room for the thin scrollbar track below the row. */
+    padding-block: 2px 4px;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar {
+    height: 4px;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar-thumb {
+    background: var(--fe-line-strong);
+    border-radius: 999px;
+  }
+  /* Each button keeps its natural width but never shrinks below it; the row
+   * scrolls instead of squishing the icons. */
+  .fe-scope .fe-ed-toolbar-actions > .p-button {
+    flex-shrink: 0;
+  }
+  /* Collapse labels to icon-only for the secondary actions; tooltips +
+   * aria-label keep them discoverable. The Save button is exempt. */
+  .fe-scope
+    .fe-ed-toolbar-actions
+    > .p-button:not(.fe-ed-toolbar-save)
+    .p-button-label {
+    display: none;
+  }
+  /* Tighten icon-only buttons so the row stays compact on a 390px viewport. */
+  .fe-scope
+    .fe-ed-toolbar-actions
+    > .p-button:not(.fe-ed-toolbar-save) {
+    padding-inline: 8px;
+  }
+  /* Keep the dividers visible but a little tighter. */
+  .fe-scope .fe-ed-toolbar-actions .fe-ed-toolbar-divider {
+    margin-inline: 2px;
+    flex-shrink: 0;
+  }
 }
 
 /* PrimeReact Sidebar (drawer) used for Structure + Field-detail on narrow

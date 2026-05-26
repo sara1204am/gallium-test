@@ -141,6 +141,9 @@ export function EditorToolbar({
           text
           size="small"
           label={t('undo')}
+          aria-label={t('undo')}
+          tooltip={t('undo')}
+          tooltipOptions={{ position: 'bottom' }}
           disabled={!canUndo || readOnly}
           loading={undoBusy}
           onClick={onUndo}
@@ -151,6 +154,9 @@ export function EditorToolbar({
           text
           size="small"
           label={t('redo')}
+          aria-label={t('redo')}
+          tooltip={t('redo')}
+          tooltipOptions={{ position: 'bottom' }}
           disabled={!canRedo || readOnly}
           loading={redoBusy}
           onClick={onRedo}
@@ -162,6 +168,9 @@ export function EditorToolbar({
           text
           size="small"
           label={t('ai.generateFromPrompt')}
+          aria-label={t('ai.generateFromPrompt')}
+          tooltip={t('ai.generateFromPrompt')}
+          tooltipOptions={{ position: 'bottom' }}
           disabled={readOnly}
           onClick={onGenerate}
         />
@@ -171,6 +180,9 @@ export function EditorToolbar({
           text
           size="small"
           label={t('ai.suggestFields')}
+          aria-label={t('ai.suggestFields')}
+          tooltip={t('ai.suggestFields')}
+          tooltipOptions={{ position: 'bottom' }}
           disabled={readOnly}
           onClick={onSuggest}
         />
@@ -181,6 +193,9 @@ export function EditorToolbar({
           text
           size="small"
           label={tTheme('open')}
+          aria-label={tTheme('open')}
+          tooltip={tTheme('open')}
+          tooltipOptions={{ position: 'bottom' }}
           onClick={(e) => themeOpRef.current?.toggle(e)}
         />
         <OverlayPanel ref={themeOpRef} className="fe-ed-theme-popover">
@@ -232,6 +247,9 @@ export function EditorToolbar({
           text={!previewOpen}
           size="small"
           label={t('preview.open')}
+          aria-label={t('preview.open')}
+          tooltip={t('preview.open')}
+          tooltipOptions={{ position: 'bottom' }}
           onClick={onPreview}
         />
         <Button
@@ -240,13 +258,18 @@ export function EditorToolbar({
           text
           size="small"
           label={t('history')}
+          aria-label={t('history')}
+          tooltip={t('history')}
+          tooltipOptions={{ position: 'bottom' }}
           onClick={onHistory}
         />
         <Button
           type="button"
+          className="fe-ed-toolbar-save"
           icon="pi pi-save"
           size="small"
           label={t('saveVersion')}
+          aria-label={t('saveVersion')}
           disabled={readOnly || saveBusy}
           loading={saveBusy}
           onClick={onSave}
