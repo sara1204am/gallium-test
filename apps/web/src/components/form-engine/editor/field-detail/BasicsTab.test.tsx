@@ -103,4 +103,30 @@ describe('BasicsTab', () => {
     setup({ field: { ...FIELD, type: 'select' } });
     expect(screen.getByText('Catalog binding')).toBeInTheDocument();
   });
+
+  it('opens the in-editor CatalogPicker when wired', () => {
+    const onOpen = vi.fn();
+    const { onChange } = setup({
+      field: { ...FIELD, type: 'select' },
+      onOpenCatalogPicker: onOpen,
+    });
+    // No binding yet → renders the "Choose catalog…" CTA button.
+    const cta = screen.getByText('Choose catalog…');
+    fireEvent.click(cta);
+    expect(onOpen).toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('shows a binding chip with Clear when a catalog is bound', () => {
+    const { onChange } = setup({
+      field: { ...FIELD, type: 'select', catalogCode: 'cat_app' },
+      onOpenCatalogPicker: vi.fn(),
+    });
+    expect(screen.getByText('Application Types')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Clear catalog binding'));
+    expect(onChange).toHaveBeenCalled();
+    const next = onChange.mock.calls[0]?.[0] as LeafField | undefined;
+    expect(next).toBeDefined();
+    expect(next).not.toHaveProperty('catalogCode');
+  });
 });

@@ -51,6 +51,8 @@ export interface FieldDetailPanelProps {
   onQaChange: (cid: string, next: QaBlock) => void;
   /** Report aggregate expression validity for this field → issue badge. */
   onExprValidity: (cid: string, valid: boolean) => void;
+  /** Open the in-editor CatalogPicker modal for the given field cid. */
+  onOpenCatalogPicker?: (cid: string) => void;
 }
 
 export function FieldDetailPanel({
@@ -67,6 +69,7 @@ export function FieldDetailPanel({
   onChange,
   onQaChange,
   onExprValidity,
+  onOpenCatalogPicker,
 }: FieldDetailPanelProps) {
   const t = useTranslations('formEngine.editor');
   const [tab, setTab] = useState<DetailTab>('basics');
@@ -167,6 +170,9 @@ export function FieldDetailPanel({
             keyLocked={field.key != null && lockedKeys.has(field.key)}
             readOnly={readOnly}
             onChange={(next) => onChange(cid, next)}
+            onOpenCatalogPicker={
+              onOpenCatalogPicker ? () => onOpenCatalogPicker(cid) : undefined
+            }
           />
         )}
         {tab === 'validation' && (

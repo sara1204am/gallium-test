@@ -55,6 +55,7 @@ import {
   GenerateFromPromptDialog,
   SuggestFieldsDialog,
 } from './AiDialogs';
+import { CatalogPicker } from './CatalogPicker';
 import './editor.css';
 
 const WORKBENCH_HREF = '/admin/form-engine/workbench';
@@ -154,6 +155,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  /** The cid of the field whose Basics tab opened the catalog picker. */
+  const [catalogPickerCid, setCatalogPickerCid] = useState<string | null>(null);
 
   // Per-field validity reported by the detail panel (constraint/relevant/calc).
   const [exprValidity, setExprValidity] = useState<Record<string, boolean>>({});
@@ -532,6 +535,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
                 onChange={updateElement}
                 onQaChange={setQa}
                 onExprValidity={setFieldExprValidity}
+                onOpenCatalogPicker={(cid) => setCatalogPickerCid(cid)}
               />
             </ResizableSplitter.Panel>
           </ResizableSplitter>
@@ -569,6 +573,39 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
         loading={suggestMut.isPending}
         error={suggestError}
       />
+
+      {(() => {
+        const picking = catalogPickerCid
+          ? elements.find((e) => e.cid === catalogPickerCid)
+          : null;
+        const pickingLeaf =
+          picking && isLeafField(picking.element) ? picking.element : null;
+        const pickingType =
+          pickingLeaf && (pickingLeaf.type === 'select' ||
+            pickingLeaf.type === 'multiselect' ||
+            pickingLeaf.type === 'radio')
+            ? pickingLeaf.type
+            : 'select';
+        return (
+          <CatalogPicker
+            open={catalogPickerCid != null}
+            componentId={form?.componentId ?? null}
+            defaultLanguage={defaultLanguage}
+            currentCode={pickingLeaf?.catalogCode ?? null}
+            fieldType={pickingType}
+            onClose={() => setCatalogPickerCid(null)}
+            onPick={({ code }) => {
+              if (catalogPickerCid && pickingLeaf) {
+                updateElement(catalogPickerCid, {
+                  ...pickingLeaf,
+                  catalogCode: code,
+                });
+              }
+              setCatalogPickerCid(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

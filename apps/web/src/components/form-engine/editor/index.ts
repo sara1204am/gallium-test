@@ -12,3 +12,7 @@ export type { SaveState, UseFormSchemaResult } from './useFormSchema';
 export { useEditorForm, useEditorCatalogs } from './editor-data';
 export * from './field-element';
 export * from './qa-coverage';
+
+// In-editor CatalogPicker modal (replaces the standalone Catalogs screen).
+export { CatalogPicker } from './CatalogPicker';
+export type { CatalogPickerProps, CatalogPick } from './CatalogPicker';

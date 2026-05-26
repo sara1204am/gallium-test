@@ -4,13 +4,15 @@
 //
 // Field type dropdown · field key (locked when referenced by saved submissions)
 // · label (I18nLabelEditor across project languages) · catalog binding (choice
-// types only) · linked column · default value · hidden switch.
+// types only — surfaces the in-editor CatalogPicker modal via
+// `onOpenCatalogPicker`) · linked column · default value · hidden switch.
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { InputSwitch } from 'primereact/inputswitch';
+import { Button } from 'primereact/button';
 import type {
   ColumnDef,
   FormEngineFieldType,
@@ -39,6 +41,12 @@ export interface BasicsTabProps {
   keyLocked: boolean;
   readOnly: boolean;
   onChange: (next: LeafField) => void;
+  /**
+   * Open the in-editor CatalogPicker modal. When omitted (tests / non-choice
+   * fields), the binding section falls back to a plain dropdown so the panel
+   * remains operable.
+   */
+  onOpenCatalogPicker?: () => void;
 }
 
 export function BasicsTab({
@@ -50,6 +58,7 @@ export function BasicsTab({
   keyLocked,
   readOnly,
   onChange,
+  onOpenCatalogPicker,
 }: BasicsTabProps) {
   const t = useTranslations('formEngine.editor');
   const tType = useTranslations('formEngine.editor.fieldType');
@@ -65,14 +74,6 @@ export function BasicsTab({
     [tType],
   );
 
-  const catalogOptions = useMemo(
-    () => [
-      { value: null as string | null, label: t('catalogNone') },
-      ...catalogs.map((c) => ({ value: c.code, label: c.name })),
-    ],
-    [catalogs, t],
-  );
-
   const columnOptions = useMemo(
     () => [
       { value: null as string | null, label: tCol('none') },
@@ -81,8 +82,24 @@ export function BasicsTab({
     [columns, tCol],
   );
 
+  // Fallback list used only when no picker callback is wired (legacy tests).
+  const fallbackCatalogOptions = useMemo(
+    () => [
+      { value: null as string | null, label: t('catalogNone') },
+      ...catalogs.map((c) => ({ value: c.code, label: c.name })),
+    ],
+    [catalogs, t],
+  );
+
   const labelMap = leafLabelMap(field, languages, defaultLang);
   const choice = isChoiceField(field.type);
+  const boundCatalog =
+    field.catalogCode != null
+      ? catalogs.find((c) => c.code === field.catalogCode) ?? {
+          code: field.catalogCode,
+          name: field.catalogCode,
+        }
+      : null;
 
   const setType = (type: FormEngineFieldType) => {
     const next: LeafField = { ...field, type };
@@ -144,16 +161,74 @@ export function BasicsTab({
           <label className="fe-ed-field-label" htmlFor="fe-ed-basics-catalog">
             {t('catalogBinding')}
           </label>
-          <Dropdown
-            inputId="fe-ed-basics-catalog"
-            value={field.catalogCode ?? null}
-            options={catalogOptions}
-            onChange={(e) =>
-              onChange({ ...field, catalogCode: e.value ?? undefined })
-            }
-            disabled={readOnly}
-            showClear
-          />
+          {onOpenCatalogPicker ? (
+            boundCatalog ? (
+              <div className="fe-ed-catalog-chip" id="fe-ed-basics-catalog">
+                <span className="fe-ed-catalog-chip-icon" aria-hidden>
+                  <i className="pi pi-tag" />
+                </span>
+                <span className="fe-ed-catalog-chip-name">
+                  {boundCatalog.name}
+                </span>
+                <Button
+                  type="button"
+                  icon="pi pi-refresh"
+                  label={t('catalogChange')}
+                  text
+                  size="small"
+                  disabled={readOnly}
+                  onClick={onOpenCatalogPicker}
+                />
+                <Button
+                  type="button"
+                  icon="pi pi-times"
+                  rounded
+                  text
+                  size="small"
+                  severity="danger"
+                  disabled={readOnly}
+                  aria-label={t('catalogClear')}
+                  onClick={() => {
+                    const next = { ...field };
+                    delete next.catalogCode;
+                    onChange(next);
+                  }}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                id="fe-ed-basics-catalog"
+                className="fe-ed-catalog-pickbtn"
+                disabled={readOnly}
+                onClick={onOpenCatalogPicker}
+              >
+                <span className="fe-ed-catalog-pickbtn-icon" aria-hidden>
+                  <i className="pi pi-tag" />
+                </span>
+                <span className="fe-ed-catalog-pickbtn-text">
+                  <span className="fe-ed-catalog-pickbtn-title">
+                    {t('catalogChoose')}
+                  </span>
+                  <span className="fe-ed-catalog-pickbtn-hint">
+                    {t('catalogChip')}
+                  </span>
+                </span>
+                <i className="pi pi-arrow-right" aria-hidden />
+              </button>
+            )
+          ) : (
+            <Dropdown
+              inputId="fe-ed-basics-catalog"
+              value={field.catalogCode ?? null}
+              options={fallbackCatalogOptions}
+              onChange={(e) =>
+                onChange({ ...field, catalogCode: e.value ?? undefined })
+              }
+              disabled={readOnly}
+              showClear
+            />
+          )}
         </div>
       )}
 

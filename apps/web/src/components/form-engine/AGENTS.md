@@ -3,9 +3,11 @@
 > Form Engine is Gallium's form-authoring studio. This directory holds the React
 > rewrite that replaced Form Builder v3, faithful to the Claude Design prototype
 > (`tmp/form_engine/`). The front-end has three screens — **Dashboard**,
-> **Workbench**, **Editor** (reached from the Workbench) — plus a Catalogs screen
-> that R4 will fold into an in-editor modal. The Services + Reviewer **back end**
-> (repositories / services / API + the approve endpoint) is intact, but their
+> **Workbench**, **Editor** (reached from the Workbench). Catalog authoring is
+> NOT a screen: it lives inside the Editor as the `CatalogPicker` modal opened
+> from the Basics tab of any choice field. The Services + Reviewer **back end**
+> (repositories / services / API + the approve endpoint + the catalog
+> repositories / services / `/api/form-engine/catalogs/*`) is intact, but their
 > front-end screens were removed in the redesign.
 > The runtime renderer is a sibling (`../forms`); the server side is
 > `src/server/services/form-engine` + `src/server/repositories/form-engine`.
@@ -49,15 +51,13 @@ components/form-engine/
 │   ├── field-element.ts / qa-coverage.ts / ai-errors.ts  helpers
 │   ├── StructureTree / CenterPanel / FieldList(+Row) / TableColumnsPanel
 │   ├── EditorToolbar / AddFieldMenu / AiDialogs
+│   ├── CatalogPicker        in-editor modal (replaces the standalone Catalogs)
 │   ├── PreviewDrawer / HistoryDrawer
 │   └── field-detail/        per-field detail panel
 │       ├── FieldDetailPanel / BasicsTab / ValidationTab / PdfTab
 │       ├── SectionDetail / QaCoveragePanel
 │       ├── AiExpressionButton / ImproveFieldButton  (AI helpers)
 │       └── i18n-bridge.ts
-├── catalogs/              /admin/form-engine/catalogs — multilingual choice lists
-│   ├── Catalogs.tsx (screen) / CatalogList / CatalogOptionEditor / CatalogDialog
-│   └── usage.ts            catalog "used-as" computation  (R4: → in-editor modal)
 └── __tests__/             cross-cutting RTL tests + test-utils
 ```
 

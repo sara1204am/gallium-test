@@ -16,9 +16,12 @@ app/(dashboard)/admin/form-engine/
 ├── layout.tsx                section chrome + auth gate + `.fe-scope` wrapper
 ├── page.tsx                  Dashboard      → <Dashboard />
 ├── workbench/page.tsx        Workbench      → <Workbench />        (Suspense; ?component/?service)
-├── catalogs/page.tsx         Catalogs       → <Catalogs />         (Suspense; ?component) (R4: → in-editor modal)
 └── editor/[formUid]/page.tsx Editor         → <FormEngineEditor /> (Suspense)
 ```
+
+Catalog authoring is in-editor only: the `CatalogPicker` modal opens from the
+Basics tab of any choice field. The `/api/form-engine/catalogs/*` Route Handlers
+back it.
 
 The Services + Reviewer **front-end routes were removed** in the redesign (they
 weren't in the Claude Design prototype). Their back ends stay: the service API
@@ -76,4 +79,4 @@ runtime `form_definition` → `Ga10FormsRenderer`. See
 ## i18n key prefix
 
 `formEngine.*` (sub-keys include `.shell`, `.nav`, `.header`, `.docs`,
-`.dashboard`, `.workbench`, `.editor`, `.catalogs`).
+`.dashboard`, `.workbench`, `.editor`, `.editor.catalogPicker`).
