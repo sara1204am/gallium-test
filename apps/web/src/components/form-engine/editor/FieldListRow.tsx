@@ -77,6 +77,12 @@ export function FieldListRow({
       data-testid={`fe-ed-row-${row.cid}`}
       aria-current={selected}
     >
+      {/*
+        * Drag handle stays as a native `<button>` because it forwards
+        * @dnd-kit/sortable's spread of `attributes`/`listeners` (pointer,
+        * keyboard, aria-roledescription) — wrapping it in PR `Button`
+        * would intercept those handlers and break sortable reordering.
+        */}
       <button
         type="button"
         className="fe-ed-row-handle"
@@ -94,6 +100,13 @@ export function FieldListRow({
         style={{ fontSize: 14 }}
       />
 
+      {/*
+        * Row main surface stays as a native `<button>` — it's a large
+        * multi-row clickable area (label, key, type, catalog tag, issue
+        * badge) that doesn't fit PR `Button`'s single-line flex layout.
+        * The accompanying per-row action buttons (Move/Duplicate/Delete)
+        * are PR `Button`s.
+        */}
       <button
         type="button"
         className="fe-ed-row-main"

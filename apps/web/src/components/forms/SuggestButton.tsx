@@ -63,15 +63,17 @@ export function SuggestButton({ field, currentValue, allValues, onAccept }: Prop
             <div className="form-field-help">{t('noSuggestions')}</div>
           )}
           {suggestions?.map((s) => (
-            <button
+            <Button
               key={s.value}
               type="button"
+              text
+              role="option"
               onClick={() => accept(s.value)}
               className="form-suggest-item"
             >
               <span>{s.value}</span>
               <span className="form-suggest-confidence">{Math.round(s.confidence * 100)}%</span>
-            </button>
+            </Button>
           ))}
           <Button
             type="button"

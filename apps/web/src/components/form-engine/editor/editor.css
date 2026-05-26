@@ -232,13 +232,24 @@
   border-color: var(--fe-accent);
   color: var(--fe-accent);
 }
-.fe-scope .fe-ed-tree-toggle {
+/* Collapse toggle inside section rows — PR Button (text+rounded) sized down. */
+.fe-scope .fe-ed-tree-toggle,
+.fe-scope .fe-ed-tree-toggle.p-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
   background: none;
   color: inherit;
   cursor: pointer;
   padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-tree-toggle.p-button .p-button-icon {
+  font-size: 11px;
 }
 [dir='rtl'] .fe-scope .fe-ed-tree-toggle .pi-chevron-right {
   transform: scaleX(-1);
@@ -276,7 +287,14 @@
   padding: 8px 14px 0;
   border-bottom: 1px solid var(--fe-line);
 }
-.fe-scope .fe-ed-tab {
+/*
+ * Tab pills — rendered via PR `Button` (text variant). We selector the inner
+ * `.p-button` to defeat PR's theme background / radius and keep the
+ * underline-on-active visual that mirrors the prototype's segmented tab strip.
+ */
+.fe-scope .fe-ed-tab,
+.fe-scope .fe-ed-tab.p-button,
+.fe-scope .fe-ed-tab.p-button.p-button-text {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -284,20 +302,36 @@
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
+  border-radius: 0;
   color: var(--fe-ink-3);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  box-shadow: none;
   /* Keep multi-word tab labels (e.g. "QA coverage") on one line so the right
    * pane's narrower width can't wrap "QA" / "coverage" onto two lines. */
   white-space: nowrap;
 }
-.fe-scope .fe-ed-tab:hover {
-  color: var(--fe-ink-2);
+.fe-scope .fe-ed-tab.p-button .p-button-label {
+  font-size: inherit;
+  font-weight: inherit;
 }
-.fe-scope .fe-ed-tab.is-active {
+.fe-scope .fe-ed-tab:hover,
+.fe-scope .fe-ed-tab.p-button:hover {
+  color: var(--fe-ink-2);
+  background: transparent;
+}
+.fe-scope .fe-ed-tab.is-active,
+.fe-scope .fe-ed-tab.p-button.is-active {
   color: var(--fe-accent);
   border-bottom-color: var(--fe-accent);
+  background: transparent;
+}
+.fe-scope .fe-ed-tab.p-button:focus-visible,
+.fe-scope .fe-ed-tab.p-button.p-focus {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 .fe-scope .fe-ed-tab-count {
   padding: 0 6px;
@@ -1529,7 +1563,12 @@
   padding-block: 10px;
   border-bottom: none;
 }
-.fe-scope .fe-ed-cp-disclosure-toggle {
+/*
+ * Disclosure toggle — PR `Button` (text variant) styled as a compact inline
+ * trigger. We hit the inner `.p-button-*` parts to keep the icon small and
+ * the label color/weight in sync with the rest of the detail pane.
+ */
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1547,16 +1586,21 @@
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.fe-scope .fe-ed-cp-disclosure-toggle:hover {
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text:hover {
   color: var(--fe-ink);
   background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
 }
-.fe-scope .fe-ed-cp-disclosure-toggle:focus-visible {
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text:focus-visible {
   outline: 2px solid var(--fe-accent);
   outline-offset: 2px;
+  box-shadow: none;
 }
-.fe-scope .fe-ed-cp-disclosure-toggle i {
+.fe-scope .fe-ed-cp-disclosure-toggle .p-button-icon {
   font-size: 10px;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle .p-button-label {
+  font-weight: 500;
+  font-size: 12px;
 }
 .fe-scope .fe-ed-cp-disclosure-body {
   margin-top: 8px;
@@ -1578,7 +1622,13 @@
   margin-inline-start: auto;
 }
 
-/* Compact segmented pill control — replaces the heavy SelectButton trio. */
+/*
+ * Compact segmented pill control — now rendered via PrimeReact `SelectButton`
+ * (`.p-selectbutton` wrapper, `.p-button` items). The override below pins the
+ * visual to the prototype's pill row: a single rounded track, transparent
+ * pills, accent-filled active pill. Hits PR's own internal selectors because
+ * the component disables the default Tailwind / theme button chrome.
+ */
 .fe-scope .fe-ed-cp-segmented {
   display: inline-flex;
   align-items: center;
@@ -1590,11 +1640,12 @@
   border: 1px solid var(--fe-line);
   border-radius: 999px;
 }
-.fe-scope .fe-ed-cp-segmented-pill {
+.fe-scope .fe-ed-cp-segmented .p-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 24px;
+  min-width: 0;
   padding: 0 10px;
   border: none;
   border-radius: 999px;
@@ -1604,23 +1655,30 @@
   font-weight: 500;
   letter-spacing: 0.01em;
   cursor: pointer;
+  box-shadow: none;
   transition:
     background-color 0.15s ease,
     color 0.15s ease,
     box-shadow 0.15s ease;
 }
-.fe-scope .fe-ed-cp-segmented-pill:hover:not(.is-active) {
+.fe-scope .fe-ed-cp-segmented .p-button .p-button-label {
+  font-weight: inherit;
+  font-size: inherit;
+}
+.fe-scope .fe-ed-cp-segmented .p-button:hover:not(.p-highlight) {
   color: var(--fe-ink);
   background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
 }
-.fe-scope .fe-ed-cp-segmented-pill.is-active {
+.fe-scope .fe-ed-cp-segmented .p-button.p-highlight {
   background: var(--fe-accent);
   color: var(--fe-accent-fg, #fff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
-.fe-scope .fe-ed-cp-segmented-pill:focus-visible {
+.fe-scope .fe-ed-cp-segmented .p-button:focus-visible,
+.fe-scope .fe-ed-cp-segmented .p-button.p-focus {
   outline: 2px solid var(--fe-accent);
   outline-offset: 2px;
+  box-shadow: none;
 }
 .fe-scope .fe-ed-cp-preview-box {
   background: var(--fe-surface);
@@ -1726,8 +1784,19 @@
   flex: 1;
   color: var(--fe-ink);
 }
+/*
+ * Sticky footer — the right pane (`.fe-ed-cp-detail`) is the lone vertical
+ * scroll container. When the user expands the "Show all options" disclosure
+ * and the option list grows tall, the footer must remain anchored so the
+ * "Use this catalog" button stays reachable. Using `position: sticky` with
+ * logical `inset-block-end: 0` keeps RTL behaviour intact.
+ */
 .fe-scope .fe-ed-cp-detail-footer {
-  padding: 12px 18px;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: 12px 14px;
+  padding-inline: 18px;
   border-block-start: 1px solid var(--fe-line);
   display: flex;
   justify-content: flex-end;
@@ -1738,7 +1807,7 @@
 .fe-scope .fe-ed-cp-detail-footer .p-button {
   width: auto;
 }
-/* Mobile (≤640px): full-width is fine on narrow screens. */
+/* Mobile (≤640px): footer stays sticky; the button may span full width. */
 @media (max-width: 640px) {
   .fe-scope .fe-ed-cp-detail-footer {
     justify-content: stretch;
@@ -1772,16 +1841,26 @@
   border-inline-start: 1px solid var(--fe-line);
   background: var(--fe-surface-2);
   min-height: 0;
+  overflow-y: auto;
 }
 .fe-scope .fe-ed-cp-create-preview .fe-ed-cp-option-list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
 }
+/*
+ * Mirror the Library-tab sticky footer behaviour: the Create-tab preview
+ * pane is now the lone scroller, so the action footer must stay pinned to
+ * the bottom edge while the option list scrolls behind it.
+ */
 .fe-scope .fe-ed-cp-create-preview .fe-ed-cp-detail-footer {
-  background: transparent;
-  border-top: 1px solid var(--fe-line);
-  padding: 14px 0 0;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background: var(--fe-surface-2);
+  border-block-start: 1px solid var(--fe-line);
+  padding-block: 12px 14px;
+  padding-inline: 0;
+  margin-block-start: 12px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

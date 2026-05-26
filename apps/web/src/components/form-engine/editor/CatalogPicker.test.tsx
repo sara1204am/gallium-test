@@ -291,7 +291,7 @@ describe('CatalogPicker', () => {
     expect(screen.queryByRole('option', { name: /Language/ })).not.toBeInTheDocument();
   });
 
-  it('renders the render-type toggle as a compact segmented control', async () => {
+  it('renders the render-type toggle as a PrimeReact SelectButton', async () => {
     useCatalogs.mockReturnValue({
       data: PROJECT_CATALOGS,
       isLoading: false,
@@ -310,14 +310,18 @@ describe('CatalogPicker', () => {
     );
     await waitForSearchVisible();
 
-    // Three pill buttons inside one group, with aria-pressed reflecting state.
+    // PR `SelectButton` renders three `<div role="button">` items inside a
+    // root with `role="group"` and our `aria-label="Live preview"`. Each
+    // item carries `aria-pressed` reflecting the selected state.
     const group = screen.getByRole('group', { name: 'Live preview' });
-    const pills = Array.from(group.querySelectorAll('button'));
+    const pills = Array.from(
+      group.querySelectorAll('[role="button"]'),
+    ) as HTMLElement[];
     expect(pills).toHaveLength(3);
     const [dropdownPill, multiPill, radioPill] = pills as [
-      HTMLButtonElement,
-      HTMLButtonElement,
-      HTMLButtonElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
     ];
     expect(dropdownPill).toHaveAttribute('aria-pressed', 'true');
     expect(dropdownPill).toHaveTextContent('Dropdown');
@@ -419,13 +423,12 @@ describe('CatalogPicker', () => {
     );
     await waitForSearchVisible();
 
-    // Switch the segmented preview to Multi.
+    // Switch the segmented preview to Multi (PR SelectButton items are
+    // `<div role="button">`).
     const group = screen.getByRole('group', { name: 'Live preview' });
-    const [, multiPill] = Array.from(group.querySelectorAll('button')) as [
-      HTMLButtonElement,
-      HTMLButtonElement,
-      HTMLButtonElement,
-    ];
+    const [, multiPill] = Array.from(
+      group.querySelectorAll('[role="button"]'),
+    ) as [HTMLElement, HTMLElement, HTMLElement];
     await user.click(multiPill);
 
     // Open the multiselect panel and check Federal + Local.

@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
+import { Button } from 'primereact/button';
 import type { FormEngineFieldType } from '@ga10/shared';
 import {
   FIELD_TYPE_CATALOG,
@@ -85,8 +86,9 @@ export function AddFieldMenu({ onPick, onAddSection, onClose }: AddFieldMenuProp
             </div>
             <div className="fe-ed-addmenu-grid">
               {entries.map((entry) => (
-                <button
+                <Button
                   type="button"
+                  text
                   role="menuitem"
                   key={entry.type}
                   className="fe-ed-addmenu-item"
@@ -99,7 +101,7 @@ export function AddFieldMenu({ onPick, onAddSection, onClose }: AddFieldMenuProp
                     <i className={entry.icon} aria-hidden />
                   </span>
                   {tType(entry.labelKey)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -107,8 +109,9 @@ export function AddFieldMenu({ onPick, onAddSection, onClose }: AddFieldMenuProp
       })}
 
       <div className="fe-ed-addmenu-section">
-        <button
+        <Button
           type="button"
+          text
           role="menuitem"
           className="fe-ed-addmenu-item"
           onClick={() => {
@@ -120,7 +123,7 @@ export function AddFieldMenu({ onPick, onAddSection, onClose }: AddFieldMenuProp
             <i className="pi pi-bars" aria-hidden />
           </span>
           {t('addMenu.sectionTitle')}
-        </button>
+        </Button>
       </div>
     </div>
   );

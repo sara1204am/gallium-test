@@ -18,6 +18,7 @@ import { InputNumber } from 'primereact/inputnumber';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
 import { Dropdown } from 'primereact/dropdown';
+import { Button } from 'primereact/button';
 import type { LeafField } from '@ga10/shared';
 import {
   controlsForType,
@@ -156,16 +157,25 @@ function ControlRow({ control, field, readOnly, onChange, tCtl, pickAny }: Contr
           {(control.options ?? []).map((o) => {
             const on = arr.includes(o.value as string);
             return (
-              <button
+              <Button
                 key={String(o.value)}
                 type="button"
+                text
+                size="small"
+                aria-pressed={on}
                 className={`fe-ed-chip-toggle${on ? ' is-on' : ''}`}
                 disabled={readOnly}
                 onClick={() => toggle(o.value as string)}
               >
-                {on && <i className="pi pi-check" aria-hidden style={{ fontSize: 10 }} />}
+                {on && (
+                  <i
+                    className="pi pi-check"
+                    aria-hidden
+                    style={{ fontSize: 10 }}
+                  />
+                )}
                 {String(o.value)}
-              </button>
+              </Button>
             );
           })}
         </div>

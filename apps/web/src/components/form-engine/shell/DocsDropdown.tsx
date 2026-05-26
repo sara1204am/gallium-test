@@ -117,9 +117,10 @@ export function DocsDropdown() {
         >
           <div className="fe-docs-menu-heading">{t('heading')}</div>
           {DOC_ITEMS.map((item) => (
-            <button
+            <Button
               key={item.topic}
               type="button"
+              text
               className="fe-docs-menu-item"
               role="menuitem"
               onClick={() => openTopic(item.topic)}
@@ -137,7 +138,7 @@ export function DocsDropdown() {
                 className="pi pi-arrow-up-right fe-docs-menu-item-arrow"
                 aria-hidden
               />
-            </button>
+            </Button>
           ))}
         </div>
       )}

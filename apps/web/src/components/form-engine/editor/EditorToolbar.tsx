@@ -207,11 +207,15 @@ export function EditorToolbar({
               <span className="fe-ed-field-label">{tTheme('accent')}</span>
               <div className="fe-ed-theme-swatches">
                 {THEME_ACCENTS.map((a) => (
-                  <button
+                  <Button
                     key={a.id}
                     type="button"
-                    title={tTheme(a.labelKey)}
+                    text
+                    rounded
+                    tooltip={tTheme(a.labelKey)}
+                    tooltipOptions={{ position: 'bottom' }}
                     aria-label={tTheme(a.labelKey)}
+                    aria-pressed={themeAccentId === a.id}
                     onClick={() => onThemeAccent(a.id)}
                     className={`fe-ed-theme-accent-dot${
                       themeAccentId === a.id ? ' is-on' : ''
@@ -226,16 +230,18 @@ export function EditorToolbar({
               <span className="fe-ed-field-label">{tTheme('background')}</span>
               <div className="fe-ed-segmented" role="group">
                 {THEME_BACKGROUNDS.map((b) => (
-                  <button
+                  <Button
                     key={b.id}
                     type="button"
+                    text
+                    size="small"
+                    aria-pressed={themeBackground === b.id}
                     className={`fe-ed-segment${
                       themeBackground === b.id ? ' is-on' : ''
                     }`}
                     onClick={() => onThemeBackground(b.id)}
-                  >
-                    {tTheme(b.labelKey)}
-                  </button>
+                    label={tTheme(b.labelKey)}
+                  />
                 ))}
               </div>
             </div>

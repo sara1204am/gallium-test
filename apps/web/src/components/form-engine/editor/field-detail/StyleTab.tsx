@@ -11,6 +11,7 @@
 
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
+import { Button } from 'primereact/button';
 import type { LeafField } from '@ga10/shared';
 
 type LabelWeight = 'regular' | 'medium' | 'bold';
@@ -99,7 +100,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
             {labelIcon && <i className={`pi pi-${labelIcon}`} aria-hidden />}
             {field.label || field.key}
           </span>
-          <input
+          <InputText
             type="text"
             disabled
             placeholder={t('previewSampleAnswer')}
@@ -113,15 +114,17 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
         <span className="fe-ed-field-label">{t('labelWeight')}</span>
         <div className="fe-ed-segmented" role="group" aria-label={t('labelWeight')}>
           {WEIGHTS.map((w) => (
-            <button
+            <Button
               key={w.value}
               type="button"
+              text
+              size="small"
+              aria-pressed={labelWeight === w.value}
               className={`fe-ed-segment${labelWeight === w.value ? ' is-on' : ''}`}
               disabled={readOnly}
               onClick={() => setStyle({ labelWeight: w.value })}
-            >
-              {t(w.labelKey)}
-            </button>
+              label={t(w.labelKey)}
+            />
           ))}
         </div>
       </div>
@@ -131,15 +134,17 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
         <span className="fe-ed-field-label">{t('labelCase')}</span>
         <div className="fe-ed-segmented" role="group" aria-label={t('labelCase')}>
           {CASES.map((c) => (
-            <button
+            <Button
               key={c.value}
               type="button"
+              text
+              size="small"
+              aria-pressed={labelCase === c.value}
               className={`fe-ed-segment${labelCase === c.value ? ' is-on' : ''}`}
               disabled={readOnly}
               onClick={() => setStyle({ labelCase: c.value })}
-            >
-              {t(c.labelKey)}
-            </button>
+              label={t(c.labelKey)}
+            />
           ))}
         </div>
       </div>
@@ -149,11 +154,14 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
         <span className="fe-ed-field-label">{t('labelColor')}</span>
         <div className="fe-ed-swatches" role="group" aria-label={t('labelColor')}>
           {COLOR_SWATCHES.map((c) => (
-            <button
+            <Button
               key={c.value}
               type="button"
-              title={t(c.labelKey)}
+              text
+              size="small"
+              tooltip={t(c.labelKey)}
               aria-label={t(c.labelKey)}
+              aria-pressed={labelColor === c.value}
               className={`fe-ed-swatch${labelColor === c.value ? ' is-on' : ''}`}
               disabled={readOnly}
               onClick={() => setStyle({ labelColor: c.value })}
@@ -164,7 +172,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
                 aria-hidden
               />
               <span className="fe-ed-swatch-label">{t(c.labelKey)}</span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -183,15 +191,16 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
           placeholder={t('iconPlaceholder')}
         />
         {labelIcon && (
-          <button
+          <Button
             type="button"
+            text
+            size="small"
+            icon="pi pi-times"
             className="fe-ed-style-icon-clear"
             disabled={readOnly}
             onClick={() => setStyle({ labelIcon: undefined })}
-          >
-            <i className="pi pi-times" aria-hidden />
-            {t('iconClear')}
-          </button>
+            label={t('iconClear')}
+          />
         )}
       </div>
     </div>

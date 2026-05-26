@@ -35,6 +35,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { MultiSelect } from 'primereact/multiselect';
 import { RadioButton } from 'primereact/radiobutton';
+import { SelectButton } from 'primereact/selectbutton';
 import {
   useCatalogs,
   useCreateCatalog,
@@ -142,8 +143,9 @@ export function CatalogPicker({
        * (cards, grid, preview pane) applying inside the portaled subtree. */}
       <div className="fe-scope fe-ed-cp-root">
         <div className="fe-ed-cp-tabs" role="tablist">
-          <button
+          <Button
             type="button"
+            text
             role="tab"
             aria-selected={tab === 'library'}
             className={`fe-ed-tab${tab === 'library' ? ' is-active' : ''}`}
@@ -151,9 +153,10 @@ export function CatalogPicker({
           >
             <i className="pi pi-th-large" aria-hidden style={{ fontSize: 12 }} />
             {t('tabLibrary')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            text
             role="tab"
             aria-selected={tab === 'create'}
             className={`fe-ed-tab${tab === 'create' ? ' is-active' : ''}`}
@@ -161,7 +164,7 @@ export function CatalogPicker({
           >
             <i className="pi pi-plus-circle" aria-hidden style={{ fontSize: 12 }} />
             {t('tabCreate')}
-          </button>
+          </Button>
         </div>
 
         <div className="fe-ed-cp-body">
@@ -406,6 +409,15 @@ function CatalogGroup({
           const isSelected = row.rowKey === selectedKey;
           return (
             <li key={row.rowKey}>
+              {/*
+                * Catalog card: a large clickable surface that carries multiple
+                * nested visual rows (icon, name, meta line, chip strip). PR
+                * `Button` enforces a single flex row that fights the card
+                * layout, so we keep a native `<button>` with `role="option"`
+                * and `aria-selected` for the listbox semantics the parent
+                * provides.
+                */}
+              {/* biome-ignore lint/a11y/useSemanticElements: native button is the correct role; we add role="option" because the parent is a listbox. */}
               <button
                 type="button"
                 role="option"
@@ -599,20 +611,20 @@ function OptionsDisclosure({
   const t = useTranslations('formEngine.editor.catalogPicker');
   return (
     <>
-      <button
+      <Button
         type="button"
+        text
+        size="small"
         className="fe-ed-cp-disclosure-toggle"
         aria-expanded={open}
         onClick={onToggle}
-      >
-        <i
-          className={`pi ${open ? 'pi-chevron-up' : 'pi-chevron-down'}`}
-          aria-hidden
-        />
-        {open
-          ? t('hideAllOptions')
-          : t('showAllOptions', { count: options.length })}
-      </button>
+        icon={`pi ${open ? 'pi-chevron-up' : 'pi-chevron-down'}`}
+        label={
+          open
+            ? t('hideAllOptions')
+            : t('showAllOptions', { count: options.length })
+        }
+      />
       {open && (
         <div className="fe-ed-cp-disclosure-body">
           <ul className="fe-ed-cp-option-list">
@@ -631,8 +643,11 @@ function OptionsDisclosure({
   );
 }
 
-// Compact segmented control replacing the SelectButton trio. One-line pill row
-// with `--fe-*` tokens — `Pills`-style instead of three filled primary buttons.
+// Compact segmented control — uses PrimeReact `SelectButton` for keyboard,
+// focus-ring and `role="group"` + `role="button"` semantics, with a
+// `.fe-ed-cp-segmented` className override pinning the visual to the
+// prototype's compact pill row (token-driven). The pill chrome lives in
+// `editor.css` under the `.fe-ed-cp-segmented` selector.
 function SegmentedRenderToggle({
   value,
   onChange,
@@ -644,32 +659,24 @@ function SegmentedRenderToggle({
   labels: { select: string; multiselect: string; radio: string };
   ariaLabel: string;
 }) {
-  const items: Array<{ value: RenderAs; label: string }> = [
+  const options: Array<{ value: RenderAs; label: string }> = [
     { value: 'select', label: labels.select },
     { value: 'multiselect', label: labels.multiselect },
     { value: 'radio', label: labels.radio },
   ];
   return (
-    <div
-      role="group"
+    <SelectButton
+      value={value}
+      options={options}
+      onChange={(e) => {
+        // `SelectButton` allows nullable values on unselect — block that and
+        // keep the previous render mode so the preview always has a target.
+        if (e.value) onChange(e.value as RenderAs);
+      }}
+      allowEmpty={false}
       aria-label={ariaLabel}
       className="fe-ed-cp-segmented"
-    >
-      {items.map((it) => {
-        const active = it.value === value;
-        return (
-          <button
-            key={it.value}
-            type="button"
-            className={`fe-ed-cp-segmented-pill${active ? ' is-active' : ''}`}
-            aria-pressed={active}
-            onClick={() => onChange(it.value)}
-          >
-            {it.label}
-          </button>
-        );
-      })}
-    </div>
+    />
   );
 }
 

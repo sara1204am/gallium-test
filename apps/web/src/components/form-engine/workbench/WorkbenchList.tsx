@@ -82,24 +82,26 @@ export function WorkbenchList({
             role="group"
             aria-label={t('sortAria')}
           >
-            <button
+            <Button
               type="button"
+              text
+              size="small"
+              icon="pi pi-sort-alpha-down"
               className={`fe-wb-sort-btn${sort === 'name' ? ' is-active' : ''}`}
               aria-pressed={sort === 'name'}
               onClick={() => setSort('name')}
-            >
-              <i className="pi pi-sort-alpha-down" aria-hidden />
-              {t('sortName')}
-            </button>
-            <button
+              label={t('sortName')}
+            />
+            <Button
               type="button"
+              text
+              size="small"
+              icon="pi pi-clock"
               className={`fe-wb-sort-btn${sort === 'recent' ? ' is-active' : ''}`}
               aria-pressed={sort === 'recent'}
               onClick={() => setSort('recent')}
-            >
-              <i className="pi pi-clock" aria-hidden />
-              {t('sortRecent')}
-            </button>
+              label={t('sortRecent')}
+            />
           </div>
           <span className="fe-wb-count">
             {t('formCountPlural', { count: visible.length })}
@@ -119,6 +121,13 @@ export function WorkbenchList({
                 key={form.id}
                 className={`fe-wb-row${active ? ' is-active' : ''}`}
               >
+                {/*
+                  * Row main click target: a multi-row card (title + status
+                  * badge, common pill, formId, uid). PR `Button`'s single
+                  * flex row doesn't fit; keep a native `<button>` with
+                  * `aria-pressed` for selection state. The trailing delete
+                  * affordance is already a PR `Button`.
+                  */}
                 <button
                   type="button"
                   className="fe-wb-row-main"

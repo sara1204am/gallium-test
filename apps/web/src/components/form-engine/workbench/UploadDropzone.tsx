@@ -49,6 +49,14 @@ export function UploadDropzone({ onUploaded, onError }: UploadDropzoneProps) {
   }
 
   return (
+    /*
+     * Dropzone stays as a native `<button>` because it carries the full
+     * dashed-card chrome (icon tile + stacked title + hint) and bridges
+     * drag/drop pointer events plus a hidden `<input type="file">`. PR
+     * `Button` forces a single flex row that breaks the prototype visual,
+     * and intercepting the drag handlers via PR is not officially supported.
+     * `aria-label` + `aria-busy` keep this accessible.
+     */
     <button
       type="button"
       aria-label={t('dropzoneAria')}

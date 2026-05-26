@@ -111,14 +111,15 @@ function DocsHeader({ icon, title, subtitle, onClose }: DocsHeaderProps) {
           <p className="fe-docs-modal-hero-subtitle">{subtitle}</p>
         </div>
       </div>
-      <button
+      <Button
         type="button"
+        text
+        rounded
+        icon="pi pi-times"
         className="fe-docs-modal-hero-close"
         aria-label="Close"
         onClick={onClose}
-      >
-        <i className="pi pi-times" aria-hidden />
-      </button>
+      />
     </header>
   );
 }
@@ -231,21 +232,26 @@ function DocsLayout({ topic, t, tocLabel }: DocsLayoutProps) {
       >
         <div className="fe-docs-modal-toc-label">{tocLabel}</div>
         <nav className="fe-docs-modal-toc-list">
-          {tocEntries.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className={`fe-docs-modal-toc-item${entry.id === activeId ? ' is-active' : ''}`}
-              onClick={() => handleTocClick(entry.id)}
-            >
-              <span className="fe-docs-modal-toc-dot" aria-hidden>
-                <i className={entry.icon} />
-              </span>
-              <span className="fe-docs-modal-toc-label-text">
-                {entry.label}
-              </span>
-            </button>
-          ))}
+          {tocEntries.map((entry) => {
+            const isActive = entry.id === activeId;
+            return (
+              <Button
+                key={entry.id}
+                type="button"
+                text
+                aria-current={isActive ? 'true' : undefined}
+                className={`fe-docs-modal-toc-item${isActive ? ' is-active' : ''}`}
+                onClick={() => handleTocClick(entry.id)}
+              >
+                <span className="fe-docs-modal-toc-dot" aria-hidden>
+                  <i className={entry.icon} />
+                </span>
+                <span className="fe-docs-modal-toc-label-text">
+                  {entry.label}
+                </span>
+              </Button>
+            );
+          })}
         </nav>
       </aside>
 

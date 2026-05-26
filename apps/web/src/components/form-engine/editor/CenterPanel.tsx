@@ -7,6 +7,7 @@
 // leaf-field count next to "Fields".
 
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import { isLeafField, type ColumnDef, type FieldElement } from '@ga10/shared';
 import type { FormEngineFieldType } from '@ga10/shared';
 import type { EditorElement } from './field-element';
@@ -62,8 +63,9 @@ export function CenterPanel({
   return (
     <div className="fe-ed-pane is-center">
       <div className="fe-ed-tabs" role="tablist">
-        <button
+        <Button
           type="button"
+          text
           role="tab"
           aria-selected={tab === 'fields'}
           className={`fe-ed-tab${tab === 'fields' ? ' is-active' : ''}`}
@@ -71,16 +73,17 @@ export function CenterPanel({
         >
           {t('tabs.fields')}
           <span className="fe-ed-tab-count">{fieldCount}</span>
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          text
           role="tab"
           aria-selected={tab === 'columns'}
           className={`fe-ed-tab${tab === 'columns' ? ' is-active' : ''}`}
           onClick={() => onTabChange('columns')}
         >
           {t('tabs.columns')}
-        </button>
+        </Button>
       </div>
 
       {tab === 'fields' ? (

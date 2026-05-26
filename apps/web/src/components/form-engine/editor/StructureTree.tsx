@@ -10,6 +10,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import { isLeafField } from '@ga10/shared';
 import {
   buildStructureTree,
@@ -122,8 +123,11 @@ function StructureTreeNode({
         }}
         aria-current={selectedCid === sectionCid}
       >
-        <button
+        <Button
           type="button"
+          text
+          rounded
+          size="small"
           className="fe-ed-tree-toggle"
           onClick={(e) => {
             e.stopPropagation();
@@ -131,13 +135,8 @@ function StructureTreeNode({
           }}
           aria-label={open ? 'Collapse' : 'Expand'}
           aria-expanded={open}
-        >
-          <i
-            className={open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'}
-            aria-hidden
-            style={{ fontSize: 11 }}
-          />
-        </button>
+          icon={open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'}
+        />
         <i className="pi pi-bars" aria-hidden style={{ fontSize: 12 }} />
         <span className="fe-ed-tree-label">{label}</span>
       </div>
@@ -161,6 +160,8 @@ function LeafRow({
 }) {
   const required = isRequired(row.element);
   const label = displayLabel(row.element) || untitledField;
+  // Leaf row stays as a native `<button>` — multi-element row content (icon,
+  // label, required marker, issue dot) doesn't fit PR `Button`'s flex layout.
   return (
     <button
       type="button"

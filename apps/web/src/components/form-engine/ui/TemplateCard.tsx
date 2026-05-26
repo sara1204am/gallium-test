@@ -49,6 +49,14 @@ export function TemplateCard({
     : undefined;
 
   return (
+    /*
+     * Template card stays as a native `<button>` — it carries a multi-row
+     * card layout (icon + title + category pill + meta line + description
+     * + chip strip). PR `Button`'s flex-row layout doesn't fit; the card
+     * chrome (hover ring, layout grid) lives entirely in
+     * `.fe-template-card` in form-engine.css. `aria-label` is not strictly
+     * required because the visible title is the accessible name.
+     */
     <button
       type="button"
       className="fe-template-card"

@@ -304,12 +304,18 @@ export function BasicsTab({
                 />
               </div>
             ) : (
+              // Catalog-picker affordance is a large dashed card with a
+              // stacked title + hint and a trailing arrow icon. PR `Button`
+              // forces a single-row flex layout that breaks the prototype's
+              // multi-line content, so we keep a native `<button>` and add
+              // the visual chrome via `.fe-ed-catalog-pickbtn` in editor.css.
               <button
                 type="button"
                 id="fe-ed-basics-catalog"
                 className="fe-ed-catalog-pickbtn"
                 disabled={readOnly}
                 onClick={onOpenCatalogPicker}
+                aria-label={t('catalogChoose')}
               >
                 <span className="fe-ed-catalog-pickbtn-icon" aria-hidden>
                   <i className="pi pi-tag" />

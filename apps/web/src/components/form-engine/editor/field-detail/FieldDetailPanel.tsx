@@ -15,6 +15,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import {
   isSectionSentinel,
   type ColumnDef,
@@ -147,16 +148,16 @@ export function FieldDetailPanel({
 
       <div className="fe-ed-detail-tabs" role="tablist">
         {TABS.map((tabDef) => (
-          <button
+          <Button
             type="button"
+            text
             role="tab"
             key={tabDef.key}
             aria-selected={tab === tabDef.key}
             className={`fe-ed-tab${tab === tabDef.key ? ' is-active' : ''}`}
             onClick={() => setTab(tabDef.key)}
-          >
-            {t(`tab.${tabDef.labelKey}`)}
-          </button>
+            label={t(`tab.${tabDef.labelKey}`)}
+          />
         ))}
       </div>
 
