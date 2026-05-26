@@ -12,7 +12,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
+import { NextIntlClientProvider } from 'next-intl';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import {
@@ -23,7 +23,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingEditor from '../../../../messages/_pending/editor.json';
 import { FieldListRow } from './FieldListRow';
 import type { EditorElement } from './field-element';
 
@@ -32,36 +31,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** Unflatten the `_pending/editor.json` dotted keys under `formEngine.editor`. */
-function buildMessages(): AbstractIntlMessages {
-  const editorBase = {
-    ...((enMessages as Record<string, AbstractIntlMessages>)
-      .formEngine as Record<string, AbstractIntlMessages>).editor,
-  } as Record<string, unknown>;
-  for (const [flat, value] of Object.entries(pendingEditor)) {
-    const path = flat.replace('formEngine.editor.', '').split('.');
-    let node = editorBase;
-    for (let i = 0; i < path.length - 1; i += 1) {
-      const seg = path[i] as string;
-      if (typeof node[seg] !== 'object' || node[seg] == null) node[seg] = {};
-      node = node[seg] as Record<string, unknown>;
-    }
-    node[path[path.length - 1] as string] = value;
-  }
-  return {
-    ...(enMessages as AbstractIntlMessages),
-    formEngine: {
-      ...((enMessages as Record<string, AbstractIntlMessages>)
-        .formEngine as AbstractIntlMessages),
-      editor: editorBase as AbstractIntlMessages,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+      <NextIntlClientProvider locale="ar" messages={enMessages}>
         <div dir="rtl">
           <DndContext>
             <SortableContext items={['row-1']}>

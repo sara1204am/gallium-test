@@ -5,8 +5,8 @@
 // Light render test: every data/mutation hook is mocked (no network), so we
 // assert the list renders forms (title + status + mono codes), the per-row delete
 // is hidden for the common-fields master, and the "Upload documents" toggle
-// reveals the inline dropzone — all under `dir="rtl"`. Messages merge the real
-// `en.json` with this screen's still-pending `_pending/workbench.json` keys.
+// reveals the inline dropzone — all under `dir="rtl"`. Messages come straight
+// from the consolidated `en.json` (the workbench keys now live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +21,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingWorkbench from '../../../../messages/_pending/workbench.json';
 
 // ── Hook mocks ───────────────────────────────────────────────────────────────
 const useWorkbenchForms = vi.fn();
@@ -55,22 +54,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// `_pending` keys are flat (`formEngine.workbench.x`); next-intl expects a nested
-// tree, so expand them under the existing `formEngine` namespace.
-function buildMessages() {
-  const workbench: Record<string, string> = {};
-  for (const [k, v] of Object.entries(pendingWorkbench)) {
-    workbench[k.replace('formEngine.workbench.', '')] = v as string;
-  }
-  return {
-    ...enMessages,
-    formEngine: {
-      ...((enMessages as Record<string, unknown>).formEngine as object),
-      workbench,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -78,7 +61,7 @@ function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+        <NextIntlClientProvider locale="ar" messages={enMessages}>
           <div dir="rtl">{children}</div>
         </NextIntlClientProvider>
       </QueryClientProvider>

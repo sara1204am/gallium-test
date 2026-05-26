@@ -2,11 +2,10 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
+import { NextIntlClientProvider } from 'next-intl';
 import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { FormField } from '@ga10/shared';
 import enMessages from '../../../messages/en.json';
-import pendingMessages from '../../../messages/_pending/renderer.json';
 
 // Isolate the renderer from IndexedDB-backed hooks (Dexie isn't available in
 // jsdom). Both hooks are exercised by their own integration paths elsewhere.
@@ -29,21 +28,14 @@ vi.mock('@/hooks/useAIAutoSuggest', () => ({
 
 import { Ga10FormsRenderer } from './Ga10FormsRenderer';
 
-// next-intl wants nested messages; fold the flat `_pending` keys into the tree
-// so the renderer chrome (submit button, draft banner) resolves in tests.
-const messages = JSON.parse(JSON.stringify(enMessages)) as Record<string, unknown>;
-const forms = (messages.forms ??= {}) as Record<string, unknown>;
-const renderer = (forms.renderer ??= {}) as Record<string, string>;
-for (const [k, v] of Object.entries(pendingMessages as Record<string, string>)) {
-  renderer[k.replace('forms.renderer.', '')] = v;
-}
-
+// The renderer chrome keys (submit button, draft banner) now live in the
+// consolidated `en.json`, so the provider can use it directly.
 afterEach(() => cleanup());
 
 function wrap(ui: ReactElement) {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <NextIntlClientProvider locale="en" messages={messages as AbstractIntlMessages}>
+      <NextIntlClientProvider locale="en" messages={enMessages}>
         {children}
       </NextIntlClientProvider>
     );

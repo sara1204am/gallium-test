@@ -4,9 +4,8 @@
 //
 // Light render test: the project-overview + publish hooks are mocked (no
 // network), so we assert the three blocks render the project data and the
-// publish action wiring, including under `dir="rtl"`. Messages merge the real
-// `en.json` with this screen's still-pending `_pending/dashboard.json` keys
-// (they land in `en.json` only after `pnpm i18n:sync`).
+// publish action wiring, including under `dir="rtl"`. Messages come straight
+// from the consolidated `en.json` (the dashboard keys now live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +20,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingDashboard from '../../../../messages/_pending/dashboard.json';
 
 // ── Hook mocks ─────────────────────────────────────────────────────────────
 const mutate = vi.fn();
@@ -41,22 +39,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// `_pending` keys are flat (`formEngine.dashboard.x`); next-intl expects a
-// nested tree, so expand them under the existing `formEngine` namespace.
-function buildMessages() {
-  const dashboard: Record<string, string> = {};
-  for (const [k, v] of Object.entries(pendingDashboard)) {
-    dashboard[k.replace('formEngine.dashboard.', '')] = v as string;
-  }
-  return {
-    ...enMessages,
-    formEngine: {
-      ...(enMessages as Record<string, unknown>).formEngine as object,
-      dashboard,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -64,7 +46,7 @@ function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+        <NextIntlClientProvider locale="ar" messages={enMessages}>
           <div dir="rtl">{children}</div>
         </NextIntlClientProvider>
       </QueryClientProvider>

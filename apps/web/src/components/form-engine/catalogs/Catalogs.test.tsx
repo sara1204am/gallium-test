@@ -7,8 +7,8 @@
 // for locked catalogs, that selecting a catalog opens the option editor (UID +
 // Value/Label table + the DISABLED Phase 8 "Translate all" seam under a
 // multi-language project), and the empty detail prompt — all under `dir="rtl"`.
-// Messages merge the real `en.json` with this screen's still-pending
-// `_pending/catalogs-screen.json` keys.
+// Messages come straight from the consolidated `en.json` (the catalogs keys now
+// live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingCatalogs from '../../../../messages/_pending/catalogs-screen.json';
 
 // ── Hook mocks ───────────────────────────────────────────────────────────────
 const useCatalogs = vi.fn();
@@ -64,22 +63,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// `_pending` keys are flat (`formEngine.catalogs.x`); next-intl expects a nested
-// tree, so expand them under the existing `formEngine` namespace.
-function buildMessages() {
-  const catalogs: Record<string, string> = {};
-  for (const [k, v] of Object.entries(pendingCatalogs)) {
-    catalogs[k.replace('formEngine.catalogs.', '')] = v as string;
-  }
-  return {
-    ...enMessages,
-    formEngine: {
-      ...((enMessages as Record<string, unknown>).formEngine as object),
-      catalogs,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -87,7 +70,7 @@ function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+        <NextIntlClientProvider locale="ar" messages={enMessages}>
           <div dir="rtl">{children}</div>
         </NextIntlClientProvider>
       </QueryClientProvider>

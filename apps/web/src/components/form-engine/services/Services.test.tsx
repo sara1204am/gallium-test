@@ -7,8 +7,8 @@
 // state, that selecting a service opens the ServiceFormMatrix (Assigned forms
 // section + the assigned-forms table with a StatusBadge), the empty detail
 // prompt, and that "Assign forms" opens the assignment dialog listing only
-// ready/approved forms — all under `dir="rtl"`. Messages merge the real `en.json`
-// with this screen's still-pending `_pending/services-screen.json` keys.
+// ready/approved forms — all under `dir="rtl"`. Messages come straight from the
+// consolidated `en.json` (the services keys now live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingServices from '../../../../messages/_pending/services-screen.json';
 
 // ── Hook mocks ───────────────────────────────────────────────────────────────
 const useServices = vi.fn<() => { data?: unknown[]; isLoading: boolean; isError: boolean }>();
@@ -72,22 +71,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// `_pending` keys are flat (`formEngine.services.x`); next-intl expects a nested
-// tree, so expand them under the existing `formEngine` namespace.
-function buildMessages() {
-  const services: Record<string, string> = {};
-  for (const [k, v] of Object.entries(pendingServices)) {
-    services[k.replace('formEngine.services.', '')] = v as string;
-  }
-  return {
-    ...enMessages,
-    formEngine: {
-      ...((enMessages as Record<string, unknown>).formEngine as object),
-      services,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -95,7 +78,7 @@ function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+        <NextIntlClientProvider locale="ar" messages={enMessages}>
           <div dir="rtl">{children}</div>
         </NextIntlClientProvider>
       </QueryClientProvider>

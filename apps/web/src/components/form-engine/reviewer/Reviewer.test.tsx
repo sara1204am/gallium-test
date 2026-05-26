@@ -6,14 +6,14 @@
 // the uid→form resolution (scan `useWorkbenchForms`, match `uid`), the
 // field-by-field nav (prev/next advances the card + indicator), Confirm advances
 // and bumps progress, and that finishing the last field enables Finish →
-// `useApproveWorkbenchForm`. All under `dir="rtl"`. Messages merge the real
-// `en.json` with this screen's still-pending `_pending/reviewer.json` keys.
+// `useApproveWorkbenchForm`. All under `dir="rtl"`. Messages come straight from
+// the consolidated `en.json` (the reviewer keys now live there).
 
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
+import { NextIntlClientProvider } from 'next-intl';
 import {
   cleanup,
   render,
@@ -22,7 +22,6 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import enMessages from '../../../../messages/en.json';
-import pendingReviewer from '../../../../messages/_pending/reviewer.json';
 
 // ── Hook mocks ───────────────────────────────────────────────────────────────
 const useWorkbenchForms = vi.fn();
@@ -50,29 +49,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-// `_pending` keys are flat (`formEngine.reviewer.x` / `…reviewer.types.x`);
-// next-intl expects a nested tree, so expand them under `formEngine.reviewer`.
-function buildMessages(): AbstractIntlMessages {
-  const reviewer: AbstractIntlMessages = {};
-  const types: Record<string, string> = {};
-  for (const [k, v] of Object.entries(pendingReviewer)) {
-    if (k.startsWith('formEngine.reviewer.types.')) {
-      types[k.replace('formEngine.reviewer.types.', '')] = v as string;
-    } else {
-      reviewer[k.replace('formEngine.reviewer.', '')] = v as string;
-    }
-  }
-  reviewer.types = types;
-  return {
-    ...(enMessages as AbstractIntlMessages),
-    formEngine: {
-      ...((enMessages as Record<string, AbstractIntlMessages>)
-        .formEngine as AbstractIntlMessages),
-      reviewer,
-    },
-  };
-}
-
 function renderRtl(ui: ReactElement): RenderResult {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -80,7 +56,7 @@ function renderRtl(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <NextIntlClientProvider locale="ar" messages={buildMessages()}>
+        <NextIntlClientProvider locale="ar" messages={enMessages}>
           <div dir="rtl">{children}</div>
         </NextIntlClientProvider>
       </QueryClientProvider>
