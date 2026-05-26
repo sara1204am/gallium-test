@@ -1493,8 +1493,18 @@
   border: 1px solid var(--fe-line);
   border-radius: 999px;
 }
-.fe-scope .fe-segmented .p-button,
-.fe-scope .fe-ed-cp-segmented .p-button {
+/*
+ * Specificity note: the global form-engine "primary" painter at
+ *   `.fe-scope .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger)`
+ * has specificity (0,6,1) and will defeat any plain
+ *   `.fe-scope .fe-segmented .p-button { ... }` (specificity 0,3,0)
+ * by painting every segmented item with the indigo accent — making every pill
+ * look "active". To override it, the segmented selectors below mirror the same
+ * `:not(...)` chain, lifting specificity to (0,8,1) so background, color and
+ * border-color cascade correctly (ghost for inactive, accent for highlight).
+ */
+.fe-scope .fe-segmented .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger),
+.fe-scope .fe-ed-cp-segmented .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1522,13 +1532,13 @@
   font-weight: inherit;
   font-size: inherit;
 }
-.fe-scope .fe-segmented .p-button:hover:not(.p-highlight),
-.fe-scope .fe-ed-cp-segmented .p-button:hover:not(.p-highlight) {
+.fe-scope .fe-segmented .p-button:hover:not(.p-highlight):not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger),
+.fe-scope .fe-ed-cp-segmented .p-button:hover:not(.p-highlight):not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger) {
   color: var(--fe-ink);
   background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
 }
-.fe-scope .fe-segmented .p-button.p-highlight,
-.fe-scope .fe-ed-cp-segmented .p-button.p-highlight {
+.fe-scope .fe-segmented .p-button.p-highlight:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger),
+.fe-scope .fe-ed-cp-segmented .p-button.p-highlight:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger) {
   background: var(--fe-accent);
   color: var(--fe-accent-fg, #fff);
   border-color: transparent;
@@ -1544,8 +1554,9 @@
 }
 
 /* Icon-only variant — square pill, tighter padding, fixed min-width so the
- * icon centers cleanly without a label. */
-.fe-scope .fe-segmented.fe-segmented--icon .p-button {
+ * icon centers cleanly without a label. Mirror the painter's `:not(...)` chain
+ * so `padding-inline` and `min-width` stay applied on accent-class buttons. */
+.fe-scope .fe-segmented.fe-segmented--icon .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger) {
   padding-inline: 8px;
   min-width: 28px;
 }
