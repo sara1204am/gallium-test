@@ -144,7 +144,9 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
       id: f.id,
       label: f.name,
       sublabel: f.description ?? f.slug,
-      href: `/forms/${f.id}`,
+      // `/forms` is gone — point staff at the Form Engine Workbench (the form's
+      // uid maps 1:1 to the published `form_definition.slug`).
+      href: `/admin/form-engine/editor/${f.slug}`,
     })),
   };
 

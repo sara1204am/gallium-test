@@ -8,7 +8,6 @@ export interface NavigationTool {
 
 export const NAVIGATION_TOOLS: NavigationTool[] = [
   { id: 'nav.home',     name: 'Home',     description: 'Go to the home dashboard',    keywords: ['home', 'dashboard', 'inicio', 'start'],             href: '/' },
-  { id: 'nav.forms',    name: 'Forms',    description: 'Browse and fill forms',        keywords: ['forms', 'formularios', 'fill', 'rellenar'],         href: '/forms' },
   { id: 'nav.reports',  name: 'Reports',  description: 'Run and create reports',       keywords: ['reports', 'reportes', 'informes', 'run'],           href: '/reports' },
   { id: 'nav.dms',      name: 'Documents',description: 'Document management system',   keywords: ['documents', 'dms', 'documentos', 'files', 'archivos'], href: '/dms' },
   { id: 'nav.settings', name: 'Settings', description: 'Account and app settings',     keywords: ['settings', 'ajustes', 'preferences', 'account'],   href: '/settings' },

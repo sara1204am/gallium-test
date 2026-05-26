@@ -16,18 +16,10 @@ const SELECT_LIST = {
   createdAt: true,
 } as const;
 
-export async function listActive(prisma: PrismaClient) {
-  return prisma.form_definition.findMany({
-    where: { softDelete: false, status: 'active' },
-    select: SELECT_LIST,
-    orderBy: { name: 'asc' },
-  });
-}
-
 /**
  * Used by the offline-caching layer (`GET /api/forms/definitions`). Returns the
- * same active rows as `listActive` plus the `fields` JSON column so the service
- * can materialise a `SerializedFormDefinition`.
+ * active rows plus the `fields` JSON column so the service can materialise a
+ * `SerializedFormDefinition`.
  */
 export async function listActiveWithFields(prisma: PrismaClient) {
   return prisma.form_definition.findMany({

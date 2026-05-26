@@ -1,9 +1,8 @@
-// Runtime forms service tests (Phase 7a).
+// Runtime forms service tests — slimmed alongside the service.
 //
-// The submit path moved to the hardened Form Engine submit.service, so this
-// suite covers the runtime service's actual surface: list / get /
-// listPublishedDefinitions (ACL `form:* read`) / listResponses (ACL
-// `report:* read`).
+// The `/forms` runtime UI was removed in the form-engine redesign. The
+// service now exposes only the offline-cache feed (Casbin `form:* read`)
+// and the admin response browser (Casbin `report:* read`).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as acl from '../auth/acl';
 import * as repo from '../repositories/form.repository';
@@ -11,19 +10,12 @@ import * as repo from '../repositories/form.repository';
 vi.mock('../auth/acl', () => ({ enforce: vi.fn() }));
 
 vi.mock('../repositories/form.repository', () => ({
-  listActive: vi.fn(),
   listActiveWithFields: vi.fn(),
-  findById: vi.fn(),
   listResponsesByForm: vi.fn(),
 }));
 
-import {
-  list,
-  get,
-  listPublishedDefinitions,
-  listResponses,
-} from './form.service';
-import { ForbiddenError, NotFoundError } from '../http/errors';
+import { listPublishedDefinitions, listResponses } from './form.service';
+import { ForbiddenError } from '../http/errors';
 
 const ctx = {
   requestId: 'r1',
@@ -54,33 +46,8 @@ const fakeForm = {
 
 beforeEach(() => {
   vi.mocked(acl.enforce).mockReset();
-  vi.mocked(repo.listActive).mockReset();
   vi.mocked(repo.listActiveWithFields).mockReset();
-  vi.mocked(repo.findById).mockReset();
   vi.mocked(repo.listResponsesByForm).mockReset();
-});
-
-describe('form.service — list', () => {
-  it('returns active forms (no ACL on list)', async () => {
-    vi.mocked(repo.listActive).mockResolvedValue([fakeForm]);
-    const result = await list(ctx);
-    expect(result).toHaveLength(1);
-    expect(result[0]!.slug).toBe('intake');
-  });
-});
-
-describe('form.service — get', () => {
-  it('throws NotFoundError when form not found', async () => {
-    vi.mocked(repo.findById).mockResolvedValue(null);
-    await expect(get(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
-  });
-
-  it('returns form with parsed fields when found', async () => {
-    vi.mocked(repo.findById).mockResolvedValue(fakeForm);
-    const result = await get(ctx, 'f1');
-    expect(result.id).toBe('f1');
-    expect(result.fields).toHaveLength(1);
-  });
 });
 
 describe('form.service — listPublishedDefinitions', () => {

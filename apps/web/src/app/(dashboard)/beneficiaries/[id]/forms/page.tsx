@@ -123,6 +123,31 @@ export default function BeneficiaryFormsPage() {
     if (res.ok) await reload();
   };
 
+  // Open an assignment by minting a single-use `form_access_token` bound to
+  // the form's `form_standalone` and routing to `/f/<token>`. The `/forms`
+  // runtime UI was removed; this endpoint is the only way staff (or a portal-
+  // logged-in beneficiary) can reach the renderer for an assigned form.
+  const open = async (assignmentId: string) => {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/beneficiaries/${encodeURIComponent(id)}/forms/${encodeURIComponent(assignmentId)}/token`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
+        },
+      );
+      if (!res.ok) throw new Error(`http_${res.status}`);
+      const data = (await res.json()) as { url: string };
+      // The token URL is single-use; open in a new tab so staff keep the
+      // beneficiary context behind.
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'unknown');
+    }
+  };
+
   return (
     <main style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -205,12 +230,13 @@ export default function BeneficiaryFormsPage() {
           header={tInt('cols.actions')}
           body={(row: AssignmentRow) => (
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <Link
-                href={`/forms/${row.formDefinitionId}`}
-                style={{ color: 'var(--color-primary)' }}
+              <button
+                type="button"
+                onClick={() => open(row.id)}
+                style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer', padding: 0 }}
               >
                 {tInt('open')}
-              </Link>
+              </button>
               {row.status !== 'completed' && (
                 <button
                   type="button"

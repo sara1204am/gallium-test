@@ -1,56 +1,38 @@
-// Runtime forms service (Phase 7a). Tier 1 — list / detail / responses + the
-// offline-cache definitions feed.
+// Runtime forms service — slimmed in the form-engine redesign.
 //
-// Restored + adapted from master. Changes vs master:
-//   - the final submit path now delegates to the hardened Form Engine
-//     `submit.service` (Casbin form-scope + Zod re-validation + value indexing
-//     + audit event) instead of the thin master `createResponse`. The runtime
-//     `POST /api/forms/[id]/responses` route forwards to it directly, so this
-//     service no longer carries a `submit` of its own.
-//   - `listResponses` excludes drafts (status='draft') from the admin browser.
+// The `/forms` runtime UI was removed; staff fill published forms via the
+// public `/f/[token]` flow (beneficiary assignments) and admins browse
+// submissions from the Form Engine Workbench's Responses panel. What stays:
+//
+//   - `listPublishedDefinitions(ctx, roles)` — offline-cache feed consumed by
+//     `GET /api/forms/definitions` and persisted client-side by the sync
+//     engine so `Ga10FormsRenderer` can resolve a form by `formCode` while
+//     offline. Casbin gate: `form:* read`.
+//   - `listResponses(ctx, roles, formId, opts)` — admin response browser used
+//     by the Form Engine Workbench responses panel
+//     (`GET /api/form-engine/workbench-forms/[formId]/responses`). Casbin
+//     gate: `report:* read`. Drafts are excluded server-side via the
+//     repository filter.
+//
+// Hard submit + per-form schema fetch were both deleted; submission goes
+// through `form-engine/submit.service` (or the public token surface) and
+// schema renders through the Form Engine resolver.
 import type { Prisma } from '@prisma/client';
 import type {
   FormField,
   SerializedFormDefinition,
 } from '@ga10/shared';
 import type { RequestContext } from '../http/context';
-import { ForbiddenError, NotFoundError } from '../http/errors';
+import { ForbiddenError } from '../http/errors';
 import { enforce as aclEnforce } from '../auth/acl';
 import {
-  findById,
-  listActive,
   listActiveWithFields,
   listResponsesByForm,
 } from '../repositories/form.repository';
 
-export interface FormSummary {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  version: number;
-  status: string;
-}
-
-export interface FormDetail extends FormSummary {
-  fields: FormField[];
-}
-
 function parseFields(raw: Prisma.JsonValue): FormField[] {
   if (Array.isArray(raw)) return raw as unknown as FormField[];
   return [];
-}
-
-export async function list(ctx: RequestContext): Promise<FormSummary[]> {
-  const rows = await listActive(ctx.prisma);
-  return rows.map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    description: r.description ?? null,
-    version: r.version,
-    status: r.status,
-  }));
 }
 
 /**
@@ -59,9 +41,9 @@ export async function list(ctx: RequestContext): Promise<FormSummary[]> {
  * `GET /api/forms/definitions` and persisted client-side by the periodic-sync
  * engine so `Ga10FormsRenderer` can resolve a form by `formCode` while offline.
  *
- * Permission gate (Casbin): `form:*` `read` — same family used by
- * `listResponses`. The check lives here (not the `withAuth` wrapper) so
- * unauthorised callers get a typed `ForbiddenError` → HTTP 403.
+ * Permission gate (Casbin): `form:*` `read`. The check lives here (not the
+ * `withAuth` wrapper) so unauthorised callers get a typed `ForbiddenError` →
+ * HTTP 403.
  */
 export async function listPublishedDefinitions(
   ctx: RequestContext,
@@ -82,20 +64,6 @@ export async function listPublishedDefinitions(
   }));
 }
 
-export async function get(ctx: RequestContext, id: string): Promise<FormDetail> {
-  const row = await findById(ctx.prisma, id);
-  if (!row) throw new NotFoundError('form_not_found');
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    description: row.description ?? null,
-    version: row.version,
-    status: row.status,
-    fields: parseFields(row.fields),
-  };
-}
-
 export interface ResponseRow {
   id: string;
   userEmail: string | null;
@@ -105,14 +73,16 @@ export interface ResponseRow {
   values: Record<string, unknown>;
 }
 
+/**
+ * Admin response browser — Casbin `report:* read`. Drafts are excluded server-
+ * side. Powers the Form Engine Workbench responses panel.
+ */
 export async function listResponses(
   ctx: RequestContext,
   roles: string[],
   formId: string,
   opts: { limit: number; offset: number },
 ): Promise<{ items: ResponseRow[]; total: number }> {
-  // Admin-only bulk view — Casbin `report:* read`. Non-admins only see their
-  // own submission history, which a later tier exposes under /my-responses.
   if (!(await aclEnforce(roles, 'report:*', 'read'))) {
     throw new ForbiddenError('forbidden');
   }

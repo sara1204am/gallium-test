@@ -9,7 +9,6 @@ import { me } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { listBeneficiaries } from '@/lib/api/beneficiary';
 import { listNotifications } from '@/lib/api/notifications';
-import { listForms } from '@/lib/api/forms';
 import { listOffices } from '@/lib/api/office';
 import { RecentItems } from '@/components/RecentItems/RecentItems';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -19,11 +18,11 @@ type QuickLink = { href: string; icon: string; labelKey: string };
 const QUICK_LINKS: QuickLink[] = [
   { href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
   { href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
-  { href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
   { href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
   { href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
   { href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
   { href: '/library', icon: 'pi pi-book', labelKey: 'library' },
+  { href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
   { href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
 ];
 
@@ -69,12 +68,6 @@ export function HomeClient() {
   const notificationsQuery = useQuery({
     queryKey: ['notifications', 'unread', 'count'],
     queryFn: () => listNotifications({ unread: true, limit: 1 }),
-    enabled: !!user,
-  });
-
-  const formsQuery = useQuery({
-    queryKey: ['forms', 'count'],
-    queryFn: () => listForms(),
     enabled: !!user,
   });
 
@@ -133,14 +126,6 @@ export function HomeClient() {
       loading: notificationsQuery.isLoading,
     },
     {
-      key: 'forms',
-      icon: 'pi pi-file-edit',
-      href: '/forms',
-      label: t('statsForms'),
-      value: formsQuery.data?.items?.length !== undefined ? String(formsQuery.data.items.length) : '\u2014',
-      loading: formsQuery.isLoading,
-    },
-    {
       key: 'offices',
       icon: 'pi pi-building',
       href: '/offices',
@@ -173,7 +158,7 @@ export function HomeClient() {
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {stats.map((s) => (
               <Link
                 key={s.key}
