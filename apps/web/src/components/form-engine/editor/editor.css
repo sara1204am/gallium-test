@@ -288,6 +288,9 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  /* Keep multi-word tab labels (e.g. "QA coverage") on one line so the right
+   * pane's narrower width can't wrap "QA" / "coverage" onto two lines. */
+  white-space: nowrap;
 }
 .fe-scope .fe-ed-tab:hover {
   color: var(--fe-ink-2);
@@ -969,12 +972,24 @@
 }
 
 /* ── CatalogPicker dialog (in-editor) ───────────────────────────────────── */
-.fe-scope .fe-ed-cp-dialog .p-dialog-header {
+/* PrimeReact's Dialog portals to <body>, so these `.fe-ed-cp-dialog` selectors
+ * are intentionally NOT scoped under `.fe-scope` — they need to match the
+ * portaled root. The picker body itself is wrapped in a `.fe-scope` div by the
+ * component, so all the `.fe-scope` selectors below still apply to it. */
+.fe-ed-cp-dialog .p-dialog-header {
   padding: 16px 20px 12px;
   border-bottom: 1px solid var(--fe-line);
 }
-.fe-scope .fe-ed-cp-dialog .p-dialog-content {
+.fe-ed-cp-dialog .p-dialog-content {
   background: var(--fe-surface);
+  display: flex;
+  flex-direction: column;
+}
+.fe-ed-cp-dialog .fe-ed-cp-root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .fe-scope .fe-ed-cp-header {
   display: flex;

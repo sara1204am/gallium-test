@@ -55,7 +55,10 @@ export function PreviewDrawer({
       style={{ width: 'min(520px, 100vw)' }}
       header={t('title')}
     >
-      <div className="fe-ed-preview">
+      {/* PrimeReact's Sidebar portals to <body>, so the `.fe-scope`-prefixed
+       * editor + renderer styles need this wrapper to match inside the portaled
+       * subtree (same pattern used by the editor's field-detail drawer). */}
+      <div className="fe-scope fe-ed-preview">
         <div className="fe-ed-preview-toggle">
           <SelectButton
             value={mode}

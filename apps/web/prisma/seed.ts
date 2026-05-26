@@ -438,7 +438,8 @@ const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
     key: 'application_type',
     label: 'Type of application',
     validators: { required: true },
-    catalogCode: 'APPLICATION_TYPES',
+    // feUid for the APPLICATION_TYPES catalog — the editor binds by uid, not SQL code.
+    catalogCode: 'e4f50617',
   },
   { type: 'text', key: 'license_type', label: 'Type of license', validators: { required: true } },
   { type: 'text', key: 'license_number', label: 'License #' },
@@ -455,7 +456,8 @@ const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
     key: 'is_us_citizen',
     label: 'Are you a US citizen or national?',
     validators: { required: true },
-    catalogCode: 'YES_NO',
+    // feUid for the YES_NO catalog.
+    catalogCode: 'a1b2c3d0',
   },
   { type: 'title', text: 'Section III — Documentation', style: 'section' },
   {
@@ -463,7 +465,8 @@ const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
     key: 'document_type',
     label: 'Documentation type',
     validators: { required: true },
-    catalogCode: 'ID_DOCUMENTS',
+    // feUid for the ID_DOCUMENTS catalog.
+    catalogCode: '2c4e6a80',
   },
   { type: 'title', text: 'Section IV — Proof of legal presence', style: 'section' },
   {
@@ -471,7 +474,8 @@ const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
     key: 'received_work_auth',
     label: 'Have you been issued a work authorization?',
     validators: { required: true },
-    catalogCode: 'YES_NO',
+    // feUid for the YES_NO catalog.
+    catalogCode: 'a1b2c3d0',
   },
   {
     type: 'upload',
@@ -503,7 +507,8 @@ const SUBSTITUTE_CERT_SCHEMA: SeedSchemaElement[] = [
     key: 'cert_level',
     label: 'Certification level',
     validators: { required: true },
-    catalogCode: 'YES_NO',
+    // feUid for the YES_NO catalog.
+    catalogCode: 'a1b2c3d0',
   },
   { type: 'textarea', key: 'subjects', label: 'Subjects qualified to teach' },
   { type: 'rating', key: 'self_rating', label: 'Self-assessed readiness (1-5)' },
@@ -526,7 +531,7 @@ const GENERAL_INFO_SCHEMA: SeedSchemaElement[] = [
   { type: 'text', key: 'email', label: 'Email' },
   { type: 'text', key: 'phone', label: 'Phone' },
   { type: 'textarea', key: 'address', label: 'Address' },
-  { type: 'select', key: 'gender', label: 'Gender', catalogCode: 'YES_NO' },
+  { type: 'select', key: 'gender', label: 'Gender', catalogCode: 'a1b2c3d0' },
 ];
 
 const SAMPLE_WORKBENCH_FORMS: SeedSampleForm[] = [
@@ -658,7 +663,16 @@ async function seedFormEngine() {
   for (const form of SAMPLE_WORKBENCH_FORMS) {
     await prisma.fe_workbench_form.upsert({
       where: { id: form.id },
-      update: { updatedAt: Date.now() },
+      // Refresh the schema on every seed run so updates to the seeded forms
+      // (e.g. fixing `catalogCode` to use the catalog's feUid) actually
+      // propagate to the existing dev DB on re-run.
+      update: {
+        schema: form.schema as InputJsonValue,
+        title: form.title,
+        titleI18n: form.titleI18n as InputJsonValue,
+        fieldCount: form.schema.filter((el) => el.type !== 'title').length,
+        updatedAt: Date.now(),
+      },
       create: {
         id: form.id,
         projectId: FE_PROJECT_ID,
@@ -750,11 +764,25 @@ const FE_PROJECT_CATALOGS: SeedProjectCatalog[] = [
 
 async function seedFormEngineCatalogs() {
   for (const cat of FE_PROJECT_CATALOGS) {
+    // `feOptions` is the authoring source of truth read by the FE catalog
+    // repository — without it, the picker + preview show "No options" even
+    // though `catalog_item` rows exist. Mirror items here so listCatalogs +
+    // getCatalog return real authoring options.
+    const feOptions = cat.items.map((opt, idx) => ({
+      value: opt.code,
+      label: opt.labelEs
+        ? { en: opt.labelEn, es: opt.labelEs }
+        : { en: opt.labelEn },
+      // Deterministic 8-hex per option (catalog feUid + 2-hex index slot) so
+      // re-running the seed doesn't churn ids. Padded `idx` keeps it unique.
+      uid: `${cat.feUid.slice(0, 6)}${String(idx).padStart(2, '0')}`,
+    }));
     await prisma.catalog.upsert({
       where: { id: cat.id },
       update: {
         name: cat.name,
         description: cat.description,
+        feOptions: feOptions as InputJsonValue,
         updatedAt: Date.now(),
       },
       create: {
@@ -768,6 +796,7 @@ async function seedFormEngineCatalogs() {
         feEditable: true,
         feComponentId: FE_COMPONENT_GENERAL_ID,
         feTitle: cat.name,
+        feOptions: feOptions as InputJsonValue,
         updatedAt: Date.now(),
       },
     });
@@ -864,7 +893,7 @@ const TPL_CUSTOMER_FEEDBACK: SeedSchemaElement[] = [
   { type: 'number', key: 'nps_score', label: 'How likely are you to recommend us? (0-10)', step: 1 },
   { type: 'textarea', key: 'what_worked_well', label: 'What worked well?' },
   { type: 'textarea', key: 'what_to_improve', label: 'What could we improve?' },
-  { type: 'radio', key: 'contact_me', label: 'May we contact you to follow up?', catalogCode: 'YES_NO' },
+  { type: 'radio', key: 'contact_me', label: 'May we contact you to follow up?', catalogCode: 'a1b2c3d0' },
   { type: 'text', key: 'contact_email', label: 'Email', validators: { relevant: '${contact_me} = "yes"' } },
 ];
 
@@ -897,7 +926,7 @@ const TPL_MEDICAL_INTAKE: SeedSchemaElement[] = [
   { type: 'textarea', key: 'allergies', label: 'Known allergies' },
   { type: 'textarea', key: 'medications', label: 'Current medications' },
   { type: 'textarea', key: 'symptoms', label: 'Current symptoms' },
-  { type: 'radio', key: 'consent_treatment', label: 'I consent to treatment', validators: { required: true }, catalogCode: 'YES_NO' },
+  { type: 'radio', key: 'consent_treatment', label: 'I consent to treatment', validators: { required: true }, catalogCode: 'a1b2c3d0' },
 ];
 
 const TPL_VISIT_LOG: SeedSchemaElement[] = [

@@ -57,7 +57,10 @@ export function HistoryDrawer({
       style={{ width: 'min(460px, 100vw)' }}
       header={t('history')}
     >
-      <div className="fe-ed-versions">
+      {/* PrimeReact's Sidebar portals to <body>, so the `.fe-scope`-prefixed
+       * editor styles (empty-state spacing, version rows) require this wrapper
+       * to match inside the portaled subtree. */}
+      <div className="fe-scope fe-ed-versions">
         {loading ? (
           <div className="fe-ed-state">
             <i className="pi pi-spinner pi-spin" aria-hidden />

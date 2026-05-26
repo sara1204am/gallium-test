@@ -77,13 +77,15 @@ export function CatalogPicker({
       visible={open}
       onHide={onClose}
       header={
-        <div className="fe-ed-cp-header">
-          <span className="fe-ed-cp-header-icon">
-            <i className="pi pi-tag" aria-hidden />
-          </span>
-          <div className="fe-ed-cp-header-text">
-            <div className="fe-ed-cp-title">{t('title')}</div>
-            <div className="fe-ed-cp-subtitle">{t('subtitle')}</div>
+        <div className="fe-scope">
+          <div className="fe-ed-cp-header">
+            <span className="fe-ed-cp-header-icon">
+              <i className="pi pi-tag" aria-hidden />
+            </span>
+            <div className="fe-ed-cp-header-text">
+              <div className="fe-ed-cp-title">{t('title')}</div>
+              <div className="fe-ed-cp-subtitle">{t('subtitle')}</div>
+            </div>
           </div>
         </div>
       }
@@ -94,45 +96,50 @@ export function CatalogPicker({
       style={{ width: 'min(1080px, 96vw)', height: 'min(720px, 90vh)' }}
       contentStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
     >
-      <div className="fe-ed-cp-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'library'}
-          className={`fe-ed-tab${tab === 'library' ? ' is-active' : ''}`}
-          onClick={() => setTab('library')}
-        >
-          <i className="pi pi-th-large" aria-hidden style={{ fontSize: 12 }} />
-          {t('tabLibrary')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'create'}
-          className={`fe-ed-tab${tab === 'create' ? ' is-active' : ''}`}
-          onClick={() => setTab('create')}
-        >
-          <i className="pi pi-plus-circle" aria-hidden style={{ fontSize: 12 }} />
-          {t('tabCreate')}
-        </button>
-      </div>
+      {/* PrimeReact's Dialog portals its body to <body>, so we wrap the picker
+       * contents in `.fe-scope` to keep the `.fe-scope`-prefixed editor styles
+       * (cards, grid, preview pane) applying inside the portaled subtree. */}
+      <div className="fe-scope fe-ed-cp-root">
+        <div className="fe-ed-cp-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'library'}
+            className={`fe-ed-tab${tab === 'library' ? ' is-active' : ''}`}
+            onClick={() => setTab('library')}
+          >
+            <i className="pi pi-th-large" aria-hidden style={{ fontSize: 12 }} />
+            {t('tabLibrary')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'create'}
+            className={`fe-ed-tab${tab === 'create' ? ' is-active' : ''}`}
+            onClick={() => setTab('create')}
+          >
+            <i className="pi pi-plus-circle" aria-hidden style={{ fontSize: 12 }} />
+            {t('tabCreate')}
+          </button>
+        </div>
 
-      <div className="fe-ed-cp-body">
-        {tab === 'library' ? (
-          <LibraryTab
-            componentId={componentId}
-            defaultLanguage={defaultLanguage}
-            currentCode={currentCode ?? null}
-            fieldType={fieldType}
-            onPick={onPick}
-          />
-        ) : (
-          <CreateTab
-            componentId={componentId}
-            defaultLanguage={defaultLanguage}
-            onPick={onPick}
-          />
-        )}
+        <div className="fe-ed-cp-body">
+          {tab === 'library' ? (
+            <LibraryTab
+              componentId={componentId}
+              defaultLanguage={defaultLanguage}
+              currentCode={currentCode ?? null}
+              fieldType={fieldType}
+              onPick={onPick}
+            />
+          ) : (
+            <CreateTab
+              componentId={componentId}
+              defaultLanguage={defaultLanguage}
+              onPick={onPick}
+            />
+          )}
+        </div>
       </div>
     </Dialog>
   );
