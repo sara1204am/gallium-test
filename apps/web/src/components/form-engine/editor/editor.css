@@ -2218,3 +2218,281 @@
   border-radius: 14px;
   overflow: hidden;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Field-detail · ExprField, LangRow, AIDescribePopover, ExpressionBuilder
+ * Implements prototype ExprField + LangRow look (editor.jsx ~1540, ~1161).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Validation tab spacing — matches the prototype's 16px column. */
+.fe-scope .fe-ed-validation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* — ExprField — */
+.fe-scope .fe-ed-exprfield-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  height: 36px;
+}
+.fe-scope .fe-ed-exprfield-row.is-invalid {
+  border-color: var(--fe-bad);
+}
+.fe-scope .fe-ed-exprfield-glyph {
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-exprfield-input.p-inputtext {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  height: 32px;
+  font-family: var(--fe-font-mono);
+  box-shadow: none !important;
+}
+.fe-scope .fe-ed-exprfield-input.p-inputtext:focus {
+  outline: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-exprfield-test-btn.p-button {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-exprfield-builder-btn.p-button {
+  padding: 2px 8px;
+  font-size: 11px;
+  height: 22px;
+}
+
+/* — LangRow — */
+.fe-scope .fe-ed-langrow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-langrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-langrow.is-empty {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-langrow-pill {
+  font-family: var(--fe-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-3);
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: center;
+}
+.fe-scope .fe-ed-langrow-input.p-inputtext {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  height: 24px;
+  box-shadow: none !important;
+}
+.fe-scope .fe-ed-langrow-input.p-inputtext:focus {
+  outline: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-langrow-translate.p-button {
+  padding: 2px 6px;
+  font-size: 11px;
+  height: 22px;
+  color: var(--fe-accent);
+  flex-shrink: 0;
+}
+
+/* — AIDescribePopover — */
+.fe-scope .fe-ed-ai-popover.p-overlaypanel,
+.p-overlaypanel.fe-ed-ai-popover {
+  padding: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  box-shadow: 0 20px 40px -10px rgba(20, 18, 14, 0.18);
+}
+.p-overlaypanel.fe-ed-ai-popover .p-overlaypanel-content {
+  padding: 12px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help {
+  background: var(--fe-surface-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help li {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fe-ink-2);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help li .pi {
+  color: var(--fe-good);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-textarea {
+  font-size: 13px;
+  background: var(--fe-surface-2);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples {
+  margin-top: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples-caption {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-example {
+  text-align: start;
+  padding: 5px 8px;
+  font-size: 11px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-example:hover {
+  background: var(--fe-surface-3);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-error {
+  margin-top: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+/* — ExpressionBuilder dialog — */
+.fe-ed-exprbuilder .p-dialog-content {
+  padding: 18px 20px;
+}
+.fe-ed-exprbuilder-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-ed-exprbuilder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fe-ed-exprbuilder-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.fe-ed-exprbuilder-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  color: var(--fe-ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+.fe-ed-exprbuilder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-ed-exprbuilder-raw {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-ed-exprbuilder-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line-strong);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.fe-ed-exprbuilder-preview-code {
+  flex: 1;
+  font-family: var(--fe-font-mono);
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fe-ed-exprbuilder-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fe-ed-exprbuilder-test {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.fe-ed-exprbuilder-test.ok {
+  color: var(--fe-good);
+}
+.fe-ed-exprbuilder-test.bad {
+  color: var(--fe-bad);
+}

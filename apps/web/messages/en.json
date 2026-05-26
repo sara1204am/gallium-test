@@ -2870,7 +2870,9 @@
       "ariaLabel": "Translations by language"
     },
     "expression": {
-      "unknownRefs": "{count, plural, one {Unknown reference} other {Unknown references}}: {refs}"
+      "unknownRefs": "{count, plural, one {Unknown reference} other {Unknown references}}: {refs}",
+      "testOk": "Expression parses cleanly.",
+      "testEmpty": "Add an expression first."
     },
     "dashboard": {
       "loading": "Loading project overview\u2026",
@@ -3341,6 +3343,13 @@
       "exprReferences": "References: {refs}",
       "aiSuggest": "Suggest with AI",
       "aiSuggesting": "Asking AI\u2026",
+      "exprBuilderOpen": "Builder",
+      "exprTest": "Test expression",
+      "constraintHint": "The field's value must satisfy this condition.",
+      "relevantHint": "Field shows only when this condition is true.",
+      "calculationHint": "Computed from other fields. Result is stored on this field.",
+      "requiredFieldHint": "User must fill this in",
+      "validationRelevanceLabel": "Relevance (skip logic)",
       "tab": {
         "basics": "Basics",
         "settings": "Settings",
@@ -3528,6 +3537,34 @@
         "iconSuggestions": "Suggested icons",
         "previewSampleAnswer": "Sample answer"
       },
+      "langRow": {
+        "translate": "translate"
+      },
+      "exprBuilder": {
+        "titleConstraint": "Build a constraint expression",
+        "titleRelevant": "Build a relevance expression",
+        "titleCalc": "Build a calculation",
+        "hint": "Compose a simple AND-joined expression. For functions or OR/grouping, switch to the raw editor below.",
+        "emptyHint": "No conditions yet.",
+        "addCondition": "Add a condition",
+        "addAnother": "Add another",
+        "when": "WHEN",
+        "and": "AND",
+        "fieldKey": "Field",
+        "value": "Value",
+        "remove": "Remove",
+        "test": "Test",
+        "testOk": "{count, plural, =0 {Parses cleanly. No references.} one {Parses cleanly. # known reference.} other {Parses cleanly. # known references.}}",
+        "testBad": "Unknown references: {refs}",
+        "apply": "Apply",
+        "cancel": "Cancel",
+        "previewLabel": "Compiled expression",
+        "empty": "(no expression)",
+        "switchToRaw": "Edit as raw",
+        "switchToVisual": "Back to builder",
+        "rawLabel": "Raw expression",
+        "rawHint": "Use ${ref} variables and formula.js functions."
+      },
       "theme": {
         "open": "Theme",
         "title": "Editor theme",
@@ -3685,6 +3722,60 @@
         "improveTitle": "Improve this field with AI",
         "improveSubtitle": "Describe how the field should change \u2014 the AI proposes a one-click update.",
         "improvePlaceholder": "e.g. make the label clearer and add a max length",
+        "suggest": "Suggest",
+        "suggestExpression": "Suggest expression",
+        "examplesLabel": "Examples",
+        "helpListLabel": "What this does",
+        "exprPromptPlaceholder": "Describe the rule in plain language\u2026",
+        "exprTitle": {
+          "constraint": "AI \u00b7 suggest a constraint",
+          "relevant": "AI \u00b7 suggest a relevance condition",
+          "calculation": "AI \u00b7 suggest a calculation"
+        },
+        "exprHelp": {
+          "constraint": {
+            "0": "Describe the rule in plain language",
+            "1": "AI writes a boolean expression using ${variable} references",
+            "2": "Applies straight to this field \u2014 you can still edit by hand"
+          },
+          "relevant": {
+            "0": "Describe when the field should appear",
+            "1": "AI writes a boolean expression using ${variable} references",
+            "2": "Applies straight to this field \u2014 you can still edit by hand"
+          },
+          "calculation": {
+            "0": "Describe what should be computed",
+            "1": "AI writes a formula using ${variable} references and built-in functions",
+            "2": "Applies straight to this field \u2014 you can still edit by hand"
+          }
+        },
+        "exprExamples": {
+          "constraint": {
+            "0": "Must be 18 or older based on birthdate",
+            "1": "Must match a 9-digit US license number"
+          },
+          "relevant": {
+            "0": "Only when the user picked \"yes\" to has_license",
+            "1": "Hide unless the state is AZ"
+          },
+          "calculation": {
+            "0": "Sum of itemized totals",
+            "1": "Months between birthdate and today"
+          }
+        },
+        "msgTitle": "AI \u00b7 write a constraint message",
+        "msgHelp": {
+          "0": "Reads the constraint expression to know what failed",
+          "1": "Writes a clear, friendly message in the default language",
+          "2": "You can auto-translate to other configured languages"
+        },
+        "msgExamples": {
+          "0": "Tone: friendly, second-person",
+          "1": "Mention the required format (9 digits)",
+          "2": "Apologetic & supportive \u2014 for sensitive fields"
+        },
+        "msgPlaceholder": "Any guidance on tone or what to mention?",
+        "writeMessage": "Write message",
         "error": {
           "ai_feature_disabled": "AI is turned off for this workspace.",
           "ai_empty_response": "The AI returned an empty response. Try rephrasing.",

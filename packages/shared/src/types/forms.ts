@@ -84,6 +84,26 @@ export interface FormField {
    * omitted from the submit payload.
    */
   visibleIf?: string;
+  /**
+   * Per-field label cosmetics — additive sub-object authored via the Style tab
+   * in the Form Engine editor. The renderer (FieldRow) applies these to the
+   * field's `<label>` element so a label can be bolded, uppercased, accent-
+   * coloured, or prefixed with a small icon without touching the global theme.
+   * Mirrors `LeafField.style` (form-engine.ts) — same value space.
+   */
+  style?: {
+    labelWeight?: 'regular' | 'medium' | 'bold';
+    labelCase?: 'normal' | 'upper' | 'small-caps';
+    labelColor?:
+      | 'default'
+      | 'muted'
+      | 'accent'
+      | 'success'
+      | 'warning'
+      | 'danger';
+    /** PrimeIcon name without the `pi-` prefix, shown before the label. */
+    labelIcon?: string;
+  };
 }
 
 /** Field types supported by the Tier 1 renderer + validator. */

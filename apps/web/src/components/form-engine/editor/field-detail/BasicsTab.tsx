@@ -33,9 +33,7 @@ import {
   useFormEngineAiEnabled,
 } from '../../hooks/useFormEngine';
 import { applyLeafLabelMap, leafLabelMap } from './i18n-bridge';
-
-/** Languages that read right-to-left — flip input direction for these. */
-const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
+import { LangRow } from './LangRow';
 
 export interface CatalogChoice {
   /** Catalog `code` written to `field.catalogCode`. */
@@ -220,48 +218,26 @@ export function BasicsTab({
             />
           </span>
         </div>
-        <fieldset className="fe-i18n-editor" aria-label={t('fieldLabel')}>
+        <div className="fe-ed-langrow-stack" role="group" aria-label={t('fieldLabel')}>
           {languages.map((lang) => {
             const isDefault = lang === defaultLang;
-            const dir = RTL_LANGS.has(lang) ? 'rtl' : undefined;
-            const fieldId = `fe-i18n-${lang}`;
             const value = labelMap[lang] ?? '';
-            const isMultiline = false;
+            const showTranslate =
+              autoTranslate && !isDefault && !!labelMap[defaultLang];
             return (
-              <div
+              <LangRow
                 key={lang}
-                className={`fe-i18n-editor-row${isMultiline ? ' is-multiline' : ''}`}
-              >
-                <label className="fe-i18n-lang-code" htmlFor={fieldId}>
-                  {lang}
-                </label>
-                <InputText
-                  id={fieldId}
-                  className="fe-i18n-input"
-                  value={value}
-                  onChange={(e) => setLang(lang, e.target.value)}
-                  disabled={readOnly}
-                  dir={dir}
-                />
-                {autoTranslate && !isDefault && (
-                  <Button
-                    type="button"
-                    icon="pi pi-sparkles"
-                    size="small"
-                    text
-                    label={tAt('translateButton')}
-                    loading={translatingLang === lang}
-                    disabled={
-                      readOnly || !labelMap[defaultLang]
-                    }
-                    onClick={() => handleTranslate(lang)}
-                    className="fe-i18n-translate-btn"
-                  />
-                )}
-              </div>
+                lang={lang}
+                value={value}
+                onChange={(v) => setLang(lang, v)}
+                disabled={readOnly}
+                placeholder={isDefault ? undefined : tAt('translateButton')}
+                onTranslate={showTranslate ? () => handleTranslate(lang) : undefined}
+                translating={translatingLang === lang}
+              />
             );
           })}
-        </fieldset>
+        </div>
       </div>
 
       {choice && (

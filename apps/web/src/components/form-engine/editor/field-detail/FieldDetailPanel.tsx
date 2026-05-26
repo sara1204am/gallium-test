@@ -191,6 +191,7 @@ export function FieldDetailPanel({
             key={cid}
             field={field}
             languages={languages}
+            defaultLang={defaultLang}
             knownKeys={knownKeys}
             otherFields={otherFields}
             readOnly={readOnly}
@@ -201,6 +202,10 @@ export function FieldDetailPanel({
             }}
             onCalculationValidity={(v) => {
               validityRef.current.calculation = v;
+              reportValidity(cid);
+            }}
+            onRelevantValidity={(v) => {
+              validityRef.current.relevant = v;
               reportValidity(cid);
             }}
           />

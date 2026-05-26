@@ -1,11 +1,42 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import type { FormField } from '@ga10/shared';
 import { useWatch, type Control, type FieldErrors, type UseFormSetValue } from 'react-hook-form';
 import type { FormValues } from './types';
 import { fieldRegistry } from './registry';
 import { SuggestButton } from './SuggestButton';
 import { hasPiping, resolvePiping } from './piping';
+
+/** Style-tab label-color → CSS variable / value. Keeps the runtime free of
+ *  hardcoded hexes so themes (Phase 4) can override the palette. */
+const LABEL_COLOR_TO_CSS: Record<
+  NonNullable<NonNullable<FormField['style']>['labelColor']>,
+  string | undefined
+> = {
+  default: undefined,
+  muted: 'var(--fe-ink-3)',
+  accent: 'var(--fe-accent)',
+  success: 'var(--fe-good)',
+  warning: 'var(--fe-warn)',
+  danger: 'var(--fe-bad)',
+};
+
+/** Derive the inline label style from `field.style` (Style tab). */
+function labelStyle(style: FormField['style']): CSSProperties | undefined {
+  if (!style) return undefined;
+  const out: CSSProperties = {};
+  if (style.labelWeight === 'bold') out.fontWeight = 700;
+  else if (style.labelWeight === 'medium') out.fontWeight = 500;
+  else if (style.labelWeight === 'regular') out.fontWeight = 400;
+  if (style.labelCase === 'upper') out.textTransform = 'uppercase';
+  else if (style.labelCase === 'small-caps') out.fontVariantCaps = 'all-small-caps';
+  if (style.labelColor && style.labelColor !== 'default') {
+    out.color = LABEL_COLOR_TO_CSS[style.labelColor];
+  }
+  // Empty object → no inline styling at all (lets CSS cascade win).
+  return Object.keys(out).length === 0 ? undefined : out;
+}
 
 interface Props {
   field: FormField;
@@ -59,10 +90,24 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
     ) : null;
   }
 
+  const lblStyle = labelStyle(field.style);
+  const labelIcon = field.style?.labelIcon;
+
   return (
     <div className="form-field">
       <div className="form-field-label-row">
-        <label htmlFor={`form-${field.name}`} className="form-field-label">
+        <label
+          htmlFor={`form-${field.name}`}
+          className="form-field-label"
+          style={lblStyle}
+        >
+          {labelIcon && (
+            <i
+              className={`pi pi-${labelIcon} form-field-label-icon`}
+              aria-hidden
+              style={{ marginInlineEnd: 4 }}
+            />
+          )}
           {resolvedLabel}
           {field.required ? <span className="form-field-required">*</span> : null}
         </label>

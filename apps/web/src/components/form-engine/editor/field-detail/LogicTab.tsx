@@ -19,9 +19,8 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import type { AiFieldRef } from '@/lib/api/form-engine';
 import type { LeafField } from '@ga10/shared';
-import { ExpressionInput } from '../../ui/ExpressionInput';
-import { AiExpressionButton } from './AiExpressionButton';
-import { useFormEngineAiEnabled } from '../../hooks/useFormEngine';
+import { ExprField } from './ExprField';
+import { ExpressionBuilder } from '../ExpressionBuilder';
 
 /** A single visual builder row. */
 interface BuilderRow {
@@ -99,7 +98,6 @@ export function LogicTab({
 }: LogicTabProps) {
   const t = useTranslations('formEngine.editor.logicTab');
   const tField = useTranslations('formEngine.editor');
-  const aiEnabled = useFormEngineAiEnabled();
 
   const rawExpression = field.validators?.relevant ?? '';
   const parsed = useMemo(() => parseSimpleConditions(rawExpression), [rawExpression]);
@@ -107,6 +105,12 @@ export function LogicTab({
   const rows: BuilderRow[] = parsed ?? [];
 
   const [showAdvanced, setShowAdvanced] = useState(isAdvanced);
+  const [builderOpen, setBuilderOpen] = useState(false);
+
+  const targetRef: AiFieldRef = useMemo(
+    () => ({ key: field.key, label: field.label || field.key, type: field.type }),
+    [field.key, field.label, field.type],
+  );
 
   const knownKeyOptions = useMemo(
     () =>
@@ -168,28 +172,18 @@ export function LogicTab({
       {isAdvanced ? (
         <div className="fe-ed-logic-fallback">
           <p className="fe-ed-field-hint">{t('fallback')}</p>
-          <ExpressionInput
+          <ExprField
+            label={tField('relevantLabel')}
             value={rawExpression}
             onChange={setRelevant}
             knownKeys={knownKeys}
+            otherFields={otherFields}
+            targetField={targetRef}
             placeholder={tField('exprPlaceholder')}
+            hint={tField('relevantHint')}
+            aiKind="relevant"
             disabled={readOnly}
-            aiSlot={
-              aiEnabled ? (
-                <AiExpressionButton
-                  expressionType="relevant"
-                  targetField={{
-                    key: field.key,
-                    label: field.label || field.key,
-                    type: field.type,
-                  }}
-                  otherFields={otherFields}
-                  disabled={readOnly}
-                  onApply={(expr) => setRelevant(expr)}
-                />
-              ) : undefined
-            }
-            aria-label={tField('relevantLabel')}
+            onBuilder={() => setBuilderOpen(true)}
             onValidityChange={onValidityChange}
           />
         </div>
@@ -285,32 +279,31 @@ export function LogicTab({
 
       {!isAdvanced && showAdvanced && (
         <div className="fe-ed-logic-advanced">
-          <span className="fe-ed-field-label">{t('rawPreview')}</span>
-          <ExpressionInput
+          <ExprField
+            label={t('rawPreview')}
             value={rawExpression}
             onChange={setRelevant}
             knownKeys={knownKeys}
+            otherFields={otherFields}
+            targetField={targetRef}
             placeholder={tField('exprPlaceholder')}
+            aiKind="relevant"
             disabled={readOnly}
-            aiSlot={
-              aiEnabled ? (
-                <AiExpressionButton
-                  expressionType="relevant"
-                  targetField={{
-                    key: field.key,
-                    label: field.label || field.key,
-                    type: field.type,
-                  }}
-                  otherFields={otherFields}
-                  disabled={readOnly}
-                  onApply={(expr) => setRelevant(expr)}
-                />
-              ) : undefined
-            }
-            aria-label={tField('relevantLabel')}
+            onBuilder={() => setBuilderOpen(true)}
             onValidityChange={onValidityChange}
           />
         </div>
+      )}
+
+      {builderOpen && (
+        <ExpressionBuilder
+          open
+          onClose={() => setBuilderOpen(false)}
+          initial={rawExpression}
+          knownKeys={knownKeys}
+          kind="relevant"
+          onApply={setRelevant}
+        />
       )}
     </div>
   );

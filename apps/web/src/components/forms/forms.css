@@ -51,6 +51,13 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--ga10f-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ga10-form .form-field-label-icon {
+  font-size: 12px;
+  color: inherit;
 }
 .ga10-form .form-field-required {
   color: var(--ga10f-bad);

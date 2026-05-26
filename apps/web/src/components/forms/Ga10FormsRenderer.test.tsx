@@ -95,4 +95,38 @@ describe('Ga10FormsRenderer', () => {
     // No interactive submit button in view mode.
     expect(screen.queryByRole('button', { name: /submit/i })).not.toBeInTheDocument();
   });
+
+  it('applies Style tab cosmetics to the rendered label (weight + color + icon)', () => {
+    const fields: FormField[] = [
+      {
+        name: 'firstName',
+        type: 'text',
+        label: 'First name',
+        style: { labelWeight: 'bold', labelColor: 'accent', labelIcon: 'user' },
+      },
+    ];
+    wrap(<Ga10FormsRenderer fields={fields} onSubmit={vi.fn()} />);
+    const labelEl = screen.getByText('First name');
+    expect(labelEl).toBeInTheDocument();
+    // The label uses the inline `font-weight: 700` (bold).
+    expect((labelEl as HTMLElement).style.fontWeight).toBe('700');
+    // The labelIcon renders an `<i class="pi pi-user form-field-label-icon">`.
+    const icon = labelEl.querySelector('i.form-field-label-icon');
+    expect(icon).not.toBeNull();
+    expect(icon?.className).toContain('pi-user');
+  });
+
+  it('uppercases the label when labelCase=upper', () => {
+    const fields: FormField[] = [
+      {
+        name: 'firstName',
+        type: 'text',
+        label: 'First name',
+        style: { labelCase: 'upper' },
+      },
+    ];
+    wrap(<Ga10FormsRenderer fields={fields} onSubmit={vi.fn()} />);
+    const labelEl = screen.getByText('First name');
+    expect((labelEl as HTMLElement).style.textTransform).toBe('uppercase');
+  });
 });

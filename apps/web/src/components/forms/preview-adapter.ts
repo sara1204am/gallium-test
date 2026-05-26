@@ -67,6 +67,9 @@ function leafToFormField(field: LeafField, catalogs: PreviewCatalogs): FormField
     // `calculate` / `message` carry their body in label/help; pass the catalog
     // code through as a `ui` hint so view modes can resolve labels if needed.
     ...(field.catalogCode ? { catalog: { catalog: field.catalogCode } } : {}),
+    // Pass per-field label cosmetics (Style tab) through to the renderer so
+    // the PreviewDrawer mirrors what the published runtime will show.
+    ...(field.style ? { style: field.style } : {}),
   };
 }
 
