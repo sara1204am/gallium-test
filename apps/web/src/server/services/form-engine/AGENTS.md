@@ -72,13 +72,19 @@ server/services/form-engine/
 - All calls go through the unified `llm()` client and log spend to `ai_prompt_log`.
 - Empty / malformed model output surfaces as `ValidationError` (clean 400s).
 
-## AI seams still deferred (Phase 8b — DO NOT implement here)
+## AI async ingest (Phase 8b — producer in `ingest.service.ts`)
 
-- `authoring.service.ts → getAnalyzableForm` is the NON-AI analyze pre-flight
-  only. The actual AI analyze enqueue (document → model → schema write-back) is
-  deferred; the marker is `TODO(form-redesign Phase 8): AI` in that file.
-- The heavy schema-translation JOB (full workbench form → translated schema) is
-  Phase 8b (BullMQ worker), not in `ai.service.ts`.
+- `ingest.service.ts` is the producer side of the async AI pipeline. It runs the
+  non-AI pre-flight (`authoring.service.ts → getAnalyzableForm`) and enqueues the
+  BullMQ jobs:
+  - `enqueueAnalyze` → `form-engine-analyze` queue → document → schema worker.
+  - `enqueueTranslate` → `form-engine-translate` queue → schema-translation worker.
+- Routes: `app/api/form-engine/ai/analyze` + `…/translate` (gate → validate →
+  enqueue → `json(..., 202)`), same `gateFeAi` gate as the synchronous surfaces.
+- The heavy work runs in `apps/worker/src/jobs/form-engine-{analyze,translate}.job.ts`;
+  progress streams to the Workbench over the `form-engine:{analyze,translate}:*`
+  WS events. The workers write back `status` / `schema` / detected metadata to
+  `fe_workbench_form` and log spend to `ai_prompt_log` (surface `form-engine`).
 
 ## Rules to follow when editing
 

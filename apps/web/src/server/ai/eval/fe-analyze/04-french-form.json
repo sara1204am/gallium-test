@@ -1,0 +1,14 @@
+{
+  "name": "French-language form — detects fr language",
+  "input": {
+    "documentText": "FORMULAIRE D'INSCRIPTION\n\nNom complet: ___________________\nDate de naissance: ___/___/______\nSexe: [ ] Homme  [ ] Femme  [ ] Autre\nNationalité: ___________________\nNuméro de téléphone: ___________________",
+    "mimeType": "application/pdf",
+    "projectLanguages": ["fr", "en"],
+    "defaultLanguage": "fr"
+  },
+  "expected": {
+    "detected_language": "fr",
+    "fields_minimum": 4,
+    "confidence_minimum": 0.7
+  }
+}

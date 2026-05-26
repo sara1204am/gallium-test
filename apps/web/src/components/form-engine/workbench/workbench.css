@@ -291,6 +291,26 @@
   text-transform: uppercase;
   color: var(--fe-ink-3);
 }
+/* Live AI ingest progress (Phase 8b — fed by the analyze/translate WS events). */
+.fe-scope .fe-wb-pipeline-progress {
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-wb-pipeline-stage {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-pipeline-progress .p-progressbar {
+  height: 6px;
+  border-radius: var(--fe-radius);
+}
+.fe-scope .fe-wb-pipeline-error {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--fe-danger, #c0392b);
+}
 .fe-scope .fe-wb-detected {
   margin: 24px 0 0;
   display: grid;

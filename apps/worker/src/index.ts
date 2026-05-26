@@ -27,7 +27,9 @@ import { helpdeskWorker } from './jobs/helpdesk.job';
 import { agentWorker } from './jobs/agent.job';
 import { standaloneAlertWorker } from './jobs/standalone-alert.job';
 import { reportRenderDefinitionWorker } from './jobs/report-render-definition.job';
-// TODO(form-redesign): form-engine analyze/translate + form-webhook workers removed in Phase 0 teardown; rebuilt in Phase 7.
+import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
+import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
+// TODO(form-redesign): form-webhook worker removed in Phase 0 teardown; rebuilt in a later phase.
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
 import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
@@ -116,7 +118,9 @@ const shutdown = async (signal: string) => {
     agentWorker.close(),
     standaloneAlertWorker.close(),
     reportRenderDefinitionWorker.close(),
-    // TODO(form-redesign): form-engine + form-webhook worker close() calls removed in Phase 0 teardown; rebuilt in Phase 7.
+    formEngineAnalyzeWorker.close(),
+    formEngineTranslateWorker.close(),
+    // TODO(form-redesign): form-webhook worker close() call removed in Phase 0 teardown; rebuilt in a later phase.
     contactFollowupScoreWorker.close(),
     contactImportBulkWorker.close(),
     contactSmartTagWorker.close(),

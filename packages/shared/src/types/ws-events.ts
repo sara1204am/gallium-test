@@ -84,8 +84,70 @@ export interface AgentFailedEvent {
   error: string;
 }
 
-// TODO(form-redesign): Form Engine ingest channel events (FormEngineAnalyze*/FormEngineTranslate*)
-// removed in Phase 0 teardown; rebuilt in Phase 7.
+// ─── Form Engine ingest channel ───────────────────────────────────────────────
+// Emitted by the `form-engine-analyze` / `form-engine-translate` worker jobs
+// (Phase 8b) on channel `user:<id>`. Wire format is the standard
+// { event, payload } JSON. The Workbench detail panel advances its
+// IngestPipeline + detected-metadata as these arrive.
+
+/** Lifecycle status carried by the ingest progress events. */
+export type WorkbenchIngestStatus =
+  | 'uploaded'
+  | 'analyzing'
+  | 'analyzed'
+  | 'ready'
+  | 'approved';
+
+export interface FormEngineAnalyzeProgressEvent {
+  jobId: string;
+  /** Workbench form being analyzed (lets the client target the right row). */
+  workbenchFormId: string;
+  progress: number; // 0-100
+  /** Coarse stage label: extracting | calling_ai | validating | persisting. */
+  stage: string;
+  /** Lifecycle status the row now holds (uploaded→analyzing→analyzed→ready). */
+  status: WorkbenchIngestStatus;
+}
+
+export interface FormEngineAnalyzeDoneEvent {
+  jobId: string;
+  workbenchFormId: string;
+  fieldCount: number;
+  detectedType: string;
+  detectedLanguage: string;
+  confidence: number;
+  /** Always 'ready' on success. */
+  status: WorkbenchIngestStatus;
+}
+
+export interface FormEngineAnalyzeErrorEvent {
+  jobId: string;
+  workbenchFormId: string;
+  error: string;
+}
+
+export interface FormEngineTranslateProgressEvent {
+  jobId: string;
+  workbenchFormId: string;
+  progress: number; // 0-100
+  stage: string;
+  stringCount?: number;
+}
+
+export interface FormEngineTranslateDoneEvent {
+  jobId: string;
+  workbenchFormId: string;
+  translatedLanguages: string[];
+  stringCount: number;
+  /** lang → (string-key → translated text). */
+  translations: Record<string, Record<string, string>>;
+}
+
+export interface FormEngineTranslateErrorEvent {
+  jobId: string;
+  workbenchFormId: string;
+  error: string;
+}
 
 // ─── Event maps ───────────────────────────────────────────────────────────────
 
@@ -103,7 +165,12 @@ export interface ServerToClientEvents {
   'agent:done': (e: AgentDoneEvent) => void;
   'agent:hitl_required': (e: AgentHitlRequiredEvent) => void;
   'agent:failed': (e: AgentFailedEvent) => void;
-  // TODO(form-redesign): 'form-engine:analyze:*' / 'form-engine:translate:*' events removed in Phase 0 teardown; rebuilt in Phase 7.
+  'form-engine:analyze:progress': (e: FormEngineAnalyzeProgressEvent) => void;
+  'form-engine:analyze:done': (e: FormEngineAnalyzeDoneEvent) => void;
+  'form-engine:analyze:error': (e: FormEngineAnalyzeErrorEvent) => void;
+  'form-engine:translate:progress': (e: FormEngineTranslateProgressEvent) => void;
+  'form-engine:translate:done': (e: FormEngineTranslateDoneEvent) => void;
+  'form-engine:translate:error': (e: FormEngineTranslateErrorEvent) => void;
 }
 
 export interface ClientToServerEvents {

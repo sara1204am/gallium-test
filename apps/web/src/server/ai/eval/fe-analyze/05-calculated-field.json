@@ -1,0 +1,13 @@
+{
+  "name": "Form with a total/calculated field",
+  "input": {
+    "documentText": "HOUSEHOLD SURVEY\n\nNumber of adults (18+): ___\nNumber of children (under 18): ___\nTotal household size (calculated automatically): ___",
+    "mimeType": "application/pdf",
+    "projectLanguages": ["en"],
+    "defaultLanguage": "en"
+  },
+  "expected": {
+    "fields_minimum": 3,
+    "contains_calculate_or_hidden_type": true
+  }
+}

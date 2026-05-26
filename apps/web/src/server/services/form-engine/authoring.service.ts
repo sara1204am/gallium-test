@@ -508,13 +508,12 @@ export async function getUploadedFileOwner(
 
 /**
  * Validate that a workbench form is in an analyzable state and resolve the
- * project language settings the (future) analyze job will need. This is the
- * NON-AI pre-flight only — it performs no AI work and enqueues nothing.
+ * project language settings the analyze job needs. This is the NON-AI pre-flight
+ * only — it performs no AI work and enqueues nothing.
  *
- * TODO(form-redesign Phase 8): AI — the actual analyze enqueue (uploading the
- * document to the model + writing back detectedType/schema/confidence) is
- * deferred. A route/worker will call this pre-flight, then hand off to the AI
- * service built in Phase 8.
+ * Phase 8b: the actual analyze enqueue lives in `ingest.service.ts`
+ * (`enqueueAnalyze`), which calls this pre-flight and then produces the BullMQ
+ * job consumed by apps/worker/src/jobs/form-engine-analyze.job.ts.
  */
 export async function getAnalyzableForm(
   ctx: RequestContext,

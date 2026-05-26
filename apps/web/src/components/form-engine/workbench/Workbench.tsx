@@ -35,6 +35,7 @@ import {
   useProjectOverview,
   useDeleteWorkbenchForm,
 } from '../hooks/useFormEngine';
+import { useWorkbenchIngestProgress } from '../hooks/useWorkbenchIngestProgress';
 import { MasterDetail } from '../ui/MasterDetail';
 import { WorkbenchList } from './WorkbenchList';
 import { WorkbenchDetail } from './WorkbenchDetail';
@@ -63,6 +64,38 @@ export function Workbench() {
   );
   const servicesQuery = useServices(componentId);
   const deleteForm = useDeleteWorkbenchForm();
+
+  // Live AI ingest progress (Phase 8b). Subscribes to the analyze/translate WS
+  // events, advances the per-form tracker, toasts on completion, and invalidates
+  // the workbench-forms query so detected metadata / status reconcile.
+  const { progressById } = useWorkbenchIngestProgress({
+    onAnalyzeDone: (e) =>
+      toastRef.current?.show({
+        severity: 'success',
+        detail: t('analyzeDone', { fieldCount: e.fieldCount }),
+        life: 4000,
+      }),
+    onAnalyzeError: (e) =>
+      toastRef.current?.show({
+        severity: 'error',
+        detail: t('analyzeFailed', { error: e.error }),
+        life: 5000,
+      }),
+    onTranslateDone: (e) =>
+      toastRef.current?.show({
+        severity: 'success',
+        detail: t('translateDone', {
+          languages: e.translatedLanguages.join(', ').toUpperCase(),
+        }),
+        life: 4000,
+      }),
+    onTranslateError: (e) =>
+      toastRef.current?.show({
+        severity: 'error',
+        detail: t('translateFailed', { error: e.error }),
+        life: 5000,
+      }),
+  });
 
   // Combobox selection — defaults to the `?service` param, else "All forms".
   const [serviceFilter, setServiceFilter] = useState<string>(
@@ -203,7 +236,14 @@ export function Workbench() {
 
       <MasterDetail
         list={list}
-        detail={selected ? <WorkbenchDetail form={selected} /> : undefined}
+        detail={
+          selected ? (
+            <WorkbenchDetail
+              form={selected}
+              progress={progressById[selected.id]}
+            />
+          ) : undefined
+        }
         emptyIcon="pi pi-arrow-left"
         empty={
           <div className="fe-master-detail-empty">

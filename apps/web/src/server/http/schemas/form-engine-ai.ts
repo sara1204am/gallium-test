@@ -103,3 +103,29 @@ export const aiCatalogReviewBody = z
   })
   .strict();
 export type AiCatalogReviewBody = z.infer<typeof aiCatalogReviewBody>;
+
+// ─── P-FE-1: analyze (async re-analyze enqueue) ─────────────────────────────────
+
+export const aiAnalyzeBody = z
+  .object({
+    /** ID of the fe_workbench_form whose source document to (re-)analyze. */
+    workbenchFormId: z.string().min(1).max(100),
+  })
+  .strict();
+export type AiAnalyzeBody = z.infer<typeof aiAnalyzeBody>;
+
+// ─── P-FE-2: translate schema (async enqueue) ───────────────────────────────────
+
+export const aiTranslateSchemaBody = z
+  .object({
+    /** ID of the fe_workbench_form whose schema to translate. */
+    workbenchFormId: z.string().min(1).max(100),
+    /** Target language codes; defaults to the project languages minus source. */
+    targetLanguages: langArray.optional(),
+    /** Source language; defaults to the project default language. */
+    sourceLanguage: z.string().min(2).max(10).optional(),
+    /** Optional context hint for the translator; defaults to the form title. */
+    formContext: z.string().max(300).optional(),
+  })
+  .strict();
+export type AiTranslateSchemaBody = z.infer<typeof aiTranslateSchemaBody>;

@@ -22,7 +22,9 @@ import {
   aiGenerateExpression,
   aiGenerateSchema,
   aiImproveField,
+  aiAnalyze,
   aiSuggestFields,
+  aiTranslateSchema,
   aiTranslateText,
   approveWorkbenchForm,
   autosaveWorkbenchForm,
@@ -345,6 +347,42 @@ export function useWorkbenchForm(id: string | null) {
     refetchInterval: (q) => {
       const data = q.state.data as { status?: string } | undefined;
       return data?.status === 'analyzing' ? 3000 : false;
+    },
+  });
+}
+
+/**
+ * Enqueue the async AI analyze job for a workbench form (Phase 8b). Live
+ * progress arrives over the `form-engine:analyze:*` WS events (see
+ * `useWorkbenchIngestProgress`); on settle we invalidate the workbench-forms
+ * queries so the poll-based fallback also reconciles status → analyzing.
+ */
+export function useAnalyzeWorkbenchForm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (workbenchFormId: string) => aiAnalyze(workbenchFormId),
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: [...formEngineKeys.all, 'workbench-forms'],
+      });
+    },
+  });
+}
+
+/** Enqueue the async AI schema-translation job for a workbench form (Phase 8b). */
+export function useTranslateWorkbenchForm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      workbenchFormId: string;
+      targetLanguages?: string[];
+      sourceLanguage?: string;
+      formContext?: string;
+    }) => aiTranslateSchema(input),
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: [...formEngineKeys.all, 'workbench-forms'],
+      });
     },
   });
 }

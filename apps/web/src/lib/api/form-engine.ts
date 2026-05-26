@@ -1051,6 +1051,39 @@ export async function aiCatalogReview(catalogId: string): Promise<AiCatalogRevie
   );
 }
 
+/**
+ * POST /api/form-engine/ai/analyze — (re-)enqueue the async document→schema
+ * analyze job for a workbench form. Returns the BullMQ job id; progress arrives
+ * over the `form-engine:analyze:*` WS events. The route responds 202 Accepted.
+ */
+export async function aiAnalyze(
+  workbenchFormId: string,
+): Promise<{ jobId: string | null; workbenchFormId: string }> {
+  return call<{ jobId: string | null; workbenchFormId: string }>(
+    '/api/form-engine/ai/analyze',
+    { method: 'POST', body: JSON.stringify({ workbenchFormId }) },
+    { csrf: true },
+  );
+}
+
+/**
+ * POST /api/form-engine/ai/translate — enqueue the async schema-translation job.
+ * Returns the BullMQ job id + resolved target languages; the result arrives
+ * over the `form-engine:translate:*` WS events. The route responds 202 Accepted.
+ */
+export async function aiTranslateSchema(input: {
+  workbenchFormId: string;
+  targetLanguages?: string[];
+  sourceLanguage?: string;
+  formContext?: string;
+}): Promise<{ jobId: string | null; workbenchFormId: string; targetLanguages: string[] }> {
+  return call<{ jobId: string | null; workbenchFormId: string; targetLanguages: string[] }>(
+    '/api/form-engine/ai/translate',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
 // ─── AI capability flags (client-side gating) ────────────────────────────────────
 
 /** GET /api/ai/capabilities — the per-key enabled/visibility map. */

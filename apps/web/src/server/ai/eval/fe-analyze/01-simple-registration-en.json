@@ -1,0 +1,15 @@
+{
+  "name": "Simple English registration form — basic fields",
+  "input": {
+    "documentText": "BENEFICIARY REGISTRATION FORM\n\nSection 1: Personal Information\nFull Name: ___________________\nDate of Birth: ___/___/______\nGender: [ ] Male  [ ] Female  [ ] Other\nNationality: ___________________\n\nSection 2: Contact\nPhone Number: ___________________\nEmail Address (optional): ___________________",
+    "mimeType": "application/pdf",
+    "projectLanguages": ["en", "fr"],
+    "defaultLanguage": "en"
+  },
+  "expected": {
+    "fields_minimum": 5,
+    "detected_language": "en",
+    "contains_field_keys": ["full_name", "date_of_birth", "gender"],
+    "confidence_minimum": 0.7
+  }
+}

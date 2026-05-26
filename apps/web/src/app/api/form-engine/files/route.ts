@@ -14,11 +14,12 @@
  *
  * Casbin: form-engine / author.
  *
- * TODO(form-redesign Phase 8): AI — after upload + workbench-form creation, the
- * analyze job (document → detectedType/schema/confidence write-back) must be
- * enqueued here. The NON-AI pre-flight already exists as
- * `getAnalyzableForm(ctx, workbenchFormId)` in authoring.service.ts; wire the
- * BullMQ producer to it once the Phase 8 AI service lands. No enqueue today.
+ * Phase 8b: after the workbench form is created, the analyze job is enqueued via
+ * `enqueueAnalyze` (document → detectedType/schema/confidence write-back). The
+ * non-AI pre-flight (`getAnalyzableForm`) is reused by the enqueue helper; the
+ * worker streams `form-engine:analyze:*` progress to the Workbench. Enqueue is
+ * best-effort — a queue failure does not fail the upload (the row stays
+ * `uploaded` and can be re-analyzed from the Workbench).
  */
 
 import { randomUUID } from 'node:crypto';
@@ -27,6 +28,7 @@ import { ValidationError, BadRequestError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
 import { storage } from '@/server/storage';
 import { createWorkbenchFormService } from '@/server/services/form-engine/authoring.service';
+import { enqueueAnalyze } from '@/server/services/form-engine/ingest.service';
 import { enforceFe } from '../_helpers/fe-auth';
 
 export const runtime = 'nodejs';
@@ -108,6 +110,15 @@ export const POST = withAuth(async ({ req, claims, ctx }) => {
     fileKey: key,
     status: 'uploaded',
   });
+
+  // Kick off the async AI analyze job (document → schema). Best-effort: a queue
+  // failure leaves the row at `uploaded` (re-analyzable from the Workbench) and
+  // does not fail the upload response.
+  try {
+    await enqueueAnalyze(ctx, workbenchForm.id);
+  } catch (err) {
+    ctx.logger.error({ err, workbenchFormId: workbenchForm.id }, 'form-engine: analyze enqueue failed');
+  }
 
   return json(
     {
