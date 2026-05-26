@@ -2866,7 +2866,8 @@
       "reanalyzeBusy": "Analyzing…",
       "translateStarted": "Schema translation started.",
       "translateDone": "Schema translated into {languages}.",
-      "translateFailed": "Schema translation failed: {error}"
+      "translateFailed": "Schema translation failed: {error}",
+      "backToList": "Back to list"
     },
     "pipeline": {
       "ariaLabel": "Form ingest pipeline",
@@ -3328,6 +3329,7 @@
         }
       },
       "backToWorkbench": "Back to Workbench",
+      "showStructure": "Show structure",
       "loading": "Loading the editor…",
       "notFound": "This form could not be found.",
       "saved": "Saved",

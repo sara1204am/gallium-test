@@ -40,6 +40,7 @@ import {
   useDeleteWorkbenchForm,
 } from '../hooks/useFormEngine';
 import { useWorkbenchIngestProgress } from '../hooks/useWorkbenchIngestProgress';
+import { useMediaQuery, FE_BREAKPOINT_TABLET } from '../hooks/useMediaQuery';
 import { WorkbenchList } from './WorkbenchList';
 import { WorkbenchDetail } from './WorkbenchDetail';
 import { UploadDropzone } from './UploadDropzone';
@@ -130,6 +131,12 @@ export function Workbench() {
     () => filteredForms.find((f) => f.id === selectedId) ?? null,
     [filteredForms, selectedId],
   );
+
+  // Drill-down on narrow viewports: when the parent is ≤1024px and a form is
+  // selected, the detail pane fills the area and the list is hidden behind a
+  // "Back to list" affordance. Desktop ignores this and always shows both.
+  const isNarrow = useMediaQuery(FE_BREAKPOINT_TABLET);
+  const detailOpen = isNarrow && selected != null;
 
   function handleDelete(form: WorkbenchForm) {
     confirmDialog({
@@ -236,14 +243,29 @@ export function Workbench() {
         />
       )}
 
-      <div className="fe-wb-grid">
+      <div
+        className={`fe-wb-grid${detailOpen ? ' is-detail-open' : ''}`}
+      >
         <div className="fe-wb-list">{list}</div>
         {selected ? (
-          <WorkbenchDetail
-            form={selected}
-            progress={progressById[selected.id]}
-          />
+          <div className="fe-wb-detail-wrap">
+            {isNarrow && (
+              <Button
+                className="fe-wb-back"
+                icon="pi pi-arrow-left"
+                label={t('backToList')}
+                onClick={() => setSelectedId(null)}
+                text
+              />
+            )}
+            <WorkbenchDetail
+              form={selected}
+              progress={progressById[selected.id]}
+            />
+          </div>
         ) : (
+          // Hidden on narrow viewports — the list already fills the column;
+          // showing an empty card below it just wastes vertical space.
           <div className="fe-wb-empty">
             <div className="fe-wb-empty-tile">
               <i className="pi pi-arrow-left" aria-hidden />

@@ -26,6 +26,12 @@
   width: 100%;
   box-sizing: border-box;
 }
+@media (max-width: 640px) {
+  .fe-scope .fe-wb {
+    padding: 16px;
+    gap: 12px;
+  }
+}
 
 /* ── Toolbar (Service + Upload toggle) ─────────────────────────────────── */
 .fe-scope .fe-wb-toolbar {
@@ -176,9 +182,38 @@
   gap: 24px;
   align-items: flex-start;
 }
-@media (max-width: 860px) {
+.fe-scope .fe-wb-detail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+/* "Back to list" button — only visible on narrow viewports (the JSX gate). */
+.fe-scope .fe-wb-back.p-button.p-button-text {
+  align-self: flex-start;
+  padding: 4px 8px;
+  height: 32px;
+  font-size: 13px;
+  color: var(--fe-accent);
+}
+[dir='rtl'] .fe-scope .fe-wb-back .pi-arrow-left {
+  transform: scaleX(-1);
+}
+/* Narrow viewports: stack the panes into a single column. When the parent
+ * marks `is-detail-open` (a row was selected on ≤1024px) the list hides and
+ * the detail pane fills the area — the master/detail drill-down. */
+@media (max-width: 1024px) {
   .fe-scope .fe-wb-grid {
     grid-template-columns: 1fr;
+  }
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-list {
+    display: none;
+  }
+  /* On the drill-down the detail no longer needs to stay sticky beside a list. */
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-detail,
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-empty {
+    position: static;
+    top: auto;
   }
 }
 

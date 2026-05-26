@@ -13,11 +13,19 @@
 // Layout: a top toolbar over a 3-pane `ResizableSplitter` (Structure | Fields/
 // Columns | Field detail), plus the Preview + History drawers and the AI
 // dialogs (Generate / Suggest — UI only; AI wiring is Phase 8).
+//
+// Responsive: the 3-pane splitter is desktop-only. At ≤1024px the layout
+// collapses to two panes (Structure left, Center right) and the Field-detail
+// pane becomes a right-side `<Sidebar>` drawer auto-opened on field selection.
+// At ≤640px Structure also collapses into a left `<Sidebar>` reached from a
+// "Show structure" button — the Center is the visible default.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Toast } from 'primereact/toast';
+import { Sidebar } from 'primereact/sidebar';
+import { Button } from 'primereact/button';
 import {
   isLeafField,
   type FieldElement,
@@ -25,6 +33,11 @@ import {
 } from '@ga10/shared';
 import { ResizableSplitter } from '../ui/ResizableSplitter';
 import { extractRefs } from '../ui/ExpressionInput';
+import {
+  useMediaQuery,
+  FE_BREAKPOINT_MOBILE,
+  FE_BREAKPOINT_TABLET,
+} from '../hooks/useMediaQuery';
 import type { PreviewCatalogs } from '@/components/forms';
 import {
   useEditorCatalogs,
@@ -149,6 +162,25 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   // ── Selection (synced across the three panes) ───────────────────────────────
   const [selectedCid, setSelectedCid] = useState<string | null>(null);
   const [centerTab, setCenterTab] = useState<CenterTab>('fields');
+
+  // ── Responsive layout ───────────────────────────────────────────────────────
+  // ≤1024px: drop the 3-pane splitter — the Structure becomes a slide-in panel
+  // on mobile (a "Show structure" toggle reveals it) and the Field-Detail
+  // becomes a right-side drawer opened on field selection.
+  const isTablet = useMediaQuery(FE_BREAKPOINT_TABLET);
+  const isMobile = useMediaQuery(FE_BREAKPOINT_MOBILE);
+  const [structureDrawerOpen, setStructureDrawerOpen] = useState(false);
+  const [detailDrawerOpen, setDetailDrawerOpen] = useState(false);
+
+  // Auto-open the field-detail drawer whenever a field is selected on narrow
+  // viewports; clearing the selection (or resizing to desktop) closes it.
+  useEffect(() => {
+    if (!isTablet) {
+      setDetailDrawerOpen(false);
+      return;
+    }
+    if (selectedCid) setDetailDrawerOpen(true);
+  }, [isTablet, selectedCid]);
 
   // ── Drawers / dialogs ───────────────────────────────────────────────────────
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -413,6 +445,122 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     return keys;
   }, [form]);
 
+  // ── Responsive layout renderers ─────────────────────────────────────────────
+  // Three reusable pane bodies — composed differently per breakpoint:
+  //   • Desktop (>1024px): horizontal 3-pane resizable splitter.
+  //   • Tablet (641–1024px): Structure + Center side-by-side; field-detail in
+  //     a right-side `<Sidebar>` drawer opened on field selection.
+  //   • Mobile (≤640px): single column with the Center as default; Structure
+  //     opens from a "Show structure" button into a left `<Sidebar>`; field-
+  //     detail still opens in the right `<Sidebar>` on selection.
+  // The Structure / Center / Field-detail subtrees are factored into local
+  // values so each branch can place them without code duplication.
+
+  const structurePane = (
+    <StructureTree
+      elements={elements}
+      selectedCid={selectedCid}
+      issueCids={issueCids}
+      onSelect={(cid) => {
+        setSelectedCid(cid);
+        // On mobile selecting from the Structure drawer should close it so the
+        // user lands on the Center view (and the detail drawer opens via the
+        // effect). Tablet keeps Structure visible alongside Center.
+        if (isMobile) setStructureDrawerOpen(false);
+      }}
+    />
+  );
+
+  const centerPane = (
+    <CenterPanel
+      tab={centerTab}
+      onTabChange={setCenterTab}
+      elements={elements}
+      columns={columns}
+      schema={form?.schema ?? []}
+      selectedCid={selectedCid}
+      issueCids={issueCids}
+      catalogNames={catalogNames}
+      readOnly={readOnly}
+      onSelect={setSelectedCid}
+      onAddType={handleAddType}
+      onAddSection={handleAddSection}
+      onDuplicate={duplicateElement}
+      onRemove={handleRemove}
+      onMove={moveElement}
+      onReorder={reorder}
+      onAddColumn={addColumn}
+      onRemoveColumn={removeColumn}
+    />
+  );
+
+  const detailPane = (
+    <FieldDetailPanel
+      selection={selection}
+      languages={languages}
+      defaultLang={defaultLanguage}
+      columns={columns}
+      catalogs={catalogChoices}
+      knownKeys={knownKeys}
+      allFields={fieldRefs}
+      lockedKeys={lockedKeys}
+      readOnly={readOnly}
+      qa={selectedCid ? getQa(selectedCid) : { must: {}, should: {}, nice: {} }}
+      onChange={updateElement}
+      onQaChange={setQa}
+      onExprValidity={setFieldExprValidity}
+      onOpenCatalogPicker={(cid) => setCatalogPickerCid(cid)}
+    />
+  );
+
+  function renderLayout() {
+    if (!isTablet) {
+      // ── Desktop: 3-pane horizontal splitter (unchanged from prior versions).
+      return (
+        <ResizableSplitter
+          storageKey="editor-3pane"
+          defaultSizes={[24, 44, 32]}
+        >
+          <ResizableSplitter.Panel minSize={16}>
+            {structurePane}
+          </ResizableSplitter.Panel>
+          <ResizableSplitter.Panel minSize={28}>
+            {centerPane}
+          </ResizableSplitter.Panel>
+          <ResizableSplitter.Panel minSize={20}>
+            {detailPane}
+          </ResizableSplitter.Panel>
+        </ResizableSplitter>
+      );
+    }
+    if (isMobile) {
+      // ── Mobile: single column, Center is the default. Structure opens from
+      // a "Show structure" button at the top; Field-detail opens on selection.
+      return (
+        <div className="fe-ed-mobile">
+          <div className="fe-ed-mobile-bar">
+            <Button
+              icon="pi pi-sitemap"
+              label={t('showStructure')}
+              text
+              onClick={() => setStructureDrawerOpen(true)}
+              className="fe-ed-mobile-bar-btn"
+            />
+          </div>
+          <div className="fe-ed-mobile-center">{centerPane}</div>
+        </div>
+      );
+    }
+    // ── Tablet: Structure (narrower left) + Center side-by-side. Field-detail
+    // is the right Sidebar drawer (rendered alongside the dialogs further down).
+    return (
+      <div className="fe-ed-tablet">
+        <div className="fe-ed-tablet-structure">{structurePane}</div>
+        <div className="fe-ed-tablet-center">{centerPane}</div>
+      </div>
+    );
+  }
+
   // ── Render: states ───────────────────────────────────────────────────────────
   const backLink = (
     <Link href={WORKBENCH_HREF} className="fe-ed-back">
@@ -484,61 +632,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
         )}
 
         <div className="fe-ed-body">
-          <ResizableSplitter
-            storageKey="editor-3pane"
-            defaultSizes={[24, 44, 32]}
-          >
-            <ResizableSplitter.Panel minSize={16}>
-              <StructureTree
-                elements={elements}
-                selectedCid={selectedCid}
-                issueCids={issueCids}
-                onSelect={setSelectedCid}
-              />
-            </ResizableSplitter.Panel>
-
-            <ResizableSplitter.Panel minSize={28}>
-              <CenterPanel
-                tab={centerTab}
-                onTabChange={setCenterTab}
-                elements={elements}
-                columns={columns}
-                schema={form.schema}
-                selectedCid={selectedCid}
-                issueCids={issueCids}
-                catalogNames={catalogNames}
-                readOnly={readOnly}
-                onSelect={setSelectedCid}
-                onAddType={handleAddType}
-                onAddSection={handleAddSection}
-                onDuplicate={duplicateElement}
-                onRemove={handleRemove}
-                onMove={moveElement}
-                onReorder={reorder}
-                onAddColumn={addColumn}
-                onRemoveColumn={removeColumn}
-              />
-            </ResizableSplitter.Panel>
-
-            <ResizableSplitter.Panel minSize={20}>
-              <FieldDetailPanel
-                selection={selection}
-                languages={languages}
-                defaultLang={defaultLanguage}
-                columns={columns}
-                catalogs={catalogChoices}
-                knownKeys={knownKeys}
-                allFields={fieldRefs}
-                lockedKeys={lockedKeys}
-                readOnly={readOnly}
-                qa={selectedCid ? getQa(selectedCid) : { must: {}, should: {}, nice: {} }}
-                onChange={updateElement}
-                onQaChange={setQa}
-                onExprValidity={setFieldExprValidity}
-                onOpenCatalogPicker={(cid) => setCatalogPickerCid(cid)}
-              />
-            </ResizableSplitter.Panel>
-          </ResizableSplitter>
+          {renderLayout()}
         </div>
       </div>
 
@@ -606,6 +700,45 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           />
         );
       })()}
+
+      {/* ── Narrow-viewport drawers ─────────────────────────────────────────
+       * Only mounted while the editor is in tablet/mobile mode. PrimeReact's
+       * Sidebar portals to <body>, so we wrap the drawer body in a `.fe-scope`
+       * container — without it, the `.fe-scope`-prefixed pane styles wouldn't
+       * apply inside the portaled DOM subtree. */}
+      {isTablet && (
+        <>
+          {isMobile && (
+            <Sidebar
+              visible={structureDrawerOpen}
+              onHide={() => setStructureDrawerOpen(false)}
+              position="left"
+              className="fe-ed-side-drawer fe-ed-side-drawer-structure"
+              header={t('structure')}
+            >
+              <div className="fe-scope fe-ed-side-drawer-body">
+                {structurePane}
+              </div>
+            </Sidebar>
+          )}
+          <Sidebar
+            visible={detailDrawerOpen}
+            onHide={() => {
+              setDetailDrawerOpen(false);
+              // Closing the drawer also clears selection so the next tap on a
+              // field re-opens it (mirrors the desktop "click again to focus").
+              setSelectedCid(null);
+            }}
+            position="right"
+            className="fe-ed-side-drawer fe-ed-side-drawer-detail"
+            header={selection ? t('fieldDetail') : t('selectAField')}
+          >
+            <div className="fe-scope fe-ed-side-drawer-body">
+              {detailPane}
+            </div>
+          </Sidebar>
+        </>
+      )}
     </div>
   );
 }

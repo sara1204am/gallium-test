@@ -1317,6 +1317,139 @@
   padding: 14px 0 0;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Responsive layout (≤1024 tablet, ≤640 mobile). The desktop 3-pane splitter
+ * is hidden; the body is replaced with a two-pane flex (tablet) or a single
+ * column (mobile). The Field-detail and (on mobile) Structure are moved into
+ * `<Sidebar>` drawers — see `.fe-ed-side-drawer` below.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Tablet (641–1024px): Structure + Center side-by-side. */
+.fe-scope .fe-ed-tablet {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.fe-scope .fe-ed-tablet-structure {
+  flex: 0 0 240px;
+  min-width: 0;
+  border-inline-end: 1px solid var(--fe-line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fe-scope .fe-ed-tablet-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Mobile (≤640px): single column with a top toolbar that opens Structure. */
+.fe-scope .fe-ed-mobile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.fe-scope .fe-ed-mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-mobile-bar-btn.p-button.p-button-text {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.fe-scope .fe-ed-mobile-center {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Shrink the back link's margin and the editor shell height on narrow screens
+ * so the body has room to breathe (the toolbar's height is unchanged). */
+@media (max-width: 1024px) {
+  .fe-scope .fe-ed {
+    /* The browser chrome on tablet leaves more vertical room; the desktop
+     * formula (100vh - 220px) already works, but allow the content to grow
+     * since drawers cover the missing third pane. */
+    height: calc(100vh - 200px);
+  }
+}
+@media (max-width: 640px) {
+  .fe-scope .fe-ed {
+    height: calc(100vh - 180px);
+    min-height: 420px;
+    border-radius: var(--fe-radius);
+  }
+  .fe-scope .fe-ed-back {
+    margin-bottom: 8px;
+  }
+}
+
+/* PrimeReact Sidebar (drawer) used for Structure + Field-detail on narrow
+ * viewports. PrimeReact portals the Sidebar to <body> so `.fe-scope` is not
+ * in its DOM ancestry — these rules are deliberately un-scoped (no `.fe-scope`
+ * prefix) so they apply to the portaled element. The CSS tokens still resolve
+ * because they're declared on `:root` via the Form Engine module's body. */
+.fe-ed-side-drawer.p-sidebar {
+  background: var(--fe-surface, #ffffff);
+  color: var(--fe-ink, #1a1a1a);
+  width: min(440px, 92vw);
+}
+.fe-ed-side-drawer.fe-ed-side-drawer-detail.p-sidebar {
+  width: min(440px, 92vw);
+}
+.fe-ed-side-drawer.fe-ed-side-drawer-structure.p-sidebar {
+  width: min(320px, 88vw);
+}
+@media (max-width: 640px) {
+  .fe-ed-side-drawer.p-sidebar {
+    width: 92vw;
+  }
+}
+.fe-ed-side-drawer .p-sidebar-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--fe-line, #e8e5dc);
+  background: var(--fe-surface-2, #fbfaf7);
+}
+.fe-ed-side-drawer .p-sidebar-header .p-sidebar-header-content {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink, #1a1a1a);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fe-ed-side-drawer .p-sidebar-content {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+/* The `.fe-scope` wrapper inside the drawer body — re-declares tokens via
+ * `.fe-scope :root-like` and lets pane bodies fill the available height. */
+.fe-ed-side-drawer .fe-ed-side-drawer-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+/* The pane bodies fill the drawer content area. */
+.fe-ed-side-drawer .fe-ed-pane {
+  flex: 1;
+  min-height: 0;
+}
+
 /* ── Preview drawer (richer) ────────────────────────────────────────────── */
 .fe-scope .fe-ed-preview {
   background: var(--fe-surface-2);

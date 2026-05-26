@@ -2652,7 +2652,8 @@
       "reanalyzeBusy": "[TODO] Analyzing…",
       "translateStarted": "[TODO] Schema translation started.",
       "translateDone": "[TODO] Schema translated into {languages}.",
-      "translateFailed": "[TODO] Schema translation failed: {error}"
+      "translateFailed": "[TODO] Schema translation failed: {error}",
+      "backToList": "[TODO] Back to list"
     },
     "pipeline": {
       "ariaLabel": "[NEEDS REVIEW] Form ingest pipeline",
@@ -3158,7 +3159,8 @@
         "loading": "[TODO] Loading catalogs…",
         "loadError": "[TODO] Could not load catalogs.",
         "catalogOptionsCount": "[TODO] {count, plural, =0 {No options} one {# option} other {# options}}"
-      }
+      },
+      "showStructure": "[TODO] Show structure"
     },
     "sample": {
       "section": {

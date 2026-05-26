@@ -157,6 +157,49 @@
   flex-shrink: 0;
 }
 
+/* ── Narrow viewports: stack the actions below the title ────────────────── */
+/* At ≤640px the Docs dropdown + "Publish to runtime" button no longer fit
+ * beside the H1: the actions slot collapses below the title block, fills the
+ * available width, and the subtitle is allowed to wrap normally (the previous
+ * over-constrained min-width pushed it into a single-word-per-line column). */
+@media (max-width: 640px) {
+  .fe-section-header {
+    padding: 16px 16px 0;
+  }
+  .fe-section-header-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .fe-section-header-top > .fe-section-header-main {
+    width: 100%;
+    min-width: 0;
+  }
+  .fe-section-header h1 {
+    font-size: 20px;
+    word-break: break-word;
+  }
+  .fe-section-header .fe-section-subtitle {
+    max-width: none;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  .fe-section-header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 0;
+  }
+  /* Header buttons fill the row on phones; the Docs dropdown stays compact. */
+  .fe-section-header-actions > .p-button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .fe-section-header-actions > .fe-docs-trigger {
+    flex: 0 0 auto;
+  }
+}
+
 /* ── Sub-nav (underline tabs) ───────────────────────────────────────────── */
 .fe-nav {
   display: flex;
