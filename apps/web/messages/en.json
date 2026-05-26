@@ -852,7 +852,11 @@
         "successTitle": "Thank you — submitted",
         "successRecorded": "Your response was recorded at {time}.",
         "backToForms": "Back to forms",
-        "viewResponses": "View responses"
+        "viewResponses": "View responses",
+        "title": "Fill form",
+        "notFound": "This form could not be found.",
+        "errorGeneric": "Could not submit the form. Please try again.",
+        "submitAnother": "Submit another response"
       },
       "responses": {
         "title": "Responses",
@@ -861,8 +865,17 @@
         "empty": "No responses yet.",
         "count": "{count} response(s) for {name}.",
         "colSubmitted": "Submitted",
-        "colBy": "By"
-      }
+        "colBy": "By",
+        "errorGeneric": "Could not load responses.",
+        "colActions": "Actions",
+        "anonymous": "Anonymous",
+        "exportPdf": "PDF",
+        "print": "Print",
+        "back": "Back to forms"
+      },
+      "subtitle": "Fill a published form or review its responses.",
+      "error": "Could not load forms.",
+      "versionLabel": "v{version}"
     },
     "library": {
       "title": "Library",
@@ -2811,7 +2824,16 @@
       "reanalyzeButton": "Re-analyze",
       "notDetected": "—",
       "deleteSuccess": "Form deleted.",
-      "deleteError": "Could not delete the form."
+      "deleteError": "Could not delete the form.",
+      "reanalyzeStarted": "AI analysis started — progress shows live.",
+      "reanalyzeQueued": "AI analysis queued.",
+      "analyzeDone": "AI analysis complete — {fieldCount} fields detected.",
+      "analyzeFailed": "AI analysis failed: {error}",
+      "analyzeError": "Couldn't start AI analysis. Please try again.",
+      "reanalyzeBusy": "Analyzing…",
+      "translateStarted": "Schema translation started.",
+      "translateDone": "Schema translated into {languages}.",
+      "translateFailed": "Schema translation failed: {error}"
     },
     "pipeline": {
       "ariaLabel": "Form ingest pipeline",
@@ -2823,7 +2845,14 @@
       "detectedLanguages": "Detected languages",
       "confidence": "AI confidence",
       "fieldCount": "Fields in schema",
-      "fields": "{count, plural, =0 {No fields} one {# field} other {# fields}}"
+      "fields": "{count, plural, =0 {No fields} one {# field} other {# fields}}",
+      "stage": {
+        "extracting": "Extracting document…",
+        "calling_ai": "Analyzing with AI…",
+        "validating": "Validating fields…",
+        "persisting": "Saving schema…"
+      },
+      "progressLabel": "{progress}%"
     },
     "upload": {
       "dropTitle": "Drop documents here or click to browse",
@@ -3340,7 +3369,25 @@
         "suggestEmpty": "No suggestions found.",
         "suggestSubtitle": "Fields that appear across this component’s forms.",
         "generateApplied": "{count} fields added",
-        "close": "Close"
+        "close": "Close",
+        "loading": "Asking AI…",
+        "apply": "Apply",
+        "applyPatch": "Apply change",
+        "expressionPromptLabel": "Describe the rule in plain language",
+        "expressionPromptPlaceholder": "e.g. must be at least 18 and a valid email",
+        "improveTitle": "Improve this field with AI",
+        "improveSubtitle": "Describe how the field should change — the AI proposes a one-click update.",
+        "improvePlaceholder": "e.g. make the label clearer and add a max length",
+        "error": {
+          "ai_feature_disabled": "AI is turned off for this workspace.",
+          "ai_empty_response": "The AI returned an empty response. Try rephrasing.",
+          "ai_invalid_response": "The AI returned an unexpected response. Try again.",
+          "form_engine_forbidden": "You don't have permission to use AI here.",
+          "catalog_not_found": "Catalog not found.",
+          "project_not_found": "Form Engine project not found.",
+          "invalid": "The request was invalid. Try rephrasing.",
+          "generic": "AI request failed. Please try again."
+        }
       },
       "backToWorkbench": "Back to Workbench",
       "loading": "Loading the editor…",
@@ -3955,5 +4002,47 @@
     },
     "empty": "No bug reports match the current filters.",
     "loadMore": "Load more"
+  },
+  "integrations": {
+    "standaloneForms": {
+      "newFromDescription": "New from a description (AI)",
+      "describePlaceholder": "Describe the form you want, e.g. a volunteer sign-up with name, email, availability…",
+      "generateWithAi": "Generate with AI",
+      "generating": "Generating…",
+      "describeFirst": "Describe the form first",
+      "subtitle": "Surface a published form outside the staff app: dedicated landing page, inline widget, or single-use access link. Add placements and issue single-use tokens for anonymous submission.",
+      "newFromExisting": "New from a published form",
+      "selectForm": "Select a published form…",
+      "namePlaceholder": "Display name (optional, defaults to form name)",
+      "createStandalone": "Create standalone",
+      "creating": "Creating…",
+      "pickFormFirst": "Pick a form first",
+      "targetRequired": "Target is required",
+      "targetPlaceholder": "target (page slug, button label, …)",
+      "aiComingSoon": "AI form-from-description is coming in a later release."
+    },
+    "beneficiaryForms": {
+      "loadFailed": "Failed to load assigned forms: {msg}",
+      "assignForm": "Assign a form",
+      "selectForm": "Select a published form…",
+      "dueDate": "Due date",
+      "assign": "Assign",
+      "open": "Open",
+      "markComplete": "Mark complete",
+      "unassign": "Unassign",
+      "cols": {
+        "form": "Form",
+        "status": "Status",
+        "assigned": "Assigned",
+        "due": "Due",
+        "actions": "Actions"
+      }
+    },
+    "admin": {
+      "standaloneForms": {
+        "label": "Standalone forms",
+        "description": "Surface published forms as public landing pages, widgets, or single-use links."
+      }
+    }
   }
 }

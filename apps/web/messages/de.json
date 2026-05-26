@@ -852,7 +852,11 @@
         "successTitle": "Danke — eingereicht",
         "successRecorded": "Ihre Antwort wurde um {time} aufgezeichnet.",
         "backToForms": "Zurück zu Formularen",
-        "viewResponses": "Antworten ansehen"
+        "viewResponses": "Antworten ansehen",
+        "title": "[TODO] Fill form",
+        "notFound": "[TODO] This form could not be found.",
+        "errorGeneric": "[TODO] Could not submit the form. Please try again.",
+        "submitAnother": "[TODO] Submit another response"
       },
       "responses": {
         "title": "Antworten",
@@ -861,8 +865,17 @@
         "empty": "Noch keine Antworten.",
         "count": "{count} Antwort(en) für {name}.",
         "colSubmitted": "Eingereicht",
-        "colBy": "Von"
-      }
+        "colBy": "Von",
+        "errorGeneric": "[TODO] Could not load responses.",
+        "colActions": "[TODO] Actions",
+        "anonymous": "[TODO] Anonymous",
+        "exportPdf": "[TODO] PDF",
+        "print": "[TODO] Print",
+        "back": "[TODO] Back to forms"
+      },
+      "subtitle": "[TODO] Fill a published form or review its responses.",
+      "error": "[TODO] Could not load forms.",
+      "versionLabel": "[TODO] v{version}"
     },
     "library": {
       "title": "Bibliothek",
@@ -2606,7 +2619,16 @@
       "reanalyzeButton": "[TODO] Re-analyze",
       "notDetected": "[TODO] —",
       "deleteSuccess": "[TODO] Form deleted.",
-      "deleteError": "[TODO] Could not delete the form."
+      "deleteError": "[TODO] Could not delete the form.",
+      "reanalyzeStarted": "[TODO] AI analysis started — progress shows live.",
+      "reanalyzeQueued": "[TODO] AI analysis queued.",
+      "analyzeDone": "[TODO] AI analysis complete — {fieldCount} fields detected.",
+      "analyzeFailed": "[TODO] AI analysis failed: {error}",
+      "analyzeError": "[TODO] Couldn't start AI analysis. Please try again.",
+      "reanalyzeBusy": "[TODO] Analyzing…",
+      "translateStarted": "[TODO] Schema translation started.",
+      "translateDone": "[TODO] Schema translated into {languages}.",
+      "translateFailed": "[TODO] Schema translation failed: {error}"
     },
     "pipeline": {
       "ariaLabel": "[NEEDS REVIEW] Form ingest pipeline",
@@ -2618,7 +2640,14 @@
       "detectedLanguages": "[NEEDS REVIEW] Detected languages",
       "confidence": "[NEEDS REVIEW] AI confidence",
       "fieldCount": "[NEEDS REVIEW] Fields in schema",
-      "fields": "[NEEDS REVIEW] {count, plural, =0 {No fields} one {# field} other {# fields}}"
+      "fields": "[NEEDS REVIEW] {count, plural, =0 {No fields} one {# field} other {# fields}}",
+      "stage": {
+        "extracting": "[TODO] Extracting document…",
+        "calling_ai": "[TODO] Analyzing with AI…",
+        "validating": "[TODO] Validating fields…",
+        "persisting": "[TODO] Saving schema…"
+      },
+      "progressLabel": "[TODO] {progress}%"
     },
     "upload": {
       "dropTitle": "[NEEDS REVIEW] Drop documents here or click to browse",
@@ -3114,7 +3143,25 @@
         "suggestEmpty": "Keine Vorschläge gefunden.",
         "suggestSubtitle": "Felder, die in den Formularen dieser Komponente vorkommen.",
         "generateApplied": "{count} Felder hinzugefügt",
-        "close": "Schließen"
+        "close": "Schließen",
+        "loading": "[TODO] Asking AI…",
+        "apply": "[TODO] Apply",
+        "applyPatch": "[TODO] Apply change",
+        "expressionPromptLabel": "[TODO] Describe the rule in plain language",
+        "expressionPromptPlaceholder": "[TODO] e.g. must be at least 18 and a valid email",
+        "improveTitle": "[TODO] Improve this field with AI",
+        "improveSubtitle": "[TODO] Describe how the field should change — the AI proposes a one-click update.",
+        "improvePlaceholder": "[TODO] e.g. make the label clearer and add a max length",
+        "error": {
+          "ai_feature_disabled": "[TODO] AI is turned off for this workspace.",
+          "ai_empty_response": "[TODO] The AI returned an empty response. Try rephrasing.",
+          "ai_invalid_response": "[TODO] The AI returned an unexpected response. Try again.",
+          "form_engine_forbidden": "[TODO] You don't have permission to use AI here.",
+          "catalog_not_found": "[TODO] Catalog not found.",
+          "project_not_found": "[TODO] Form Engine project not found.",
+          "invalid": "[TODO] The request was invalid. Try rephrasing.",
+          "generic": "[TODO] AI request failed. Please try again."
+        }
       },
       "backToWorkbench": "[TODO] Back to Workbench",
       "loading": "[TODO] Loading the editor…",
@@ -3954,6 +4001,48 @@
       "js_error": "[TODO] JS error",
       "unhandled_promise": "[TODO] Unhandled promise",
       "console_error": "[TODO] console.error"
+    }
+  },
+  "integrations": {
+    "standaloneForms": {
+      "newFromDescription": "[TODO] New from a description (AI)",
+      "describePlaceholder": "[TODO] Describe the form you want, e.g. a volunteer sign-up with name, email, availability…",
+      "generateWithAi": "[TODO] Generate with AI",
+      "generating": "[TODO] Generating…",
+      "describeFirst": "[TODO] Describe the form first",
+      "subtitle": "[TODO] Surface a published form outside the staff app: dedicated landing page, inline widget, or single-use access link. Add placements and issue single-use tokens for anonymous submission.",
+      "newFromExisting": "[TODO] New from a published form",
+      "selectForm": "[TODO] Select a published form…",
+      "namePlaceholder": "[TODO] Display name (optional, defaults to form name)",
+      "createStandalone": "[TODO] Create standalone",
+      "creating": "[TODO] Creating…",
+      "pickFormFirst": "[TODO] Pick a form first",
+      "targetRequired": "[TODO] Target is required",
+      "targetPlaceholder": "[TODO] target (page slug, button label, …)",
+      "aiComingSoon": "[TODO] AI form-from-description is coming in a later release."
+    },
+    "beneficiaryForms": {
+      "loadFailed": "[TODO] Failed to load assigned forms: {msg}",
+      "assignForm": "[TODO] Assign a form",
+      "selectForm": "[TODO] Select a published form…",
+      "dueDate": "[TODO] Due date",
+      "assign": "[TODO] Assign",
+      "open": "[TODO] Open",
+      "markComplete": "[TODO] Mark complete",
+      "unassign": "[TODO] Unassign",
+      "cols": {
+        "form": "[TODO] Form",
+        "status": "[TODO] Status",
+        "assigned": "[TODO] Assigned",
+        "due": "[TODO] Due",
+        "actions": "[TODO] Actions"
+      }
+    },
+    "admin": {
+      "standaloneForms": {
+        "label": "[TODO] Standalone forms",
+        "description": "[TODO] Surface published forms as public landing pages, widgets, or single-use links."
+      }
     }
   }
 }
