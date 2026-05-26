@@ -3161,7 +3161,9 @@
         "renderRadio": "[TODO] Radio",
         "loading": "[TODO] Loading catalogs…",
         "loadError": "[TODO] Could not load catalogs.",
-        "catalogOptionsCount": "[TODO] {count, plural, =0 {No options} one {# option} other {# options}}"
+        "catalogOptionsCount": "[TODO] {count, plural, =0 {No options} one {# option} other {# options}}",
+        "groupProject": "[TODO] Project catalogs",
+        "groupSystem": "[TODO] System catalogs"
       },
       "showStructure": "[TODO] Show structure",
       "autoTranslate": {

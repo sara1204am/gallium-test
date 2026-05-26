@@ -3647,6 +3647,8 @@
         "close": "Close",
         "tabLibrary": "From catalog library",
         "tabCreate": "Create new catalog",
+        "groupProject": "Project catalogs",
+        "groupSystem": "System catalogs",
         "search": "Search catalogs by name\u2026",
         "searchEmpty": "No catalogs match your search.",
         "emptyLibrary": "No catalogs in this project yet. Create one from the next tab.",

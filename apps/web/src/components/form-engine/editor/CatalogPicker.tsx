@@ -1,27 +1,37 @@
 'use client';
 
-// Form Engine — Editor in-modal CatalogPicker (R4).
+// Form Engine — Editor in-modal CatalogPicker (R4 + system-catalogs follow-up).
 //
-// Replaces the standalone Catalogs route + screen. Opened from the Basics tab
-// when a `select` / `multiselect` / `radio` field needs a choice list. Two
-// tabs:
-//   1) Library — search + grid of the project's catalogs (filtered by the
-//      form's componentId) with a live option preview on the right.
-//   2) Create  — a minimal "name + description + one option per line" form
-//      that mints a new catalog via `useCreateCatalog()` and immediately binds
-//      it to the field.
+// Opened from the Basics tab when a `select` / `multiselect` / `radio` field
+// needs a choice list. Two tabs:
+//   1) Library — lists BOTH the project-scoped Form-Engine catalogs (via
+//      `useCatalogs(componentId)` over `/api/form-engine/catalogs`) AND the
+//      system-shared catalogs (via `listCatalogs()` over `/api/catalogs`,
+//      the same endpoint the standalone `/admin/catalogs` workbench uses).
+//      Results are de-duplicated by `code` (project rows win on collision)
+//      and rendered as two grouped sections ("Project catalogs" / "System
+//      catalogs"). The search box filters across both groups by name.
+//   2) Create — a minimal "name + description + one option per line" form
+//      that mints a new project catalog via `useCreateCatalog()` and
+//      immediately binds it to the field.
 //
-// Picking a catalog calls `onPick({ code, name })` where `code` is the
-// catalog's stable `uid` (or `id` fallback) — the same value `BasicsTab`
-// writes to `field.catalogCode`.
+// Picking a catalog calls `onPick({ code, name })` where `code` is:
+//   • for project catalogs: the catalog's stable `uid` (or `id` fallback)
+//   • for system catalogs:  the catalog's DB `code` (the slug)
+// — i.e. exactly the value the runtime resolver matches `catalog.code`
+// against in `loadCatalogs`. The standalone workbench writes `code` directly,
+// publishing writes `slugify(name)`; project catalogs use `code = "fe-<uid>"`
+// internally but the `catalogSlugMap` in `package-builder.service` rewrites
+// the bound `uid` → catalog `code` at publish time. Either way the resolver
+// reads the unified `catalog` table, so system catalogs resolve out of the box.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { SelectButton } from 'primereact/selectbutton';
 import {
   useCatalogs,
   useCreateCatalog,
@@ -30,9 +40,14 @@ import type {
   FormEngineCatalog,
   FormEngineCatalogOption,
 } from '@/lib/api/form-engine';
+import {
+  listCatalogs as listSystemCatalogs,
+  listItems as listSystemCatalogItems,
+  type CatalogItemRow as SystemCatalogItemRow,
+} from '@/lib/api/catalog';
 
 export interface CatalogPick {
-  /** Catalog `code` written to `field.catalogCode` (uid ?? id). */
+  /** Catalog `code` written to `field.catalogCode` (project: uid ?? id, system: code). */
   code: string;
   /** Catalog display name (used in the binding chip). */
   name: string;
@@ -40,7 +55,7 @@ export interface CatalogPick {
 
 export interface CatalogPickerProps {
   open: boolean;
-  /** Restrict the catalog list to a component, or null for the project scope. */
+  /** Restrict the project catalog list to a component, or null for the project scope. */
   componentId: string | null;
   /** Project default language — used for option-label resolution in the preview. */
   defaultLanguage: string;
@@ -54,6 +69,29 @@ export interface CatalogPickerProps {
 
 type PickerTab = 'library' | 'create';
 type RenderAs = 'select' | 'multiselect' | 'radio';
+type CatalogSource = 'project' | 'system';
+
+/** Unified DTO the library tab + preview operate over. */
+interface UnifiedCatalog {
+  /** Source-namespaced React key (`project:<id>` / `system:<id>`). */
+  rowKey: string;
+  /** Value written to `field.catalogCode` when the user picks this catalog. */
+  code: string;
+  /** Internal id (project FE catalog `id` or system `catalog.id`). */
+  id: string;
+  /** Display name. */
+  name: string;
+  /** Optional description. */
+  description: string;
+  /** Optional title override (project catalogs). */
+  title: string | null;
+  /** Total item count (used by the eyebrow count + card meta). */
+  optionCount: number;
+  /** Options for the preview, when already known (project catalogs). */
+  options: FormEngineCatalogOption[] | null;
+  /** Source bucket. */
+  source: CatalogSource;
+}
 
 export function CatalogPicker({
   open,
@@ -163,31 +201,89 @@ function LibraryTab({
   onPick,
 }: LibraryTabProps) {
   const t = useTranslations('formEngine.editor.catalogPicker');
-  const query = useCatalogs(componentId ?? undefined);
+  const projectQuery = useCatalogs(componentId ?? undefined);
+  const systemQuery = useQuery({
+    queryKey: ['catalogs', 'system', 'list'],
+    queryFn: listSystemCatalogs,
+  });
   const [search, setSearch] = useState('');
-  const [selectedCode, setSelectedCode] = useState<string | null>(
-    currentCode ?? null,
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  // Project rows → unified, de-duplicated by `code` (project wins on collision).
+  const projectRows: UnifiedCatalog[] = useMemo(() => {
+    const list = projectQuery.data ?? [];
+    return list.map((c) => ({
+      rowKey: `project:${c.id}`,
+      code: projectCatalogCode(c),
+      id: c.id,
+      name: c.name,
+      description: c.description ?? '',
+      title: c.title ?? null,
+      optionCount: c.options.length,
+      options: c.options,
+      source: 'project',
+    }));
+  }, [projectQuery.data]);
+
+  const systemRows: UnifiedCatalog[] = useMemo(() => {
+    const list = systemQuery.data ?? [];
+    const projectCodes = new Set(projectRows.map((r) => r.code));
+    return list
+      .filter((c) => !c.softDelete)
+      .filter((c) => !projectCodes.has(c.code))
+      .map((c) => ({
+        rowKey: `system:${c.id}`,
+        code: c.code,
+        id: c.id,
+        name: c.name ?? c.code,
+        description: c.description ?? '',
+        title: null,
+        // System catalogs only return metadata here — options load lazily.
+        optionCount: c._count?.items ?? 0,
+        options: null,
+        source: 'system',
+      }));
+  }, [systemQuery.data, projectRows]);
+
+  // Seed the selection from `currentCode` once both sources have settled.
+  useEffect(() => {
+    if (selectedKey != null) return;
+    const all = [...projectRows, ...systemRows];
+    if (currentCode != null) {
+      const match = all.find((r) => r.code === currentCode);
+      if (match) {
+        setSelectedKey(match.rowKey);
+        return;
+      }
+    }
+    const first = all[0];
+    if (first) setSelectedKey(first.rowKey);
+  }, [projectRows, systemRows, currentCode, selectedKey]);
+
+  // Search-filter both groups by name.
+  const { filteredProject, filteredSystem } = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filt = (rows: UnifiedCatalog[]) =>
+      q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+    return {
+      filteredProject: filt(projectRows),
+      filteredSystem: filt(systemRows),
+    };
+  }, [projectRows, systemRows, search]);
+
+  const allFiltered = useMemo(
+    () => [...filteredProject, ...filteredSystem],
+    [filteredProject, filteredSystem],
   );
 
-  // Seed selection from currentCode when the list first loads, but only if the
-  // user hasn't moved the selection themselves yet.
-  useEffect(() => {
-    if (selectedCode != null) return;
-    const first = query.data?.[0];
-    if (first) setSelectedCode(catalogCode(first));
-  }, [query.data, selectedCode]);
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = query.data ?? [];
-    if (!q) return list;
-    return list.filter((c) => c.name.toLowerCase().includes(q));
-  }, [query.data, search]);
-
   const selected =
-    filtered.find((c) => catalogCode(c) === selectedCode) ?? filtered[0] ?? null;
+    allFiltered.find((r) => r.rowKey === selectedKey) ?? allFiltered[0] ?? null;
 
-  if (query.isLoading) {
+  const isLoading = projectQuery.isLoading || systemQuery.isLoading;
+  const isError = projectQuery.isError && systemQuery.isError;
+  const totalRows = projectRows.length + systemRows.length;
+
+  if (isLoading) {
     return (
       <div className="fe-ed-empty" style={{ flex: 1 }}>
         <i className="pi pi-spinner pi-spin" aria-hidden />
@@ -195,7 +291,7 @@ function LibraryTab({
       </div>
     );
   }
-  if (query.isError) {
+  if (isError) {
     return (
       <div className="fe-ed-empty" style={{ flex: 1 }}>
         <i className="pi pi-exclamation-triangle" aria-hidden />
@@ -203,7 +299,7 @@ function LibraryTab({
       </div>
     );
   }
-  if ((query.data ?? []).length === 0) {
+  if (totalRows === 0) {
     return (
       <div className="fe-ed-empty" style={{ flex: 1 }}>
         <i className="pi pi-tag" aria-hidden />
@@ -227,50 +323,42 @@ function LibraryTab({
       </div>
 
       <div className="fe-ed-cp-split">
-        <ul className="fe-ed-cp-grid" role="listbox" aria-label={t('tabLibrary')}>
-          {filtered.length === 0 && (
-            <li className="fe-ed-empty" style={{ gridColumn: '1 / -1' }}>
+        <div
+          className="fe-ed-cp-groups"
+          role="listbox"
+          aria-label={t('tabLibrary')}
+        >
+          {allFiltered.length === 0 && (
+            <div className="fe-ed-empty">
               <i className="pi pi-search" aria-hidden />
               <span className="fe-ed-empty-text">{t('searchEmpty')}</span>
-            </li>
+            </div>
           )}
-          {filtered.map((c) => {
-            const code = catalogCode(c);
-            const isSelected = code === catalogCode(selected ?? c) && selected?.id === c.id;
-            return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  className={`fe-ed-cp-card${isSelected ? ' is-selected' : ''}`}
-                  onClick={() => setSelectedCode(code)}
-                  onDoubleClick={() => onPick({ code, name: c.name })}
-                >
-                  <span className="fe-ed-cp-card-icon">
-                    <i className="pi pi-tag" aria-hidden />
-                  </span>
-                  <span className="fe-ed-cp-card-name">{c.name}</span>
-                  <span className="fe-ed-cp-card-meta">
-                    {t('catalogOptionsCount', { count: c.options.length })}
-                  </span>
-                  <span className="fe-ed-cp-card-chips">
-                    {c.options.slice(0, 4).map((o, idx) => (
-                      <span key={idx} className="fe-ed-cp-card-chip">
-                        {renderOptionLabel(o, defaultLanguage)}
-                      </span>
-                    ))}
-                    {c.options.length > 4 && (
-                      <span className="fe-ed-cp-card-chip is-more">
-                        +{c.options.length - 4}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+
+          {filteredProject.length > 0 && (
+            <CatalogGroup
+              label={t('groupProject')}
+              count={filteredProject.length}
+              rows={filteredProject}
+              selectedKey={selected?.rowKey ?? null}
+              defaultLanguage={defaultLanguage}
+              onSelect={setSelectedKey}
+              onPick={onPick}
+            />
+          )}
+
+          {filteredSystem.length > 0 && (
+            <CatalogGroup
+              label={t('groupSystem')}
+              count={filteredSystem.length}
+              rows={filteredSystem}
+              selectedKey={selected?.rowKey ?? null}
+              defaultLanguage={defaultLanguage}
+              onSelect={setSelectedKey}
+              onPick={onPick}
+            />
+          )}
+        </div>
 
         <CatalogDetail
           catalog={selected}
@@ -283,13 +371,90 @@ function LibraryTab({
   );
 }
 
+interface CatalogGroupProps {
+  label: string;
+  count: number;
+  rows: UnifiedCatalog[];
+  selectedKey: string | null;
+  defaultLanguage: string;
+  onSelect: (rowKey: string) => void;
+  onPick: (pick: CatalogPick) => void;
+}
+
+function CatalogGroup({
+  label,
+  count,
+  rows,
+  selectedKey,
+  defaultLanguage,
+  onSelect,
+  onPick,
+}: CatalogGroupProps) {
+  const t = useTranslations('formEngine.editor.catalogPicker');
+  return (
+    <section className="fe-ed-cp-group">
+      <header className="fe-ed-cp-group-head">
+        <span className="fe-ed-cp-group-label">{label}</span>
+        <span className="fe-ed-cp-group-count">{count}</span>
+        <span className="fe-ed-cp-group-rule" aria-hidden />
+      </header>
+      <ul className="fe-ed-cp-grid">
+        {rows.map((row) => {
+          const isSelected = row.rowKey === selectedKey;
+          return (
+            <li key={row.rowKey}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                className={`fe-ed-cp-card${isSelected ? ' is-selected' : ''}`}
+                onClick={() => onSelect(row.rowKey)}
+                onDoubleClick={() => onPick({ code: row.code, name: row.name })}
+              >
+                <span className="fe-ed-cp-card-icon">
+                  <i
+                    className={
+                      row.source === 'system'
+                        ? 'pi pi-database'
+                        : 'pi pi-tag'
+                    }
+                    aria-hidden
+                  />
+                </span>
+                <span className="fe-ed-cp-card-name">{row.name}</span>
+                <span className="fe-ed-cp-card-meta">
+                  {t('catalogOptionsCount', { count: row.optionCount })}
+                </span>
+                {row.options && row.options.length > 0 && (
+                  <span className="fe-ed-cp-card-chips">
+                    {row.options.slice(0, 4).map((o, idx) => (
+                      <span key={idx} className="fe-ed-cp-card-chip">
+                        {renderOptionLabel(o, defaultLanguage)}
+                      </span>
+                    ))}
+                    {row.options.length > 4 && (
+                      <span className="fe-ed-cp-card-chip is-more">
+                        +{row.options.length - 4}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function CatalogDetail({
   catalog,
   defaultLanguage,
   fieldType,
   onPick,
 }: {
-  catalog: FormEngineCatalog | null;
+  catalog: UnifiedCatalog | null;
   defaultLanguage: string;
   fieldType: RenderAs;
   onPick: (pick: CatalogPick) => void;
@@ -299,7 +464,14 @@ function CatalogDetail({
 
   useEffect(() => {
     setRenderAs(fieldType);
-  }, [fieldType, catalog?.id]);
+  }, [fieldType, catalog?.rowKey]);
+
+  // Lazy-load system catalog items when the user selects a system row.
+  const itemsQuery = useQuery({
+    queryKey: ['catalogs', 'system', 'items', catalog?.id ?? ''],
+    queryFn: () => listSystemCatalogItems(catalog!.id, { activeOnly: true }),
+    enabled: catalog != null && catalog.source === 'system',
+  });
 
   if (!catalog) {
     return (
@@ -312,13 +484,18 @@ function CatalogDetail({
     );
   }
 
-  const code = catalogCode(catalog);
-  const options = catalog.options;
+  const options: FormEngineCatalogOption[] =
+    catalog.options ??
+    (itemsQuery.data ? systemItemsToOptions(itemsQuery.data) : []);
+
+  const loadingOptions = catalog.source === 'system' && itemsQuery.isLoading;
 
   return (
     <aside className="fe-ed-cp-detail">
       <div className="fe-ed-cp-detail-head">
-        <div className="fe-ed-cp-detail-title">{catalog.title || catalog.name}</div>
+        <div className="fe-ed-cp-detail-title">
+          {catalog.title || catalog.name}
+        </div>
         {catalog.description && (
           <div className="fe-ed-cp-detail-desc">{catalog.description}</div>
         )}
@@ -329,23 +506,30 @@ function CatalogDetail({
           <span className="fe-ed-cp-detail-section-title">
             {t('previewTitle')}
           </span>
-          <SelectButton
+          <SegmentedRenderToggle
             value={renderAs}
-            options={[
-              { label: t('renderSelect'), value: 'select' },
-              { label: t('renderMulti'), value: 'multiselect' },
-              { label: t('renderRadio'), value: 'radio' },
-            ]}
-            onChange={(e) => e.value && setRenderAs(e.value as RenderAs)}
-            aria-label={t('previewTitle')}
+            onChange={setRenderAs}
+            labels={{
+              select: t('renderSelect'),
+              multiselect: t('renderMulti'),
+              radio: t('renderRadio'),
+            }}
+            ariaLabel={t('previewTitle')}
           />
         </div>
         <div className="fe-ed-cp-preview-box">
-          <RenderPreview
-            options={options}
-            renderAs={renderAs}
-            defaultLanguage={defaultLanguage}
-          />
+          {loadingOptions ? (
+            <div className="fe-ed-empty" style={{ padding: 8 }}>
+              <i className="pi pi-spinner pi-spin" aria-hidden />
+              <span className="fe-ed-empty-text">{t('loading')}</span>
+            </div>
+          ) : (
+            <RenderPreview
+              options={options}
+              renderAs={renderAs}
+              defaultLanguage={defaultLanguage}
+            />
+          )}
         </div>
       </div>
 
@@ -370,10 +554,52 @@ function CatalogDetail({
           type="button"
           label={t('use')}
           icon="pi pi-check"
-          onClick={() => onPick({ code, name: catalog.name })}
+          onClick={() => onPick({ code: catalog.code, name: catalog.name })}
         />
       </div>
     </aside>
+  );
+}
+
+// Compact segmented control replacing the SelectButton trio. One-line pill row
+// with `--fe-*` tokens — `Pills`-style instead of three filled primary buttons.
+function SegmentedRenderToggle({
+  value,
+  onChange,
+  labels,
+  ariaLabel,
+}: {
+  value: RenderAs;
+  onChange: (next: RenderAs) => void;
+  labels: { select: string; multiselect: string; radio: string };
+  ariaLabel: string;
+}) {
+  const items: Array<{ value: RenderAs; label: string }> = [
+    { value: 'select', label: labels.select },
+    { value: 'multiselect', label: labels.multiselect },
+    { value: 'radio', label: labels.radio },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="fe-ed-cp-segmented"
+    >
+      {items.map((it) => {
+        const active = it.value === value;
+        return (
+          <button
+            key={it.value}
+            type="button"
+            className={`fe-ed-cp-segmented-pill${active ? ' is-active' : ''}`}
+            aria-pressed={active}
+            onClick={() => onChange(it.value)}
+          >
+            {it.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -390,7 +616,12 @@ function RenderPreview({
   if (renderAs === 'select') {
     return (
       <div className="fe-ed-cp-preview-select">
-        <span>{renderOptionLabel(sample[0] ?? { value: '', label: '' }, defaultLanguage)}</span>
+        <span>
+          {renderOptionLabel(
+            sample[0] ?? { value: '', label: '' },
+            defaultLanguage,
+          )}
+        </span>
         <i className="pi pi-chevron-down" aria-hidden />
       </div>
     );
@@ -456,7 +687,7 @@ function CreateTab({ componentId, defaultLanguage, onPick }: CreateTabProps) {
       },
       {
         onSuccess: (cat) => {
-          onPick({ code: catalogCode(cat), name: cat.name });
+          onPick({ code: projectCatalogCode(cat), name: cat.name });
         },
         onError: () => setError(t('createError')),
       },
@@ -557,8 +788,8 @@ function CreateTab({ componentId, defaultLanguage, onPick }: CreateTabProps) {
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
-/** Stable catalog code we write to `field.catalogCode` (uid first, id fallback). */
-function catalogCode(c: FormEngineCatalog): string {
+/** Stable catalog code we write to `field.catalogCode` for project catalogs. */
+function projectCatalogCode(c: FormEngineCatalog): string {
   return c.uid ?? c.id;
 }
 
@@ -575,6 +806,22 @@ function renderOptionLabel(
     if (typeof first === 'string') return first;
   }
   return option.value;
+}
+
+/** Map system `catalog_item` rows to the preview-friendly option shape. */
+function systemItemsToOptions(
+  items: SystemCatalogItemRow[],
+): FormEngineCatalogOption[] {
+  return items
+    .filter((it) => !it.softDelete)
+    .map((it) => {
+      const labelMap = it.labelTranslations;
+      const label: FormEngineCatalogOption['label'] =
+        labelMap && typeof labelMap === 'object' && Object.keys(labelMap).length
+          ? (labelMap as Record<string, string>)
+          : it.label ?? it.code;
+      return { value: it.code, label };
+    });
 }
 
 /**
