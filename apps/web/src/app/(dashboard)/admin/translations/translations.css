@@ -116,6 +116,23 @@
   animation: shimmer 1.4s infinite;
 }
 
+/* AI generation overlay — sits on top of the textarea while a sync AI call
+ * runs. Violet-tinted shimmer so it reads as AI activity. */
+.tm-root .tm-skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    rgba(124, 58, 237, 0.05) 25%,
+    rgba(124, 58, 237, 0.18) 50%,
+    rgba(124, 58, 237, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
 /* ─── Bootstrap-gate full-page spinner ────────────────────────────────── */
 .tm-root .tm-bootstrap-gate {
   display: flex;

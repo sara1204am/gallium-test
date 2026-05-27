@@ -1,17 +1,39 @@
 'use client';
 
-import { bulkDeleteKeys, downloadExport, type ApiKey } from '@/lib/api/translations';
+import { useRef, useState } from 'react';
+import { OverlayPanel } from 'primereact/overlaypanel';
+import {
+  AIConfigurationError,
+  aiGenerateBatch,
+  bulkDeleteKeys,
+  downloadExport,
+  type ApiKey,
+} from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
+import { useAIJobsStore } from '../../_hooks/useAIJobsStore';
 import { Icon } from '../ui';
 
 export interface MultiSelectToolbarProps {
   selected: ApiKey[];
   onClear: () => void;
   onRefresh: () => void;
+  /** Active languages, used to populate the "Generate with AI" dropdown. */
+  languages: Array<{ code: string; name: string }>;
+  /** Called when a batch is enqueued — opens the bulk-review dialog on completion. */
+  onBatchReady?: (batchId: string) => void;
 }
 
-export function MultiSelectToolbar({ selected, onClear, onRefresh }: MultiSelectToolbarProps) {
+export function MultiSelectToolbar({
+  selected,
+  onClear,
+  onRefresh,
+  languages,
+  onBatchReady,
+}: MultiSelectToolbarProps) {
   const toastRef = useTranslationsToast();
+  const startJob = useAIJobsStore((s) => s.start);
+  const overlayRef = useRef<OverlayPanel>(null);
+  const [generating, setGenerating] = useState(false);
 
   if (selected.length === 0) return null;
 
@@ -19,6 +41,48 @@ export function MultiSelectToolbar({ selected, onClear, onRefresh }: MultiSelect
     toastRef.current?.show({ severity: 'success', summary: 'OK', detail: msg, life: 3000 });
   const showError = (msg: string) =>
     toastRef.current?.show({ severity: 'error', summary: 'Error', detail: msg, life: 4000 });
+
+  const onGenerateLang = async (lang: string) => {
+    setGenerating(true);
+    overlayRef.current?.hide();
+    try {
+      const res = await aiGenerateBatch({
+        keyIds: selected.map((k) => k.id),
+        targetLangs: [lang],
+      });
+      startJob({
+        jobId: res.jobId,
+        kind: 'generate-translations',
+        label: `Generating ${res.count} translations`,
+        progress: 0,
+        state: 'waiting',
+        batchId: res.batchId,
+        onDone: (batchId) => {
+          if (batchId && onBatchReady) onBatchReady(batchId);
+          if (!batchId && onBatchReady) onBatchReady(res.batchId);
+        },
+      });
+      toastRef.current?.show({
+        severity: 'info',
+        summary: 'AI generation enqueued',
+        detail: `Review dialog opens when ${res.count} translation${res.count === 1 ? '' : 's'} finish.`,
+        life: 3500,
+      });
+    } catch (e) {
+      if (e instanceof AIConfigurationError) {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'AI not configured',
+          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          life: 4000,
+        });
+      } else {
+        showError(`Generate failed${e instanceof Error ? `: ${e.message}` : ''}`);
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const onDelete = async () => {
     if (!window.confirm(`Delete ${selected.length} key(s)? This will record a DELETE history row.`)) return;
@@ -71,8 +135,8 @@ export function MultiSelectToolbar({ selected, onClear, onRefresh }: MultiSelect
       <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.15)' }} />
       <button
         type="button"
-        disabled
-        title="Coming in Phase 3"
+        onClick={(e) => overlayRef.current?.toggle(e)}
+        disabled={generating}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -82,13 +146,54 @@ export function MultiSelectToolbar({ selected, onClear, onRefresh }: MultiSelect
           color: '#e2e8f0',
           padding: '5px 10px',
           borderRadius: 6,
-          cursor: 'not-allowed',
+          cursor: generating ? 'wait' : 'pointer',
           fontSize: 12,
-          opacity: 0.6,
         }}
       >
         <Icon name="sparkles" size={13} color="var(--tm-ai)" /> Generate with AI
+        <Icon name="chevronDown" size={11} color="currentColor" />
       </button>
+      <OverlayPanel ref={overlayRef} style={{ width: 220 }} dismissable>
+        <div style={{ fontFamily: 'var(--tm-font)' }}>
+          <div
+            style={{
+              padding: '4px 6px 8px',
+              fontSize: 10,
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
+              color: 'var(--tm-text-3)',
+            }}
+          >
+            Target language
+          </div>
+          {languages.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => void onGenerateLang(l.code)}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '8px 10px',
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer',
+                fontSize: 13,
+                color: 'var(--tm-text)',
+                borderRadius: 4,
+              }}
+            >
+              {l.name} <span style={{ color: 'var(--tm-text-3)' }}>· {l.code}</span>
+            </button>
+          ))}
+          {languages.length === 0 && (
+            <div style={{ fontSize: 12, color: 'var(--tm-text-3)', padding: 8 }}>
+              No active languages.
+            </div>
+          )}
+        </div>
+      </OverlayPanel>
       <button
         type="button"
         onClick={onExportSelected}

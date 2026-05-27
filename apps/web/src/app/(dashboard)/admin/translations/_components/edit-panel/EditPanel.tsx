@@ -1,16 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Sidebar } from 'primereact/sidebar';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
 import { TabView, TabPanel } from 'primereact/tabview';
 import {
+  AIConfigurationError,
+  aiCheckLengths,
+  aiGenerateOne,
+  aiSuggest,
+  aiValidate,
   checkUnique,
   createKey,
   getKey,
   updateKey,
+  type AISuggestResponse,
+  type AISuggestVariant,
+  type AIValidateMessage,
   type ApiKey,
   type ApiKeyValue,
 } from '@/lib/api/translations';
@@ -18,6 +26,11 @@ import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 import { Btn, AIBadge, StatusTag, Icon, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
+import { SuggestionsPanel } from './SuggestionsPanel';
+import { SemanticValidateMessages } from './SemanticValidateMessages';
+import { ExplainKeyOverlay, type ExplainKeyOverlayHandle } from './ExplainKeyOverlay';
+import { DescriptionSuggestion } from './DescriptionSuggestion';
+import { NamespaceSuggestion } from './NamespaceSuggestion';
 
 const KEY_PATH_REGEX = /^[a-zA-Z0-9._-]+$/;
 
@@ -35,6 +48,8 @@ interface ValueDraft {
   value: string;
   status: 'DRAFT' | 'PUBLISHED';
   isAiGenerated: boolean;
+  /** 0..1 — populated from server, refreshed when AI generates inline. */
+  aiConfidence: number | null;
 }
 
 function toValueDraft(v: ApiKeyValue | undefined): ValueDraft {
@@ -42,8 +57,34 @@ function toValueDraft(v: ApiKeyValue | undefined): ValueDraft {
     value: v?.value ?? '',
     status: v?.status ?? 'DRAFT',
     isAiGenerated: v?.isAiGenerated ?? false,
+    aiConfidence: v?.aiConfidence ?? null,
   };
 }
+
+interface LangAiState {
+  generating: boolean;
+  suggesting: boolean;
+  validating: boolean;
+  suggestions: AISuggestResponse | null;
+  selectedTone: 'formal' | 'neutral' | 'colloquial' | null;
+}
+
+const emptyAiState: LangAiState = {
+  generating: false,
+  suggesting: false,
+  validating: false,
+  suggestions: null,
+  selectedTone: null,
+};
+
+/** Map FR-AI-04 inferredUiType → max OK ratio (≤ ratio is green). */
+const UI_TYPE_MAX_RATIO: Record<string, number> = {
+  button: 1.3,
+  tab: 1.3,
+  label: 1.4,
+  heading: 1.5,
+  body: 1.7,
+};
 
 export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPanelProps) {
   const toastRef = useTranslationsToast();
@@ -64,6 +105,17 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [activeLang, setActiveLang] = useState(languages[0]?.code ?? 'en');
   const [activeTab, setActiveTab] = useState<'translation' | 'history'>('translation');
 
+  // ─── AI-specific state ──────────────────────────────────────────────────
+  const [aiByLang, setAiByLang] = useState<Record<string, LangAiState>>({});
+  const [validateMessages, setValidateMessages] = useState<AIValidateMessage[] | null>(null);
+  const [validateRunning, setValidateRunning] = useState(false);
+  const [inferredUiType, setInferredUiType] = useState<string | null>(null);
+  const [enBlurred, setEnBlurred] = useState(false);
+  const explainRef = useRef<ExplainKeyOverlayHandle>(null);
+
+  const setLangAi = (lang: string, patch: Partial<LangAiState>) =>
+    setAiByLang((s) => ({ ...s, [lang]: { ...(s[lang] ?? emptyAiState), ...patch } }));
+
   const baseLang = useMemo(() => languages.find((l) => l.isBase) ?? languages[0], [languages]);
 
   // Load key data on open.
@@ -71,7 +123,9 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     if (!open || !keyId) return;
     const seed = () => {
       const empty: Record<string, ValueDraft> = {};
-      for (const l of languages) empty[l.code] = { value: '', status: 'DRAFT', isAiGenerated: false };
+      for (const l of languages) {
+        empty[l.code] = { value: '', status: 'DRAFT', isAiGenerated: false, aiConfidence: null };
+      }
       setKeyData(null);
       setKeyPath('');
       setCode('');
@@ -82,12 +136,20 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       setCodeTaken(false);
       setKeyPathError(null);
       setActiveTab('translation');
+      setAiByLang({});
+      setValidateMessages(null);
+      setInferredUiType(null);
+      setEnBlurred(false);
     };
     if (isNew) {
       seed();
       return;
     }
     setLoading(true);
+    setAiByLang({});
+    setValidateMessages(null);
+    setInferredUiType(null);
+    setEnBlurred(true); // existing key — EN value already entered, skip create-mode triggers.
     void getKey(keyId)
       .then((k) => {
         setKeyData(k);
@@ -205,6 +267,161 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     return { ratio, ok: r >= 0.5 && r <= 2.0 };
   };
 
+  /**
+   * Per FR-AI-04 — color the length indicator green/yellow/red based on the
+   * inferred UI type of the key. Falls back to the conservative `body`
+   * threshold when no inference has run yet.
+   */
+  const ratioSeverity = (text: string): 'ok' | 'warn' | 'over' | null => {
+    const en = values[baseLang?.code ?? 'en']?.value ?? '';
+    if (!en || !text) return null;
+    const ratio = text.length / en.length;
+    const maxOk = inferredUiType ? UI_TYPE_MAX_RATIO[inferredUiType] ?? 1.7 : 1.7;
+    if (ratio <= maxOk) return 'ok';
+    if (ratio <= maxOk * 1.25) return 'warn';
+    return 'over';
+  };
+
+  /** Fire-and-forget length-inference batch when an existing key has no cached UI type. */
+  useEffect(() => {
+    if (!open || isNew || !keyData) return;
+    if (inferredUiType) return;
+    let cancelled = false;
+    void aiCheckLengths()
+      .then((res) => {
+        if (cancelled) return;
+        const own = res.issues.find((i) => i.keyId === keyData.id);
+        // The check sets translation_key.metadata.inferredUiType server-side
+        // even when no issue exists — but the only thing we can observe from
+        // the response is the issue row. Re-fetching the key would be heavy,
+        // so we cache whatever the issue reported, or `body` as a safe default.
+        setInferredUiType(own?.inferredUiType ?? 'body');
+      })
+      .catch(() => {
+        // Length inference is opportunistic — ignore failures (AI not configured, etc.).
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isNew, keyData, inferredUiType]);
+
+  // ─── AI: Generate one ──────────────────────────────────────────────────
+  const runGenerate = async (lang: string) => {
+    if (!keyData || isNew) return;
+    setLangAi(lang, { generating: true });
+    try {
+      const res = await aiGenerateOne({ keyId: keyData.id, targetLang: lang });
+      setValues((v) => ({
+        ...v,
+        [lang]: {
+          value: res.translation,
+          status: 'DRAFT',
+          isAiGenerated: true,
+          aiConfidence: res.confidence,
+        },
+      }));
+      toastRef.current?.show({
+        severity: 'success',
+        summary: 'AI generated',
+        detail: `${Math.round(res.confidence * 100)}% confidence`,
+        life: 3000,
+      });
+    } catch (e) {
+      if (e instanceof AIConfigurationError) {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'AI not configured',
+          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          life: 4000,
+        });
+      } else {
+        toastRef.current?.show({
+          severity: 'error',
+          summary: 'AI generate failed',
+          detail: e instanceof Error ? e.message : 'Unknown',
+          life: 4000,
+        });
+      }
+    } finally {
+      setLangAi(lang, { generating: false });
+    }
+  };
+
+  // ─── AI: Suggestions panel ─────────────────────────────────────────────
+  const runSuggestions = async (lang: string) => {
+    if (!keyData || isNew) return;
+    setLangAi(lang, { suggesting: true });
+    try {
+      const res = await aiSuggest({ keyId: keyData.id, targetLang: lang });
+      setLangAi(lang, { suggesting: false, suggestions: res, selectedTone: null });
+    } catch (e) {
+      if (e instanceof AIConfigurationError) {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'AI not configured',
+          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          life: 4000,
+        });
+      } else {
+        toastRef.current?.show({
+          severity: 'error',
+          summary: 'Suggest failed',
+          detail: e instanceof Error ? e.message : 'Unknown',
+          life: 4000,
+        });
+      }
+      setLangAi(lang, { suggesting: false });
+    }
+  };
+
+  const onPickSuggestion = (
+    lang: string,
+    tone: 'formal' | 'neutral' | 'colloquial',
+    variant: AISuggestVariant,
+  ) => {
+    setValues((v) => {
+      const cur = v[lang] ?? { value: '', status: 'DRAFT' as const, isAiGenerated: false, aiConfidence: null };
+      return {
+        ...v,
+        [lang]: {
+          ...cur,
+          value: variant.translation,
+          isAiGenerated: true,
+          aiConfidence: variant.confidence,
+        },
+      };
+    });
+    setLangAi(lang, { selectedTone: tone });
+  };
+
+  // ─── AI: Validate (semantic) ───────────────────────────────────────────
+  const runValidate = async () => {
+    if (!keyData || isNew) return;
+    setValidateRunning(true);
+    try {
+      const res = await aiValidate({ keyId: keyData.id });
+      setValidateMessages(res.messages);
+    } catch (e) {
+      if (e instanceof AIConfigurationError) {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'AI not configured',
+          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          life: 4000,
+        });
+      } else {
+        toastRef.current?.show({
+          severity: 'error',
+          summary: 'Validate failed',
+          detail: e instanceof Error ? e.message : 'Unknown',
+          life: 4000,
+        });
+      }
+    } finally {
+      setValidateRunning(false);
+    }
+  };
+
   const isPlaceholderMismatch = (text: string): boolean => {
     const en = values[baseLang?.code ?? 'en']?.value ?? '';
     if (!en || !text) return false;
@@ -250,9 +467,38 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     color: 'var(--tm-text)',
                     fontFamily: 'var(--tm-mono)',
                     lineHeight: 1.2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
                   }}
                 >
-                  {isNew ? 'New translation key' : keyData?.keyPath ?? '—'}
+                  <span>{isNew ? 'New translation key' : keyData?.keyPath ?? '—'}</span>
+                  {!isNew && keyData && (
+                    <>
+                      <button
+                        type="button"
+                        title="Explain this key with AI"
+                        aria-label="Explain this key with AI"
+                        onClick={(e) => explainRef.current?.toggle(e)}
+                        style={{
+                          width: 22,
+                          height: 22,
+                          padding: 0,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: '1px solid var(--tm-border)',
+                          borderRadius: 99,
+                          background: 'var(--tm-ai-light)',
+                          color: 'var(--tm-ai)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Icon name="info" size={12} color="var(--tm-ai)" />
+                      </button>
+                      <ExplainKeyOverlay ref={explainRef} keyId={keyData.id} />
+                    </>
+                  )}
                 </div>
                 {!isNew && keyData && (
                   <div
@@ -335,6 +581,19 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                           This keyPath is already in use.
                         </div>
                       )}
+                      {isNew && baseLang && (
+                        <NamespaceSuggestion
+                          enabled={isNew}
+                          keyPath={keyPath}
+                          value={values[baseLang.code]?.value ?? ''}
+                          onApply={(ns) => {
+                            // Replace just the namespace portion (everything before the
+                            // last `.`), keep the leaf intact. If no `.` exists yet, prefix.
+                            const leaf = keyPath.includes('.') ? keyPath.split('.').pop() ?? keyPath : keyPath;
+                            setKeyPath(`${ns}.${leaf}`);
+                          }}
+                        />
+                      )}
                     </div>
                     <div>
                       <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
@@ -363,6 +622,13 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         rows={2}
                         style={{ width: '100%' }}
                       />
+                      {isNew && enBlurred && !description && baseLang && values[baseLang.code]?.value && (
+                        <DescriptionSuggestion
+                          keyPath={keyPath}
+                          value={values[baseLang.code]?.value ?? ''}
+                          onApply={(d) => setDescription(d)}
+                        />
+                      )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>Shared translation</span>
@@ -451,24 +717,41 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
 
                   {languages.map((lang) => {
                     if (activeLang !== lang.code) return null;
-                    const val = values[lang.code] ?? { value: '', status: 'DRAFT', isAiGenerated: false };
+                    const val = values[lang.code] ?? { value: '', status: 'DRAFT' as const, isAiGenerated: false, aiConfidence: null };
                     const ratio = charRatio(val.value);
+                    const severity = ratioSeverity(val.value);
                     const mismatch = !lang.isBase && isPlaceholderMismatch(val.value);
                     const enValue = values[baseLang?.code ?? 'en']?.value ?? '';
+                    const aiState = aiByLang[lang.code] ?? emptyAiState;
+                    const ratioColor =
+                      severity === 'over'
+                        ? '#b91c1c'
+                        : severity === 'warn'
+                          ? '#b45309'
+                          : '#16a34a';
                     return (
                       <div key={lang.code} style={{ padding: '14px 0 0' }}>
-                        <InputTextarea
-                          value={val.value}
-                          onChange={(e) =>
-                            setValues((v) => ({ ...v, [lang.code]: { ...val, value: e.target.value } }))
-                          }
-                          rows={4}
-                          style={{ width: '100%' }}
-                          placeholder={lang.isBase ? 'Enter the base translation…' : `Enter ${lang.name} translation…`}
-                        />
+                        <div style={{ position: 'relative' }}>
+                          <InputTextarea
+                            value={val.value}
+                            onChange={(e) =>
+                              setValues((v) => ({ ...v, [lang.code]: { ...val, value: e.target.value } }))
+                            }
+                            onBlur={() => {
+                              if (lang.isBase) setEnBlurred(true);
+                            }}
+                            rows={4}
+                            style={{ width: '100%' }}
+                            placeholder={lang.isBase ? 'Enter the base translation…' : `Enter ${lang.name} translation…`}
+                            disabled={aiState.generating}
+                          />
+                          {aiState.generating && <div className="tm-skeleton-shimmer" aria-hidden />}
+                        </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                           <StatusTag status={val.status} small />
-                          {val.isAiGenerated && <AIBadge />}
+                          {val.isAiGenerated && (
+                            <AIBadge confidence={val.aiConfidence ?? undefined} />
+                          )}
                           {mismatch && (
                             <span
                               style={{
@@ -484,20 +767,47 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                             </span>
                           )}
                           {ratio && (
-                            <span style={{ fontSize: 11, color: ratio.ok ? 'var(--tm-text-3)' : '#b45309', marginLeft: 'auto' }}>
-                              {val.value.length} chars · {ratio.ratio}× EN{!ratio.ok && ' ⚠️'}
+                            <span style={{ fontSize: 11, color: ratioColor, marginLeft: 'auto' }}>
+                              {val.value.length} chars · {ratio.ratio}× EN
+                              {inferredUiType && (
+                                <span style={{ color: 'var(--tm-text-3)', marginLeft: 4 }}>
+                                  · {inferredUiType}
+                                </span>
+                              )}
                             </span>
                           )}
                         </div>
                         {!lang.isBase && (
                           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                            <Btn variant="outline" icon="sparkles" disabled title="Coming in Phase 3">
+                            <Btn
+                              variant="outline"
+                              icon="sparkles"
+                              onClick={() => void runGenerate(lang.code)}
+                              loading={aiState.generating}
+                              disabled={isNew || !keyData}
+                              title={isNew ? 'Save the key first to generate with AI' : undefined}
+                            >
                               Generate with AI
                             </Btn>
-                            <Btn variant="outline" icon="layers" disabled title="Coming in Phase 3">
+                            <Btn
+                              variant="outline"
+                              icon="layers"
+                              onClick={() => void runSuggestions(lang.code)}
+                              loading={aiState.suggesting}
+                              disabled={isNew || !keyData}
+                              title={isNew ? 'Save the key first to fetch suggestions' : undefined}
+                            >
                               Suggestions
                             </Btn>
                           </div>
+                        )}
+                        {!lang.isBase && aiState.suggestions && (
+                          <SuggestionsPanel
+                            data={aiState.suggestions}
+                            selected={aiState.selectedTone}
+                            langCode={lang.code}
+                            onSelect={(tone, variant) => onPickSuggestion(lang.code, tone, variant)}
+                          />
                         )}
                         {!lang.isBase && enValue && (
                           <div
@@ -519,6 +829,41 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     );
                   })}
                 </section>
+
+                {/* AI semantic-validate panel — sits below the language tabs. */}
+                {!isNew && keyData && (
+                  <section style={{ marginTop: 16 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Btn
+                        variant="outline"
+                        icon="sparkles"
+                        onClick={() => void runValidate()}
+                        loading={validateRunning}
+                      >
+                        Validate with AI
+                      </Btn>
+                      <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>
+                        Cross-language semantic checks
+                      </span>
+                    </div>
+                    {validateMessages && (
+                      <SemanticValidateMessages
+                        messages={validateMessages}
+                        onApplySuggestion={(lang, value) =>
+                          setValues((v) => {
+                            const cur = v[lang] ?? {
+                              value: '',
+                              status: 'DRAFT' as const,
+                              isAiGenerated: false,
+                              aiConfidence: null,
+                            };
+                            return { ...v, [lang]: { ...cur, value } };
+                          })
+                        }
+                      />
+                    )}
+                  </section>
+                )}
               </>
             )}
 

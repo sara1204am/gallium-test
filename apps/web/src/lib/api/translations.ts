@@ -413,3 +413,250 @@ export function updateSettings(body: Partial<{
 }>): Promise<TranslationSettings> {
   return call('/api/translations/settings', { method: 'PATCH', body });
 }
+
+// ─── AI (Phase 3) ────────────────────────────────────────────────────────────
+
+export interface AIGenerateOneResponse {
+  translation: string;
+  confidence: number;
+  notes: string;
+  model: string;
+}
+
+export interface AIGenerateBatchResponse {
+  batchId: string;
+  jobId: string;
+  count: number;
+}
+
+export interface AISuggestVariant {
+  translation: string;
+  confidence: number;
+  notes: string;
+}
+
+export interface AISuggestResponse {
+  formal: AISuggestVariant;
+  neutral: AISuggestVariant;
+  colloquial: AISuggestVariant;
+  model: string;
+}
+
+export interface AIValidateMessage {
+  severity: 'error' | 'warn' | 'info';
+  message: string;
+  lang?: string;
+  suggestion?: string;
+}
+
+export interface AIValidateResponse {
+  messages: AIValidateMessage[];
+  model: string;
+}
+
+export interface AIJobStatus {
+  jobId: string | null;
+  state: string;
+  progress: number;
+  kind?: string;
+  batchId: string | null;
+  finishedOn: number | null;
+  failedReason: string | null;
+}
+
+export interface AIBulkReviewItem {
+  id: string;
+  keyId: string;
+  keyPath: string;
+  lang: string;
+  value: string;
+  confidence: number;
+  notes: string;
+  model: string;
+}
+
+export interface AIBulkReviewBatch {
+  batchId: string;
+  createdAt: string;
+  createdBy: string;
+  items: AIBulkReviewItem[];
+}
+
+export interface AISharedCandidates {
+  batchId: string;
+  createdAt: string;
+  nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }>;
+  semantic: Array<{ representative: string; keyPaths: string[]; confidence: number }>;
+}
+
+export interface AIMergePair {
+  incoming: string;
+  existing: string;
+  confidence: number;
+  rationale: string;
+}
+
+export interface AINamespaceSuggestion {
+  namespace: string;
+  confidence: number;
+  reasoning: string;
+}
+
+export interface AIExplainKey {
+  probableLocation: string;
+  toneGuidance: string;
+  translationNotes: string;
+  siblings: string[];
+  model: string;
+}
+
+export class AIConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AIConfigurationError';
+  }
+}
+
+async function aiCall<T>(path: string, opts: CallOptions = {}): Promise<T> {
+  try {
+    return await call<T>(path, opts);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 503 && e.code === 'ai_not_configured') {
+      throw new AIConfigurationError('ANTHROPIC_API_KEY is not set');
+    }
+    throw e;
+  }
+}
+
+export function aiGenerateOne(body: {
+  keyId: string;
+  targetLang: string;
+}): Promise<AIGenerateOneResponse> {
+  return aiCall('/api/translations/ai/generate-one', { method: 'POST', body });
+}
+
+export function aiGenerateBatch(body: {
+  keyIds: string[];
+  targetLangs: string[];
+}): Promise<AIGenerateBatchResponse> {
+  return aiCall('/api/translations/ai/generate', { method: 'POST', body });
+}
+
+export function aiSuggest(body: { keyId: string; targetLang: string }): Promise<AISuggestResponse> {
+  return aiCall('/api/translations/ai/suggest', { method: 'POST', body });
+}
+
+export function aiValidate(body: { keyId: string }): Promise<AIValidateResponse> {
+  return aiCall('/api/translations/ai/validate', { method: 'POST', body });
+}
+
+export function aiDetectShared(): Promise<{ batchId: string; jobId: string }> {
+  return aiCall('/api/translations/ai/detect-shared', { method: 'POST', body: {} });
+}
+
+export function aiMergeSuggest(body: {
+  incoming: Array<{ keyPath: string; value: string }>;
+}): Promise<{ pairs: AIMergePair[]; model: string }> {
+  return aiCall('/api/translations/ai/merge-suggest', { method: 'POST', body });
+}
+
+export function aiCheckPlaceholders(): Promise<{ batchId: string; jobId: string }> {
+  return aiCall('/api/translations/ai/check-placeholders', { method: 'POST', body: {} });
+}
+
+export function aiCheckPlaceholdersLatest(): Promise<{
+  report: {
+    id: string;
+    checkType: string;
+    results: unknown;
+    summary: unknown;
+    ranAt: string;
+    ranBy: string | null;
+  } | null;
+}> {
+  return call('/api/translations/ai/check-placeholders');
+}
+
+export function aiCheckLengths(): Promise<{
+  issues: Array<{
+    keyPath: string;
+    keyId: string;
+    lang: string;
+    ratio: number;
+    severity: 'warn' | 'error';
+    inferredUiType: string;
+  }>;
+  totalAnalyzed: number;
+  reportId: string;
+}> {
+  return aiCall('/api/translations/ai/check-lengths', { method: 'POST', body: {} });
+}
+
+export function aiCheckGlossary(): Promise<{
+  deviations: Array<{
+    term: string;
+    expected: string;
+    found: string;
+    severity: 'error' | 'warn';
+    keyPath: string;
+    lang: string;
+  }>;
+  totalEntries: number;
+  reportId: string;
+}> {
+  return aiCall('/api/translations/ai/check-glossary', { method: 'POST', body: {} });
+}
+
+export function aiCheckTone(lang: string): Promise<{ batchId: string; jobId: string }> {
+  return aiCall(`/api/translations/ai/check-tone/${encodeURIComponent(lang)}`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function aiRunAllChecks(): Promise<{ batchId: string; jobId: string }> {
+  return aiCall('/api/translations/ai/run-all-checks', { method: 'POST', body: {} });
+}
+
+export function aiSuggestDescription(body: {
+  keyPath: string;
+  value: string;
+}): Promise<{ description: string; model: string }> {
+  return aiCall('/api/translations/ai/suggest-description', { method: 'POST', body });
+}
+
+export function aiSuggestNamespace(body: {
+  keyPath: string;
+  value: string;
+}): Promise<{ suggestions: AINamespaceSuggestion[]; model: string }> {
+  return aiCall('/api/translations/ai/suggest-namespace', { method: 'POST', body });
+}
+
+export function aiExplainKey(keyId: string): Promise<AIExplainKey> {
+  return aiCall(`/api/translations/ai/explain-key/${encodeURIComponent(keyId)}`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function aiGetJob(jobId: string): Promise<AIJobStatus> {
+  return call(`/api/translations/ai/jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function aiGetBulkReview(batchId: string): Promise<AIBulkReviewBatch> {
+  return call(`/api/translations/ai/bulk-review/${encodeURIComponent(batchId)}`);
+}
+
+export function aiApplyBulkReview(
+  batchId: string,
+  approvedIds: string[],
+): Promise<{ applied: number; skipped: number }> {
+  return call(`/api/translations/ai/bulk-review/${encodeURIComponent(batchId)}`, {
+    method: 'POST',
+    body: { approvedIds },
+  });
+}
+
+export function aiGetSharedCandidates(batchId: string): Promise<AISharedCandidates> {
+  return call(`/api/translations/ai/shared-candidates/${encodeURIComponent(batchId)}`);
+}

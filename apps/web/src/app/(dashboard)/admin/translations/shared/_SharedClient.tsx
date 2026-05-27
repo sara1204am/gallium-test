@@ -6,9 +6,13 @@ import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { createGroup, deleteGroup } from '@/lib/api/translations';
+import { AIConfigurationError, aiDetectShared, createGroup, deleteGroup } from '@/lib/api/translations';
 import { Btn, Icon, KeyPathDisplay } from '../_components/ui';
 import { useTranslationsToast } from '../_hooks/useTranslationsToast';
+import { useAIJobsStore } from '../_hooks/useAIJobsStore';
+import { useAIJobsTracker } from '../_hooks/useAIJobsTracker';
+import { ReviewCandidatesWizard } from '../_components/shared/ReviewCandidatesWizard';
+import { AIJobsProgress } from '../_components/toolbar/AIJobsProgress';
 
 interface GroupRow {
   id: string;
@@ -29,6 +33,53 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [reviewBatchId, setReviewBatchId] = useState<string | null>(null);
+  const startJob = useAIJobsStore((s) => s.start);
+  // Drive the progress bar + onDone callback for the detect-shared job.
+  useAIJobsTracker();
+
+  const onAnalyzeWithAi = async () => {
+    setAnalyzing(true);
+    try {
+      const res = await aiDetectShared();
+      startJob({
+        jobId: res.jobId,
+        kind: 'detect-shared',
+        label: 'Detecting shared candidates',
+        progress: 0,
+        state: 'waiting',
+        batchId: res.batchId,
+        // On completion the tracker calls onDone with whatever batchId the
+        // worker reports; fall back to the immediate one if absent.
+        onDone: (batchId) => setReviewBatchId(batchId ?? res.batchId),
+      });
+      toastRef.current?.show({
+        severity: 'info',
+        summary: 'AI analysis enqueued',
+        detail: 'You will see a review wizard when the job finishes.',
+        life: 3500,
+      });
+    } catch (e) {
+      if (e instanceof AIConfigurationError) {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'AI not configured',
+          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          life: 4000,
+        });
+      } else {
+        toastRef.current?.show({
+          severity: 'error',
+          summary: 'Analyze failed',
+          detail: e instanceof Error ? e.message : 'Unknown',
+          life: 4000,
+        });
+      }
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   const onCreate = async () => {
     if (!name) return;
@@ -60,11 +111,23 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
 
   return (
     <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <h2 style={{ fontSize: 17, fontWeight: 700, color: 'var(--tm-text)', margin: 0 }}>Shared groups</h2>
-        <Btn variant="primary" icon="plus" onClick={() => setNewGroupOpen(true)}>
-          New group
-        </Btn>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <AIJobsProgress />
+          <Btn
+            variant="outline"
+            icon="sparkles"
+            onClick={() => void onAnalyzeWithAi()}
+            loading={analyzing}
+            title="Detect shared-translation candidates via AI"
+          >
+            Analyze with AI
+          </Btn>
+          <Btn variant="primary" icon="plus" onClick={() => setNewGroupOpen(true)}>
+            New group
+          </Btn>
+        </div>
       </div>
 
       {groups.length === 0 && (
@@ -127,6 +190,12 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
           </AccordionTab>
         ))}
       </Accordion>
+
+      <ReviewCandidatesWizard
+        batchId={reviewBatchId}
+        onClose={() => setReviewBatchId(null)}
+        onApplied={() => router.refresh()}
+      />
 
       <Dialog header="New shared group" visible={newGroupOpen} onHide={() => setNewGroupOpen(false)} style={{ width: 480 }} modal dismissableMask>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

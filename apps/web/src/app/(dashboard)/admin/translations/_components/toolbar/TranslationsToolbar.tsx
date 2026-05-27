@@ -9,6 +9,9 @@ import { Btn, Icon } from '../ui';
 import { NotificationsBell } from './NotificationsBell';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
+import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
+import { AIJobsProgress } from './AIJobsProgress';
+import { listKeys } from '@/lib/api/translations';
 
 export interface TranslationsToolbarProps {
   onNewKey: () => void;
@@ -16,6 +19,10 @@ export interface TranslationsToolbarProps {
   onOpenDocs: () => void;
   onOpenPublish: () => void;
   languages: Array<{ code: string; name: string }>;
+  /** Called when a `generate-translations` batch finishes — opens the bulk-review dialog. */
+  onBatchReviewReady: (batchId: string) => void;
+  /** Called when a `detect-shared` batch finishes — opens the candidates wizard. */
+  onSharedReviewReady: (batchId: string) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -42,11 +49,14 @@ export function TranslationsToolbar({
   onOpenDocs,
   onOpenPublish,
   languages,
+  onBatchReviewReady,
+  onSharedReviewReady,
 }: TranslationsToolbarProps) {
   const router = useRouter();
   const sp = useSearchParams();
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const exportPanelRef = useRef<OverlayPanel>(null);
+  const aiChecksRef = useRef<AIChecksMenuHandle>(null);
 
   const [search, setSearch] = useState(sp.get('search') ?? '');
   const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
@@ -55,6 +65,39 @@ export function TranslationsToolbar({
 
   const [namespaces, setNamespaces] = useState<NamespaceOption[]>([{ label: 'All namespaces', value: 'all' }]);
   const [langOptions, setLangOptions] = useState<NamespaceOption[]>([{ label: 'All languages', value: 'all' }]);
+  const [missingByLang, setMissingByLang] = useState<Record<string, number>>({});
+  const [keyIdsMissingAny, setKeyIdsMissingAny] = useState<string[]>([]);
+
+  // Compute the "missing translations" inventory used by the AI Checks menu
+  // (badge counts + the keyIds passed to batch generation).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await listKeys({ pageSize: 200 });
+        if (cancelled) return;
+        const byLang: Record<string, number> = {};
+        const missingIds = new Set<string>();
+        for (const k of res.keys) {
+          for (const l of languages) {
+            const v = k.values[l.code];
+            if (!v?.value) {
+              byLang[l.code] = (byLang[l.code] ?? 0) + 1;
+              missingIds.add(k.id);
+            }
+          }
+        }
+        setMissingByLang(byLang);
+        setKeyIdsMissingAny(Array.from(missingIds));
+      } catch {
+        // ignore — menu still works, just without preview counts.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Re-fetch whenever the active language set changes (rare but possible).
+  }, [languages]);
 
   // Debounce search → URL
   useEffect(() => {
@@ -193,17 +236,35 @@ export function TranslationsToolbar({
           Export
           <Icon name="chevronDown" size={11} color="currentColor" />
         </button>
-        <Btn variant="outline" icon="sparkles" disabled title="Coming in Phase 3">
+        <Btn
+          variant="outline"
+          icon="sparkles"
+          onClick={(e) => aiChecksRef.current?.toggle(e)}
+          title="AI Checks"
+        >
           AI Checks
         </Btn>
+        <AIJobsProgress />
         <div style={{ width: 1, height: 20, background: 'var(--tm-border)' }} />
         <PublishButton onOpen={onOpenPublish} />
-        <NotificationsBell />
+        <NotificationsBell onReviewBatch={onBatchReviewReady} />
         <Btn variant="ghost" icon="book" onClick={onOpenDocs} title="Documentation">
           Docs
         </Btn>
       </div>
       <ExportMenu ref={exportPanelRef} languages={languages} />
+      <AIChecksMenu
+        ref={aiChecksRef}
+        languages={languages}
+        missingByLang={missingByLang}
+        keyIdsMissingAny={keyIdsMissingAny}
+        onBatchDone={(batchId) => {
+          if (batchId) onBatchReviewReady(batchId);
+        }}
+        onSharedDone={(batchId) => {
+          if (batchId) onSharedReviewReady(batchId);
+        }}
+      />
     </div>
   );
 }

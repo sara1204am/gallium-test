@@ -5,7 +5,12 @@ import { OverlayPanel } from 'primereact/overlaypanel';
 import { listNotifications, markAllNotificationsRead, type NotificationsResponse } from '@/lib/api/translations';
 import { Btn } from '../ui';
 
-export function NotificationsBell() {
+export interface NotificationsBellProps {
+  /** Opens the bulk-review dialog for the given batch (FR-UX-11). */
+  onReviewBatch?: (batchId: string) => void;
+}
+
+export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}) {
   const opRef = useRef<OverlayPanel>(null);
   const [data, setData] = useState<NotificationsResponse>({ items: [], unread: 0 });
 
@@ -18,11 +23,14 @@ export function NotificationsBell() {
     }
   };
 
+  // `refresh` is intentionally recreated each render — re-running the
+  // effect would tear down the interval every tick, so we mount-once.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: see comment above
   useEffect(() => {
     void refresh();
     const t = setInterval(() => void refresh(), 30_000);
     return () => clearInterval(t);
-  }, [refresh]);
+  }, []);
 
   const onMarkAll = async () => {
     await markAllNotificationsRead();
@@ -63,21 +71,53 @@ export function NotificationsBell() {
           </div>
         )}
         <div style={{ maxHeight: 360, overflowY: 'auto' }}>
-          {data.items.map((n) => (
-            <div
-              key={n.id}
-              style={{
-                padding: '8px 10px',
-                borderBottom: '1px solid var(--tm-border-light)',
-                background: n.isRead ? '#fff' : '#f5f7ff',
-              }}
-            >
-              <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginBottom: 3 }}>
-                {n.type} · {new Date(n.createdAt).toLocaleString()}
+          {data.items.map((n) => {
+            // AI_JOB_DONE notifications surface a "Review pending AI translations"
+            // action — clicking it opens the bulk-review dialog if the batch
+            // metadata is present.
+            const meta = (n.metadata ?? null) as { batchId?: string; kind?: string } | null;
+            const isAiReview =
+              n.type === 'AI_JOB_DONE' &&
+              meta?.kind === 'generate-translations' &&
+              typeof meta?.batchId === 'string';
+            return (
+              <div
+                key={n.id}
+                style={{
+                  padding: '8px 10px',
+                  borderBottom: '1px solid var(--tm-border-light)',
+                  background: n.isRead ? '#fff' : '#f5f7ff',
+                }}
+              >
+                <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginBottom: 3 }}>
+                  {n.type} · {new Date(n.createdAt).toLocaleString()}
+                </div>
+                <div style={{ fontSize: 13, color: 'var(--tm-text)' }}>{n.message}</div>
+                {isAiReview && onReviewBatch && meta?.batchId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onReviewBatch(meta.batchId as string);
+                      opRef.current?.hide();
+                    }}
+                    style={{
+                      marginTop: 4,
+                      fontSize: 11,
+                      padding: '3px 8px',
+                      borderRadius: 4,
+                      border: 'none',
+                      background: 'var(--tm-ai)',
+                      color: '#fff',
+                      cursor: 'pointer',
+                      fontFamily: 'var(--tm-font)',
+                    }}
+                  >
+                    Review pending AI translations
+                  </button>
+                )}
               </div>
-              <div style={{ fontSize: 13, color: 'var(--tm-text)' }}>{n.message}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </OverlayPanel>
     </>

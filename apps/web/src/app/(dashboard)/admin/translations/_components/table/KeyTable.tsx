@@ -17,13 +17,15 @@ export interface KeyTableProps {
   onSelectionChange?: (selected: ApiKey[]) => void;
   /** Languages to render as columns (active langs only). */
   languages: Array<{ code: string; name: string; flag: string | null }>;
+  /** Forwarded to MultiSelectToolbar — opens the bulk-review dialog. */
+  onBatchReady?: (batchId: string) => void;
 }
 
 /**
  * PrimeReact DataTable with lazy server-side paging. URL-synced filters
  * (read from `useSearchParams`), debounced search via `TranslationsToolbar`.
  */
-export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, languages }: KeyTableProps) {
+export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, languages, onBatchReady }: KeyTableProps) {
   const _router = useRouter();
   const sp = useSearchParams();
 
@@ -185,7 +187,13 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
         />
       </DataTable>
 
-      <MultiSelectToolbar selected={selected} onClear={() => setSelected([])} onRefresh={() => void fetchPage(first, pageSize)} />
+      <MultiSelectToolbar
+        selected={selected}
+        onClear={() => setSelected([])}
+        onRefresh={() => void fetchPage(first, pageSize)}
+        languages={languages}
+        onBatchReady={onBatchReady}
+      />
     </div>
   );
 }

@@ -193,3 +193,52 @@ export const UpdateSettingsBody = z
     previewQueryParam: z.string().max(50).optional(),
   })
   .strict();
+
+// ─── AI (Phase 3) ────────────────────────────────────────────────────────────
+
+const KeyIdSchema = z.string().min(1).max(50);
+const LangCodeSchema = z.string().min(2).max(16);
+
+export const AiGenerateOneBody = z
+  .object({ keyId: KeyIdSchema, targetLang: LangCodeSchema })
+  .strict();
+
+export const AiGenerateBatchBody = z
+  .object({
+    keyIds: z.array(KeyIdSchema).min(1).max(2000),
+    targetLangs: z.array(LangCodeSchema).min(1).max(32),
+  })
+  .strict();
+
+export const AiSuggestBody = AiGenerateOneBody;
+
+export const AiValidateBody = z.object({ keyId: KeyIdSchema }).strict();
+
+export const AiMergeSuggestBody = z
+  .object({
+    incoming: z
+      .array(
+        z.object({
+          keyPath: z.string().min(1).max(500),
+          value: z.string().max(4000),
+        }),
+      )
+      .min(1)
+      .max(500),
+  })
+  .strict();
+
+export const AiSuggestDescriptionBody = z
+  .object({
+    keyPath: z.string().min(1).max(500),
+    value: z.string().min(1).max(4000),
+  })
+  .strict();
+
+export const AiSuggestNamespaceBody = AiSuggestDescriptionBody;
+
+export const AiCheckToneParams = z.object({ lang: LangCodeSchema }).strict();
+
+export const AiBulkReviewApplyBody = z
+  .object({ approvedIds: z.array(z.string().min(1).max(100)).min(1).max(5000) })
+  .strict();

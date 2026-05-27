@@ -1,22 +1,20 @@
 /**
- * Translation Manager — worker consumer (Phase 2).
+ * Translation Manager — worker consumer.
  *
  * Single BullMQ Worker bound to the `translation-ai` queue. Dispatches by
- * `job.data.kind`. Phase 2 only ships `post-publish-sync`; future phases add
- * generate / detect-shared / etc. on the same queue.
+ * `job.data.kind`:
+ *   - post-publish-sync   (Phase 2) — writes apps/web/messages/*.json
+ *   - generate-translations — AI batch generation, stages in Redis for review
+ *   - detect-shared       — AI shared-key detection (near-identical + semantic)
+ *   - apply-bulk-review   — persist approved subset from a generate batch
+ *   - check-placeholders  — AI placeholder-integrity audit
+ *   - check-tone          — AI tone-consistency audit per lang
+ *   - run-all-checks      — fan-out (placeholders + tone per lang + lengths + glossary)
  *
- * post-publish-sync flow:
- *   1. Read `translation_version` row + `snapshotData`
- *      (`{ [lang]: { [keyPath]: value } }`).
- *   2. Reconstruct nested JSON via `unflattenKeys` and write one
- *      `apps/web/messages/<lang>.json` per locale.
- *   3. Update `syncStatus` (PENDING → IN_PROGRESS → COMPLETED).
- *   4. On failure, set FAILED + write `syncError` + insert a
- *      `translation_notification SYNC_FAILED` row.
+ * Producer: apps/web/src/server/queues/translation-ai.queue.ts.
  *
- * Idempotent: re-running on a COMPLETED version is a safe overwrite.
- *
- * Producer:    apps/web/src/server/queues/translation-ai.queue.ts
+ * Concurrency=2, retries=3 exponential (config in producer). Idempotent where
+ * possible — jobIds are derived from `batchId` / `versionId`.
  */
 import { Worker, type Job } from 'bullmq';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -25,14 +23,48 @@ import { fileURLToPath } from 'node:url';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
+import { callAnthropic, getAppContext } from '../ai/anthropic-translations';
 
 const __filename = fileURLToPath(import.meta.url);
 // apps/worker/src/jobs/translation-ai.job.ts → 4 levels up → apps/ → web/messages.
-// /<repo>/apps/worker/src/jobs → /<repo>/apps → join('web/messages').
 const MESSAGES_DIR = join(dirname(__filename), '..', '..', '..', 'web', 'messages');
 
-type PostPublishSyncData = { kind: 'post-publish-sync'; versionId: string };
-type TranslationAiJobData = PostPublishSyncData;
+// Redis keys mirror apps/web/src/server/services/translations/ai/bulk-review-store.ts
+const BULK_REVIEW_PREFIX = 'tm:bulk-review:';
+const SHARED_CANDIDATES_PREFIX = 'tm:shared-candidates:';
+const TONE_CACHE_PREFIX = 'tm:tone:';
+const BULK_REVIEW_TTL_SEC = 30 * 60;
+const SHARED_CANDIDATES_TTL_SEC = 60 * 60;
+const TONE_CACHE_TTL_SEC = 60 * 60;
+
+// ─── Job data union (mirrors producer) ──────────────────────────────────────
+
+interface PostPublishSyncData { kind: 'post-publish-sync'; versionId: string }
+interface GenerateTranslationsData {
+  kind: 'generate-translations';
+  batchId: string;
+  pairs: Array<{ keyId: string; targetLang: string }>;
+  userId: string;
+}
+interface DetectSharedData { kind: 'detect-shared'; batchId: string; userId: string }
+interface ApplyBulkReviewData {
+  kind: 'apply-bulk-review';
+  batchId: string;
+  approvedIds: string[];
+  userId: string;
+}
+interface CheckPlaceholdersData { kind: 'check-placeholders'; batchId: string; userId: string }
+interface CheckToneData { kind: 'check-tone'; batchId: string; lang: string; userId: string }
+interface RunAllChecksData { kind: 'run-all-checks'; batchId: string; userId: string }
+
+type TranslationAiJobData =
+  | PostPublishSyncData
+  | GenerateTranslationsData
+  | DetectSharedData
+  | ApplyBulkReviewData
+  | CheckPlaceholdersData
+  | CheckToneData
+  | RunAllChecksData;
 
 // ─── unflatten (mirrors apps/web/src/lib/utils/unflatten-keys.ts) ───────────
 type NestedMessages = { [key: string]: string | NestedMessages | string[] };
@@ -120,6 +152,488 @@ async function handlePostPublishSync(data: PostPublishSyncData): Promise<void> {
   }
 }
 
+// ─── generate-translations handler ──────────────────────────────────────────
+
+interface GenerateRaw { translation: string; confidence: number; notes: string }
+
+function buildTranslatePrompt(input: {
+  keyPath: string;
+  description: string | null;
+  sourceValue: string;
+  sourceLang: string;
+  targetLang: string;
+  appContext: string;
+}): { system: string; user: string } {
+  const ctx = input.appContext.trim() ? `\n\nProject context:\n${input.appContext.trim()}` : '';
+  return {
+    system: [
+      'You are an expert UI translator for web applications.',
+      'Translate the source value into the target language while preserving placeholders such as {name}, HTML tags, and the tone implied by the keyPath.',
+      'Reply ONLY with a single JSON object. Schema: { "translation": string, "confidence": number /* 0-1 */, "notes": string }',
+      ctx,
+    ].join('\n'),
+    user: [
+      `keyPath: ${input.keyPath}`,
+      input.description ? `description: ${input.description}` : '',
+      `source language: ${input.sourceLang}`,
+      `target language: ${input.targetLang}`,
+      `source value: ${input.sourceValue}`,
+    ].filter(Boolean).join('\n'),
+  };
+}
+
+async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): Promise<void> {
+  const { batchId, pairs, userId } = job.data;
+  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
+  if (!baseLang) {
+    logger.warn({ batchId }, 'translation-ai: base lang not configured');
+    return;
+  }
+  const appContext = await getAppContext();
+  const items: Array<{
+    id: string; keyId: string; keyPath: string; lang: string; value: string;
+    confidence: number; notes: string; model: string;
+  }> = [];
+
+  let done = 0;
+  for (const pair of pairs) {
+    const key = await prisma.translation_key.findUnique({
+      where: { id: pair.keyId },
+      include: { values: { include: { language: true } } },
+    });
+    if (!key) { done += 1; continue; }
+    const sourceValue = key.values.find((v) => v.languageId === baseLang.id)?.value;
+    if (!sourceValue) { done += 1; continue; }
+    try {
+      const { system, user } = buildTranslatePrompt({
+        keyPath: key.keyPath,
+        description: key.description ?? null,
+        sourceValue,
+        sourceLang: baseLang.code,
+        targetLang: pair.targetLang,
+        appContext,
+      });
+      const out = await callAnthropic<GenerateRaw>({ system, user, maxTokens: 512 });
+      if (out.json) {
+        items.push({
+          id: `${key.id}:${pair.targetLang}`,
+          keyId: key.id,
+          keyPath: key.keyPath,
+          lang: pair.targetLang,
+          value: out.json.translation,
+          confidence: Number(out.json.confidence ?? 0),
+          notes: out.json.notes ?? '',
+          model: out.model,
+        });
+      }
+    } catch (err) {
+      logger.error({ err, pair }, 'translation-ai: generate failed for pair');
+    }
+    done += 1;
+    await job.updateProgress(Math.floor((done / pairs.length) * 100));
+  }
+
+  await redis.set(
+    BULK_REVIEW_PREFIX + batchId,
+    JSON.stringify({
+      batchId,
+      createdAt: new Date().toISOString(),
+      createdBy: userId,
+      items,
+    }),
+    'EX',
+    BULK_REVIEW_TTL_SEC,
+  );
+
+  await prisma.translation_notification.create({
+    data: {
+      type: 'AI_JOB_DONE',
+      message: `Generated ${items.length} translation${items.length === 1 ? '' : 's'} — review pending`,
+      isRead: false,
+      metadata: { batchId, count: items.length, kind: 'generate-translations' },
+    },
+  });
+}
+
+// ─── detect-shared handler ──────────────────────────────────────────────────
+
+function normalize(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9 ]/g, '');
+}
+
+interface DetectSharedRaw {
+  nearIdentical?: Array<{ value: string; keyPaths: string[]; confidence: number }>;
+  semantic?: Array<{ representative: string; keyPaths: string[]; confidence: number }>;
+}
+
+async function handleDetectShared(job: Job<DetectSharedData>): Promise<void> {
+  const { batchId } = job.data;
+  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
+  if (!baseLang) return;
+  const rows = await prisma.translation_value.findMany({
+    where: { languageId: baseLang.id },
+    include: { key: true },
+  });
+  await job.updateProgress(20);
+
+  // Pass 1 — near-identical via normalize.
+  const byNorm = new Map<string, Array<{ keyPath: string; value: string }>>();
+  for (const r of rows) {
+    if (!r.value) continue;
+    const k = normalize(r.value);
+    const list = byNorm.get(k) ?? [];
+    list.push({ keyPath: r.key.keyPath, value: r.value });
+    byNorm.set(k, list);
+  }
+  const nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }> = [];
+  for (const [, group] of byNorm) {
+    if (group.length < 2) continue;
+    nearIdentical.push({
+      value: group[0].value,
+      keyPaths: group.map((g) => g.keyPath),
+      confidence: 1.0,
+    });
+  }
+  await job.updateProgress(50);
+
+  // Pass 2 — semantic via AI on representative-deduped corpus (one per cluster
+  // from pass 1, capped at 200 entries to stay within token budget).
+  const semantic: Array<{ representative: string; keyPaths: string[]; confidence: number }> = [];
+  const corpus: Array<{ keyPath: string; value: string }> = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    if (!r.value) continue;
+    const k = normalize(r.value);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    corpus.push({ keyPath: r.key.keyPath, value: r.value });
+    if (corpus.length >= 200) break;
+  }
+  if (corpus.length > 1) {
+    try {
+      const appContext = await getAppContext();
+      const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
+      const { text: _text, json } = await callAnthropic<DetectSharedRaw>({
+        system: [
+          'You group translation keys whose source values are semantically equivalent (different wording, same meaning).',
+          'Reply ONLY with a single JSON object. Schema: { "semantic": [{ "representative": string, "keyPaths": string[], "confidence": number }] }',
+          ctx,
+        ].join('\n'),
+        user: corpus.map((v) => `  ${v.keyPath} = ${JSON.stringify(v.value)}`).join('\n'),
+        maxTokens: 2000,
+      });
+      for (const g of json?.semantic ?? []) {
+        if (Array.isArray(g.keyPaths) && g.keyPaths.length > 1) semantic.push(g);
+      }
+    } catch (err) {
+      logger.error({ err }, 'translation-ai: semantic detect-shared failed');
+    }
+  }
+  await job.updateProgress(95);
+
+  await redis.set(
+    SHARED_CANDIDATES_PREFIX + batchId,
+    JSON.stringify({
+      batchId,
+      createdAt: new Date().toISOString(),
+      nearIdentical,
+      semantic,
+    }),
+    'EX',
+    SHARED_CANDIDATES_TTL_SEC,
+  );
+
+  await prisma.translation_notification.create({
+    data: {
+      type: 'SHARED_SUGGESTION',
+      message: `Found ${nearIdentical.length} near-identical and ${semantic.length} semantic groups`,
+      isRead: false,
+      metadata: {
+        batchId,
+        nearIdenticalCount: nearIdentical.length,
+        semanticCount: semantic.length,
+      },
+    },
+  });
+}
+
+// ─── apply-bulk-review handler ──────────────────────────────────────────────
+
+interface BulkReviewBatchShape {
+  batchId: string;
+  createdAt: string;
+  createdBy: string;
+  items: Array<{
+    id: string; keyId: string; keyPath: string; lang: string; value: string;
+    confidence: number; notes: string; model: string;
+  }>;
+}
+
+async function handleApplyBulkReview(data: ApplyBulkReviewData): Promise<void> {
+  const raw = await redis.get(BULK_REVIEW_PREFIX + data.batchId);
+  if (!raw) {
+    logger.warn({ batchId: data.batchId }, 'translation-ai: batch not found');
+    return;
+  }
+  const batch = JSON.parse(raw) as BulkReviewBatchShape;
+  const approvedSet = new Set(data.approvedIds);
+  const approved = batch.items.filter((it) => approvedSet.has(it.id));
+  if (approved.length === 0) return;
+
+  const langs = await prisma.translation_language.findMany();
+  const langByCode = new Map(langs.map((l) => [l.code, l]));
+
+  await prisma.$transaction(async (tx) => {
+    for (const item of approved) {
+      const lang = langByCode.get(item.lang);
+      if (!lang) continue;
+      const prior = await tx.translation_value.findUnique({
+        where: { keyId_languageId: { keyId: item.keyId, languageId: lang.id } },
+      });
+      await tx.translation_value.upsert({
+        where: { keyId_languageId: { keyId: item.keyId, languageId: lang.id } },
+        create: {
+          keyId: item.keyId,
+          languageId: lang.id,
+          value: item.value,
+          status: 'DRAFT',
+          isAiGenerated: true,
+          aiConfidence: item.confidence,
+          aiModel: item.model,
+          needsReview: item.confidence < 0.85,
+        },
+        update: {
+          value: item.value,
+          status: 'DRAFT',
+          isAiGenerated: true,
+          aiConfidence: item.confidence,
+          aiModel: item.model,
+          needsReview: item.confidence < 0.85,
+        },
+      });
+      await tx.translation_change.create({
+        data: {
+          keyId: item.keyId,
+          languageId: lang.id,
+          previousValue: prior?.value ?? null,
+          newValue: item.value,
+          changedBy: data.userId,
+          changeType: 'AI_GENERATED',
+          metadata: {
+            source: 'ai_bulk_review_worker',
+            batchId: data.batchId,
+            confidence: item.confidence,
+            model: item.model,
+            notes: item.notes,
+          },
+        },
+      });
+    }
+  });
+  await redis.del(BULK_REVIEW_PREFIX + data.batchId);
+}
+
+// ─── check-placeholders handler ─────────────────────────────────────────────
+
+interface PlaceholderRaw {
+  shouldHavePlaceholder: boolean;
+  suggested?: string;
+  reasoning: string;
+}
+
+async function handleCheckPlaceholders(job: Job<CheckPlaceholdersData>): Promise<void> {
+  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
+  if (!baseLang) return;
+  const keys = await prisma.translation_key.findMany({
+    where: { isOrphaned: false },
+    include: {
+      values: { where: { languageId: baseLang.id }, take: 1 },
+    },
+  });
+  const appContext = await getAppContext();
+  const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
+
+  const issues: Array<{ keyPath: string; suggested?: string; reasoning: string }> = [];
+  let done = 0;
+  for (const k of keys) {
+    const value = k.values[0]?.value;
+    if (!value) { done += 1; continue; }
+    // Heuristic skip: already has placeholders.
+    if (/\{[^}]+\}/.test(value)) { done += 1; continue; }
+    try {
+      const out = await callAnthropic<PlaceholderRaw>({
+        system: [
+          'You inspect a translation string and decide if it should contain a placeholder.',
+          'Reply ONLY with a single JSON object. Schema: { "shouldHavePlaceholder": boolean, "suggested"?: string, "reasoning": string }',
+          ctx,
+        ].join('\n'),
+        user: `keyPath: ${k.keyPath}\nvalue: ${value}`,
+        maxTokens: 256,
+      });
+      if (out.json?.shouldHavePlaceholder) {
+        issues.push({
+          keyPath: k.keyPath,
+          suggested: out.json.suggested,
+          reasoning: out.json.reasoning,
+        });
+      }
+    } catch (err) {
+      logger.error({ err, keyPath: k.keyPath }, 'translation-ai: placeholder check failed');
+    }
+    done += 1;
+    if (done % 5 === 0) await job.updateProgress(Math.floor((done / keys.length) * 100));
+  }
+
+  await prisma.translation_ai_report.create({
+    data: {
+      checkType: 'placeholders',
+      results: { issues },
+      summary: { totalIssues: issues.length, totalAnalyzed: keys.length },
+      ranBy: job.data.userId,
+    },
+  });
+  await prisma.translation_notification.create({
+    data: {
+      type: 'AI_CHECK_DONE',
+      message: `Placeholder check complete — ${issues.length} suggestion${issues.length === 1 ? '' : 's'}`,
+      isRead: false,
+      metadata: { checkType: 'placeholders', issueCount: issues.length },
+    },
+  });
+}
+
+// ─── check-tone handler ─────────────────────────────────────────────────────
+
+interface ToneRaw {
+  predominantTone: 'formal' | 'neutral' | 'informal';
+  outliers: Array<{ keyPath: string; detectedTone: string; suggestion: string }>;
+}
+
+async function handleCheckTone(job: Job<CheckToneData>): Promise<void> {
+  const { lang } = job.data;
+  const language = await prisma.translation_language.findUnique({ where: { code: lang } });
+  if (!language) return;
+  const values = await prisma.translation_value.findMany({
+    where: { languageId: language.id },
+    include: { key: true },
+    take: 200,
+  });
+  if (values.length === 0) return;
+  const appContext = await getAppContext();
+  const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
+  const out = await callAnthropic<ToneRaw>({
+    system: [
+      'You analyze the predominant tone of a translation corpus (formal/neutral/informal) and flag outliers.',
+      'Reply ONLY with a single JSON object. Schema: { "predominantTone": "formal"|"neutral"|"informal", "outliers": [{ "keyPath": string, "detectedTone": string, "suggestion": string }] }',
+      ctx,
+    ].join('\n'),
+    user: `lang: ${lang}\n\n${values.map((v) => `${v.key.keyPath}: ${v.value}`).join('\n')}`,
+    maxTokens: 1500,
+  });
+  await job.updateProgress(90);
+  const payload = out.json ?? { predominantTone: 'neutral', outliers: [] };
+  await prisma.translation_ai_report.create({
+    data: {
+      checkType: `tone:${lang}`,
+      results: payload,
+      summary: { totalIssues: payload.outliers.length, predominantTone: payload.predominantTone },
+      ranBy: job.data.userId,
+    },
+  });
+  await redis.set(
+    TONE_CACHE_PREFIX + lang,
+    JSON.stringify({ lang, ranAt: new Date().toISOString(), ...payload }),
+    'EX',
+    TONE_CACHE_TTL_SEC,
+  );
+  await prisma.translation_notification.create({
+    data: {
+      type: 'AI_CHECK_DONE',
+      message: `Tone check for ${lang} complete — ${payload.outliers.length} outlier${payload.outliers.length === 1 ? '' : 's'}`,
+      isRead: false,
+      metadata: { checkType: `tone:${lang}`, predominantTone: payload.predominantTone },
+    },
+  });
+}
+
+// ─── run-all-checks handler ─────────────────────────────────────────────────
+
+/**
+ * Mini-Job shim — `handleCheckPlaceholders` / `handleCheckTone` only need
+ * `job.data` + `job.updateProgress`. This lets us fan them out inside
+ * `run-all-checks` without enqueueing new BullMQ jobs.
+ */
+interface MiniJob<T> {
+  data: T;
+  updateProgress(value: number): Promise<void>;
+}
+
+async function handleRunAllChecks(job: Job<RunAllChecksData>): Promise<void> {
+  const noopProgress = async () => undefined;
+  // Placeholders.
+  await handleCheckPlaceholders({
+    data: { kind: 'check-placeholders', batchId: job.data.batchId, userId: job.data.userId },
+    updateProgress: noopProgress,
+  } as unknown as Job<CheckPlaceholdersData>);
+  await job.updateProgress(40);
+
+  // Lengths — synchronous, inline (mirrors web check-lengths.service.ts).
+  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
+  if (baseLang) {
+    const keys = await prisma.translation_key.findMany({
+      where: { isOrphaned: false },
+      include: { values: { include: { language: true } } },
+    });
+    const issues: Array<{ keyPath: string; lang: string; ratio: number; severity: 'warn' | 'error' }> = [];
+    for (const k of keys) {
+      const base = k.values.find((v) => v.languageId === baseLang.id);
+      if (!base?.value) continue;
+      for (const v of k.values) {
+        if (v.languageId === baseLang.id || !v.value || !v.language.isActive) continue;
+        const ratio = v.value.length / Math.max(1, base.value.length);
+        if (ratio >= 2.0) issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'error' });
+        else if (ratio >= 1.5) issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'warn' });
+      }
+    }
+    await prisma.translation_ai_report.create({
+      data: {
+        checkType: 'lengths',
+        results: { issues },
+        summary: { totalIssues: issues.length },
+        ranBy: job.data.userId,
+      },
+    });
+  }
+  await job.updateProgress(60);
+
+  // Tone per active lang (excluding base).
+  const langs = await prisma.translation_language.findMany({
+    where: { isActive: true, isBase: false },
+  });
+  for (let i = 0; i < langs.length; i += 1) {
+    const lang = langs[i];
+    try {
+      const miniJob: MiniJob<CheckToneData> = {
+        data: { kind: 'check-tone', batchId: job.data.batchId, lang: lang.code, userId: job.data.userId },
+        updateProgress: noopProgress,
+      };
+      await handleCheckTone(miniJob as unknown as Job<CheckToneData>);
+    } catch (err) {
+      logger.error({ err, lang: lang.code }, 'translation-ai: tone in run-all-checks failed');
+    }
+    await job.updateProgress(60 + Math.floor(((i + 1) / Math.max(1, langs.length)) * 35));
+  }
+
+  await prisma.translation_notification.create({
+    data: {
+      type: 'AI_CHECK_DONE',
+      message: `All AI checks complete (placeholders + lengths + tone × ${langs.length})`,
+      isRead: false,
+      metadata: { checkType: 'run-all-checks', batchId: job.data.batchId },
+    },
+  });
+}
+
 // ─── Worker ─────────────────────────────────────────────────────────────────
 
 export const translationAiWorker = new Worker<TranslationAiJobData>(
@@ -130,8 +644,26 @@ export const translationAiWorker = new Worker<TranslationAiJobData>(
       case 'post-publish-sync':
         await handlePostPublishSync(job.data);
         return;
+      case 'generate-translations':
+        await handleGenerateTranslations(job as Job<GenerateTranslationsData>);
+        return;
+      case 'detect-shared':
+        await handleDetectShared(job as Job<DetectSharedData>);
+        return;
+      case 'apply-bulk-review':
+        await handleApplyBulkReview(job.data);
+        return;
+      case 'check-placeholders':
+        await handleCheckPlaceholders(job as Job<CheckPlaceholdersData>);
+        return;
+      case 'check-tone':
+        await handleCheckTone(job as Job<CheckToneData>);
+        return;
+      case 'run-all-checks':
+        await handleRunAllChecks(job as Job<RunAllChecksData>);
+        return;
       default: {
-        const _exhaustive: never = job.data.kind;
+        const _exhaustive: never = job.data;
         throw new Error(`translation-ai: unknown job kind ${String(_exhaustive)}`);
       }
     }

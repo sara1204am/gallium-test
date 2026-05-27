@@ -66,6 +66,11 @@ const schema = z.object({
   GEOCODING_USER_AGENT: z.string().default('Gallium/ga10 (contact: ops@gallium.local)'),
   // OpenAI — optional in dev. Used by AI-assisted features (import mapping, anonymizer).
   OPENAI_API_KEY: z.string().min(1).optional(),
+  // Anthropic — optional. Used by Translation Manager AI features (generate,
+  // suggest, validate, detect-shared, etc.). When unset, AI endpoints return
+  // HTTP 503 + { error: 'ai_not_configured' } so the UI shows a friendly
+  // disabled state.
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
 
   // SMS — used by the beneficiary-portal OTP flow. `stub` writes the OTP
   // body to the logger and returns success; `vonage` sends via Vonage SMS

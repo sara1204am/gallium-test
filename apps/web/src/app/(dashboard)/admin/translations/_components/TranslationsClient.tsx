@@ -14,10 +14,13 @@ import { DeleteConfirmDialog } from './modals/DeleteConfirmDialog';
 import { QuickSearchDialog } from './modals/QuickSearchDialog';
 import { PublishDialog } from './modals/PublishDialog';
 import { KeyHistoryModal } from './modals/KeyHistoryModal';
+import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
+import { ReviewCandidatesWizard } from './shared/ReviewCandidatesWizard';
 import { deleteKey, type ApiKey } from '@/lib/api/translations';
 import { useUndoStore } from '../_hooks/useUndoStore';
 import { useTranslationsToast } from '../_hooks/useTranslationsToast';
 import { useKeyboardShortcuts } from '../_hooks/useKeyboardShortcuts';
+import { useAIJobsTracker } from '../_hooks/useAIJobsTracker';
 
 export interface TranslationsClientProps {
   languages: Array<{ code: string; name: string; flag: string | null; isBase: boolean }>;
@@ -46,6 +49,12 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const [historyKeyId, setHistoryKeyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [bulkReviewBatchId, setBulkReviewBatchId] = useState<string | null>(null);
+  const [sharedReviewBatchId, setSharedReviewBatchId] = useState<string | null>(null);
+
+  // Poll active AI jobs while any are registered in the store (toolbar shows
+  // a progress bar; on completion the `onDone` callback opens the modal).
+  useAIJobsTracker();
 
   const scheduleDelete = useUndoStore((s) => s.scheduleDelete);
 
@@ -132,6 +141,8 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onOpenDocs={() => setDocsOpen(true)}
         onOpenPublish={() => setPublishOpen(true)}
         languages={languages}
+        onBatchReviewReady={(batchId) => setBulkReviewBatchId(batchId)}
+        onSharedReviewReady={(batchId) => setSharedReviewBatchId(batchId)}
       />
       <KeyTable
         key={`tbl-${refreshTick}`}
@@ -139,6 +150,7 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onEdit={openEdit}
         onDelete={onDelete}
         onHistory={(id) => setHistoryKeyId(id)}
+        onBatchReady={(batchId) => setBulkReviewBatchId(batchId)}
       />
 
       <EditPanel
@@ -153,6 +165,8 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onDone={() => setRefreshTick((t) => t + 1)}
+        languages={languages}
+        onBatchReady={(batchId) => setBulkReviewBatchId(batchId)}
       />
       <DocsSidebar open={docsOpen} onClose={() => setDocsOpen(false)} />
       <DeleteConfirmDialog
@@ -168,6 +182,16 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onPublished={() => setRefreshTick((t) => t + 1)}
       />
       <KeyHistoryModal open={Boolean(historyKeyId)} keyId={historyKeyId} onClose={() => setHistoryKeyId(null)} />
+      <AIBulkReviewDialog
+        batchId={bulkReviewBatchId}
+        onClose={() => setBulkReviewBatchId(null)}
+        onApplied={() => setRefreshTick((t) => t + 1)}
+      />
+      <ReviewCandidatesWizard
+        batchId={sharedReviewBatchId}
+        onClose={() => setSharedReviewBatchId(null)}
+        onApplied={() => setRefreshTick((t) => t + 1)}
+      />
       <UndoDeleteToast />
     </>
   );
