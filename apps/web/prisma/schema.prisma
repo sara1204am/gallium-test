@@ -80,6 +80,9 @@ model user {
   notifications           notification[]              @relation("user_notifications")
   themePreference         user_theme_preference?      @relation("user_theme_pref")
   customQueries           custom_query_definition[]
+  bugReportComments       bug_report_comment[]
+  bugReportAssignments    bug_report_assignment[]
+  bugReportHistories      bug_report_history[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -1672,7 +1675,9 @@ model entity_audit_log {
 model bug_report {
   id            String                       @id @default(uuid()) @db.VarChar(50)
   userId        String                       @map("user_id") @db.VarChar(50)
+  title         String                       @db.VarChar(255)
   description   String                       @db.Text
+  steps         String?                      @map("steps") @db.Text
   severity      String                       @db.VarChar(20)
   pageUrl       String?                      @map("page_url") @db.Text
   userAgent     String?                      @map("user_agent") @db.Text
@@ -1688,15 +1693,72 @@ model bug_report {
   createdAt     DateTime                     @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt     DateTime                     @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  duplicateOfReport bug_report?  @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  duplicates        bug_report[] @relation("BugReportDuplicate")
+  duplicateOfReport bug_report?              @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  duplicates        bug_report[]             @relation("BugReportDuplicate")
+  comments          bug_report_comment[]     @relation("BugReportComments")
+  assignments       bug_report_assignment[]  @relation("BugReportAssignments")
+  history           bug_report_history[]     @relation("BugReportHistory")
 
   @@index([userId, createdAt(sort: Desc)], map: "bug_report_user_idx")
   @@index([status], map: "bug_report_status_idx")
   @@index([severity], map: "bug_report_severity_idx")
   @@index([duplicateOf], map: "bug_report_duplicate_of_idx")
   @@index([priority], map: "bug_report_priority_idx")
+  @@index([title], map: "bug_report_title_idx")
   @@map("bug_report")
+}
+
+model bug_report_comment {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  bugReportId String   @map("bug_report_id") @db.VarChar(50)
+  userId      String   @map("user_id") @db.VarChar(50)
+  content     String   @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  bugReport  bug_report @relation("BugReportComments", fields: [bugReportId], references: [id], onDelete: Cascade)
+  user       user       @relation(fields: [userId], references: [id])
+
+  @@index([bugReportId, createdAt(sort: Desc)], map: "bug_report_comment_report_idx")
+  @@map("bug_report_comment")
+}
+
+model bug_report_assignment {
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  bugReportId   String   @unique @map("bug_report_id") @db.VarChar(50)
+  assigneeEmail String   @map("assignee_email") @db.VarChar(255)
+  assigneeName  String?  @map("assignee_name") @db.VarChar(255)
+  assignedById  String   @map("assigned_by_id") @db.VarChar(50)
+  assignedAt    DateTime @default(now()) @map("assigned_at") @db.Timestamp(0)
+
+  bugReport  bug_report @relation("BugReportAssignments", fields: [bugReportId], references: [id], onDelete: Cascade)
+  assignedBy user       @relation(fields: [assignedById], references: [id])
+
+  @@map("bug_report_assignment")
+}
+
+model bug_report_history {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  bugReportId String   @map("bug_report_id") @db.VarChar(50)
+  userId      String   @map("user_id") @db.VarChar(50)
+  fromStatus  String   @map("from_status") @db.VarChar(20)
+  toStatus    String   @map("to_status") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  bugReport  bug_report @relation("BugReportHistory", fields: [bugReportId], references: [id], onDelete: Cascade)
+  user       user       @relation(fields: [userId], references: [id])
+
+  @@index([bugReportId, createdAt(sort: Desc)], map: "bug_report_history_report_idx")
+  @@map("bug_report_history")
+}
+
+model bug_report_analytics_cache {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  generatedAt DateTime @default(now()) @map("generated_at") @db.Timestamp(0)
+  data        Json
+  expiresAt   DateTime @map("expires_at") @db.Timestamp(0)
+
+  @@map("bug_report_analytics_cache")
 }
 
 // ─── Retention policies (Tier 3 Wave 1) ──────────────────────────────────────

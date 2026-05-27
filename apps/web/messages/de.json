@@ -2289,17 +2289,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "Suche öffnen",
-      "placeholder": "Suchen…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Sprache wählen",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "Sprache wählen"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3518,67 +3514,291 @@
     }
   },
   "bugReporter": {
-    "fabLabel": "Fehler melden",
-    "fabAriaLabel": "Fehlermeldungs-Assistenten öffnen",
-    "recordingCountdown": "Stopp verfügbar in {seconds}s",
-    "recordingDisabled": "Die Aufnahme muss mindestens 5 Sekunden dauern"
+    "fabTooltip": "Problem melden",
+    "fabAriaLabel": "Fehlerberichtsformular öffnen",
+    "panelTitle": "Problem melden",
+    "closeLabel": "Schließen",
+    "discardConfirm": "Bericht verwerfen? Nicht gesendete Daten gehen verloren.",
+    "discardConfirmHeader": "Bericht verwerfen",
+    "discardButton": "Verwerfen",
+    "stayButton": "Weiter melden",
+    "stepTitle_1": "Problem beschreiben",
+    "stepTitle_2": "Nachweise (optional)",
+    "stepTitle_3": "Bericht prüfen",
+    "stepTitle_4": "Fertig",
+    "titleLabel": "Fehlertitel",
+    "titlePlaceholder": "z. B. Fehler beim Speichern eines Formulars",
+    "titleMax": "{current}/{max} Zeichen",
+    "descriptionLabel": "Beschreibung",
+    "descriptionPlaceholder": "Beschreiben Sie, was passiert ist, was Sie erwartet haben und wie es Ihre Arbeit beeinträchtigt.",
+    "descriptionMinError": "Die Beschreibung muss mindestens 10 Zeichen enthalten.",
+    "stepsLabel": "Schritte zur Reproduktion (optional)",
+    "stepsPlaceholder": "1. Öffnen Sie die Begünstigtenseite\n2. Klicken Sie auf 'Neu erstellen'\n3. Füllen Sie das Formular aus\n4. Drücken Sie 'Speichern'\n5. Das System zeigt einen 500-Fehler",
+    "severityLabel": "Priorität",
+    "severity": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    },
+    "severityLowDesc": "Geringfügiges Problem, blockiert die Arbeit nicht",
+    "severityMediumDesc": "Beeinträchtigt die Arbeit, aber es gibt eine Alternative",
+    "severityHighDesc": "Blockiert die Arbeit vollständig",
+    "mediaTitle": "Nachweise hinzufügen (optional)",
+    "mediaScreenTitle": "Screenshot",
+    "mediaScreenDesc": "Machen Sie ein Foto von dem, was Sie auf dem Bildschirm sehen, um uns das Problem zu zeigen.",
+    "mediaVideoTitle": "Bildschirm aufnehmen",
+    "mediaVideoDesc": "Nehmen Sie ein kurzes Video auf, das das Problem in Aktion zeigt.",
+    "mediaSkipTitle": "Überspringen",
+    "mediaSkipDesc": "Bericht ohne visuelle Nachweise senden.",
+    "capturing": "Bildschirm wird erfasst…",
+    "screenshotEditorTitle": "Screenshot bearbeiten",
+    "cropButton": "Zuschneiden",
+    "cropConfirm": "Bild auf die aktuelle Auswahl zuschneiden?",
+    "annotationRectangle": "Rechteck",
+    "annotationText": "Text",
+    "annotationArrow": "Pfeil",
+    "undo": "Rückgängig",
+    "clearAll": "Alles löschen",
+    "saveAndContinue": "Speichern und fortfahren",
+    "retake": "Erneut aufnehmen",
+    "skipScreenshot": "Screenshot überspringen",
+    "recordingTitle": "Bildschirm aufnehmen",
+    "recordingMinimizedLabel": "Bildschirm wird aufgenommen",
+    "recordingStart": "Aufnahme starten",
+    "recordingStop": "Stopp",
+    "recordingCancel": "Abbrechen",
+    "recordingCountdown": "Verfügbar in {seconds}s",
+    "recordingDisabled": "Die Aufnahme muss mindestens 5 Sekunden dauern",
+    "recordingErrorPermission": "Berechtigung verweigert. Sie können das Video überspringen oder es erneut versuchen.",
+    "recordingErrorGeneric": "Aufnahmefehler. Video wird übersprungen.",
+    "recordingTooShort": "Die Aufnahme muss mindestens 5 Sekunden dauern.",
+    "videoPreviewTitle": "Videovorschau",
+    "useVideo": "Dieses Video verwenden",
+    "skipVideo": "Video überspringen",
+    "previewTitle": "Bericht prüfen",
+    "previewEditButton": "Bearbeiten",
+    "previewTechnicalInfo": "Technische Informationen",
+    "previewNoEvidence": "Keine Nachweise",
+    "previewSuggestionTitle": "Prioritätsvorschlag",
+    "previewSuggestionBody": "Basierend auf der Beschreibung könnte dies Priorität **{suggested}** sein. Möchten Sie sie anpassen?",
+    "previewKeepPriority": "{current} beibehalten",
+    "previewChangePriority": "Zu {suggested} ändern",
+    "submitButton": "Bericht senden",
+    "submitting": "Bericht wird gesendet…",
+    "reportSentTitle": "Bericht gesendet",
+    "reportSentMessage": "Vielen Dank. Das Entwicklungsteam wird Ihren Bericht in Kürze prüfen.",
+    "reportReference": "Referenz-ID:",
+    "sendAnother": "Weiteren Bericht senden",
+    "closeButton": "Schließen",
+    "errorGeneric": "Fehler beim Senden des Berichts.",
+    "errorTooLarge": "Die Datei ist zu groß. Maximal 10 MB.",
+    "errorRateLimited": "Zu viele Berichte. Versuchen Sie es in einigen Minuten erneut.",
+    "errorNetwork": "Verbindungsfehler. Überprüfen Sie Ihr Internet und versuchen Sie es erneut.",
+    "errorDuplicateWarning": "Sie haben bereits ein Problem auf dieser Seite gemeldet. Ist es dasselbe Problem?",
+    "duplicateYes": "Ja, dasselbe",
+    "duplicateNo": "Nein, ein anderes",
+    "retry": "Erneut versuchen",
+    "draftFound": "Sie haben einen unvollendeten Bericht vom {datetime}. Möchten Sie ihn fortsetzen?",
+    "draftContinue": "Fortsetzen",
+    "draftDiscard": "Neu beginnen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "offline": {
+      "warning": "Keine Internetverbindung. Der Bericht kann erst gesendet werden, wenn Sie wieder verbunden sind."
+    },
+    "step1": {
+      "descriptionTip": "Fügen Sie weitere Details hinzu, um dem Team bei der Reproduktion zu helfen (mindestens 30 Wörter empfohlen)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "Erweiterte technische Informationen (nur Administratoren)",
+        "consoleErrors": "Konsolenfehler",
+        "recentActions": "Letzte Aktionen",
+        "userAgentDetails": "Browserdetails"
+      }
+    },
+    "history": {
+      "back": "Zurück zum Bericht",
+      "empty": "Sie haben keine vorherigen Berichte.",
+      "errorLoad": "Verlauf konnte nicht geladen werden. Erneut versuchen.",
+      "title": "Meine letzten Berichte"
+    }
   },
   "adminBugReports": {
-    "title": "Fehlermeldungen",
-    "subtitle": "Von Nutzern eingereichte Fehlermeldungen mit Screenshots, Aufnahmen und Aktionsverläufen prüfen.",
+    "title": "Fehlerberichte",
+    "subtitle": "Überprüfen und verwalten Sie von Benutzern eingereichte Fehlerberichte.",
+    "analyticsTitle": "Fehleranalyse",
+    "analyticsSubtitle": "Zeigen Sie Trends und Muster in Fehlerberichten an.",
     "filters": {
       "status": "Status",
       "severity": "Schweregrad",
+      "priority": "Priorität",
       "dateRange": "Zeitraum",
-      "userId": "Benutzer-ID",
+      "userId": "Benutzer",
+      "hasAssignment": "Zugewiesen",
+      "hasAssignmentTrue": "Zugewiesen",
+      "hasAssignmentFalse": "Nicht zugewiesen",
+      "title": "Nach Titel suchen",
       "apply": "Anwenden",
       "clear": "Zurücksetzen"
     },
     "columns": {
-      "createdAt": "Zeit",
-      "userId": "Benutzer",
+      "createdAt": "Datum",
+      "title": "Titel",
       "description": "Beschreibung",
       "severity": "Schweregrad",
+      "priority": "Priorität",
       "status": "Status",
-      "priority": "[TODO] Priority"
+      "assigneeEmail": "Zugewiesen an",
+      "sla": "Zeit"
     },
     "status": {
       "open": "Offen",
       "in_progress": "In Bearbeitung",
       "resolved": "Gelöst",
-      "closed": "Geschlossen"
+      "closed": "Geschlossen",
+      "escalated": "Eskaliert"
     },
     "severity": {
       "low": "Niedrig",
       "medium": "Mittel",
       "high": "Hoch"
     },
+    "priority": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "sla": {
+      "hours": "{h}Std.",
+      "days": "{d}Tg.",
+      "tooltip": "Offen seit {date}"
+    },
+    "kanban": {
+      "open": "Offen ({count})",
+      "in_progress": "In Bearbeitung ({count})",
+      "resolved": "Gelöst ({count})",
+      "closed": "Geschlossen ({count})",
+      "escalated": "Eskaliert ({count})"
+    },
+    "duplicateOf": "Duplikat von #{id}",
+    "markDuplicate": "Als Duplikat markieren",
+    "unmarkDuplicate": "Duplikatmarkierung entfernen",
+    "mergeDialogTitle": "Als Duplikat markieren",
+    "mergeDialogInstruction": "Geben Sie die ID des Hauptberichts ein:",
+    "mergeDialogSearch": "Suchen",
+    "mergeDialogNotFound": "Keine Berichte gefunden.",
+    "mergeDialogConfirm": "Als Duplikat markieren",
+    "bulk": {
+      "selected": "{count} ausgewählt",
+      "changeStatus": "Status ändern",
+      "assign": "Zuweisen an",
+      "export": "Auswahl exportieren",
+      "deselectAll": "Alle abwählen"
+    },
     "detail": {
+      "tabDetail": "Detail",
+      "tabComments": "Kommentare",
+      "tabHistory": "Verlauf",
       "description": "Beschreibung",
+      "steps": "Schritte zur Reproduktion",
       "answers": "Antworten",
       "recentActions": "Letzte Aktionen",
+      "consoleErrors": "Konsolenfehler",
       "screenshot": "Screenshot",
       "recording": "Bildschirmaufnahme",
       "userAgent": "User-Agent",
       "pageUrl": "Seiten-URL",
-      "consoleErrors": "[TODO] Console errors"
+      "evidenceNone": "Keine Nachweise angehängt.",
+      "duplicateBanner": "Dieser Bericht ist ein Duplikat von #{id}"
+    },
+    "comments": {
+      "empty": "Keine Kommentare. Seien Sie der Erste, der kommentiert.",
+      "placeholder": "Kommentar schreiben…",
+      "send": "Senden",
+      "charCount": "{current}/{max} Zeichen"
+    },
+    "history": {
+      "title": "Änderungsverlauf",
+      "empty": "Keine Statusänderungen.",
+      "changed": "Änderte Status von",
+      "to": "zu",
+      "by": "von"
+    },
+    "assignment": {
+      "title": "Zuweisung",
+      "assignedTo": "Zugewiesen an {name} ({email}) am {date} von {assigner}",
+      "reassign": "Neu zuweisen",
+      "assignButton": "Zuweisen",
+      "emailLabel": "Entwickler-E-Mail",
+      "nameLabel": "Name (optional)",
+      "emailPlaceholder": "dev@beispiel.com",
+      "success": "Erfolgreich zugewiesen",
+      "error": "Zuweisung nicht möglich. Erneut versuchen."
+    },
+    "export": {
+      "csv": "CSV exportieren",
+      "pdf": "PDF exportieren",
+      "pdfIndividual": "PDF exportieren",
+      "generating": "PDF wird erstellt…",
+      "ready": "PDF bereit",
+      "download": "Herunterladen",
+      "error": "Fehler beim Erstellen des PDF. Erneut versuchen."
+    },
+    "analytics": {
+      "kpiTotal": "Gesamtberichte",
+      "kpiOpen": "Offen",
+      "kpiInProgress": "In Bearbeitung",
+      "kpiResolvedWeek": "Diese Woche gelöst",
+      "chartByPriority": "Verteilung nach Priorität",
+      "chartByStatus": "Verteilung nach Status",
+      "chartTrend": "Wöchentlicher Trend",
+      "chartByRoute": "Meistgemeldete Seiten",
+      "aiTitle": "Musteranalyse (KI)",
+      "aiGenerate": "Musteranalyse erstellen",
+      "aiRegenerate": "Neu erstellen",
+      "aiLastAnalysis": "Letzte Analyse: {datetime}",
+      "aiAnalyzing": "Analysiere {count} Berichte…",
+      "aiReady": "Analyse abgeschlossen",
+      "aiError": "Analyse konnte nicht erstellt werden. Später erneut versuchen.",
+      "aiEmpty": "Nicht genügend Daten für die Analyse.",
+      "periodLabel": "Zeitraum",
+      "period7d": "Letzte 7 Tage",
+      "period30d": "Letzte 30 Tage",
+      "period90d": "Letzte 90 Tage",
+      "periodCustom": "Benutzerdefiniert"
+    },
+    "consoleError": {
+      "js_error": "JS-Fehler",
+      "unhandled_promise": "Unbehandeltes Promise",
+      "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "Status ändern"
+      "changeStatus": "Status",
+      "assign": "Zuweisen",
+      "exportPdf": "PDF",
+      "escalate": "Eskalieren",
+      "escalateConfirmHeader": "Bericht eskalieren",
+      "escalateConfirmMessage": "Bestätigen Sie die Eskalation dieses Berichts? Der Status ändert sich zu 'Eskaliert' und wird im Verlauf aufgezeichnet."
     },
-    "empty": "Keine Fehlermeldung entspricht den aktuellen Filtern.",
-    "loadMore": "Mehr laden",
-    "priority": {
-      "low": "[TODO] Low",
-      "medium": "[TODO] Medium",
-      "high": "[TODO] High",
-      "critical": "[TODO] Critical"
+    "escalation": {
+      "button": "Eskalieren",
+      "success": "Bericht erfolgreich eskaliert",
+      "error": "Bericht konnte nicht eskaliert werden. Erneut versuchen."
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}",
-    "consoleError": {
-      "js_error": "[TODO] JS error",
-      "unhandled_promise": "[TODO] Unhandled promise",
-      "console_error": "[TODO] console.error"
-    }
+    "toast": {
+      "statusUpdated": "Status auf {status} aktualisiert",
+      "statusError": "Fehler beim Aktualisieren des Status",
+      "assigned": "Erfolgreich zugewiesen an {email}",
+      "commentAdded": "Kommentar hinzugefügt",
+      "commentError": "Fehler beim Hinzufügen des Kommentars",
+      "exportQueued": "Export in Warteschlange. Wir benachrichtigen Sie, wenn er bereit ist.",
+      "exportError": "Fehler beim Exportieren",
+      "escalated": "Bericht auf Status 'Eskaliert' eskaliert",
+      "escalateError": "Bericht konnte nicht eskaliert werden"
+    },
+    "empty": "Keine Berichte entsprechen den aktuellen Filtern.",
+    "loadMore": "Mehr laden"
   }
 }

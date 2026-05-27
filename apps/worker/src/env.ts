@@ -81,6 +81,10 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  SCHEDULER_BUG_REPORT_DIGEST_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Queue producer toggle (worker-side).
   QUEUE_REPORT_SUMMARY_ENABLED: z
     .union([z.literal('true'), z.literal('false')])

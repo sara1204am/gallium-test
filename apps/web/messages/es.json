@@ -2155,17 +2155,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "Abrir búsqueda",
-      "placeholder": "Buscar…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "Seleccionar idioma"
   },
   "home": {
     "welcome": "Bienvenido, {name}",
@@ -3680,67 +3676,291 @@
     }
   },
   "bugReporter": {
-    "fabLabel": "Informar un error",
-    "fabAriaLabel": "Abrir el asistente para informar un error",
-    "recordingCountdown": "Detener disponible en {seconds}s",
-    "recordingDisabled": "La grabación debe durar al menos 5 segundos"
+    "fabTooltip": "Reportar un problema",
+    "fabAriaLabel": "Abrir formulario de reporte de bugs",
+    "panelTitle": "Reportar un problema",
+    "closeLabel": "Cerrar",
+    "discardConfirm": "¿Descartar el reporte? Los datos no enviados se perderán.",
+    "discardConfirmHeader": "Descartar reporte",
+    "discardButton": "Descartar",
+    "stayButton": "Seguir reportando",
+    "stepTitle_1": "Describe el problema",
+    "stepTitle_2": "Evidencia (opcional)",
+    "stepTitle_3": "Revisa tu reporte",
+    "stepTitle_4": "Listo",
+    "titleLabel": "Título del bug",
+    "titlePlaceholder": "Ej: Error al guardar un formulario",
+    "titleMax": "{current}/{max} caracteres",
+    "descriptionLabel": "Descripción",
+    "descriptionPlaceholder": "Describe qué ocurrió, qué esperabas que ocurriera, y cómo afecta tu trabajo.",
+    "descriptionMinError": "La descripción debe tener al menos 10 caracteres.",
+    "stepsLabel": "Pasos para reproducir (opcional)",
+    "stepsPlaceholder": "1. Abre la página de beneficiarios\n2. Haz clic en 'Crear nuevo'\n3. Completa el formulario\n4. Presiona 'Guardar'\n5. El sistema muestra un error 500",
+    "severityLabel": "Prioridad",
+    "severity": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta"
+    },
+    "severityLowDesc": "Problema menor, no bloquea el trabajo",
+    "severityMediumDesc": "Afecta el trabajo pero tiene alternativa",
+    "severityHighDesc": "Bloquea completamente el trabajo",
+    "mediaTitle": "Agregar evidencia (opcional)",
+    "mediaScreenTitle": "Captura de pantalla",
+    "mediaScreenDesc": "Toma una foto de lo que ves en pantalla para mostrarnos el problema.",
+    "mediaVideoTitle": "Grabar pantalla",
+    "mediaVideoDesc": "Graba un video corto mostrando el problema en acción.",
+    "mediaSkipTitle": "Omitir",
+    "mediaSkipDesc": "Enviar el reporte sin evidencia visual.",
+    "capturing": "Capturando pantalla…",
+    "screenshotEditorTitle": "Editar captura",
+    "cropButton": "Recortar",
+    "cropConfirm": "¿Recortar la imagen a la selección actual?",
+    "annotationRectangle": "Rectángulo",
+    "annotationText": "Texto",
+    "annotationArrow": "Flecha",
+    "undo": "Deshacer",
+    "clearAll": "Limpiar todo",
+    "saveAndContinue": "Guardar y continuar",
+    "retake": "Volver a tomar",
+    "skipScreenshot": "Omitir captura",
+    "recordingTitle": "Grabar pantalla",
+    "recordingMinimizedLabel": "Grabando pantalla",
+    "recordingStart": "Comenzar grabación",
+    "recordingStop": "Detener",
+    "recordingCancel": "Cancelar",
+    "recordingCountdown": "Disponible en {seconds}s",
+    "recordingDisabled": "La grabación debe durar al menos 5 segundos",
+    "recordingErrorPermission": "Permiso denegado. Puedes omitir el video o intentar de nuevo.",
+    "recordingErrorGeneric": "Error al grabar. Omitiendo video.",
+    "recordingTooShort": "La grabación debe durar al menos 5 segundos.",
+    "videoPreviewTitle": "Vista previa del video",
+    "useVideo": "Usar este video",
+    "skipVideo": "Omitir video",
+    "previewTitle": "Revisa tu reporte",
+    "previewEditButton": "Editar",
+    "previewTechnicalInfo": "Información técnica",
+    "previewNoEvidence": "Sin evidencia",
+    "previewSuggestionTitle": "Sugerencia de prioridad",
+    "previewSuggestionBody": "Según la descripción, esto podría ser de prioridad **{suggested}**. ¿Quieres ajustarla?",
+    "previewKeepPriority": "Mantener {current}",
+    "previewChangePriority": "Cambiar a {suggested}",
+    "submitButton": "Enviar reporte",
+    "submitting": "Enviando reporte…",
+    "reportSentTitle": "Reporte enviado",
+    "reportSentMessage": "Gracias. El equipo de desarrollo revisará tu reporte pronto.",
+    "reportReference": "ID de referencia:",
+    "sendAnother": "Enviar otro reporte",
+    "closeButton": "Cerrar",
+    "errorGeneric": "Error al enviar el reporte.",
+    "errorTooLarge": "El archivo es demasiado grande. Máximo 10 MB.",
+    "errorRateLimited": "Demasiados reportes. Intenta de nuevo en unos minutos.",
+    "errorNetwork": "Error de conexión. Verifica tu internet e intenta de nuevo.",
+    "errorDuplicateWarning": "Ya reportaste un problema en esta página. ¿Es el mismo problema?",
+    "duplicateYes": "Sí, es el mismo",
+    "duplicateNo": "No, es diferente",
+    "retry": "Reintentar",
+    "draftFound": "Tienes un reporte sin terminar del {datetime}. ¿Deseas continuarlo?",
+    "draftContinue": "Continuar",
+    "draftDiscard": "Empezar de nuevo",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "offline": {
+      "warning": "Sin conexión a internet. El reporte no se puede enviar hasta que vuelvas a conectarte."
+    },
+    "step1": {
+      "descriptionTip": "Añade más detalles para ayudar al equipo a reproducir el problema (mínimo 30 palabras recomendadas)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "Información técnica extendida (solo administradores)",
+        "consoleErrors": "Errores de consola",
+        "recentActions": "Acciones recientes",
+        "userAgentDetails": "Detalles del navegador"
+      }
+    },
+    "history": {
+      "back": "Volver al reporte",
+      "empty": "No tienes reportes previos.",
+      "errorLoad": "No se pudo cargar el historial. Intenta de nuevo.",
+      "title": "Mis reportes recientes"
+    }
   },
   "adminBugReports": {
-    "title": "Informes de errores",
-    "subtitle": "Revise los informes de errores enviados por los usuarios con capturas, grabaciones y cronologías de acciones.",
+    "title": "Bug Reports",
+    "subtitle": "Revisa y gestiona los reportes de bugs enviados por los usuarios.",
+    "analyticsTitle": "Analíticas de bugs",
+    "analyticsSubtitle": "Visualiza tendencias y patrones en los reportes de bugs.",
     "filters": {
       "status": "Estado",
-      "severity": "Gravedad",
-      "dateRange": "Intervalo de fechas",
-      "userId": "ID de usuario",
+      "severity": "Severidad",
+      "priority": "Prioridad",
+      "dateRange": "Rango de fechas",
+      "userId": "Usuario",
+      "hasAssignment": "Asignado",
+      "hasAssignmentTrue": "Asignado",
+      "hasAssignmentFalse": "Sin asignar",
+      "title": "Buscar por título",
       "apply": "Aplicar",
       "clear": "Limpiar"
     },
     "columns": {
-      "createdAt": "Hora",
-      "userId": "Usuario",
+      "createdAt": "Fecha",
+      "title": "Título",
       "description": "Descripción",
-      "severity": "Gravedad",
+      "severity": "Severidad",
+      "priority": "Prioridad",
       "status": "Estado",
-      "priority": "[TODO] Priority"
+      "assigneeEmail": "Asignado a",
+      "sla": "Tiempo"
     },
     "status": {
       "open": "Abierto",
-      "in_progress": "En curso",
+      "in_progress": "En progreso",
       "resolved": "Resuelto",
-      "closed": "Cerrado"
+      "closed": "Cerrado",
+      "escalated": "Escalado"
     },
     "severity": {
       "low": "Baja",
       "medium": "Media",
       "high": "Alta"
     },
+    "priority": {
+      "low": "Baja",
+      "medium": "Media",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "sla": {
+      "hours": "{h}h",
+      "days": "{d}d",
+      "tooltip": "Abierto desde el {date}"
+    },
+    "kanban": {
+      "open": "Abiertos ({count})",
+      "in_progress": "En progreso ({count})",
+      "resolved": "Resueltos ({count})",
+      "closed": "Cerrados ({count})",
+      "escalated": "Escalados ({count})"
+    },
+    "duplicateOf": "Duplicado de #{id}",
+    "markDuplicate": "Marcar como duplicado",
+    "unmarkDuplicate": "Desmarcar duplicado",
+    "mergeDialogTitle": "Marcar como duplicado",
+    "mergeDialogInstruction": "Ingresa el ID del reporte principal:",
+    "mergeDialogSearch": "Buscar",
+    "mergeDialogNotFound": "No se encontraron reportes.",
+    "mergeDialogConfirm": "Marcar como duplicado",
+    "bulk": {
+      "selected": "{count} seleccionados",
+      "changeStatus": "Cambiar estado",
+      "assign": "Asignar a",
+      "export": "Exportar selección",
+      "deselectAll": "Deseleccionar todo"
+    },
     "detail": {
+      "tabDetail": "Detalle",
+      "tabComments": "Comentarios",
+      "tabHistory": "Historial",
       "description": "Descripción",
+      "steps": "Pasos para reproducir",
       "answers": "Respuestas",
       "recentActions": "Acciones recientes",
+      "consoleErrors": "Errores de consola",
       "screenshot": "Captura de pantalla",
       "recording": "Grabación de pantalla",
-      "userAgent": "Agente de usuario",
+      "userAgent": "User agent",
       "pageUrl": "URL de la página",
-      "consoleErrors": "[TODO] Console errors"
+      "evidenceNone": "No se adjuntó evidencia.",
+      "duplicateBanner": "Este reporte es duplicado de #{id}"
+    },
+    "comments": {
+      "empty": "No hay comentarios. Sé el primero en comentar.",
+      "placeholder": "Escribe un comentario…",
+      "send": "Enviar",
+      "charCount": "{current}/{max} caracteres"
+    },
+    "history": {
+      "title": "Historial de cambios",
+      "empty": "Sin cambios de estado.",
+      "changed": "Cambió estado de",
+      "to": "a",
+      "by": "por"
+    },
+    "assignment": {
+      "title": "Asignación",
+      "assignedTo": "Asignado a {name} ({email}) el {date} por {assigner}",
+      "reassign": "Reasignar",
+      "assignButton": "Asignar",
+      "emailLabel": "Correo electrónico del desarrollador",
+      "nameLabel": "Nombre (opcional)",
+      "emailPlaceholder": "dev@ejemplo.com",
+      "success": "Asignado exitosamente",
+      "error": "No se pudo asignar. Intenta de nuevo."
+    },
+    "export": {
+      "csv": "Exportar CSV",
+      "pdf": "Exportar PDF",
+      "pdfIndividual": "Exportar PDF",
+      "generating": "Generando PDF…",
+      "ready": "PDF listo",
+      "download": "Descargar",
+      "error": "Error al generar el PDF. Intenta de nuevo."
+    },
+    "analytics": {
+      "kpiTotal": "Total de reportes",
+      "kpiOpen": "Abiertos",
+      "kpiInProgress": "En progreso",
+      "kpiResolvedWeek": "Resueltos esta semana",
+      "chartByPriority": "Distribución por prioridad",
+      "chartByStatus": "Distribución por estado",
+      "chartTrend": "Tendencia semanal",
+      "chartByRoute": "Páginas más reportadas",
+      "aiTitle": "Análisis de patrones (IA)",
+      "aiGenerate": "Generar análisis de patrones",
+      "aiRegenerate": "Regenerar",
+      "aiLastAnalysis": "Último análisis: {datetime}",
+      "aiAnalyzing": "Analizando {count} reportes…",
+      "aiReady": "Análisis completado",
+      "aiError": "No se pudo generar el análisis. Intenta de nuevo más tarde.",
+      "aiEmpty": "No hay suficientes datos para mostrar análisis.",
+      "periodLabel": "Período",
+      "period7d": "Últimos 7 días",
+      "period30d": "Últimos 30 días",
+      "period90d": "Últimos 90 días",
+      "periodCustom": "Personalizado"
+    },
+    "consoleError": {
+      "js_error": "Error JS",
+      "unhandled_promise": "Promesa no manejada",
+      "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "Cambiar estado"
+      "changeStatus": "Estado",
+      "assign": "Asignar",
+      "exportPdf": "PDF",
+      "escalate": "Escalar",
+      "escalateConfirmHeader": "Escalar reporte",
+      "escalateConfirmMessage": "¿Confirmas escalar este reporte? El estado cambiará a 'Escalado' y quedará registrado en el historial."
     },
-    "empty": "Ningún informe de error coincide con los filtros actuales.",
-    "loadMore": "Cargar más",
-    "priority": {
-      "low": "[TODO] Low",
-      "medium": "[TODO] Medium",
-      "high": "[TODO] High",
-      "critical": "[TODO] Critical"
+    "escalation": {
+      "button": "Escalar",
+      "success": "Reporte escalado exitosamente",
+      "error": "No se pudo escalar el reporte. Intenta de nuevo."
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}",
-    "consoleError": {
-      "js_error": "[TODO] JS error",
-      "unhandled_promise": "[TODO] Unhandled promise",
-      "console_error": "[TODO] console.error"
-    }
+    "toast": {
+      "statusUpdated": "Estado actualizado a {status}",
+      "statusError": "Error al actualizar el estado",
+      "assigned": "Asignado exitosamente a {email}",
+      "commentAdded": "Comentario agregado",
+      "commentError": "Error al agregar el comentario",
+      "exportQueued": "Exportación encolada. Te notificaremos cuando esté lista.",
+      "exportError": "Error al exportar",
+      "escalated": "Reporte escalado a estado 'Escalado'",
+      "escalateError": "No se pudo escalar el reporte"
+    },
+    "empty": "No hay reportes que coincidan con los filtros.",
+    "loadMore": "Cargar más"
   }
 }

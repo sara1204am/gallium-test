@@ -2289,17 +2289,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "فتح البحث",
-      "placeholder": "بحث…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "اختر اللغة",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "اختر اللغة"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3518,67 +3514,291 @@
     }
   },
   "bugReporter": {
-    "fabLabel": "الإبلاغ عن خطأ",
-    "fabAriaLabel": "فتح مُساعد الإبلاغ عن الأخطاء",
-    "recordingCountdown": "يمكن الإيقاف بعد {seconds} ثانية",
-    "recordingDisabled": "يجب أن تكون مدة التسجيل 5 ثوانٍ على الأقل"
+    "fabTooltip": "الإبلاغ عن مشكلة",
+    "fabAriaLabel": "فتح نموذج الإبلاغ عن الأخطاء",
+    "panelTitle": "الإبلاغ عن مشكلة",
+    "closeLabel": "إغلاق",
+    "discardConfirm": "هل تريد تجاهل البلاغ؟ ستفقد البيانات غير المرسلة.",
+    "discardConfirmHeader": "تجاهل البلاغ",
+    "discardButton": "تجاهل",
+    "stayButton": "متابعة الإبلاغ",
+    "stepTitle_1": "وصف المشكلة",
+    "stepTitle_2": "الأدلة (اختياري)",
+    "stepTitle_3": "مراجعة البلاغ",
+    "stepTitle_4": "تم",
+    "titleLabel": "عنوان الخلل",
+    "titlePlaceholder": "مثال: خطأ عند حفظ نموذج",
+    "titleMax": "{current}/{max} حرف",
+    "descriptionLabel": "الوصف",
+    "descriptionPlaceholder": "صف ما حدث، وما كنت تتوقع حدوثه، وكيف يؤثر على عملك.",
+    "descriptionMinError": "يجب أن يحتوي الوصف على 10 أحرف على الأقل.",
+    "stepsLabel": "خطوات إعادة الإنتاج (اختياري)",
+    "stepsPlaceholder": "1. افتح صفحة المستفيدين\n2. انقر على 'إنشاء جديد'\n3. املأ النموذج\n4. اضغط 'حفظ'\n5. يظهر النظام خطأ 500",
+    "severityLabel": "الأولوية",
+    "severity": {
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية"
+    },
+    "severityLowDesc": "مشكلة بسيطة، لا تعيق العمل",
+    "severityMediumDesc": "تؤثر على العمل ولكن يوجد بديل",
+    "severityHighDesc": "تعيق العمل تمامًا",
+    "mediaTitle": "إضافة أدلة (اختياري)",
+    "mediaScreenTitle": "لقطة الشاشة",
+    "mediaScreenDesc": "التقط صورة لما تراه على الشاشة لتظهر لنا المشكلة.",
+    "mediaVideoTitle": "تسجيل الشاشة",
+    "mediaVideoDesc": "سجل فيديو قصيرًا يظهر المشكلة أثناء حدوثها.",
+    "mediaSkipTitle": "تخطي",
+    "mediaSkipDesc": "إرسال البلاغ بدون أدلة مرئية.",
+    "capturing": "جارٍ التقاط الشاشة…",
+    "screenshotEditorTitle": "تحرير اللقطة",
+    "cropButton": "قص",
+    "cropConfirm": "هل تريد قص الصورة إلى التحديد الحالي؟",
+    "annotationRectangle": "مستطيل",
+    "annotationText": "نص",
+    "annotationArrow": "سهم",
+    "undo": "تراجع",
+    "clearAll": "مسح الكل",
+    "saveAndContinue": "حفظ ومتابعة",
+    "retake": "إعادة الالتقاط",
+    "skipScreenshot": "تخطي اللقطة",
+    "recordingTitle": "تسجيل الشاشة",
+    "recordingMinimizedLabel": "جارٍ تسجيل الشاشة",
+    "recordingStart": "بدء التسجيل",
+    "recordingStop": "إيقاف",
+    "recordingCancel": "إلغاء",
+    "recordingCountdown": "متاح بعد {seconds} ثانية",
+    "recordingDisabled": "يجب أن تكون مدة التسجيل 5 ثوانٍ على الأقل",
+    "recordingErrorPermission": "تم رفض الإذن. يمكنك تخطي الفيديو أو المحاولة مرة أخرى.",
+    "recordingErrorGeneric": "خطأ في التسجيل. جارٍ تخطي الفيديو.",
+    "recordingTooShort": "يجب أن تكون مدة التسجيل 5 ثوانٍ على الأقل.",
+    "videoPreviewTitle": "معاينة الفيديو",
+    "useVideo": "استخدام هذا الفيديو",
+    "skipVideo": "تخطي الفيديو",
+    "previewTitle": "مراجعة البلاغ",
+    "previewEditButton": "تعديل",
+    "previewTechnicalInfo": "معلومات تقنية",
+    "previewNoEvidence": "لا توجد أدلة",
+    "previewSuggestionTitle": "اقتراح الأولوية",
+    "previewSuggestionBody": "بناءً على الوصف، قد تكون الأولوية **{suggested}**. هل تريد تعديلها؟",
+    "previewKeepPriority": "الإبقاء على {current}",
+    "previewChangePriority": "تغيير إلى {suggested}",
+    "submitButton": "إرسال البلاغ",
+    "submitting": "جارٍ إرسال البلاغ…",
+    "reportSentTitle": "تم إرسال البلاغ",
+    "reportSentMessage": "شكرًا لك. سيراجع فريق التطوير بلاغك قريبًا.",
+    "reportReference": "المعرف المرجعي:",
+    "sendAnother": "إرسال بلاغ آخر",
+    "closeButton": "إغلاق",
+    "errorGeneric": "خطأ في إرسال البلاغ.",
+    "errorTooLarge": "الملف كبير جدًا. الحد الأقصى 10 ميغابايت.",
+    "errorRateLimited": "عدد كبير جدًا من البلاغات. حاول مرة أخرى بعد بضع دقائق.",
+    "errorNetwork": "خطأ في الاتصال. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+    "errorDuplicateWarning": "لقد أبلغت بالفعل عن مشكلة في هذه الصفحة. هل هي نفس المشكلة؟",
+    "duplicateYes": "نعم، هي نفسها",
+    "duplicateNo": "لا، مختلفة",
+    "retry": "إعادة المحاولة",
+    "draftFound": "لديك بلاغ غير مكتمل من {datetime}. هل تريد متابعته؟",
+    "draftContinue": "متابعة",
+    "draftDiscard": "البدء من جديد",
+    "back": "رجوع",
+    "next": "التالي",
+    "offline": {
+      "warning": "لا يوجد اتصال بالإنترنت. لا يمكن إرسال البلاغ حتى تعود للاتصال."
+    },
+    "step1": {
+      "descriptionTip": "أضف المزيد من التفاصيل لمساعدة الفريق على إعادة إنتاج المشكلة (يُنصح بـ 30 كلمة على الأقل)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "معلومات تقنية موسعة (للمسؤولين فقط)",
+        "consoleErrors": "أخطاء وحدة التحكم",
+        "recentActions": "الإجراءات الأخيرة",
+        "userAgentDetails": "تفاصيل المتصفح"
+      }
+    },
+    "history": {
+      "back": "العودة إلى البلاغ",
+      "empty": "ليس لديك بلاغات سابقة.",
+      "errorLoad": "تعذر تحميل السجل. حاول مرة أخرى.",
+      "title": "بلاغاتي الأخيرة"
+    }
   },
   "adminBugReports": {
     "title": "تقارير الأخطاء",
-    "subtitle": "مراجعة تقارير الأخطاء المُرسلة من المستخدمين مع لقطات الشاشة والتسجيلات وسجلات الإجراءات.",
+    "subtitle": "مراجعة وإدارة تقارير الأخطاء المرسلة من المستخدمين.",
+    "analyticsTitle": "تحليلات الأخطاء",
+    "analyticsSubtitle": "عرض الاتجاهات والأنماط في تقارير الأخطاء.",
     "filters": {
       "status": "الحالة",
       "severity": "الخطورة",
-      "dateRange": "النطاق الزمني",
-      "userId": "معرّف المستخدم",
+      "priority": "الأولوية",
+      "dateRange": "نطاق التاريخ",
+      "userId": "المستخدم",
+      "hasAssignment": "مُعين",
+      "hasAssignmentTrue": "مُعين",
+      "hasAssignmentFalse": "غير مُعين",
+      "title": "بحث بالعنوان",
       "apply": "تطبيق",
       "clear": "مسح"
     },
     "columns": {
-      "createdAt": "الوقت",
-      "userId": "المستخدم",
+      "createdAt": "التاريخ",
+      "title": "العنوان",
       "description": "الوصف",
       "severity": "الخطورة",
+      "priority": "الأولوية",
       "status": "الحالة",
-      "priority": "[TODO] Priority"
+      "assigneeEmail": "مُعين إلى",
+      "sla": "الوقت"
     },
     "status": {
       "open": "مفتوح",
-      "in_progress": "قيد المعالجة",
+      "in_progress": "قيد التقدم",
       "resolved": "تم الحل",
-      "closed": "مغلق"
+      "closed": "مغلق",
+      "escalated": "مُصعّد"
     },
     "severity": {
       "low": "منخفضة",
       "medium": "متوسطة",
-      "high": "مرتفعة"
+      "high": "عالية"
+    },
+    "priority": {
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية",
+      "critical": "حرجة"
+    },
+    "sla": {
+      "hours": "{h}س",
+      "days": "{d}ي",
+      "tooltip": "مفتوح منذ {date}"
+    },
+    "kanban": {
+      "open": "مفتوحة ({count})",
+      "in_progress": "قيد التقدم ({count})",
+      "resolved": "محلولة ({count})",
+      "closed": "مغلقة ({count})",
+      "escalated": "مُصعّدة ({count})"
+    },
+    "duplicateOf": "مكرر من #{id}",
+    "markDuplicate": "وضع علامة كمكرر",
+    "unmarkDuplicate": "إلغاء علامة المكرر",
+    "mergeDialogTitle": "وضع علامة كمكرر",
+    "mergeDialogInstruction": "أدخل معرف البلاغ الرئيسي:",
+    "mergeDialogSearch": "بحث",
+    "mergeDialogNotFound": "لم يتم العثور على بلاغات.",
+    "mergeDialogConfirm": "وضع علامة كمكرر",
+    "bulk": {
+      "selected": "{count} محدد",
+      "changeStatus": "تغيير الحالة",
+      "assign": "تعيين إلى",
+      "export": "تصدير المحدد",
+      "deselectAll": "إلغاء تحديد الكل"
     },
     "detail": {
+      "tabDetail": "التفاصيل",
+      "tabComments": "التعليقات",
+      "tabHistory": "السجل",
       "description": "الوصف",
+      "steps": "خطوات إعادة الإنتاج",
       "answers": "الإجابات",
       "recentActions": "الإجراءات الأخيرة",
+      "consoleErrors": "أخطاء وحدة التحكم",
       "screenshot": "لقطة الشاشة",
       "recording": "تسجيل الشاشة",
       "userAgent": "وكيل المستخدم",
       "pageUrl": "رابط الصفحة",
-      "consoleErrors": "[TODO] Console errors"
+      "evidenceNone": "لم يتم إرفاق أدلة.",
+      "duplicateBanner": "هذا البلاغ مكرر من #{id}"
+    },
+    "comments": {
+      "empty": "لا توجد تعليقات. كن أول من يعلق.",
+      "placeholder": "اكتب تعليقًا…",
+      "send": "إرسال",
+      "charCount": "{current}/{max} حرف"
+    },
+    "history": {
+      "title": "سجل التغييرات",
+      "empty": "لا توجد تغييرات في الحالة.",
+      "changed": "غيّر الحالة من",
+      "to": "إلى",
+      "by": "بواسطة"
+    },
+    "assignment": {
+      "title": "التعيين",
+      "assignedTo": "مُعين إلى {name} ({email}) في {date} بواسطة {assigner}",
+      "reassign": "إعادة تعيين",
+      "assignButton": "تعيين",
+      "emailLabel": "البريد الإلكتروني للمطور",
+      "nameLabel": "الاسم (اختياري)",
+      "emailPlaceholder": "dev@ejemplo.com",
+      "success": "تم التعيين بنجاح",
+      "error": "تعذر التعيين. حاول مرة أخرى."
+    },
+    "export": {
+      "csv": "تصدير CSV",
+      "pdf": "تصدير PDF",
+      "pdfIndividual": "تصدير PDF",
+      "generating": "جارٍ إنشاء PDF…",
+      "ready": "PDF جاهز",
+      "download": "تنزيل",
+      "error": "خطأ في إنشاء PDF. حاول مرة أخرى."
+    },
+    "analytics": {
+      "kpiTotal": "إجمالي البلاغات",
+      "kpiOpen": "مفتوحة",
+      "kpiInProgress": "قيد التقدم",
+      "kpiResolvedWeek": "تم حلها هذا الأسبوع",
+      "chartByPriority": "التوزيع حسب الأولوية",
+      "chartByStatus": "التوزيع حسب الحالة",
+      "chartTrend": "الاتجاه الأسبوعي",
+      "chartByRoute": "الصفحات الأكثر إبلاغًا",
+      "aiTitle": "تحليل الأنماط (ذكاء اصطناعي)",
+      "aiGenerate": "إنشاء تحليل الأنماط",
+      "aiRegenerate": "إعادة الإنشاء",
+      "aiLastAnalysis": "آخر تحليل: {datetime}",
+      "aiAnalyzing": "جارٍ تحليل {count} بلاغ…",
+      "aiReady": "اكتمل التحليل",
+      "aiError": "تعذر إنشاء التحليل. حاول مرة أخرى لاحقًا.",
+      "aiEmpty": "لا توجد بيانات كافية لعرض التحليل.",
+      "periodLabel": "الفترة",
+      "period7d": "آخر 7 أيام",
+      "period30d": "آخر 30 يومًا",
+      "period90d": "آخر 90 يومًا",
+      "periodCustom": "مخصص"
+    },
+    "consoleError": {
+      "js_error": "خطأ JS",
+      "unhandled_promise": "وعد غير معالج",
+      "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "تغيير الحالة"
+      "changeStatus": "الحالة",
+      "assign": "تعيين",
+      "exportPdf": "PDF",
+      "escalate": "تصعيد",
+      "escalateConfirmHeader": "تصعيد البلاغ",
+      "escalateConfirmMessage": "هل تؤكد تصعيد هذا البلاغ؟ ستتغير الحالة إلى 'مُصعّد' وستُسجل في السجل."
     },
-    "empty": "لا توجد تقارير أخطاء مطابقة للمرشحات الحالية.",
-    "loadMore": "تحميل المزيد",
-    "priority": {
-      "low": "[TODO] Low",
-      "medium": "[TODO] Medium",
-      "high": "[TODO] High",
-      "critical": "[TODO] Critical"
+    "escalation": {
+      "button": "تصعيد",
+      "success": "تم تصعيد البلاغ بنجاح",
+      "error": "تعذر تصعيد البلاغ. حاول مرة أخرى."
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}",
-    "consoleError": {
-      "js_error": "[TODO] JS error",
-      "unhandled_promise": "[TODO] Unhandled promise",
-      "console_error": "[TODO] console.error"
-    }
+    "toast": {
+      "statusUpdated": "تم تحديث الحالة إلى {status}",
+      "statusError": "خطأ في تحديث الحالة",
+      "assigned": "تم التعيين بنجاح إلى {email}",
+      "commentAdded": "تمت إضافة التعليق",
+      "commentError": "خطأ في إضافة التعليق",
+      "exportQueued": "تمت جدولة التصدير. سنخطرك عندما يصبح جاهزًا.",
+      "exportError": "خطأ في التصدير",
+      "escalated": "تم تصعيد البلاغ إلى حالة 'مُصعّد'",
+      "escalateError": "تعذر تصعيد البلاغ"
+    },
+    "empty": "لا توجد بلاغات تطابق الفلاتر الحالية.",
+    "loadMore": "تحميل المزيد"
   }
 }

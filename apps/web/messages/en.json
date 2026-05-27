@@ -2357,11 +2357,7 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language",
-    "search": {
-      "open": "Open search",
-      "placeholder": "Search…"
-    }
+    "selectLanguage": "Select language"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -3680,35 +3676,150 @@
     "errorComplete": "Could not complete setup. Please try again."
   },
   "bugReporter": {
-    "fabLabel": "Report a Bug",
-    "fabAriaLabel": "Open bug report wizard",
-    "recordingCountdown": "Stop available in {seconds}s",
-    "recordingDisabled": "Recording must be at least 5 seconds"
+    "fabTooltip": "Report a problem",
+    "fabAriaLabel": "Open bug report form",
+    "panelTitle": "Report a problem",
+    "closeLabel": "Close",
+    "discardConfirm": "Discard the report? Unsent data will be lost.",
+    "discardConfirmHeader": "Discard report",
+    "discardButton": "Discard",
+    "stayButton": "Keep reporting",
+    "stepTitle_1": "Describe the problem",
+    "stepTitle_2": "Evidence (optional)",
+    "stepTitle_3": "Review your report",
+    "stepTitle_4": "Done",
+    "titleLabel": "Bug title",
+    "titlePlaceholder": "E.g. Error when saving a form",
+    "titleMax": "{current}/{max} characters",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Describe what happened, what you expected to happen, and how it affects your work.",
+    "descriptionMinError": "The description must be at least 10 characters.",
+    "stepsLabel": "Steps to reproduce (optional)",
+    "stepsPlaceholder": "1. Open the beneficiaries page\n2. Click 'Create new'\n3. Fill out the form\n4. Press 'Save'\n5. The system shows a 500 error",
+    "severityLabel": "Priority",
+    "severity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "severityLowDesc": "Minor issue, doesn't block work",
+    "severityMediumDesc": "Affects work but has a workaround",
+    "severityHighDesc": "Completely blocks work",
+    "mediaTitle": "Add evidence (optional)",
+    "mediaScreenTitle": "Screenshot",
+    "mediaScreenDesc": "Take a photo of what you see on screen to show us the problem.",
+    "mediaVideoTitle": "Record screen",
+    "mediaVideoDesc": "Record a short video showing the problem in action.",
+    "mediaSkipTitle": "Skip",
+    "mediaSkipDesc": "Submit the report without visual evidence.",
+    "capturing": "Capturing screen…",
+    "screenshotEditorTitle": "Edit screenshot",
+    "cropButton": "Crop",
+    "cropConfirm": "Crop the image to the current selection?",
+    "annotationRectangle": "Rectangle",
+    "annotationText": "Text",
+    "annotationArrow": "Arrow",
+    "undo": "Undo",
+    "clearAll": "Clear all",
+    "saveAndContinue": "Save and continue",
+    "retake": "Retake",
+    "skipScreenshot": "Skip screenshot",
+    "recordingTitle": "Record screen",
+    "recordingMinimizedLabel": "Recording screen",
+    "recordingStart": "Start recording",
+    "recordingStop": "Stop",
+    "recordingCancel": "Cancel",
+    "recordingCountdown": "Available in {seconds}s",
+    "recordingDisabled": "Recording must be at least 5 seconds",
+    "recordingErrorPermission": "Permission denied. You can skip the video or try again.",
+    "recordingErrorGeneric": "Recording error. Skipping video.",
+    "recordingTooShort": "Recording must be at least 5 seconds.",
+    "videoPreviewTitle": "Video preview",
+    "useVideo": "Use this video",
+    "skipVideo": "Skip video",
+    "previewTitle": "Review your report",
+    "previewEditButton": "Edit",
+    "previewTechnicalInfo": "Technical information",
+    "previewNoEvidence": "No evidence",
+    "previewSuggestionTitle": "Priority suggestion",
+    "previewSuggestionBody": "Based on the description, this might be **{suggested}** priority. Would you like to adjust it?",
+    "previewKeepPriority": "Keep {current}",
+    "previewChangePriority": "Change to {suggested}",
+    "submitButton": "Submit report",
+    "submitting": "Submitting report…",
+    "reportSentTitle": "Report sent",
+    "reportSentMessage": "Thank you. The development team will review your report soon.",
+    "reportReference": "Reference ID:",
+    "sendAnother": "Submit another report",
+    "closeButton": "Close",
+    "errorGeneric": "Error sending the report.",
+    "errorTooLarge": "The file is too large. Maximum 10 MB.",
+    "errorRateLimited": "Too many reports. Try again in a few minutes.",
+    "errorNetwork": "Connection error. Check your internet and try again.",
+    "errorDuplicateWarning": "You already reported a problem on this page. Is it the same problem?",
+    "duplicateYes": "Yes, it's the same",
+    "duplicateNo": "No, it's different",
+    "retry": "Retry",
+    "draftFound": "You have an unfinished report from {datetime}. Do you want to continue it?",
+    "draftContinue": "Continue",
+    "draftDiscard": "Start over",
+    "back": "Back",
+    "next": "Next",
+    "offline": {
+      "warning": "No internet connection. The report can't be sent until you reconnect."
+    },
+    "step1": {
+      "descriptionTip": "Add more details to help the team reproduce the problem (minimum 30 words recommended)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "Extended technical information (admins only)",
+        "consoleErrors": "Console errors",
+        "recentActions": "Recent actions",
+        "userAgentDetails": "Browser details"
+      }
+    },
+    "history": {
+      "back": "Back to report",
+      "empty": "You have no previous reports.",
+      "errorLoad": "Could not load history. Try again.",
+      "title": "My recent reports"
+    }
   },
   "adminBugReports": {
     "title": "Bug Reports",
-    "subtitle": "Review user-submitted bug reports with screenshots, recordings, and action timelines.",
+    "subtitle": "Review and manage bug reports submitted by users.",
+    "analyticsTitle": "Bug analytics",
+    "analyticsSubtitle": "View trends and patterns in bug reports.",
     "filters": {
       "status": "Status",
       "severity": "Severity",
+      "priority": "Priority",
       "dateRange": "Date range",
-      "userId": "User ID",
+      "userId": "User",
+      "hasAssignment": "Assigned",
+      "hasAssignmentTrue": "Assigned",
+      "hasAssignmentFalse": "Unassigned",
+      "title": "Search by title",
       "apply": "Apply",
       "clear": "Clear"
     },
     "columns": {
-      "createdAt": "Time",
-      "userId": "User",
+      "createdAt": "Date",
+      "title": "Title",
       "description": "Description",
       "severity": "Severity",
       "priority": "Priority",
-      "status": "Status"
+      "status": "Status",
+      "assigneeEmail": "Assigned to",
+      "sla": "Time"
     },
     "status": {
       "open": "Open",
       "in_progress": "In progress",
       "resolved": "Resolved",
-      "closed": "Closed"
+      "closed": "Closed",
+      "escalated": "Escalated"
     },
     "severity": {
       "low": "Low",
@@ -3721,16 +3832,104 @@
       "high": "High",
       "critical": "Critical"
     },
+    "sla": {
+      "hours": "{h}h",
+      "days": "{d}d",
+      "tooltip": "Open since {date}"
+    },
+    "kanban": {
+      "open": "Open ({count})",
+      "in_progress": "In progress ({count})",
+      "resolved": "Resolved ({count})",
+      "closed": "Closed ({count})",
+      "escalated": "Escalated ({count})"
+    },
     "duplicateOf": "Duplicate of #{id}",
+    "markDuplicate": "Mark as duplicate",
+    "unmarkDuplicate": "Unmark duplicate",
+    "mergeDialogTitle": "Mark as duplicate",
+    "mergeDialogInstruction": "Enter the main report ID:",
+    "mergeDialogSearch": "Search",
+    "mergeDialogNotFound": "No reports found.",
+    "mergeDialogConfirm": "Mark as duplicate",
+    "bulk": {
+      "selected": "{count} selected",
+      "changeStatus": "Change status",
+      "assign": "Assign to",
+      "export": "Export selection",
+      "deselectAll": "Deselect all"
+    },
     "detail": {
+      "tabDetail": "Detail",
+      "tabComments": "Comments",
+      "tabHistory": "History",
       "description": "Description",
+      "steps": "Steps to reproduce",
       "answers": "Answers",
       "recentActions": "Recent actions",
       "consoleErrors": "Console errors",
       "screenshot": "Screenshot",
       "recording": "Screen recording",
       "userAgent": "User agent",
-      "pageUrl": "Page URL"
+      "pageUrl": "Page URL",
+      "evidenceNone": "No evidence attached.",
+      "duplicateBanner": "This report is a duplicate of #{id}"
+    },
+    "comments": {
+      "empty": "No comments. Be the first to comment.",
+      "placeholder": "Write a comment…",
+      "send": "Send",
+      "charCount": "{current}/{max} characters"
+    },
+    "history": {
+      "title": "Change history",
+      "empty": "No status changes.",
+      "changed": "Changed status from",
+      "to": "to",
+      "by": "by"
+    },
+    "assignment": {
+      "title": "Assignment",
+      "assignedTo": "Assigned to {name} ({email}) on {date} by {assigner}",
+      "reassign": "Reassign",
+      "assignButton": "Assign",
+      "emailLabel": "Developer email",
+      "nameLabel": "Name (optional)",
+      "emailPlaceholder": "dev@example.com",
+      "success": "Assigned successfully",
+      "error": "Could not assign. Try again."
+    },
+    "export": {
+      "csv": "Export CSV",
+      "pdf": "Export PDF",
+      "pdfIndividual": "Export PDF",
+      "generating": "Generating PDF…",
+      "ready": "PDF ready",
+      "download": "Download",
+      "error": "Error generating PDF. Try again."
+    },
+    "analytics": {
+      "kpiTotal": "Total reports",
+      "kpiOpen": "Open",
+      "kpiInProgress": "In progress",
+      "kpiResolvedWeek": "Resolved this week",
+      "chartByPriority": "Distribution by priority",
+      "chartByStatus": "Distribution by status",
+      "chartTrend": "Weekly trend",
+      "chartByRoute": "Most reported pages",
+      "aiTitle": "Pattern analysis (AI)",
+      "aiGenerate": "Generate pattern analysis",
+      "aiRegenerate": "Regenerate",
+      "aiLastAnalysis": "Last analysis: {datetime}",
+      "aiAnalyzing": "Analyzing {count} reports…",
+      "aiReady": "Analysis completed",
+      "aiError": "Could not generate analysis. Try again later.",
+      "aiEmpty": "Not enough data to show analysis.",
+      "periodLabel": "Period",
+      "period7d": "Last 7 days",
+      "period30d": "Last 30 days",
+      "period90d": "Last 90 days",
+      "periodCustom": "Custom"
     },
     "consoleError": {
       "js_error": "JS error",
@@ -3738,9 +3937,30 @@
       "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "Change status"
+      "changeStatus": "Status",
+      "assign": "Assign",
+      "exportPdf": "PDF",
+      "escalate": "Escalate",
+      "escalateConfirmHeader": "Escalate report",
+      "escalateConfirmMessage": "Confirm escalating this report? The status will change to 'Escalated' and will be recorded in the history."
     },
-    "empty": "No bug reports match the current filters.",
+    "escalation": {
+      "button": "Escalate",
+      "success": "Report escalated successfully",
+      "error": "Could not escalate the report. Try again."
+    },
+    "toast": {
+      "statusUpdated": "Status updated to {status}",
+      "statusError": "Error updating status",
+      "assigned": "Assigned successfully to {email}",
+      "commentAdded": "Comment added",
+      "commentError": "Error adding comment",
+      "exportQueued": "Export queued. We'll notify you when it's ready.",
+      "exportError": "Error exporting",
+      "escalated": "Report escalated to 'Escalated' status",
+      "escalateError": "Could not escalate report"
+    },
+    "empty": "No reports match the current filters.",
     "loadMore": "Load more"
   }
 }

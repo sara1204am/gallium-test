@@ -2289,17 +2289,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "Abrir pesquisa",
-      "placeholder": "Pesquisar…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Selecionar idioma",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "Selecionar idioma"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3518,67 +3514,291 @@
     }
   },
   "bugReporter": {
-    "fabLabel": "Reportar um bug",
-    "fabAriaLabel": "Abrir o assistente de relato de bug",
-    "recordingCountdown": "Parada disponível em {seconds}s",
-    "recordingDisabled": "A gravação deve durar pelo menos 5 segundos"
+    "fabTooltip": "Reportar um problema",
+    "fabAriaLabel": "Abrir formulário de relato de bugs",
+    "panelTitle": "Reportar um problema",
+    "closeLabel": "Fechar",
+    "discardConfirm": "Descartar o relatório? Os dados não enviados serão perdidos.",
+    "discardConfirmHeader": "Descartar relatório",
+    "discardButton": "Descartar",
+    "stayButton": "Continuar a reportar",
+    "stepTitle_1": "Descreva o problema",
+    "stepTitle_2": "Evidência (opcional)",
+    "stepTitle_3": "Reveja o seu relatório",
+    "stepTitle_4": "Concluído",
+    "titleLabel": "Título do bug",
+    "titlePlaceholder": "Ex: Erro ao guardar um formulário",
+    "titleMax": "{current}/{max} caracteres",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Descreva o que aconteceu, o que esperava que acontecesse e como isso afeta o seu trabalho.",
+    "descriptionMinError": "A descrição deve ter pelo menos 10 caracteres.",
+    "stepsLabel": "Passos para reproduzir (opcional)",
+    "stepsPlaceholder": "1. Abra a página de beneficiários\n2. Clique em 'Criar novo'\n3. Preencha o formulário\n4. Pressione 'Guardar'\n5. O sistema mostra um erro 500",
+    "severityLabel": "Prioridade",
+    "severity": {
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta"
+    },
+    "severityLowDesc": "Problema menor, não bloqueia o trabalho",
+    "severityMediumDesc": "Afeta o trabalho mas tem alternativa",
+    "severityHighDesc": "Bloqueia completamente o trabalho",
+    "mediaTitle": "Adicionar evidência (opcional)",
+    "mediaScreenTitle": "Captura de ecrã",
+    "mediaScreenDesc": "Tire uma foto do que vê no ecrã para nos mostrar o problema.",
+    "mediaVideoTitle": "Gravar ecrã",
+    "mediaVideoDesc": "Grave um vídeo curto mostrando o problema em ação.",
+    "mediaSkipTitle": "Omitir",
+    "mediaSkipDesc": "Enviar o relatório sem evidência visual.",
+    "capturing": "A capturar ecrã…",
+    "screenshotEditorTitle": "Editar captura",
+    "cropButton": "Recortar",
+    "cropConfirm": "Recortar a imagem para a seleção atual?",
+    "annotationRectangle": "Retângulo",
+    "annotationText": "Texto",
+    "annotationArrow": "Seta",
+    "undo": "Desfazer",
+    "clearAll": "Limpar tudo",
+    "saveAndContinue": "Guardar e continuar",
+    "retake": "Tirar novamente",
+    "skipScreenshot": "Omitir captura",
+    "recordingTitle": "Gravar ecrã",
+    "recordingMinimizedLabel": "A gravar ecrã",
+    "recordingStart": "Iniciar gravação",
+    "recordingStop": "Parar",
+    "recordingCancel": "Cancelar",
+    "recordingCountdown": "Disponível em {seconds}s",
+    "recordingDisabled": "A gravação deve durar pelo menos 5 segundos",
+    "recordingErrorPermission": "Permissão negada. Pode omitir o vídeo ou tentar novamente.",
+    "recordingErrorGeneric": "Erro ao gravar. A omitir vídeo.",
+    "recordingTooShort": "A gravação deve durar pelo menos 5 segundos.",
+    "videoPreviewTitle": "Pré-visualização do vídeo",
+    "useVideo": "Usar este vídeo",
+    "skipVideo": "Omitir vídeo",
+    "previewTitle": "Reveja o seu relatório",
+    "previewEditButton": "Editar",
+    "previewTechnicalInfo": "Informação técnica",
+    "previewNoEvidence": "Sem evidência",
+    "previewSuggestionTitle": "Sugestão de prioridade",
+    "previewSuggestionBody": "Com base na descrição, isto pode ser prioridade **{suggested}**. Deseja ajustá-la?",
+    "previewKeepPriority": "Manter {current}",
+    "previewChangePriority": "Alterar para {suggested}",
+    "submitButton": "Enviar relatório",
+    "submitting": "A enviar relatório…",
+    "reportSentTitle": "Relatório enviado",
+    "reportSentMessage": "Obrigado. A equipa de desenvolvimento irá rever o seu relatório em breve.",
+    "reportReference": "ID de referência:",
+    "sendAnother": "Enviar outro relatório",
+    "closeButton": "Fechar",
+    "errorGeneric": "Erro ao enviar o relatório.",
+    "errorTooLarge": "O ficheiro é demasiado grande. Máximo de 10 MB.",
+    "errorRateLimited": "Demasiados relatórios. Tente novamente dentro de alguns minutos.",
+    "errorNetwork": "Erro de ligação. Verifique a sua internet e tente novamente.",
+    "errorDuplicateWarning": "Já reportou um problema nesta página. É o mesmo problema?",
+    "duplicateYes": "Sim, é o mesmo",
+    "duplicateNo": "Não, é diferente",
+    "retry": "Tentar novamente",
+    "draftFound": "Tem um relatório inacabado de {datetime}. Deseja continuá-lo?",
+    "draftContinue": "Continuar",
+    "draftDiscard": "Começar de novo",
+    "back": "Voltar",
+    "next": "Seguinte",
+    "offline": {
+      "warning": "Sem ligação à internet. O relatório não pode ser enviado até que volte a ligar-se."
+    },
+    "step1": {
+      "descriptionTip": "Adicione mais detalhes para ajudar a equipa a reproduzir o problema (mínimo de 30 palavras recomendadas)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "Informação técnica alargada (apenas administradores)",
+        "consoleErrors": "Erros da consola",
+        "recentActions": "Ações recentes",
+        "userAgentDetails": "Detalhes do navegador"
+      }
+    },
+    "history": {
+      "back": "Voltar ao relatório",
+      "empty": "Não tem relatórios anteriores.",
+      "errorLoad": "Não foi possível carregar o histórico. Tente novamente.",
+      "title": "Os meus relatórios recentes"
+    }
   },
   "adminBugReports": {
-    "title": "Relatos de bug",
-    "subtitle": "Revise relatos de bug enviados por usuários com capturas, gravações e linhas do tempo de ações.",
+    "title": "Relatórios de Bugs",
+    "subtitle": "Reveja e faça a gestão dos relatórios de bugs enviados pelos utilizadores.",
+    "analyticsTitle": "Análise de bugs",
+    "analyticsSubtitle": "Visualize tendências e padrões nos relatórios de bugs.",
     "filters": {
-      "status": "Status",
+      "status": "Estado",
       "severity": "Gravidade",
+      "priority": "Prioridade",
       "dateRange": "Intervalo de datas",
-      "userId": "ID do usuário",
+      "userId": "Utilizador",
+      "hasAssignment": "Atribuído",
+      "hasAssignmentTrue": "Atribuído",
+      "hasAssignmentFalse": "Não atribuído",
+      "title": "Pesquisar por título",
       "apply": "Aplicar",
       "clear": "Limpar"
     },
     "columns": {
-      "createdAt": "Hora",
-      "userId": "Usuário",
+      "createdAt": "Data",
+      "title": "Título",
       "description": "Descrição",
       "severity": "Gravidade",
-      "status": "Status",
-      "priority": "[TODO] Priority"
+      "priority": "Prioridade",
+      "status": "Estado",
+      "assigneeEmail": "Atribuído a",
+      "sla": "Tempo"
     },
     "status": {
       "open": "Aberto",
-      "in_progress": "Em andamento",
+      "in_progress": "Em progresso",
       "resolved": "Resolvido",
-      "closed": "Fechado"
+      "closed": "Fechado",
+      "escalated": "Escalado"
     },
     "severity": {
       "low": "Baixa",
       "medium": "Média",
       "high": "Alta"
     },
+    "priority": {
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta",
+      "critical": "Crítica"
+    },
+    "sla": {
+      "hours": "{h}h",
+      "days": "{d}d",
+      "tooltip": "Aberto desde {date}"
+    },
+    "kanban": {
+      "open": "Abertos ({count})",
+      "in_progress": "Em progresso ({count})",
+      "resolved": "Resolvidos ({count})",
+      "closed": "Fechados ({count})",
+      "escalated": "Escalados ({count})"
+    },
+    "duplicateOf": "Duplicado de #{id}",
+    "markDuplicate": "Marcar como duplicado",
+    "unmarkDuplicate": "Desmarcar duplicado",
+    "mergeDialogTitle": "Marcar como duplicado",
+    "mergeDialogInstruction": "Insira o ID do relatório principal:",
+    "mergeDialogSearch": "Pesquisar",
+    "mergeDialogNotFound": "Nenhum relatório encontrado.",
+    "mergeDialogConfirm": "Marcar como duplicado",
+    "bulk": {
+      "selected": "{count} selecionados",
+      "changeStatus": "Alterar estado",
+      "assign": "Atribuir a",
+      "export": "Exportar seleção",
+      "deselectAll": "Desselecionar tudo"
+    },
     "detail": {
+      "tabDetail": "Detalhe",
+      "tabComments": "Comentários",
+      "tabHistory": "Histórico",
       "description": "Descrição",
+      "steps": "Passos para reproduzir",
       "answers": "Respostas",
       "recentActions": "Ações recentes",
-      "screenshot": "Captura de tela",
-      "recording": "Gravação de tela",
-      "userAgent": "Agente de usuário",
+      "consoleErrors": "Erros da consola",
+      "screenshot": "Captura de ecrã",
+      "recording": "Gravação de ecrã",
+      "userAgent": "User agent",
       "pageUrl": "URL da página",
-      "consoleErrors": "[TODO] Console errors"
+      "evidenceNone": "Nenhuma evidência anexada.",
+      "duplicateBanner": "Este relatório é um duplicado de #{id}"
+    },
+    "comments": {
+      "empty": "Sem comentários. Seja o primeiro a comentar.",
+      "placeholder": "Escreva um comentário…",
+      "send": "Enviar",
+      "charCount": "{current}/{max} caracteres"
+    },
+    "history": {
+      "title": "Histórico de alterações",
+      "empty": "Sem alterações de estado.",
+      "changed": "Alterou estado de",
+      "to": "para",
+      "by": "por"
+    },
+    "assignment": {
+      "title": "Atribuição",
+      "assignedTo": "Atribuído a {name} ({email}) em {date} por {assigner}",
+      "reassign": "Reatribuir",
+      "assignButton": "Atribuir",
+      "emailLabel": "E-mail do desenvolvedor",
+      "nameLabel": "Nome (opcional)",
+      "emailPlaceholder": "dev@exemplo.com",
+      "success": "Atribuído com sucesso",
+      "error": "Não foi possível atribuir. Tente novamente."
+    },
+    "export": {
+      "csv": "Exportar CSV",
+      "pdf": "Exportar PDF",
+      "pdfIndividual": "Exportar PDF",
+      "generating": "A gerar PDF…",
+      "ready": "PDF pronto",
+      "download": "Descarregar",
+      "error": "Erro ao gerar o PDF. Tente novamente."
+    },
+    "analytics": {
+      "kpiTotal": "Total de relatórios",
+      "kpiOpen": "Abertos",
+      "kpiInProgress": "Em progresso",
+      "kpiResolvedWeek": "Resolvidos esta semana",
+      "chartByPriority": "Distribuição por prioridade",
+      "chartByStatus": "Distribuição por estado",
+      "chartTrend": "Tendência semanal",
+      "chartByRoute": "Páginas mais reportadas",
+      "aiTitle": "Análise de padrões (IA)",
+      "aiGenerate": "Gerar análise de padrões",
+      "aiRegenerate": "Regenerar",
+      "aiLastAnalysis": "Última análise: {datetime}",
+      "aiAnalyzing": "A analisar {count} relatórios…",
+      "aiReady": "Análise concluída",
+      "aiError": "Não foi possível gerar a análise. Tente novamente mais tarde.",
+      "aiEmpty": "Dados insuficientes para mostrar análise.",
+      "periodLabel": "Período",
+      "period7d": "Últimos 7 dias",
+      "period30d": "Últimos 30 dias",
+      "period90d": "Últimos 90 dias",
+      "periodCustom": "Personalizado"
+    },
+    "consoleError": {
+      "js_error": "Erro JS",
+      "unhandled_promise": "Promise não tratada",
+      "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "Alterar status"
+      "changeStatus": "Estado",
+      "assign": "Atribuir",
+      "exportPdf": "PDF",
+      "escalate": "Escalar",
+      "escalateConfirmHeader": "Escalar relatório",
+      "escalateConfirmMessage": "Confirma escalar este relatório? O estado mudará para 'Escalado' e será registado no histórico."
     },
-    "empty": "Nenhum relato de bug corresponde aos filtros atuais.",
-    "loadMore": "Carregar mais",
-    "priority": {
-      "low": "[TODO] Low",
-      "medium": "[TODO] Medium",
-      "high": "[TODO] High",
-      "critical": "[TODO] Critical"
+    "escalation": {
+      "button": "Escalar",
+      "success": "Relatório escalado com sucesso",
+      "error": "Não foi possível escalar o relatório. Tente novamente."
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}",
-    "consoleError": {
-      "js_error": "[TODO] JS error",
-      "unhandled_promise": "[TODO] Unhandled promise",
-      "console_error": "[TODO] console.error"
-    }
+    "toast": {
+      "statusUpdated": "Estado atualizado para {status}",
+      "statusError": "Erro ao atualizar o estado",
+      "assigned": "Atribuído com sucesso a {email}",
+      "commentAdded": "Comentário adicionado",
+      "commentError": "Erro ao adicionar o comentário",
+      "exportQueued": "Exportação em fila. Iremos notificá-lo quando estiver pronta.",
+      "exportError": "Erro ao exportar",
+      "escalated": "Relatório escalado para o estado 'Escalado'",
+      "escalateError": "Não foi possível escalar o relatório"
+    },
+    "empty": "Nenhum relatório corresponde aos filtros atuais.",
+    "loadMore": "Carregar mais"
   }
 }

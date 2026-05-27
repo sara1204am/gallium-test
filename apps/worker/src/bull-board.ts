@@ -18,6 +18,8 @@ const parseDocQueue = new Queue('parse-doc', { connection: redis });
 const anonymizerQueue = new Queue('anonymizer', { connection: redis });
 const dataImportQueue = new Queue('data-import', { connection: redis });
 const reportPdfQueue = new Queue('report-pdf', { connection: redis });
+const bugReportPdfQueue = new Queue('bug-report-pdf', { connection: redis });
+const bugReportAnalyticsQueue = new Queue('bug-report-analytics', { connection: redis });
 
 const serverAdapter = new ExpressAdapter();
 serverAdapter.setBasePath('/admin/queues');
@@ -37,6 +39,8 @@ createBullBoard({
     new BullMQAdapter(anonymizerQueue),
     new BullMQAdapter(dataImportQueue),
     new BullMQAdapter(reportPdfQueue),
+    new BullMQAdapter(bugReportPdfQueue),
+    new BullMQAdapter(bugReportAnalyticsQueue),
   ],
   serverAdapter,
 });

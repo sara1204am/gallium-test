@@ -2289,17 +2289,13 @@
       "formEngine": "Form Engine"
     },
     "search": {
-      "open": "Ouvrir la recherche",
-      "placeholder": "Rechercher…"
+      "open": "[TODO] Open search",
+      "placeholder": "[TODO] Search…"
     },
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Choisir la langue",
-    "search": {
-      "open": "[TODO] Open search",
-      "placeholder": "[TODO] Search…"
-    }
+    "selectLanguage": "Choisir la langue"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -3518,67 +3514,291 @@
     }
   },
   "bugReporter": {
-    "fabLabel": "Signaler un bug",
-    "fabAriaLabel": "Ouvrir l’assistant de signalement de bug",
-    "recordingCountdown": "Arrêt disponible dans {seconds}s",
-    "recordingDisabled": "L’enregistrement doit durer au moins 5 secondes"
+    "fabTooltip": "Signaler un problème",
+    "fabAriaLabel": "Ouvrir le formulaire de signalement de bug",
+    "panelTitle": "Signaler un problème",
+    "closeLabel": "Fermer",
+    "discardConfirm": "Abandonner le signalement ? Les données non envoyées seront perdues.",
+    "discardConfirmHeader": "Abandonner le signalement",
+    "discardButton": "Abandonner",
+    "stayButton": "Continuer le signalement",
+    "stepTitle_1": "Décrivez le problème",
+    "stepTitle_2": "Preuves (facultatif)",
+    "stepTitle_3": "Vérifiez votre signalement",
+    "stepTitle_4": "Terminé",
+    "titleLabel": "Titre du bug",
+    "titlePlaceholder": "Ex : Erreur lors de l'enregistrement d'un formulaire",
+    "titleMax": "{current}/{max} caractères",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Décrivez ce qui s'est passé, ce que vous attendiez, et comment cela affecte votre travail.",
+    "descriptionMinError": "La description doit contenir au moins 10 caractères.",
+    "stepsLabel": "Étapes pour reproduire (facultatif)",
+    "stepsPlaceholder": "1. Ouvrez la page des bénéficiaires\n2. Cliquez sur 'Créer nouveau'\n3. Remplissez le formulaire\n4. Appuyez sur 'Enregistrer'\n5. Le système affiche une erreur 500",
+    "severityLabel": "Priorité",
+    "severity": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée"
+    },
+    "severityLowDesc": "Problème mineur, ne bloque pas le travail",
+    "severityMediumDesc": "Affecte le travail mais a une alternative",
+    "severityHighDesc": "Bloque complètement le travail",
+    "mediaTitle": "Ajouter des preuves (facultatif)",
+    "mediaScreenTitle": "Capture d'écran",
+    "mediaScreenDesc": "Prenez une photo de ce que vous voyez à l'écran pour nous montrer le problème.",
+    "mediaVideoTitle": "Enregistrer l'écran",
+    "mediaVideoDesc": "Enregistrez une courte vidéo montrant le problème en action.",
+    "mediaSkipTitle": "Ignorer",
+    "mediaSkipDesc": "Envoyer le signalement sans preuves visuelles.",
+    "capturing": "Capture d'écran en cours…",
+    "screenshotEditorTitle": "Modifier la capture",
+    "cropButton": "Rogner",
+    "cropConfirm": "Rogner l'image à la sélection actuelle ?",
+    "annotationRectangle": "Rectangle",
+    "annotationText": "Texte",
+    "annotationArrow": "Flèche",
+    "undo": "Annuler",
+    "clearAll": "Tout effacer",
+    "saveAndContinue": "Enregistrer et continuer",
+    "retake": "Refaire",
+    "skipScreenshot": "Ignorer la capture",
+    "recordingTitle": "Enregistrer l'écran",
+    "recordingMinimizedLabel": "Enregistrement de l'écran",
+    "recordingStart": "Démarrer l'enregistrement",
+    "recordingStop": "Arrêter",
+    "recordingCancel": "Annuler",
+    "recordingCountdown": "Disponible dans {seconds}s",
+    "recordingDisabled": "L'enregistrement doit durer au moins 5 secondes",
+    "recordingErrorPermission": "Permission refusée. Vous pouvez ignorer la vidéo ou réessayer.",
+    "recordingErrorGeneric": "Erreur d'enregistrement. Ignorer la vidéo.",
+    "recordingTooShort": "L'enregistrement doit durer au moins 5 secondes.",
+    "videoPreviewTitle": "Aperçu de la vidéo",
+    "useVideo": "Utiliser cette vidéo",
+    "skipVideo": "Ignorer la vidéo",
+    "previewTitle": "Vérifiez votre signalement",
+    "previewEditButton": "Modifier",
+    "previewTechnicalInfo": "Informations techniques",
+    "previewNoEvidence": "Aucune preuve",
+    "previewSuggestionTitle": "Suggestion de priorité",
+    "previewSuggestionBody": "D'après la description, cela pourrait être une priorité **{suggested}**. Voulez-vous l'ajuster ?",
+    "previewKeepPriority": "Garder {current}",
+    "previewChangePriority": "Passer à {suggested}",
+    "submitButton": "Envoyer le signalement",
+    "submitting": "Envoi du signalement…",
+    "reportSentTitle": "Signalement envoyé",
+    "reportSentMessage": "Merci. L'équipe de développement examinera votre signalement prochainement.",
+    "reportReference": "ID de référence :",
+    "sendAnother": "Envoyer un autre signalement",
+    "closeButton": "Fermer",
+    "errorGeneric": "Erreur lors de l'envoi du signalement.",
+    "errorTooLarge": "Le fichier est trop volumineux. Maximum 10 Mo.",
+    "errorRateLimited": "Trop de signalements. Réessayez dans quelques minutes.",
+    "errorNetwork": "Erreur de connexion. Vérifiez votre connexion et réessayez.",
+    "errorDuplicateWarning": "Vous avez déjà signalé un problème sur cette page. Est-ce le même problème ?",
+    "duplicateYes": "Oui, c'est le même",
+    "duplicateNo": "Non, c'est différent",
+    "retry": "Réessayer",
+    "draftFound": "Vous avez un signalement inachevé du {datetime}. Voulez-vous le continuer ?",
+    "draftContinue": "Continuer",
+    "draftDiscard": "Recommencer",
+    "back": "Retour",
+    "next": "Suivant",
+    "offline": {
+      "warning": "Pas de connexion internet. Le signalement ne peut pas être envoyé jusqu'à ce que vous vous reconnectiez."
+    },
+    "step1": {
+      "descriptionTip": "Ajoutez plus de détails pour aider l'équipe à reproduire le problème (minimum 30 mots recommandés)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "Informations techniques étendues (administrateurs uniquement)",
+        "consoleErrors": "Erreurs de console",
+        "recentActions": "Actions récentes",
+        "userAgentDetails": "Détails du navigateur"
+      }
+    },
+    "history": {
+      "back": "Retour au signalement",
+      "empty": "Vous n'avez aucun signalement précédent.",
+      "errorLoad": "Impossible de charger l'historique. Réessayez.",
+      "title": "Mes signalements récents"
+    }
   },
   "adminBugReports": {
-    "title": "Rapports de bug",
-    "subtitle": "Examiner les rapports de bug soumis par les utilisateurs avec captures d’écran, enregistrements et chronologies d’actions.",
+    "title": "Signalements de bugs",
+    "subtitle": "Examinez et gérez les signalements de bugs soumis par les utilisateurs.",
+    "analyticsTitle": "Analytique des bugs",
+    "analyticsSubtitle": "Visualisez les tendances et motifs dans les signalements de bugs.",
     "filters": {
       "status": "Statut",
       "severity": "Sévérité",
+      "priority": "Priorité",
       "dateRange": "Plage de dates",
-      "userId": "ID utilisateur",
+      "userId": "Utilisateur",
+      "hasAssignment": "Assigné",
+      "hasAssignmentTrue": "Assigné",
+      "hasAssignmentFalse": "Non assigné",
+      "title": "Rechercher par titre",
       "apply": "Appliquer",
       "clear": "Effacer"
     },
     "columns": {
-      "createdAt": "Heure",
-      "userId": "Utilisateur",
+      "createdAt": "Date",
+      "title": "Titre",
       "description": "Description",
       "severity": "Sévérité",
+      "priority": "Priorité",
       "status": "Statut",
-      "priority": "[TODO] Priority"
+      "assigneeEmail": "Assigné à",
+      "sla": "Temps"
     },
     "status": {
       "open": "Ouvert",
       "in_progress": "En cours",
       "resolved": "Résolu",
-      "closed": "Fermé"
+      "closed": "Fermé",
+      "escalated": "Escaladé"
     },
     "severity": {
       "low": "Faible",
       "medium": "Moyenne",
       "high": "Élevée"
     },
+    "priority": {
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée",
+      "critical": "Critique"
+    },
+    "sla": {
+      "hours": "{h}h",
+      "days": "{d}j",
+      "tooltip": "Ouvert depuis le {date}"
+    },
+    "kanban": {
+      "open": "Ouverts ({count})",
+      "in_progress": "En cours ({count})",
+      "resolved": "Résolus ({count})",
+      "closed": "Fermés ({count})",
+      "escalated": "Escaladés ({count})"
+    },
+    "duplicateOf": "Doublon de #{id}",
+    "markDuplicate": "Marquer comme doublon",
+    "unmarkDuplicate": "Retirer le marquage doublon",
+    "mergeDialogTitle": "Marquer comme doublon",
+    "mergeDialogInstruction": "Saisissez l'ID du signalement principal :",
+    "mergeDialogSearch": "Rechercher",
+    "mergeDialogNotFound": "Aucun signalement trouvé.",
+    "mergeDialogConfirm": "Marquer comme doublon",
+    "bulk": {
+      "selected": "{count} sélectionnés",
+      "changeStatus": "Changer le statut",
+      "assign": "Assigner à",
+      "export": "Exporter la sélection",
+      "deselectAll": "Tout désélectionner"
+    },
     "detail": {
+      "tabDetail": "Détail",
+      "tabComments": "Commentaires",
+      "tabHistory": "Historique",
       "description": "Description",
+      "steps": "Étapes pour reproduire",
       "answers": "Réponses",
       "recentActions": "Actions récentes",
-      "screenshot": "Capture d’écran",
-      "recording": "Enregistrement d’écran",
-      "userAgent": "Agent utilisateur",
+      "consoleErrors": "Erreurs de console",
+      "screenshot": "Capture d'écran",
+      "recording": "Enregistrement d'écran",
+      "userAgent": "User agent",
       "pageUrl": "URL de la page",
-      "consoleErrors": "[TODO] Console errors"
+      "evidenceNone": "Aucune preuve jointe.",
+      "duplicateBanner": "Ce signalement est un doublon de #{id}"
+    },
+    "comments": {
+      "empty": "Aucun commentaire. Soyez le premier à commenter.",
+      "placeholder": "Écrire un commentaire…",
+      "send": "Envoyer",
+      "charCount": "{current}/{max} caractères"
+    },
+    "history": {
+      "title": "Historique des modifications",
+      "empty": "Aucun changement de statut.",
+      "changed": "A changé le statut de",
+      "to": "à",
+      "by": "par"
+    },
+    "assignment": {
+      "title": "Assignation",
+      "assignedTo": "Assigné à {name} ({email}) le {date} par {assigner}",
+      "reassign": "Réassigner",
+      "assignButton": "Assigner",
+      "emailLabel": "E-mail du développeur",
+      "nameLabel": "Nom (facultatif)",
+      "emailPlaceholder": "dev@exemple.com",
+      "success": "Assigné avec succès",
+      "error": "Impossible d'assigner. Réessayez."
+    },
+    "export": {
+      "csv": "Exporter CSV",
+      "pdf": "Exporter PDF",
+      "pdfIndividual": "Exporter PDF",
+      "generating": "Génération du PDF…",
+      "ready": "PDF prêt",
+      "download": "Télécharger",
+      "error": "Erreur lors de la génération du PDF. Réessayez."
+    },
+    "analytics": {
+      "kpiTotal": "Total des signalements",
+      "kpiOpen": "Ouverts",
+      "kpiInProgress": "En cours",
+      "kpiResolvedWeek": "Résolus cette semaine",
+      "chartByPriority": "Répartition par priorité",
+      "chartByStatus": "Répartition par statut",
+      "chartTrend": "Tendance hebdomadaire",
+      "chartByRoute": "Pages les plus signalées",
+      "aiTitle": "Analyse des motifs (IA)",
+      "aiGenerate": "Générer l'analyse des motifs",
+      "aiRegenerate": "Régénérer",
+      "aiLastAnalysis": "Dernière analyse : {datetime}",
+      "aiAnalyzing": "Analyse de {count} signalements…",
+      "aiReady": "Analyse terminée",
+      "aiError": "Impossible de générer l'analyse. Réessayez plus tard.",
+      "aiEmpty": "Pas assez de données pour afficher l'analyse.",
+      "periodLabel": "Période",
+      "period7d": "7 derniers jours",
+      "period30d": "30 derniers jours",
+      "period90d": "90 derniers jours",
+      "periodCustom": "Personnalisé"
+    },
+    "consoleError": {
+      "js_error": "Erreur JS",
+      "unhandled_promise": "Promesse non gérée",
+      "console_error": "console.error"
     },
     "actions": {
-      "changeStatus": "Changer le statut"
+      "changeStatus": "Statut",
+      "assign": "Assigner",
+      "exportPdf": "PDF",
+      "escalate": "Escalader",
+      "escalateConfirmHeader": "Escalader le signalement",
+      "escalateConfirmMessage": "Confirmez-vous l'escalade de ce signalement ? Le statut passera à 'Escaladé' et sera enregistré dans l'historique."
     },
-    "empty": "Aucun rapport de bug ne correspond aux filtres actuels.",
-    "loadMore": "Charger plus",
-    "priority": {
-      "low": "[TODO] Low",
-      "medium": "[TODO] Medium",
-      "high": "[TODO] High",
-      "critical": "[TODO] Critical"
+    "escalation": {
+      "button": "Escalader",
+      "success": "Signalement escaladé avec succès",
+      "error": "Impossible d'escalader le signalement. Réessayez."
     },
-    "duplicateOf": "[TODO] Duplicate of #{id}",
-    "consoleError": {
-      "js_error": "[TODO] JS error",
-      "unhandled_promise": "[TODO] Unhandled promise",
-      "console_error": "[TODO] console.error"
-    }
+    "toast": {
+      "statusUpdated": "Statut mis à jour à {status}",
+      "statusError": "Erreur lors de la mise à jour du statut",
+      "assigned": "Assigné avec succès à {email}",
+      "commentAdded": "Commentaire ajouté",
+      "commentError": "Erreur lors de l'ajout du commentaire",
+      "exportQueued": "Export mis en file d'attente. Nous vous notifierons quand il sera prêt.",
+      "exportError": "Erreur lors de l'exportation",
+      "escalated": "Signalement escaladé au statut 'Escaladé'",
+      "escalateError": "Impossible d'escalader le signalement"
+    },
+    "empty": "Aucun signalement ne correspond aux filtres actuels.",
+    "loadMore": "Charger plus"
   }
 }
