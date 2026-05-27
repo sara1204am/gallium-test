@@ -1,21 +1,23 @@
-import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
-import { checkRecentService } from '@/server/services/bug-report.service';
+import { json, error } from '@/server/http/response';
+import { bugReportRecentQuerySchema } from '@/server/http/schemas/bug-reports';
+import { getRecentByUserAndPageService } from '@/server/services/bug-report.service';
 
-export const GET = withAuth(async ({ req, ctx }) => {
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export const GET = withAuth(async ({ req, ctx, claims }) => {
   const url = new URL(req.url);
-  const pageUrl = url.searchParams.get('pageUrl');
-  const hours = parseInt(url.searchParams.get('hours') ?? '24', 10);
-  if (!pageUrl) {
-    return NextResponse.json(
-      { error: { code: 'validation_error', details: ['pageUrl is required'] } },
-      { status: 422 },
-    );
-  }
-  const result = await checkRecentService(
-    { prisma: ctx.prisma, userId: ctx.user!.id },
-    pageUrl,
-    hours,
+  const parsed = bugReportRecentQuerySchema.safeParse({
+    pageUrl: url.searchParams.get('pageUrl') ?? '',
+    hours: url.searchParams.get('hours') ?? 24,
+  });
+  if (!parsed.success) return error(400, 'invalid', parsed.error.flatten());
+  const result = await getRecentByUserAndPageService(
+    ctx,
+    claims.sub,
+    parsed.data.pageUrl,
+    parsed.data.hours,
   );
-  return NextResponse.json(result);
-});
+  return json(result);
+}, { csrf: false });

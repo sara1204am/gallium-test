@@ -1,181 +1,112 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useQueryClient } from '@tanstack/react-query';
 import { Avatar } from 'primereact/avatar';
-import { InputTextarea } from 'primereact/inputtextarea';
 import { Button } from 'primereact/button';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { ProgressSpinner } from 'primereact/progressspinner';
+import { Message } from 'primereact/message';
+import { getCsrfToken } from '@/lib/api/client';
 
-interface Comment {
+interface CommentRow {
   id: string;
+  userId: string;
   content: string;
   createdAt: string;
-  user: {
-    id: string;
-    firstName: string | null;
-    lastName: string | null;
-  } | null;
+  firstName: string | null;
+  lastName: string | null;
 }
 
-interface Props {
+interface BugReportCommentsSectionProps {
   bugReportId: string;
-  comments: Comment[];
 }
 
-export default function BugReportCommentsSection({ bugReportId, comments }: Props) {
-  const t = useTranslations('adminBugReports');
-  const queryClient = useQueryClient();
+const COMMENT_MAX = 5000;
+
+export function BugReportCommentsSection({ bugReportId }: BugReportCommentsSectionProps) {
+  const t = useTranslations('adminBugReports.comments');
+  const [comments, setComments] = useState<CommentRow[] | null>(null);
   const [content, setContent] = useState('');
-  const [sending, setSending] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const sendComment = useCallback(async () => {
-    const trimmed = content.trim();
-    if (!trimmed || trimmed.length > 5000) return;
+  const load = () => {
+    fetch(`/api/admin/bug-reports/${bugReportId}/comments`, { credentials: 'same-origin' })
+      .then(async (r) => {
+        if (!r.ok) throw new Error('fetch_failed');
+        const body = (await r.json()) as { comments: CommentRow[] };
+        setComments(body.comments);
+      })
+      .catch((e: Error) => setError(e.message));
+  };
 
-    setSending(true);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bugReportId]);
+
+  const submit = async () => {
+    if (!content.trim()) return;
+    setSubmitting(true);
     setError(null);
-
-    const csrf = document.cookie
-      .split(';')
-      .find((c) => c.trim().startsWith('zn45_csrf='))
-      ?.split('=')[1];
-
-    const optimistic: Comment = {
-      id: `optimistic-${Date.now()}`,
-      content: trimmed,
-      createdAt: new Date().toISOString(),
-      user: null,
-    };
-
     try {
+      const csrf = getCsrfToken();
       const res = await fetch(`/api/admin/bug-reports/${bugReportId}/comments`, {
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'content-type': 'application/json',
-          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
-        },
-        body: JSON.stringify({ content: trimmed }),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        body: JSON.stringify({ content }),
       });
-
-      if (!res.ok) {
-        throw new Error('Failed to send comment');
-      }
-
+      if (!res.ok) throw new Error('http');
       setContent('');
-      queryClient.invalidateQueries({ queryKey: ['bugReport', bugReportId] });
+      load();
     } catch {
-      setError(t('comments.error'));
+      setError('error');
     } finally {
-      setSending(false);
+      setSubmitting(false);
     }
-  }, [content, bugReportId, queryClient, t]);
+  };
+
+  if (comments === null && !error) return <ProgressSpinner style={{ width: 32, height: 32 }} />;
+  if (error) return <Message severity="error" text={error} />;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {comments.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-muted)' }}>
-          {t('comments.empty')}
-        </div>
+    <div className="flex flex-col gap-3">
+      {comments && comments.length === 0 ? (
+        <p className="text-sm text-color-secondary">{t('empty')}</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {comments.map((comment) => {
-            const name = comment.user
-              ? [comment.user.firstName, comment.user.lastName]
-                  .filter(Boolean)
-                  .join(' ') || comment.user.id
-              : 'Usuario';
-            const initials = name
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase();
-
+        <ul className="flex flex-col gap-3">
+          {comments?.map((c) => {
+            const fullName = [c.firstName, c.lastName].filter(Boolean).join(' ') || 'User';
+            const initial = (c.firstName?.[0] ?? c.lastName?.[0] ?? 'U').toUpperCase();
             return (
-              <div
-                key={comment.id}
-                style={{
-                  display: 'flex',
-                  gap: 10,
-                  padding: 12,
-                  borderRadius: 8,
-                  background: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)',
-                }}
-              >
-                <Avatar
-                  label={initials}
-                  size="normal"
-                  shape="circle"
-                  style={{
-                    backgroundColor: 'var(--color-surface-hover)',
-                    color: 'var(--color-fg)',
-                    flexShrink: 0,
-                  }}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 500 }}>{name}</span>
-                    <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>
-                      {new Date(comment.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 13, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {comment.content}
-                  </div>
+              <li key={c.id} className="flex gap-2 items-start">
+                <Avatar label={initial} shape="circle" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium">
+                    {fullName} <span className="text-xs text-color-secondary font-normal">• {new Date(c.createdAt).toLocaleString()}</span>
+                  </p>
+                  <p className="text-sm whitespace-pre-wrap mt-1">{c.content}</p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
-      <div
-        style={{
-          borderTop: '1px solid var(--color-border)',
-          paddingTop: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-        }}
-      >
-        {error && (
-          <div
-            style={{
-              color: '#dc2626',
-              fontSize: 12,
-              background: '#fef2f2',
-              padding: '6px 10px',
-              borderRadius: 6,
-            }}
-          >
-            {error}
-          </div>
-        )}
+      <div className="flex flex-col gap-2 border-t border-surface-200 pt-3">
         <InputTextarea
           value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder={t('comments.placeholder')}
+          onChange={(e) => setContent(e.target.value.slice(0, COMMENT_MAX))}
           rows={3}
-          maxLength={5000}
-          autoResize
-          style={{ width: '100%' }}
+          placeholder={t('placeholder')}
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>
-            {t('comments.charCount', { count: content.length })}
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-color-secondary">
+            {t('charCount', { current: content.length, max: COMMENT_MAX })}
           </span>
-          <Button
-            label={t('comments.send')}
-            icon="pi pi-send"
-            onClick={sendComment}
-            loading={sending}
-            disabled={!content.trim() || content.length > 5000}
-            size="small"
-          />
+          <Button label={t('send')} icon="pi pi-send" onClick={submit} disabled={!content.trim() || submitting} loading={submitting} />
         </div>
       </div>
     </div>

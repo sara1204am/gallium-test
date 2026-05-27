@@ -1,41 +1,38 @@
 'use client';
 
-import { Button } from 'primereact/button';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useBugReporterStore } from '@/store/bug-reporter.store';
+import { Button } from 'primereact/button';
 
-export default function Step2VideoPreview() {
+interface Step2VideoPreviewProps {
+  source: Blob;
+  onUse: () => void;
+  onRetake: () => void;
+  onSkip: () => void;
+}
+
+export function Step2VideoPreview({ source, onUse, onRetake, onSkip }: Step2VideoPreviewProps) {
   const t = useTranslations('bugReporter');
-  const videoBlob = useBugReporterStore((s) => s.videoBlob);
-  const setVideoBlob = useBugReporterStore((s) => s.setVideoBlob);
-  const setCurrentStep = useBugReporterStore((s) => s.setCurrentStep);
-  const setMediaSubStep = useBugReporterStore((s) => s.setMediaSubStep);
+  const [url, setUrl] = useState<string | null>(null);
 
-  if (!videoBlob) return null;
-  const url = URL.createObjectURL(videoBlob);
-
-  const handleUse = () => {
-    setCurrentStep(2);
-  };
-
-  const handleRetake = () => {
-    setVideoBlob(null);
-    setMediaSubStep('select');
-  };
-
-  const handleSkip = () => {
-    setVideoBlob(null);
-    setCurrentStep(2);
-  };
+  useEffect(() => {
+    const u = URL.createObjectURL(source);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [source]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <h3 className="text-base font-semibold m-0">{t('videoPreviewTitle')}</h3>
-      <video src={url} controls className="max-w-full max-h-[40vh] rounded border" />
-      <div className="flex gap-3">
-        <Button label={t('useVideo')} icon="pi pi-check" onClick={handleUse} />
-        <Button label={t('retake')} icon="pi pi-video" severity="secondary" outlined onClick={handleRetake} />
-        <Button label={t('skipVideo')} icon="pi pi-times" severity="secondary" text onClick={handleSkip} />
+    <div className="flex flex-col gap-3">
+      <h3 className="text-base font-semibold">{t('videoPreviewTitle')}</h3>
+      {url && (
+        <video controls className="max-w-full rounded border border-surface-200" src={url}>
+          <track kind="captions" />
+        </video>
+      )}
+      <div className="flex flex-wrap gap-2 justify-end">
+        <Button label={t('retake')} icon="pi pi-refresh" severity="secondary" onClick={onRetake} type="button" />
+        <Button label={t('skipVideo')} icon="pi pi-times" severity="secondary" onClick={onSkip} type="button" />
+        <Button label={t('useVideo')} icon="pi pi-check" onClick={onUse} type="button" />
       </div>
     </div>
   );

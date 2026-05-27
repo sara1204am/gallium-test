@@ -1,34 +1,33 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Tooltip } from 'primereact/tooltip';
-import { usePathname } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useBugReporterStore } from '@/store/bug-reporter.store';
 
-interface BugReporterFabProps {
-  onClick: () => void;
-  visible: boolean;
-}
-
-export default function BugReporterFab({ onClick, visible }: BugReporterFabProps) {
+export function BugReporterFab() {
   const t = useTranslations('bugReporter');
   const pathname = usePathname();
+  const isOpen = useBugReporterStore((s) => s.isOpen);
+  const open = useBugReporterStore((s) => s.open);
 
-  if (!visible || pathname.startsWith('/admin/bug-reports')) return null;
+  if (pathname?.startsWith('/admin/bug-reports')) return null;
+  if (isOpen) return null;
 
   return (
     <>
-      <Tooltip target=".bug-reporter-fab" />
+      <Tooltip target=".bug-reporter-fab" content={t('fabTooltip')} position="left" />
       <Button
-        className="bug-reporter-fab fixed bottom-4 right-4 z-50 shadow-lg !w-12 !h-12 focus-visible:ring-2"
         icon="pi pi-bug"
-        size="small"
         severity="secondary"
         rounded
         raised
-        onClick={onClick}
-        tooltip={t('fabTooltip')}
+        size="small"
+        className="bug-reporter-fab fixed bottom-4 right-4 z-50 focus-visible:ring-2"
         aria-label={t('fabAriaLabel')}
+        onClick={open}
+        type="button"
       />
     </>
   );

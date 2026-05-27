@@ -1,22 +1,18 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { bugReportQuerySchema } from '@/server/http/schemas/bug-reports';
+import { bugReportListFiltersSchema } from '@/server/http/schemas/bug-reports';
 import { listBugReportsService } from '@/server/services/bug-report.service';
+import { requireBugReportPermission } from './_helpers';
 
-export const GET = withAuth(async ({ req, ctx }) => {
-  const { searchParams } = new URL(req.url);
-  const raw: Record<string, string> = {};
-  searchParams.forEach((value, key) => {
-    raw[key] = value;
-  });
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-  const parsed = bugReportQuerySchema.safeParse(raw);
+export const GET = withAuth(async ({ req, ctx, claims }) => {
+  await requireBugReportPermission(claims.roles, 'read');
+  const url = new URL(req.url);
+  const params = Object.fromEntries(url.searchParams.entries());
+  const parsed = bugReportListFiltersSchema.safeParse(params);
   if (!parsed.success) return error(400, 'invalid', parsed.error.flatten());
-
-  return json(
-    await listBugReportsService(
-      { prisma: ctx.prisma, userId: ctx.user!.id, roles: ctx.user!.roles },
-      parsed.data,
-    ),
-  );
-}, { csrf: false, roles: ['admin', 'superadmin'] });
+  const result = await listBugReportsService(ctx, parsed.data);
+  return json(result);
+}, { csrf: false });

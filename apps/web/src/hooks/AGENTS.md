@@ -8,10 +8,12 @@ Cross-cutting React hooks reused across features. A hook used by only one featur
 Client hooks. The current set covers:
 
 - **AI:** `useAIAgent`, `useAIAutoSuggest`, `useAICapability`, `useAnomalyDetect`,
-  `useContextualHelp`, `useSupportBot`, `useVoiceFill`.
+  `useContextualHelp`, `useVoiceFill`.
+- **Bug reporter:** `useBugReporter` (context capture for the in-app reporter),
+  `useScreenCapture` (getDisplayMedia + MediaRecorder + html2canvas).
 - **i18n:** `useTranslation`, `useDynamicTranslation`, `useCatalogTranslation`.
 - **Data / offline:** `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
-- **UI:** `useConfirmDelete`, `useScreenCapture`, `useLibraryUpload`.
+- **UI:** `useConfirmDelete`, `useLibraryUpload`.
 
 ## Conventions
 

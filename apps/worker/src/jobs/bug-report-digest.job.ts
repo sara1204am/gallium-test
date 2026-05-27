@@ -1,171 +1,92 @@
-// Weekly bug report digest — NOT a BullMQ job.
-// Runs via toad-scheduler. Queries bug_report stats for the last 7 days
-// and sends an HTML email to admins (or configurable list).
-//
-// Skips silently if SMTP is not configured (env SMTP_HOST guard).
-import { Prisma } from '@prisma/client';
+// bug-report-digest — runs once a week from the toad-scheduler. Builds an HTML
+// digest and dispatches it through the existing `email` BullMQ queue so the
+// retry/backoff policy stays consistent with the rest of the worker.
+import { Queue } from 'bullmq';
+import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
 import { env } from '../env';
-import nodemailer from 'nodemailer';
-import { buildDigestEmailHtml } from '../templates/bug-report-digest-email';
+import { renderBugReportDigest } from '../templates/bug-report-digest-email';
 
-interface DigestStats {
-  weekLabel: string;
-  totalOpened: number;
-  totalResolved: number;
-  currentlyOpen: number;
-  bySeverity: Record<string, number>;
-  byPriority: Record<string, number>;
-  topRoutes: Array<{ path: string; count: number }>;
+const emailQueue = new Queue('email', { connection: redis });
+
+interface EmailJobData {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
 }
 
-function extractPathShort(pageUrl: string | null): string {
-  if (!pageUrl) return '(unknown)';
-  try {
-    const u = new URL(pageUrl);
-    return u.pathname || '(unknown)';
-  } catch {
-    return pageUrl;
-  }
-}
-
-function getIsoWeek(date: Date): string {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-}
-
-async function gatherStats(from: Date, to: Date): Promise<DigestStats> {
-  const [totalOpened, totalResolved, currentlyOpen, bySeverity, byPriority, topRouteRows] =
-    await Promise.all([
-      prisma.bug_report.count({
-        where: { createdAt: { gte: from, lte: to } },
-      }),
-      prisma.bug_report.count({
-        where: {
-          status: 'closed',
-          updatedAt: { gte: from, lte: to },
-        },
-      }),
-      prisma.bug_report.count({
-        where: { status: 'open', duplicateOf: null },
-      }),
-      prisma.bug_report.groupBy({
-        by: ['severity'],
-        where: { createdAt: { gte: from, lte: to } },
-        _count: { _all: true },
-      }),
-      prisma.bug_report.groupBy({
-        by: ['priority'],
-        where: { createdAt: { gte: from, lte: to } },
-        _count: { _all: true },
-      }),
-      prisma.$queryRaw<{ path: string; count: bigint }[]>(Prisma.sql`
-        SELECT
-          page_url AS path,
-          COUNT(*) AS count
-        FROM bug_report
-        WHERE created_at >= ${from}
-          AND created_at <= ${to}
-          AND page_url IS NOT NULL
-          AND duplicate_of IS NULL
-        GROUP BY page_url
-        ORDER BY count DESC
-        LIMIT 10
-      `),
-    ]);
-
-  const severityMap: Record<string, number> = {};
-  for (const s of bySeverity) severityMap[s.severity] = s._count._all;
-
-  const priorityMap: Record<string, number> = {};
-  for (const p of byPriority) {
-    if (p.priority) priorityMap[p.priority] = p._count._all;
-  }
-
-  const topRoutes = topRouteRows.map((r) => ({
-    path: extractPathShort(r.path),
-    count: Number(r.count ?? 0n),
-  }));
-
-  return {
-    weekLabel: getIsoWeek(from),
-    totalOpened,
-    totalResolved,
-    currentlyOpen,
-    bySeverity: severityMap,
-    byPriority: priorityMap,
-    topRoutes,
-  };
+function isoWeekLabel(d: Date): string {
+  const target = new Date(d);
+  target.setUTCHours(0, 0, 0, 0);
+  target.setUTCDate(target.getUTCDate() + 4 - (target.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((target.getTime() - yearStart.getTime()) / 86400_000 + 1) / 7);
+  return `${target.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
 export async function runBugReportDigest(): Promise<void> {
-  if (!env.SMTP_HOST || env.SMTP_HOST === 'localhost') {
-    logger.info('bug-report-digest: SMTP not configured, skipping');
+  if (!env.SMTP_HOST) {
+    logger.warn('bug-report-digest: SMTP_HOST unset — skipping');
+    return;
+  }
+
+  const recipientsEnv = (process.env.BUG_REPORT_DIGEST_EMAILS ?? '').trim();
+  let recipients: string[];
+  if (recipientsEnv) {
+    recipients = recipientsEnv.split(',').map((s) => s.trim()).filter(Boolean);
+  } else {
+    const admins = await prisma.user.findMany({
+      where: {
+        softDelete: false,
+        roleMapping: { some: { role: { name: { in: ['admin', 'superadmin'] } } } },
+        email: { not: null },
+      },
+      select: { email: true },
+      take: 200,
+    });
+    recipients = admins.map((u) => u.email!).filter(Boolean);
+  }
+  if (recipients.length === 0) {
+    logger.info('bug-report-digest: no recipients — skipping');
     return;
   }
 
   const now = new Date();
-  const from = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const weekAgo = new Date(now.getTime() - 7 * 86400_000);
+  const [openedThisWeek, resolvedThisWeek, currentlyOpen, bySeverity, byRoute] = await Promise.all([
+    prisma.bug_report.count({ where: { createdAt: { gte: weekAgo } } }),
+    prisma.bug_report.count({
+      where: { status: 'resolved', updatedAt: { gte: weekAgo } },
+    }),
+    prisma.bug_report.count({ where: { status: 'open' } }),
+    prisma.bug_report.groupBy({
+      by: ['severity'],
+      where: { createdAt: { gte: weekAgo } },
+      _count: { _all: true },
+    }),
+    prisma.bug_report.groupBy({
+      by: ['pageUrl'],
+      where: { createdAt: { gte: weekAgo } },
+      _count: { _all: true },
+      orderBy: { _count: { id: 'desc' } },
+      take: 3,
+    }),
+  ]);
 
-  let stats: DigestStats;
-  try {
-    stats = await gatherStats(from, now);
-  } catch (err) {
-    logger.warn({ err }, 'bug-report-digest: stats gathering failed');
-    return;
-  }
-
-  const html = buildDigestEmailHtml(stats);
-
-  const transporter = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: false,
-    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+  const tpl = renderBugReportDigest({
+    weekIso: isoWeekLabel(now),
+    openedThisWeek,
+    resolvedThisWeek,
+    currentlyOpen,
+    topRoutes: byRoute.map((r) => ({ pageUrl: r.pageUrl ?? '', count: r._count._all })),
+    bySeverity: bySeverity.map((s) => ({ key: s.severity, count: s._count._all })),
   });
 
-  // Resolve admin recipients.
-  const adminRoleMappings = await prisma.role_mapping.findMany({
-    where: {
-      softDelete: false,
-      status: true,
-      role: { name: 'admin', softDelete: false },
-    },
-    include: {
-      user: { select: { email: true, firstName: true } },
-    },
-  });
-
-  const recipients = [...new Set(
-    adminRoleMappings
-      .map((rm) => rm.user?.email)
-      .filter((email): email is string => !!email && email.length > 0),
-  )];
-
-  if (recipients.length === 0) {
-    logger.warn('bug-report-digest: no admin recipients found');
-    return;
+  for (const to of recipients) {
+    const data: EmailJobData = { to, subject: tpl.subject, text: tpl.text, html: tpl.html };
+    await emailQueue.add('email', data);
   }
-
-  const subject = `[Gallium] Resumen semanal de bugs — semana ${stats.weekLabel}`;
-
-  try {
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to: recipients.join(','),
-      subject,
-      html,
-    });
-    logger.info(
-      { recipients: recipients.length, week: stats.weekLabel },
-      'bug-report-digest: email sent',
-    );
-  } catch (err) {
-    logger.error({ err }, 'bug-report-digest: failed to send email');
-  }
+  logger.info({ count: recipients.length }, 'bug-report-digest: dispatched');
 }

@@ -1,26 +1,24 @@
-import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
-import { assignService } from '@/server/services/bug-report.service';
+import { json, error } from '@/server/http/response';
 import { bugReportAssignSchema } from '@/server/http/schemas/bug-reports';
+import { assignBugService } from '@/server/services/bug-report.service';
+import { requireBugReportPermission } from '../../_helpers';
 
-interface RouteParams {
-  id: string;
-}
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-export const POST = withAuth<RouteParams>(async ({ req, ctx, params }) => {
-  const body = await req.json();
+type Params = { id: string };
+
+export const POST = withAuth<Params>(async ({ req, ctx, claims, params }) => {
+  await requireBugReportPermission(claims.roles, 'write');
+  const body = await req.json().catch(() => null);
   const parsed = bugReportAssignSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: { code: 'validation_error', details: parsed.error.issues } },
-      { status: 422 },
-    );
-  }
-  const assignment = await assignService(
-    { prisma: ctx.prisma, userId: ctx.user!.id, roles: ctx.user!.roles },
-    params.id,
-    parsed.data.assigneeEmail,
-    parsed.data.assigneeName,
-  );
-  return NextResponse.json(assignment, { status: 200 });
-}, { roles: ['admin', 'superadmin'] });
+  if (!parsed.success) return error(400, 'invalid', parsed.error.flatten());
+  const assignment = await assignBugService(ctx, {
+    id: params.id,
+    email: parsed.data.assigneeEmail,
+    name: parsed.data.assigneeName,
+    assignedById: claims.sub,
+  });
+  return json(assignment, 201);
+});

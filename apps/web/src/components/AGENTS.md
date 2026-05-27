@@ -5,10 +5,10 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
 
 ## Layout
 
-- Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `catalog/`,
-  `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`, `RecentItems/`,
-  `SupportBot/`, `support/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`,
-  `UserAvatar/`, `ForbiddenView/`.
+- Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `bug-reporter/`,
+  `catalog/`, `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`,
+  `RecentItems/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`, `UserAvatar/`,
+  `ForbiddenView/`.
 - `AppShell/` — the authenticated dashboard shell (sidebar, topbar).
 - `DataBrowser/` — the generic list browser (table / card / kanban views, filters,
   saved views, virtual rows). Reused by every list screen.

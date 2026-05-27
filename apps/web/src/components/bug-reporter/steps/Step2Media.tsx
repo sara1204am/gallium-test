@@ -1,100 +1,77 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
-import { useTranslations } from 'next-intl';
-import { useBugReporterStore } from '@/store/bug-reporter.store';
 
 interface Step2MediaProps {
-  captureScreenshot: () => Promise<Blob | null>;
-  startRecording: () => Promise<void>;
+  onSelectScreenshot: () => void;
+  onSelectVideo: () => void;
+  onSkip: () => void;
 }
 
-export default function Step2Media({ captureScreenshot, startRecording }: Step2MediaProps) {
+export function Step2Media({ onSelectScreenshot, onSelectVideo, onSkip }: Step2MediaProps) {
   const t = useTranslations('bugReporter');
-  const setCurrentStep = useBugReporterStore((s) => s.setCurrentStep);
-  const setScreenshotBlob = useBugReporterStore((s) => s.setScreenshotBlob);
-  const setMediaSubStep = useBugReporterStore((s) => s.setMediaSubStep);
-
-  const handleScreenshot = async () => {
-    setMediaSubStep('capturing');
-    const blob = await captureScreenshot();
-    if (blob) {
-      setScreenshotBlob(blob);
-      setMediaSubStep('editing');
-    } else {
-      setMediaSubStep('select');
-    }
-  };
-
-  const handleVideo = async () => {
-    setMediaSubStep('recording');
-    try {
-      await startRecording();
-    } catch {
-      setMediaSubStep('select');
-    }
-  };
-
-  const handleSkip = () => {
-    setCurrentStep(2);
-  };
-
-  const cards = [
-    {
-      key: 'screenshot',
-      icon: 'pi pi-camera',
-      title: t('mediaScreenTitle'),
-      description: t('mediaScreenDesc'),
-      action: handleScreenshot,
-    },
-    {
-      key: 'video',
-      icon: 'pi pi-video',
-      title: t('mediaVideoTitle'),
-      description: t('mediaVideoDesc'),
-      action: handleVideo,
-    },
-    {
-      key: 'skip',
-      icon: 'pi pi-fast-forward',
-      title: t('mediaSkipTitle'),
-      description: t('mediaSkipDesc'),
-      action: handleSkip,
-    },
-  ];
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted mb-1">{t('mediaStep.description')}</p>
-      {cards.map((card) => (
-        <Card
-          key={card.key}
-          title={card.title}
-          subTitle={card.description}
-          className="cursor-pointer hover:bg-surface-50 transition-colors"
-          pt={{ body: { className: 'p-4' } }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-surface-100 flex items-center justify-center">
-                <i className={`${card.icon} text-xl text-surface-600`} />
-              </div>
-              <div>
-                <p className="text-sm font-medium m-0">{card.title}</p>
-                <p className="text-xs text-muted m-0">{card.description}</p>
-              </div>
-            </div>
+      <h3 className="text-base font-semibold">{t('mediaTitle')}</h3>
+
+      <Card className="cursor-pointer hover:shadow-md transition-shadow">
+        <div className="flex items-start gap-3">
+          <i className="pi pi-image text-2xl text-primary" aria-hidden />
+          <div className="flex-1">
+            <h4 className="text-sm font-semibold">{t('mediaScreenTitle')}</h4>
+            <p className="text-xs text-color-secondary mt-1">{t('mediaScreenDesc')}</p>
             <Button
-              label={t('mediaStep.selectButton')}
+              label={t('next')}
+              icon="pi pi-arrow-right"
               size="small"
-              severity="secondary"
-              outlined
-              onClick={card.action}
+              className="mt-2"
+              onClick={onSelectScreenshot}
+              type="button"
             />
           </div>
-        </Card>
-      ))}
+        </div>
+      </Card>
+
+      <Card className="cursor-pointer hover:shadow-md transition-shadow">
+        <div className="flex items-start gap-3">
+          <i className="pi pi-video text-2xl text-primary" aria-hidden />
+          <div className="flex-1">
+            <h4 className="text-sm font-semibold">{t('mediaVideoTitle')}</h4>
+            <p className="text-xs text-color-secondary mt-1">{t('mediaVideoDesc')}</p>
+            <Button
+              label={t('recordingStart')}
+              icon="pi pi-circle-fill"
+              size="small"
+              severity="danger"
+              className="mt-2"
+              onClick={onSelectVideo}
+              type="button"
+            />
+          </div>
+        </div>
+      </Card>
+
+      <Card className="cursor-pointer hover:shadow-md transition-shadow">
+        <div className="flex items-start gap-3">
+          <i className="pi pi-forward text-2xl text-color-secondary" aria-hidden />
+          <div className="flex-1">
+            <h4 className="text-sm font-semibold">{t('mediaSkipTitle')}</h4>
+            <p className="text-xs text-color-secondary mt-1">{t('mediaSkipDesc')}</p>
+            <Button
+              label={t('next')}
+              icon="pi pi-arrow-right"
+              size="small"
+              severity="secondary"
+              className="mt-2"
+              onClick={onSkip}
+              type="button"
+            />
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

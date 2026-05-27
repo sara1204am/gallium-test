@@ -61,7 +61,7 @@
     "fflate": "^0.8.2",
     "file-type": "16.5.4",
     "handlebars": "^4.7.9",
-    "html2canvas": "^1.4.1",
+    "html2canvas-pro": "^2.0.4",
     "ioredis": "^5.4.1",
     "isomorphic-dompurify": "^2.20.0",
     "jose": "^5.9.6",
@@ -93,8 +93,8 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.10.1",
     "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "@axe-core/playwright": "^4.10.1",
     "@biomejs/biome": "^2.4.15",
     "@opentelemetry/exporter-trace-otlp-http": "^0.218.0",
     "@opentelemetry/instrumentation-fetch": "^0.218.0",

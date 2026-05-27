@@ -1,21 +1,19 @@
-import { NextResponse } from 'next/server';
-import { Queue } from 'bullmq';
 import { withAuth } from '@/server/http/with-auth';
-import { bullmqConnection } from '@/server/redis';
+import { json } from '@/server/http/response';
+import { bugReportPdfQueue } from '@/server/queues/bug-report-pdf.queue';
+import { requireBugReportPermission } from '../../_helpers';
 
-const bugReportPdfQueue = new Queue('bug-report-pdf', {
-  connection: bullmqConnection.connection,
-});
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-interface RouteParams {
-  id: string;
-}
+type Params = { id: string };
 
-export const GET = withAuth<RouteParams>(async ({ ctx, params }) => {
-  const job = await bugReportPdfQueue.add('bug-report-single-pdf', {
+export const POST = withAuth<Params>(async ({ claims, params }) => {
+  await requireBugReportPermission(claims.roles, 'read');
+  const job = await bugReportPdfQueue.add('bug-report-pdf', {
     type: 'single',
     bugReportId: params.id,
-    requestedBy: ctx.user!.id,
+    requestedBy: claims.sub,
   });
-  return NextResponse.json({ jobId: job.id, status: 'queued' });
-}, { csrf: false, roles: ['admin', 'superadmin'] });
+  return json({ jobId: String(job.id ?? ''), status: 'queued' });
+});

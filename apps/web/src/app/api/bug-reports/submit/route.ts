@@ -1,80 +1,79 @@
-import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
-import { createBugReportService } from '@/server/services/bug-report.service';
+import { json, error } from '@/server/http/response';
+import { TooManyRequestsError, ValidationError } from '@/server/http/errors';
 import { bugReportSubmitMetaSchema } from '@/server/http/schemas/bug-reports';
-import { storage } from '@/server/storage';
-import { bugReportAiQueue } from '@/server/queues/bug-report-ai.queue';
+import { submitBugReport } from '@/server/services/bug-report.service';
 
-export const POST = withAuth(async ({ req, ctx }) => {
-  const formData = await req.formData();
-  const metaRaw = formData.get('meta');
-  if (!metaRaw || typeof metaRaw !== 'string') {
-    return NextResponse.json(
-      { error: { code: 'validation_error', details: ['meta is required'] } },
-      { status: 422 },
-    );
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+const ALLOWED_SCREENSHOT_MIME = new Set(['image/png', 'image/jpeg']);
+const ALLOWED_VIDEO_MIME = new Set(['video/webm', 'video/mp4']);
+
+export const POST = withAuth(async ({ req, ctx, claims }) => {
+  if (!ctx.user) throw new ValidationError('missing_user_context');
+
+  const contentType = req.headers.get('content-type') ?? '';
+  if (!contentType.startsWith('multipart/form-data')) {
+    return error(415, 'unsupported_media_type');
   }
 
-  let meta: unknown;
+  let form: FormData;
   try {
-    meta = JSON.parse(metaRaw);
+    form = await req.formData();
   } catch {
-    return NextResponse.json(
-      { error: { code: 'validation_error', details: ['meta must be valid JSON'] } },
-      { status: 422 },
-    );
+    return error(400, 'invalid_multipart');
   }
 
-  const parsed = bugReportSubmitMetaSchema.safeParse(meta);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: { code: 'validation_error', details: parsed.error.issues } },
-      { status: 422 },
-    );
+  const metaRaw = form.get('meta');
+  if (typeof metaRaw !== 'string') return error(400, 'meta_missing');
+  let metaParsed: unknown;
+  try {
+    metaParsed = JSON.parse(metaRaw);
+  } catch {
+    return error(400, 'meta_invalid_json');
   }
+  const meta = bugReportSubmitMetaSchema.safeParse(metaParsed);
+  if (!meta.success) return error(400, 'invalid', meta.error.flatten());
 
-  const screenshot = formData.get('screenshot') as File | null;
-  const video = formData.get('video') as File | null;
+  const screenshotEntry = form.get('screenshot');
+  const videoEntry = form.get('video');
+  let screenshotBuf: { buffer: Buffer; mime: string } | null = null;
+  let videoBuf: { buffer: Buffer; mime: string } | null = null;
+  let totalBytes = 0;
 
-  const report = await createBugReportService(
-    { prisma: ctx.prisma, userId: ctx.user!.id },
-    {
-      userId: ctx.user!.id,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      steps: parsed.data.steps,
-      severity: parsed.data.severity as string,
-      pageUrl: parsed.data.pageUrl,
-      userAgent: parsed.data.userAgent,
-      recentActions: parsed.data.recentActions as unknown,
-      consoleErrors: parsed.data.consoleErrors as unknown,
-    },
-  );
-
-  const timestamp = Date.now();
-
-  if (screenshot && screenshot.size > 0) {
-    const screenshotKey = `bug-reports/${report.id}/screenshot-${timestamp}.png`;
-    try {
-      const buffer = Buffer.from(await screenshot.arrayBuffer());
-      await storage.put(screenshotKey, buffer, 'image/png');
-    } catch {
-      // MinIO upload failure is non-fatal — report is already saved
+  if (screenshotEntry && screenshotEntry instanceof Blob) {
+    if (!ALLOWED_SCREENSHOT_MIME.has(screenshotEntry.type)) {
+      return error(400, 'invalid_screenshot_mime');
     }
+    const buf = Buffer.from(await screenshotEntry.arrayBuffer());
+    totalBytes += buf.byteLength;
+    if (totalBytes > MAX_TOTAL_BYTES) return error(413, 'payload_too_large');
+    screenshotBuf = { buffer: buf, mime: screenshotEntry.type };
   }
-
-  if (video && video.size > 0) {
-    const recordingKey = `bug-reports/${report.id}/recording-${timestamp}.webm`;
-    try {
-      const buffer = Buffer.from(await video.arrayBuffer());
-      await storage.put(recordingKey, buffer, 'video/webm');
-    } catch {
-      // MinIO upload failure is non-fatal — report is already saved
+  if (videoEntry && videoEntry instanceof Blob) {
+    if (!ALLOWED_VIDEO_MIME.has(videoEntry.type)) {
+      return error(400, 'invalid_video_mime');
     }
+    const buf = Buffer.from(await videoEntry.arrayBuffer());
+    totalBytes += buf.byteLength;
+    if (totalBytes > MAX_TOTAL_BYTES) return error(413, 'payload_too_large');
+    videoBuf = { buffer: buf, mime: videoEntry.type };
   }
 
-  // Enqueue AI job
-  await bugReportAiQueue.add('bug-report-ai', { bugReportId: report.id });
-
-  return NextResponse.json({ id: report.id }, { status: 200 });
+  try {
+    const result = await submitBugReport(ctx, {
+      userId: claims.sub,
+      meta: meta.data,
+      screenshot: screenshotBuf,
+      video: videoBuf,
+    });
+    return json(result, 200);
+  } catch (err) {
+    if (err instanceof TooManyRequestsError) {
+      return error(429, 'rate_limited', { retryAfter: 60 });
+    }
+    throw err;
+  }
 });

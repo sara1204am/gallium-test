@@ -1,7 +1,11 @@
-// Weekly bug report digest scheduler — runs every Monday at 09:00 UTC.
+// Weekly bug report digest scheduler — runs every Monday at 09:00 UTC by
+// default (override via BUG_REPORT_DIGEST_CRON). Gate the entire registration
+// via env SCHEDULER_BUG_REPORT_DIGEST_ENABLED.
 import { AsyncTask, CronJob } from 'toad-scheduler';
 import { logger } from '../logger';
 import { runBugReportDigest } from '../jobs/bug-report-digest.job';
+
+const CRON_DEFAULT = '0 9 * * 1';
 
 const task = new AsyncTask(
   'bug-report-digest',
@@ -9,16 +13,18 @@ const task = new AsyncTask(
     try {
       await runBugReportDigest();
     } catch (err) {
-      logger.warn({ msg: 'bug-report-digest scheduler: unhandled error', err });
+      logger.warn({ err }, 'bug-report-digest: unhandled error');
     }
   },
   (err) => {
-    logger.warn({ msg: 'bug-report-digest scheduler: task failure', err });
+    logger.warn({ err }, 'bug-report-digest: task failure');
   },
 );
 
-// 5-field cron, UTC. "0 9 * * 1" → 09:00 UTC every Monday.
 export const bugReportDigestJob = new CronJob(
-  { cronExpression: '0 9 * * 1', timezone: 'UTC' },
+  {
+    cronExpression: process.env.BUG_REPORT_DIGEST_CRON ?? CRON_DEFAULT,
+    timezone: 'UTC',
+  },
   task,
 );

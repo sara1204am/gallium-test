@@ -1,13 +1,17 @@
-import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
-import { getUserReportsService } from '@/server/services/bug-report.service';
+import { json, error } from '@/server/http/response';
+import { bugReportUserListQuerySchema } from '@/server/http/schemas/bug-reports';
+import { listUserOwnBugReportsService } from '@/server/services/bug-report.service';
 
-export const GET = withAuth(async ({ req, ctx }) => {
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export const GET = withAuth(async ({ req, ctx, claims }) => {
   const url = new URL(req.url);
-  const limit = parseInt(url.searchParams.get('limit') ?? '50', 10);
-  const reports = await getUserReportsService(
-    { prisma: ctx.prisma, userId: ctx.user!.id },
-    limit,
-  );
-  return NextResponse.json(reports);
+  const parsed = bugReportUserListQuerySchema.safeParse({
+    limit: url.searchParams.get('limit') ?? 10,
+  });
+  if (!parsed.success) return error(400, 'invalid', parsed.error.flatten());
+  const rows = await listUserOwnBugReportsService(ctx, claims.sub, parsed.data.limit);
+  return json({ items: rows });
 }, { csrf: false });

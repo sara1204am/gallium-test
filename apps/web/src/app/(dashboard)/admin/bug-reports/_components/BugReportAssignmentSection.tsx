@@ -1,166 +1,97 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useQueryClient } from '@tanstack/react-query';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import { Toast } from 'primereact/toast';
+import { Message } from 'primereact/message';
+import { getCsrfToken } from '@/lib/api/client';
 
-interface Assignment {
-  id: string;
+interface AssignmentRow {
   assigneeEmail: string;
-  assigneeName?: string | null;
-  assignedBy?: string | null;
-  createdAt: string;
+  assigneeName: string | null;
+  assignedAt: string;
 }
 
-interface Props {
+interface BugReportAssignmentSectionProps {
   bugReportId: string;
-  assignments?: Assignment[];
+  initial: AssignmentRow | null;
 }
 
-export default function BugReportAssignmentSection({ bugReportId, assignments }: Props) {
-  const t = useTranslations('adminBugReports');
-  const queryClient = useQueryClient();
-  const toast = useRef<Toast>(null);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const [showForm, setShowForm] = useState(false);
+export function BugReportAssignmentSection({ bugReportId, initial }: BugReportAssignmentSectionProps) {
+  const t = useTranslations('adminBugReports.assignment');
+  const [assignment, setAssignment] = useState<AssignmentRow | null>(initial);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(!initial);
 
-  const current = assignments?.[0];
-
-  const handleAssign = useCallback(async () => {
-    if (!email.trim()) return;
-    setLoading(true);
-
-    const csrf = document.cookie
-      .split(';')
-      .find((c) => c.trim().startsWith('zn45_csrf='))
-      ?.split('=')[1];
-
+  const submit = async () => {
+    if (!EMAIL_RE.test(email)) {
+      setError('error');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
     try {
+      const csrf = getCsrfToken();
       const res = await fetch(`/api/admin/bug-reports/${bugReportId}/assign`, {
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'content-type': 'application/json',
-          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
-        },
-        body: JSON.stringify({
-          assigneeEmail: email.trim(),
-          assigneeName: name.trim() || undefined,
-        }),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        body: JSON.stringify({ assigneeEmail: email, assigneeName: name || undefined }),
       });
-
-      if (!res.ok) {
-        throw new Error('Failed to assign');
-      }
-
-      toast.current?.show({
-        severity: 'success',
-        summary: t('assignment.success'),
-        life: 3000,
-      });
-
-      setShowForm(false);
+      if (!res.ok) throw new Error('http');
+      const body = (await res.json()) as AssignmentRow;
+      setAssignment(body);
+      setEditing(false);
       setEmail('');
       setName('');
-      queryClient.invalidateQueries({ queryKey: ['bugReport', bugReportId] });
     } catch {
-      toast.current?.show({
-        severity: 'error',
-        summary: t('assignment.error'),
-        life: 5000,
-      });
+      setError(t('error'));
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
-  }, [email, name, bugReportId, queryClient, t]);
+  };
 
-  if (current) {
-    const assigneeLabel = current.assigneeName
-      ? `${current.assigneeName} (${current.assigneeEmail})`
-      : current.assigneeEmail;
-    const date = new Date(current.createdAt).toLocaleDateString();
-
+  if (assignment && !editing) {
     return (
-      <>
-        <Toast ref={toast} />
-        <div style={{ padding: 12, borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-          <div style={{ fontSize: 13 }}>
-            {t('assignment.assignedTo', {
-              name: current.assigneeName ?? current.assigneeEmail,
-              email: current.assigneeEmail,
-              date,
-              assigner: current.assignedBy ?? 'Admin',
-            })}
-          </div>
-          <Button
-            label={t('assignment.reassign')}
-            icon="pi pi-user-edit"
-            size="small"
-            text
-            onClick={() => setShowForm(true)}
-            style={{ marginTop: 8 }}
-          />
-        </div>
-        {showForm && <AssignForm />}
-      </>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm">
+          {t('assignedTo', {
+            name: assignment.assigneeName ?? assignment.assigneeEmail,
+            email: assignment.assigneeEmail,
+            date: new Date(assignment.assignedAt).toLocaleDateString(),
+            assigner: '—',
+          })}
+        </p>
+        <Button label={t('reassign')} size="small" severity="secondary" onClick={() => setEditing(true)} />
+      </div>
     );
   }
 
   return (
-    <>
-      <Toast ref={toast} />
-      <AssignForm />
-    </>
+    <div className="flex flex-col gap-2">
+      <label className="text-sm font-medium">{t('emailLabel')}</label>
+      <InputText
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder={t('emailPlaceholder')}
+      />
+      <label className="text-sm font-medium">{t('nameLabel')}</label>
+      <InputText value={name} onChange={(e) => setName(e.target.value)} />
+      {error && <Message severity="error" text={error} />}
+      <Button
+        label={t('assignButton')}
+        icon="pi pi-user-plus"
+        onClick={submit}
+        loading={submitting}
+        disabled={submitting || !email}
+      />
+    </div>
   );
-
-  function AssignForm() {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const validEmail = emailRegex.test(email.trim());
-
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <InputText
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={t('assignment.emailPlaceholder')}
-          type="email"
-          style={{ width: '100%' }}
-        />
-        <InputText
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t('assignment.namePlaceholder')}
-          style={{ width: '100%' }}
-        />
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          {current && (
-            <Button
-              label="Cancelar"
-              size="small"
-              outlined
-              onClick={() => {
-                setShowForm(false);
-                setEmail('');
-                setName('');
-              }}
-            />
-          )}
-          <Button
-            label={t('assignment.assign')}
-            icon="pi pi-check"
-            size="small"
-            onClick={handleAssign}
-            loading={loading}
-            disabled={!validEmail}
-          />
-        </div>
-      </div>
-    );
-  }
 }

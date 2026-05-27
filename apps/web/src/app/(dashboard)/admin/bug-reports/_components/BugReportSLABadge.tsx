@@ -1,69 +1,38 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { Tag } from 'primereact/tag';
+import { Tooltip } from 'primereact/tooltip';
 
-interface Props {
+interface BugReportSLABadgeProps {
   createdAt: string;
 }
 
-export default function BugReportSLABadge({ createdAt }: Props) {
-  const t = useTranslations('adminBugReports');
+function tier(diffMs: number): 'green' | 'yellow' | 'red' {
+  const days = diffMs / 86400_000;
+  if (days < 1) return 'green';
+  if (days <= 3) return 'yellow';
+  return 'red';
+}
 
-  const { label, color, tooltip } = useMemo(() => {
-    const created = new Date(createdAt);
-    const now = new Date();
-    const diffMs = now.getTime() - created.getTime();
-    const diffHours = diffMs / (1000 * 60 * 60);
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+const TIER_STYLE: Record<'green' | 'yellow' | 'red', { background: string; color: string }> = {
+  green: { background: '#16a34a', color: '#fff' },
+  yellow: { background: '#d97706', color: '#fff' },
+  red: { background: '#dc2626', color: '#fff' },
+};
 
-    let label: string;
-    let color: string;
-
-    if (diffHours < 24) {
-      const h = Math.max(1, Math.round(diffHours));
-      label = `${h}h`;
-      color = '#16a34a';
-    } else if (diffDays <= 3) {
-      const d = Math.round(diffDays);
-      label = `${d}d`;
-      color = '#d97706';
-    } else {
-      if (diffDays <= 14) {
-        const d = Math.round(diffDays);
-        label = `${d}d`;
-      } else {
-        const w = Math.round(diffDays / 7);
-        label = `${w}s`;
-      }
-      color = '#dc2626';
-    }
-
-    const tooltipStr = t('detail.slaTooltip', {
-      date: created.toLocaleDateString(),
-    });
-
-    return { label, color, tooltip: tooltipStr };
-  }, [createdAt, t]);
-
+export function BugReportSLABadge({ createdAt }: BugReportSLABadgeProps) {
+  const t = useTranslations('adminBugReports.sla');
+  const diff = Date.now() - new Date(createdAt).getTime();
+  const days = Math.floor(diff / 86400_000);
+  const hours = Math.floor(diff / 3600_000);
+  const tt = tier(diff);
+  const value = days >= 1 ? t('days', { d: days }) : t('hours', { h: Math.max(1, hours) });
+  const id = `sla-${createdAt}`.replace(/[^\w]/g, '');
   return (
-    <span
-      title={tooltip}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minWidth: 32,
-        height: 24,
-        padding: '0 8px',
-        borderRadius: 12,
-        fontSize: 12,
-        fontWeight: 600,
-        background: color,
-        color: '#fff',
-      }}
-    >
-      {label}
-    </span>
+    <>
+      <Tooltip target={`.${id}`} content={t('tooltip', { date: new Date(createdAt).toLocaleString() })} />
+      <Tag value={value} className={id} style={TIER_STYLE[tt]} />
+    </>
   );
 }

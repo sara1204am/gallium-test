@@ -1,9 +1,13 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-
-const BugReporterPanel = dynamic(() => import('./BugReporterPanel'), { ssr: false });
+import { BugReporterFab } from './BugReporterFab';
+import { BugReporterPanel } from './BugReporterPanel';
 
 export default function BugReporterMount() {
-  return <BugReporterPanel />;
+  return (
+    <>
+      <BugReporterFab />
+      <BugReporterPanel />
+    </>
+  );
 }

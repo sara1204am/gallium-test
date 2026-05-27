@@ -1,376 +1,201 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from 'primereact/sidebar';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { Tag } from 'primereact/tag';
-import { Button } from 'primereact/button';
 import { Panel } from 'primereact/panel';
-import { Galleria } from 'primereact/galleria';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
-import BugReportCommentsSection from './BugReportCommentsSection';
-import BugReportAssignmentSection from './BugReportAssignmentSection';
-import BugReportStatusChanger from './BugReportStatusChanger';
-import BugReportStatusHistory from './BugReportStatusHistory';
-import BugReportSLABadge from './BugReportSLABadge';
-import BugReportDuplicateMerge from './BugReportDuplicateMerge';
-import BugReportExportButton from './BugReportExportButton';
+import type { BugReportStatus } from '@ga10/shared';
+import { getCsrfToken } from '@/lib/api/client';
+import { BugReportSLABadge } from './BugReportSLABadge';
+import { BugReportStatusChanger } from './BugReportStatusChanger';
+import { BugReportStatusHistory } from './BugReportStatusHistory';
+import { BugReportCommentsSection } from './BugReportCommentsSection';
+import { BugReportAssignmentSection } from './BugReportAssignmentSection';
+import { BugReportEscalateButton } from './BugReportEscalateButton';
+import { BugReportExportButton } from './BugReportExportButton';
+import { BugReportDuplicateMerge } from './BugReportDuplicateMerge';
 
-const STATUS_COLORS: Record<string, string> = {
-  open: '#3b82f6',
-  in_progress: '#d97706',
-  resolved: '#16a34a',
-  closed: '#6b7280',
-  escalated: '#7c3aed',
-};
-
-const PRIORITY_COLORS: Record<string, string> = {
-  low: '#3b82f6',
-  medium: '#d97706',
-  high: '#dc2626',
-  critical: '#7c3aed',
-};
-
-const SEVERITY_COLORS: Record<string, string> = {
-  low: '#16a34a',
-  medium: '#d97706',
-  high: '#dc2626',
-};
-
-interface Props {
-  bugReportId: string;
-  onClose: () => void;
+interface DetailRow {
+  id: string;
+  title: string;
+  description: string;
+  steps: string | null;
+  severity: string;
+  priority: string | null;
+  status: BugReportStatus;
+  pageUrl: string | null;
+  userAgent: string | null;
+  duplicateOf: string | null;
+  createdAt: string;
+  screenshotUrl: string | null;
+  recordingUrl: string | null;
+  history: Array<{ id: string; fromStatus: string; toStatus: string; createdAt: string; firstName: string | null; lastName: string | null }>;
+  assignments?: Array<{ assigneeEmail: string; assigneeName: string | null; assignedAt: string }>;
 }
 
-export default function BugReportDetailDrawer({ bugReportId, onClose }: Props) {
+interface BugReportDetailDrawerProps {
+  bugReportId: string | null;
+  onHide: () => void;
+  onUpdated?: () => void;
+}
+
+export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugReportDetailDrawerProps) {
   const t = useTranslations('adminBugReports');
-  const queryClient = useQueryClient();
+  const tStatus = useTranslations('adminBugReports.status');
+  const [row, setRow] = useState<DetailRow | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const {
-    data: report,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['bugReport', bugReportId],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/bug-reports/${bugReportId}`, {
-        credentials: 'include',
-      });
-      if (!res.ok) throw new Error('Failed to fetch');
-      return res.json();
-    },
-    enabled: !!bugReportId,
-  });
-
-  const { data: media } = useQuery({
-    queryKey: ['bugReportMedia', bugReportId],
-    queryFn: async () => {
-      const res = await fetch(`/api/admin/bug-reports/${bugReportId}/media`, {
-        credentials: 'include',
-      });
-      if (!res.ok) return { screenshotUrl: null, recordingUrl: null };
-      return res.json();
-    },
-    enabled: !!bugReportId,
-  });
-
-  const handleStatusChanged = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['bugReport', bugReportId] });
-  }, [queryClient, bugReportId]);
-
-  const galleriaImages = useMemo(() => {
-    const images: { itemImageSrc: string; alt: string }[] = [];
-    if (media?.screenshotUrl) {
-      images.push({ itemImageSrc: media.screenshotUrl, alt: t('detail.screenshot') });
+  const load = useCallback(async () => {
+    if (!bugReportId) return;
+    setRow(null);
+    setError(null);
+    try {
+      const r = await fetch(`/api/admin/bug-reports/${bugReportId}`, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('http');
+      const body = (await r.json()) as DetailRow;
+      setRow(body);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'unknown');
     }
-    return images;
-  }, [media, t]);
+  }, [bugReportId]);
 
-  const header = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <BugReportSLABadge createdAt={report?.createdAt ?? new Date().toISOString()} />
-          <span style={{ fontSize: 13, color: 'var(--color-muted)' }}>
-            {report?.id ? report.id.slice(0, 8) : '...'}
-          </span>
-          {report?.createdAt && (
-            <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>
-              {new Date(report.createdAt).toLocaleDateString()}
-            </span>
-          )}
-        </div>
-        <Button
-          icon="pi pi-times"
-          rounded
-          text
-          size="small"
-          onClick={onClose}
-          aria-label="Cerrar"
-        />
-      </div>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Button
-          icon="pi pi-user-plus"
-          size="small"
-          text
-          label={t('actions.assign')}
-          onClick={() => {
-            const el = document.getElementById('tab-detail');
-            el?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        />
-        <BugReportExportButton bugReportId={bugReportId} />
-        {report && !report.duplicateOf && (
-          <BugReportDuplicateMerge bugReportId={bugReportId} onMerged={handleStatusChanged} />
-        )}
-      </div>
-    </div>
+  useEffect(() => {
+    if (bugReportId) load();
+  }, [bugReportId, load]);
+
+  const changeStatus = useCallback(
+    async (next: BugReportStatus) => {
+      if (!row) return;
+      try {
+        const csrf = getCsrfToken();
+        const res = await fetch(`/api/admin/bug-reports/${row.id}/status`, {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+          body: JSON.stringify({ status: next }),
+        });
+        if (!res.ok) throw new Error('http');
+        load();
+        onUpdated?.();
+      } catch {
+        // toast handled at row level
+      }
+    },
+    [row, load, onUpdated],
   );
-
-  if (error) {
-    return (
-      <Sidebar
-        visible
-        position="right"
-        style={{ width: '640px' }}
-        onHide={onClose}
-        header={header}
-        modal={false}
-        dismissable
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 24 }}>
-          <Message severity="error" text={t('error.loading')} />
-          <Button label={t('error.retry')} icon="pi pi-refresh" onClick={() => refetch()} size="small" />
-        </div>
-      </Sidebar>
-    );
-  }
 
   return (
     <Sidebar
-      visible
+      visible={!!bugReportId}
       position="right"
-      style={{ width: '640px' }}
-      onHide={onClose}
-      header={header}
-      modal={false}
-      dismissable
+      onHide={onHide}
+      style={{ width: 640 }}
+      header={
+        row ? (
+          <div className="flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-mono">#{row.id.slice(0, 8)}</span>
+              <span className="text-xs text-color-secondary">{new Date(row.createdAt).toLocaleDateString()}</span>
+              <BugReportSLABadge createdAt={row.createdAt} />
+            </div>
+          </div>
+        ) : null
+      }
     >
-      {isLoading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
+      {!row && !error && (
+        <div className="flex justify-center py-8">
           <ProgressSpinner style={{ width: 40, height: 40 }} />
         </div>
-      ) : report ? (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          <div style={{ flex: 1, overflow: 'auto' }}>
-            {report.duplicateOf && (
-              <Message
-                severity="info"
-                text={t('duplicate.banner', { id: report.duplicateOf.slice(0, 8) })}
-                style={{ marginBottom: 12 }}
-              />
-            )}
-
-            <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
-              {report.priority && (
-                <Tag
-                  value={t(`priority.${report.priority}`)}
-                  style={{
-                    background: PRIORITY_COLORS[report.priority] ?? '#6b7280',
-                    color: '#fff',
-                  }}
-                />
-              )}
-              {report.severity && (
-                <Tag
-                  value={t(`severity.${report.severity}`)}
-                  style={{
-                    background: SEVERITY_COLORS[report.severity] ?? '#6b7280',
-                    color: '#fff',
-                  }}
-                />
-              )}
-            </div>
-
-            <TabView>
-              <TabPanel header={t('tabs.detail')}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 8 }}>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{report.title}</h3>
-
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', marginBottom: 4 }}>
-                      {t('detail.description')}
-                    </div>
-                    <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>
-                      {report.description || '\u2014'}
-                    </div>
-                  </div>
-
-                  {report.steps && (
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', marginBottom: 4 }}>
-                        {t('detail.steps')}
-                      </div>
-                      <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>
-                        {report.steps}
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', marginBottom: 8 }}>
-                      {t('detail.evidence')}
-                    </div>
-                    {galleriaImages.length > 0 && (
-                      <Galleria
-                        value={galleriaImages}
-                        numVisible={1}
-                        item={(item) => (
-                          <img
-                            src={(item as { itemImageSrc: string }).itemImageSrc}
-                            alt={(item as { alt: string }).alt}
-                            style={{ width: '100%', maxHeight: 400, objectFit: 'contain', borderRadius: 8 }}
-                          />
-                        )}
-                        style={{ maxWidth: '100%' }}
-                        showThumbnails={false}
-                        showIndicators={galleriaImages.length > 1}
-                      />
-                    )}
-                    {media?.recordingUrl && (
-                      <div style={{ marginTop: 8 }}>
-                        <video
-                          controls
-                          src={media.recordingUrl}
-                          style={{
-                            width: '100%',
-                            maxHeight: 400,
-                            borderRadius: 8,
-                            background: '#000',
-                          }}
-                        />
-                      </div>
-                    )}
-                    {galleriaImages.length === 0 && !media?.recordingUrl && (
-                      <span style={{ fontSize: 13, color: 'var(--color-muted)' }}>{'\u2014'}</span>
-                    )}
-                  </div>
-
-                  {report.recentActions && Array.isArray(report.recentActions) && report.recentActions.length > 0 && (
-                    <Panel header={t('detail.recentActions')} toggleable collapsed>
-                      <div style={{ fontSize: 12, maxHeight: 200, overflow: 'auto' }}>
-                        <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
-                          {JSON.stringify(report.recentActions, null, 2)}
-                        </pre>
-                      </div>
-                    </Panel>
-                  )}
-
-                  {report.consoleErrors && Array.isArray(report.consoleErrors) && report.consoleErrors.length > 0 && (
-                    <Panel header={t('detail.consoleErrors')} toggleable collapsed>
-                      <div style={{ fontSize: 12, maxHeight: 200, overflow: 'auto' }}>
-                        {report.consoleErrors.map((err: Record<string, unknown>, i: number) => (
-                          <div
-                            key={i}
-                            style={{
-                              padding: '6px 8px',
-                              marginBottom: 4,
-                              borderRadius: 4,
-                              background: '#fef2f2',
-                              border: '1px solid #fecaca',
-                              fontSize: 11,
-                            }}
-                          >
-                            <span style={{ fontWeight: 500 }}>
-                              {typeof err.type === 'string'
-                                ? t(`consoleError.${err.type}`, {
-                                    defaultValue: err.type,
-                                  })
-                                : 'Error'}
-                            </span>
-                            {typeof err.message === 'string' && (
-                              <span style={{ marginLeft: 8 }}>{err.message}</span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </Panel>
-                  )}
-
-                  <Panel header={t('detail.technicalInfo')} toggleable collapsed>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-                      {report.pageUrl && (
-                        <div>
-                          <span style={{ fontWeight: 500, color: 'var(--color-muted)' }}>
-                            {t('detail.pageUrl')}:
-                          </span>{' '}
-                          {report.pageUrl}
-                        </div>
-                      )}
-                      {report.userAgent && (
-                        <div>
-                          <span style={{ fontWeight: 500, color: 'var(--color-muted)' }}>
-                            {t('detail.userAgent')}:
-                          </span>{' '}
-                          {report.userAgent}
-                        </div>
-                      )}
-                      <div>
-                        <span style={{ fontWeight: 500, color: 'var(--color-muted)' }}>ID:</span>{' '}
-                        {report.id}
-                      </div>
-                    </div>
-                  </Panel>
-
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', marginBottom: 8 }}>
-                      {t('columns.assigneeEmail')}
-                    </div>
-                    <BugReportAssignmentSection
-                      bugReportId={bugReportId}
-                      assignments={report.assignments}
-                    />
-                  </div>
-                </div>
-              </TabPanel>
-
-              <TabPanel header={t('tabs.comments')}>
-                <div style={{ paddingTop: 8 }}>
-                  <BugReportCommentsSection
-                    bugReportId={bugReportId}
-                    comments={report.comments ?? []}
-                  />
-                </div>
-              </TabPanel>
-
-              <TabPanel header={t('tabs.history')}>
-                <div style={{ paddingTop: 8 }}>
-                  <BugReportStatusHistory history={report.history ?? []} />
-                </div>
-              </TabPanel>
-            </TabView>
+      )}
+      {error && <Message severity="error" text={error} />}
+      {row && (
+        <div className="flex flex-col gap-3 h-full">
+          {row.duplicateOf && (
+            <Message
+              severity="info"
+              text={t('detail.duplicateBanner', { id: row.duplicateOf.slice(0, 8) })}
+              className="w-full"
+              style={{ background: 'rgba(124, 58, 237, 0.1)', borderColor: '#7c3aed' }}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Tag value={tStatus(row.status)} style={row.status === 'escalated' ? { background: '#7c3aed', color: '#fff' } : undefined} />
+            <Tag value={row.severity} />
+            {row.priority && <Tag value={row.priority} severity="info" />}
+            <BugReportExportButton bugReportId={row.id} />
+            <BugReportEscalateButton bugReportId={row.id} currentStatus={row.status} onEscalated={() => { load(); onUpdated?.(); }} />
+            <BugReportDuplicateMerge bugReportId={row.id} currentDuplicateOf={row.duplicateOf} onUpdated={() => { load(); onUpdated?.(); }} />
           </div>
 
-          <div
-            style={{
-              borderTop: '1px solid var(--color-border)',
-              padding: '10px 0',
-              marginTop: 12,
-            }}
-          >
-            <BugReportStatusChanger
-              bugReportId={bugReportId}
-              currentStatus={report.status}
-              onStatusChanged={handleStatusChanged}
-            />
+          <h3 className="text-lg font-semibold">{row.title}</h3>
+
+          <TabView>
+            <TabPanel header={t('detail.tabDetail')}>
+              <section className="flex flex-col gap-3">
+                <div>
+                  <h4 className="text-sm font-medium">{t('detail.description')}</h4>
+                  <p className="text-sm whitespace-pre-wrap bg-surface-50 p-3 rounded">{row.description}</p>
+                </div>
+                {row.steps && (
+                  <div>
+                    <h4 className="text-sm font-medium">{t('detail.steps')}</h4>
+                    <ol className="list-decimal pl-5 text-sm whitespace-pre-wrap">
+                      {row.steps.split('\n').filter(Boolean).map((s, i) => (
+                        <li key={i}>{s.replace(/^\s*\d+[\.\)]\s*/, '')}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                <div>
+                  <h4 className="text-sm font-medium">Evidence</h4>
+                  {row.screenshotUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={row.screenshotUrl} alt={t('detail.screenshot')} className="max-w-full rounded border border-surface-200" />
+                  ) : null}
+                  {row.recordingUrl ? (
+                    <video controls className="max-w-full max-h-[400px] rounded border border-surface-200 mt-2" src={row.recordingUrl}>
+                      <track kind="captions" />
+                    </video>
+                  ) : null}
+                  {!row.screenshotUrl && !row.recordingUrl && (
+                    <p className="text-sm text-color-secondary">{t('detail.evidenceNone')}</p>
+                  )}
+                </div>
+                <Panel header={t('previewTechnicalInfo' as never) ?? 'Technical info'} toggleable collapsed>
+                  <dl className="text-xs grid grid-cols-[8rem_1fr] gap-y-1">
+                    <dt className="text-color-secondary">{t('detail.pageUrl')}</dt>
+                    <dd className="break-all font-mono">{row.pageUrl}</dd>
+                    <dt className="text-color-secondary">{t('detail.userAgent')}</dt>
+                    <dd className="break-all font-mono">{row.userAgent}</dd>
+                  </dl>
+                </Panel>
+                <Panel header={t('assignment.title')} toggleable>
+                  <BugReportAssignmentSection
+                    bugReportId={row.id}
+                    initial={row.assignments?.[0] ?? null}
+                  />
+                </Panel>
+              </section>
+            </TabPanel>
+
+            <TabPanel header={t('detail.tabComments')}>
+              <BugReportCommentsSection bugReportId={row.id} />
+            </TabPanel>
+
+            <TabPanel header={t('detail.tabHistory')}>
+              <BugReportStatusHistory bugReportId={row.id} history={row.history} />
+            </TabPanel>
+          </TabView>
+
+          <div className="border-t border-surface-200 pt-3 mt-auto">
+            <BugReportStatusChanger current={row.status} onChange={changeStatus} />
           </div>
         </div>
-      ) : null}
+      )}
     </Sidebar>
   );
 }

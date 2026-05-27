@@ -1,252 +1,226 @@
 'use client';
 
-import { useState } from 'react';
-import { Button } from 'primereact/button';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
-import { Message } from 'primereact/message';
-import { ProgressSpinner } from 'primereact/progressspinner';
-import { useTranslations } from 'next-intl';
-import { useBugReporterStore } from '@/store/bug-reporter.store';
-import { useBugReporterDraft } from '../hooks/useBugReporterDraft';
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
+import { Accordion, AccordionTab } from 'primereact/accordion';
+import type { BugReportFormValues } from '../schemas/bug-report-form.schema';
+import type { BugReporterContext } from '../hooks/useBugReporter';
 
 const HIGH_KEYWORDS = [
-  'crash',
-  'error',
-  'no funciona',
-  'caida',
-  'caída',
-  'bloquea',
-  'no carga',
-  'perdida de datos',
-  'pérdida de datos',
-  'no guarda',
-  'emergency',
-  'urgente',
+  'crash', 'error', 'no funciona', 'caida', 'caída', 'bloquea', 'no carga',
+  'perdida de datos', 'pérdida de datos', 'no guarda', 'emergency', 'urgente',
 ];
-
 const LOW_KEYWORDS = [
-  'cosmetico',
-  'cosmético',
-  'tipografia',
-  'tipografía',
-  'ortografia',
-  'ortografía',
-  'visual',
-  'colores',
-  'spacing',
-  'cosmetic',
-  'typo',
-  'wording',
+  'cosmético', 'cosmetico', 'tipografía', 'tipografia', 'ortografía', 'ortografia',
+  'visual', 'colores', 'spacing', 'cosmetic', 'typo', 'wording',
 ];
 
-function suggestPriority(description: string): string | null {
-  const lower = description.toLowerCase();
-  if (HIGH_KEYWORDS.some((k) => lower.includes(k))) return 'high';
-  if (LOW_KEYWORDS.some((k) => lower.includes(k))) return 'low';
+function suggestSeverity(text: string): 'low' | 'medium' | 'high' | null {
+  const lc = text.toLowerCase();
+  const highHit = HIGH_KEYWORDS.some((k) => lc.includes(k));
+  const lowHit = LOW_KEYWORDS.some((k) => lc.includes(k));
+  if (highHit && !lowHit) return 'high';
+  if (lowHit && !highHit) return 'low';
   return null;
 }
 
-function getSeverityColor(severity: string): string {
-  switch (severity) {
-    case 'high':
-      return '#dc2626';
-    case 'medium':
-      return '#d97706';
-    case 'low':
-      return '#16a34a';
-    default:
-      return '#6b7280';
-  }
+function severityToTagSeverity(s: 'low' | 'medium' | 'high'): 'success' | 'warning' | 'danger' {
+  return s === 'high' ? 'danger' : s === 'medium' ? 'warning' : 'success';
 }
 
-export default function Step3Preview() {
+interface Step3PreviewProps {
+  values: BugReportFormValues;
+  screenshot: Blob | null;
+  video: Blob | null;
+  context: BugReporterContext;
+  onEdit: () => void;
+  onSeverityChange: (s: 'low' | 'medium' | 'high') => void;
+}
+
+export function Step3Preview({
+  values,
+  screenshot,
+  video,
+  context,
+  onEdit,
+  onSeverityChange,
+}: Step3PreviewProps) {
   const t = useTranslations('bugReporter');
-  const formData = useBugReporterStore((s) => s.formData);
-  const setFormData = useBugReporterStore((s) => s.setFormData);
-  const setCurrentStep = useBugReporterStore((s) => s.setCurrentStep);
-  const screenshotBlob = useBugReporterStore((s) => s.screenshotBlob);
-  const annotatedBlob = useBugReporterStore((s) => s.annotatedBlob);
-  const videoBlob = useBugReporterStore((s) => s.videoBlob);
-  const isSubmitting = useBugReporterStore((s) => s.isSubmitting);
-  const setIsSubmitting = useBugReporterStore((s) => s.setIsSubmitting);
-  const setSubmitError = useBugReporterStore((s) => s.setSubmitError);
-  const setReportId = useBugReporterStore((s) => s.setReportId);
-  const contextData = useBugReporterStore((s) => s.contextData);
-  const isOnline = useBugReporterStore((s) => s.isOnline);
-  const { clearDraft } = useBugReporterDraft();
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
-  const [showSuggestion, setShowSuggestion] = useState(true);
+  useEffect(() => {
+    if (!screenshot) return;
+    const u = URL.createObjectURL(screenshot);
+    setScreenshotUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [screenshot]);
 
-  const suggested = suggestPriority(formData.description);
-  const showPriSuggestion = suggested && suggested !== formData.severity && showSuggestion;
+  useEffect(() => {
+    if (!video) return;
+    const u = URL.createObjectURL(video);
+    setVideoUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [video]);
 
-  const handleAcceptSuggestion = () => {
-    setFormData({ severity: suggested! });
-    setShowSuggestion(false);
-  };
-
-  const handleSubmit = async () => {
-    setIsSubmitting(true);
-    setSubmitError(null);
-    try {
-      const fd = new FormData();
-      fd.append(
-        'meta',
-        JSON.stringify({
-          title: formData.title,
-          description: formData.description,
-          steps: formData.steps || undefined,
-          severity: formData.severity,
-          pageUrl: contextData.pageUrl || window.location.href,
-          userAgent: contextData.userAgent || navigator.userAgent,
-          recentActions: contextData.recentActions || [],
-          consoleErrors: contextData.consoleErrors || [],
-        }),
-      );
-      if (annotatedBlob) fd.append('screenshot', annotatedBlob, 'screenshot.png');
-      else if (screenshotBlob) fd.append('screenshot', screenshotBlob, 'screenshot.png');
-      if (videoBlob) fd.append('video', videoBlob, 'recording.webm');
-
-      const res = await fetch('/api/bug-reports/submit', { method: 'POST', body: fd });
-      if (res.status === 429) {
-        setSubmitError(t('errorRateLimited'));
-        return;
-      }
-      if (res.status === 413) {
-        setSubmitError(t('errorTooLarge'));
-        return;
-      }
-      if (!res.ok) {
-        setSubmitError(t('errorGeneric'));
-        return;
-      }
-
-      const data = await res.json();
-      setReportId(data.id);
-      clearDraft();
-      setCurrentStep(3);
-    } catch {
-      setSubmitError(t('errorNetwork'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const suggested = useMemo(
+    () => suggestSeverity(`${values.title}\n${values.description}\n${values.steps ?? ''}`),
+    [values],
+  );
+  const showSuggestion = suggested && suggested !== values.severity;
+  const isAdmin = context.user?.roles?.includes('admin') ?? false;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold m-0">{t('previewTitle')}</h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-lg font-semibold">{values.title}</h3>
         <Button
           label={t('previewEditButton')}
           icon="pi pi-pencil"
+          size="small"
           severity="secondary"
           text
-          size="small"
-          onClick={() => setCurrentStep(0)}
+          onClick={onEdit}
+          type="button"
         />
       </div>
-
-      <h4 className="text-xl font-semibold m-0">{formData.title}</h4>
 
       <div className="flex items-center gap-2">
-        <Tag
-          value={formData.severity}
-          style={{ background: getSeverityColor(formData.severity), color: '#fff' }}
-        />
+        <Tag value={t(`severity.${values.severity}`)} severity={severityToTagSeverity(values.severity)} />
       </div>
 
-      {showPriSuggestion && (
-        <Message severity="info" className="w-full">
-          <div className="flex items-center gap-2">
-            <span>{t('previewSuggestionBody', { suggested: suggested! })}</span>
+      {showSuggestion && suggested && (
+        <Panel header={t('previewSuggestionTitle')} toggleable>
+          <p className="text-sm">
+            {t('previewSuggestionBody', { suggested: t(`severity.${suggested}`) })}
+          </p>
+          <div className="flex gap-2 mt-2">
             <Button
-              label={t('previewChangePriority', { suggested: suggested! })}
-              size="small"
-              severity="info"
-              text
-              onClick={handleAcceptSuggestion}
-            />
-            <Button
-              label={t('previewKeepPriority', { current: formData.severity })}
+              label={t('previewKeepPriority', { current: t(`severity.${values.severity}`) })}
               size="small"
               severity="secondary"
-              text
-              onClick={() => setShowSuggestion(false)}
+              onClick={() => undefined}
+              type="button"
+            />
+            <Button
+              label={t('previewChangePriority', { suggested: t(`severity.${suggested}`) })}
+              size="small"
+              onClick={() => onSeverityChange(suggested)}
+              type="button"
             />
           </div>
-        </Message>
+        </Panel>
       )}
 
-      <div className="bg-surface-50 rounded-lg p-4">
-        <p className="m-0 whitespace-pre-wrap text-sm">{formData.description}</p>
-      </div>
+      <section>
+        <h4 className="text-sm font-medium mb-1">{t('descriptionLabel')}</h4>
+        <p className="whitespace-pre-wrap text-sm bg-surface-50 p-3 rounded">{values.description}</p>
+      </section>
 
-      {formData.steps && (
-        <div>
-          <p className="text-sm font-medium mb-2">{t('stepsLabel')}</p>
-          <ol className="text-sm space-y-1 pl-5 m-0">
-            {formData.steps
-              .split('\n')
-              .filter(Boolean)
-              .map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
+      {values.steps?.trim() && (
+        <section>
+          <h4 className="text-sm font-medium mb-1">{t('stepsLabel')}</h4>
+          <ol className="list-decimal pl-5 text-sm whitespace-pre-wrap">
+            {values.steps.split('\n').filter(Boolean).map((line, i) => (
+              <li key={i}>{line.replace(/^\s*\d+[\.\)]\s*/, '')}</li>
+            ))}
           </ol>
-        </div>
+        </section>
       )}
 
-      <div>
-        <p className="text-sm font-medium mb-2">{t('evidenceLabel')}</p>
-        {annotatedBlob || screenshotBlob ? (
-          <img
-            src={URL.createObjectURL(annotatedBlob || screenshotBlob!)}
-            alt="Screenshot"
-            className="max-w-full max-h-40 rounded border"
-          />
-        ) : videoBlob ? (
-          <video
-            src={URL.createObjectURL(videoBlob)}
-            controls
-            className="max-w-full max-h-40 rounded"
-          />
-        ) : (
-          <p className="text-sm text-muted">{t('previewNoEvidence')}</p>
+      <section>
+        <h4 className="text-sm font-medium mb-1">Evidencia</h4>
+        {screenshotUrl && (
+          <button
+            type="button"
+            onClick={() => setGalleryOpen(true)}
+            className="block cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-300"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={screenshotUrl} alt="screenshot" className="max-w-full max-h-40 rounded border border-surface-200" />
+          </button>
         )}
-      </div>
+        {videoUrl && (
+          <video controls className="max-w-full max-h-60 rounded border border-surface-200 mt-2" src={videoUrl}>
+            <track kind="captions" />
+          </video>
+        )}
+        {!screenshotUrl && !videoUrl && (
+          <p className="text-sm text-color-secondary">{t('previewNoEvidence')}</p>
+        )}
+      </section>
 
       <Panel header={t('previewTechnicalInfo')} toggleable collapsed>
-        <div className="text-xs space-y-1">
-          <p>
-            <strong>URL:</strong> {contextData.pageUrl}
-          </p>
-          <p>
-            <strong>User-Agent:</strong> {contextData.userAgent}
-          </p>
-          <p>
-            <strong>Recent actions:</strong>{' '}
-            {Array.isArray(contextData.recentActions) ? contextData.recentActions.length : 0}
-          </p>
-          <p>
-            <strong>Console errors:</strong>{' '}
-            {Array.isArray(contextData.consoleErrors) ? contextData.consoleErrors.length : 0}
-          </p>
-        </div>
+        <dl className="text-xs grid grid-cols-[8rem_1fr] gap-y-1">
+          <dt className="text-color-secondary">URL</dt>
+          <dd className="break-all font-mono">{context.pageUrl}</dd>
+          <dt className="text-color-secondary">User-Agent</dt>
+          <dd className="break-all font-mono">{context.userAgent}</dd>
+          <dt className="text-color-secondary">Recent</dt>
+          <dd>{context.recentActions.length}</dd>
+          <dt className="text-color-secondary">Errors</dt>
+          <dd>{context.consoleErrors.length}</dd>
+        </dl>
       </Panel>
 
-      {isSubmitting ? (
-        <div className="flex justify-center py-4">
-          <ProgressSpinner />
-        </div>
-      ) : (
-        <Button
-          label={t('submitButton')}
-          icon="pi pi-send"
-          onClick={handleSubmit}
-          disabled={!isOnline}
-          className="w-full"
-        />
+      {isAdmin && (
+        <Panel header={t('step3.adminPanel.title')} toggleable>
+          <Accordion>
+            <AccordionTab header={t('step3.adminPanel.consoleErrors')}>
+              {context.consoleErrors.length === 0 ? (
+                <p className="text-xs text-color-secondary">—</p>
+              ) : (
+                <ul className="space-y-1 text-xs">
+                  {context.consoleErrors.map((e, i) => (
+                    <li key={i}>
+                      <Tag value={e.type} className="mr-2" severity="warning" />
+                      <code className="font-mono">{e.message}</code>
+                      {e.stack && (
+                        <pre className="font-mono text-[10px] mt-1 bg-surface-50 p-2 rounded overflow-x-auto">{e.stack}</pre>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AccordionTab>
+            <AccordionTab header={t('step3.adminPanel.recentActions')}>
+              {context.recentActions.length === 0 ? (
+                <p className="text-xs text-color-secondary">—</p>
+              ) : (
+                <ul className="text-xs space-y-1">
+                  {context.recentActions.map((a, i) => (
+                    <li key={i}>
+                      <code className="font-mono">{JSON.stringify(a)}</code>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AccordionTab>
+            <AccordionTab header={t('step3.adminPanel.userAgentDetails')}>
+              <p className="text-xs font-mono break-all">{context.userAgent}</p>
+            </AccordionTab>
+          </Accordion>
+        </Panel>
       )}
+
+      <Dialog
+        visible={galleryOpen && !!screenshotUrl}
+        onHide={() => setGalleryOpen(false)}
+        modal
+        dismissableMask
+        header={t('screenshotEditorTitle')}
+        style={{ width: '90vw', maxWidth: '1200px' }}
+      >
+        {screenshotUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={screenshotUrl} alt="screenshot" className="max-w-full" />
+        )}
+      </Dialog>
     </div>
   );
 }

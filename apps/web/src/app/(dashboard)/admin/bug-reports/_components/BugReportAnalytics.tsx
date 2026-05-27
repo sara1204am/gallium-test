@@ -1,283 +1,135 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Chart } from 'primereact/chart';
+import { Card } from 'primereact/card';
 import { Button } from 'primereact/button';
-import { SelectButton } from 'primereact/selectbutton';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
-import { Card } from 'primereact/card';
-import { useTranslations } from 'next-intl';
+import { getCsrfToken } from '@/lib/api/client';
 
 interface AnalyticsData {
-  total: number;
-  byStatus: Array<{ status: string; _count: number }>;
-  byPriority: Array<{ priority: string; _count: number }>;
-  bySeverity: Array<{ severity: string; _count: number }>;
-  resolvedWeek: number;
-  byRoute: Array<{ pageUrl: string; _count: number }>;
-  byWeek?: Array<{ week: string; _count: number }>;
-  aiAnalysis?: string | null;
+  generatedAt: string;
+  kpis: { total: number; open: number; inProgress: number; resolvedThisWeek: number };
+  byPriority: Array<{ key: string; count: number }>;
+  byStatus: Array<{ key: string; count: number }>;
+  trend: Array<{ week: string; count: number }>;
+  byRoute: Array<{ pageUrl: string; count: number }>;
+  aiAnalysis: string | null;
+  cached?: boolean;
 }
 
-interface GenerateJobResponse {
-  jobId: string;
-}
+export function BugReportAnalytics() {
+  const t = useTranslations('adminBugReports.analytics');
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
 
-function parseAiAnalysis(raw: unknown): string | null {
-  if (!raw) return null;
-  if (typeof raw === 'string') {
+  const load = () => {
+    setError(null);
+    fetch(`/api/admin/bug-reports/analytics`, { credentials: 'same-origin' })
+      .then(async (r) => {
+        if (!r.ok) throw new Error('http');
+        const body = (await r.json()) as AnalyticsData;
+        setData(body);
+      })
+      .catch(() => setError(t('aiError')));
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const generate = async () => {
+    setGenerating(true);
     try {
-      const parsed = JSON.parse(raw);
-      if (typeof parsed === 'string') return parsed;
-      return JSON.stringify(parsed, null, 2);
-    } catch {
-      return raw;
-    }
-  }
-  return JSON.stringify(raw, null, 2);
-}
-
-function KpiCard({ icon, value, label, color }: { icon: string; value: number; label: string; color: string }) {
-  return (
-    <Card className="text-center">
-      <div className="flex flex-col items-center gap-1">
-        <i className={`pi ${icon} text-2xl mb-1`} style={{ color }} />
-        <div className="text-3xl font-bold">{value}</div>
-        <div className="text-sm text-muted">{label}</div>
-      </div>
-    </Card>
-  );
-}
-
-export default function BugReportAnalytics() {
-  const t = useTranslations('adminBugReports');
-  const [period, setPeriod] = useState(30);
-  const [customFrom, setCustomFrom] = useState('');
-  const [customTo, setCustomTo] = useState('');
-
-  const dateRange = useMemo(() => {
-    if (period === -1 && customFrom && customTo) {
-      return { from: customFrom, to: customTo };
-    }
-    const to = new Date().toISOString();
-    const from = new Date(Date.now() - period * 24 * 60 * 60 * 1000).toISOString();
-    return { from, to };
-  }, [period, customFrom, customTo]);
-
-  const {
-    data,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery<AnalyticsData>({
-    queryKey: ['bug-analytics', dateRange],
-    queryFn: async () => {
-      const res = await fetch(
-        `/api/admin/bug-reports/analytics?from=${dateRange.from}&to=${dateRange.to}`,
-        { credentials: 'include' },
-      );
-      if (!res.ok) throw new Error('Failed');
-      const json: AnalyticsData = await res.json();
-      if (json.aiAnalysis) {
-        json.aiAnalysis = parseAiAnalysis(json.aiAnalysis);
-      }
-      return json;
-    },
-    enabled: period !== -1 || !!(customFrom && customTo),
-  });
-
-  const aiMutation = useMutation<GenerateJobResponse, Error, void>({
-    mutationFn: async () => {
-      const res = await fetch('/api/admin/bug-reports/analytics/generate', {
+      const csrf = getCsrfToken();
+      await fetch(`/api/admin/bug-reports/analytics/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ dateRange }),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        body: JSON.stringify({}),
       });
-      if (!res.ok) throw new Error('Failed');
-      return res.json();
-    },
-    onSuccess: () => {
-      setTimeout(() => refetch(), 3000);
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <ProgressSpinner />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-12">
-        <Message severity="error" text={t('analytics.aiError')} />
-        <Button label={t('analytics.aiRegenerate')} icon="pi pi-refresh" onClick={() => refetch()} />
-      </div>
-    );
-  }
-
-  if (!data || data.total === 0) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-12">
-        <Message severity="info" text={t('analytics.aiEmpty')} />
-      </div>
-    );
-  }
-
-  const statusCounts = data.byStatus.reduce(
-    (acc, s) => { acc[s.status] = s._count; return acc; },
-    {} as Record<string, number>,
-  );
-  const priorityCounts = data.byPriority.reduce(
-    (acc, p) => { acc[p.priority || 'unknown'] = p._count; return acc; },
-    {} as Record<string, number>,
-  );
-
-  const priorityChartData = {
-    labels: [
-      t('priority.low'),
-      t('priority.medium'),
-      t('priority.high'),
-      t('priority.critical'),
-    ],
-    datasets: [{
-      data: [
-        priorityCounts.low || 0,
-        priorityCounts.medium || 0,
-        priorityCounts.high || 0,
-        priorityCounts.critical || 0,
-      ],
-      backgroundColor: ['#3b82f6', '#d97706', '#dc2626', '#7c3aed'],
-    }],
+    } finally {
+      setGenerating(false);
+      load();
+    }
   };
 
-  const statusChartData = {
-    labels: [
-      t('status.open'),
-      t('status.in_progress'),
-      t('status.resolved'),
-      t('status.closed'),
-      t('status.escalated'),
-    ],
-    datasets: [{
-      data: [
-        statusCounts.open || 0,
-        statusCounts.in_progress || 0,
-        statusCounts.resolved || 0,
-        statusCounts.closed || 0,
-        statusCounts.escalated || 0,
-      ],
-      backgroundColor: ['#3b82f6', '#d97706', '#16a34a', '#6b7280', '#7c3aed'],
-    }],
+  if (!data && !error) return <ProgressSpinner style={{ width: 48, height: 48 }} />;
+  if (error) return <Message severity="error" text={error} />;
+  if (!data) return null;
+
+  const isEmpty = data.kpis.total === 0;
+  if (isEmpty) return <Message severity="info" text={t('aiEmpty')} />;
+
+  const priorityData = {
+    labels: data.byPriority.map((p) => p.key),
+    datasets: [{ data: data.byPriority.map((p) => p.count), backgroundColor: ['#16a34a', '#d97706', '#dc2626', '#7c3aed', '#94a3b8'] }],
   };
-
-  const routeChartData = {
-    labels: data.byRoute.slice(0, 10).map(
-      (r) => r.pageUrl?.split('/').pop() || r.pageUrl || '?',
-    ),
-    datasets: [{
-      data: data.byRoute.slice(0, 10).map((r) => r._count),
-      backgroundColor: '#3b82f6',
-    }],
+  const statusData = {
+    labels: data.byStatus.map((p) => p.key),
+    datasets: [{ data: data.byStatus.map((p) => p.count), backgroundColor: ['#facc15', '#3b82f6', '#16a34a', '#94a3b8', '#7c3aed'] }],
   };
-
-  const trendChartData = data.byWeek
-    ? {
-        labels: data.byWeek.map((w) => w.week),
-        datasets: [{
-          label: t('analytics.chartTrend'),
-          data: data.byWeek.map((w) => w._count),
-          borderColor: '#3b82f6',
-          backgroundColor: 'rgba(59,130,246,0.1)',
-          fill: true,
-          tension: 0.3,
-        }],
-      }
-    : null;
-
-  const periodOptions = [
-    { label: t('analytics.period7d'), value: 7 },
-    { label: t('analytics.period30d'), value: 30 },
-    { label: t('analytics.period90d'), value: 90 },
-    { label: t('analytics.periodCustom'), value: -1 },
-  ];
+  const trendData = {
+    labels: data.trend.map((p) => new Date(p.week).toLocaleDateString()),
+    datasets: [{ label: 'Reports', data: data.trend.map((p) => p.count), borderColor: '#2563eb', tension: 0.3 }],
+  };
+  const routeData = {
+    labels: data.byRoute.map((p) => p.pageUrl || '—'),
+    datasets: [{ label: 'Reports', data: data.byRoute.map((p) => p.count), backgroundColor: '#2563eb' }],
+  };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <SelectButton
-          value={period}
-          onChange={(e) => setPeriod(e.value)}
-          options={periodOptions}
-        />
-        {period === -1 && (
-          <div className="flex gap-2">
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="border rounded px-2 py-1 text-sm"
-            />
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="border rounded px-2 py-1 text-sm"
-            />
-          </div>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <Card title={t('kpiTotal')}><span className="text-2xl font-semibold">{data.kpis.total}</span></Card>
+        <Card title={t('kpiOpen')}><span className="text-2xl font-semibold text-red-600">{data.kpis.open}</span></Card>
+        <Card title={t('kpiInProgress')}><span className="text-2xl font-semibold text-amber-600">{data.kpis.inProgress}</span></Card>
+        <Card title={t('kpiResolvedWeek')}><span className="text-2xl font-semibold text-green-600">{data.kpis.resolvedThisWeek}</span></Card>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
-        <KpiCard icon="pi-list" value={data.total} label={t('analytics.kpiTotal')} color="#3b82f6" />
-        <KpiCard icon="pi-exclamation-circle" value={statusCounts.open || 0} label={t('analytics.kpiOpen')} color="#dc2626" />
-        <KpiCard icon="pi-spinner" value={statusCounts.in_progress || 0} label={t('analytics.kpiInProgress')} color="#d97706" />
-        <KpiCard icon="pi-check-circle" value={data.resolvedWeek || 0} label={t('analytics.kpiResolvedWeek')} color="#16a34a" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Card title={t('analytics.chartByPriority')}>
-          <Chart type="doughnut" data={priorityChartData} className="w-full" style={{ maxHeight: '300px' }} />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <Card title={t('chartByPriority')}>
+          <Chart type="doughnut" data={priorityData} style={{ maxHeight: 280 }} />
         </Card>
-        <Card title={t('analytics.chartByStatus')}>
-          <Chart type="doughnut" data={statusChartData} className="w-full" style={{ maxHeight: '300px' }} />
+        <Card title={t('chartByStatus')}>
+          <Chart type="doughnut" data={statusData} style={{ maxHeight: 280 }} />
         </Card>
       </div>
 
-      {trendChartData && (
-        <Card title={t('analytics.chartTrend')}>
-          <Chart type="line" data={trendChartData} className="w-full" style={{ maxHeight: '300px' }} />
-        </Card>
-      )}
-
-      <Card title={t('analytics.chartByRoute')}>
-        <Chart type="bar" data={{ labels: routeChartData.labels, datasets: routeChartData.datasets }} className="w-full" style={{ maxHeight: '300px' }} />
+      <Card title={t('chartTrend')}>
+        <Chart type="line" data={trendData} style={{ maxHeight: 320 }} />
       </Card>
 
-      <Card title={t('analytics.aiTitle')}>
-        {data.aiAnalysis ? (
-          <div className="prose prose-sm max-w-none">
-            <pre className="whitespace-pre-wrap font-sans text-sm">{data.aiAnalysis}</pre>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 py-4">
-            <p className="text-sm text-muted">{t('analytics.aiEmpty')}</p>
+      <Card title={t('chartByRoute')}>
+        <Chart type="bar" data={routeData} options={{ indexAxis: 'y' }} style={{ maxHeight: 320 }} />
+      </Card>
+
+      <Card title={t('aiTitle')}>
+        <div className="flex flex-col gap-2">
+          {data.aiAnalysis ? (
+            <pre className="whitespace-pre-wrap text-sm font-sans">{data.aiAnalysis}</pre>
+          ) : (
+            <p className="text-sm text-color-secondary">{t('aiEmpty')}</p>
+          )}
+          <div className="flex items-center gap-2">
             <Button
-              label={t('analytics.aiGenerate')}
+              label={data.aiAnalysis ? t('aiRegenerate') : t('aiGenerate')}
               icon="pi pi-sparkles"
-              onClick={() => aiMutation.mutate()}
-              loading={aiMutation.isPending}
+              onClick={generate}
+              loading={generating}
+              size="small"
             />
+            {data.aiAnalysis && (
+              <span className="text-xs text-color-secondary">
+                {t('aiLastAnalysis', { datetime: new Date(data.generatedAt).toLocaleString() })}
+              </span>
+            )}
           </div>
-        )}
-        {aiMutation.isError && (
-          <Message severity="error" text={t('analytics.aiError')} className="mt-3" />
-        )}
+        </div>
       </Card>
     </div>
   );

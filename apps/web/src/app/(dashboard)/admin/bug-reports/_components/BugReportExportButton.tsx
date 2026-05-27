@@ -1,138 +1,81 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Toast } from 'primereact/toast';
+import { getCsrfToken } from '@/lib/api/client';
 
-interface Props {
-  bugReportId?: string;
-  filters?: Record<string, unknown>;
+interface BugReportExportButtonProps {
+  bugReportId: string;
 }
 
-export default function BugReportExportButton({ bugReportId, filters }: Props) {
-  const t = useTranslations('adminBugReports');
-  const toast = useRef<Toast>(null);
-  const [exportingCsv, setExportingCsv] = useState(false);
-  const [exportingPdf, setExportingPdf] = useState(false);
+interface JobResult {
+  url?: string;
+  expiresAt?: string;
+}
 
-  const handleExportCsv = useCallback(async () => {
-    setExportingCsv(true);
+interface JobStatus {
+  status: 'pending' | 'running' | 'done' | 'failed';
+  progress?: number;
+  result?: JobResult;
+  error?: string;
+}
+
+export function BugReportExportButton({ bugReportId }: BugReportExportButtonProps) {
+  const t = useTranslations('adminBugReports.export');
+  const [pending, setPending] = useState(false);
+  const toastRef = useRef<Toast>(null);
+
+  const start = async () => {
+    setPending(true);
     try {
-      const params = new URLSearchParams();
-      params.set('format', 'csv');
-      if (bugReportId) params.set('id', bugReportId);
-      if (filters) {
-        Object.entries(filters).forEach(([k, v]) => {
-          if (v !== undefined && v !== '' && v !== null) params.set(k, String(v));
-        });
-      }
-
-      const res = await fetch(`/api/admin/bug-reports/export?${params}`, {
-        credentials: 'include',
-      });
-
-      if (!res.ok) throw new Error('Export failed');
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `bug-reports-${new Date().toISOString().split('T')[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.current?.show({ severity: 'error', summary: 'Error exportando CSV', life: 5000 });
-    } finally {
-      setExportingCsv(false);
-    }
-  }, [bugReportId, filters]);
-
-  const handleExportPdf = useCallback(async () => {
-    setExportingPdf(true);
-    try {
-      const csrf = document.cookie
-        .split(';')
-        .find((c) => c.trim().startsWith('zn45_csrf='))
-        ?.split('=')[1];
-
-      const params = new URLSearchParams();
-      params.set('format', 'pdf');
-      if (bugReportId) params.set('id', bugReportId);
-      if (filters) {
-        Object.entries(filters).forEach(([k, v]) => {
-          if (v !== undefined && v !== '' && v !== null) params.set(k, String(v));
-        });
-      }
-
-      const res = await fetch(`/api/admin/bug-reports/export?${params}`, {
+      const csrf = getCsrfToken();
+      const res = await fetch(`/api/admin/bug-reports/${bugReportId}/export`, {
         method: 'POST',
-        credentials: 'include',
-        headers: {
-          'content-type': 'application/json',
-          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
-        },
+        credentials: 'same-origin',
+        headers: csrf ? { 'x-csrf-token': csrf } : {},
       });
-
-      if (!res.ok) throw new Error('PDF export failed');
-
-      const data = await res.json().catch(() => null);
-      const jobId = data?.jobId;
-
-      if (jobId) {
-        toast.current?.show({
-          severity: 'info',
-          summary: t('export.enqueued'),
-          life: 3000,
+      if (!res.ok) throw new Error('http');
+      const body = (await res.json()) as { jobId: string };
+      toastRef.current?.show({ severity: 'info', summary: t('generating') });
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const sr = await fetch(`/api/admin/bug-reports/jobs/${body.jobId}?queue=bug-report-pdf`, {
+          credentials: 'same-origin',
         });
-
-        let attempts = 0;
-        const poll = setInterval(async () => {
-          try {
-            const pollRes = await fetch(`/api/admin/bug-reports/export/${jobId}`, {
-              credentials: 'include',
-            });
-            const pollData = await pollRes.json().catch(() => null);
-
-            if (pollRes.ok && pollData?.downloadUrl) {
-              clearInterval(poll);
-              window.open(pollData.downloadUrl, '_blank');
-            }
-          } catch {
-            // keep polling
-          }
-          attempts++;
-          if (attempts > 30) clearInterval(poll);
-        }, 2000);
+        if (!sr.ok) continue;
+        const st = (await sr.json()) as JobStatus;
+        if (st.status === 'done' && st.result?.url) {
+          toastRef.current?.show({ severity: 'success', summary: t('ready') });
+          window.open(st.result.url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (st.status === 'failed') {
+          toastRef.current?.show({ severity: 'error', summary: t('error') });
+          return;
+        }
       }
+      toastRef.current?.show({ severity: 'warn', summary: t('error') });
     } catch {
-      toast.current?.show({ severity: 'error', summary: 'Error exportando PDF', life: 5000 });
+      toastRef.current?.show({ severity: 'error', summary: t('error') });
     } finally {
-      setExportingPdf(false);
+      setPending(false);
     }
-  }, [bugReportId, filters, t]);
+  };
 
   return (
     <>
-      <Toast ref={toast} />
-      <div style={{ display: 'flex', gap: 6 }}>
-        <Button
-          label={t('export.exportCsv')}
-          icon="pi pi-file"
-          size="small"
-          text
-          loading={exportingCsv}
-          onClick={handleExportCsv}
-        />
-        <Button
-          label={t('export.exportPdf')}
-          icon="pi pi-file-pdf"
-          size="small"
-          text
-          loading={exportingPdf}
-          onClick={handleExportPdf}
-        />
-      </div>
+      <Toast ref={toastRef} />
+      <Button
+        label={t('pdfIndividual')}
+        icon="pi pi-file-pdf"
+        severity="secondary"
+        size="small"
+        onClick={start}
+        loading={pending}
+        type="button"
+      />
     </>
   );
 }
