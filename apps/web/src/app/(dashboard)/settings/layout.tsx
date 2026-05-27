@@ -13,6 +13,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     { href: '/settings/profile', label: t('settings.navProfile') },
     { href: '/settings/security', label: t('settings.navSecurity') },
     { href: '/settings/appearance', label: t('settings.navAppearance') },
+    { href: '/settings/bug-reports', label: t('settings.navBugReports') },
   ];
   return (
     <main style={styles.page}>

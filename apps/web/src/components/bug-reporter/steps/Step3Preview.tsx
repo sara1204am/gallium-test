@@ -134,7 +134,7 @@ export function Step3Preview({
       )}
 
       <section>
-        <h4 className="text-sm font-medium mb-1">Evidencia</h4>
+        <h4 className="text-sm font-medium mb-1">{t('previewEvidence')}</h4>
         {screenshotUrl && (
           <button
             type="button"

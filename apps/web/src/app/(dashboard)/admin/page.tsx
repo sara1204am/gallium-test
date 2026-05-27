@@ -34,6 +34,7 @@ export default async function AdminIndexPage() {
     { href: '/admin/roles', icon: 'pi pi-shield', label: t('index.sections.roles.label'), description: t('index.sections.roles.description') },
     { href: '/admin/ai-settings', icon: 'pi pi-sliders-h', label: t('index.sections.aiSettings.label'), description: t('index.sections.aiSettings.description') },
     { href: '/admin/i18n', icon: 'pi pi-globe', label: t('index.sections.i18n.label'), description: t('index.sections.i18n.description') },
+    { href: '/admin/bug-reports', icon: 'pi pi-bug', label: t('index.sections.bugReports.label'), description: t('index.sections.bugReports.description') },
   ];
 
   return (

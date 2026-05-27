@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Sidebar } from 'primereact/sidebar';
-import { TabView, TabPanel } from 'primereact/tabview';
+import { Dialog } from 'primereact/dialog';
+import { TabMenu } from 'primereact/tabmenu';
 import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
+import { Toast } from 'primereact/toast';
 import type { BugReportStatus } from '@ga10/shared';
 import { getCsrfToken } from '@/lib/api/client';
 import { BugReportSLABadge } from './BugReportSLABadge';
@@ -18,6 +19,12 @@ import { BugReportAssignmentSection } from './BugReportAssignmentSection';
 import { BugReportEscalateButton } from './BugReportEscalateButton';
 import { BugReportExportButton } from './BugReportExportButton';
 import { BugReportDuplicateMerge } from './BugReportDuplicateMerge';
+
+interface AssignmentRow {
+  assigneeEmail: string;
+  assigneeName: string | null;
+  assignedAt: string;
+}
 
 interface DetailRow {
   id: string;
@@ -34,7 +41,7 @@ interface DetailRow {
   screenshotUrl: string | null;
   recordingUrl: string | null;
   history: Array<{ id: string; fromStatus: string; toStatus: string; createdAt: string; firstName: string | null; lastName: string | null }>;
-  assignments?: Array<{ assigneeEmail: string; assigneeName: string | null; assignedAt: string }>;
+  assignments?: AssignmentRow[];
 }
 
 interface BugReportDetailDrawerProps {
@@ -43,29 +50,90 @@ interface BugReportDetailDrawerProps {
   onUpdated?: () => void;
 }
 
+type TagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | null;
+
+function statusSeverity(status: string): TagSeverity {
+  switch (status) {
+    case 'open': return 'info';
+    case 'in_progress': return 'warning';
+    case 'resolved': return 'success';
+    case 'closed': return 'secondary';
+    case 'escalated': return 'danger';
+    default: return null;
+  }
+}
+
+function severitySeverity(severity: string): TagSeverity {
+  switch (severity) {
+    case 'low': return 'success';
+    case 'medium': return 'warning';
+    case 'high': return 'danger';
+    default: return 'secondary';
+  }
+}
+
+function prioritySeverity(priority: string | null): TagSeverity {
+  switch (priority) {
+    case 'low': return 'success';
+    case 'medium': return 'info';
+    case 'high': return 'warning';
+    case 'critical': return 'danger';
+    default: return 'secondary';
+  }
+}
+
 export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugReportDetailDrawerProps) {
   const t = useTranslations('adminBugReports');
   const tStatus = useTranslations('adminBugReports.status');
+  const tSev = useTranslations('adminBugReports.severity');
+  const tPriority = useTranslations('adminBugReports.priority');
+  const tToast = useTranslations('adminBugReports.toast');
   const [row, setRow] = useState<DetailRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
+  const toastRef = useRef<Toast>(null);
 
-  const load = useCallback(async () => {
-    if (!bugReportId) return;
-    setRow(null);
-    setError(null);
+  // Reset to first tab when a different bug is opened.
+  useEffect(() => {
+    setActiveTab(0);
+  }, [bugReportId]);
+
+  const fetchRow = useCallback(async (): Promise<DetailRow | null> => {
+    if (!bugReportId) return null;
     try {
       const r = await fetch(`/api/admin/bug-reports/${bugReportId}`, { credentials: 'same-origin' });
       if (!r.ok) throw new Error('http');
-      const body = (await r.json()) as DetailRow;
-      setRow(body);
+      return (await r.json()) as DetailRow;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'unknown');
+      return null;
     }
   }, [bugReportId]);
 
   useEffect(() => {
-    if (bugReportId) load();
-  }, [bugReportId, load]);
+    if (!bugReportId) {
+      setRow(null);
+      setError(null);
+      return;
+    }
+    setRow(null);
+    setError(null);
+    fetchRow().then((data) => {
+      if (data) setRow(data);
+    });
+  }, [bugReportId, fetchRow]);
+
+  const refetch = useCallback(async () => {
+    const data = await fetchRow();
+    if (data) setRow(data);
+  }, [fetchRow]);
+
+  const showToast = useCallback(
+    (severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail?: string) => {
+      toastRef.current?.show({ severity, summary, detail, life: 4000 });
+    },
+    [],
+  );
 
   const changeStatus = useCallback(
     async (next: BugReportStatus) => {
@@ -79,70 +147,126 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
           body: JSON.stringify({ status: next }),
         });
         if (!res.ok) throw new Error('http');
-        load();
+        showToast('success', tToast('statusUpdated', { status: tStatus(next) }));
+        await refetch();
         onUpdated?.();
       } catch {
-        // toast handled at row level
+        showToast('error', tToast('statusUpdateFailed'));
       }
     },
-    [row, load, onUpdated],
+    [row, refetch, onUpdated, showToast, tToast, tStatus],
   );
 
+  const onAssigned = useCallback(
+    async (assignment: AssignmentRow) => {
+      showToast(
+        'success',
+        tToast('assignmentSent', { email: assignment.assigneeEmail }),
+        tToast('assignmentEmailNotice'),
+      );
+      await refetch();
+      onUpdated?.();
+    },
+    [refetch, onUpdated, showToast, tToast],
+  );
+
+  const tabModel = [
+    { label: t('detail.tabDetail') },
+    { label: t('detail.tabComments') },
+    { label: t('detail.tabHistory') },
+  ];
+
+  const header = row ? (
+    <div className="flex flex-col gap-3 w-full min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="text-sm font-mono">#{row.id.slice(0, 8)}</span>
+        <span className="text-xs text-color-secondary">
+          {new Date(row.createdAt).toLocaleDateString()}
+        </span>
+        <BugReportSLABadge createdAt={row.createdAt} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Tag value={tStatus(row.status)} severity={statusSeverity(row.status) ?? undefined} />
+        <Tag value={tSev(row.severity)} severity={severitySeverity(row.severity) ?? undefined} />
+        {row.priority && (
+          <Tag
+            value={tPriority(row.priority)}
+            severity={prioritySeverity(row.priority) ?? undefined}
+          />
+        )}
+        <span className="ms-auto flex flex-wrap gap-2">
+          <BugReportExportButton bugReportId={row.id} />
+          <BugReportEscalateButton
+            bugReportId={row.id}
+            currentStatus={row.status}
+            onEscalated={async () => {
+              showToast('success', tToast('escalated'));
+              await refetch();
+              onUpdated?.();
+            }}
+          />
+          <BugReportDuplicateMerge
+            bugReportId={row.id}
+            currentDuplicateOf={row.duplicateOf}
+            onUpdated={async () => {
+              await refetch();
+              onUpdated?.();
+            }}
+          />
+        </span>
+      </div>
+      <h3 className="text-lg font-semibold truncate">{row.title}</h3>
+      <TabMenu
+        model={tabModel}
+        activeIndex={activeTab}
+        onTabChange={(e) => setActiveTab(e.index)}
+      />
+    </div>
+  ) : null;
+
+  const footer = row ? (
+    <BugReportStatusChanger current={row.status} onChange={changeStatus} />
+  ) : null;
+
   return (
-    <Sidebar
-      visible={!!bugReportId}
-      position="right"
-      onHide={onHide}
-      style={{ width: 640 }}
-      header={
-        row ? (
-          <div className="flex items-center justify-between gap-2 w-full">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-mono">#{row.id.slice(0, 8)}</span>
-              <span className="text-xs text-color-secondary">{new Date(row.createdAt).toLocaleDateString()}</span>
-              <BugReportSLABadge createdAt={row.createdAt} />
-            </div>
+    <>
+      <Toast ref={toastRef} position="top-right" />
+      <Dialog
+        visible={!!bugReportId}
+        onHide={onHide}
+        header={header}
+        footer={footer}
+        modal
+        dismissableMask
+        className="bug-reporter-panel bug-report-detail-dialog"
+        style={{ width: 'min(820px, 96vw)', height: 'min(90vh, 900px)' }}
+        contentStyle={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+      >
+        {!row && !error && (
+          <div className="flex justify-center py-8">
+            <ProgressSpinner style={{ width: 40, height: 40 }} />
           </div>
-        ) : null
-      }
-    >
-      {!row && !error && (
-        <div className="flex justify-center py-8">
-          <ProgressSpinner style={{ width: 40, height: 40 }} />
-        </div>
-      )}
-      {error && <Message severity="error" text={error} />}
-      {row && (
-        <div className="flex flex-col gap-3 h-full">
-          {row.duplicateOf && (
-            <Message
-              severity="info"
-              text={t('detail.duplicateBanner', { id: row.duplicateOf.slice(0, 8) })}
-              className="w-full"
-              style={{ background: 'rgba(124, 58, 237, 0.1)', borderColor: '#7c3aed' }}
-            />
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Tag value={tStatus(row.status)} style={row.status === 'escalated' ? { background: '#7c3aed', color: '#fff' } : undefined} />
-            <Tag value={row.severity} />
-            {row.priority && <Tag value={row.priority} severity="info" />}
-            <BugReportExportButton bugReportId={row.id} />
-            <BugReportEscalateButton bugReportId={row.id} currentStatus={row.status} onEscalated={() => { load(); onUpdated?.(); }} />
-            <BugReportDuplicateMerge bugReportId={row.id} currentDuplicateOf={row.duplicateOf} onUpdated={() => { load(); onUpdated?.(); }} />
-          </div>
+        )}
+        {error && <Message severity="error" text={error} />}
+        {row && (
+          <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-y-auto pr-1">
+            {row.duplicateOf && (
+              <Message
+                severity="info"
+                text={t('detail.duplicateBanner', { id: row.duplicateOf.slice(0, 8) })}
+                className="w-full"
+              />
+            )}
 
-          <h3 className="text-lg font-semibold">{row.title}</h3>
-
-          <TabView>
-            <TabPanel header={t('detail.tabDetail')}>
+            {activeTab === 0 && (
               <section className="flex flex-col gap-3">
                 <div>
-                  <h4 className="text-sm font-medium">{t('detail.description')}</h4>
+                  <h4 className="text-sm font-medium mb-1">{t('detail.description')}</h4>
                   <p className="text-sm whitespace-pre-wrap bg-surface-50 p-3 rounded">{row.description}</p>
                 </div>
                 {row.steps && (
                   <div>
-                    <h4 className="text-sm font-medium">{t('detail.steps')}</h4>
+                    <h4 className="text-sm font-medium mb-1">{t('detail.steps')}</h4>
                     <ol className="list-decimal pl-5 text-sm whitespace-pre-wrap">
                       {row.steps.split('\n').filter(Boolean).map((s, i) => (
                         <li key={i}>{s.replace(/^\s*\d+[\.\)]\s*/, '')}</li>
@@ -151,7 +275,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
                   </div>
                 )}
                 <div>
-                  <h4 className="text-sm font-medium">Evidence</h4>
+                  <h4 className="text-sm font-medium mb-1">{t('detail.evidence')}</h4>
                   {row.screenshotUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={row.screenshotUrl} alt={t('detail.screenshot')} className="max-w-full rounded border border-surface-200" />
@@ -165,7 +289,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
                     <p className="text-sm text-color-secondary">{t('detail.evidenceNone')}</p>
                   )}
                 </div>
-                <Panel header={t('previewTechnicalInfo' as never) ?? 'Technical info'} toggleable collapsed>
+                <Panel header={t('detail.technicalInfo')} toggleable collapsed>
                   <dl className="text-xs grid grid-cols-[8rem_1fr] gap-y-1">
                     <dt className="text-color-secondary">{t('detail.pageUrl')}</dt>
                     <dd className="break-all font-mono">{row.pageUrl}</dd>
@@ -177,25 +301,24 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
                   <BugReportAssignmentSection
                     bugReportId={row.id}
                     initial={row.assignments?.[0] ?? null}
+                    onAssigned={onAssigned}
                   />
                 </Panel>
               </section>
-            </TabPanel>
+            )}
 
-            <TabPanel header={t('detail.tabComments')}>
-              <BugReportCommentsSection bugReportId={row.id} />
-            </TabPanel>
+            {activeTab === 1 && <BugReportCommentsSection bugReportId={row.id} />}
 
-            <TabPanel header={t('detail.tabHistory')}>
-              <BugReportStatusHistory bugReportId={row.id} history={row.history} />
-            </TabPanel>
-          </TabView>
-
-          <div className="border-t border-surface-200 pt-3 mt-auto">
-            <BugReportStatusChanger current={row.status} onChange={changeStatus} />
+            {activeTab === 2 && (
+              <BugReportStatusHistory
+                bugReportId={row.id}
+                history={row.history}
+                assignments={row.assignments ?? []}
+              />
+            )}
           </div>
-        </div>
-      )}
-    </Sidebar>
+        )}
+      </Dialog>
+    </>
   );
 }

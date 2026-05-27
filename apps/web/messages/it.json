@@ -1169,7 +1169,8 @@
         "themeAriaLabel": "Tema {label}",
         "saving": "Salvataggio…",
         "saved": "Tema salvato."
-      }
+      },
+      "navBugReports": "[TODO] My bug reports"
     },
     "sync": {
       "title": "Conflitti di sincronizzazione",
@@ -1253,6 +1254,10 @@
         "i18n": {
           "label": "Traduzioni",
           "description": "Gestione dell'internazionalizzazione"
+        },
+        "bugReports": {
+          "label": "[TODO] Bug reports",
+          "description": "[TODO] Review and triage user-submitted issues"
         }
       }
     },
@@ -2465,7 +2470,8 @@
       "notifications": "[TODO] Notifications",
       "settings": "[TODO] Settings",
       "reportDesigner": "Report Designer",
-      "formEngine": "Form Engine"
+      "formEngine": "Form Engine",
+      "bugReports": "[TODO] Bug reports"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -4396,7 +4402,134 @@
     "fabLabel": "Segnala un bug",
     "fabAriaLabel": "Apri la procedura di segnalazione bug",
     "recordingCountdown": "Arresto disponibile tra {seconds}s",
-    "recordingDisabled": "La registrazione deve durare almeno 5 secondi"
+    "recordingDisabled": "La registrazione deve durare almeno 5 secondi",
+    "fabTooltip": "[TODO] Report an issue",
+    "panelTitle": "[TODO] Report an issue",
+    "closeLabel": "[TODO] Close",
+    "discardConfirm": "[TODO] Discard this report? Unsent data will be lost.",
+    "discardConfirmHeader": "[TODO] Discard report",
+    "discardButton": "[TODO] Discard",
+    "stayButton": "[TODO] Keep reporting",
+    "stepTitle_1": "[TODO] Describe the problem",
+    "stepTitle_2": "[TODO] Evidence (optional)",
+    "stepTitle_3": "[TODO] Review your report",
+    "stepTitle_4": "[TODO] Done",
+    "titleLabel": "[TODO] Bug title",
+    "titlePlaceholder": "[TODO] E.g. Error saving a form",
+    "titleMax": "[TODO] {current}/{max} characters",
+    "descriptionLabel": "[TODO] Description",
+    "descriptionPlaceholder": "[TODO] Describe what happened, what you expected to happen, and how it impacts your work.",
+    "descriptionMinError": "[TODO] Description must be at least 10 characters.",
+    "stepsLabel": "[TODO] Steps to reproduce (optional)",
+    "stepsPlaceholder": "[TODO] 1. Open the beneficiaries page\n2. Click 'Create new'\n3. Fill the form\n4. Press 'Save'\n5. The system shows a 500 error",
+    "severityLabel": "[TODO] Priority",
+    "severity": {
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High"
+    },
+    "severityLowDesc": "[TODO] Minor issue, does not block work",
+    "severityMediumDesc": "[TODO] Impacts work but has a workaround",
+    "severityHighDesc": "[TODO] Completely blocks work",
+    "mediaTitle": "[TODO] Add evidence (optional)",
+    "mediaScreenTitle": "[TODO] Screenshot",
+    "mediaScreenDesc": "[TODO] Take a screenshot to show us the problem.",
+    "mediaVideoTitle": "[TODO] Record screen",
+    "mediaVideoDesc": "[TODO] Record a short video showing the problem in action.",
+    "mediaSkipTitle": "[TODO] Skip",
+    "mediaSkipDesc": "[TODO] Send the report without visual evidence.",
+    "capturing": "[TODO] Capturing screen…",
+    "screenshotEditorTitle": "[TODO] Edit screenshot",
+    "cropButton": "[TODO] Crop",
+    "cropConfirm": "[TODO] Crop the image to the current selection?",
+    "annotationRectangle": "[TODO] Rectangle",
+    "annotationText": "[TODO] Text",
+    "annotationArrow": "[TODO] Arrow",
+    "annotationTextDialogHeader": "[TODO] Add text annotation",
+    "annotationTextPlaceholder": "[TODO] Type your note…",
+    "add": "[TODO] Add",
+    "cancel": "[TODO] Cancel",
+    "undo": "[TODO] Undo",
+    "clearAll": "[TODO] Clear all",
+    "saveAndContinue": "[TODO] Save and continue",
+    "retake": "[TODO] Retake",
+    "skipScreenshot": "[TODO] Skip screenshot",
+    "recordingTitle": "[TODO] Record screen",
+    "recordingMinimizedLabel": "[TODO] Recording screen",
+    "recordingStart": "[TODO] Start recording",
+    "recordingStop": "[TODO] Stop",
+    "recordingCancel": "[TODO] Cancel",
+    "recordingErrorPermission": "[TODO] Permission denied. You can skip the video or try again.",
+    "recordingErrorGeneric": "[TODO] Recording failed. Skipping video.",
+    "recordingTooShort": "[TODO] Recording must last at least 5 seconds.",
+    "videoPreviewTitle": "[TODO] Video preview",
+    "useVideo": "[TODO] Use this video",
+    "skipVideo": "[TODO] Skip video",
+    "previewTitle": "[TODO] Review your report",
+    "previewEditButton": "[TODO] Edit",
+    "previewTechnicalInfo": "[TODO] Technical info",
+    "previewNoEvidence": "[TODO] No evidence",
+    "previewSuggestionTitle": "[TODO] Priority suggestion",
+    "previewSuggestionBody": "[TODO] Based on the description, this might be priority {suggested}. Want to adjust it?",
+    "previewKeepPriority": "[TODO] Keep {current}",
+    "previewChangePriority": "[TODO] Change to {suggested}",
+    "submitButton": "[TODO] Send report",
+    "submitting": "[TODO] Sending report…",
+    "reportSentTitle": "[TODO] Report sent",
+    "reportSentMessage": "[TODO] Thanks. The development team will review your report soon.",
+    "reportReference": "[TODO] Reference ID:",
+    "sendAnother": "[TODO] Send another report",
+    "closeButton": "[TODO] Close",
+    "errorGeneric": "[TODO] Failed to send the report.",
+    "errorTooLarge": "[TODO] The file is too large. Maximum 10 MB.",
+    "errorRateLimited": "[TODO] Too many reports. Try again in a few minutes.",
+    "errorNetwork": "[TODO] Connection error. Check your internet and try again.",
+    "errorDuplicateWarning": "[TODO] You already reported an issue on this page. Is it the same problem?",
+    "duplicateYes": "[TODO] Yes, it's the same",
+    "duplicateNo": "[TODO] No, it's different",
+    "retry": "[TODO] Retry",
+    "draftFound": "[TODO] You have an unfinished report from {datetime}. Continue?",
+    "draftContinue": "[TODO] Continue",
+    "draftDiscard": "[TODO] Start over",
+    "back": "[TODO] Back",
+    "next": "[TODO] Next",
+    "offline": {
+      "warning": "[TODO] No internet connection. The report cannot be sent until you reconnect."
+    },
+    "step1": {
+      "descriptionTip": "[TODO] Add more detail to help the team reproduce the problem (30+ words recommended)."
+    },
+    "step3": {
+      "adminPanel": {
+        "title": "[TODO] Extended technical info (admins only)",
+        "consoleErrors": "[TODO] Console errors",
+        "recentActions": "[TODO] Recent actions",
+        "userAgentDetails": "[TODO] Browser details"
+      }
+    },
+    "history": {
+      "back": "[TODO] Back to report",
+      "empty": "[TODO] You have no previous reports.",
+      "errorLoad": "[TODO] Could not load history. Try again.",
+      "title": "[TODO] My recent reports",
+      "openDetail": "[TODO] View detail",
+      "columnTitle": "[TODO] Title",
+      "columnDate": "[TODO] Date",
+      "columnStatus": "[TODO] Status",
+      "columnPriority": "[TODO] Priority",
+      "detailTitle": "[TODO] Report detail",
+      "description": "[TODO] Description",
+      "steps": "[TODO] Steps to reproduce",
+      "pageUrl": "[TODO] Page URL",
+      "screenshot": "[TODO] Screenshot",
+      "recording": "[TODO] Screen recording"
+    },
+    "titleRequiredError": "[TODO] Title is required.",
+    "previewEvidence": "[TODO] Evidence",
+    "mediaScreenAction": "[TODO] Capture",
+    "mediaSkipAction": "[TODO] Continue without",
+    "draftFoundHeader": "[TODO] Unfinished report",
+    "draftFoundBody": "[TODO] There is a draft from {datetime}. Would you like to continue it or start over?"
   },
   "adminBugReports": {
     "title": "Segnalazioni di bug",
@@ -4407,7 +4540,12 @@
       "dateRange": "Intervallo date",
       "userId": "ID utente",
       "apply": "Applica",
-      "clear": "Pulisci"
+      "clear": "Pulisci",
+      "priority": "[TODO] Priority",
+      "hasAssignment": "[TODO] Assigned",
+      "hasAssignmentTrue": "[TODO] Assigned",
+      "hasAssignmentFalse": "[TODO] Unassigned",
+      "title": "[TODO] Search by title"
     },
     "columns": {
       "createdAt": "Ora",
@@ -4415,13 +4553,17 @@
       "description": "Descrizione",
       "severity": "Gravità",
       "status": "Stato",
-      "priority": "[TODO] Priority"
+      "priority": "[TODO] Priority",
+      "title": "[TODO] Title",
+      "assigneeEmail": "[TODO] Assigned to",
+      "sla": "[TODO] Time"
     },
     "status": {
       "open": "Aperto",
       "in_progress": "In corso",
       "resolved": "Risolto",
-      "closed": "Chiuso"
+      "closed": "Chiuso",
+      "escalated": "[TODO] Escalated"
     },
     "severity": {
       "low": "Bassa",
@@ -4436,10 +4578,23 @@
       "recording": "Registrazione schermo",
       "userAgent": "User agent",
       "pageUrl": "URL della pagina",
-      "consoleErrors": "[TODO] Console errors"
+      "consoleErrors": "[TODO] Console errors",
+      "tabDetail": "[TODO] Detail",
+      "tabComments": "[TODO] Comments",
+      "tabHistory": "[TODO] History",
+      "steps": "[TODO] Steps to reproduce",
+      "evidenceNone": "[TODO] No evidence attached.",
+      "duplicateBanner": "[TODO] This report is a duplicate of #{id}",
+      "evidence": "[TODO] Evidence",
+      "technicalInfo": "[TODO] Technical info"
     },
     "actions": {
-      "changeStatus": "Cambia stato"
+      "changeStatus": "Cambia stato",
+      "assign": "[TODO] Assign",
+      "exportPdf": "[TODO] PDF",
+      "escalate": "[TODO] Escalate",
+      "escalateConfirmHeader": "[TODO] Escalate report",
+      "escalateConfirmMessage": "[TODO] Confirm escalating this report? Status will change to 'Escalated' and a history row will be recorded."
     },
     "empty": "Nessuna segnalazione di bug corrisponde ai filtri correnti.",
     "loadMore": "Carica altro",
@@ -4454,7 +4609,115 @@
       "js_error": "[TODO] JS error",
       "unhandled_promise": "[TODO] Unhandled promise",
       "console_error": "[TODO] console.error"
-    }
+    },
+    "analyticsTitle": "[TODO] Bug analytics",
+    "analyticsSubtitle": "[TODO] Visualize trends and patterns in bug reports.",
+    "sla": {
+      "hours": "[TODO] {h}h",
+      "days": "[TODO] {d}d",
+      "tooltip": "[TODO] Open since {date}"
+    },
+    "kanban": {
+      "open": "[TODO] Open ({count})",
+      "in_progress": "[TODO] In progress ({count})",
+      "resolved": "[TODO] Resolved ({count})",
+      "closed": "[TODO] Closed ({count})",
+      "escalated": "[TODO] Escalated ({count})"
+    },
+    "markDuplicate": "[TODO] Mark as duplicate",
+    "unmarkDuplicate": "[TODO] Unmark duplicate",
+    "mergeDialogTitle": "[TODO] Mark as duplicate",
+    "mergeDialogInstruction": "[TODO] Enter the main report ID:",
+    "mergeDialogSearch": "[TODO] Search",
+    "mergeDialogNotFound": "[TODO] No reports found.",
+    "mergeDialogConfirm": "[TODO] Mark as duplicate",
+    "bulk": {
+      "selected": "[TODO] {count} selected",
+      "changeStatus": "[TODO] Change status",
+      "assign": "[TODO] Assign to",
+      "export": "[TODO] Export selection",
+      "deselectAll": "[TODO] Deselect all"
+    },
+    "comments": {
+      "empty": "[TODO] No comments yet. Be the first to comment.",
+      "placeholder": "[TODO] Write a comment…",
+      "send": "[TODO] Send",
+      "charCount": "[TODO] {current}/{max} characters"
+    },
+    "history": {
+      "title": "[TODO] Status history",
+      "empty": "[TODO] No status changes.",
+      "changed": "[TODO] Changed status from",
+      "to": "[TODO] to",
+      "by": "[TODO] by",
+      "assigned": "[TODO] Assigned to"
+    },
+    "assignment": {
+      "title": "[TODO] Assignment",
+      "assignedTo": "[TODO] Assigned to {name} ({email}) on {date} by {assigner}",
+      "reassign": "[TODO] Reassign",
+      "assignButton": "[TODO] Assign",
+      "emailLabel": "[TODO] Developer email",
+      "nameLabel": "[TODO] Name (optional)",
+      "emailPlaceholder": "[TODO] dev@example.com",
+      "success": "[TODO] Assigned successfully",
+      "error": "[TODO] Could not assign. Try again."
+    },
+    "export": {
+      "csv": "[TODO] Export CSV",
+      "pdf": "[TODO] Export PDF",
+      "pdfIndividual": "[TODO] Export PDF",
+      "generating": "[TODO] Generating PDF…",
+      "ready": "[TODO] PDF ready",
+      "download": "[TODO] Download",
+      "error": "[TODO] Failed to generate PDF. Try again."
+    },
+    "analytics": {
+      "kpiTotal": "[TODO] Total reports",
+      "kpiOpen": "[TODO] Open",
+      "kpiInProgress": "[TODO] In progress",
+      "kpiResolvedWeek": "[TODO] Resolved this week",
+      "chartByPriority": "[TODO] Distribution by priority",
+      "chartByStatus": "[TODO] Distribution by status",
+      "chartTrend": "[TODO] Weekly trend",
+      "chartByRoute": "[TODO] Most reported pages",
+      "aiTitle": "[TODO] Pattern analysis (AI)",
+      "aiGenerate": "[TODO] Generate pattern analysis",
+      "aiRegenerate": "[TODO] Regenerate",
+      "aiLastAnalysis": "[TODO] Last analysis: {datetime}",
+      "aiAnalyzing": "[TODO] Analyzing {count} reports…",
+      "aiReady": "[TODO] Analysis ready",
+      "aiError": "[TODO] Could not generate analysis. Try again later.",
+      "aiEmpty": "[TODO] Not enough data to display analysis.",
+      "periodLabel": "[TODO] Period",
+      "period7d": "[TODO] Last 7 days",
+      "period30d": "[TODO] Last 30 days",
+      "period90d": "[TODO] Last 90 days",
+      "periodCustom": "[TODO] Custom"
+    },
+    "escalation": {
+      "button": "[TODO] Escalate",
+      "success": "[TODO] Report escalated successfully",
+      "error": "[TODO] Could not escalate the report. Try again."
+    },
+    "toast": {
+      "statusUpdated": "[TODO] Status updated to {status}",
+      "statusError": "[TODO] Failed to update status",
+      "assigned": "[TODO] Assigned successfully to {email}",
+      "commentAdded": "[TODO] Comment added",
+      "commentError": "[TODO] Failed to add comment",
+      "exportQueued": "[TODO] Export queued. We will notify you when ready.",
+      "exportError": "[TODO] Export failed",
+      "escalated": "[TODO] Report escalated to 'Escalated' state",
+      "escalateError": "[TODO] Could not escalate the report",
+      "statusUpdateFailed": "[TODO] Could not update status. Please retry.",
+      "assignmentSent": "[TODO] Assigned to {email}",
+      "assignmentEmailNotice": "[TODO] A notification email has been sent."
+    },
+    "mergeDialogPlaceholder": "[TODO] Search and select a bug report…",
+    "mergeDialogLoadError": "[TODO] Could not load bug reports.",
+    "mergeDialogError": "[TODO] Could not mark as duplicate.",
+    "mergeDialogNoCandidates": "[TODO] No other reports available to link."
   },
   "integrations": {
     "standaloneForms": {

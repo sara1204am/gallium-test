@@ -30,9 +30,9 @@ export function Step2VideoPreview({ source, onUse, onRetake, onSkip }: Step2Vide
         </video>
       )}
       <div className="flex flex-wrap gap-2 justify-end">
-        <Button label={t('retake')} icon="pi pi-refresh" severity="secondary" onClick={onRetake} type="button" />
-        <Button label={t('skipVideo')} icon="pi pi-times" severity="secondary" onClick={onSkip} type="button" />
-        <Button label={t('useVideo')} icon="pi pi-check" onClick={onUse} type="button" />
+        <Button label={t('retake')} icon="pi pi-refresh" size="small" severity="secondary" onClick={onRetake} type="button" />
+        <Button label={t('skipVideo')} icon="pi pi-times" size="small" severity="secondary" onClick={onSkip} type="button" />
+        <Button label={t('useVideo')} icon="pi pi-check" size="small" onClick={onUse} type="button" />
       </div>
     </div>
   );

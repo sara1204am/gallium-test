@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Button } from 'primereact/button';
-import { Tooltip } from 'primereact/tooltip';
 import { useBugReporterStore } from '@/store/bug-reporter.store';
 
 export function BugReporterFab() {
@@ -16,19 +15,16 @@ export function BugReporterFab() {
   if (isOpen) return null;
 
   return (
-    <>
-      <Tooltip target=".bug-reporter-fab" content={t('fabTooltip')} position="left" />
-      <Button
-        icon="pi pi-bug"
-        severity="secondary"
-        rounded
-        raised
-        size="small"
-        className="bug-reporter-fab fixed bottom-4 right-4 z-50 focus-visible:ring-2"
-        aria-label={t('fabAriaLabel')}
-        onClick={open}
-        type="button"
-      />
-    </>
+    <Button
+      icon="pi pi-megaphone"
+      rounded
+      raised
+      className="bug-reporter-fab fixed bottom-5 right-5 z-50 focus-visible:ring-2 shadow-lg"
+      aria-label={t('fabAriaLabel')}
+      tooltip={t('fabTooltip')}
+      tooltipOptions={{ position: 'left' }}
+      onClick={open}
+      type="button"
+    />
   );
 }

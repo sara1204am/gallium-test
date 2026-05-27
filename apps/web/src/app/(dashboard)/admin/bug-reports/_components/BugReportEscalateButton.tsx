@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
+import { confirmDialog } from 'primereact/confirmdialog';
 import { getCsrfToken } from '@/lib/api/client';
 
 interface BugReportEscalateButtonProps {
@@ -45,17 +45,14 @@ export function BugReportEscalateButton({ bugReportId, currentStatus, onEscalate
   };
 
   return (
-    <>
-      <ConfirmDialog />
-      <Button
-        label={t('escalation.button')}
-        icon="pi pi-arrow-up"
-        severity="warning"
-        size="small"
-        onClick={handleClick}
-        loading={pending}
-        type="button"
-      />
-    </>
+    <Button
+      label={t('escalation.button')}
+      icon="pi pi-arrow-up"
+      severity="warning"
+      size="small"
+      onClick={handleClick}
+      loading={pending}
+      type="button"
+    />
   );
 }

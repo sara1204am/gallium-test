@@ -1096,6 +1096,7 @@
       "navProfile": "Perfil",
       "navSecurity": "Seguridad",
       "navAppearance": "Apariencia",
+      "navBugReports": "Mis reportes de bugs",
       "profile": {
         "title": "Perfil",
         "loading": "Cargando…",
@@ -1253,6 +1254,10 @@
         "i18n": {
           "label": "Traducciones",
           "description": "Gestión de internacionalización"
+        },
+        "bugReports": {
+          "label": "Reportes de bugs",
+          "description": "Revisar y triar reportes enviados por usuarios"
         }
       }
     },
@@ -2169,6 +2174,7 @@
       "anonymizer": "Anonimizador",
       "retention": "Retención",
       "queues": "Colas de Jobs",
+      "bugReports": "Reportes de bugs",
       "aiAgent": "AI Agent",
       "notifications": "Notificaciones",
       "settings": "Configuración",
@@ -4395,6 +4401,7 @@
   "bugReporter": {
     "fabTooltip": "Reportar un problema",
     "fabAriaLabel": "Abrir formulario de reporte de bugs",
+    "fabLabel": "Reportar problema",
     "panelTitle": "Reportar un problema",
     "closeLabel": "Cerrar",
     "discardConfirm": "¿Descartar el reporte? Los datos no enviados se perderán.",
@@ -4411,6 +4418,7 @@
     "descriptionLabel": "Descripción",
     "descriptionPlaceholder": "Describe qué ocurrió, qué esperabas que ocurriera, y cómo afecta tu trabajo.",
     "descriptionMinError": "La descripción debe tener al menos 10 caracteres.",
+    "titleRequiredError": "El título es obligatorio.",
     "stepsLabel": "Pasos para reproducir (opcional)",
     "stepsPlaceholder": "1. Abre la página de beneficiarios\n2. Haz clic en 'Crear nuevo'\n3. Completa el formulario\n4. Presiona 'Guardar'\n5. El sistema muestra un error 500",
     "severityLabel": "Prioridad",
@@ -4436,6 +4444,10 @@
     "annotationRectangle": "Rectángulo",
     "annotationText": "Texto",
     "annotationArrow": "Flecha",
+    "annotationTextDialogHeader": "Añadir anotación de texto",
+    "annotationTextPlaceholder": "Escribe tu nota…",
+    "add": "Añadir",
+    "cancel": "Cancelar",
     "undo": "Deshacer",
     "clearAll": "Limpiar todo",
     "saveAndContinue": "Guardar y continuar",
@@ -4458,6 +4470,9 @@
     "previewEditButton": "Editar",
     "previewTechnicalInfo": "Información técnica",
     "previewNoEvidence": "Sin evidencia",
+    "previewEvidence": "Evidencia",
+    "mediaScreenAction": "Capturar",
+    "mediaSkipAction": "Continuar sin evidencia",
     "previewSuggestionTitle": "Sugerencia de prioridad",
     "previewSuggestionBody": "Según la descripción, esto podría ser de prioridad {suggested}. ¿Quieres ajustarla?",
     "previewKeepPriority": "Mantener {current}",
@@ -4478,6 +4493,8 @@
     "duplicateNo": "No, es diferente",
     "retry": "Reintentar",
     "draftFound": "Tienes un reporte sin terminar del {datetime}. ¿Deseas continuarlo?",
+    "draftFoundHeader": "Reporte sin terminar",
+    "draftFoundBody": "Hay un borrador del {datetime}. ¿Quieres continuarlo o empezar de nuevo?",
     "draftContinue": "Continuar",
     "draftDiscard": "Empezar de nuevo",
     "back": "Atrás",
@@ -4500,7 +4517,18 @@
       "back": "Volver al reporte",
       "empty": "No tienes reportes previos.",
       "errorLoad": "No se pudo cargar el historial. Intenta de nuevo.",
-      "title": "Mis reportes recientes"
+      "title": "Mis reportes recientes",
+      "openDetail": "Ver detalle",
+      "columnTitle": "Título",
+      "columnDate": "Fecha",
+      "columnStatus": "Estado",
+      "columnPriority": "Prioridad",
+      "detailTitle": "Detalle del reporte",
+      "description": "Descripción",
+      "steps": "Pasos para reproducir",
+      "pageUrl": "URL de la página",
+      "screenshot": "Captura",
+      "recording": "Grabación de pantalla"
     }
   },
   "adminBugReports": {
@@ -4565,10 +4593,14 @@
     "markDuplicate": "Marcar como duplicado",
     "unmarkDuplicate": "Desmarcar duplicado",
     "mergeDialogTitle": "Marcar como duplicado",
-    "mergeDialogInstruction": "Ingresa el ID del reporte principal:",
+    "mergeDialogInstruction": "Selecciona el reporte principal del que este bug es duplicado. El reporte actual quedará cerrado.",
     "mergeDialogSearch": "Buscar",
     "mergeDialogNotFound": "No se encontraron reportes.",
     "mergeDialogConfirm": "Marcar como duplicado",
+    "mergeDialogPlaceholder": "Busca y selecciona un reporte…",
+    "mergeDialogLoadError": "No se pudieron cargar los reportes.",
+    "mergeDialogError": "No se pudo marcar como duplicado.",
+    "mergeDialogNoCandidates": "No hay otros reportes para enlazar.",
     "bulk": {
       "selected": "{count} seleccionados",
       "changeStatus": "Cambiar estado",
@@ -4589,8 +4621,10 @@
       "recording": "Grabación de pantalla",
       "userAgent": "User agent",
       "pageUrl": "URL de la página",
+      "evidence": "Evidencia",
       "evidenceNone": "No se adjuntó evidencia.",
-      "duplicateBanner": "Este reporte es duplicado de #{id}"
+      "duplicateBanner": "Este reporte es duplicado de #{id}",
+      "technicalInfo": "Información técnica"
     },
     "comments": {
       "empty": "No hay comentarios. Sé el primero en comentar.",
@@ -4603,7 +4637,8 @@
       "empty": "Sin cambios de estado.",
       "changed": "Cambió estado de",
       "to": "a",
-      "by": "por"
+      "by": "por",
+      "assigned": "Asignado a"
     },
     "assignment": {
       "title": "Asignación",
@@ -4669,7 +4704,10 @@
     "toast": {
       "statusUpdated": "Estado actualizado a {status}",
       "statusError": "Error al actualizar el estado",
+      "statusUpdateFailed": "No se pudo actualizar el estado. Reintenta.",
       "assigned": "Asignado exitosamente a {email}",
+      "assignmentSent": "Asignado a {email}",
+      "assignmentEmailNotice": "Se envió un correo de notificación.",
       "commentAdded": "Comentario agregado",
       "commentError": "Error al agregar el comentario",
       "exportQueued": "Exportación encolada. Te notificaremos cuando esté lista.",

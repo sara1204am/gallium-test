@@ -38,8 +38,8 @@ export function Step4Done({ state, onAnother, onClose, onRetry }: Step4DoneProps
           {t('reportReference')} {state.id.slice(0, 8)}
         </div>
         <div className="flex flex-wrap gap-2 justify-center mt-2">
-          <Button label={t('sendAnother')} icon="pi pi-plus" severity="secondary" onClick={onAnother} type="button" />
-          <Button label={t('closeButton')} icon="pi pi-times" onClick={onClose} type="button" />
+          <Button label={t('sendAnother')} icon="pi pi-plus" size="small" severity="secondary" onClick={onAnother} type="button" />
+          <Button label={t('closeButton')} icon="pi pi-times" size="small" onClick={onClose} type="button" />
         </div>
       </div>
     );
@@ -57,8 +57,8 @@ export function Step4Done({ state, onAnother, onClose, onRetry }: Step4DoneProps
       <i className="pi pi-exclamation-triangle text-6xl text-amber-500" aria-hidden />
       <h3 className="text-base font-semibold">{errorMap[state.code]}</h3>
       <div className="flex flex-wrap gap-2 justify-center mt-2">
-        <Button label={t('retry')} icon="pi pi-refresh" onClick={onRetry} type="button" />
-        <Button label={t('closeButton')} icon="pi pi-times" severity="secondary" onClick={onClose} type="button" />
+        <Button label={t('retry')} icon="pi pi-refresh" size="small" onClick={onRetry} type="button" />
+        <Button label={t('closeButton')} icon="pi pi-times" size="small" severity="secondary" onClick={onClose} type="button" />
       </div>
     </div>
   );

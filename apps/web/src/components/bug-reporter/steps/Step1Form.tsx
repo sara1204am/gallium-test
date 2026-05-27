@@ -33,7 +33,7 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
     () => ({ ...DEFAULT_BUG_REPORT_FORM, ...defaultValues }),
     [defaultValues],
   );
-  const { control, handleSubmit, watch, formState } = useForm<BugReportFormValues>({
+  const { control, handleSubmit, watch, trigger, getValues, formState } = useForm<BugReportFormValues>({
     resolver: zodResolver(bugReportFormSchema),
     defaultValues: initial,
     mode: 'onChange',
@@ -48,12 +48,28 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
+  // WHY: watch(cb) closes over formState.isValid at subscription time, so the
+  // transition false→true caused by the same change never propagates. Pair it
+  // with an explicit effect that pushes current values whenever isValid flips.
   useEffect(() => {
     const subscription = watch((value) => {
       onChangeRef.current?.(value as BugReportFormValues, formState.isValid);
     });
     return () => subscription.unsubscribe();
   }, [watch, formState.isValid]);
+
+  useEffect(() => {
+    onChangeRef.current?.(getValues(), formState.isValid);
+  }, [formState.isValid, getValues]);
+
+  // WHY: watch(cb) does not fire on mount; when remounted with draft/prefill
+  // values, the parent never receives the initial validity. Trigger validation
+  // and push the initial snapshot up.
+  useEffect(() => {
+    void trigger().then((isValid) => {
+      onChangeRef.current?.(getValues(), isValid);
+    });
+  }, [trigger, getValues]);
 
   useEffect(() => {
     if (wordCount === 0) {
@@ -107,8 +123,8 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
             <span className="text-xs text-color-secondary self-end">
               {t('titleMax', { current: field.value.length, max: TITLE_MAX })}
             </span>
-            {fieldState.error && (
-              <Message severity="error" text={fieldState.error.message ?? ''} />
+            {fieldState.error && fieldState.isTouched && (
+              <Message severity="error" text={t('titleRequiredError')} />
             )}
           </div>
         )}
@@ -132,10 +148,10 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
               placeholder={t('descriptionPlaceholder')}
               aria-invalid={fieldState.invalid}
             />
-            {fieldState.error && (
+            {fieldState.error && fieldState.isTouched && (
               <Message severity="error" text={t('descriptionMinError')} />
             )}
-            {showDescriptionTip && !fieldState.error && (
+            {showDescriptionTip && !(fieldState.error && fieldState.isTouched) && (
               <Message severity="info" text={t('step1.descriptionTip')} />
             )}
           </div>

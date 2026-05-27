@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
-import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
+import { confirmDialog } from 'primereact/confirmdialog';
 import {
   BUG_REPORT_ALLOWED_TRANSITIONS,
   type BugReportStatus,
@@ -31,7 +31,6 @@ export function BugReportStatusChanger({ current, onChange, disabled }: BugRepor
 
   return (
     <div className="flex items-center gap-2">
-      <ConfirmDialog />
       <span className="text-sm font-medium">{tToast('statusUpdated', { status: '' }).replace('a ', '')}</span>
       <Dropdown
         value={current}

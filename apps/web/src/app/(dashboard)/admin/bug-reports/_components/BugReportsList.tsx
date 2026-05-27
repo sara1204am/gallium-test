@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
 import type { BrowserColumn, DataPage, DataParams } from '@/components/DataBrowser/types';
 import { Tag } from 'primereact/tag';
@@ -31,19 +32,37 @@ function severitySeverity(s: string): 'success' | 'warning' | 'danger' {
 
 function statusSeverity(s: string): 'info' | 'success' | 'warning' | 'danger' | 'secondary' {
   if (s === 'resolved') return 'success';
-  if (s === 'in_progress') return 'info';
+  if (s === 'in_progress') return 'warning';
   if (s === 'closed') return 'secondary';
   if (s === 'escalated') return 'danger';
-  return 'warning';
+  return 'info';
+}
+
+function prioritySeverity(p: string | null): 'success' | 'info' | 'warning' | 'danger' | 'secondary' {
+  if (p === 'low') return 'success';
+  if (p === 'medium') return 'info';
+  if (p === 'high') return 'warning';
+  if (p === 'critical') return 'danger';
+  return 'secondary';
 }
 
 export function BugReportsList() {
   const t = useTranslations('adminBugReports');
   const tStatus = useTranslations('adminBugReports.status');
   const tSeverity = useTranslations('adminBugReports.severity');
+  const tPriority = useTranslations('adminBugReports.priority');
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [refreshToken, setRefreshToken] = useState(0);
+
+  // WHY: DataBrowser uses TanStack Query keyed on (sort, filters, search,
+  // pageSize) — bumping refreshToken alone never invalidates the query.
+  // Invalidate the moduleId list scope directly to force a refetch.
+  const refresh = useCallback(() => {
+    setRefreshToken((n) => n + 1);
+    queryClient.invalidateQueries({ queryKey: ['admin-bug-reports', 'list'] });
+  }, [queryClient]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -51,6 +70,12 @@ export function BugReportsList() {
     const sel = params.get('selected');
     if (sel) setSelectedId(sel);
   }, []);
+
+  useEffect(() => {
+    const handler = () => refresh();
+    window.addEventListener('bug-reporter:submitted', handler);
+    return () => window.removeEventListener('bug-reporter:submitted', handler);
+  }, [refresh]);
 
   const fetchData = useCallback(
     async (params: DataParams): Promise<DataPage<BugReportRow>> => {
@@ -108,7 +133,11 @@ export function BugReportsList() {
         key: 'priority',
         header: t('columns.priority'),
         width: 100,
-        render: (v) => (v ? <Tag value={String(v)} severity="info" /> : <span className="text-color-secondary">—</span>),
+        render: (v) => {
+          if (!v) return <span className="text-color-secondary">—</span>;
+          const p = String(v);
+          return <Tag value={tPriority(p)} severity={prioritySeverity(p)} />;
+        },
       },
       {
         key: 'status',
@@ -147,10 +176,8 @@ export function BugReportsList() {
         render: (_v, row) => <BugReportSLABadge createdAt={row.createdAt} />,
       },
     ],
-    [t, tStatus, tSeverity],
+    [t, tStatus, tSeverity, tPriority],
   );
-
-  const refresh = () => setRefreshToken((n) => n + 1);
 
   return (
     <div className="flex flex-col gap-2">

@@ -48,6 +48,7 @@ const NAV: NavEntry[] = [
   // System
   { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
   { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
+  { kind: 'link', href: '/admin/bug-reports', icon: 'pi pi-megaphone', labelKey: 'bugReports' },
 
   { kind: 'divider' },
   { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },

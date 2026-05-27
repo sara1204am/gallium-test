@@ -24,8 +24,8 @@ export function Step2Media({ onSelectScreenshot, onSelectVideo, onSkip }: Step2M
             <h4 className="text-sm font-semibold">{t('mediaScreenTitle')}</h4>
             <p className="text-xs text-color-secondary mt-1">{t('mediaScreenDesc')}</p>
             <Button
-              label={t('next')}
-              icon="pi pi-arrow-right"
+              label={t('mediaScreenAction')}
+              icon="pi pi-camera"
               size="small"
               className="mt-2"
               onClick={onSelectScreenshot}
@@ -61,7 +61,7 @@ export function Step2Media({ onSelectScreenshot, onSelectVideo, onSkip }: Step2M
             <h4 className="text-sm font-semibold">{t('mediaSkipTitle')}</h4>
             <p className="text-xs text-color-secondary mt-1">{t('mediaSkipDesc')}</p>
             <Button
-              label={t('next')}
+              label={t('mediaSkipAction')}
               icon="pi pi-arrow-right"
               size="small"
               severity="secondary"

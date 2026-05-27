@@ -63,7 +63,7 @@ export function BugReporterHistory({ onBack }: BugReporterHistoryProps) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 min-w-0">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold">{t('history.title')}</h3>
         <Button label={t('history.back')} icon="pi pi-arrow-left" size="small" severity="secondary" text onClick={onBack} type="button" />
@@ -76,23 +76,32 @@ export function BugReporterHistory({ onBack }: BugReporterHistoryProps) {
       {error && <Message severity="error" text={t('history.errorLoad')} className="w-full" />}
       {items && items.length === 0 && <Message severity="info" text={t('history.empty')} className="w-full" />}
       {items && items.length > 0 && (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2 min-w-0">
           {items.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="min-w-0">
               <Panel
                 header={
-                  <div className="flex items-center justify-between gap-2 w-full">
-                    <span className="text-sm font-medium truncate">{item.title}</span>
-                    <Tag value={item.status} severity={item.status === 'resolved' ? 'success' : item.status === 'closed' ? 'info' : 'warning'} />
+                  <div className="flex items-center gap-2 w-full min-w-0">
+                    <span className="text-sm font-medium truncate flex-1 min-w-0">{item.title}</span>
+                    <Tag
+                      value={item.status}
+                      severity={item.status === 'resolved' ? 'success' : item.status === 'closed' ? 'secondary' : item.status === 'escalated' ? 'danger' : item.status === 'in_progress' ? 'warning' : 'info'}
+                      className="shrink-0"
+                    />
                   </div>
                 }
                 toggleable
                 collapsed
               >
                 <p className="text-xs text-color-secondary">{formatRelative(item.createdAt, 'es')}</p>
-                <p className="text-sm whitespace-pre-wrap mt-1">{item.description}</p>
-                <p className="text-xs text-color-secondary mt-1">
-                  <Tag value={item.severity} className="mr-1" /> {item.pageUrl ?? ''}
+                <p className="text-sm whitespace-pre-wrap mt-1 break-words">{item.description}</p>
+                <p className="text-xs text-color-secondary mt-1 break-all">
+                  <Tag
+                    value={item.severity}
+                    severity={item.severity === 'high' ? 'danger' : item.severity === 'medium' ? 'warning' : 'success'}
+                    className="mr-1"
+                  />{' '}
+                  {item.pageUrl ?? ''}
                 </p>
               </Panel>
             </li>

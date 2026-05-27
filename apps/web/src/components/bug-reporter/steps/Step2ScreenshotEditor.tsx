@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
+import { Dialog } from 'primereact/dialog';
+import { InputText } from 'primereact/inputtext';
 
 type Tool = 'rect' | 'text' | 'arrow';
 
@@ -33,8 +35,11 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [tool, setTool] = useState<Tool>('rect');
   const [drawing, setDrawing] = useState<Annotation | null>(null);
+  const [textPrompt, setTextPrompt] = useState<{ x: number; y: number } | null>(null);
+  const [textValue, setTextValue] = useState('');
   const imgRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const url = URL.createObjectURL(source);
@@ -89,6 +94,8 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
     render();
   }, [render]);
 
+  const pendingTextPosRef = useRef<{ x: number; y: number } | null>(null);
+
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -96,14 +103,31 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     if (tool === 'text') {
-      const text = window.prompt('Texto:') ?? '';
-      if (text.trim()) {
-        setAnnotations((arr) => [...arr, { id: crypto.randomUUID(), type: 'text', x, y, text }]);
-      }
+      // Defer dialog open to pointerup so the click cycle (down → up → click)
+      // completes on the canvas before PrimeReact's mask listener mounts.
+      pendingTextPosRef.current = { x, y };
       return;
     }
     setDrawing({ id: crypto.randomUUID(), type: tool, x, y, w: 0, h: 0 });
   }, [tool]);
+
+  const confirmTextAnnotation = useCallback(() => {
+    if (!textPrompt) return;
+    const trimmed = textValue.trim();
+    if (trimmed) {
+      setAnnotations((arr) => [
+        ...arr,
+        { id: crypto.randomUUID(), type: 'text', x: textPrompt.x, y: textPrompt.y, text: trimmed },
+      ]);
+    }
+    setTextPrompt(null);
+    setTextValue('');
+  }, [textPrompt, textValue]);
+
+  const cancelTextAnnotation = useCallback(() => {
+    setTextPrompt(null);
+    setTextValue('');
+  }, []);
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!drawing) return;
@@ -119,6 +143,13 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
     if (drawing) {
       setAnnotations((arr) => [...arr, drawing]);
       setDrawing(null);
+      return;
+    }
+    if (pendingTextPosRef.current) {
+      const pos = pendingTextPosRef.current;
+      pendingTextPosRef.current = null;
+      setTextValue('');
+      setTextPrompt(pos);
     }
   }, [drawing]);
 
@@ -197,10 +228,56 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
       )}
 
       <div className="flex flex-wrap gap-2 justify-end">
-        <Button label={t('retake')} icon="pi pi-refresh" severity="secondary" onClick={onRetake} type="button" />
-        <Button label={t('skipScreenshot')} icon="pi pi-times" severity="secondary" onClick={onSkip} type="button" />
-        <Button label={t('saveAndContinue')} icon="pi pi-check" onClick={save} type="button" />
+        <Button label={t('retake')} icon="pi pi-refresh" size="small" severity="secondary" onClick={onRetake} type="button" />
+        <Button label={t('skipScreenshot')} icon="pi pi-times" size="small" severity="secondary" onClick={onSkip} type="button" />
+        <Button label={t('saveAndContinue')} icon="pi pi-check" size="small" onClick={save} type="button" />
       </div>
+
+      <Dialog
+        visible={textPrompt !== null}
+        onHide={cancelTextAnnotation}
+        header={t('annotationTextDialogHeader')}
+        modal
+        onShow={() => textInputRef.current?.focus()}
+        className="bug-reporter-panel"
+        style={{ width: 'min(420px, 90vw)' }}
+        footer={
+          <div className="flex gap-2 justify-end">
+            <Button
+              label={t('cancel')}
+              icon="pi pi-times"
+              size="small"
+              severity="secondary"
+              onClick={cancelTextAnnotation}
+              type="button"
+            />
+            <Button
+              label={t('add')}
+              icon="pi pi-check"
+              size="small"
+              onClick={confirmTextAnnotation}
+              disabled={textValue.trim().length === 0}
+              type="button"
+            />
+          </div>
+        }
+      >
+        <InputText
+          ref={textInputRef}
+          value={textValue}
+          onChange={(e) => setTextValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && textValue.trim().length > 0) {
+              e.preventDefault();
+              confirmTextAnnotation();
+            }
+          }}
+          placeholder={t('annotationTextPlaceholder')}
+          className="w-full"
+          maxLength={120}
+          autoFocus
+        />
+      </Dialog>
     </div>
   );
 }

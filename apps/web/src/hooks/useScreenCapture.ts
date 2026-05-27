@@ -72,11 +72,27 @@ export function useScreenCapture(): UseScreenCapture {
     try {
       const html2canvas = (await import('html2canvas-pro')).default;
       const scale = Math.min(window.devicePixelRatio ?? 1, 2);
+      // Skip the bug-reporter panel and any portals it owns (Sidebar mask,
+      // Dialog masks, Toasts, ConfirmDialog) so the captured image shows the
+      // underlying app, not the wizard itself.
       const canvas = await html2canvas(document.body, {
         scale,
         logging: false,
         useCORS: true,
         allowTaint: true,
+        ignoreElements: (el) => {
+          if (!(el instanceof HTMLElement)) return false;
+          if (el.classList.contains('bug-reporter-panel')) return true;
+          if (el.classList.contains('bug-reporter-fab')) return true;
+          if (el.closest('.bug-reporter-panel')) return true;
+          if (el.closest('.p-sidebar-mask')) return true;
+          if (el.closest('.p-dialog-mask')) return true;
+          if (el.closest('.p-toast')) return true;
+          if (el.closest('.p-confirm-popup')) return true;
+          // Next.js dev overlay
+          if (el.tagName === 'NEXTJS-PORTAL') return true;
+          return false;
+        },
       });
       return await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), 'image/png', 0.9),

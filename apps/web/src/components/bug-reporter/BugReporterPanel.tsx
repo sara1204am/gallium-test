@@ -25,6 +25,7 @@ import {
   DEFAULT_BUG_REPORT_FORM,
   type BugReportFormValues,
 } from './schemas/bug-report-form.schema';
+import './bug-reporter.css';
 
 type WizardStep =
   | 'step1'
@@ -67,6 +68,7 @@ export function BugReporterPanel() {
   const [step, setStep] = useState<WizardStep>('step1');
   const [showHistory, setShowHistory] = useState(false);
   const [formValues, setFormValues] = useState<BugReportFormValues>(DEFAULT_BUG_REPORT_FORM);
+  const [formKey, setFormKey] = useState(0);
   const [formIsValid, setFormIsValid] = useState(false);
   const [screenshot, setScreenshot] = useState<Blob | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
@@ -85,6 +87,7 @@ export function BugReporterPanel() {
         ...(prefill.steps ? { steps: prefill.steps } : {}),
         ...(prefill.severity ? { severity: prefill.severity } : {}),
       }));
+      setFormKey((k) => k + 1);
       clearPrefill();
       reloadDraft();
       return;
@@ -189,6 +192,10 @@ export function BugReporterPanel() {
     if (result.ok) {
       clearDraft();
       setStep4State({ kind: 'success', id: result.id });
+      // Notify listeners (e.g. /settings/bug-reports list) to refetch.
+      window.dispatchEvent(
+        new CustomEvent('bug-reporter:submitted', { detail: { id: result.id } }),
+      );
     } else {
       setStep4State({ kind: 'error', code: result.code, message: result.message });
     }
@@ -196,6 +203,7 @@ export function BugReporterPanel() {
 
   const resetWizard = useCallback(() => {
     setFormValues(DEFAULT_BUG_REPORT_FORM);
+    setFormKey((k) => k + 1);
     setScreenshot(null);
     setVideo(null);
     setStep('step1');
@@ -261,7 +269,8 @@ export function BugReporterPanel() {
       <Dialog
         visible={draftPromptVisible}
         onHide={() => setDraftPromptVisible(false)}
-        header={t('draftFound', { datetime: draft ? new Date(draft.savedAt).toLocaleString() : '' })}
+        header={t('draftFoundHeader')}
+        className="bug-reporter-panel"
         modal
         dismissableMask={false}
         closable={false}
@@ -269,6 +278,7 @@ export function BugReporterPanel() {
           <div className="flex gap-2 justify-end">
             <Button
               label={t('draftDiscard')}
+              size="small"
               severity="secondary"
               onClick={() => {
                 clearDraft();
@@ -278,8 +288,12 @@ export function BugReporterPanel() {
             />
             <Button
               label={t('draftContinue')}
+              size="small"
               onClick={() => {
-                if (draft) setFormValues(draft.values);
+                if (draft) {
+                  setFormValues(draft.values);
+                  setFormKey((k) => k + 1);
+                }
                 setDraftPromptVisible(false);
               }}
               type="button"
@@ -287,7 +301,7 @@ export function BugReporterPanel() {
           </div>
         }
       >
-        <p className="text-sm">{t('draftFound', { datetime: draft ? new Date(draft.savedAt).toLocaleString() : '' })}</p>
+        <p className="text-sm">{t('draftFoundBody', { datetime: draft ? new Date(draft.savedAt).toLocaleString() : '' })}</p>
       </Dialog>
 
       <Sidebar
@@ -296,6 +310,7 @@ export function BugReporterPanel() {
         onHide={requestClose}
         showCloseIcon={false}
         style={{ width: 480 }}
+        className="bug-reporter-panel"
         header={customHeader}
         dismissable={false}
         modal
@@ -313,11 +328,12 @@ export function BugReporterPanel() {
             <Message severity="warn" text={t('offline.warning')} className="w-full" />
           )}
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden min-w-0">
             {showHistory ? (
               <BugReporterHistory onBack={() => setShowHistory(false)} />
             ) : step === 'step1' ? (
               <Step1Form
+                key={formKey}
                 defaultValues={formValues}
                 onValidSubmit={onStep1ValidSubmit}
                 onChange={handleFormChange}
@@ -359,6 +375,7 @@ export function BugReporterPanel() {
                 <Button
                   label={t('recordingStop')}
                   icon="pi pi-stop"
+                  size="small"
                   severity="danger"
                   disabled={screenCapture.elapsedMs < 5000}
                   tooltip={screenCapture.elapsedMs < 5000 ? t('recordingDisabled') : undefined}
@@ -368,6 +385,7 @@ export function BugReporterPanel() {
                 <Button
                   label={t('recordingCancel')}
                   icon="pi pi-times"
+                  size="small"
                   severity="secondary"
                   text
                   onClick={() => {
@@ -426,6 +444,7 @@ export function BugReporterPanel() {
               <Button
                 label={t('back')}
                 icon="pi pi-arrow-left"
+                size="small"
                 severity="secondary"
                 disabled={!isOnline || step === 'step1'}
                 onClick={() => {
@@ -440,6 +459,7 @@ export function BugReporterPanel() {
                   label={t('next')}
                   icon="pi pi-arrow-right"
                   iconPos="right"
+                  size="small"
                   disabled={!isOnline || !formIsValid}
                   onClick={submitStep1}
                   type="button"
@@ -450,6 +470,7 @@ export function BugReporterPanel() {
                   label={t('submitButton')}
                   icon="pi pi-send"
                   iconPos="right"
+                  size="small"
                   disabled={!isOnline}
                   onClick={handleSubmit}
                   type="button"

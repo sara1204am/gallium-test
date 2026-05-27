@@ -1096,6 +1096,7 @@
       "navProfile": "Profile",
       "navSecurity": "Security",
       "navAppearance": "Appearance",
+      "navBugReports": "My bug reports",
       "profile": {
         "title": "Profile",
         "loading": "Loading…",
@@ -1298,6 +1299,10 @@
         "i18n": {
           "label": "Translations",
           "description": "Internationalization management"
+        },
+        "bugReports": {
+          "label": "Bug reports",
+          "description": "Review and triage user-submitted issues"
         }
       }
     },
@@ -2367,6 +2372,7 @@
       "anonymizer": "Anonymizer",
       "retention": "Retention",
       "queues": "Job queues",
+      "bugReports": "Bug reports",
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
       "settings": "Settings"
@@ -4382,6 +4388,7 @@
   "bugReporter": {
     "fabTooltip": "Report an issue",
     "fabAriaLabel": "Open bug report form",
+    "fabLabel": "Report an issue",
     "panelTitle": "Report an issue",
     "closeLabel": "Close",
     "discardConfirm": "Discard this report? Unsent data will be lost.",
@@ -4398,6 +4405,7 @@
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Describe what happened, what you expected to happen, and how it impacts your work.",
     "descriptionMinError": "Description must be at least 10 characters.",
+    "titleRequiredError": "Title is required.",
     "stepsLabel": "Steps to reproduce (optional)",
     "stepsPlaceholder": "1. Open the beneficiaries page\n2. Click 'Create new'\n3. Fill the form\n4. Press 'Save'\n5. The system shows a 500 error",
     "severityLabel": "Priority",
@@ -4423,6 +4431,10 @@
     "annotationRectangle": "Rectangle",
     "annotationText": "Text",
     "annotationArrow": "Arrow",
+    "annotationTextDialogHeader": "Add text annotation",
+    "annotationTextPlaceholder": "Type your note…",
+    "add": "Add",
+    "cancel": "Cancel",
     "undo": "Undo",
     "clearAll": "Clear all",
     "saveAndContinue": "Save and continue",
@@ -4445,6 +4457,9 @@
     "previewEditButton": "Edit",
     "previewTechnicalInfo": "Technical info",
     "previewNoEvidence": "No evidence",
+    "previewEvidence": "Evidence",
+    "mediaScreenAction": "Capture",
+    "mediaSkipAction": "Continue without",
     "previewSuggestionTitle": "Priority suggestion",
     "previewSuggestionBody": "Based on the description, this might be priority {suggested}. Want to adjust it?",
     "previewKeepPriority": "Keep {current}",
@@ -4465,6 +4480,8 @@
     "duplicateNo": "No, it's different",
     "retry": "Retry",
     "draftFound": "You have an unfinished report from {datetime}. Continue?",
+    "draftFoundHeader": "Unfinished report",
+    "draftFoundBody": "There is a draft from {datetime}. Would you like to continue it or start over?",
     "draftContinue": "Continue",
     "draftDiscard": "Start over",
     "back": "Back",
@@ -4487,7 +4504,18 @@
       "back": "Back to report",
       "empty": "You have no previous reports.",
       "errorLoad": "Could not load history. Try again.",
-      "title": "My recent reports"
+      "title": "My recent reports",
+      "openDetail": "View detail",
+      "columnTitle": "Title",
+      "columnDate": "Date",
+      "columnStatus": "Status",
+      "columnPriority": "Priority",
+      "detailTitle": "Report detail",
+      "description": "Description",
+      "steps": "Steps to reproduce",
+      "pageUrl": "Page URL",
+      "screenshot": "Screenshot",
+      "recording": "Screen recording"
     }
   },
   "adminBugReports": {
@@ -4552,10 +4580,14 @@
     "markDuplicate": "Mark as duplicate",
     "unmarkDuplicate": "Unmark duplicate",
     "mergeDialogTitle": "Mark as duplicate",
-    "mergeDialogInstruction": "Enter the main report ID:",
+    "mergeDialogInstruction": "Select the main report this bug duplicates. The current report will be closed.",
     "mergeDialogSearch": "Search",
     "mergeDialogNotFound": "No reports found.",
     "mergeDialogConfirm": "Mark as duplicate",
+    "mergeDialogPlaceholder": "Search and select a bug report…",
+    "mergeDialogLoadError": "Could not load bug reports.",
+    "mergeDialogError": "Could not mark as duplicate.",
+    "mergeDialogNoCandidates": "No other reports available to link.",
     "bulk": {
       "selected": "{count} selected",
       "changeStatus": "Change status",
@@ -4576,8 +4608,10 @@
       "recording": "Recording",
       "userAgent": "User agent",
       "pageUrl": "Page URL",
+      "evidence": "Evidence",
       "evidenceNone": "No evidence attached.",
-      "duplicateBanner": "This report is a duplicate of #{id}"
+      "duplicateBanner": "This report is a duplicate of #{id}",
+      "technicalInfo": "Technical info"
     },
     "comments": {
       "empty": "No comments yet. Be the first to comment.",
@@ -4590,7 +4624,8 @@
       "empty": "No status changes.",
       "changed": "Changed status from",
       "to": "to",
-      "by": "by"
+      "by": "by",
+      "assigned": "Assigned to"
     },
     "assignment": {
       "title": "Assignment",
@@ -4656,7 +4691,11 @@
     "toast": {
       "statusUpdated": "Status updated to {status}",
       "statusError": "Failed to update status",
+      "statusUpdateFailed": "Could not update status. Please retry.",
       "assigned": "Assigned successfully to {email}",
+      "assignmentSent": "Assigned to {email}",
+      "assignmentEmailNotice": "A notification email has been sent.",
+      "escalated": "Report escalated to the engineering team.",
       "commentAdded": "Comment added",
       "commentError": "Failed to add comment",
       "exportQueued": "Export queued. We will notify you when ready.",

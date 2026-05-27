@@ -16,11 +16,12 @@ interface AssignmentRow {
 interface BugReportAssignmentSectionProps {
   bugReportId: string;
   initial: AssignmentRow | null;
+  onAssigned?: (assignment: AssignmentRow) => void;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function BugReportAssignmentSection({ bugReportId, initial }: BugReportAssignmentSectionProps) {
+export function BugReportAssignmentSection({ bugReportId, initial, onAssigned }: BugReportAssignmentSectionProps) {
   const t = useTranslations('adminBugReports.assignment');
   const [assignment, setAssignment] = useState<AssignmentRow | null>(initial);
   const [email, setEmail] = useState('');
@@ -50,6 +51,7 @@ export function BugReportAssignmentSection({ bugReportId, initial }: BugReportAs
       setEditing(false);
       setEmail('');
       setName('');
+      onAssigned?.(body);
     } catch {
       setError(t('error'));
     } finally {

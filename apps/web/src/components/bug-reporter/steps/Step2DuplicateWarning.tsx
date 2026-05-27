@@ -17,8 +17,8 @@ export function Step2DuplicateWarning({ lastReportId, onDiscard, onContinue }: S
       <Message severity="warn" text={t('errorDuplicateWarning')} className="w-full" />
       <p className="text-sm text-color-secondary">#{lastReportId.slice(0, 8)}</p>
       <div className="flex gap-2 justify-end">
-        <Button label={t('duplicateYes')} severity="secondary" onClick={onDiscard} type="button" />
-        <Button label={t('duplicateNo')} onClick={onContinue} type="button" />
+        <Button label={t('duplicateYes')} size="small" severity="secondary" onClick={onDiscard} type="button" />
+        <Button label={t('duplicateNo')} size="small" onClick={onContinue} type="button" />
       </div>
     </div>
   );
