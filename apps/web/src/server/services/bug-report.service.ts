@@ -1,128 +1,174 @@
-// GA10 Task 3 — bug-report service layer.
-//
-// Casbin enforcement: read/write requires `bug-report:*` permission. Default
-// `admin` policies are seeded in `prisma/seed.ts`. Creation is allowed for
-// any authed user — the route handler that calls `createBugReportService`
-// is itself behind `withAuth`.
-import type { Prisma } from '@prisma/client';
-import type { RequestContext } from '../http/context';
-import { ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
+import type { PrismaClient } from '@prisma/client';
+import type { BugReportStatus } from '@ga10/shared';
+import { BUG_REPORT_ALLOWED_TRANSITIONS } from '@ga10/shared';
 import { enforce } from '../auth/acl';
-import { storage } from '../storage';
-import {
-  listBugReports,
-  findBugReportById,
-  createBugReport,
-  updateBugReportStatus,
-  type CreateBugReportInput,
-} from '../repositories/bug-report.repository';
+import { ForbiddenError, NotFoundError } from '../http/errors';
+import * as repo from '../repositories/bug-report.repository';
 
-const PRESIGN_TTL_SEC = 15 * 60; // 15 minutes — matches reqs.md:2497.
+type ServiceCtx = { prisma: PrismaClient; userId: string; roles: string[] };
 
-// Allowed status transitions enforced server-side as defense in depth even
-// though the modal disables invalid options client-side.
-const ALLOWED_TRANSITIONS: Record<string, readonly string[]> = {
-  open: ['in_progress', 'closed'],
-  in_progress: ['resolved', 'closed'],
-  resolved: ['closed', 'open'],
-  closed: ['open'],
-};
-
-async function requireBugReportRead(ctx: RequestContext): Promise<void> {
-  const roles = ctx.user?.roles ?? [];
-  if (!(await enforce(roles, 'bug-report:*', 'read'))) {
+async function requireRead(ctx: ServiceCtx): Promise<void> {
+  if (!(await enforce(ctx.roles, 'bug-report:*', 'read'))) {
     throw new ForbiddenError('forbidden');
   }
 }
 
-async function requireBugReportWrite(ctx: RequestContext): Promise<void> {
-  const roles = ctx.user?.roles ?? [];
-  if (!(await enforce(roles, 'bug-report:*', 'write'))) {
+async function requireWrite(ctx: ServiceCtx): Promise<void> {
+  if (!(await enforce(ctx.roles, 'bug-report:*', 'write'))) {
     throw new ForbiddenError('forbidden');
   }
-}
-
-export interface ListBugReportsServiceOptions {
-  cursor?: string;
-  limit: number;
-  status?: string;
-  severity?: string;
-  priority?: string;
-  userId?: string;
-  from?: string;
-  to?: string;
 }
 
 export async function listBugReportsService(
-  ctx: RequestContext,
-  opts: ListBugReportsServiceOptions,
+  ctx: ServiceCtx,
+  opts: Parameters<typeof repo.listBugReports>[1],
 ) {
-  await requireBugReportRead(ctx);
-  return listBugReports(ctx.prisma, {
-    ...opts,
-    from: opts.from ? new Date(opts.from) : undefined,
-    to: opts.to ? new Date(opts.to) : undefined,
-  });
+  await requireRead(ctx);
+  return repo.listBugReports(ctx.prisma, opts);
 }
 
-export async function getBugReportService(ctx: RequestContext, id: string) {
-  await requireBugReportRead(ctx);
-  const row = await findBugReportById(ctx.prisma, id);
+export async function getBugReportService(ctx: ServiceCtx, id: string) {
+  await requireRead(ctx);
+  const row = await repo.findBugReportById(ctx.prisma, id);
   if (!row) throw new NotFoundError('bug_report_not_found');
   return row;
 }
 
 export async function updateBugReportStatusService(
-  ctx: RequestContext,
+  ctx: ServiceCtx,
   id: string,
-  nextStatus: string,
+  nextStatus: BugReportStatus,
 ) {
-  await requireBugReportWrite(ctx);
-  const row = await findBugReportById(ctx.prisma, id);
-  if (!row) throw new NotFoundError('bug_report_not_found');
-  if (row.status === nextStatus) return row; // no-op
-  const allowed = ALLOWED_TRANSITIONS[row.status] ?? [];
-  if (!allowed.includes(nextStatus)) {
-    throw new ValidationError({ code: 'invalid_status_transition', from: row.status, to: nextStatus });
+  await requireWrite(ctx);
+  const report = await repo.findBugReportById(ctx.prisma, id);
+  if (!report) throw new NotFoundError('bug_report_not_found');
+
+  const allowed =
+    BUG_REPORT_ALLOWED_TRANSITIONS[report.status as BugReportStatus];
+  if (!allowed || !allowed.includes(nextStatus)) {
+    const msg = `Cannot transition from '${report.status}' to '${nextStatus}'`;
+    throw new Error(msg);
   }
-  return updateBugReportStatus(ctx.prisma, id, nextStatus);
+
+  await repo.createHistory(ctx.prisma, {
+    bugReportId: id,
+    userId: ctx.userId,
+    fromStatus: report.status,
+    toStatus: nextStatus,
+  });
+  return repo.updateBugReportStatus(ctx.prisma, id, nextStatus);
 }
 
-export async function getBugReportMediaService(
-  ctx: RequestContext,
-  id: string,
-): Promise<{ screenshotUrl: string | null; recordingUrl: string | null }> {
-  await requireBugReportRead(ctx);
-  const row = await findBugReportById(ctx.prisma, id);
-  if (!row) throw new NotFoundError('bug_report_not_found');
-
-  const [screenshotUrl, recordingUrl] = await Promise.all([
-    row.screenshotKey ? storage.presign(row.screenshotKey, 'get', PRESIGN_TTL_SEC) : Promise.resolve(null),
-    row.recordingKey ? storage.presign(row.recordingKey, 'get', PRESIGN_TTL_SEC) : Promise.resolve(null),
-  ]);
-
-  return { screenshotUrl, recordingUrl };
-}
-
-export interface CreateBugReportServiceInput {
-  userId: string;
-  description: string;
-  severity: string;
-  pageUrl?: string | null;
-  userAgent?: string | null;
-  answers: Prisma.InputJsonValue;
-  screenshotKey?: string | null;
-  recordingKey?: string | null;
-  recentActions: Prisma.InputJsonValue;
-  consoleErrors?: Prisma.InputJsonValue;
-  status?: string;
+export async function batchUpdateStatusService(
+  ctx: ServiceCtx,
+  ids: string[],
+  status: BugReportStatus,
+) {
+  await requireWrite(ctx);
+  const results: Record<string, 'ok' | { error: string }> = {};
+  for (const id of ids) {
+    try {
+      await updateBugReportStatusService(ctx, id, status);
+      results[id] = 'ok';
+    } catch (e: unknown) {
+      results[id] = { error: (e as Error).message };
+    }
+  }
+  return { results };
 }
 
 export async function createBugReportService(
-  ctx: RequestContext,
-  data: CreateBugReportServiceInput,
+  ctx: { prisma: PrismaClient; userId: string },
+  data: Parameters<typeof repo.createBugReport>[1],
 ) {
-  // No ACL gate — any authed user can file a bug. The calling route is
-  // already behind `withAuth` so `ctx.user` is set.
-  return createBugReport(ctx.prisma, data as CreateBugReportInput);
+  return repo.createBugReport(ctx.prisma, { ...data, userId: ctx.userId });
+}
+
+export async function getUserReportsService(
+  ctx: { prisma: PrismaClient; userId: string },
+  limit?: number,
+) {
+  return repo.getUserReports(ctx.prisma, ctx.userId, limit);
+}
+
+export async function getBugReportMediaService(ctx: ServiceCtx, id: string) {
+  await requireRead(ctx);
+  const report = await repo.findBugReportById(ctx.prisma, id);
+  if (!report) throw new NotFoundError('bug_report_not_found');
+  return {
+    screenshotKey: report.screenshotKey,
+    recordingKey: report.recordingKey,
+  };
+}
+
+export async function addCommentService(
+  ctx: ServiceCtx,
+  bugReportId: string,
+  content: string,
+) {
+  await requireWrite(ctx);
+  return repo.createComment(ctx.prisma, {
+    bugReportId,
+    userId: ctx.userId,
+    content,
+  });
+}
+
+export async function listCommentsService(
+  ctx: ServiceCtx,
+  bugReportId: string,
+) {
+  await requireRead(ctx);
+  return repo.listComments(ctx.prisma, bugReportId);
+}
+
+export async function assignService(
+  ctx: ServiceCtx,
+  bugReportId: string,
+  assigneeEmail: string,
+  assigneeName?: string,
+) {
+  await requireWrite(ctx);
+  return repo.upsertAssignment(ctx.prisma, {
+    bugReportId,
+    assigneeEmail,
+    assigneeName,
+    assignedById: ctx.userId,
+  });
+}
+
+export async function checkRecentService(
+  ctx: { prisma: PrismaClient; userId: string },
+  pageUrl: string,
+  hours: number = 24,
+) {
+  return repo.countRecentByUserAndUrl(ctx.prisma, ctx.userId, pageUrl, hours);
+}
+
+export async function getAnalyticsService(
+  ctx: ServiceCtx,
+  from: Date,
+  to: Date,
+) {
+  await requireRead(ctx);
+  const cached = await repo.getAnalyticsCache(ctx.prisma);
+  if (cached) return cached.data;
+  const data = await repo.getAnalyticsData(ctx.prisma, from, to);
+  await repo.upsertAnalyticsCache(ctx.prisma, data);
+  return data;
+}
+
+export async function markDuplicateService(
+  ctx: ServiceCtx,
+  id: string,
+  duplicateOf: string,
+) {
+  await requireWrite(ctx);
+  await repo.createHistory(ctx.prisma, {
+    bugReportId: id,
+    userId: ctx.userId,
+    fromStatus: 'open',
+    toStatus: 'closed',
+  });
+  return repo.markBugReportDuplicate(ctx.prisma, id, duplicateOf);
 }

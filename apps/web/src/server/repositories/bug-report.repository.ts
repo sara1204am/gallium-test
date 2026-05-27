@@ -1,88 +1,106 @@
-// GA10 Task 3 — Prisma repository for `bug_report`.
-//
-// Pure functions that take a `PrismaClient` as first arg (per
-// .claude/rules/prisma.md). Business logic (ACL, transition validation)
-// lives in `bug-report.service.ts`.
-import type { Prisma, PrismaClient, bug_report } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
-export interface ListBugReportsOptions {
+export interface ListBugReportsOpts {
   cursor?: string;
-  limit: number;
+  limit?: number;
   status?: string;
   severity?: string;
   priority?: string;
   userId?: string;
-  from?: Date;
-  to?: Date;
+  from?: string;
+  to?: string;
+  title?: string;
+  hasAssignment?: boolean;
 }
 
 export async function listBugReports(
   prisma: PrismaClient,
-  opts: ListBugReportsOptions,
-): Promise<{ rows: bug_report[]; nextCursor: string | null }> {
+  opts: ListBugReportsOpts,
+) {
+  const where: Prisma.bug_reportWhereInput = {};
+
+  if (opts.status) where.status = opts.status;
+  if (opts.severity) where.severity = opts.severity;
+  if (opts.priority) where.priority = opts.priority;
+  if (opts.userId) where.userId = opts.userId;
+
+  if (opts.from || opts.to) {
+    where.createdAt = {};
+    if (opts.from) where.createdAt.gte = new Date(opts.from);
+    if (opts.to) where.createdAt.lte = new Date(opts.to);
+  }
+
+  if (opts.title)
+    where.title = { contains: opts.title, mode: 'insensitive' };
+
+  if (opts.hasAssignment !== undefined) {
+    where.assignments = opts.hasAssignment ? { some: {} } : { none: {} };
+  }
+
+  const take = Math.min(opts.limit ?? 50, 100);
   const rows = await prisma.bug_report.findMany({
-    where: {
-      ...(opts.status ? { status: opts.status } : {}),
-      ...(opts.severity ? { severity: opts.severity } : {}),
-      ...(opts.priority ? { priority: opts.priority } : {}),
-      ...(opts.userId ? { userId: opts.userId } : {}),
-      ...((opts.from || opts.to)
-        ? {
-            createdAt: {
-              ...(opts.from ? { gte: opts.from } : {}),
-              ...(opts.to ? { lte: opts.to } : {}),
-            },
-          }
-        : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: opts.limit + 1,
+    where,
+    take: take + 1,
     ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    orderBy: { createdAt: 'desc' },
+    include: {
+      assignments: { select: { assigneeEmail: true, assigneeName: true } },
+    },
   });
 
-  const hasMore = rows.length > opts.limit;
-  const page = hasMore ? rows.slice(0, opts.limit) : rows;
-  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null };
+  const hasMore = rows.length > take;
+  const data = hasMore ? rows.slice(0, take) : rows;
+  return { rows: data, nextCursor: hasMore ? (data[data.length - 1]?.id ?? null) : null };
 }
 
-export async function findBugReportById(
-  prisma: PrismaClient,
-  id: string,
-): Promise<bug_report | null> {
-  return prisma.bug_report.findUnique({ where: { id } });
-}
-
-export interface CreateBugReportInput {
-  userId: string;
-  description: string;
-  severity: string;
-  pageUrl?: string | null;
-  userAgent?: string | null;
-  answers: Prisma.InputJsonValue;
-  screenshotKey?: string | null;
-  recordingKey?: string | null;
-  recentActions: Prisma.InputJsonValue;
-  consoleErrors?: Prisma.InputJsonValue;
-  status?: string;
+export async function findBugReportById(prisma: PrismaClient, id: string) {
+  return prisma.bug_report.findUnique({
+    where: { id },
+    include: {
+      assignments: true,
+      history: { orderBy: { createdAt: 'desc' }, take: 50 },
+      comments: {
+        orderBy: { createdAt: 'asc' },
+        include: {
+          user: { select: { id: true, firstName: true, lastName: true } },
+        },
+      },
+    },
+  });
 }
 
 export async function createBugReport(
   prisma: PrismaClient,
-  data: CreateBugReportInput,
-): Promise<bug_report> {
+  data: {
+    userId: string;
+    title: string;
+    description: string;
+    steps?: string;
+    severity: string;
+    pageUrl?: string;
+    userAgent?: string;
+    recentActions: unknown;
+    consoleErrors: unknown;
+    screenshotKey?: string;
+    recordingKey?: string;
+  },
+) {
   return prisma.bug_report.create({
     data: {
       userId: data.userId,
+      title: data.title,
       description: data.description,
+      steps: data.steps ?? null,
       severity: data.severity,
       pageUrl: data.pageUrl ?? null,
       userAgent: data.userAgent ?? null,
-      answers: data.answers,
+      recentActions: data.recentActions as Prisma.InputJsonValue,
+      consoleErrors:
+        (data.consoleErrors as Prisma.InputJsonValue) ??
+        ([] as Prisma.InputJsonValue),
       screenshotKey: data.screenshotKey ?? null,
       recordingKey: data.recordingKey ?? null,
-      recentActions: data.recentActions,
-      consoleErrors: data.consoleErrors ?? ([] as Prisma.InputJsonValue),
-      status: data.status ?? 'open',
+      answers: [] as Prisma.InputJsonValue,
     },
   });
 }
@@ -91,9 +109,207 @@ export async function updateBugReportStatus(
   prisma: PrismaClient,
   id: string,
   status: string,
-): Promise<bug_report> {
+) {
+  return prisma.bug_report.update({ where: { id }, data: { status } });
+}
+
+export async function markBugReportDuplicate(
+  prisma: PrismaClient,
+  id: string,
+  duplicateOf: string,
+) {
   return prisma.bug_report.update({
     where: { id },
-    data: { status },
+    data: { duplicateOf, status: 'closed' },
+  });
+}
+
+export async function unmarkBugReportDuplicate(
+  prisma: PrismaClient,
+  id: string,
+) {
+  return prisma.bug_report.update({
+    where: { id },
+    data: { duplicateOf: null },
+  });
+}
+
+export async function createComment(
+  prisma: PrismaClient,
+  data: {
+    bugReportId: string;
+    userId: string;
+    content: string;
+  },
+) {
+  return prisma.bug_report_comment.create({
+    data,
+    include: {
+      user: { select: { id: true, firstName: true, lastName: true } },
+    },
+  });
+}
+
+export async function listComments(
+  prisma: PrismaClient,
+  bugReportId: string,
+) {
+  return prisma.bug_report_comment.findMany({
+    where: { bugReportId },
+    orderBy: { createdAt: 'asc' },
+    include: {
+      user: { select: { id: true, firstName: true, lastName: true } },
+    },
+  });
+}
+
+export async function upsertAssignment(
+  prisma: PrismaClient,
+  data: {
+    bugReportId: string;
+    assigneeEmail: string;
+    assigneeName?: string;
+    assignedById: string;
+  },
+) {
+  return prisma.bug_report_assignment.upsert({
+    where: { bugReportId: data.bugReportId },
+    create: { ...data, assignedAt: new Date() },
+    update: {
+      assigneeEmail: data.assigneeEmail,
+      assigneeName: data.assigneeName,
+      assignedById: data.assignedById,
+      assignedAt: new Date(),
+    },
+  });
+}
+
+export async function createHistory(
+  prisma: PrismaClient,
+  data: {
+    bugReportId: string;
+    userId: string;
+    fromStatus: string;
+    toStatus: string;
+  },
+) {
+  return prisma.bug_report_history.create({ data });
+}
+
+export async function countRecentByUserAndUrl(
+  prisma: PrismaClient,
+  userId: string,
+  pageUrl: string,
+  hours: number,
+) {
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  const count = await prisma.bug_report.count({
+    where: { userId, pageUrl, createdAt: { gte: since } },
+  });
+  const last = await prisma.bug_report.findFirst({
+    where: { userId, pageUrl, createdAt: { gte: since } },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, createdAt: true },
+  });
+  return {
+    count,
+    lastReportId: last?.id ?? null,
+    lastReportedAt: last?.createdAt?.toISOString() ?? null,
+  };
+}
+
+export async function countTrendByRoute(
+  prisma: PrismaClient,
+  pageUrl: string,
+  hours: number,
+) {
+  const since = new Date(Date.now() - hours * 60 * 60 * 1000);
+  return prisma.bug_report.count({
+    where: {
+      pageUrl: { startsWith: pageUrl },
+      createdAt: { gte: since },
+      duplicateOf: null,
+    },
+  });
+}
+
+export async function getUserReports(
+  prisma: PrismaClient,
+  userId: string,
+  limit: number = 50,
+) {
+  return prisma.bug_report.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+  });
+}
+
+export async function getAnalyticsData(
+  prisma: PrismaClient,
+  from: Date,
+  to: Date,
+) {
+  const [total, byStatus, byPriority, bySeverity, resolvedWeek, byRoute] =
+    await Promise.all([
+      prisma.bug_report.count({
+        where: { createdAt: { gte: from, lte: to } },
+      }),
+      prisma.bug_report.groupBy({
+        by: ['status'],
+        where: { createdAt: { gte: from, lte: to } },
+        _count: true,
+      }),
+      prisma.bug_report.groupBy({
+        by: ['priority'],
+        where: { createdAt: { gte: from, lte: to } },
+        _count: true,
+      }),
+      prisma.bug_report.groupBy({
+        by: ['severity'],
+        where: { createdAt: { gte: from, lte: to } },
+        _count: true,
+      }),
+      prisma.bug_report.count({
+        where: {
+          status: 'resolved',
+          updatedAt: {
+            gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+          },
+        },
+      }),
+      prisma.bug_report.groupBy({
+        by: ['pageUrl'],
+        where: { createdAt: { gte: from, lte: to } },
+        _count: true,
+        orderBy: { _count: { pageUrl: 'desc' } },
+        take: 10,
+      }),
+    ]);
+
+  return {
+    total,
+    byStatus,
+    byPriority,
+    bySeverity,
+    resolvedWeek,
+    byRoute,
+  };
+}
+
+export async function getAnalyticsCache(prisma: PrismaClient) {
+  return prisma.bug_report_analytics_cache.findFirst({
+    where: { expiresAt: { gt: new Date() } },
+    orderBy: { generatedAt: 'desc' },
+  });
+}
+
+export async function upsertAnalyticsCache(
+  prisma: PrismaClient,
+  data: unknown,
+) {
+  const expiresAt = new Date(Date.now() + 4 * 60 * 60 * 1000);
+  return prisma.bug_report_analytics_cache.create({
+    data: { data: data as Prisma.InputJsonValue, expiresAt },
   });
 }

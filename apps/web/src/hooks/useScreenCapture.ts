@@ -2,35 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type ScreenCaptureStatus = 'idle' | 'recording' | 'done' | 'error';
-
 export interface UseScreenCaptureReturn {
-  // Screenshot
+  screenshotBlob: Blob | null;
   captureScreenshot: () => Promise<Blob | null>;
-  // Screen recording
-  recordingStatus: ScreenCaptureStatus;
-  startScreenRecording: () => Promise<void>;
-  stopScreenRecording: () => void;
+  isCapturing: boolean;
+  startRecording: () => Promise<void>;
+  stopRecording: () => void;
   retakeRecording: () => void;
-  videoBlob: Blob | null;
-  recordingError: string | null;
-  // GA10 Task 3 — minimum-duration gate (5s).
-  elapsedMs: number;
+  isRecording: boolean;
+  recordingElapsed: number;
   canStop: boolean;
+  recordingBlob: Blob | null;
+  recordingError: string | null;
   minDurationMs: number;
 }
 
 const MAX_RECORDING_MS = 30_000;
-// GA10 Task 3 (reqs.md:2439-2497): screen recordings must be at least 5
-// seconds. The UI countdown + Stop-button disabled state both use this.
 const MIN_RECORDING_MS = 5_000;
 const TICK_MS = 100;
 
 export function useScreenCapture(): UseScreenCaptureReturn {
-  const [recordingStatus, setRecordingStatus] = useState<ScreenCaptureStatus>('idle');
-  const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
+  const [screenshotBlob, setScreenshotBlob] = useState<Blob | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingBlob, setRecordingBlob] = useState<Blob | null>(null);
   const [recordingError, setRecordingError] = useState<string | null>(null);
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const [recordingElapsed, setRecordingElapsed] = useState(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -40,8 +37,8 @@ export function useScreenCapture(): UseScreenCaptureReturn {
   const startTimeRef = useRef<number>(0);
 
   const captureScreenshot = useCallback(async (): Promise<Blob | null> => {
+    setIsCapturing(true);
     try {
-      // Dynamic import so html2canvas is not in the initial bundle
       const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(document.body, {
         useCORS: true,
@@ -49,11 +46,15 @@ export function useScreenCapture(): UseScreenCaptureReturn {
         logging: false,
         scale: Math.min(window.devicePixelRatio, 2),
       });
-      return await new Promise<Blob | null>((resolve) =>
+      const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((b) => resolve(b), 'image/png', 0.9),
       );
+      if (blob) setScreenshotBlob(blob);
+      return blob;
     } catch {
       return null;
+    } finally {
+      setIsCapturing(false);
     }
   }, []);
 
@@ -75,7 +76,6 @@ export function useScreenCapture(): UseScreenCaptureReturn {
     chunksRef.current = [];
   }, [stopTick]);
 
-  // Cleanup on unmount — interval/timeout leaks would log warnings in dev.
   useEffect(() => {
     return () => {
       if (autoStopRef.current) clearTimeout(autoStopRef.current);
@@ -83,11 +83,11 @@ export function useScreenCapture(): UseScreenCaptureReturn {
     };
   }, []);
 
-  const startScreenRecording = useCallback(async () => {
+  const startRecording = useCallback(async () => {
     cleanupRecording();
-    setVideoBlob(null);
+    setRecordingBlob(null);
     setRecordingError(null);
-    setElapsedMs(0);
+    setRecordingElapsed(0);
 
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -110,13 +110,10 @@ export function useScreenCapture(): UseScreenCaptureReturn {
           t.stop();
         });
         const blob = new Blob(chunksRef.current, { type: 'video/webm' });
-        setVideoBlob(blob);
-        setRecordingStatus('done');
+        setRecordingBlob(blob);
+        setIsRecording(false);
       };
 
-      // Stop recording when user stops sharing via browser UI. We accept
-      // the stop even if below MIN_RECORDING_MS — the user dismissed the
-      // share dialog and we can't keep recording without their consent.
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {
         if (mediaRecorderRef.current?.state === 'recording') {
           mediaRecorderRef.current.stop();
@@ -125,12 +122,10 @@ export function useScreenCapture(): UseScreenCaptureReturn {
 
       startTimeRef.current = Date.now();
       mr.start(500);
-      setRecordingStatus('recording');
+      setIsRecording(true);
 
-      // Live countdown: update `elapsedMs` every 100ms so the UI can show a
-      // "Stop available in Ns" hint and disable the Stop button under 5s.
       tickRef.current = setInterval(() => {
-        setElapsedMs(Date.now() - startTimeRef.current);
+        setRecordingElapsed(Date.now() - startTimeRef.current);
       }, TICK_MS);
 
       autoStopRef.current = setTimeout(() => {
@@ -141,14 +136,10 @@ export function useScreenCapture(): UseScreenCaptureReturn {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'screen_capture_denied';
       setRecordingError(msg);
-      setRecordingStatus('error');
     }
   }, [cleanupRecording, stopTick]);
 
-  const stopScreenRecording = useCallback(() => {
-    // GA10 Task 3 defense-in-depth: even if the UI button is somehow not
-    // disabled, refuse to stop before MIN_RECORDING_MS — the spec calls
-    // for a hard minimum so partial-second clips never reach the server.
+  const stopRecording = useCallback(() => {
     const elapsed = startTimeRef.current === 0 ? 0 : Date.now() - startTimeRef.current;
     if (mediaRecorderRef.current?.state === 'recording' && elapsed < MIN_RECORDING_MS) {
       return;
@@ -161,23 +152,25 @@ export function useScreenCapture(): UseScreenCaptureReturn {
 
   const retakeRecording = useCallback(() => {
     cleanupRecording();
-    setVideoBlob(null);
-    setRecordingStatus('idle');
+    setRecordingBlob(null);
+    setIsRecording(false);
     setRecordingError(null);
-    setElapsedMs(0);
+    setRecordingElapsed(0);
     startTimeRef.current = 0;
   }, [cleanupRecording]);
 
   return {
+    screenshotBlob,
     captureScreenshot,
-    recordingStatus,
-    startScreenRecording,
-    stopScreenRecording,
+    isCapturing,
+    startRecording,
+    stopRecording,
     retakeRecording,
-    videoBlob,
+    isRecording,
+    recordingElapsed,
+    canStop: recordingElapsed >= MIN_RECORDING_MS,
+    recordingBlob,
     recordingError,
-    elapsedMs,
-    canStop: elapsedMs >= MIN_RECORDING_MS,
     minDurationMs: MIN_RECORDING_MS,
   };
 }

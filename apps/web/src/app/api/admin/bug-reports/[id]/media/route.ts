@@ -10,5 +10,10 @@ interface RouteParams {
 }
 
 export const GET = withAuth<RouteParams>(async ({ ctx, params }) => {
-  return json(await getBugReportMediaService(ctx, params.id));
+  return json(
+    await getBugReportMediaService(
+      { prisma: ctx.prisma, userId: ctx.user!.id, roles: ctx.user!.roles },
+      params.id,
+    ),
+  );
 }, { csrf: false, roles: ['admin', 'superadmin'] });

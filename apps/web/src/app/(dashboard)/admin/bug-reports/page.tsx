@@ -5,7 +5,7 @@
 // auth middleware already redirects unauthenticated users to /login.
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { BugReportsClient } from './bug-reports-client';
+import { BugReportsClient } from './_components/BugReportsClient';
 import { fullWidthPage } from '@/components/full-width-page';
 
 export async function generateMetadata() {

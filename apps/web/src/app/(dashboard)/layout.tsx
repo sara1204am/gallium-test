@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { PageTrackingMount } from '@/components/tracking/PageTrackingMount';
 import { ConsoleCaptureMount } from '@/components/tracking/ConsoleCaptureMount';
-import BugReporterMount from '@/components/support/BugReporterMount';
+import BugReporterMount from '@/components/bug-reporter/BugReporterMount';
 
 interface DashboardLayoutProps {
   children: ReactNode;

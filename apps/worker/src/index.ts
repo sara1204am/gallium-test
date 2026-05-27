@@ -36,6 +36,8 @@ import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
 import { contactEmbedWorker } from './jobs/contact-embed.job';
 import { contactEnrichWorker } from './jobs/contact-enrich.job';
 import { bugReportAiWorker } from './jobs/bug-report-ai.job';
+import { bugReportPdfWorker } from './jobs/bug-report-pdf.job';
+import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -47,6 +49,7 @@ import { aiSpendRefreshJob } from './scheduler/ai-spend-refresh';
 import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
+import { bugReportDigestJob } from './scheduler/bug-report-digest.scheduler';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { mountMcp } from './mcp-runtime';
 
@@ -88,6 +91,7 @@ if (env.SCHEDULER_AI_SPEND_REFRESH_ENABLED)       scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
+if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -127,6 +131,8 @@ const shutdown = async (signal: string) => {
     contactEmbedWorker.close(),
     contactEnrichWorker.close(),
     bugReportAiWorker.close(),
+    bugReportPdfWorker.close(),
+    bugReportAnalyticsWorker.close(),
   ]);
   wss.close();
   httpServer.close();
