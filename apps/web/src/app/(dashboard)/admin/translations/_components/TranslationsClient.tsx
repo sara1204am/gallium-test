@@ -1,0 +1,174 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CompletionDashboard } from './dashboard/CompletionDashboard';
+import { RecentlyEdited } from './recently-edited/RecentlyEdited';
+import { TranslationsToolbar } from './toolbar/TranslationsToolbar';
+import { KeyTable } from './table/KeyTable';
+import { UndoDeleteToast } from './table/UndoDeleteToast';
+import { EditPanel } from './edit-panel/EditPanel';
+import { ImportWizard } from './modals/ImportWizard';
+import { DocsSidebar } from './modals/DocsSidebar';
+import { DeleteConfirmDialog } from './modals/DeleteConfirmDialog';
+import { QuickSearchDialog } from './modals/QuickSearchDialog';
+import { PublishDialog } from './modals/PublishDialog';
+import { KeyHistoryModal } from './modals/KeyHistoryModal';
+import { deleteKey, type ApiKey } from '@/lib/api/translations';
+import { useUndoStore } from '../_hooks/useUndoStore';
+import { useTranslationsToast } from '../_hooks/useTranslationsToast';
+import { useKeyboardShortcuts } from '../_hooks/useKeyboardShortcuts';
+
+export interface TranslationsClientProps {
+  languages: Array<{ code: string; name: string; flag: string | null; isBase: boolean }>;
+}
+
+/**
+ * Client-only shell for the main `/admin/translations` route. Owns the URL
+ * search-param-driven edit panel + every modal mount + the keyboard
+ * shortcut bus.
+ */
+export function TranslationsClient({ languages }: TranslationsClientProps) {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const toastRef = useTranslationsToast();
+
+  // Edit panel is URL-driven: ?edit=<id> or ?new=1.
+  const editKeyId = sp.get('edit');
+  const isNew = sp.get('new') === '1';
+  const panelOpen = Boolean(editKeyId || isNew);
+  const panelKeyId = isNew ? 'new' : editKeyId;
+
+  const [importOpen, setImportOpen] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [historyKeyId, setHistoryKeyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const scheduleDelete = useUndoStore((s) => s.scheduleDelete);
+
+  const openEdit = useCallback(
+    (id: string) => {
+      const params = new URLSearchParams(sp.toString());
+      params.delete('new');
+      params.set('edit', id);
+      router.replace(`?${params.toString()}`, { scroll: false });
+    },
+    [router, sp],
+  );
+
+  const openNew = useCallback(() => {
+    const params = new URLSearchParams(sp.toString());
+    params.delete('edit');
+    params.set('new', '1');
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [router, sp]);
+
+  const closePanel = useCallback(() => {
+    const params = new URLSearchParams(sp.toString());
+    params.delete('edit');
+    params.delete('new');
+    router.replace(`?${params.toString()}`, { scroll: false });
+  }, [router, sp]);
+
+  const onDelete = useCallback(
+    (key: ApiKey) => {
+      setDeleteTarget(key);
+    },
+    [],
+  );
+
+  const confirmDelete = useCallback(() => {
+    if (!deleteTarget) return;
+    scheduleDelete({
+      id: deleteTarget.id,
+      label: deleteTarget.keyPath,
+      commit: async () => {
+        try {
+          await deleteKey(deleteTarget.id);
+          setRefreshTick((t) => t + 1);
+          toastRef.current?.show({ severity: 'info', summary: 'Deleted', detail: deleteTarget.keyPath, life: 2500 });
+        } catch (e) {
+          toastRef.current?.show({
+            severity: 'error',
+            summary: 'Delete failed',
+            detail: e instanceof Error ? e.message : 'Unknown',
+            life: 4000,
+          });
+        }
+      },
+    });
+    setDeleteTarget(null);
+  }, [deleteTarget, scheduleDelete, toastRef]);
+
+  useKeyboardShortcuts({
+    onQuickSearch: () => setSearchOpen(true),
+    onNewKey: openNew,
+    onEscape: () => {
+      if (searchOpen) setSearchOpen(false);
+      else if (panelOpen) closePanel();
+    },
+  });
+
+  return (
+    <>
+      <CompletionDashboard
+        onFilterClick={(filter) => {
+          const params = new URLSearchParams(sp.toString());
+          if (filter.startsWith('missing_')) {
+            params.set('missingLang', filter.replace('missing_', ''));
+          } else if (filter === 'orphaned') {
+            params.set('status', 'Orphaned');
+          }
+          router.replace(`?${params.toString()}`, { scroll: false });
+        }}
+      />
+      <RecentlyEdited onEdit={openEdit} />
+      <TranslationsToolbar
+        onNewKey={openNew}
+        onOpenImport={() => setImportOpen(true)}
+        onOpenDocs={() => setDocsOpen(true)}
+        onOpenPublish={() => setPublishOpen(true)}
+        languages={languages}
+      />
+      <KeyTable
+        key={`tbl-${refreshTick}`}
+        languages={languages}
+        onEdit={openEdit}
+        onDelete={onDelete}
+        onHistory={(id) => setHistoryKeyId(id)}
+      />
+
+      <EditPanel
+        open={panelOpen}
+        keyId={panelKeyId}
+        languages={languages}
+        onClose={closePanel}
+        onSaved={() => setRefreshTick((t) => t + 1)}
+      />
+
+      <ImportWizard
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onDone={() => setRefreshTick((t) => t + 1)}
+      />
+      <DocsSidebar open={docsOpen} onClose={() => setDocsOpen(false)} />
+      <DeleteConfirmDialog
+        open={Boolean(deleteTarget)}
+        label={deleteTarget?.keyPath ?? ''}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+      <QuickSearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} onSelect={openEdit} />
+      <PublishDialog
+        open={publishOpen}
+        onClose={() => setPublishOpen(false)}
+        onPublished={() => setRefreshTick((t) => t + 1)}
+      />
+      <KeyHistoryModal open={Boolean(historyKeyId)} keyId={historyKeyId} onClose={() => setHistoryKeyId(null)} />
+      <UndoDeleteToast />
+    </>
+  );
+}

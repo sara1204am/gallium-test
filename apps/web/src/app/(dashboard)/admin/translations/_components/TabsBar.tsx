@@ -1,29 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { CSSProperties } from 'react';
 
-/**
- * Phase 1 placeholder tab bar mirroring the visual treatment of the
- * prototype's `TabMenu` (tm-components.jsx lines 365–401). The "Translations"
- * item gets the small accent dot per the prototype.
- *
- * In Phase 2 each tab will be wired to its own route under
- * `/admin/translations/(languages|versions|history|shared)`. For now they
- * are local state — clicking only changes the visual selection.
- */
 const TAB_ITEMS = [
-  { id: 'translations', label: 'Translations' },
-  { id: 'languages', label: 'Languages' },
-  { id: 'versions', label: 'Versions' },
-  { id: 'history', label: 'History' },
-  { id: 'shared', label: 'Shared' },
+  { id: 'translations', label: 'Translations', href: '/admin/translations' },
+  { id: 'languages', label: 'Languages', href: '/admin/translations/languages' },
+  { id: 'versions', label: 'Versions', href: '/admin/translations/versions' },
+  { id: 'history', label: 'History', href: '/admin/translations/history' },
+  { id: 'shared', label: 'Shared', href: '/admin/translations/shared' },
 ] as const;
 
-type TabId = (typeof TAB_ITEMS)[number]['id'];
-
+/**
+ * Sticky tab bar — Phase 2 now wires each tab to its own route. The active
+ * tab is derived from the pathname (last segment match with the `translations`
+ * landing page treated as the root tab).
+ */
 export function TabsBar() {
-  const [active, setActive] = useState<TabId>('translations');
+  const pathname = usePathname();
   return (
     <div
       style={{
@@ -39,31 +34,20 @@ export function TabsBar() {
       role="tablist"
     >
       {TAB_ITEMS.map((t) => {
-        const isActive = t.id === active;
-        const buttonStyle: CSSProperties = {
+        const isActive = t.href === '/admin/translations' ? pathname === t.href : pathname.startsWith(t.href);
+        const style: CSSProperties = {
           padding: '10px 14px',
           fontSize: 13,
           fontWeight: isActive ? 600 : 400,
           color: isActive ? 'var(--tm-accent)' : 'var(--tm-text-3)',
-          border: 'none',
-          background: 'none',
-          cursor: 'pointer',
-          borderBottom: isActive
-            ? '2px solid var(--tm-accent)'
-            : '2px solid transparent',
+          textDecoration: 'none',
+          borderBottom: isActive ? '2px solid var(--tm-accent)' : '2px solid transparent',
           fontFamily: 'var(--tm-font)',
           transition: 'all 0.15s',
           marginBottom: -1,
         };
         return (
-          <button
-            type="button"
-            key={t.id}
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => setActive(t.id)}
-            style={buttonStyle}
-          >
+          <Link href={t.href} key={t.id} role="tab" aria-selected={isActive} style={style}>
             {t.label}
             {t.id === 'translations' && (
               <span
@@ -78,7 +62,7 @@ export function TabsBar() {
                 }}
               />
             )}
-          </button>
+          </Link>
         );
       })}
     </div>

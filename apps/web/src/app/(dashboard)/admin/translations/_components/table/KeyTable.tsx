@@ -1,0 +1,191 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DataTable, type DataTableStateEvent } from 'primereact/datatable';
+import { Column } from 'primereact/column';
+import { listKeys, type ApiKey } from '@/lib/api/translations';
+import { KeyPathDisplay, StatusTag, Icon } from '../ui';
+import { ValueCell } from './ValueCell';
+import { MultiSelectToolbar } from './MultiSelectToolbar';
+import type { StatusTagValue } from '../ui';
+
+export interface KeyTableProps {
+  onEdit: (id: string) => void;
+  onDelete: (key: ApiKey) => void;
+  onHistory: (id: string) => void;
+  onSelectionChange?: (selected: ApiKey[]) => void;
+  /** Languages to render as columns (active langs only). */
+  languages: Array<{ code: string; name: string; flag: string | null }>;
+}
+
+/**
+ * PrimeReact DataTable with lazy server-side paging. URL-synced filters
+ * (read from `useSearchParams`), debounced search via `TranslationsToolbar`.
+ */
+export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, languages }: KeyTableProps) {
+  const _router = useRouter();
+  const sp = useSearchParams();
+
+  const [rows, setRows] = useState<ApiKey[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [first, setFirst] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
+  const [selected, setSelected] = useState<ApiKey[]>([]);
+
+  // Re-read query params each render so the toolbar drives this table.
+  const search = sp.get('search') ?? undefined;
+  const namespace = sp.get('namespace') ?? undefined;
+  const status = sp.get('status') ?? undefined;
+  const missingLang = sp.get('missingLang') ?? undefined;
+
+  const fetchPage = useCallback(
+    async (firstIdx: number, size: number) => {
+      setLoading(true);
+      try {
+        const page = Math.floor(firstIdx / size) + 1;
+        const res = await listKeys({
+          page,
+          pageSize: size,
+          search: search || undefined,
+          namespace: namespace && namespace !== 'all' ? namespace : undefined,
+          status: status && status !== 'all' ? (status as 'Complete' | 'Incomplete' | 'Draft' | 'Orphaned') : undefined,
+          missingLang: missingLang && missingLang !== 'all' ? missingLang : undefined,
+        });
+        setRows(res.keys);
+        setTotal(res.total);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [search, namespace, status, missingLang],
+  );
+
+  useEffect(() => {
+    void fetchPage(first, pageSize);
+  }, [fetchPage, first, pageSize]);
+
+  // Reset to first page when filters change.
+  useEffect(() => {
+    setFirst(0);
+  }, []);
+
+  const onPage = (e: DataTableStateEvent) => {
+    setFirst(e.first ?? 0);
+    setPageSize(e.rows ?? 25);
+  };
+
+  const onSelChange = (e: { value: ApiKey[] }) => {
+    setSelected(e.value);
+    onSelectionChange?.(e.value);
+  };
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto', padding: '0 0 80px' }}>
+      <DataTable
+        value={rows}
+        lazy
+        paginator
+        first={first}
+        rows={pageSize}
+        totalRecords={total}
+        onPage={onPage}
+        loading={loading}
+        rowsPerPageOptions={[25, 50, 100]}
+        selectionMode={null}
+        selection={selected}
+        onSelectionChange={onSelChange}
+        dataKey="id"
+        emptyMessage="No keys match your filters."
+        style={{ fontFamily: 'var(--tm-font)' }}
+        rowClassName={() => 'tm-keyrow'}
+      >
+        <Column selectionMode="multiple" headerStyle={{ width: 40 }} />
+        <Column
+          header="Key Path"
+          body={(row: ApiKey) => (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} onClick={() => onEdit(row.id)}>
+              <KeyPathDisplay keyPath={row.keyPath} />
+              {row.isShared && <StatusTag status="Shared" small />}
+              {row.description && (
+                <span title={row.description} style={{ cursor: 'help' }}>
+                  <Icon name="info" size={12} color="#d1d5db" />
+                </span>
+              )}
+            </div>
+          )}
+          style={{ minWidth: 220 }}
+        />
+        {languages.map((lang) => (
+          <Column
+            key={lang.code}
+            header={`${lang.flag ?? ''} ${lang.name}`}
+            body={(row: ApiKey) => <ValueCell val={row.values[lang.code]} />}
+            style={{ width: 200 }}
+          />
+        ))}
+        <Column
+          header="Status"
+          body={(row: ApiKey) => <StatusTag status={row.status as StatusTagValue} />}
+          style={{ width: 110 }}
+        />
+        <Column
+          header="Actions"
+          body={(row: ApiKey) => (
+            <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
+              <button
+                type="button"
+                title="Edit"
+                onClick={() => onEdit(row.id)}
+                style={{
+                  padding: 5,
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--tm-text-3)',
+                  borderRadius: 5,
+                }}
+              >
+                <Icon name="pencil" size={13} color="currentColor" />
+              </button>
+              <button
+                type="button"
+                title="History"
+                onClick={() => onHistory(row.id)}
+                style={{
+                  padding: 5,
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--tm-text-3)',
+                  borderRadius: 5,
+                }}
+              >
+                <Icon name="clock" size={13} color="currentColor" />
+              </button>
+              <button
+                type="button"
+                title="Delete"
+                onClick={() => onDelete(row)}
+                style={{
+                  padding: 5,
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--tm-text-3)',
+                  borderRadius: 5,
+                }}
+              >
+                <Icon name="trash" size={13} color="currentColor" />
+              </button>
+            </div>
+          )}
+          headerStyle={{ width: 110, textAlign: 'center' }}
+        />
+      </DataTable>
+
+      <MultiSelectToolbar selected={selected} onClear={() => setSelected([])} onRefresh={() => void fetchPage(first, pageSize)} />
+    </div>
+  );
+}

@@ -1,0 +1,209 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { InputText } from 'primereact/inputtext';
+import { Dropdown } from 'primereact/dropdown';
+import type { OverlayPanel } from 'primereact/overlaypanel';
+import { Btn, Icon } from '../ui';
+import { NotificationsBell } from './NotificationsBell';
+import { PublishButton } from './PublishButton';
+import { ExportMenu } from '../modals/ExportMenu';
+
+export interface TranslationsToolbarProps {
+  onNewKey: () => void;
+  onOpenImport: () => void;
+  onOpenDocs: () => void;
+  onOpenPublish: () => void;
+  languages: Array<{ code: string; name: string }>;
+}
+
+const STATUS_OPTIONS = [
+  { label: 'All statuses', value: 'all' },
+  { label: 'Complete', value: 'Complete' },
+  { label: 'Incomplete', value: 'Incomplete' },
+  { label: 'Draft', value: 'Draft' },
+  { label: 'Orphaned', value: 'Orphaned' },
+];
+
+interface NamespaceOption {
+  label: string;
+  value: string;
+}
+
+/**
+ * Two-row sticky toolbar matching `tm-screen1.jsx` TopBar. Row 1 = filters
+ * (search + namespace + status + missing-lang). Row 2 = action buttons.
+ * Filters are URL-synced so reloads and back/forward preserve state.
+ */
+export function TranslationsToolbar({
+  onNewKey,
+  onOpenImport,
+  onOpenDocs,
+  onOpenPublish,
+  languages,
+}: TranslationsToolbarProps) {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const exportButtonRef = useRef<HTMLButtonElement>(null);
+  const exportPanelRef = useRef<OverlayPanel>(null);
+
+  const [search, setSearch] = useState(sp.get('search') ?? '');
+  const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
+  const [status, setStatus] = useState(sp.get('status') ?? 'all');
+  const [missingLang, setMissingLang] = useState(sp.get('missingLang') ?? 'all');
+
+  const [namespaces, setNamespaces] = useState<NamespaceOption[]>([{ label: 'All namespaces', value: 'all' }]);
+  const [langOptions, setLangOptions] = useState<NamespaceOption[]>([{ label: 'All languages', value: 'all' }]);
+
+  // Debounce search → URL
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const params = new URLSearchParams(sp.toString());
+      if (search) params.set('search', search);
+      else params.delete('search');
+      router.replace(`?${params.toString()}`, { scroll: false });
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, sp.toString, router.replace]);
+
+  const pushFilter = (k: string, v: string) => {
+    const params = new URLSearchParams(sp.toString());
+    if (v && v !== 'all') params.set(k, v);
+    else params.delete(k);
+    router.replace(`?${params.toString()}`, { scroll: false });
+  };
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const langsRes = await fetch('/api/translations/languages', { credentials: 'include' }).then((r) => r.json());
+        const langs: NamespaceOption[] = [
+          { label: 'All languages', value: 'all' },
+          ...(langsRes.languages ?? []).map(
+            (l: { language: { code: string; name: string } }) => ({ label: l.language.name, value: l.language.code }),
+          ),
+        ];
+        setLangOptions(langs);
+      } catch {
+        // ignore
+      }
+      try {
+        // Derive namespaces from a sample fetch — first segment of each keyPath.
+        const keysRes = await fetch('/api/translations/keys?pageSize=200', { credentials: 'include' }).then((r) =>
+          r.json(),
+        );
+        const set = new Set<string>();
+        for (const k of keysRes.keys ?? []) {
+          if (k.namespace) set.add(k.namespace);
+        }
+        setNamespaces([{ label: 'All namespaces', value: 'all' }, ...Array.from(set).sort().map((ns) => ({ label: ns, value: ns }))]);
+      } catch {
+        // ignore
+      }
+    })();
+  }, []);
+
+  return (
+    <div
+      style={{
+        background: '#fff',
+        borderBottom: '1px solid var(--tm-border)',
+        padding: '10px 20px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+        position: 'sticky',
+        top: 0,
+        zIndex: 40,
+      }}
+    >
+      {/* Row 1 — filters */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="p-input-icon-left" style={{ flex: 1, minWidth: 220, maxWidth: 360 }}>
+          <i className="pi pi-search" />
+          <InputText
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search keys, values, codes…"
+            style={{ width: '100%' }}
+          />
+        </span>
+        <Dropdown
+          value={namespace}
+          options={namespaces}
+          onChange={(e) => {
+            setNamespace(e.value);
+            pushFilter('namespace', e.value);
+          }}
+          placeholder="Namespace"
+          style={{ minWidth: 160 }}
+        />
+        <Dropdown
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={(e) => {
+            setStatus(e.value);
+            pushFilter('status', e.value);
+          }}
+          placeholder="Status"
+          style={{ minWidth: 160 }}
+        />
+        <Dropdown
+          value={missingLang}
+          options={langOptions}
+          onChange={(e) => {
+            setMissingLang(e.value);
+            pushFilter('missingLang', e.value === 'all' ? '' : e.value);
+          }}
+          placeholder="Missing language"
+          style={{ minWidth: 160 }}
+        />
+      </div>
+
+      {/* Row 2 — actions */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Btn variant="primary" icon="plus" onClick={onNewKey}>
+          New key
+        </Btn>
+        <Btn variant="outline" icon="upload" onClick={onOpenImport}>
+          Import
+        </Btn>
+        <button
+          type="button"
+          ref={exportButtonRef}
+          onClick={(e) => exportPanelRef.current?.toggle(e)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '7px 12px',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 6,
+            background: '#fff',
+            color: 'var(--tm-text)',
+            cursor: 'pointer',
+            fontFamily: 'var(--tm-font)',
+            fontSize: 13,
+            fontWeight: 500,
+          }}
+        >
+          <Icon name="download" size={13} color="currentColor" />
+          Export
+          <Icon name="chevronDown" size={11} color="currentColor" />
+        </button>
+        <Btn variant="outline" icon="sparkles" disabled title="Coming in Phase 3">
+          AI Checks
+        </Btn>
+        <div style={{ width: 1, height: 20, background: 'var(--tm-border)' }} />
+        <PublishButton onOpen={onOpenPublish} />
+        <NotificationsBell />
+        <Btn variant="ghost" icon="book" onClick={onOpenDocs} title="Documentation">
+          Docs
+        </Btn>
+      </div>
+      <ExportMenu ref={exportPanelRef} languages={languages} />
+    </div>
+  );
+}
