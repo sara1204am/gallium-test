@@ -424,7 +424,7 @@ async function applyI18n(
 ): Promise<number> {
   const rows = flattenI18n(i18n);
   for (const r of rows) {
-    await tx.translation.upsert({
+    await tx.form_engine_translation.upsert({
       where: {
         module_key_lang: { module: r.module, key: r.key, lang: r.lang },
       },

@@ -141,7 +141,7 @@ async function loadFormI18n(
   prisma: PrismaClient,
   slug: string,
 ): Promise<FormI18nPayload> {
-  const rows = await prisma.translation.findMany({
+  const rows = await prisma.form_engine_translation.findMany({
     where: { module: moduleForForm(slug) },
     select: { lang: true, key: true, value: true },
   });

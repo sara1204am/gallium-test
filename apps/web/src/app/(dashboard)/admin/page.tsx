@@ -33,7 +33,10 @@ export default async function AdminIndexPage() {
     { href: '/admin/standalone-forms', icon: 'pi pi-link', label: tInt('standaloneForms.label'), description: tInt('standaloneForms.description') },
     { href: '/admin/roles', icon: 'pi pi-shield', label: t('index.sections.roles.label'), description: t('index.sections.roles.description') },
     { href: '/admin/ai-settings', icon: 'pi pi-sliders-h', label: t('index.sections.aiSettings.label'), description: t('index.sections.aiSettings.description') },
-    { href: '/admin/i18n', icon: 'pi pi-globe', label: t('index.sections.i18n.label'), description: t('index.sections.i18n.description') },
+    // Phase 5 of the Translation Manager rebuild will move these literals to
+    // `translationManager.index.label/description` keys; until then we hard-
+    // code them so the admin grid stays functional without an i18n round-trip.
+    { href: '/admin/translations', icon: 'pi pi-globe', label: 'Translation Manager', description: 'Manage UI translations centrally' },
     { href: '/admin/bug-reports', icon: 'pi pi-bug', label: t('index.sections.bugReports.label'), description: t('index.sections.bugReports.description') },
   ];
 
