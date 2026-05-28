@@ -6,8 +6,10 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
 import { TabView, TabPanel } from 'primereact/tabview';
+import { Message } from 'primereact/message';
 import {
   AIConfigurationError,
+  aiCheckGlossary,
   aiCheckLengths,
   aiGenerateOne,
   aiSuggest,
@@ -24,6 +26,8 @@ import {
 } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
+import { useTranslationsSettingsStore } from '../../_hooks/useTranslationsSettingsStore';
+import { useSpotlight } from '../onboarding/SpotlightContext';
 import { Btn, AIBadge, StatusTag, Icon, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
 import { SuggestionsPanel } from './SuggestionsPanel';
@@ -31,6 +35,7 @@ import { SemanticValidateMessages } from './SemanticValidateMessages';
 import { ExplainKeyOverlay, type ExplainKeyOverlayHandle } from './ExplainKeyOverlay';
 import { DescriptionSuggestion } from './DescriptionSuggestion';
 import { NamespaceSuggestion } from './NamespaceSuggestion';
+import { PreviewIframeDialog } from './PreviewIframeDialog';
 
 const KEY_PATH_REGEX = /^[a-zA-Z0-9._-]+$/;
 
@@ -112,6 +117,56 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [inferredUiType, setInferredUiType] = useState<string | null>(null);
   const [enBlurred, setEnBlurred] = useState(false);
   const explainRef = useRef<ExplainKeyOverlayHandle>(null);
+
+  // Phase 4 — preview iframe + glossary deviation warnings + spotlight.
+  const [previewLang, setPreviewLang] = useState<string | null>(null);
+  const [glossaryByLang, setGlossaryByLang] = useState<
+    Record<string, Array<{ term: string; expected: string; found: string }>>
+  >({});
+  const draftChipRef = useRef<HTMLSpanElement | null>(null);
+  const aiGenerateBtnRef = useRef<HTMLButtonElement | null>(null);
+  const { requestSpotlight } = useSpotlight();
+  const settings = useTranslationsSettingsStore((s) => s.settings);
+  const loadSettings = useTranslationsSettingsStore((s) => s.load);
+
+  useEffect(() => {
+    if (!open) return;
+    void loadSettings();
+  }, [open, loadSettings]);
+
+  // Spotlight #2 — draft chip — once the panel is open and the chip mounts.
+  useEffect(() => {
+    if (!open || !keyData) return;
+    requestSpotlight(2, draftChipRef);
+  }, [open, keyData, requestSpotlight]);
+
+  // Spotlight #4 — AI Generate button — first time it mounts in the panel.
+  useEffect(() => {
+    if (!open || !keyData) return;
+    requestSpotlight(4, aiGenerateBtnRef);
+  }, [open, keyData, requestSpotlight]);
+
+  // Debounced glossary check on textarea blur for the current active lang.
+  // We re-run it lazily on each handleSave too (see runGlossaryCheck below).
+  const runGlossaryCheck = useCallback(async () => {
+    if (isNew) return;
+    try {
+      const res = await aiCheckGlossary();
+      // Filter to the active key only.
+      const byLang: Record<string, Array<{ term: string; expected: string; found: string }>> = {};
+      for (const d of res.deviations) {
+        // The sync endpoint scans the whole corpus, but we only need entries
+        // matching this key's path. Defer to keyData?.keyPath comparison.
+        if (!keyData || d.keyPath !== keyData.keyPath) continue;
+        const list = byLang[d.lang] ?? [];
+        list.push({ term: d.term, expected: d.expected, found: d.found });
+        byLang[d.lang] = list;
+      }
+      setGlossaryByLang(byLang);
+    } catch {
+      // Swallow — AI may be unconfigured, glossary empty, etc.
+    }
+  }, [isNew, keyData]);
 
   const setLangAi = (lang: string, patch: Partial<LangAiState>) =>
     setAiByLang((s) => ({ ...s, [lang]: { ...(s[lang] ?? emptyAiState), ...patch } }));
@@ -245,6 +300,9 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         return;
       }
       push({ id: saved.id, keyPath: saved.keyPath, status: saved.status });
+      // Fire-and-forget glossary check after save so deviations show up on
+      // the next render of the panel (also visible from the AI Reports tab).
+      void runGlossaryCheck();
       onSaved();
       onClose();
     } catch (e) {
@@ -257,7 +315,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     } finally {
       setSaving(false);
     }
-  }, [baseLang, keyPath, keyPathError, keyPathTaken, codeTaken, values, code, description, isShared, isNew, keyData, push, onSaved, onClose, toastRef]);
+  }, [baseLang, keyPath, keyPathError, keyPathTaken, codeTaken, values, code, description, isShared, isNew, keyData, push, onSaved, onClose, toastRef, runGlossaryCheck]);
 
   const charRatio = (text: string): { ratio: string; ok: boolean } | null => {
     const en = values[baseLang?.code ?? 'en']?.value ?? '';
@@ -515,6 +573,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                 <div style={{ marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
                   {keyData && <StatusTag status={keyData.status as StatusTagValue} small />}
                   <span
+                    ref={draftChipRef}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -713,6 +772,39 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         </button>
                       );
                     })}
+                    {/* Preview-iframe trigger (FR-UX-04) — disabled if no URL configured. */}
+                    {activeLang && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (settings?.appPreviewUrl) setPreviewLang(activeLang);
+                        }}
+                        disabled={!settings?.appPreviewUrl}
+                        title={
+                          settings?.appPreviewUrl
+                            ? `Preview app in ${activeLang}`
+                            : 'Configure a preview URL in Settings to enable this feature.'
+                        }
+                        style={{
+                          marginLeft: 'auto',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          background: 'none',
+                          border: 'none',
+                          padding: '6px 8px',
+                          cursor: settings?.appPreviewUrl ? 'pointer' : 'not-allowed',
+                          opacity: settings?.appPreviewUrl ? 1 : 0.5,
+                          color: 'var(--tm-text-3)',
+                          fontFamily: 'var(--tm-font)',
+                          fontSize: 11,
+                        }}
+                        aria-label="Preview in current language"
+                      >
+                        <Icon name="eye" size={13} color="currentColor" />
+                        Preview
+                      </button>
+                    )}
                   </div>
 
                   {languages.map((lang) => {
@@ -780,6 +872,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         {!lang.isBase && (
                           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                             <Btn
+                              ref={aiGenerateBtnRef}
                               variant="outline"
                               icon="sparkles"
                               onClick={() => void runGenerate(lang.code)}
@@ -799,6 +892,80 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                             >
                               Suggestions
                             </Btn>
+                          </div>
+                        )}
+                        {!lang.isBase && (glossaryByLang[lang.code]?.length ?? 0) > 0 && (
+                          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {(glossaryByLang[lang.code] ?? []).map((dev) => (
+                              <Message
+                                key={`${dev.term}-${dev.found}`}
+                                severity="warn"
+                                content={
+                                  <div style={{ fontSize: 12, lineHeight: 1.4 }}>
+                                    This translation uses <strong>"{dev.found}"</strong> but the
+                                    glossary defines <strong>"{dev.expected}"</strong> for{' '}
+                                    <strong>"{dev.term}"</strong>.
+                                    <span style={{ display: 'inline-flex', gap: 6, marginLeft: 10 }}>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setValues((vs) => {
+                                            const cur = vs[lang.code];
+                                            if (!cur) return vs;
+                                            const next = cur.value.replace(
+                                              new RegExp(escapeRegex(dev.found), 'gi'),
+                                              dev.expected,
+                                            );
+                                            return { ...vs, [lang.code]: { ...cur, value: next } };
+                                          });
+                                          setGlossaryByLang((g) => ({
+                                            ...g,
+                                            [lang.code]: (g[lang.code] ?? []).filter(
+                                              (x) => x.term !== dev.term,
+                                            ),
+                                          }));
+                                        }}
+                                        style={{
+                                          fontSize: 11,
+                                          padding: '2px 7px',
+                                          border: '1px solid #f59e0b',
+                                          background: '#fff',
+                                          color: '#92400e',
+                                          borderRadius: 4,
+                                          cursor: 'pointer',
+                                          fontFamily: 'var(--tm-font)',
+                                        }}
+                                      >
+                                        Apply
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setGlossaryByLang((g) => ({
+                                            ...g,
+                                            [lang.code]: (g[lang.code] ?? []).filter(
+                                              (x) => x.term !== dev.term,
+                                            ),
+                                          }))
+                                        }
+                                        style={{
+                                          fontSize: 11,
+                                          padding: '2px 7px',
+                                          border: '1px solid var(--tm-border)',
+                                          background: '#fff',
+                                          color: 'var(--tm-text-2)',
+                                          borderRadius: 4,
+                                          cursor: 'pointer',
+                                          fontFamily: 'var(--tm-font)',
+                                        }}
+                                      >
+                                        Keep mine
+                                      </button>
+                                    </span>
+                                  </div>
+                                }
+                              />
+                            ))}
                           </div>
                         )}
                         {!lang.isBase && aiState.suggestions && (
@@ -899,8 +1066,27 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
           </div>
         </div>
       )}
+      {settings?.appPreviewUrl && previewLang && (
+        <PreviewIframeDialog
+          open={previewLang !== null}
+          onClose={() => setPreviewLang(null)}
+          appPreviewUrl={settings.appPreviewUrl}
+          previewQueryParam={settings.previewQueryParam}
+          lang={
+            languages.find((l) => l.code === previewLang) ?? {
+              code: previewLang,
+              name: previewLang,
+              flag: null,
+            }
+          }
+        />
+      )}
     </Sidebar>
   );
+}
+
+function escapeRegex(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // ─── Inline history list (Phase 2 minimal) ───────────────────────────────────

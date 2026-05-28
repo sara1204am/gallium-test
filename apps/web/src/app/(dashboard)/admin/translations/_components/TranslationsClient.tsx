@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CompletionDashboard } from './dashboard/CompletionDashboard';
 import { RecentlyEdited } from './recently-edited/RecentlyEdited';
@@ -16,7 +16,10 @@ import { PublishDialog } from './modals/PublishDialog';
 import { KeyHistoryModal } from './modals/KeyHistoryModal';
 import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
 import { ReviewCandidatesWizard } from './shared/ReviewCandidatesWizard';
-import { deleteKey, type ApiKey } from '@/lib/api/translations';
+import { ToneConsistencyDialog } from './tone/ToneConsistencyDialog';
+import { NamespaceTreeView } from './tree/NamespaceTreeView';
+import { readPersistedViewMode, type ViewMode } from './toolbar/ViewModeToggle';
+import { deleteKey, listAIReports, type ApiKey } from '@/lib/api/translations';
 import { useUndoStore } from '../_hooks/useUndoStore';
 import { useTranslationsToast } from '../_hooks/useTranslationsToast';
 import { useKeyboardShortcuts } from '../_hooks/useKeyboardShortcuts';
@@ -51,6 +54,47 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const [refreshTick, setRefreshTick] = useState(0);
   const [bulkReviewBatchId, setBulkReviewBatchId] = useState<string | null>(null);
   const [sharedReviewBatchId, setSharedReviewBatchId] = useState<string | null>(null);
+  const [toneReportId, setToneReportId] = useState<string | null>(null);
+  const [toneLang, setToneLang] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('table');
+
+  // Hydrate the persisted view mode after mount (SSR fallback to 'table').
+  useEffect(() => {
+    setViewMode(readPersistedViewMode());
+  }, []);
+
+  // Listen for the wizard's `tm:open-docs` event.
+  useEffect(() => {
+    const onOpenDocs = () => setDocsOpen(true);
+    window.addEventListener('tm:open-docs', onOpenDocs);
+    return () => window.removeEventListener('tm:open-docs', onOpenDocs);
+  }, []);
+
+  // Resolve the latest tone report for a lang and open the dialog.
+  const openToneDialogForLang = useCallback(async (lang: string) => {
+    try {
+      const res = await listAIReports();
+      const match = res.reports.find((r) => r.checkType === `tone:${lang}`);
+      if (match) {
+        setToneReportId(match.id);
+        setToneLang(lang);
+      } else {
+        toastRef.current?.show({
+          severity: 'warn',
+          summary: 'Tone report not found',
+          detail: `No latest tone report for ${lang}.`,
+          life: 3500,
+        });
+      }
+    } catch (e) {
+      toastRef.current?.show({
+        severity: 'error',
+        summary: 'Failed to load tone report',
+        detail: e instanceof Error ? e.message : 'Unknown',
+        life: 4000,
+      });
+    }
+  }, [toastRef]);
 
   // Poll active AI jobs while any are registered in the store (toolbar shows
   // a progress bar; on completion the `onDone` callback opens the modal).
@@ -143,15 +187,26 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         languages={languages}
         onBatchReviewReady={(batchId) => setBulkReviewBatchId(batchId)}
         onSharedReviewReady={(batchId) => setSharedReviewBatchId(batchId)}
+        onToneReady={(lang) => void openToneDialogForLang(lang)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
-      <KeyTable
-        key={`tbl-${refreshTick}`}
-        languages={languages}
-        onEdit={openEdit}
-        onDelete={onDelete}
-        onHistory={(id) => setHistoryKeyId(id)}
-        onBatchReady={(batchId) => setBulkReviewBatchId(batchId)}
-      />
+      {viewMode === 'tree' ? (
+        <NamespaceTreeView
+          key={`tree-${refreshTick}`}
+          languages={languages}
+          onEdit={openEdit}
+        />
+      ) : (
+        <KeyTable
+          key={`tbl-${refreshTick}`}
+          languages={languages}
+          onEdit={openEdit}
+          onDelete={onDelete}
+          onHistory={(id) => setHistoryKeyId(id)}
+          onBatchReady={(batchId) => setBulkReviewBatchId(batchId)}
+        />
+      )}
 
       <EditPanel
         open={panelOpen}
@@ -191,6 +246,14 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         batchId={sharedReviewBatchId}
         onClose={() => setSharedReviewBatchId(null)}
         onApplied={() => setRefreshTick((t) => t + 1)}
+      />
+      <ToneConsistencyDialog
+        reportId={toneReportId}
+        lang={toneLang ?? undefined}
+        onClose={() => {
+          setToneReportId(null);
+          setToneLang(null);
+        }}
       />
       <UndoDeleteToast />
     </>

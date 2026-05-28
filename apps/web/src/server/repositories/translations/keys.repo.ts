@@ -26,6 +26,13 @@ export interface ListKeysParams {
   missingLang?: string;
   orphaned?: boolean;
   groupId?: string;
+  /**
+   * When set, restrict to keys with at least one AI-generated value pending
+   * review (FR-UX-15). Combine with `missingLang` to scope to one language.
+   */
+  needsReview?: boolean;
+  /** When set, restrict to keys with a value in this lang needing review. */
+  needsReviewLang?: string;
 }
 
 /** Build the Prisma `where` clause shared by list+count. */
@@ -56,6 +63,25 @@ function buildWhere(params: ListKeysParams): Prisma.translation_keyWhereInput {
           { values: { some: { language: { code: params.missingLang }, value: '' } } },
         ],
       },
+    ];
+  }
+  if (params.needsReview === true && params.needsReviewLang) {
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+      {
+        values: {
+          some: {
+            language: { code: params.needsReviewLang },
+            isAiGenerated: true,
+            needsReview: true,
+          },
+        },
+      },
+    ];
+  } else if (params.needsReview === true) {
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+      { values: { some: { isAiGenerated: true, needsReview: true } } },
     ];
   }
   return where;

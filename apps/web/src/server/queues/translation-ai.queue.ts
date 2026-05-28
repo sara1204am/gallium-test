@@ -60,6 +60,12 @@ export interface RunAllChecksJobData {
   userId: string;
 }
 
+export interface GlossaryAiBuildJobData {
+  kind: 'glossary-ai-build';
+  batchId: string;
+  userId: string;
+}
+
 export type TranslationAiJobData =
   | PostPublishSyncJobData
   | GenerateTranslationsJobData
@@ -67,7 +73,8 @@ export type TranslationAiJobData =
   | ApplyBulkReviewJobData
   | CheckPlaceholdersJobData
   | CheckToneJobData
-  | RunAllChecksJobData;
+  | RunAllChecksJobData
+  | GlossaryAiBuildJobData;
 
 export const translationAiQueue = new Queue<TranslationAiJobData>(
   TRANSLATION_AI_QUEUE_NAME,
@@ -151,6 +158,14 @@ export async function enqueueRunAllChecks(input: { batchId: string; userId: stri
     'run-all-checks',
     { kind: 'run-all-checks', batchId: input.batchId, userId: input.userId },
     { jobId: `run-all-checks:${input.batchId}` },
+  );
+}
+
+export async function enqueueGlossaryAiBuild(input: { batchId: string; userId: string }) {
+  return translationAiQueue.add(
+    'glossary-ai-build',
+    { kind: 'glossary-ai-build', batchId: input.batchId, userId: input.userId },
+    { jobId: `glossary-ai-build:${input.batchId}` },
   );
 }
 

@@ -10,6 +10,9 @@ const TAB_ITEMS = [
   { id: 'versions', label: 'Versions', href: '/admin/translations/versions' },
   { id: 'history', label: 'History', href: '/admin/translations/history' },
   { id: 'shared', label: 'Shared', href: '/admin/translations/shared' },
+  { id: 'glossary', label: 'Glossary', href: '/admin/translations/glossary' },
+  { id: 'ai-reports', label: 'AI Reports', href: '/admin/translations/ai-reports' },
+  { id: 'settings', label: 'Settings', href: '/admin/translations/settings' },
 ] as const;
 
 /**

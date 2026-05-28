@@ -6,15 +6,21 @@
  * registers it in the AI Jobs Zustand store so the toolbar shows a progress
  * bar. Last-run timestamps come from `translation_ai_report`.
  *
- * Glossary + Tone entries are disabled in Phase 3 — they need the Phase 4
- * Glossary tab + Tone surfaces, respectively.
+ * Phase 4 — glossary + tone entries are now enabled. Glossary runs
+ * synchronously then redirects to /admin/translations/ai-reports. Tone is a
+ * per-lang sub-menu enqueueing one job each (`check-tone:<lang>`); the
+ * `onToneDone` callback is fired by `useAIJobsTracker` when the worker
+ * finishes — `TranslationsClient` uses that to open `ToneConsistencyDialog`.
  */
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import {
   AIConfigurationError,
+  aiCheckGlossary,
   aiCheckLengths,
   aiCheckPlaceholders,
+  aiCheckTone,
   aiDetectShared,
   aiGenerateBatch,
   aiRunAllChecks,
@@ -32,6 +38,8 @@ export interface AIChecksMenuProps {
   onBatchDone: (batchId: string | null) => void;
   /** Fired when a `detect-shared` job finishes — opens the candidates wizard. */
   onSharedDone?: (batchId: string | null) => void;
+  /** Fired when a `check-tone` job finishes — opens ToneConsistencyDialog. */
+  onToneDone?: (lang: string) => void;
   /** Already-known missing-translations count by lang. */
   missingByLang?: Record<string, number>;
   /** Keys with at least one missing language (for batch generation). */
@@ -44,13 +52,15 @@ interface ActionState {
 }
 
 export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(function AIChecksMenu(
-  { languages, onBatchDone, onSharedDone, missingByLang, keyIdsMissingAny = [] },
+  { languages, onBatchDone, onSharedDone, onToneDone, missingByLang, keyIdsMissingAny = [] },
   ref,
 ) {
   const overlayRef = useRef<OverlayPanel>(null);
   const toastRef = useTranslationsToast();
   const startJob = useAIJobsStore((s) => s.start);
+  const router = useRouter();
   const [states, setStates] = useState<Record<string, ActionState>>({});
+  const [toneOpen, setToneOpen] = useState(false);
 
   useImperativeHandle(ref, () => ({
     toggle: (e) => overlayRef.current?.toggle(e),
@@ -199,6 +209,47 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
     }
   };
 
+  const runGlossary = async () => {
+    const id = 'check-glossary';
+    setState(id, { running: true });
+    try {
+      const res = await aiCheckGlossary();
+      toastRef.current?.show({
+        severity: 'success',
+        summary: 'Glossary checked',
+        detail: `${res.deviations.length} deviation${res.deviations.length === 1 ? '' : 's'} across ${res.totalEntries} entries.`,
+        life: 3500,
+      });
+      setState(id, { running: false, doneAt: new Date().toISOString() });
+      router.push('/admin/translations/ai-reports');
+    } catch (e) {
+      showAiError(e);
+      setState(id, { running: false });
+    }
+  };
+
+  const runToneForLang = async (lang: string) => {
+    const id = `check-tone-${lang}`;
+    setState(id, { running: true });
+    setToneOpen(false);
+    try {
+      const res = await aiCheckTone(lang);
+      startJob({
+        jobId: res.jobId,
+        kind: 'check-tone',
+        label: `Checking ${lang} tone`,
+        progress: 0,
+        state: 'waiting',
+        batchId: res.batchId,
+        onDone: () => onToneDone?.(lang),
+      });
+      setState(id, { running: false, doneAt: new Date().toISOString() });
+    } catch (e) {
+      showAiError(e);
+      setState(id, { running: false });
+    }
+  };
+
   const runAll = async () => {
     const id = 'run-all';
     setState(id, { running: true });
@@ -279,16 +330,94 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
           id="check-glossary"
           icon="book"
           label="Check glossary consistency"
-          sub="Available in Phase 4"
-          disabled
+          sub="Runs synchronously — results open in AI Reports"
+          state={states['check-glossary']}
+          onRun={() => void runGlossary()}
         />
-        <ActionRow
-          id="check-tone"
-          icon="info"
-          label="Check tone consistency"
-          sub="Available in Phase 4"
-          disabled
-        />
+        <div style={{ borderTop: '1px solid var(--tm-border-light)' }} />
+        <div style={{ padding: '6px 8px 2px' }}>
+          <button
+            type="button"
+            onClick={() => setToneOpen((o) => !o)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              width: '100%',
+              padding: '6px 4px',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              fontFamily: 'var(--tm-font)',
+              fontSize: 12,
+              fontWeight: 600,
+              color: 'var(--tm-text-2)',
+            }}
+          >
+            <Icon name="info" size={12} color="currentColor" />
+            Check tone consistency
+            <Icon
+              name={toneOpen ? 'chevronUp' : 'chevronDown'}
+              size={11}
+              color="currentColor"
+              style={{ marginLeft: 'auto' }}
+            />
+          </button>
+          {toneOpen && (
+            <div style={{ paddingLeft: 16, paddingBottom: 4 }}>
+              {languages.length === 0 && (
+                <div style={{ fontSize: 11, color: 'var(--tm-text-3)', padding: 6 }}>
+                  No active languages.
+                </div>
+              )}
+              {languages.map((l) => {
+                const id = `check-tone-${l.code}`;
+                const running = states[id]?.running ?? false;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => void runToneForLang(l.code)}
+                    disabled={running}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      width: '100%',
+                      padding: '5px 4px',
+                      background: 'none',
+                      border: 'none',
+                      cursor: running ? 'default' : 'pointer',
+                      fontFamily: 'var(--tm-font)',
+                      fontSize: 12,
+                      color: 'var(--tm-text-2)',
+                      borderRadius: 4,
+                    }}
+                  >
+                    {running ? (
+                      <span
+                        style={{
+                          width: 10,
+                          height: 10,
+                          border: '2px solid var(--tm-ai)',
+                          borderTopColor: 'transparent',
+                          borderRadius: '50%',
+                          animation: 'spin 0.7s linear infinite',
+                        }}
+                      />
+                    ) : (
+                      <Icon name="info" size={11} color="currentColor" />
+                    )}
+                    {l.name}
+                    <span style={{ fontSize: 10, color: 'var(--tm-text-3)', marginLeft: 'auto' }}>
+                      {l.code}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
         <div style={{ borderTop: '1px solid var(--tm-border-light)', marginTop: 6 }} />
         <ActionRow
           id="run-all"

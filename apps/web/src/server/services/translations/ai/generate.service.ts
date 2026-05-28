@@ -14,6 +14,7 @@ import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
 import { callAnthropic, getAppContext } from './anthropic-client';
 import { translatePrompt } from './prompts';
+import { loadGlossaryForLang } from './glossary-prompt-helper';
 
 export interface GenerateOneInput {
   keyId: string;
@@ -51,6 +52,7 @@ export class GenerateService {
     if (!sourceValue) throw new BadRequestError('source_value_missing');
 
     const appContext = await getAppContext(this.ctx.prisma);
+    const glossary = await loadGlossaryForLang(this.ctx.prisma, targetLang.code);
     const { system, user } = translatePrompt({
       keyPath: key.keyPath,
       description: key.description ?? null,
@@ -58,6 +60,7 @@ export class GenerateService {
       sourceLang: baseLang.code,
       targetLang: targetLang.code,
       appContext,
+      glossary,
     });
     const result = await callAnthropic<GeneratedTranslation>({
       prisma: this.ctx.prisma,

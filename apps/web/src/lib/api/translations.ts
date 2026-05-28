@@ -109,6 +109,8 @@ export interface ListKeysParams {
   status?: 'all' | KeyStatusLabel;
   missingLang?: string;
   orphaned?: boolean;
+  needsReview?: boolean;
+  needsReviewLang?: string;
 }
 
 export interface LanguageRow {
@@ -659,4 +661,121 @@ export function aiApplyBulkReview(
 
 export function aiGetSharedCandidates(batchId: string): Promise<AISharedCandidates> {
   return call(`/api/translations/ai/shared-candidates/${encodeURIComponent(batchId)}`);
+}
+
+// ─── Settings — Phase 4 helpers ──────────────────────────────────────────────
+
+export function rerunBootstrap(): Promise<{
+  languages: number;
+  keys: number;
+  values: number;
+  versionId: string;
+  reset: boolean;
+}> {
+  return call('/api/translations/settings/rerun-bootstrap', { method: 'POST', body: {} });
+}
+
+// ─── Glossary (Phase 4) ──────────────────────────────────────────────────────
+
+export interface GlossaryEntry {
+  id: string;
+  term: string;
+  description: string | null;
+  isMandatory: boolean;
+  translations: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GlossaryBuildCandidate {
+  id: string;
+  term: string;
+  description: string;
+  translations: Record<string, string>;
+  occurrences: string[];
+}
+
+export interface GlossaryBuildBatch {
+  batchId: string;
+  createdAt: string;
+  createdBy: string;
+  candidates: GlossaryBuildCandidate[];
+}
+
+export function listGlossary(): Promise<{ entries: GlossaryEntry[] }> {
+  return call('/api/translations/glossary');
+}
+
+export function createGlossaryEntry(body: {
+  term: string;
+  description?: string | null;
+  isMandatory?: boolean;
+  translations?: Record<string, string>;
+}): Promise<GlossaryEntry> {
+  return call('/api/translations/glossary', { method: 'POST', body });
+}
+
+export function updateGlossaryEntry(
+  id: string,
+  body: Partial<{
+    term: string;
+    description: string | null;
+    isMandatory: boolean;
+    translations: Record<string, string>;
+  }>,
+): Promise<GlossaryEntry> {
+  return call(`/api/translations/glossary/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export function deleteGlossaryEntry(id: string): Promise<{ ok: true }> {
+  return call(`/api/translations/glossary/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function aiBuildGlossary(): Promise<{ batchId: string; jobId: string }> {
+  return aiCall('/api/translations/glossary/ai-build', { method: 'POST', body: {} });
+}
+
+export function getGlossaryBuildBatch(batchId: string): Promise<GlossaryBuildBatch> {
+  return call(`/api/translations/glossary/ai-build/${encodeURIComponent(batchId)}`);
+}
+
+export function applyGlossaryBuildBatch(
+  batchId: string,
+  approvedIds: string[],
+): Promise<{ applied: number; skipped: number }> {
+  return call(`/api/translations/glossary/ai-build/${encodeURIComponent(batchId)}`, {
+    method: 'POST',
+    body: { approvedIds },
+  });
+}
+
+// ─── AI Reports (Phase 4) ────────────────────────────────────────────────────
+
+export interface AIReportRow {
+  id: string;
+  checkType: string;
+  results: unknown;
+  summary: unknown;
+  ranAt: string;
+  ranBy: string | null;
+}
+
+export function listAIReports(): Promise<{ reports: AIReportRow[] }> {
+  return call('/api/translations/ai-reports');
+}
+
+export function getAIReport(id: string): Promise<AIReportRow> {
+  return call(`/api/translations/ai-reports/${encodeURIComponent(id)}`);
+}
+
+export function runAIReport(checkType: string): Promise<{
+  kind: 'async' | 'sync';
+  jobId?: string;
+  batchId?: string;
+  reportId?: string;
+}> {
+  return aiCall(`/api/translations/ai-reports/run/${encodeURIComponent(checkType)}`, {
+    method: 'POST',
+    body: {},
+  });
 }

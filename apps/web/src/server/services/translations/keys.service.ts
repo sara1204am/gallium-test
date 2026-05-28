@@ -75,6 +75,8 @@ export interface ListKeysParams {
   status?: KeyStatusFilter;
   missingLang?: string;
   orphaned?: boolean;
+  needsReview?: boolean;
+  needsReviewLang?: string;
 }
 
 export interface ListKeysResponse {
@@ -98,6 +100,8 @@ export class KeysService {
       status: params.status,
       missingLang: params.missingLang,
       orphaned: params.orphaned,
+      needsReview: params.needsReview,
+      needsReviewLang: params.needsReviewLang,
     });
     const langCodes = (await languagesRepo.list(this.ctx.prisma))
       .filter((l) => l.isActive)

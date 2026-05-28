@@ -26,16 +26,33 @@ export interface TranslatePromptInput {
   sourceLang: string;
   targetLang: string;
   appContext: string;
-  glossary?: Array<{ term: string; translation: string }>;
+  /**
+   * Optional approved-terminology list. Mandatory entries MUST be honoured
+   * verbatim; non-mandatory entries are strong recommendations.
+   */
+  glossary?: Array<{ term: string; translation: string; isMandatory?: boolean }>;
+}
+
+function glossaryBlock(
+  glossary?: Array<{ term: string; translation: string; isMandatory?: boolean }>,
+): string {
+  if (!glossary || glossary.length === 0) return '';
+  const mandatory = glossary.filter((g) => g.isMandatory);
+  const optional = glossary.filter((g) => !g.isMandatory);
+  const lines: string[] = ['\n\nApproved glossary:'];
+  if (mandatory.length > 0) {
+    lines.push('MANDATORY (use these exact translations):');
+    for (const g of mandatory) lines.push(`- "${g.term}" → "${g.translation}"`);
+  }
+  if (optional.length > 0) {
+    lines.push('RECOMMENDED (prefer these unless context disagrees):');
+    for (const g of optional) lines.push(`- "${g.term}" → "${g.translation}"`);
+  }
+  return lines.join('\n');
 }
 
 export function translatePrompt(input: TranslatePromptInput): { system: string; user: string } {
-  const glossary =
-    input.glossary && input.glossary.length > 0
-      ? `\n\nMandatory glossary (use these exact translations for the listed terms):\n${input.glossary
-          .map((g) => `- "${g.term}" → "${g.translation}"`)
-          .join('\n')}`
-      : '';
+  const glossary = glossaryBlock(input.glossary);
   return {
     system: [
       'You are an expert UI translator for web applications.',
@@ -74,6 +91,7 @@ export function suggestionsPrompt(input: SuggestionsPromptInput): { system: stri
       '          "neutral": { "translation": string, "confidence": number, "notes": string },',
       '          "colloquial": { "translation": string, "confidence": number, "notes": string } }',
       appContextBlock(input.appContext),
+      glossaryBlock(input.glossary),
     ].join('\n'),
     user: [
       `keyPath: ${input.keyPath}`,

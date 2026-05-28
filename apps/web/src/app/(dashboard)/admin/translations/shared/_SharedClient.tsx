@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Dialog } from 'primereact/dialog';
@@ -13,6 +13,8 @@ import { useAIJobsStore } from '../_hooks/useAIJobsStore';
 import { useAIJobsTracker } from '../_hooks/useAIJobsTracker';
 import { ReviewCandidatesWizard } from '../_components/shared/ReviewCandidatesWizard';
 import { AIJobsProgress } from '../_components/toolbar/AIJobsProgress';
+import { useSpotlight } from '../_components/onboarding/SpotlightContext';
+import { readVisitCount } from '../_components/onboarding/VisitCounter';
 
 interface GroupRow {
   id: string;
@@ -38,6 +40,12 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
   const startJob = useAIJobsStore((s) => s.start);
   // Drive the progress bar + onDone callback for the detect-shared job.
   useAIJobsTracker();
+  // Spotlight #5 — "Analyze with AI" — only on the second+ visit.
+  const analyzeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const { requestSpotlight } = useSpotlight();
+  useEffect(() => {
+    if (readVisitCount() >= 2) requestSpotlight(5, analyzeBtnRef);
+  }, [requestSpotlight]);
 
   const onAnalyzeWithAi = async () => {
     setAnalyzing(true);
@@ -116,6 +124,7 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <AIJobsProgress />
           <Btn
+            ref={analyzeBtnRef}
             variant="outline"
             icon="sparkles"
             onClick={() => void onAnalyzeWithAi()}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import { listNotifications, markAllNotificationsRead, type NotificationsResponse } from '@/lib/api/translations';
 import { Btn } from '../ui';
@@ -12,6 +13,7 @@ export interface NotificationsBellProps {
 
 export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}) {
   const opRef = useRef<OverlayPanel>(null);
+  const router = useRouter();
   const [data, setData] = useState<NotificationsResponse>({ items: [], unread: 0 });
 
   const refresh = async () => {
@@ -74,19 +76,32 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
           {data.items.map((n) => {
             // AI_JOB_DONE notifications surface a "Review pending AI translations"
             // action — clicking it opens the bulk-review dialog if the batch
-            // metadata is present.
-            const meta = (n.metadata ?? null) as { batchId?: string; kind?: string } | null;
+            // metadata is present. AI_CHECK_DONE links to the AI Reports page.
+            const meta = (n.metadata ?? null) as {
+              batchId?: string;
+              kind?: string;
+              checkType?: string;
+            } | null;
             const isAiReview =
               n.type === 'AI_JOB_DONE' &&
               meta?.kind === 'generate-translations' &&
               typeof meta?.batchId === 'string';
+            const isAiCheckDone = n.type === 'AI_CHECK_DONE';
+            const onNotificationClick = () => {
+              if (isAiCheckDone) {
+                router.push('/admin/translations/ai-reports');
+                opRef.current?.hide();
+              }
+            };
             return (
               <div
                 key={n.id}
+                onClick={onNotificationClick}
                 style={{
                   padding: '8px 10px',
                   borderBottom: '1px solid var(--tm-border-light)',
                   background: n.isRead ? '#fff' : '#f5f7ff',
+                  cursor: isAiCheckDone ? 'pointer' : 'default',
                 }}
               >
                 <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginBottom: 3 }}>
@@ -96,7 +111,8 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
                 {isAiReview && onReviewBatch && meta?.batchId && (
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       onReviewBatch(meta.batchId as string);
                       opRef.current?.hide();
                     }}
@@ -114,6 +130,11 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
                   >
                     Review pending AI translations
                   </button>
+                )}
+                {isAiCheckDone && (
+                  <div style={{ marginTop: 4, fontSize: 11, color: 'var(--tm-accent)' }}>
+                    Open AI Reports →
+                  </div>
                 )}
               </div>
             );

@@ -42,12 +42,14 @@ const KeyValuePayload = z
 export const ListKeysQuery = z
   .object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
-    pageSize: z.coerce.number().int().min(1).max(200).default(25),
+    pageSize: z.coerce.number().int().min(1).max(2000).default(25),
     search: z.string().max(200).optional(),
     namespace: z.string().max(200).optional(),
     status: z.enum(['all', 'Complete', 'Incomplete', 'Draft', 'Orphaned']).optional(),
     missingLang: z.string().max(5).optional(),
     orphaned: z.coerce.boolean().optional(),
+    needsReview: z.coerce.boolean().optional(),
+    needsReviewLang: z.string().max(5).optional(),
   })
   .strict();
 export type ListKeysQueryInput = z.infer<typeof ListKeysQuery>;
@@ -241,4 +243,42 @@ export const AiCheckToneParams = z.object({ lang: LangCodeSchema }).strict();
 
 export const AiBulkReviewApplyBody = z
   .object({ approvedIds: z.array(z.string().min(1).max(100)).min(1).max(5000) })
+  .strict();
+
+// ─── Glossary (Phase 4) ──────────────────────────────────────────────────────
+
+const GlossaryTermSchema = z.string().min(1).max(255);
+const GlossaryTranslationsSchema = z.record(LangCodeSchema, z.string().max(500));
+
+export const CreateGlossaryEntryBody = z
+  .object({
+    term: GlossaryTermSchema,
+    description: z.string().max(2000).nullable().optional(),
+    isMandatory: z.boolean().optional(),
+    translations: GlossaryTranslationsSchema.optional(),
+  })
+  .strict();
+
+export const UpdateGlossaryEntryBody = z
+  .object({
+    term: GlossaryTermSchema.optional(),
+    description: z.string().max(2000).nullable().optional(),
+    isMandatory: z.boolean().optional(),
+    translations: GlossaryTranslationsSchema.optional(),
+  })
+  .strict();
+
+export const GlossaryEnforcementBody = z
+  .object({
+    value: z.string().max(4000),
+    lang: LangCodeSchema,
+  })
+  .strict();
+
+// ─── AI Reports (Phase 4) ────────────────────────────────────────────────────
+
+export const RunAiReportParams = z
+  .object({
+    checkType: z.string().min(1).max(50).regex(/^[a-z]+(?::[a-z]{2,5})?$/),
+  })
   .strict();

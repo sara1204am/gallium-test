@@ -11,6 +11,8 @@ import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
 import { AIJobsProgress } from './AIJobsProgress';
+import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
+import { useSpotlight } from '../onboarding/SpotlightContext';
 import { listKeys } from '@/lib/api/translations';
 
 export interface TranslationsToolbarProps {
@@ -23,6 +25,11 @@ export interface TranslationsToolbarProps {
   onBatchReviewReady: (batchId: string) => void;
   /** Called when a `detect-shared` batch finishes — opens the candidates wizard. */
   onSharedReviewReady: (batchId: string) => void;
+  /** Called when a `check-tone` job finishes — opens ToneConsistencyDialog. */
+  onToneReady: (lang: string) => void;
+  /** Current view mode (table vs tree). */
+  viewMode: ViewMode;
+  onViewModeChange: (mode: ViewMode) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -51,12 +58,24 @@ export function TranslationsToolbar({
   languages,
   onBatchReviewReady,
   onSharedReviewReady,
+  onToneReady,
+  viewMode,
+  onViewModeChange,
 }: TranslationsToolbarProps) {
   const router = useRouter();
   const sp = useSearchParams();
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const exportPanelRef = useRef<OverlayPanel>(null);
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
+  const publishWrapperRef = useRef<HTMLDivElement | null>(null);
+  const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
+  const { requestSpotlight } = useSpotlight();
+  useEffect(() => {
+    requestSpotlight(1, publishWrapperRef);
+  }, [requestSpotlight]);
+  useEffect(() => {
+    requestSpotlight(3, missingLangWrapperRef);
+  }, [requestSpotlight]);
 
   const [search, setSearch] = useState(sp.get('search') ?? '');
   const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
@@ -193,16 +212,21 @@ export function TranslationsToolbar({
           placeholder="Status"
           style={{ minWidth: 160 }}
         />
-        <Dropdown
-          value={missingLang}
-          options={langOptions}
-          onChange={(e) => {
-            setMissingLang(e.value);
-            pushFilter('missingLang', e.value === 'all' ? '' : e.value);
-          }}
-          placeholder="Missing language"
-          style={{ minWidth: 160 }}
-        />
+        <div ref={missingLangWrapperRef}>
+          <Dropdown
+            value={missingLang}
+            options={langOptions}
+            onChange={(e) => {
+              setMissingLang(e.value);
+              pushFilter('missingLang', e.value === 'all' ? '' : e.value);
+            }}
+            placeholder="Missing language"
+            style={{ minWidth: 160 }}
+          />
+        </div>
+        <div style={{ marginLeft: 'auto' }}>
+          <ViewModeToggle value={viewMode} onChange={onViewModeChange} />
+        </div>
       </div>
 
       {/* Row 2 — actions */}
@@ -246,7 +270,9 @@ export function TranslationsToolbar({
         </Btn>
         <AIJobsProgress />
         <div style={{ width: 1, height: 20, background: 'var(--tm-border)' }} />
-        <PublishButton onOpen={onOpenPublish} />
+        <div ref={publishWrapperRef}>
+          <PublishButton onOpen={onOpenPublish} />
+        </div>
         <NotificationsBell onReviewBatch={onBatchReviewReady} />
         <Btn variant="ghost" icon="book" onClick={onOpenDocs} title="Documentation">
           Docs
@@ -264,6 +290,7 @@ export function TranslationsToolbar({
         onSharedDone={(batchId) => {
           if (batchId) onSharedReviewReady(batchId);
         }}
+        onToneDone={(lang) => onToneReady(lang)}
       />
     </div>
   );
