@@ -1,6 +1,11 @@
 'use client';
 
-import { call, ApiError } from './client';
+import { call, ApiError, getCsrfToken } from './client';
+
+function csrfHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const c = getCsrfToken();
+  return c ? { ...extra, 'x-csrf-token': c } : extra;
+}
 
 export interface AdminThemes {
   defaultId: string;
@@ -49,7 +54,7 @@ export async function putSection<T>(
   return call<T>(`/api/admin/system-settings/${section}`, {
     method: 'PUT',
     body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
+    headers: csrfHeaders({ 'content-type': 'application/json' }),
   });
 }
 
@@ -62,6 +67,7 @@ export async function uploadAsset(field: string, file: File): Promise<{ key: str
   const res = await fetch('/api/admin/system-settings/upload', {
     method: 'POST',
     credentials: 'include',
+    headers: csrfHeaders(),
     body: form,
   });
   if (!res.ok) {
@@ -74,6 +80,7 @@ export async function uploadAsset(field: string, file: File): Promise<{ key: str
 export async function deleteAsset(key: string): Promise<void> {
   await call(`/api/admin/system-settings/upload?key=${encodeURIComponent(key)}`, {
     method: 'DELETE',
+    headers: csrfHeaders(),
   });
 }
 
