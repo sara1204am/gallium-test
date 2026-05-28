@@ -1173,24 +1173,12 @@ model translation {
   @@index([lang, module])
 }
 
-// ─── Theme ────────────────────────────────────────────────────────────────────
-
-// Per-office theme overrides. Null officeId = global default.
-model app_theme {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  officeId  String?  @unique @map("office_id") @db.VarChar(50)
-  primary   String   @default("#2563eb") @db.VarChar(20)
-  primaryFg String   @default("#ffffff") @map("primary_fg") @db.VarChar(20)
-  bg        String   @default("#ffffff") @db.VarChar(20)
-  fg        String   @default("#0f172a") @db.VarChar(20)
-  border    String   @default("#e2e8f0") @db.VarChar(20)
-  muted     String   @default("#64748b") @db.VarChar(20)
-  danger    String   @default("#ef4444") @db.VarChar(20)
-  radius    String   @default("6px") @db.VarChar(20)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
+// ─── System Settings (k/v store, superadmin) ─────────────────────────────────
+model system_setting {
+  key       String   @id @db.VarChar(64)
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
   updatedBy String   @map("updated_by") @db.VarChar(50)
-
-  @@index([officeId])
 }
 
 model user_theme_preference {
