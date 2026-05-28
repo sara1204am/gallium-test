@@ -81,7 +81,7 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
   const offline = useLibraryOffline(item);
 
-  function act(fn: () => Promise<void>, label: string, actionLabel: string, severity: 'success' | 'info' | 'warning' | 'danger' | 'primary' | 'secondary' = 'primary') {
+  function act(fn: () => Promise<void>, label: string, actionLabel: string, severity: 'success' | 'info' | 'warning' | 'danger' | 'secondary' = 'info') {
     showConfirm(
       label,
       `${label}?`,
@@ -269,7 +269,7 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
             </button>
           )}
           {item.status === 'draft' && (
-            <button onClick={() => act(() => publishLibraryItem(item.id), t('library.actions.publishConfirm'), t('library.actions.publish'), 'primary')} disabled={busy} className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 text-sm font-medium transition-colors">
+            <button onClick={() => act(() => publishLibraryItem(item.id), t('library.actions.publishConfirm'), t('library.actions.publish'), 'success')} disabled={busy} className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 text-sm font-medium transition-colors">
               {t('library.actions.publish')}
             </button>
           )}
