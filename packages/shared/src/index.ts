@@ -22,3 +22,17 @@ export * from './types/route-modal';
 export * from './types/library-upload';
 export * from './schemas/library';
 export * from './dsl/index';
+export type {
+  ReportOutput,
+  ReportEngine,
+  ReportStatus,
+  ElementType,
+  CanvasElement,
+  CanvasPage,
+  CanvasState,
+  CanvasZone,
+  DatasourceType,
+  ParameterDef,
+  Datasource,
+  ParamsMap,
+} from './types/reports';

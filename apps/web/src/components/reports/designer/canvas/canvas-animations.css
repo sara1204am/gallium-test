@@ -1,0 +1,62 @@
+/* Canvas editor transitions — no framer-motion, no GSAP */
+
+/* Resize handles: fade-in on element select */
+.canvas-handles {
+  opacity: 0;
+  transition: opacity 100ms ease-in;
+}
+.canvas-element--selected .canvas-handles {
+  opacity: 1;
+}
+
+/* Smart guides: fade in/out */
+.smart-guide {
+  opacity: 0;
+  transition: opacity 80ms ease-out;
+  pointer-events: none;
+}
+.smart-guide--visible {
+  opacity: 1;
+}
+
+/* Properties panel: slide-in first time only */
+.properties-panel--slide-in {
+  animation: propertiesSlideIn 150ms ease-out forwards;
+}
+@keyframes propertiesSlideIn {
+  from { transform: translateX(280px); opacity: 0; }
+  to   { transform: translateX(0);     opacity: 1; }
+}
+
+/* Position tooltip: fade out after drag end */
+.position-tooltip {
+  pointer-events: none;
+  transition: opacity 500ms ease-out;
+}
+.position-tooltip--hidden {
+  opacity: 0;
+}
+
+/* Locked element overlay */
+.canvas-element--locked {
+  cursor: not-allowed;
+}
+.canvas-element--locked .canvas-element-content {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Overflow indicator */
+.canvas-element--overflow {
+  outline: 2px solid var(--red-500, #ef4444);
+  outline-offset: 1px;
+}
+
+/* Selection bounding box */
+.canvas-selection-rect {
+  position: absolute;
+  border: 1px dashed var(--color-primary, #6366f1);
+  background: rgba(99, 102, 241, 0.05);
+  pointer-events: none;
+  z-index: 1000;
+}

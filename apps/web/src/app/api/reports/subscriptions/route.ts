@@ -1,0 +1,74 @@
+import { z } from 'zod';
+import { withAuth } from '@/server/http/with-auth';
+import { json } from '@/server/http/response';
+import { ValidationError } from '@/server/http/errors';
+import { prisma } from '@/server/prisma';
+import { scheduleSubscription } from '@/server/reports/scheduler/cron';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const createSchema = z.object({
+  name: z.string().min(1).max(200),
+  templateId: z.string().uuid(),
+  cronExpr: z.string().min(9).max(100),
+  timezone: z.string().min(1).max(50).default('America/La_Paz'),
+  params: z.record(z.record(z.unknown())).default({}),
+  delivery: z.object({
+    channel: z.enum(['email', 'webhook']),
+    email: z.string().email().optional(),
+    webhookUrl: z.string().url().optional(),
+  }),
+}).strict();
+
+export const GET = withAuth(async ({ claims }) => {
+  const subs = await prisma.reportSubscription.findMany({
+    where: { userId: claims.sub },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      name: true,
+      templateId: true,
+      cronExpr: true,
+      timezone: true,
+      status: true,
+      lastRunAt: true,
+      nextRunAt: true,
+      createdAt: true,
+    },
+  });
+  return json(subs);
+}, { csrf: false });
+
+export const POST = withAuth(async ({ req, claims }) => {
+  let body: z.infer<typeof createSchema>;
+  try {
+    body = createSchema.parse(await req.json());
+  } catch (e) {
+    if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_body', issues: e.issues });
+    throw e;
+  }
+
+  const template = await prisma.reportTemplate.findFirst({
+    where: { id: body.templateId, isPublished: true },
+    select: { id: true },
+  });
+  if (!template) throw new ValidationError({ code: 'template_not_found' });
+
+  const sub = await prisma.reportSubscription.create({
+    data: {
+      name: body.name,
+      templateId: body.templateId,
+      userId: claims.sub,
+      cronExpr: body.cronExpr,
+      timezone: body.timezone,
+      params: body.params as never,
+      delivery: body.delivery as never,
+      status: 'ACTIVE',
+    },
+  });
+
+  await scheduleSubscription(sub);
+
+  return json(sub, 201);
+}, { csrf: true });

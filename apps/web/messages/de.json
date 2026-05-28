@@ -3077,5 +3077,325 @@
       "unhandled_promise": "[TODO] Unhandled promise",
       "console_error": "[TODO] console.error"
     }
+  },
+  "reports": {
+    "title": "Berichte",
+    "templates": {
+      "title": "Vorlagen",
+      "newTemplate": "[TODO] New template",
+      "empty": "[TODO] No templates found.",
+      "published": "[TODO] Published",
+      "draft": "[TODO] Draft",
+      "edit": "[TODO] Edit",
+      "generate": "[TODO] Generate",
+      "columns": {
+        "name": "[TODO] Name",
+        "slug": "[TODO] Slug",
+        "category": "[TODO] Category",
+        "status": "[TODO] Status",
+        "updated": "[TODO] Updated",
+        "actions": "[TODO] Actions"
+      },
+      "defaultName": "[TODO] New template",
+      "createDialog": {
+        "title": "[TODO] New template",
+        "namePlaceholder": "[TODO] e.g. Monthly sales report",
+        "nameLabel": "[TODO] Template name",
+        "cancel": "[TODO] Cancel",
+        "create": "[TODO] Create and open editor",
+        "creating": "[TODO] Creating…",
+        "nameRequired": "[TODO] Template name is required."
+      }
+    },
+    "designer": {
+      "title": "Berichtseditor"
+    },
+    "generated": {
+      "title": "Generierungsverlauf",
+      "allStatuses": "[TODO] All statuses",
+      "filterHint": "[TODO] Showing last 25 results per page.",
+      "loading": "[TODO] Loading…",
+      "empty": "[TODO] No reports generated yet.",
+      "localBadge": "[TODO] Local",
+      "loadMore": "[TODO] Load more",
+      "status": {
+        "done": "[TODO] Done",
+        "pending": "[TODO] Pending",
+        "processing": "[TODO] Processing",
+        "failed": "[TODO] Failed"
+      },
+      "columns": {
+        "template": "[TODO] Template",
+        "status": "[TODO] Status",
+        "engine": "[TODO] Engine",
+        "size": "[TODO] Size",
+        "date": "[TODO] Date"
+      },
+      "actions": {
+        "download": "[TODO] Download",
+        "verify": "[TODO] Verify document"
+      }
+    },
+    "marketplace": {
+      "title": "Marketplace",
+      "subtitle": "[TODO] Browse and import shared report templates from your organization.",
+      "searchPlaceholder": "[TODO] Search templates…",
+      "allCategories": "[TODO] All categories",
+      "empty": "[TODO] No published templates found.",
+      "import": "[TODO] Import",
+      "importing": "[TODO] Importing…",
+      "imported": "[TODO] Imported",
+      "importedCount": "[TODO] {count} template(s) imported to your library"
+    },
+    "admin": {
+      "pki": {
+        "title": "PKI-Panel",
+        "caStatus": "[TODO] Certificate Authority",
+        "caStatusValue": "[TODO] Status: {status}",
+        "notInitialized": "[TODO] Not initialized",
+        "active": "[TODO] Active",
+        "initBtn": "[TODO] Initialize PKI",
+        "initConfirm": "[TODO] This will generate the root CA and intermediate certificates. Proceed?",
+        "initSuccess": "[TODO] PKI initialized successfully.",
+        "tabCerts": "[TODO] User certificates",
+        "tabRevoked": "[TODO] Revoked",
+        "tabAudit": "[TODO] Audit log",
+        "emptyCerts": "[TODO] No active certificates.",
+        "emptyRevoked": "[TODO] No revoked certificates.",
+        "emptyAudit": "[TODO] No audit entries.",
+        "col": {
+          "userId": "[TODO] User ID",
+          "serial": "[TODO] Serial",
+          "validTo": "[TODO] Valid to",
+          "status": "[TODO] Status",
+          "revokedAt": "[TODO] Revoked at",
+          "reason": "[TODO] Reason",
+          "signedAt": "[TODO] Signed at"
+        }
+      },
+      "apiKeys": {
+        "title": "[TODO] API Keys",
+        "subtitle": "[TODO] Manage API keys for programmatic report generation via Report as API.",
+        "addKey": "[TODO] New API Key",
+        "createTitle": "[TODO] Create API Key",
+        "keyCreated": "[TODO] API Key created",
+        "keyCreatedHint": "[TODO] Copy this key now — it will not be shown again.",
+        "dismiss": "[TODO] I have saved my key",
+        "create": "[TODO] Create",
+        "creating": "[TODO] Creating…",
+        "cancel": "[TODO] Cancel",
+        "loading": "[TODO] Loading keys…",
+        "empty": "[TODO] No API keys yet.",
+        "revoke": "[TODO] Revoke",
+        "fields": {
+          "name": "[TODO] Name",
+          "allowedSlugs": "[TODO] Allowed slugs (comma-separated)",
+          "rateLimit": "[TODO] Rate limit (req/hour)"
+        },
+        "columns": {
+          "name": "[TODO] Name",
+          "prefix": "[TODO] Prefix",
+          "slugs": "[TODO] Allowed slugs",
+          "rateLimit": "[TODO] Rate limit",
+          "lastUsed": "[TODO] Last used",
+          "actions": "[TODO] Actions"
+        }
+      },
+      "monitor": {
+        "title": "[TODO] Queue monitor",
+        "bullBoardLink": "[TODO] Open Bull Board",
+        "loading": "[TODO] Loading metrics…",
+        "error": "[TODO] Failed to load metrics.",
+        "errorRate": "[TODO] Error rate (last 24 h)",
+        "kpi": {
+          "waiting": "[TODO] Waiting",
+          "active": "[TODO] Active",
+          "completedToday": "[TODO] Completed today",
+          "failedToday": "[TODO] Failed today"
+        },
+        "chart": {
+          "title": "[TODO] Throughput — last 24 hours",
+          "label": "[TODO] Reports generated",
+          "noData": "[TODO] No data in the last 24 hours."
+        }
+      }
+    },
+    "examples": {
+      "factSheet": {
+        "action": "Datenblatt herunterladen",
+        "title": "[TODO] Beneficiary fact sheet"
+      },
+      "roster": {
+        "action": "Liste exportieren",
+        "title": "[TODO] Beneficiary roster"
+      },
+      "certificate": {
+        "action": "Zertifikat herunterladen",
+        "title": "[TODO] Enrollment certificate"
+      }
+    },
+    "hub": {
+      "title": "[TODO] Reports",
+      "subtitle": "[TODO] Generate, schedule, and distribute reports.",
+      "templates": "[TODO] Templates",
+      "templatesDesc": "[TODO] Design and publish report templates.",
+      "subscriptions": "[TODO] Subscriptions",
+      "subscriptionsDesc": "[TODO] Schedule automatic report delivery.",
+      "broadcasting": "[TODO] Broadcasting",
+      "broadcastingDesc": "[TODO] Send reports to multiple recipients.",
+      "generated": "[TODO] History",
+      "generatedDesc": "[TODO] View previously generated reports.",
+      "marketplace": "[TODO] Marketplace",
+      "marketplaceDesc": "[TODO] Browse shared report templates."
+    },
+    "viewer": {
+      "title": "[TODO] Report preview",
+      "open": "[TODO] View report",
+      "generating": "[TODO] Generating…",
+      "error": "[TODO] Failed to generate report"
+    },
+    "subscriptions": {
+      "title": "[TODO] Subscriptions",
+      "create": "[TODO] New subscription",
+      "empty": "[TODO] No subscriptions configured.",
+      "status": {
+        "active": "[TODO] Active",
+        "paused": "[TODO] Paused",
+        "expired": "[TODO] Expired"
+      },
+      "columns": {
+        "name": "[TODO] Name",
+        "schedule": "[TODO] Schedule",
+        "status": "[TODO] Status",
+        "lastRun": "[TODO] Last run",
+        "actions": "[TODO] Actions"
+      },
+      "actions": {
+        "pause": "[TODO] Pause",
+        "resume": "[TODO] Resume",
+        "delete": "[TODO] Delete",
+        "history": "[TODO] History"
+      },
+      "cron": {
+        "customExpr": "[TODO] Custom expression",
+        "apply": "[TODO] Apply",
+        "formatHint": "[TODO] Format: min hour day month weekday",
+        "nextRuns": "[TODO] Next runs (approx.)"
+      },
+      "wizard": {
+        "step1": "[TODO] Template",
+        "step2": "[TODO] Parameters",
+        "step3": "[TODO] Schedule",
+        "step4": "[TODO] Delivery",
+        "step5": "[TODO] Review",
+        "selectTemplateLabel": "[TODO] Select template",
+        "selectTemplatePlaceholder": "[TODO] Choose a published template",
+        "paramsLabel": "[TODO] Parameters",
+        "addParam": "[TODO] + Add parameter",
+        "dynamicParamsHint": "[TODO] Use expressions like 'hoy', 'inicio_mes_anterior' for dynamic dates.",
+        "timezoneLabel": "[TODO] Timezone",
+        "deliveryChannelLabel": "[TODO] Delivery channel",
+        "emailLabel": "[TODO] Recipient email",
+        "webhookLabel": "[TODO] Webhook URL",
+        "nameLabel": "[TODO] Subscription name",
+        "namePlaceholder": "[TODO] My monthly report",
+        "summaryTemplate": "[TODO] Template",
+        "summaryCron": "[TODO] Schedule",
+        "summaryDelivery": "[TODO] Delivery",
+        "createError": "[TODO] Failed to create subscription",
+        "back": "[TODO] Back",
+        "next": "[TODO] Next",
+        "create": "[TODO] Create subscription",
+        "creating": "[TODO] Creating…"
+      },
+      "createDesc": "[TODO] Configure a recurring schedule to generate and deliver reports automatically."
+    },
+    "broadcasting": {
+      "title": "[TODO] Broadcasting",
+      "create": "[TODO] New broadcasting",
+      "createDesc": "[TODO] Send reports to multiple recipients at once.",
+      "empty": "[TODO] No broadcasts yet.",
+      "status": {
+        "pending": "[TODO] Pending",
+        "running": "[TODO] Running",
+        "done": "[TODO] Done",
+        "failed": "[TODO] Failed",
+        "paused": "[TODO] Paused",
+        "cancelled": "[TODO] Cancelled"
+      },
+      "columns": {
+        "name": "[TODO] Name",
+        "status": "[TODO] Status",
+        "progress": "[TODO] Progress",
+        "started": "[TODO] Started"
+      },
+      "actions": {
+        "start": "[TODO] Start",
+        "starting": "[TODO] Starting…",
+        "pause": "[TODO] Pause",
+        "cancel": "[TODO] Cancel"
+      },
+      "progress": {
+        "title": "[TODO] Progress",
+        "sent": "[TODO] {count} sent",
+        "failed": "[TODO] {count} failed",
+        "pause": "[TODO] Pause",
+        "cancel": "[TODO] Cancel",
+        "columns": {
+          "name": "[TODO] Name",
+          "email": "[TODO] Email",
+          "status": "[TODO] Status",
+          "processed": "[TODO] Processed at"
+        }
+      },
+      "import": {
+        "selectFile": "[TODO] Select CSV",
+        "hint": "[TODO] Required columns: externalId, name. Optional: email.",
+        "missingColumns": "[TODO] Missing required columns",
+        "preview": "[TODO] Preview (first {count} rows)"
+      },
+      "wizard": {
+        "step1": "[TODO] Template & delivery",
+        "step2": "[TODO] Parameters",
+        "step3": "[TODO] Recipients",
+        "step4": "[TODO] Confirm",
+        "templateLabel": "[TODO] Template",
+        "selectTemplate": "[TODO] Choose a published template",
+        "deliveryLabel": "[TODO] Delivery channel",
+        "webhookUrl": "[TODO] Webhook URL",
+        "emailSubject": "[TODO] Email subject",
+        "emailSubjectPlaceholder": "[TODO] Your report is ready",
+        "paramsLabel": "[TODO] Parameters",
+        "noParams": "[TODO] No configurable parameters for this template.",
+        "manualTab": "[TODO] Manual",
+        "csvTab": "[TODO] Import CSV",
+        "namePlaceholder": "[TODO] Recipient name",
+        "addRecipient": "[TODO] Add recipient",
+        "recipientCount": "[TODO] {count} recipients",
+        "nameLabel": "[TODO] Broadcasting name",
+        "namePlaceholder2": "[TODO] e.g. Monthly report batch",
+        "summaryTemplate": "[TODO] Template",
+        "summaryRecipients": "[TODO] Recipients",
+        "summaryDelivery": "[TODO] Delivery",
+        "createError": "[TODO] Failed to create broadcasting",
+        "back": "[TODO] Back",
+        "next": "[TODO] Next",
+        "create": "[TODO] Create broadcasting",
+        "creating": "[TODO] Creating…"
+      }
+    },
+    "verify": {
+      "title": "[TODO] Document verification",
+      "checking": "[TODO] Verifying document…",
+      "valid": "[TODO] Document is authentic",
+      "invalid": "[TODO] Document not found",
+      "error": "[TODO] Verification failed",
+      "generatedAt": "[TODO] Generated",
+      "template": "[TODO] Template",
+      "signedBy": "[TODO] Digitally signed",
+      "hash": "[TODO] Document hash",
+      "poweredBy": "[TODO] Verified by Gallium-10 PKI",
+      "rateLimited": "[TODO] Too many verification requests. Please wait a moment."
+    }
   }
 }

@@ -17,6 +17,7 @@ import {
 import { listDocuments, getDownload, type DmsListItem } from '@/lib/api/dms';
 import { ApiError } from '@/lib/api/client';
 import { trackRecentItem } from '@/hooks/useRecentItems';
+import { ReportButton } from '@/components/reports/viewer/ReportButton';
 
 interface EntityAuditEntry {
   id: string;
@@ -62,6 +63,7 @@ async function fetchExplanation(row: BeneficiaryRow): Promise<string> {
 export default function BeneficiaryDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('dashboardPages');
+  const tReports = useTranslations('reports.examples');
 
   const [row, setRow] = useState<BeneficiaryRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -164,7 +166,21 @@ export default function BeneficiaryDetailPage() {
           </span>
           <div style={{ flex: 1 }} />
           {!row.softDelete && (
-            <Link href={`/beneficiaries/${id}/edit`} style={styles.editLink}>{t('beneficiaries.detail.editLink')}</Link>
+            <>
+              <ReportButton
+                reportSlug="ficha-beneficiario"
+                params={{ id }}
+                label={tReports('factSheet.action')}
+                output="pdf"
+              />
+              <ReportButton
+                reportSlug="constancia-beneficiario"
+                params={{ id }}
+                label={tReports('certificate.action')}
+                output="pdf"
+              />
+              <Link href={`/beneficiaries/${id}/edit`} style={styles.editLink}>{t('beneficiaries.detail.editLink')}</Link>
+            </>
           )}
         </div>
         {row.office && (

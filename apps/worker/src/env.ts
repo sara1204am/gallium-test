@@ -40,6 +40,8 @@ const schema = z.object({
   OPENAI_LOGS_MODEL: z.string().optional(),
   // Puppeteer — path to system Chromium; if unset, Puppeteer looks for its own bundled browser.
   CHROMIUM_PATH: z.string().optional(),
+  // Report generation
+  REPORT_JOB_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
   // Helpdesk — set HELPDESK_PROVIDER=freshdesk|zendesk|none (default: none)
   HELPDESK_PROVIDER: z.enum(['freshdesk', 'zendesk', 'none']).default('none'),
   FRESHDESK_API_KEY: z.string().optional(),

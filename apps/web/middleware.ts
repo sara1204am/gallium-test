@@ -36,6 +36,8 @@ const PUBLIC_PATHS = [
   // external users. The service layer enforces status=published + scan check.
   '/library/ql',
   '/api/library/ql',
+  // Document hash verification — public, rate-limited by IP in the page.
+  '/verify',
 ];
 
 // Portal-public surface — magic link request and verify must work

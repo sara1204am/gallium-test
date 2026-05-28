@@ -1,0 +1,432 @@
+'use client';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Button } from 'primereact/button';
+import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
+import { ElementRenderer } from '../elements/ElementRenderer';
+
+const PT_TO_PX = 1.333;
+
+const PAGE_SIZES_PT: Record<string, [number, number]> = {
+  A4: [595, 842], A3: [842, 1191], A5: [420, 595], Letter: [612, 792], Legal: [612, 1008],
+};
+
+// ─── Mock data (brief §18: datos de ejemplo configurados en el datasource) ────
+
+function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Record<string, unknown[]> {
+  const data: Record<string, unknown[]> = {};
+  const dsMap = new Map(datasources.map((d) => [d.id, d]));
+
+  for (const el of elements) {
+    const dsId = el.props['datasourceId'] as string | undefined;
+    if (!dsId || dsId in data) continue;
+
+    const ds = dsMap.get(dsId);
+    if (!ds) continue;
+
+    if (ds.type === 'static') {
+      data[dsId] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+    } else if (ds.sampleData !== undefined) {
+      data[dsId] = Array.isArray(ds.sampleData) ? ds.sampleData as Record<string, unknown>[] : [ds.sampleData as Record<string, unknown>];
+    }
+  }
+
+  return data;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function collectDatasourcesByType(
+  elements: CanvasElement[],
+  datasources: Datasource[],
+): { paramDatasources: Datasource[]; prismaQueryDatasources: Datasource[]; externalDatasources: Datasource[] } {
+  const dsMap = new Map(datasources.map((d) => [d.id, d]));
+  const seen = new Set<string>();
+  const paramDatasources: Datasource[] = [];
+  const prismaQueryDatasources: Datasource[] = [];
+  const externalDatasources: Datasource[] = [];
+  for (const el of elements) {
+    const dsId = el.props['datasourceId'] as string | undefined;
+    if (!dsId || seen.has(dsId)) continue;
+    seen.add(dsId);
+    const ds = dsMap.get(dsId);
+    if (!ds) continue;
+    if (ds.type === 'internal') paramDatasources.push(ds);
+    else if (ds.type === 'prisma-query') prismaQueryDatasources.push(ds);
+    else if (ds.type === 'rest-api' || ds.type === 'graphql') externalDatasources.push(ds);
+  }
+  return { paramDatasources, prismaQueryDatasources, externalDatasources };
+}
+
+// ─── Per-datasource param inputs ──────────────────────────────────────────────
+
+interface DsParamState {
+  [dsId: string]: Record<string, string>;
+}
+
+function DatasourceParamSection({
+  ds,
+  values,
+  onChange,
+}: {
+  ds: Datasource;
+  values: Record<string, string>;
+  onChange: (dsId: string, params: Record<string, string>) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const label = ds.name ?? ds.queryKey ?? ds.id;
+  const paramDefs = ds.params ?? [];
+
+  return (
+    <div style={{ marginBottom: 6, border: '1px solid var(--color-border)', borderRadius: 4 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 4, padding: '3px 6px', background: 'var(--color-surface)', border: 'none', cursor: 'pointer', fontSize: 10, fontWeight: 600, color: 'var(--color-text-secondary)' }}
+      >
+        <i className={`pi ${open ? 'pi-chevron-down' : 'pi-chevron-right'}`} style={{ fontSize: 9 }} />
+        {label}
+      </button>
+
+      {open && (
+        <div style={{ padding: '4px 6px' }}>
+          {paramDefs.length > 0 ? (
+            paramDefs.map((p) => (
+              <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
+                <label style={{ fontSize: 10, minWidth: 70, color: 'var(--color-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.label ?? p.name}>
+                  {p.label ?? p.name}
+                  {p.required && <span style={{ color: 'var(--color-danger)' }}> *</span>}
+                </label>
+                <input
+                  value={values[p.name] ?? ''}
+                  onChange={(e) => onChange(ds.id, { ...values, [p.name]: e.target.value })}
+                  placeholder={String(p.default ?? '')}
+                  style={{ flex: 1, height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
+                />
+              </div>
+            ))
+          ) : (
+            // No declared params — free key/value
+            <FreeParamRows dsId={ds.id} values={values} onChange={onChange} />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FreeParamRows({
+  dsId,
+  values,
+  onChange,
+}: {
+  dsId: string;
+  values: Record<string, string>;
+  onChange: (dsId: string, params: Record<string, string>) => void;
+}) {
+  const entries = Object.entries(values);
+  const rows = entries.length > 0 ? entries : [['', ''] as [string, string]];
+
+  function set(oldKey: string, newKey: string, val: string) {
+    const next: Record<string, string> = {};
+    for (const [k, v] of Object.entries(values)) {
+      if (k === oldKey) { if (newKey) next[newKey] = val; }
+      else next[k] = v;
+    }
+    if (!oldKey && newKey) next[newKey] = val;
+    onChange(dsId, next);
+  }
+
+  return (
+    <>
+      {rows.map(([k, v], i) => (
+        <div key={i} style={{ display: 'flex', gap: 3, marginBottom: 3 }}>
+          <input
+            value={k}
+            onChange={(e) => set(k, e.target.value, v)}
+            placeholder="clave"
+            style={{ width: '44%', height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
+          />
+          <input
+            value={v}
+            onChange={(e) => set(k, k, e.target.value)}
+            placeholder="valor"
+            style={{ flex: 1, height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
+          />
+          {k && (
+            <button type="button" onClick={() => { const n = { ...values }; delete n[k]; onChange(dsId, n); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-secondary)', padding: 0, lineHeight: 1 }}>
+              <i className="pi pi-times" style={{ fontSize: 9 }} />
+            </button>
+          )}
+        </div>
+      ))}
+      {entries.length > 0 && (
+        <button type="button" onClick={() => onChange(dsId, { ...values, '': '' })} style={{ fontSize: 10, color: 'var(--color-primary)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0' }}>
+          + agregar
+        </button>
+      )}
+    </>
+  );
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+interface LivePreviewPanelProps {
+  canvasState: CanvasState;
+  selectedElementIds: string[];
+  templateId: string;
+  datasources?: Datasource[];
+}
+
+function loadPreviewStorage(templateId: string): { dsParams: DsParamState; mode: 'mock' | 'real'; zoom: number } {
+  if (typeof window === 'undefined') return { dsParams: {}, mode: 'mock', zoom: 0.5 };
+  try {
+    const raw = localStorage.getItem(`rpt-preview:${templateId}`);
+    if (!raw) return { dsParams: {}, mode: 'mock', zoom: 0.5 };
+    return { dsParams: {}, mode: 'mock', zoom: 0.5, ...JSON.parse(raw) as object };
+  } catch { return { dsParams: {}, mode: 'mock', zoom: 0.5 }; }
+}
+
+export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, datasources = [] }: LivePreviewPanelProps) {
+  const [previewZoom, setPreviewZoom] = useState(() => loadPreviewStorage(templateId).zoom);
+  const [mode, setMode] = useState<'mock' | 'real'>(() => loadPreviewStorage(templateId).mode);
+  const [resolvedData, setResolvedData] = useState<Record<string, unknown[]>>({});
+
+  const [dsParams, setDsParams] = useState<DsParamState>(() => loadPreviewStorage(templateId).dsParams);
+
+  // Persist params, mode, and zoom across panel close/reopen
+  useEffect(() => {
+    try {
+      localStorage.setItem(`rpt-preview:${templateId}`, JSON.stringify({ dsParams, mode, zoom: previewZoom }));
+    } catch { /* storage full or unavailable */ }
+  }, [templateId, dsParams, mode, previewZoom]);
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
+  const [pw, ph] = PAGE_SIZES_PT[currentPage?.size ?? 'A4'] ?? [595, 842];
+  const pageW = (currentPage?.orientation === 'landscape' ? ph! : pw!) * PT_TO_PX;
+  const pageH = (currentPage?.orientation === 'landscape' ? pw! : ph!) * PT_TO_PX;
+  const elements = currentPage?.elements ?? [];
+
+  useEffect(() => {
+    if (mode === 'mock') {
+      setResolvedData(buildMockData(elements, datasources));
+    }
+  }, [elements, datasources, mode]);
+
+  // Seed static datasources when switching to real
+  useEffect(() => {
+    if (mode !== 'real') return;
+    const base: Record<string, unknown[]> = {};
+    const dsMap = new Map(datasources.map((d) => [d.id, d]));
+    const seen = new Set<string>();
+    for (const el of elements) {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      if (!dsId || seen.has(dsId)) continue;
+      seen.add(dsId);
+      const ds = dsMap.get(dsId);
+      if (ds?.type === 'static') {
+        base[dsId] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+      }
+    }
+    setResolvedData((prev) => ({ ...prev, ...base }));
+  }, [mode, elements, datasources]);
+
+  const { paramDatasources, prismaQueryDatasources, externalDatasources } = collectDatasourcesByType(elements, datasources);
+  const allPreviewDatasources = [...paramDatasources, ...prismaQueryDatasources, ...externalDatasources];
+
+  // Auto-fetch prisma-query datasources when switching to real mode (no user params needed)
+  useEffect(() => {
+    if (mode !== 'real' || prismaQueryDatasources.length === 0) return;
+    void (async () => {
+      try {
+        const results = await Promise.all(
+          prismaQueryDatasources.map(async (ds) => {
+            const res = await fetch('/api/reports/datasources/preview', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({
+                type: 'prisma-query',
+                model: ds.model,
+                where: ds.where,
+                select: ds.select,
+                orderBy: ds.orderBy,
+              }),
+            });
+            const data = await res.json() as { rows?: unknown[]; error?: { code: string } };
+            if (!res.ok) return null;
+            return { id: ds.id, rows: data.rows ?? [] };
+          }),
+        );
+        const patch: Record<string, unknown[]> = {};
+        for (const r of results) { if (r) patch[r.id] = r.rows as unknown[]; }
+        setResolvedData((prev) => ({ ...prev, ...patch }));
+      } catch { /* ignore preview errors */ }
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, prismaQueryDatasources.map((d) => d.id).join(',')]);
+
+  const handleFetchAll = useCallback(async () => {
+    if (allPreviewDatasources.length === 0) return;
+    setFetching(true);
+    setFetchError(null);
+    try {
+      const results = await Promise.all(
+        allPreviewDatasources.map(async (ds) => {
+          let body: Record<string, unknown>;
+          if (ds.type === 'prisma-query') {
+            body = { type: 'prisma-query', model: ds.model, where: ds.where, select: ds.select, orderBy: ds.orderBy };
+          } else if (ds.type === 'rest-api') {
+            body = { type: 'rest-api', url: ds.url, params: dsParams[ds.id] ?? {} };
+          } else if (ds.type === 'graphql') {
+            body = { type: 'graphql', url: ds.url, graphqlQuery: ds.graphqlQuery, params: dsParams[ds.id] ?? {} };
+          } else {
+            if (!ds.queryKey) return null;
+            body = { type: 'internal', queryKey: ds.queryKey, params: dsParams[ds.id] ?? {} };
+          }
+          const res = await fetch('/api/reports/datasources/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(body),
+          });
+          const data = await res.json() as { rows?: unknown[]; error?: { code: string } };
+          if (!res.ok) throw new Error(data.error?.code ?? 'error');
+          return { id: ds.id, rows: data.rows ?? [] };
+        }),
+      );
+      const patch: Record<string, unknown[]> = {};
+      for (const r of results) { if (r) patch[r.id] = r.rows as unknown[]; }
+      setResolvedData((prev) => ({ ...prev, ...patch }));
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : 'Error al obtener datos');
+    } finally {
+      setFetching(false);
+    }
+  }, [allPreviewDatasources, dsParams]);
+
+  function handleDsParamChange(dsId: string, params: Record<string, string>) {
+    setDsParams((prev) => ({ ...prev, [dsId]: params }));
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+      {/* Controls */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, flexWrap: 'wrap' }}>
+        <Button label="Mock" size="small" severity="secondary" outlined={mode !== 'mock'} text={mode !== 'mock'} onClick={() => setMode('mock')} style={{ fontSize: 11 }} />
+        <Button label="Real" size="small" severity="secondary" outlined={mode !== 'real'} text={mode !== 'real'} onClick={() => setMode('real')} style={{ fontSize: 11 }} />
+        <input
+          type="range" min={25} max={200} value={Math.round(previewZoom * 100)}
+          onChange={(e) => setPreviewZoom(Number(e.target.value) / 100)}
+          style={{ width: 60 }}
+        />
+        <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', minWidth: 30 }}>{Math.round(previewZoom * 100)}%</span>
+      </div>
+
+      {/* Real mode: param inputs only for internal (whitelisted) datasources */}
+      {mode === 'real' && allPreviewDatasources.length > 0 && (
+        <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', flexShrink: 0 }}>
+          {paramDatasources.length > 0 && (
+            <>
+              <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 4 }}>
+                PARÁMETROS
+              </div>
+              {paramDatasources.map((ds) => (
+                <DatasourceParamSection
+                  key={ds.id}
+                  ds={ds}
+                  values={dsParams[ds.id] ?? {}}
+                  onChange={handleDsParamChange}
+                />
+              ))}
+            </>
+          )}
+          {prismaQueryDatasources.length > 0 && (
+            <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 4, fontStyle: 'italic' }}>
+              <i className="pi pi-database" style={{ marginRight: 4, fontSize: 9 }} />
+              {prismaQueryDatasources.map((d) => d.name ?? d.model ?? d.id).join(', ')} — cargado automáticamente
+            </div>
+          )}
+          {externalDatasources.length > 0 && (
+            <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 4, fontStyle: 'italic' }}>
+              <i className="pi pi-globe" style={{ marginRight: 4, fontSize: 9 }} />
+              {externalDatasources.map((d) => d.name ?? d.url ?? d.id).join(', ')} — llamada externa (servidor)
+            </div>
+          )}
+          {fetchError && (
+            <p style={{ fontSize: 10, color: 'var(--color-danger)', marginBottom: 4 }}>{fetchError}</p>
+          )}
+          <Button
+            label="Actualizar"
+            icon={fetching ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'}
+            size="small"
+            onClick={() => void handleFetchAll()}
+            disabled={fetching}
+            style={{ fontSize: 11 }}
+          />
+        </div>
+      )}
+
+      {/* Mock mode: notice if datasource has no sampleData configured */}
+      {mode === 'mock' && (
+        (() => {
+          const missing = datasources.filter((ds) =>
+            ds.type !== 'static' && !ds.sampleData &&
+            elements.some((el) => el.props['datasourceId'] === ds.id)
+          );
+          if (missing.length === 0) return null;
+          return (
+            <div style={{ padding: '4px 8px', background: 'var(--color-warning-bg, #fef3c7)', fontSize: 10, color: 'var(--color-warning, #92400e)', flexShrink: 0 }}>
+              <i className="pi pi-exclamation-triangle" style={{ marginRight: 4 }} />
+              {missing.map((d) => d.name ?? d.queryKey ?? d.id).join(', ')} — configurá datos de ejemplo en el datasource para ver el preview.
+            </div>
+          );
+        })()
+      )}
+
+      {/* Canvas */}
+      <div style={{ flex: 1, overflow: 'auto', background: 'var(--color-surface-secondary)', padding: 16, display: 'flex', justifyContent: 'center' }}>
+        <div style={{ position: 'relative', width: pageW * previewZoom, height: pageH * previewZoom, flexShrink: 0 }}>
+          <div style={{ position: 'absolute', top: 0, left: 0, width: pageW, height: pageH, background: '#fff', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', transformOrigin: 'top left', transform: `scale(${previewZoom})` }}>
+            {elements.map((el) => {
+              if (!el.visible) return null;
+              const isSelected = selectedElementIds.includes(el.id);
+              const dsId = el.props['datasourceId'] as string | undefined;
+              const hasMissingData = (el.binding && dsId && !resolvedData[dsId]) || (dsId && !resolvedData[dsId]);
+              return (
+                <div
+                  key={el.id}
+                  style={{
+                    position: 'absolute',
+                    left: el.x * PT_TO_PX,
+                    top: el.y * PT_TO_PX,
+                    width: el.w * PT_TO_PX,
+                    height: el.h * PT_TO_PX,
+                    outline: isSelected ? '2px solid #f59e0b' : hasMissingData ? '2px solid #f97316' : undefined,
+                    outlineOffset: isSelected ? 1 : undefined,
+                  }}
+                >
+                  <ElementRenderer
+                    element={el}
+                    mode="preview"
+                    mockData={resolvedData}
+                    pageIndex={1}
+                    totalPages={canvasState.pages.length}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div style={{ padding: '3px 8px', borderTop: '1px solid var(--color-border)', display: 'flex', gap: 12, fontSize: 10, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
+        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f59e0b', borderRadius: 2, marginRight: 3 }} />Seleccionado</span>
+        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f97316', borderRadius: 2, marginRight: 3 }} />Sin datos</span>
+        <span style={{ marginLeft: 'auto' }}>{mode === 'mock' ? 'Datos de ejemplo' : 'Datos reales'}</span>
+      </div>
+    </div>
+  );
+}

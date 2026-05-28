@@ -1,0 +1,106 @@
+'use client';
+import React, { useRef, useState, useCallback } from 'react';
+import type { CanvasElement } from '@ga10/shared';
+
+// Highlight {{variable}} tokens with a subtle background
+function renderContent(content: string, editing: boolean): React.ReactNode {
+  if (editing) return content;
+  const parts = content.split(/({{[^}]+}})/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('{{') && part.endsWith('}}')) {
+      return (
+        <mark key={i} style={{ background: 'rgba(99,102,241,0.12)', borderRadius: 2, padding: '0 2px', color: 'var(--color-primary, #6366f1)', fontStyle: 'italic' }}>
+          {part}
+        </mark>
+      );
+    }
+    return part;
+  });
+}
+
+interface TextElementProps {
+  element: CanvasElement;
+  mode: 'design' | 'preview';
+  mockData?: Record<string, unknown>;
+  onUpdate?: (patch: Partial<CanvasElement>) => void;
+}
+
+export const TextElement = React.memo(function TextElement({ element, mode, mockData = {}, onUpdate }: TextElementProps) {
+  const props = element.props as {
+    content?: string;
+    placeholder?: string;
+  };
+  const s = element.style ?? {};
+  const [editing, setEditing] = useState(false);
+  const editRef = useRef<HTMLDivElement>(null);
+
+  const rawContent = props.content ?? '';
+
+  // In design mode, if binding is set show the token so the canvas isn't misleading
+  let displayContent = rawContent;
+  if (element.binding) {
+    if (mockData[element.binding] !== undefined) {
+      displayContent = String(mockData[element.binding]);
+    } else if (mode === 'design') {
+      displayContent = `{{${element.binding}}}`;
+    }
+  } else if (mode === 'preview') {
+    displayContent = rawContent.replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? `{{${key}}}`));
+  }
+
+  const isEmpty = !displayContent.trim();
+
+  const startEdit = useCallback(() => {
+    if (mode !== 'design') return;
+    setEditing(true);
+    setTimeout(() => editRef.current?.focus(), 0);
+  }, [mode]);
+
+  const stopEdit = useCallback(() => {
+    if (editRef.current && onUpdate) {
+      const newContent = editRef.current.innerText ?? '';
+      if (newContent !== rawContent) {
+        onUpdate({ props: { ...element.props, content: newContent } });
+      }
+    }
+    setEditing(false);
+  }, [onUpdate, element.props, rawContent]);
+
+  return (
+    <div
+      onDoubleClick={startEdit}
+      style={{
+        width: '100%', height: '100%',
+        fontSize: s.fontSize ?? 12,
+        fontWeight: s.fontWeight ?? 'normal',
+        fontStyle: s.fontStyle ?? 'normal',
+        color: s.color ?? 'inherit',
+        textAlign: (s.textAlign as React.CSSProperties['textAlign']) ?? 'left',
+        backgroundColor: s.backgroundColor,
+        padding: s.padding ?? 4,
+        overflow: 'hidden',
+        boxSizing: 'border-box',
+        cursor: mode === 'design' ? 'text' : 'default',
+        border: editing ? '1px solid var(--color-primary)' : undefined,
+        outline: 'none',
+      }}
+    >
+      {editing ? (
+        <div
+          ref={editRef}
+          contentEditable
+          suppressContentEditableWarning
+          onBlur={stopEdit}
+          style={{ width: '100%', outline: 'none', minHeight: '1em' }}
+          dangerouslySetInnerHTML={{ __html: rawContent }}
+        />
+      ) : isEmpty ? (
+        <span style={{ color: 'var(--color-text-secondary, #9ca3af)', fontStyle: 'italic', fontSize: '0.9em' }}>
+          {props.placeholder ?? (element.binding ? `{{${element.binding}}}` : 'Texto...')}
+        </span>
+      ) : (
+        <span>{renderContent(displayContent, false)}</span>
+      )}
+    </div>
+  );
+});

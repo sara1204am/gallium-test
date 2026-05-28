@@ -1,0 +1,154 @@
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+
+export default async function ReportsHubPage() {
+  const t = await getTranslations('reports.hub');
+
+  const cards = [
+    { href: '/reports/templates',     icon: 'pi-file-pdf',    label: t('templates'),     desc: t('templatesDesc') },
+    { href: '/reports/subscriptions', icon: 'pi-clock',       label: t('subscriptions'), desc: t('subscriptionsDesc') },
+    { href: '/reports/broadcasting',  icon: 'pi-send',        label: t('broadcasting'),  desc: t('broadcastingDesc') },
+    { href: '/reports/generated',     icon: 'pi-history',     label: t('generated'),     desc: t('generatedDesc') },
+    { href: '/reports/marketplace',   icon: 'pi-th-large',    label: t('marketplace'),   desc: t('marketplaceDesc') },
+  ];
+
+  return (
+    <main style={styles.page}>
+      <header style={styles.header}>
+        <p style={styles.crumb}>
+          <Link href="/">Gallium</Link> / {t('title')}
+        </p>
+        <div style={styles.titleRow}>
+          <div>
+            <h1 style={styles.title}>{t('title')}</h1>
+            <p className="text-muted-foreground mt-1 text-sm">{t('subtitle')}</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((card) => (
+          <Link
+            key={card.href}
+            href={card.href}
+            className="reports-hub-card group"
+          >
+            {/* Icon container */}
+            <div className="reports-hub-card__icon">
+              <span className={`pi ${card.icon}`} />
+            </div>
+
+            {/* Text content */}
+            <div className="reports-hub-card__content">
+              <p className="reports-hub-card__title">{card.label}</p>
+              <p className="reports-hub-card__desc">{card.desc}</p>
+            </div>
+
+            {/* Navigation arrow */}
+            <div className="reports-hub-card__arrow">
+              <span className="pi pi-arrow-right" />
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      <style>{`
+        .reports-hub-card {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 24px;
+          background: #ffffff;
+          border-radius: 16px;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+          cursor: pointer;
+          text-decoration: none !important;
+          transition: box-shadow 200ms ease, transform 200ms ease;
+          outline: none;
+        }
+        .reports-hub-card:hover {
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10), 0 2px 8px rgba(0, 0, 0, 0.06);
+          transform: translateY(-2px);
+          text-decoration: none !important;
+        }
+        .reports-hub-card:focus-visible {
+          box-shadow: 0 0 0 3px #3b82f6, 0 8px 24px rgba(0, 0, 0, 0.10);
+          transform: translateY(-2px);
+        }
+        .reports-hub-card__icon {
+          flex-shrink: 0;
+          width: 56px;
+          height: 56px;
+          min-width: 44px;
+          min-height: 44px;
+          background: #EEF4FF;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 200ms ease;
+        }
+        .reports-hub-card:hover .reports-hub-card__icon {
+          background: #dbeafe;
+        }
+        .reports-hub-card__icon .pi {
+          font-size: 22px;
+          color: #3b82f6;
+        }
+        .reports-hub-card__content {
+          flex: 1;
+          min-width: 0;
+        }
+        .reports-hub-card__title {
+          font-size: 17px;
+          font-weight: 600;
+          color: #111827;
+          line-height: 1.3;
+          transition: color 200ms ease;
+        }
+        .reports-hub-card:hover .reports-hub-card__title {
+          color: #1d4ed8;
+        }
+        .reports-hub-card__desc {
+          font-size: 14px;
+          color: #6b7280;
+          margin-top: 4px;
+          line-height: 1.4;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .reports-hub-card__arrow {
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          transition: background 200ms ease, color 200ms ease;
+        }
+        .reports-hub-card__arrow .pi {
+          font-size: 14px;
+          color: #9ca3af;
+          transition: color 200ms ease, transform 200ms ease;
+        }
+        .reports-hub-card:hover .reports-hub-card__arrow {
+          background: #EEF4FF;
+        }
+        .reports-hub-card:hover .reports-hub-card__arrow .pi {
+          color: #3b82f6;
+          transform: translateX(2px);
+        }
+      `}</style>
+    </main>
+  );
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
+  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
+  titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  title: { margin: 0, fontSize: 22, fontWeight: 600 },
+};

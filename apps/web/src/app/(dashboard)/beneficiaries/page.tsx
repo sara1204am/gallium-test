@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { BeneficiaryListClient } from './beneficiary-list-client';
+import { ReportButton } from '@/components/reports/viewer/ReportButton';
 
 export const metadata = { title: 'Beneficiaries — Gallium' };
 
 export default async function BeneficiariesPage() {
   const t = await getTranslations('dashboardPages');
+  const tReports = await getTranslations('reports.examples');
   return (
     <main style={styles.page}>
       <header style={styles.header}>
@@ -14,9 +16,16 @@ export default async function BeneficiariesPage() {
         </p>
         <div style={styles.titleRow}>
           <h1 style={styles.title}>{t('beneficiaries.title')}</h1>
-          <Link href="/beneficiaries/new" style={styles.addBtn}>
-            {t('beneficiaries.addBtn')}
-          </Link>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <ReportButton
+              reportSlug="roster-beneficiarios-oficina"
+              label={tReports('roster.action')}
+              output="pdf"
+            />
+            <Link href="/beneficiaries/new" style={styles.addBtn}>
+              {t('beneficiaries.addBtn')}
+            </Link>
+          </div>
         </div>
       </header>
       <BeneficiaryListClient />

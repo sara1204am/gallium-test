@@ -30,6 +30,9 @@ export async function register() {
       });
       sdk.start();
     }
+
+    const { initScheduler } = await import('./src/server/reports/scheduler/cron');
+    await initScheduler().catch((err: unknown) => console.error('initScheduler failed:', err));
   }
 
   if (process.env.NEXT_RUNTIME === 'edge') {

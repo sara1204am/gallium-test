@@ -1,0 +1,40 @@
+import { withAuth } from '@/server/http/with-auth';
+import { json } from '@/server/http/response';
+import { NotFoundError, ForbiddenError } from '@/server/http/errors';
+import { prisma } from '@/server/prisma';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+// Returns name + datasources so wizards can render per-datasource param inputs.
+export const GET = withAuth<{ id: string }>(async ({ params }) => {
+  const { id } = await params;
+  const template = await prisma.reportTemplate.findFirst({
+    where: { id, softDelete: false },
+    select: { id: true, name: true, datasources: true },
+  });
+  if (!template) throw new NotFoundError(`Template ${id}`);
+  return json(template);
+}, { csrf: false });
+
+export const DELETE = withAuth<{ id: string }>(async ({ params, claims }) => {
+  const { id } = await params;
+
+  const template = await prisma.reportTemplate.findFirst({
+    where: { id, softDelete: false },
+    select: { id: true, ownerId: true },
+  });
+  if (!template) throw new NotFoundError(`Template ${id}`);
+
+  const isAdmin = claims.roles.some((r) => r === 'admin' || r === 'superadmin');
+  if (!isAdmin && template.ownerId !== claims.sub) {
+    throw new ForbiddenError('not_your_template');
+  }
+
+  await prisma.reportTemplate.update({
+    where: { id },
+    data: { softDelete: true, updatedAt: Date.now() / 1000 },
+  });
+
+  return json({ ok: true });
+}, { csrf: true });

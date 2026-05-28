@@ -1,0 +1,514 @@
+'use client';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+} from '@dnd-kit/core';
+import type { CanvasState, CanvasElement } from '@ga10/shared';
+import type { CanvasAction, GridConfig, RulerConfig } from '@/hooks/useReportCanvas';
+import { CanvasElementHost } from './CanvasElementHost';
+import { CanvasRuler } from './CanvasRuler';
+import { SmartGuides, calculateSmartGuides, type Guide } from './SmartGuides';
+import { CanvasMinimap } from './CanvasMinimap';
+import { PositionTooltip } from './PositionTooltip';
+import { PageTabs } from './PageTabs';
+import { ElementRenderer } from '../elements';
+import './canvas-animations.css';
+
+const PT_TO_PX = 1.333;
+const PAGE_SIZES_PT: Record<string, [number, number]> = {
+  A4:     [595, 842],
+  A3:     [842, 1191],
+  A5:     [420, 595],
+  Letter: [612, 792],
+  Legal:  [612, 1008],
+};
+
+function getPageDimensions(page: { size: string; orientation: string }): { w: number; h: number } {
+  const [pw, ph] = PAGE_SIZES_PT[page.size] ?? [595, 842];
+  return page.orientation === 'landscape' ? { w: ph!, h: pw! } : { w: pw!, h: ph! };
+}
+
+const RULER_THICKNESS = 20;
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 4;
+
+interface ReportCanvasProps {
+  canvasState: CanvasState;
+  dispatch: React.Dispatch<CanvasAction>;
+  gridConfig: GridConfig;
+  rulerConfig: RulerConfig;
+  hoveredElementId: string | null;
+  onHoverElement: (id: string | null) => void;
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  activeZone: 'page' | 'header' | 'footer';
+}
+
+export function ReportCanvas({
+  canvasState,
+  dispatch,
+  gridConfig,
+  rulerConfig,
+  hoveredElementId,
+  onHoverElement,
+  zoom,
+  onZoomChange,
+  activeZone,
+}: ReportCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [pan, setPan] = useState({ x: 40, y: 40 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const panStart = useRef<{ mx: number; my: number; px: number; py: number } | null>(null);
+
+  const [smartGuides, setSmartGuides] = useState<Guide[]>([]);
+  const [tooltipState, setTooltipState] = useState<{ x: number; y: number; w: number; h: number; sx: number; sy: number; visible: boolean }>({ x: 0, y: 0, w: 0, h: 0, sx: 0, sy: 0, visible: false });
+  const tooltipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const selStart = useRef<{ x: number; y: number } | null>(null);
+
+  const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
+  const pageDim = currentPage ? getPageDimensions(currentPage) : { w: 595, h: 842 };
+  const pageWidthPx = pageDim.w * PT_TO_PX * zoom;
+  const pageHeightPx = pageDim.h * PT_TO_PX * zoom;
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor),
+  );
+
+  // Space+drag pan
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setSpaceDown(true); }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceDown(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); };
+  }, []);
+
+  // Ctrl+scroll → zoom; plain scroll → pan (same behavior as Figma/Sketch)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey) {
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        onZoomChange(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom + delta)));
+      } else {
+        setPan((prev) => ({
+          x: prev.x - e.deltaX,
+          y: prev.y - e.deltaY,
+        }));
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoom, onZoomChange]);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (spaceDown) {
+      setIsPanning(true);
+      panStart.current = { mx: e.clientX, my: e.clientY, px: pan.x, py: pan.y };
+      return;
+    }
+    // Start bounding box selection (click on empty canvas)
+    if ((e.target as HTMLElement).closest('.canvas-element')) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    selStart.current = { x: e.clientX - rect.left - pan.x, y: e.clientY - rect.top - pan.y };
+    dispatch({ type: 'SET_SELECTION', elementIds: [] });
+  }, [spaceDown, pan, dispatch]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (isPanning && panStart.current) {
+      setPan({
+        x: panStart.current.px + (e.clientX - panStart.current.mx),
+        y: panStart.current.py + (e.clientY - panStart.current.my),
+      });
+      return;
+    }
+    if (selStart.current) {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const cx = e.clientX - rect.left - pan.x;
+      const cy = e.clientY - rect.top - pan.y;
+      setSelectionRect({
+        x: Math.min(selStart.current.x, cx),
+        y: Math.min(selStart.current.y, cy),
+        w: Math.abs(cx - selStart.current.x),
+        h: Math.abs(cy - selStart.current.y),
+      });
+    }
+  }, [isPanning, pan]);
+
+  const handleMouseUp = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (isPanning) { setIsPanning(false); panStart.current = null; return; }
+    if (selectionRect && selStart.current && currentPage) {
+      // Convert px rect to pt and dispatch bounding-box selection
+      const ptX = selectionRect.x / (PT_TO_PX * zoom);
+      const ptY = selectionRect.y / (PT_TO_PX * zoom);
+      const ptW = selectionRect.w / (PT_TO_PX * zoom);
+      const ptH = selectionRect.h / (PT_TO_PX * zoom);
+      if (ptW > 2 && ptH > 2) {
+        dispatch({
+          type: 'SET_BOUNDING_BOX_SELECTION',
+          pageId: currentPage.id,
+          x: ptX, y: ptY, w: ptW, h: ptH,
+        });
+      }
+      setSelectionRect(null);
+      selStart.current = null;
+    }
+  }, [isPanning, selectionRect, currentPage, zoom, dispatch]);
+
+  const handleDragMove = useCallback((event: DragMoveEvent) => {
+    const { active, delta } = event;
+    const el = active.data.current?.element as CanvasElement | undefined;
+    if (!el || !currentPage) return;
+    const newX = el.x + delta.x / (PT_TO_PX * zoom);
+    const newY = el.y + delta.y / (PT_TO_PX * zoom);
+    const guides = gridConfig.snap ? [] : calculateSmartGuides(
+      el.id, newX, newY, el.w, el.h,
+      currentPage.elements.map((e) => ({ id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, visible: e.visible, locked: e.locked })),
+    );
+    setSmartGuides(guides);
+
+    if (tooltipTimer.current) clearTimeout(tooltipTimer.current);
+    setTooltipState({ x: newX, y: newY, w: el.w, h: el.h, sx: 0, sy: 0, visible: true });
+  }, [currentPage, zoom, gridConfig.snap]);
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, delta } = event;
+    const el = active.data.current?.element as CanvasElement | undefined;
+    const pageId = active.data.current?.pageId as string | undefined;
+    if (!el || !pageId) return;
+
+    let newX = el.x + delta.x / (PT_TO_PX * zoom);
+    let newY = el.y + delta.y / (PT_TO_PX * zoom);
+    if (gridConfig.snap) {
+      newX = Math.round(newX / gridConfig.size) * gridConfig.size;
+      newY = Math.round(newY / gridConfig.size) * gridConfig.size;
+    }
+
+    dispatch({ type: 'MOVE_ELEMENT', pageId, elementId: el.id, x: newX, y: newY });
+    setSmartGuides([]);
+    tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500);
+  }, [zoom, gridConfig, dispatch]);
+
+  const handleSelect = useCallback((elementId: string, multi: boolean) => {
+    const current = canvasState.selectedElementIds;
+    if (multi) {
+      const next = current.includes(elementId)
+        ? current.filter((id) => id !== elementId)
+        : [...current, elementId];
+      dispatch({ type: 'SET_SELECTION', elementIds: next });
+    } else {
+      dispatch({ type: 'SET_SELECTION', elementIds: [elementId] });
+    }
+  }, [canvasState.selectedElementIds, dispatch]);
+
+  const viewportRef = containerRef;
+  const headerZone = canvasState.header?.enabled ? canvasState.header : null;
+  const footerZone = canvasState.footer?.enabled ? canvasState.footer : null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative' }}>
+      {/* Ruler corner + H ruler */}
+      {rulerConfig.visible && (
+        <div style={{ display: 'flex', flexShrink: 0, height: RULER_THICKNESS }}>
+          <div style={{ width: RULER_THICKNESS, flexShrink: 0, background: 'var(--color-surface-secondary, #f3f4f6)', borderRight: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }} />
+          <CanvasRuler
+            orientation="horizontal"
+            length={Math.max(viewportRef.current?.clientWidth ?? 800, 800)}
+            zoom={zoom}
+            offset={pan.x + RULER_THICKNESS}
+            unit={rulerConfig.unit}
+            thickness={RULER_THICKNESS}
+          />
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {/* V ruler */}
+        {rulerConfig.visible && (
+          <CanvasRuler
+            orientation="vertical"
+            length={Math.max(viewportRef.current?.clientHeight ?? 600, 600)}
+            zoom={zoom}
+            offset={pan.y}
+            unit={rulerConfig.unit}
+            thickness={RULER_THICKNESS}
+          />
+        )}
+
+        {/* Canvas viewport */}
+        <div
+          ref={containerRef}
+          role="application"
+          aria-label="Editor de reportes"
+          style={{
+            flex: 1,
+            overflow: 'hidden',
+            position: 'relative',
+            background: 'var(--color-surface-secondary, #f3f4f6)',
+            cursor: spaceDown ? (isPanning ? 'grabbing' : 'grab') : 'default',
+            userSelect: 'none',
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={() => { setIsPanning(false); selStart.current = null; setSelectionRect(null); }}
+        >
+          <DndContext sensors={sensors} onDragMove={handleDragMove} onDragEnd={handleDragEnd}>
+            {/* Canvas content */}
+            <div
+              style={{
+                position: 'absolute',
+                transform: `translate(${pan.x}px, ${pan.y}px)`,
+                transformOrigin: '0 0',
+              }}
+            >
+              {/* ── Header zone ─────────────────────────────────────────────── */}
+              {headerZone && (() => {
+                const hPx = headerZone.height * PT_TO_PX * zoom;
+                const isActive = activeZone === 'header';
+                return (
+                  <div
+                    style={{
+                      width: pageWidthPx,
+                      height: hPx,
+                      position: 'relative',
+                      background: isActive ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.03)',
+                      border: `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(99,102,241,${isActive ? 0.5 : 0.25})`,
+                      boxSizing: 'border-box',
+                      marginBottom: 2,
+                    }}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('.canvas-element')) return;
+                      dispatch({ type: 'SET_ACTIVE_ZONE', zone: 'header' });
+                      dispatch({ type: 'SET_SELECTION', elementIds: [] });
+                    }}
+                  >
+                    <span style={{ position: 'absolute', top: 2, left: 4, fontSize: 9, color: 'rgba(99,102,241,0.7)', fontWeight: 700, letterSpacing: 1, pointerEvents: 'none', userSelect: 'none' }}>
+                      ENCABEZADO — compartido en todas las páginas
+                    </span>
+                    {headerZone.elements.map((el) => (
+                      el.visible && (
+                        <CanvasElementHost
+                          key={el.id}
+                          element={el}
+                          pageId="__header__"
+                          zoom={zoom}
+                          isSelected={canvasState.selectedElementIds.includes(el.id)}
+                          isHovered={hoveredElementId === el.id}
+                          dispatch={dispatch}
+                          onSelect={handleSelect}
+                          onHover={onHoverElement}
+                          onTooltipMove={(x, y, w, h, sx, sy) => setTooltipState({ x, y, w, h, sx, sy, visible: true })}
+                          onDragEnd={() => { tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500); }}
+                          snapSize={gridConfig.snap ? gridConfig.size : 1}
+                          pageDimensions={{ w: pageDim.w, h: headerZone.height }}
+                        >
+                          <ElementRenderer element={el} mode="design"
+                            onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__header__', elementId: el.id, patch })}
+                          />
+                        </CanvasElementHost>
+                      )
+                    ))}
+                  </div>
+                );
+              })()}
+
+              {/* ── Page surface ─────────────────────────────────────────────── */}
+              <div
+                style={{
+                  position: 'relative',
+                  width: pageWidthPx,
+                  height: pageHeightPx,
+                  background: '#fff',
+                  boxShadow: '0 2px 16px rgba(0,0,0,0.1)',
+                  outline: activeZone === 'page' ? 'none' : undefined,
+                }}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('.canvas-element')) return;
+                  if (activeZone !== 'page') dispatch({ type: 'SET_ACTIVE_ZONE', zone: 'page' });
+                }}
+              >
+                {/* Grid — inside the page surface so position:absolute,inset:0 fills it correctly */}
+                {gridConfig.visible && (
+                  <svg
+                    style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible', zIndex: 0 }}
+                    width={pageWidthPx}
+                    height={pageHeightPx}
+                  >
+                    <defs>
+                      <pattern id="grid" width={gridConfig.size * PT_TO_PX * zoom} height={gridConfig.size * PT_TO_PX * zoom} patternUnits="userSpaceOnUse">
+                        <path
+                          d={`M ${gridConfig.size * PT_TO_PX * zoom} 0 L 0 0 0 ${gridConfig.size * PT_TO_PX * zoom}`}
+                          fill="none"
+                          stroke="#e5e7eb"
+                          strokeWidth={0.5}
+                        />
+                      </pattern>
+                    </defs>
+                    <rect width="100%" height="100%" fill="url(#grid)" />
+                  </svg>
+                )}
+
+                {/* Margin Guides (Safe Area) */}
+                {currentPage && currentPage.margins && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: currentPage.margins.top * PT_TO_PX * zoom,
+                      right: currentPage.margins.right * PT_TO_PX * zoom,
+                      bottom: currentPage.margins.bottom * PT_TO_PX * zoom,
+                      left: currentPage.margins.left * PT_TO_PX * zoom,
+                      border: '1px dashed rgba(59, 130, 246, 0.35)', // primary color dashed
+                      pointerEvents: 'none',
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+
+                {/* Smart guides */}
+                <SmartGuides guides={smartGuides} canvasWidth={pageWidthPx} canvasHeight={pageHeightPx} />
+
+                {/* Elements */}
+                {currentPage?.elements.map((el) => (
+                  el.visible && (
+                    <CanvasElementHost
+                      key={el.id}
+                      element={el}
+                      pageId={currentPage.id}
+                      zoom={zoom}
+                      isSelected={canvasState.selectedElementIds.includes(el.id)}
+                      isHovered={hoveredElementId === el.id}
+                      dispatch={dispatch}
+                      onSelect={handleSelect}
+                      onHover={onHoverElement}
+                      onTooltipMove={(x, y, w, h, sx, sy) => setTooltipState({ x, y, w, h, sx, sy, visible: true })}
+                      onDragEnd={() => {
+                        tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500);
+                      }}
+                      snapSize={gridConfig.snap ? gridConfig.size : 1}
+                      pageDimensions={pageDim}
+                    >
+                      <ElementRenderer element={el} mode="design"
+                        onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: currentPage.id, elementId: el.id, patch })}
+                      />
+                    </CanvasElementHost>
+                  )
+                ))}
+
+                {/* Bounding box selection rect */}
+                {selectionRect && selectionRect.w > 2 && selectionRect.h > 2 && (
+                  <div
+                    className="canvas-selection-rect"
+                    style={{
+                      left: selectionRect.x,
+                      top: selectionRect.y,
+                      width: selectionRect.w,
+                      height: selectionRect.h,
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* ── Footer zone ─────────────────────────────────────────────── */}
+              {footerZone && (() => {
+                const fPx = footerZone.height * PT_TO_PX * zoom;
+                const isActive = activeZone === 'footer';
+                return (
+                  <div
+                    style={{
+                      width: pageWidthPx,
+                      height: fPx,
+                      position: 'relative',
+                      background: isActive ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.03)',
+                      border: `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(16,185,129,${isActive ? 0.5 : 0.25})`,
+                      boxSizing: 'border-box',
+                      marginTop: 2,
+                    }}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('.canvas-element')) return;
+                      dispatch({ type: 'SET_ACTIVE_ZONE', zone: 'footer' });
+                      dispatch({ type: 'SET_SELECTION', elementIds: [] });
+                    }}
+                  >
+                    <span style={{ position: 'absolute', bottom: 2, left: 4, fontSize: 9, color: 'rgba(16,185,129,0.7)', fontWeight: 700, letterSpacing: 1, pointerEvents: 'none', userSelect: 'none' }}>
+                      PIE DE PÁGINA — compartido en todas las páginas
+                    </span>
+                    {footerZone.elements.map((el) => (
+                      el.visible && (
+                        <CanvasElementHost
+                          key={el.id}
+                          element={el}
+                          pageId="__footer__"
+                          zoom={zoom}
+                          isSelected={canvasState.selectedElementIds.includes(el.id)}
+                          isHovered={hoveredElementId === el.id}
+                          dispatch={dispatch}
+                          onSelect={handleSelect}
+                          onHover={onHoverElement}
+                          onTooltipMove={(x, y, w, h, sx, sy) => setTooltipState({ x, y, w, h, sx, sy, visible: true })}
+                          onDragEnd={() => { tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500); }}
+                          snapSize={gridConfig.snap ? gridConfig.size : 1}
+                          pageDimensions={{ w: pageDim.w, h: footerZone.height }}
+                        >
+                          <ElementRenderer element={el} mode="design"
+                            onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__footer__', elementId: el.id, patch })}
+                          />
+                        </CanvasElementHost>
+                      )
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          </DndContext>
+
+          {/* Minimap */}
+          <CanvasMinimap
+            pages={canvasState.pages}
+            selectedPageId={canvasState.selectedPageId}
+            viewportWidth={containerRef.current?.clientWidth ?? 800}
+            viewportHeight={containerRef.current?.clientHeight ?? 600}
+            panX={pan.x}
+            panY={pan.y}
+            zoom={zoom}
+          />
+        </div>
+      </div>
+
+      {/* Page tabs */}
+      <PageTabs
+        pages={canvasState.pages}
+        selectedPageId={canvasState.selectedPageId}
+        dispatch={dispatch}
+      />
+
+      {/* Position tooltip */}
+      <PositionTooltip
+        x={tooltipState.x} y={tooltipState.y}
+        w={tooltipState.w} h={tooltipState.h}
+        unit={rulerConfig.unit}
+        visible={tooltipState.visible}
+        screenX={tooltipState.sx}
+        screenY={tooltipState.sy}
+      />
+    </div>
+  );
+}

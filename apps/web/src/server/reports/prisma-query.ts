@@ -1,0 +1,115 @@
+import { prisma } from '@/server/prisma';
+import { ForbiddenError } from '@/server/http/errors';
+
+export interface PrismaModelMeta {
+  label: string;
+  fields: string[];
+}
+
+// Models exposed for prisma-query. Keys match Prisma client property names.
+// Sensitive models (user, role_mapping, passkey_*, audit_*, etc.) are intentionally excluded.
+export const ALLOWED_MODELS: Record<string, PrismaModelMeta> = {
+  beneficiary: {
+    label: 'Beneficiario',
+    fields: ['id', 'firstName', 'lastName', 'email', 'status', 'officeId', 'genderCt', 'gradeLevel', 'cityCt', 'teacherCt', 'birthDate', 'softDelete', 'createdAt'],
+  },
+  office: {
+    label: 'Oficina',
+    fields: ['id', 'name', 'code', 'typeId', 'countryCt', 'regionCt', 'cityCt', 'address', 'phone', 'status', 'softDelete', 'createdAt'],
+  },
+  catalog_item: {
+    label: 'Ítem de catálogo',
+    fields: ['id', 'catalogId', 'code', 'label', 'sortOrder', 'active', 'parentItemId', 'softDelete'],
+  },
+  form_response: {
+    label: 'Respuesta de formulario',
+    fields: ['id', 'formDefinitionId', 'userId', 'values', 'submittedAt'],
+  },
+  address_book: {
+    label: 'Directorio',
+    fields: ['id', 'firstName', 'lastName', 'email', 'phone', 'officeId', 'organization', 'jobCt', 'contactTypeCt', 'createdAt'],
+  },
+  comms_log: {
+    label: 'Registro de comunicaciones',
+    fields: ['id', 'contactId', 'userId', 'actionType', 'direction', 'subject', 'body', 'createdAt'],
+  },
+  notification: {
+    label: 'Notificación',
+    fields: ['id', 'userId', 'type', 'title', 'body', 'read', 'readAt', 'createdAt'],
+  },
+  alert: {
+    label: 'Alerta',
+    fields: ['id', 'userId', 'title', 'content', 'priority', 'type', 'scheduledAt', 'sent', 'softDelete', 'createdAt'],
+  },
+  data_import_batch: {
+    label: 'Lote de importación',
+    fields: ['id', 'userId', 'officeId', 'entityType', 'fileName', 'status', 'totalRows', 'importedCount', 'failedCount', 'createdAt'],
+  },
+};
+
+// Walk the where template and replace {{param}} tokens, preserving value types.
+function interpolateWhere(obj: unknown, params: Record<string, unknown>): unknown {
+  if (typeof obj === 'string') {
+    // Entire value is a single token → return the param value as-is (preserves number/boolean)
+    const single = obj.match(/^\{\{([^}]+)\}\}$/);
+    if (single) {
+      const key = single[1]!.trim();
+      const val = key.split('.').reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], params);
+      return val ?? null;
+    }
+    // Mixed string → replace each token with its string representation
+    return obj.replace(/\{\{([^}]+)\}\}/g, (_, key: string) => {
+      const val = key.trim().split('.').reduce<unknown>((acc, k) => (acc as Record<string, unknown>)?.[k], params);
+      return val != null ? String(val) : '';
+    });
+  }
+  if (Array.isArray(obj)) return obj.map((item) => interpolateWhere(item, params));
+  if (obj !== null && typeof obj === 'object') {
+    return Object.fromEntries(
+      Object.entries(obj as Record<string, unknown>).map(([k, v]) => [k, interpolateWhere(v, params)]),
+    );
+  }
+  return obj;
+}
+
+export interface PrismaQueryConfig {
+  model: string;
+  where?: Record<string, unknown>;
+  select?: string[];
+  orderBy?: Record<string, 'asc' | 'desc'>;
+  take?: number;
+}
+
+export async function executePrismaQuery(
+  config: PrismaQueryConfig,
+  params: Record<string, unknown>,
+): Promise<unknown[]> {
+  const { model, where: whereTpl, select: selectFields, orderBy, take } = config;
+
+  const meta = ALLOWED_MODELS[model];
+  if (!meta) throw new ForbiddenError(`model_not_allowed:${model}`);
+
+  const where = whereTpl
+    ? (interpolateWhere(whereTpl, params) as Record<string, unknown>)
+    : {};
+
+  // Build select: only allow fields declared in meta.fields (prevents leaking hidden columns)
+  const allowedSet = new Set(meta.fields);
+  const resolvedSelect = selectFields && selectFields.length > 0
+    ? selectFields.filter((f) => allowedSet.has(f))
+    : meta.fields;
+  const select = Object.fromEntries(resolvedSelect.map((f) => [f, true]));
+
+  const limit = Math.min(take ?? 200, 1000);
+
+  // AI: any allowed because of dynamic Prisma client access — model is validated against ALLOWED_MODELS above
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows = await (prisma as any)[model].findMany({
+    where,
+    select,
+    ...(orderBy ? { orderBy } : {}),
+    take: limit,
+  });
+
+  return rows as unknown[];
+}

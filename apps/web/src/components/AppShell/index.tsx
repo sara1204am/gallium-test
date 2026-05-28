@@ -32,7 +32,6 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
   { kind: 'link', href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
   { kind: 'link', href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
-  { kind: 'link', href: '/reports/designer', icon: 'pi pi-palette', labelKey: 'reportDesigner' },
   { kind: 'link', href: '/library', icon: 'pi pi-book', labelKey: 'library' },
   { kind: 'link', href: '/address-book', icon: 'pi pi-id-card', labelKey: 'directory' },
 

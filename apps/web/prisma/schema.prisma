@@ -1942,3 +1942,232 @@ model custom_query_definition {
   @@map("custom_query_definition")
 }
 
+
+
+// ── REPORTS MODULE ─────────────────────────────────────────────────────────
+
+model ReportTemplate {
+  id                String   @id @default(uuid()) @db.VarChar(50)
+  name              String   @db.VarChar(200)
+  description       String?  @db.Text
+  slug              String   @unique @db.VarChar(100)
+  category          String   @db.VarChar(50)
+  tags              String[]
+  version           String   @default("1.0") @db.VarChar(20)
+  isPublic          Boolean  @default(false) @map("is_public")
+  isPublished       Boolean  @default(false) @map("is_published")
+  requiresSignature Boolean  @default(false) @map("requires_signature")
+  signatureReason   String?  @map("signature_reason") @db.VarChar(200)
+  engine            String   @default("auto") @db.VarChar(20)
+  canvasJson        Json     @map("canvas_json")
+  datasources       Json
+  parameters        Json
+  publicConfig      Json?    @map("public_config")
+  thumbnail         String?  @db.VarChar(500)
+  folderId          String?  @map("folder_id") @db.VarChar(50)
+  ownerId           String   @map("owner_id") @db.VarChar(50)
+  softDelete        Boolean? @default(false) @map("soft_delete")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt         Float    @map("updated_at")
+
+  versions         ReportTemplateVersion[]
+  generatedReports GeneratedReport[]
+
+  @@index([ownerId])
+  @@index([slug])
+  @@index([isPublished])
+  @@map("report_template_v2")
+}
+
+model ReportTemplateVersion {
+  id         String   @id @default(uuid()) @db.VarChar(50)
+  templateId String   @map("template_id") @db.VarChar(50)
+  version    String   @db.VarChar(20)
+  canvasJson Json     @map("canvas_json")
+  changelog  String?  @db.Text
+  createdBy  String   @map("created_by") @db.VarChar(50)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  template ReportTemplate @relation(fields: [templateId], references: [id])
+
+  @@index([templateId])
+  @@map("report_template_version")
+}
+
+model GeneratedReport {
+  id           String    @id @default(uuid()) @db.VarChar(50)
+  templateId   String    @map("template_id") @db.VarChar(50)
+  jobId        String?   @unique @map("job_id") @db.VarChar(100)
+  status       String    @db.VarChar(20)
+  params       Json
+  output       String    @db.VarChar(10)
+  engine       String    @db.VarChar(20)
+  filePath     String?   @map("file_path") @db.VarChar(500)
+  fileSize     Int?      @map("file_size")
+  pageCount    Int?      @map("page_count")
+  hash         String?   @unique @db.VarChar(64)
+  signedAt     DateTime? @map("signed_at")
+  signerUserId String?   @map("signer_user_id") @db.VarChar(50)
+  errorMessage String?   @map("error_message") @db.Text
+  requestedBy  String    @map("requested_by") @db.VarChar(50)
+  isLocal      Boolean   @default(false) @map("is_local")
+  expiresAt    DateTime? @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  template ReportTemplate @relation(fields: [templateId], references: [id])
+
+  @@index([templateId])
+  @@index([requestedBy])
+  @@index([status])
+  @@map("generated_report")
+}
+
+model PkiCertificate {
+  id                  String   @id @default(uuid()) @db.VarChar(50)
+  type                String   @db.VarChar(20)
+  commonName          String   @map("common_name") @db.VarChar(200)
+  certificate         String   @db.Text
+  encryptedPrivateKey String   @map("encrypted_private_key") @db.Text
+  serialNumber        String   @unique @map("serial_number") @db.VarChar(100)
+  validFrom           DateTime @map("valid_from")
+  validTo             DateTime @map("valid_to")
+  status              String   @default("ACTIVE") @db.VarChar(20)
+
+  @@index([status])
+  @@map("pki_certificate")
+}
+
+model UserCertificate {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  userId           String    @map("user_id") @db.VarChar(50)
+  certificate      String    @db.Text
+  p12Bundle        Bytes     @map("p12_bundle")
+  serialNumber     String    @unique @map("serial_number") @db.VarChar(100)
+  validFrom        DateTime  @map("valid_from")
+  validTo          DateTime  @map("valid_to")
+  status           String    @default("ACTIVE") @db.VarChar(20)
+  revokedAt        DateTime? @map("revoked_at")
+  revocationReason String?   @map("revocation_reason") @db.VarChar(200)
+
+  @@index([userId])
+  @@index([status])
+  @@map("user_certificate")
+}
+
+model RevokedCertificate {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  serialNumber String   @unique @map("serial_number") @db.VarChar(100)
+  revokedAt    DateTime @map("revoked_at")
+  reason       String   @db.VarChar(200)
+
+  @@map("revoked_certificate")
+}
+
+model SignatureAuditLog {
+  id                String   @id @default(uuid()) @db.VarChar(50)
+  userId            String   @map("user_id") @db.VarChar(50)
+  generatedReportId String   @map("generated_report_id") @db.VarChar(50)
+  documentHash      String   @map("document_hash") @db.VarChar(64)
+  certificateSerial String   @map("certificate_serial") @db.VarChar(100)
+  signedAt          DateTime @default(now()) @map("signed_at") @db.Timestamp(0)
+  reason            String   @db.VarChar(200)
+
+  @@index([userId])
+  @@index([generatedReportId])
+  @@map("signature_audit_log")
+}
+
+model ReportSubscription {
+  id           String    @id @default(uuid()) @db.VarChar(50)
+  name         String    @db.VarChar(200)
+  templateId   String    @map("template_id") @db.VarChar(50)
+  userId       String    @map("user_id") @db.VarChar(50)
+  cronExpr     String    @map("cron_expr") @db.VarChar(100)
+  timezone     String    @default("America/La_Paz") @db.VarChar(50)
+  params       Json
+  delivery     Json
+  status       String    @default("ACTIVE") @db.VarChar(20)
+  runAsService Boolean   @default(false) @map("run_as_service")
+  startsAt     DateTime  @default(now()) @map("starts_at")
+  expiresAt    DateTime? @map("expires_at")
+  lastRunAt    DateTime? @map("last_run_at")
+  nextRunAt    DateTime? @map("next_run_at")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  executions SubscriptionExecution[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("report_subscription")
+}
+
+model SubscriptionExecution {
+  id             String   @id @default(uuid()) @db.VarChar(50)
+  subscriptionId String   @map("subscription_id") @db.VarChar(50)
+  status         String   @db.VarChar(20)
+  generatedId    String?  @map("generated_id") @db.VarChar(50)
+  errorMessage   String?  @map("error_message") @db.Text
+  executedAt     DateTime @default(now()) @map("executed_at") @db.Timestamp(0)
+
+  subscription ReportSubscription @relation(fields: [subscriptionId], references: [id])
+
+  @@index([subscriptionId])
+  @@map("subscription_execution")
+}
+
+model Broadcasting {
+  id           String    @id @default(uuid()) @db.VarChar(50)
+  name         String    @db.VarChar(200)
+  templateId   String    @map("template_id") @db.VarChar(50)
+  requestedBy  String    @map("requested_by") @db.VarChar(50)
+  sharedParams Json      @map("shared_params")
+  delivery     Json
+  status       String    @default("pending") @db.VarChar(20)
+  totalCount   Int       @map("total_count")
+  sentCount    Int       @default(0) @map("sent_count")
+  failedCount  Int       @default(0) @map("failed_count")
+  startedAt    DateTime? @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  recipients BroadcastRecipient[]
+
+  @@index([requestedBy])
+  @@index([status])
+  @@map("broadcasting")
+}
+
+model BroadcastRecipient {
+  id             String    @id @default(uuid()) @db.VarChar(50)
+  broadcastingId String    @map("broadcasting_id") @db.VarChar(50)
+  externalId     String    @map("external_id") @db.VarChar(50)
+  name           String    @db.VarChar(200)
+  email          String?   @db.VarChar(200)
+  extraParams    Json?     @map("extra_params")
+  status         String    @default("pending") @db.VarChar(20)
+  generatedId    String?   @map("generated_id") @db.VarChar(50)
+  errorMessage   String?   @map("error_message") @db.Text
+  processedAt    DateTime? @map("processed_at")
+
+  broadcasting Broadcasting @relation(fields: [broadcastingId], references: [id])
+
+  @@index([broadcastingId])
+  @@index([status])
+  @@map("broadcast_recipient")
+}
+
+model ReportApiKey {
+  id           String    @id @default(uuid()) @db.VarChar(50)
+  name         String    @db.VarChar(100)
+  keyHash      String    @unique @map("key_hash") @db.VarChar(100)
+  prefix       String    @db.VarChar(10)
+  allowedSlugs String[]  @map("allowed_slugs")
+  rateLimit    Int       @default(60) @map("rate_limit")
+  ownerId      String    @map("owner_id") @db.VarChar(50)
+  lastUsedAt   DateTime? @map("last_used_at")
+  expiresAt    DateTime? @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([ownerId])
+  @@map("report_api_key")
+}

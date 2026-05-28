@@ -85,6 +85,16 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:editor', 'ai:*', 'read'],
   ['role:editor', 'mcp:generate-key', 'write'],
 
+  // reports module
+  ['role:editor', 'report:schedule',    'write'],
+  ['role:admin',  'report:broadcast',   'write'],
+  ['role:editor', 'report:marketplace', 'read' ],
+  ['role:admin',  'report:publish',     'write'],
+  ['role:admin',  'report:public',      'admin'],
+  ['role:admin',  'report:pki',         'admin'],
+  ['role:admin',  'report:apikey',      'admin'],
+  ['role:admin',  'datasource:*',       'admin'],
+
   // viewer
   ['role:viewer', 'user:self', 'write'],
   ['role:viewer', 'beneficiary:*', 'read'],
@@ -866,6 +876,84 @@ async function seedCompleteDemoData() {
 
 }
 
+async function seedReportTemplates() {
+  const templates = [
+    {
+      id: 'seed-rpt-ficha-beneficiario-00000',
+      name: 'Beneficiary Fact Sheet',
+      slug: 'ficha-beneficiario',
+      description: 'Individual beneficiary detail report with personal data and enrollment information.',
+      category: 'beneficiary',
+      engine: 'chromium',
+      parameters: [
+        { name: 'id', type: 'String', required: true, description: 'Beneficiary UUID' },
+      ] as InputJsonValue,
+      datasources: [
+        { name: 'beneficiary', type: 'internal', config: { queryName: 'beneficiary-detail' } },
+      ] as InputJsonValue,
+      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:2rem;color:#1a1a1a}h1{font-size:1.5rem;border-bottom:2px solid #4f46e5;padding-bottom:.5rem}.field{display:flex;gap:1rem;padding:.5rem 0;border-bottom:1px solid #e5e7eb}.label{color:#6b7280;width:10rem;flex-shrink:0}</style></head><body><h1>Beneficiary Fact Sheet</h1>{{#with beneficiary.[0]}}<div class="field"><span class="label">Name</span><span>{{firstName}} {{lastName}}</span></div><div class="field"><span class="label">Email</span><span>{{email}}</span></div><div class="field"><span class="label">Status</span><span>{{status}}</span></div><div class="field"><span class="label">Grade</span><span>{{gradeLevel}}</span></div>{{/with}}</body></html>` } as InputJsonValue,
+      ownerId: ADMIN_USER_ID,
+      isPublished: false,
+    },
+    {
+      id: 'seed-rpt-roster-beneficiarios-000',
+      name: 'Beneficiary Roster',
+      slug: 'roster-beneficiarios-oficina',
+      description: 'Full list of beneficiaries for a given office, suitable for roster printing.',
+      category: 'beneficiary',
+      engine: 'chromium',
+      parameters: [
+        { name: 'officeId', type: 'String', required: false, description: 'Office ID (defaults to user office)' },
+        { name: 'status', type: 'String', required: false, description: 'Filter by status (active/inactive)' },
+      ] as InputJsonValue,
+      datasources: [
+        { name: 'beneficiaries', type: 'internal', config: { queryName: 'beneficiary-list' } },
+      ] as InputJsonValue,
+      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:2rem;color:#1a1a1a}h1{font-size:1.5rem;border-bottom:2px solid #4f46e5;padding-bottom:.5rem;margin-bottom:1rem}table{width:100%;border-collapse:collapse}th{text-align:left;padding:.5rem;background:#f3f4f6;font-size:.85rem;color:#6b7280}td{padding:.5rem;border-bottom:1px solid #e5e7eb;font-size:.9rem}</style></head><body><h1>Beneficiary Roster</h1><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>{{#each beneficiaries}}<tr><td>{{@index}}</td><td>{{firstName}} {{lastName}}</td><td>{{email}}</td><td>{{status}}</td></tr>{{/each}}</tbody></table></body></html>` } as InputJsonValue,
+      ownerId: ADMIN_USER_ID,
+      isPublished: false,
+    },
+    {
+      id: 'seed-rpt-constancia-beneficiario0',
+      name: 'Enrollment Certificate',
+      slug: 'constancia-beneficiario',
+      description: 'Formal enrollment certificate for a beneficiary, suitable for official use.',
+      category: 'certificate',
+      engine: 'chromium',
+      parameters: [
+        { name: 'id', type: 'String', required: true, description: 'Beneficiary UUID' },
+      ] as InputJsonValue,
+      datasources: [
+        { name: 'beneficiary', type: 'internal', config: { queryName: 'beneficiary-detail' } },
+      ] as InputJsonValue,
+      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Georgia,serif;padding:3rem;color:#1a1a1a;text-align:center}.border{border:4px solid #4f46e5;padding:2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem}h1{font-size:2rem;color:#4f46e5;margin:0}p{font-size:1.1rem;line-height:1.8;max-width:32rem}.name{font-size:1.5rem;font-weight:bold;border-bottom:2px solid #4f46e5;padding-bottom:.5rem}.footer{font-size:.85rem;color:#6b7280;margin-top:2rem}</style></head><body><div class="border"><h1>Certificate of Enrollment</h1><p>This certifies that</p>{{#with beneficiary.[0]}}<div class="name">{{firstName}} {{lastName}}</div><p>is duly enrolled and active in our program.</p>{{/with}}<div class="footer">Gallium-10</div></div></body></html>` } as InputJsonValue,
+      ownerId: ADMIN_USER_ID,
+      isPublished: false,
+    },
+  ];
+
+  for (const t of templates) {
+    await prisma.reportTemplate.upsert({
+      where: { id: t.id },
+      update: {},
+      create: {
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        description: t.description,
+        category: t.category,
+        engine: t.engine,
+        parameters: t.parameters,
+        datasources: t.datasources,
+        canvasJson: t.canvasJson,
+        ownerId: t.ownerId,
+        isPublished: t.isPublished,
+        updatedAt: Date.now() / 1000,
+      },
+    });
+  }
+}
+
 async function main() {
   await seedAdminUser();
   await seedAdminRoleAndMapping();
@@ -877,6 +965,7 @@ async function main() {
   await seedCompleteDemoData();
   await seedAiCapabilities();
   await seedFormEngine();
+  await seedReportTemplates();
 }
 
 main()

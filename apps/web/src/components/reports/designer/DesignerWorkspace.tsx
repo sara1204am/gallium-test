@@ -1,0 +1,276 @@
+'use client';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { Splitter, SplitterPanel } from 'primereact/splitter';
+import { Toast } from 'primereact/toast';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { Sidebar } from 'primereact/sidebar';
+import DatasourceManager from '@/components/reports/data-builder/DatasourceManager';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
+import { useReportCanvas } from '@/hooks/useReportCanvas';
+import { ReportCanvas } from './canvas/ReportCanvas';
+import { LayersPanel } from './layers/LayersPanel';
+import { PropertiesPanel } from './properties/PropertiesPanel';
+import { DesignerToolbar } from './toolbar/DesignerToolbar';
+import { LivePreviewPanel } from './preview/LivePreviewPanel';
+import { DataLineagePanel } from './lineage/DataLineagePanel';
+import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { DesignerOnboarding } from './DesignerOnboarding';
+import { useReportKeyboard } from '@/hooks/useReportKeyboard';
+
+interface DesignerWorkspaceProps {
+  templateId: string;
+  templateName: string;
+  templateVersion?: string;
+  initialCanvasState?: CanvasState;
+  initialDatasources?: Datasource[];
+  canPublish?: boolean;
+  onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
+  onPublish?: () => Promise<void>;
+}
+
+export function DesignerWorkspace({
+  templateId,
+  templateName,
+  templateVersion,
+  initialCanvasState,
+  initialDatasources = [],
+  canPublish,
+  onSaveCanvas,
+  onPublish,
+}: DesignerWorkspaceProps) {
+  const canvas = useReportCanvas(initialCanvasState);
+  const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone } = canvas;
+
+  // Effective pageId routes element actions to header/footer zone when active
+  const effectivePageId =
+    activeZone === 'header' ? '__header__' :
+    activeZone === 'footer' ? '__footer__' :
+    currentPage?.id ?? '';
+
+  // Effective elements shown in Layers panel depends on active zone
+  const effectiveElements =
+    activeZone === 'header' ? (canvasState.header?.elements ?? []) :
+    activeZone === 'footer' ? (canvasState.footer?.elements ?? []) :
+    currentPage?.elements ?? [];
+
+  const [zoom, setZoom] = useState(1.0);
+  const [hoveredElementId, setHoveredElementId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | 'saving'>('saved');
+  const [showPreview, setShowPreview] = useState(false);
+  const [showLineage, setShowLineage] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showDataSidebar, setShowDataSidebar] = useState(false);
+  const [datasources, setDatasources] = useState<Datasource[]>(initialDatasources);
+  const [propertiesFirstRender, setPropertiesFirstRender] = useState(true);
+
+  const toastRef = useRef<Toast>(null);
+  const prevSelectedRef = useRef<number>(0);
+
+  // Track unsaved changes
+  const savedStateRef = useRef<string>(JSON.stringify(canvasState));
+  useEffect(() => {
+    const current = JSON.stringify(canvasState);
+    if (current !== savedStateRef.current) {
+      setSaveStatus('unsaved');
+    }
+  }, [canvasState]);
+
+  // Slide-in animation: trigger once when first element is selected
+  useEffect(() => {
+    if (selectedElements.length > 0 && prevSelectedRef.current === 0) {
+      setPropertiesFirstRender(true);
+      const t = setTimeout(() => setPropertiesFirstRender(false), 200);
+      return () => clearTimeout(t);
+    }
+    prevSelectedRef.current = selectedElements.length;
+  }, [selectedElements.length]);
+
+  const handleSave = useCallback(async () => {
+    setSaveStatus('saving');
+    try {
+      await onSaveCanvas(canvasState, datasources);
+      savedStateRef.current = JSON.stringify(canvasState);
+      setSaveStatus('saved');
+      toastRef.current?.show({ severity: 'success', detail: 'Cambios guardados', life: 2000 });
+    } catch (err) {
+      setSaveStatus('unsaved');
+      toastRef.current?.show({
+        severity: 'error',
+        detail: err instanceof Error ? err.message : 'Error al guardar',
+        sticky: true,
+      });
+    }
+  }, [canvasState, datasources, onSaveCanvas]);
+
+  const handlePublish = useCallback(async () => {
+    if (!onPublish) return;
+    try {
+      await onPublish();
+      toastRef.current?.show({ severity: 'success', detail: 'Plantilla publicada', life: 3000 });
+    } catch (err) {
+      toastRef.current?.show({
+        severity: 'error',
+        detail: err instanceof Error ? err.message : 'Error al publicar',
+        sticky: true,
+      });
+    }
+  }, [onPublish]);
+
+  const handleSelectElement = useCallback((id: string, multi: boolean) => {
+    const current = canvasState.selectedElementIds;
+    if (multi) {
+      const next = current.includes(id) ? current.filter((i) => i !== id) : [...current, id];
+      dispatch({ type: 'SET_SELECTION', elementIds: next });
+    } else {
+      dispatch({ type: 'SET_SELECTION', elementIds: [id] });
+    }
+  }, [canvasState.selectedElementIds, dispatch]);
+
+  // Keyboard shortcuts
+  useReportKeyboard({
+    dispatch,
+    canvasState,
+    currentPageId: currentPage?.id ?? null,
+    selectedIds: canvasState.selectedElementIds,
+    onSave: handleSave,
+    onPreview: () => setShowPreview(true),
+    onZoomIn: () => setZoom((z) => Math.min(4, z + 0.1)),
+    onZoomOut: () => setZoom((z) => Math.max(0.25, z - 0.1)),
+    onFitToPage: () => setZoom(0.85),
+    onShowShortcuts: () => setShowShortcuts(true),
+  });
+
+  // Warn before unload with unsaved changes
+  useEffect(() => {
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      if (saveStatus === 'unsaved') {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveStatus]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+      <Toast ref={toastRef} />
+      <ConfirmDialog />
+
+      {/* Toolbar */}
+      <DesignerToolbar
+        canvas={canvas}
+        zoom={zoom}
+        onZoomChange={setZoom}
+        onSave={handleSave}
+        onPreview={() => setShowPreview((v) => !v)}
+        onPublish={canPublish ? handlePublish : undefined}
+        onOpenData={() => setShowDataSidebar(true)}
+        saveStatus={saveStatus}
+        templateName={templateName}
+        templateVersion={templateVersion}
+        canPublish={canPublish}
+        onShowShortcuts={() => setShowShortcuts(true)}
+      />
+
+      {/* Main 3-panel layout */}
+      <div style={{ flex: 1, overflow: 'hidden' }}>
+        <Splitter style={{ height: '100%', border: 'none' }}>
+          {/* Left: Layers */}
+          <SplitterPanel size={15} minSize={12} style={{ overflow: 'hidden', minWidth: 180 }}>
+            <LayersPanel
+              elements={effectiveElements}
+              selectedIds={canvasState.selectedElementIds}
+              hoveredId={hoveredElementId}
+              pageId={effectivePageId}
+              dispatch={dispatch}
+              onSelectElement={handleSelectElement}
+              onHoverElement={setHoveredElementId}
+            />
+          </SplitterPanel>
+
+          {/* Center: Canvas */}
+          <SplitterPanel size={65} style={{ overflow: 'hidden' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+              <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+                <ReportCanvas
+                  canvasState={canvasState}
+                  dispatch={dispatch}
+                  gridConfig={gridConfig}
+                  rulerConfig={rulerConfig}
+                  hoveredElementId={hoveredElementId}
+                  onHoverElement={setHoveredElementId}
+                  zoom={zoom}
+                  onZoomChange={setZoom}
+                  activeZone={activeZone}
+                />
+
+                {/* Preview panel (collapsible right) */}
+                {showPreview && (
+                  <div style={{ width: 320, flexShrink: 0, borderLeft: '1px solid var(--color-border)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
+                      VISTA PREVIA
+                      <button onClick={() => setShowPreview(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2 }}>
+                        <i className="pi pi-times" style={{ fontSize: 10 }} />
+                      </button>
+                    </div>
+                    <div style={{ flex: 1, overflow: 'hidden' }}>
+                      <LivePreviewPanel
+                        canvasState={canvasState}
+                        selectedElementIds={canvasState.selectedElementIds}
+                        templateId={templateId}
+                        datasources={datasources}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Data lineage (bottom panel) */}
+              {showLineage && (
+                <div style={{ height: 200, flexShrink: 0, borderTop: '1px solid var(--color-border)', overflow: 'hidden' }}>
+                  <DataLineagePanel
+                    canvasState={canvasState}
+                    selectedElementIds={canvasState.selectedElementIds}
+                    dispatch={dispatch}
+                    onClose={() => setShowLineage(false)}
+                  />
+                </div>
+              )}
+            </div>
+          </SplitterPanel>
+
+          {/* Right: Properties */}
+          <SplitterPanel size={20} minSize={14} style={{ overflow: 'hidden', minWidth: 180 }}>
+            <PropertiesPanel
+              selectedElements={selectedElements}
+              pageId={effectivePageId}
+              dispatch={dispatch}
+              firstRender={propertiesFirstRender}
+              datasources={datasources}
+              onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
+            />
+          </SplitterPanel>
+        </Splitter>
+      </div>
+
+      {/* Modals */}
+      <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />
+      <DesignerOnboarding />
+
+      {/* Datasources sidebar */}
+      <Sidebar
+        visible={showDataSidebar}
+        onHide={() => setShowDataSidebar(false)}
+        position="right"
+        style={{ width: 420 }}
+        header={<span className="font-semibold text-sm flex items-center gap-2"><i className="pi pi-database" /> Datasources</span>}
+      >
+        <DatasourceManager
+          datasources={datasources}
+          onChange={setDatasources}
+        />
+      </Sidebar>
+    </div>
+  );
+}
