@@ -33,3 +33,4 @@ graphify-out/
 
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
+.png
