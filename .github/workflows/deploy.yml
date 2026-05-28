@@ -58,7 +58,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # ----------------------------------------------------------------
-      # 4. Build mcp-runtime (worker imports it)
+      # 4. Generate Prisma client (needed by mcp-runtime types)
+      # ----------------------------------------------------------------
+      - name: Generate Prisma client
+        run: pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma
+
+      # ----------------------------------------------------------------
+      # 5. Build mcp-runtime (worker imports it)
       # ----------------------------------------------------------------
       - name: Build mcp-runtime
         run: pnpm --filter @ga10/mcp-runtime build
