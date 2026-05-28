@@ -628,7 +628,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const router = useRouter();
   const t = useTranslations('dashboardPages');
-  const tn = useTranslations('navigation');
+  const tn = useTranslations('navigation.items');
   const toast = useRef<Toast>(null);
   const [contact, setContact] = useState<Contact | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
