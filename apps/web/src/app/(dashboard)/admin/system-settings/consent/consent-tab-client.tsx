@@ -31,7 +31,7 @@ export function ConsentTabClient() {
   const [cardFg, setCardFg] = useState('#0f172a');
   const [accentColor, setAccentColor] = useState('#2563eb');
   const [borderColor, setBorderColor] = useState('#e2e8f0');
-  const [fontFamily, setFontFamily] = useState(FONTS[0].css);
+  const [fontFamily, setFontFamily] = useState<string>(FONTS[0].css);
   const [showLogo, setShowLogo] = useState(true);
   const [bannerKey, setBannerKey] = useState<string | null>(null);
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);

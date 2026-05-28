@@ -40,7 +40,7 @@ export function LocaleDropdown({ value, onChange }: { value: string; onChange: (
     };
   }, [open]);
 
-  const current = LOCALES.find((l) => l.code === value) ?? LOCALES[1];
+  const current: LocaleOption = LOCALES.find((l) => l.code === value) ?? { code: 'es', flag: '🇪🇸', native: 'Español' };
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
@@ -66,23 +66,25 @@ export function LocaleDropdown({ value, onChange }: { value: string; onChange: (
         <i className={`pi pi-chevron-${open ? 'up' : 'down'}`} style={{ fontSize: 12 }} />
       </button>
       {open && (
-        <ul
+        <div
           role="listbox"
           style={{
             position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0,
             background: 'var(--color-bg)', border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius, 6px)', boxShadow: '0 8px 28px rgba(0,0,0,0.12)',
-            margin: 0, padding: 4, listStyle: 'none', zIndex: 10, maxHeight: 320, overflowY: 'auto',
+            margin: 0, padding: 4, zIndex: 10, maxHeight: 320, overflowY: 'auto',
           }}
         >
           {LOCALES.map((l) => {
             const active = l.code === value;
             return (
-              <li
+              <div
                 key={l.code}
                 role="option"
                 aria-selected={active}
+                tabIndex={0}
                 onClick={() => { onChange(l.code); setOpen(false); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { onChange(l.code); setOpen(false); } }}
                 style={{
                   display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px',
                   cursor: 'pointer', borderRadius: 4,
@@ -96,10 +98,10 @@ export function LocaleDropdown({ value, onChange }: { value: string; onChange: (
                   <span style={{ fontSize: 13, color: 'var(--color-muted)' }}>· {t(l.code)}</span>
                 </span>
                 {active && <i className="pi pi-check" style={{ color: 'var(--color-primary)' }} />}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
     </div>
   );

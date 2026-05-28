@@ -63,7 +63,7 @@ export function ThemesTabClient() {
     setDefaultId(data.themes.defaultId);
     setPreviewMode(data.themes.mode);
     if (data.themes.customColors && Object.keys(data.themes.customColors).length > 0) {
-      setCustomColors(data.themes.customColors as ThemeTokens);
+      setCustomColors(data.themes.customColors as unknown as ThemeTokens);
     }
   }, [data]);
 

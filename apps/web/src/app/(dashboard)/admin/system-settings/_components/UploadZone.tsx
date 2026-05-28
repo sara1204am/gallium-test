@@ -17,9 +17,8 @@ export function UploadZone({ label, sublabel, accept, hint, preview, onFile, onC
   const [dragOver, setDragOver] = useState(false);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={() => inputRef.current?.click()}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click(); }}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -37,6 +36,7 @@ export function UploadZone({ label, sublabel, accept, hint, preview, onFile, onC
         borderRadius: 'var(--radius, 6px)',
         padding: '22px 18px',
         minHeight: 120,
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -81,6 +81,6 @@ export function UploadZone({ label, sublabel, accept, hint, preview, onFile, onC
           {hint && <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--color-muted)' }}>{hint}</p>}
         </>
       )}
-    </div>
+    </button>
   );
 }
