@@ -20,7 +20,7 @@ export interface CatalogExportData {
   items: Array<Record<string, unknown>>;
 }
 
-type ExportResult = { data: string | Buffer; mimeType: string; fileName: string };
+type ExportResult = { data: string | Uint8Array; mimeType: string; fileName: string };
 
 export async function exportCatalogs(
   ctx: RequestContext,
@@ -144,7 +144,7 @@ async function exportToXlsx(
   const buffer = await workbook.xlsx.writeBuffer();
   const fileName = params.combined ? 'catalogs-export.xlsx' : `${exportData[0]?.catalogCode ?? 'catalog'}-export.xlsx`;
   return {
-    data: Buffer.from(buffer),
+    data: new Uint8Array(buffer),
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     fileName,
   };
