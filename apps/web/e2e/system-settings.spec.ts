@@ -136,7 +136,7 @@ test.describe('System Settings — RBAC', () => {
 // ─── Themes tab ───────────────────────────────────────────────────────────────
 
 test.describe('System Settings — Themes tab', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async () => {
     if (!SUPERADMIN_EMAIL || !SUPERADMIN_PASSWORD) {
       test.skip(true, 'E2E_SUPERADMIN_EMAIL / E2E_SUPERADMIN_PASSWORD not set — themes tests require superadmin');
     }
@@ -203,7 +203,7 @@ test.describe('System Settings — Themes tab', () => {
 // ─── Language tab ─────────────────────────────────────────────────────────────
 
 test.describe('System Settings — Language tab', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async () => {
     if (!SUPERADMIN_EMAIL || !SUPERADMIN_PASSWORD) {
       test.skip(true, 'E2E_SUPERADMIN_EMAIL / E2E_SUPERADMIN_PASSWORD not set — language tests require superadmin');
     }
@@ -279,7 +279,7 @@ test.describe('System Settings — Language tab', () => {
 // ─── Branding upload (Task 8.2) ───────────────────────────────────────────────
 
 test.describe('System Settings — Branding upload', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async () => {
     if (!SUPERADMIN_EMAIL || !SUPERADMIN_PASSWORD) {
       test.skip(true, 'E2E_SUPERADMIN_EMAIL / E2E_SUPERADMIN_PASSWORD not set — branding tests require superadmin');
     }
@@ -383,7 +383,7 @@ test.describe('System Settings — Branding upload', () => {
 // ─── Login layout + Consent (Task 8.3) ────────────────────────────────────────
 
 test.describe('System Settings — Login + Consent', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async () => {
     if (!SUPERADMIN_EMAIL || !SUPERADMIN_PASSWORD) {
       test.skip(true, 'E2E_SUPERADMIN_EMAIL / E2E_SUPERADMIN_PASSWORD not set — login/consent tests require superadmin');
     }
