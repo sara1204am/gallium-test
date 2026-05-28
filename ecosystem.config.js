@@ -22,7 +22,7 @@ module.exports = {
     },
     {
       name: 'ga10-worker',
-      script: 'node_modules/.bin/tsx',
+      script: 'apps/worker/node_modules/.bin/tsx',
       args: 'apps/worker/src/index.ts',
       cwd: '/repo',
       instances: 1,
