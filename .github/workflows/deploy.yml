@@ -1,7 +1,7 @@
 # =====================================================================
 # Gallium — Deploy workflow (zinc pattern)
 #
-# On every push to main:
+# On every push to master:
 #   1. Build Next.js standalone + mcp-runtime in CI runner
 #   2. Package source + built artifacts (no node_modules)
 #   3. SCP to server host → docker cp to runtime container /repo
@@ -11,15 +11,17 @@
 #   DEPLOY_HOST         → 185.182.186.120
 #   DEPLOY_SSH_KEY      → private key matching SSH_AUTHORIZED_KEY in container
 #   NEXT_PUBLIC_APP_URL → https://ga10.tutator.dev
-#   NEXT_PUBLIC_WS_URL  → wss://ga10.tutator.dev
+#   NEXT_PUBLIC_WS_URL  → wss://ga10.tutator.dev/ws
 #   DATABASE_URL        → postgresql://ga10:<pass>@postgres:5432/ga10 (direct, for migrate)
+#
+# Full documentation: docs/project-intelligence/ci-cd.md
 # =====================================================================
 
 name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [master]
 
 concurrency:
   group: deploy-${{ github.ref }}

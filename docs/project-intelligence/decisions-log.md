@@ -6,6 +6,17 @@
 
 ---
 
+## ADR-014: Zinc-pattern CI/CD pipeline with GitHub Actions
+
+**Date:** 2026-05-28
+**Status:** accepted
+**Context:** Gallium needed a repeatable, zero-touch deploy pipeline for `ga10.tutator.dev`. The server runs a generic "zinc" runtime container (`gallium-runtime`) shared across all clients — code is injected at deploy time, not baked into the image. Several non-obvious constraints shaped the design: `NEXT_PUBLIC_*` env vars must be baked at build time (not injected at runtime), pnpm bind-mounts a host `.env` file whose inode must not change (otherwise the container loses the mount), and the worker requires a tsx ESM loader flag because tsx ships as a shell script.
+**Decision:** GitHub Actions pushes to `master` trigger a pipeline that (1) builds Next.js in the CI runner with `NEXT_PUBLIC_*` values from GitHub secrets, (2) packages a tarball of source + build output (no `node_modules`), (3) SCPs to the host, (4) `docker cp`s into `ga10-runtime-1`, and (5) runs `pnpm install → prisma migrate → pm2 startOrRestart` inside the container via `docker exec`. nginx-proxy-manager (NPM) routes port 80/443; a persistent custom location block at `/data/nginx/custom/server_proxy.conf` routes WebSocket traffic to the worker on `:4400`.
+**Consequences:** `NEXT_PUBLIC_*` changes require a full rebuild (push to `master`). Host `.env` edits must use Python in-place writes (not `sed -i`) to preserve the inode. Adding a new secret requires `gh secret set` + a `master` push. No automated rollback — revert via `git revert HEAD && git push origin master`.
+**References:** `.github/workflows/deploy.yml`, `ecosystem.config.js`, `docker-compose.portainer.yml`, `docs/project-intelligence/ci-cd.md`.
+
+---
+
 ## ADR-013: `unified_application_log` for centralized monitoring
 
 **Date:** 2026-05-20

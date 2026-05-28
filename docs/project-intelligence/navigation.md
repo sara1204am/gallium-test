@@ -15,15 +15,19 @@ gallium-10/
 │   └── mcp-runtime/          — MCP runtime handler
 ├── _templates/               — Code skeletons with {{placeholders}} (used by skills)
 ├── infra/                    — Infrastructure config (compose helpers, init scripts)
-├── nginx/                    — Reverse proxy config
+├── nginx/                    — Reverse proxy config (local dev only; NPM owns prod)
 ├── scripts/                  — Repo-level scripts (orchestration generator, etc.)
 ├── eval/                     — AI eval harness
+├── .github/
+│   └── workflows/deploy.yml  — CI/CD pipeline (push to master → build → deploy)
 ├── .claude/                  — AI operational layer
 │   ├── rules/                — Globbed rules, auto-applied by path
 │   ├── skills/               — Repeatable workflows
 │   └── CLAUDE.md             — Pointer to root AGENTS.md
 ├── docs/                     — Project intelligence (this folder)
 ├── AGENTS.md                 — Root AI operational doc
+├── ecosystem.config.js       — PM2 app definitions (ga10-web id 0, ga10-worker id 2)
+├── docker-compose.portainer.yml — Zinc-pattern Portainer stack (bind mount for .env)
 ├── orchestration-config.md   — Module → subagent / model-tier mapping
 └── reqs.md                   — Long-form product spec (large; historical)
 ```
@@ -145,6 +149,8 @@ When you know the kind of change you are making, jump directly to the skill or r
 | Add a translation key | `.claude/skills/add-translation-key/SKILL.md` + `.claude/rules/i18n.md` |
 | Convert a page-form to a modal | `.claude/skills/convert-form-to-modal/SKILL.md` |
 | Create an `AGENTS.md` for a new dir | `.claude/skills/new-agents-md/SKILL.md` |
+| Modify the deploy pipeline | `docs/project-intelligence/ci-cd.md` + `.github/workflows/deploy.yml` |
+| Change a production secret | `docs/project-intelligence/ci-cd.md` § 4 (secrets table) + § 12 (how to add) |
 
 ## Rule files (auto-applied by glob)
 
@@ -160,7 +166,6 @@ The `.claude/rules/*.md` set covers these areas. When editing files matched by a
 - Mailer service (`src/server/mailer/`).
 - Multipart upload / large-file flows in DMS.
 - Casbin policy editing from UI.
-- Infrastructure (`infra/`, `nginx/`, Docker Compose).
 
 If a task touches one of these gaps, expect to read the code directly — there is no shortcut yet.
 
