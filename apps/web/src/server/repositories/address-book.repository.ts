@@ -667,9 +667,10 @@ export async function countContactsByQuality(
   noOrganization: number;
   overdue: number;
   noConsent: number;
+  avgCompleteness: number;
 }> {
   const base = { softDelete: false, mergedIntoId: null, ...(officeId ? { officeId } : {}) };
-  const [total, noEmail, noPhone, noAddress, noOrganization, overdue, noConsent] = await Promise.all([
+  const [total, noEmail, noPhone, noAddress, noOrganization, overdue, noConsent, avgRows] = await Promise.all([
     prisma.address_book.count({ where: base }),
     prisma.address_book.count({ where: { ...base, email: null } }),
     prisma.address_book.count({ where: { ...base, phone: null } }),
@@ -677,8 +678,26 @@ export async function countContactsByQuality(
     prisma.address_book.count({ where: { ...base, organization: null } }),
     prisma.address_book.count({ where: { ...base, followUpAt: { lte: new Date() } } }),
     prisma.address_book.count({ where: { ...base, consentGiven: false } }),
+    prisma.$queryRaw<Array<{ avg_completeness: number | null }>>`
+      SELECT ROUND(AVG(
+        CASE WHEN email IS NOT NULL THEN 25 ELSE 0 END +
+        CASE WHEN phone IS NOT NULL THEN 20 ELSE 0 END +
+        CASE WHEN organization IS NOT NULL THEN 15 ELSE 0 END +
+        CASE WHEN address IS NOT NULL THEN 10 ELSE 0 END +
+        CASE WHEN contact_type IS NOT NULL THEN 8 ELSE 0 END +
+        CASE WHEN job_ct IS NOT NULL THEN 5 ELSE 0 END +
+        CASE WHEN notes IS NOT NULL THEN 5 ELSE 0 END +
+        CASE WHEN tags::text != '[]' THEN 5 ELSE 0 END +
+        CASE WHEN consent_given = TRUE THEN 5 ELSE 0 END +
+        CASE WHEN language_pref IS NOT NULL THEN 2 ELSE 0 END
+      )) as avg_completeness
+      FROM address_book
+      WHERE soft_delete = FALSE AND merged_into_id IS NULL
+      ${officeId ? Prisma.sql`AND office_id = ${officeId}` : Prisma.empty}
+    `,
   ]);
-  return { total, noEmail, noPhone, noAddress, noOrganization, overdue, noConsent };
+  const avgCompleteness = Math.round(Number(avgRows[0]?.avg_completeness ?? 0));
+  return { total, noEmail, noPhone, noAddress, noOrganization, overdue, noConsent, avgCompleteness };
 }
 
 /** Find contacts with similar names or emails for duplicate detection. */

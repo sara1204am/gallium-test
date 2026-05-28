@@ -231,7 +231,8 @@
       "tag": "Tag hinzufügen und Enter drücken"
     },
     "consent": {
-      "label": "Einwilligung erteilt (DSGVO / Kommunikation)"
+      "label": "Einwilligung erteilt (DSGVO / Kommunikation)",
+      "gdprTitle": "Datenzustimmung (DSGVO)"
     },
     "errors": {
       "firstNameRequired": "Vorname ist erforderlich"
@@ -240,8 +241,18 @@
       "cancel": "Abbrechen",
       "saving": "Wird gespeichert…",
       "saveChanges": "Änderungen speichern",
-      "createContact": "Kontakt erstellen"
-    }
+      "createContact": "Kontakt erstellen",
+      "previousStep": "Zurück",
+      "nextStep": "Weiter"
+    },
+    "steps": {
+      "basicData": "Grunddaten",
+      "contact": "Kontakt",
+      "tags": "Schlagwörter",
+      "notes": "Notizen",
+      "preferences": "Einstellungen"
+    },
+    "completeness": "Vollständigkeit"
   },
   "annotationCanvas": {
     "title": "Screenshot kommentieren",
@@ -388,7 +399,13 @@
         "qrCode": "QR-Code",
         "qrDialogTitle": "Kontakt-QR-Code",
         "qrScanHint": "Scannen Sie, um die vCard dieses Kontakts zu öffnen",
-        "deleteHeader": "Kontakt löschen"
+        "deleteHeader": "Kontakt löschen",
+        "statCompleteness": "Vollständigkeit",
+        "statAiScore": "KI-Bewertung",
+        "statLastContact": "Letzter Kontakt",
+        "statStatus": "Status",
+        "statStatusActive": "Aktiv",
+        "statStatusInactive": "Inaktiv"
       },
       "filter": {
         "title": "Kontakte filtern",
@@ -449,8 +466,19 @@
           "noData": "Es konnten keine Daten automatisch extrahiert werden. Bitte füllen Sie die Felder aus.",
           "back": "Zurück",
           "saveContact": "Kontakt speichern"
-        }
-      }
+        },
+        "statAvgCompleteness": "Ø Vollständigkeit",
+        "statAvgCompletenessHint": "Durchschn. aller Kontakte",
+        "healthBarTitle": "Verzeichnis-Gesundheit",
+        "healthLow": "Niedrig (<40%)",
+        "healthAcceptable": "Akzeptabel (40-70%)",
+        "healthOptimal": "Optimal (>70%)"
+      },
+      "quickFilterAll": "Alle",
+      "quickFilterActive": "Aktive",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Überfällig",
+      "quickFilterNoEmail": "Ohne E-Mail"
     },
     "beneficiaries": {
       "title": "Begünstigte",

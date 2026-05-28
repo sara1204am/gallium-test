@@ -231,7 +231,8 @@
       "tag": "Aggiungi un tag e premi Invio"
     },
     "consent": {
-      "label": "Consenso fornito (GDPR / comunicazioni)"
+      "label": "Consenso fornito (GDPR / comunicazioni)",
+      "gdprTitle": "Consenso dati (GDPR)"
     },
     "errors": {
       "firstNameRequired": "Il nome è obbligatorio"
@@ -240,8 +241,18 @@
       "cancel": "Annulla",
       "saving": "Salvataggio…",
       "saveChanges": "Salva modifiche",
-      "createContact": "Crea contatto"
-    }
+      "createContact": "Crea contatto",
+      "previousStep": "Precedente",
+      "nextStep": "Avanti"
+    },
+    "steps": {
+      "basicData": "Dati base",
+      "contact": "Contatto",
+      "tags": "Etichette",
+      "notes": "Note",
+      "preferences": "Preferenze"
+    },
+    "completeness": "Completezza"
   },
   "annotationCanvas": {
     "title": "Annota screenshot",
@@ -388,7 +399,13 @@
         "qrCode": "Codice QR",
         "qrDialogTitle": "Codice QR del contatto",
         "qrScanHint": "Scansiona per aprire la vCard di questo contatto",
-        "deleteHeader": "Elimina contatto"
+        "deleteHeader": "Elimina contatto",
+        "statCompleteness": "Completezza",
+        "statAiScore": "Punteggio IA",
+        "statLastContact": "Ultimo contatto",
+        "statStatus": "Stato",
+        "statStatusActive": "Attivo",
+        "statStatusInactive": "Inattivo"
       },
       "filter": {
         "title": "Filtra contatti",
@@ -449,8 +466,19 @@
           "noData": "Nessun dato è stato estratto automaticamente. Compila i campi.",
           "back": "Indietro",
           "saveContact": "Salva contatto"
-        }
-      }
+        },
+        "statAvgCompleteness": "Completezza media",
+        "statAvgCompletenessHint": "media su tutti i contatti",
+        "healthBarTitle": "Salute della rubrica",
+        "healthLow": "Basso (<40%)",
+        "healthAcceptable": "Accettabile (40-70%)",
+        "healthOptimal": "Ottimale (>70%)"
+      },
+      "quickFilterAll": "Tutti",
+      "quickFilterActive": "Attivi",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Scaduti",
+      "quickFilterNoEmail": "Senza email"
     },
     "beneficiaries": {
       "title": "Beneficiari",

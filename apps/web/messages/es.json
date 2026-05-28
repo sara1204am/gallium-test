@@ -231,7 +231,8 @@
       "tag": "Añade etiqueta y pulsa Intro"
     },
     "consent": {
-      "label": "Consentimiento otorgado (RGPD / comunicaciones)"
+      "label": "Consentimiento otorgado (RGPD / comunicaciones)",
+      "gdprTitle": "Consentimiento de datos (RGPD)"
     },
     "errors": {
       "firstNameRequired": "El nombre es obligatorio"
@@ -240,8 +241,18 @@
       "cancel": "Cancelar",
       "saving": "Guardando…",
       "saveChanges": "Guardar cambios",
-      "createContact": "Crear contacto"
-    }
+      "createContact": "Crear contacto",
+      "previousStep": "Anterior",
+      "nextStep": "Siguiente"
+    },
+    "steps": {
+      "basicData": "Datos básicos",
+      "contact": "Contacto",
+      "tags": "Etiquetas",
+      "notes": "Notas",
+      "preferences": "Preferencias"
+    },
+    "completeness": "Completitud"
   },
   "annotationCanvas": {
     "title": "Anotar captura de pantalla",
@@ -388,7 +399,13 @@
         "qrCode": "Código QR",
         "qrDialogTitle": "Código QR del contacto",
         "qrScanHint": "Escanea para abrir la vCard de este contacto",
-        "deleteHeader": "Eliminar contacto"
+        "deleteHeader": "Eliminar contacto",
+        "statCompleteness": "Completitud",
+        "statAiScore": "Puntuación IA",
+        "statLastContact": "Último contacto",
+        "statStatus": "Estado",
+        "statStatusActive": "Activo",
+        "statStatusInactive": "Inactivo"
       },
       "filter": {
         "title": "Filtrar contactos",
@@ -449,8 +466,19 @@
           "noData": "No se pudo extraer ningún dato automáticamente. Por favor, completa los campos.",
           "back": "Atrás",
           "saveContact": "Guardar contacto"
-        }
-      }
+        },
+        "statAvgCompleteness": "Completitud media",
+        "statAvgCompletenessHint": "promedio de todos los contactos",
+        "healthBarTitle": "Salud del directorio",
+        "healthLow": "Bajo (<40%)",
+        "healthAcceptable": "Aceptable (40-70%)",
+        "healthOptimal": "Óptimo (>70%)"
+      },
+      "quickFilterAll": "Todos",
+      "quickFilterActive": "Activos",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Vencidos",
+      "quickFilterNoEmail": "Sin email"
     },
     "beneficiaries": {
       "title": "Beneficiarios",

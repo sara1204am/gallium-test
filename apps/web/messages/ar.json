@@ -231,7 +231,8 @@
       "tag": "أضف وسماً واضغط Enter"
     },
     "consent": {
-      "label": "تم منح الموافقة (اللائحة العامة لحماية البيانات / الاتصالات)"
+      "label": "تم منح الموافقة (اللائحة العامة لحماية البيانات / الاتصالات)",
+      "gdprTitle": "موافقة البيانات (GDPR)"
     },
     "errors": {
       "firstNameRequired": "الاسم الأول مطلوب"
@@ -240,8 +241,18 @@
       "cancel": "إلغاء",
       "saving": "جارٍ الحفظ…",
       "saveChanges": "حفظ التغييرات",
-      "createContact": "إنشاء جهة اتصال"
-    }
+      "createContact": "إنشاء جهة اتصال",
+      "previousStep": "السابق",
+      "nextStep": "التالي"
+    },
+    "steps": {
+      "basicData": "البيانات الأساسية",
+      "contact": "جهة الاتصال",
+      "tags": "الوسوم",
+      "notes": "الملاحظات",
+      "preferences": "التفضيلات"
+    },
+    "completeness": "الاكتمال"
   },
   "annotationCanvas": {
     "title": "تعليق على لقطة الشاشة",
@@ -388,7 +399,13 @@
         "qrCode": "رمز QR",
         "qrDialogTitle": "رمز QR لجهة الاتصال",
         "qrScanHint": "امسح الرمز لفتح vCard لجهة الاتصال هذه",
-        "deleteHeader": "حذف جهة الاتصال"
+        "deleteHeader": "حذف جهة الاتصال",
+        "statCompleteness": "الاكتمال",
+        "statAiScore": "درجة الذكاء الاصطناعي",
+        "statLastContact": "آخر تواصل",
+        "statStatus": "الحالة",
+        "statStatusActive": "نشط",
+        "statStatusInactive": "غير نشط"
       },
       "filter": {
         "title": "تصفية جهات الاتصال",
@@ -449,8 +466,19 @@
           "noData": "لم يمكن استخراج أي بيانات تلقائياً. يُرجى ملء الحقول.",
           "back": "رجوع",
           "saveContact": "حفظ جهة الاتصال"
-        }
-      }
+        },
+        "statAvgCompleteness": "متوسط الاكتمال",
+        "statAvgCompletenessHint": "متوسط جميع جهات الاتصال",
+        "healthBarTitle": "صحة الدليل",
+        "healthLow": "منخفض (<40%)",
+        "healthAcceptable": "مقبول (40-70%)",
+        "healthOptimal": "مثالي (>70%)"
+      },
+      "quickFilterAll": "الكل",
+      "quickFilterActive": "النشطون",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "المتأخرون",
+      "quickFilterNoEmail": "بلا بريد"
     },
     "beneficiaries": {
       "title": "المستفيدون",
