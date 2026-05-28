@@ -811,8 +811,8 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 const S: Record<string, React.CSSProperties> = {
   header: { display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' },
   tabs: { display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)', marginBottom: 0 },
-  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)', fontWeight: 500 },
-  tabActive: { background: 'none', border: 'none', borderBottom: '2px solid var(--color-primary)', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', fontWeight: 600, color: 'var(--color-primary)' },
+  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 500, opacity: 0.65 },
+  tabActive: { background: 'none', border: 'none', borderBottom: '2px solid var(--color-primary)', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', fontWeight: 600, color: 'var(--color-primary)', opacity: 1 },
   card: { background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 14 },
   infoRow: { display: 'flex', gap: 16, alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: 10 },
   infoLabel: { minWidth: 130, fontSize: 13, color: 'var(--color-muted)', fontWeight: 500, flexShrink: 0 },
