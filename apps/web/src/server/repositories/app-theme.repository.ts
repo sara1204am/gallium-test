@@ -1,4 +1,6 @@
-import type { PrismaClient } from '@prisma/client';
+// NOTE: app_theme table was dropped in system-settings migration.
+// This file is kept as a stub so theme.service.ts compiles until the legacy
+// theme module is retired in Wave 3 of the system-settings feature.
 
 export interface ThemeRow {
   id: string;
@@ -15,53 +17,24 @@ export interface ThemeRow {
   updatedBy: string;
 }
 
-const SELECT = {
-  id: true,
-  officeId: true,
-  primary: true,
-  primaryFg: true,
-  bg: true,
-  fg: true,
-  border: true,
-  muted: true,
-  danger: true,
-  radius: true,
-  updatedAt: true,
-  updatedBy: true,
-} as const;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyPrisma = any; // AI: any allowed because app_theme is dropped; stub until Wave 3 cleanup
 
 export async function findTheme(
-  prisma: PrismaClient,
-  officeId: string | null,
+  _prisma: AnyPrisma,
+  _officeId: string | null,
 ): Promise<ThemeRow | null> {
-  return prisma.app_theme.findFirst({
-    where: { officeId: officeId ?? null },
-    select: SELECT,
-  }) as Promise<ThemeRow | null>;
+  return null;
 }
 
-export async function findGlobalTheme(prisma: PrismaClient): Promise<ThemeRow | null> {
-  return prisma.app_theme.findFirst({
-    where: { officeId: null },
-    select: SELECT,
-  }) as Promise<ThemeRow | null>;
+export async function findGlobalTheme(_prisma: AnyPrisma): Promise<ThemeRow | null> {
+  return null;
 }
 
 export async function upsertTheme(
-  prisma: PrismaClient,
-  officeId: string | null,
-  data: Omit<ThemeRow, 'id' | 'officeId' | 'updatedAt'>,
+  _prisma: AnyPrisma,
+  _officeId: string | null,
+  _data: Omit<ThemeRow, 'id' | 'officeId' | 'updatedAt'>,
 ): Promise<ThemeRow> {
-  const existing = await prisma.app_theme.findFirst({ where: { officeId: officeId ?? null } });
-  if (existing) {
-    return prisma.app_theme.update({
-      where: { id: existing.id },
-      data: { ...data, updatedAt: new Date() },
-      select: SELECT,
-    }) as Promise<ThemeRow>;
-  }
-  return prisma.app_theme.create({
-    data: { officeId: officeId ?? null, ...data },
-    select: SELECT,
-  }) as Promise<ThemeRow>;
+  throw new Error('app_theme table removed — use system_setting repository instead');
 }
