@@ -29,7 +29,7 @@ jobs:
   deploy:
     name: Build & Deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       # ----------------------------------------------------------------
@@ -139,6 +139,11 @@ jobs:
           echo "Deploy package contents:"
           find "$DEPLOY_DIR" -maxdepth 3 -type f | head -60
 
+          # Compress for faster transfer
+          echo "Compressing deploy package..."
+          tar -czf /tmp/ga10-deploy.tar.gz -C "$DEPLOY_DIR" .
+          echo "Compressed size: $(du -sh /tmp/ga10-deploy.tar.gz | cut -f1)"
+
       # ----------------------------------------------------------------
       # 7. Setup SSH key
       # ----------------------------------------------------------------
@@ -150,21 +155,21 @@ jobs:
           ssh-keyscan -p 2222 ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
       # ----------------------------------------------------------------
-      # 8. SCP package to server host
+      # 8. SCP compressed package to server host
       # ----------------------------------------------------------------
       - name: SCP to server
         run: |
-          # Create staging dir on host
+          # Upload compressed tarball
+          scp -i ~/.ssh/deploy_key -P 2222 \
+            -o StrictHostKeyChecking=no \
+            /tmp/ga10-deploy.tar.gz \
+            root@${{ secrets.DEPLOY_HOST }}:/tmp/ga10-deploy.tar.gz
+
+          # Extract on host
           ssh -i ~/.ssh/deploy_key -p 2222 \
             -o StrictHostKeyChecking=no \
             root@${{ secrets.DEPLOY_HOST }} \
-            "rm -rf /tmp/ga10-stage && mkdir -p /tmp/ga10-stage"
-
-          # Upload
-          scp -i ~/.ssh/deploy_key -P 2222 \
-            -o StrictHostKeyChecking=no \
-            -r /tmp/ga10-deploy/. \
-            root@${{ secrets.DEPLOY_HOST }}:/tmp/ga10-stage/
+            "rm -rf /tmp/ga10-stage && mkdir -p /tmp/ga10-stage && tar -xzf /tmp/ga10-deploy.tar.gz -C /tmp/ga10-stage && rm /tmp/ga10-deploy.tar.gz"
 
       # ----------------------------------------------------------------
       # 9. Deploy inside runtime container
