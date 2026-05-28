@@ -152,31 +152,33 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # Scan both port 22 (host) and port 2222 (container)
+          ssh-keyscan -p 22   ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
           ssh-keyscan -p 2222 ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
       # ----------------------------------------------------------------
-      # 8. SCP compressed package to server host
+      # 8. SCP compressed package to server host (port 22)
       # ----------------------------------------------------------------
       - name: SCP to server
         run: |
-          # Upload compressed tarball
-          scp -i ~/.ssh/deploy_key -P 2222 \
+          # Upload compressed tarball to HOST (port 22, has docker)
+          scp -i ~/.ssh/deploy_key -P 22 \
             -o StrictHostKeyChecking=no \
             /tmp/ga10-deploy.tar.gz \
             root@${{ secrets.DEPLOY_HOST }}:/tmp/ga10-deploy.tar.gz
 
           # Extract on host
-          ssh -i ~/.ssh/deploy_key -p 2222 \
+          ssh -i ~/.ssh/deploy_key -p 22 \
             -o StrictHostKeyChecking=no \
             root@${{ secrets.DEPLOY_HOST }} \
             "rm -rf /tmp/ga10-stage && mkdir -p /tmp/ga10-stage && tar -xzf /tmp/ga10-deploy.tar.gz -C /tmp/ga10-stage && rm /tmp/ga10-deploy.tar.gz"
 
       # ----------------------------------------------------------------
-      # 9. Deploy inside runtime container
+      # 9. Deploy inside runtime container (via host port 22)
       # ----------------------------------------------------------------
       - name: Deploy to runtime container
         run: |
-          ssh -i ~/.ssh/deploy_key -p 2222 \
+          ssh -i ~/.ssh/deploy_key -p 22 \
             -o StrictHostKeyChecking=no \
             root@${{ secrets.DEPLOY_HOST }} << 'ENDSSH'
               set -e
