@@ -96,7 +96,9 @@ describe('processFaviconResize', () => {
     );
 
     // Verify all 5 size keys are present in the upserted value
-    const upsertArg = vi.mocked(prisma.system_setting.upsert).mock.calls[0][0] as {
+    const firstCall = vi.mocked(prisma.system_setting.upsert).mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const upsertArg = firstCall![0] as {
       create: { value: Record<string, string> };
     };
     const keys = Object.keys(upsertArg.create.value).sort();
