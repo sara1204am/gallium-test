@@ -15,7 +15,7 @@ test-results
 storybook-static
 apps/web/e2e/.auth/*.json
 .pnpm-store
-pnpm-lock.yaml
+# pnpm-lock.yaml intentionally tracked for reproducible CI builds
 tmp/
 
 # OPFS / uploads (dev only)
