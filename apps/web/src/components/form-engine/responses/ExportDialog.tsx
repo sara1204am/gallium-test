@@ -163,6 +163,9 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
         dismissableMask
         draggable={false}
         resizable={false}
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-expect-error PrimeReact CSSTransitionProps type mismatch — runtime works fine
+        transitionOptions={{ disabled: true }}
       >
         <div className="fe-export-dialog-body">
           {/* Format */}

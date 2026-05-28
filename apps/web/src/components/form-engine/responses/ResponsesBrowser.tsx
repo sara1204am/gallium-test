@@ -28,7 +28,7 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
   useEffect(() => {
     void fetch(`/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/responses`)
       .then(r => r.ok ? r.json() as Promise<FormResponse[]> : [])
-      .then(data => setResponses(data))
+      .then(data => setResponses(Array.isArray(data) ? data : []))
       .catch(() => {/* silently ignore */});
 
     void fetch('/api/auth/me')
