@@ -40,6 +40,7 @@ import { contactEnrichWorker } from './jobs/contact-enrich.job';
 import { bugReportAiWorker } from './jobs/bug-report-ai.job';
 import { bugReportPdfWorker } from './jobs/bug-report-pdf.job';
 import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
+import { generateFaviconSizesWorker } from './jobs/generate-favicon-sizes.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -139,6 +140,7 @@ const shutdown = async (signal: string) => {
     bugReportAiWorker.close(),
     bugReportPdfWorker.close(),
     bugReportAnalyticsWorker.close(),
+    generateFaviconSizesWorker.close(),
   ]);
   wss.close();
   httpServer.close();
