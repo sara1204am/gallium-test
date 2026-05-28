@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { CoverageRing } from './CoverageRing';
 import { AttentionChip, type AttentionType } from './AttentionChip';
 import { CoverageBar, getCoverageColor, Icon } from '../ui';
@@ -35,6 +36,7 @@ export interface CompletionDashboardProps {
 export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [data, setData] = useState<DashboardData | null>(null);
+  const t = useTranslations('translationManager.dashboard');
 
   useEffect(() => {
     let cancel = false;
@@ -74,7 +76,7 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
           if (!l.isBase && l.coverage < 100) {
             attention.push({
               id: `missing_${l.code}`,
-              label: `${100 - l.coverage}% missing ${l.name}`,
+              label: t('missingPercent', { percent: 100 - l.coverage, lang: l.name }),
               type: 'warning',
               filter: `missing_${l.code}`,
             });
@@ -83,7 +85,7 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
         if (draftDays > 3) {
           attention.push({
             id: 'draft_age',
-            label: `Draft unpublished for ${draftDays} days`,
+            label: t('draftUnpublished', { days: draftDays }),
             type: 'info',
             filter: 'draft',
           });
@@ -105,11 +107,14 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
     return () => {
       cancel = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!data) {
     return (
       <div
+        role="status"
+        aria-live="polite"
         style={{
           background: '#fff',
           borderBottom: '1px solid var(--tm-border)',
@@ -118,7 +123,7 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
           color: 'var(--tm-text-3)',
         }}
       >
-        Loading coverage…
+        {t('loading')}
       </div>
     );
   }
@@ -142,11 +147,12 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
             textTransform: 'uppercase',
           }}
         >
-          Translation Coverage
+          {t('translationCoverage')}
         </span>
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
+          aria-expanded={!collapsed}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -159,7 +165,7 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
             fontFamily: 'var(--tm-font)',
           }}
         >
-          {collapsed ? 'Show' : 'Hide'}{' '}
+          {collapsed ? t('show') : t('hide')}{' '}
           <Icon name={collapsed ? 'chevronDown' : 'chevronUp'} size={12} color="currentColor" />
         </button>
       </div>
@@ -181,9 +187,9 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
                 <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--tm-text)', lineHeight: 1 }}>
                   {data.totalKeys.toLocaleString()}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>total keys</div>
+                <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>{t('totalKeysLabel')}</div>
                 <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 6 }}>
-                  {data.totalLanguages} languages active
+                  {t('languagesActive', { count: data.totalLanguages })}
                 </div>
               </div>
             </div>
@@ -209,7 +215,7 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
                           borderRadius: 3,
                         }}
                       >
-                        BASE
+                        {t('baseBadge')}
                       </span>
                     )}
                   </div>
@@ -246,10 +252,10 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
                   marginBottom: 4,
                 }}
               >
-                Action needed
+                {t('actionNeeded')}
               </div>
               {data.attention.length === 0 && (
-                <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>All clear.</span>
+                <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('allClear')}</span>
               )}
               {data.attention.map((a) => (
                 <AttentionChip key={a.id} label={a.label} type={a.type} onClick={() => onFilterClick?.(a.filter)} />

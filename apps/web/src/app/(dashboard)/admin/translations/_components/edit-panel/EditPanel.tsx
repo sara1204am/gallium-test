@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Sidebar } from 'primereact/sidebar';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -95,6 +96,10 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const toastRef = useTranslationsToast();
   const push = useRecentlyEdited((s) => s.push);
   const isNew = keyId === 'new';
+  const t = useTranslations('translationManager.editPanel');
+  const tToasts = useTranslations('translationManager.toasts');
+  const tErrors = useTranslations('translationManager.errors');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -292,10 +297,10 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       let saved: ApiKey;
       if (isNew) {
         saved = await createKey(payload);
-        toastRef.current?.show({ severity: 'success', summary: 'Saved', detail: 'Key created.', life: 3000 });
+        toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: saved.keyPath, life: 3000 });
       } else if (keyData) {
         saved = await updateKey(keyData.id, payload);
-        toastRef.current?.show({ severity: 'success', summary: 'Saved', detail: 'Key updated.', life: 3000 });
+        toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: saved.keyPath, life: 3000 });
       } else {
         return;
       }
@@ -308,14 +313,14 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Save failed',
-        detail: e instanceof Error ? e.message : 'Unknown error',
+        summary: tErrors('saveFailed'),
+        detail: e instanceof Error ? e.message : tErrors('unknown'),
         life: 4000,
       });
     } finally {
       setSaving(false);
     }
-  }, [baseLang, keyPath, keyPathError, keyPathTaken, codeTaken, values, code, description, isShared, isNew, keyData, push, onSaved, onClose, toastRef, runGlossaryCheck]);
+  }, [baseLang, keyPath, keyPathError, keyPathTaken, codeTaken, values, code, description, isShared, isNew, keyData, push, onSaved, onClose, toastRef, runGlossaryCheck, tToasts, tErrors]);
 
   const charRatio = (text: string): { ratio: string; ok: boolean } | null => {
     const en = values[baseLang?.code ?? 'en']?.value ?? '';
@@ -506,11 +511,19 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       position="right"
       onHide={onClose}
       style={{ width: '600px', maxWidth: '100vw' }}
+      className="tm-edit-panel"
       blockScroll
       dismissable
+      aria-modal="true"
     >
       {loading && (
-        <div style={{ padding: 24, color: 'var(--tm-text-3)', fontSize: 13 }}>Loading…</div>
+        <div
+          role="status"
+          aria-live="polite"
+          style={{ padding: 24, color: 'var(--tm-text-3)', fontSize: 13 }}
+        >
+          {tAria('loading')}…
+        </div>
       )}
       {!loading && (
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -530,13 +543,13 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     gap: 6,
                   }}
                 >
-                  <span>{isNew ? 'New translation key' : keyData?.keyPath ?? '—'}</span>
+                  <span>{isNew ? t('newTitle') : keyData?.keyPath ?? '—'}</span>
                   {!isNew && keyData && (
                     <>
                       <button
                         type="button"
-                        title="Explain this key with AI"
-                        aria-label="Explain this key with AI"
+                        title={t('aiExplain')}
+                        aria-label={t('aiExplain')}
                         onClick={(e) => explainRef.current?.toggle(e)}
                         style={{
                           width: 22,
@@ -587,7 +600,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     }}
                   >
                     <Icon name="pencil" size={10} color="#92400e" />
-                    Changes saved as draft
+                    {t('unsavedChanges')}
                   </span>
                 </div>
               </div>
@@ -597,8 +610,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
               onTabChange={(e) => setActiveTab(e.index === 0 ? 'translation' : 'history')}
               style={{ marginTop: 12 }}
             >
-              <TabPanel header="Translation" />
-              <TabPanel header="History" />
+              <TabPanel header={t('editTitle')} />
+              <TabPanel header={t('history')} />
             </TabView>
           </div>
 

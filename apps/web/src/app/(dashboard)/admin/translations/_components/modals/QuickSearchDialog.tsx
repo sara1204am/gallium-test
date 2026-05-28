@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
@@ -16,6 +17,8 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(false);
+  const t = useTranslations('translationManager.modals.quickSearch');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   useEffect(() => {
     if (!open) {
@@ -38,23 +41,35 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
 
   return (
     <Dialog
-      header="Quick search"
+      header={t('title')}
       visible={open}
       onHide={onClose}
       style={{ width: 560, maxWidth: '95vw' }}
       modal
       dismissableMask
+      aria-modal="true"
     >
       <InputText
         autoFocus
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search keys… (Cmd+K)"
+        placeholder={t('placeholder')}
+        aria-label={t('title')}
         style={{ width: '100%' }}
       />
-      <div style={{ marginTop: 12, maxHeight: 400, overflowY: 'auto' }}>
-        {loading && <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>Loading…</div>}
-        {!loading && items.length === 0 && <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>No matches.</div>}
+      <div
+        role="listbox"
+        aria-live="polite"
+        style={{ marginTop: 12, maxHeight: 400, overflowY: 'auto' }}
+      >
+        {loading && (
+          <div role="status" style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
+            {tAria('loading')}…
+          </div>
+        )}
+        {!loading && items.length === 0 && (
+          <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('empty')}</div>
+        )}
         {items.map((k) => (
           <button
             type="button"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import {
   AIConfigurationError,
@@ -34,13 +35,18 @@ export function MultiSelectToolbar({
   const startJob = useAIJobsStore((s) => s.start);
   const overlayRef = useRef<OverlayPanel>(null);
   const [generating, setGenerating] = useState(false);
+  const t = useTranslations('translationManager.multiSelect');
+  const tToasts = useTranslations('translationManager.toasts');
+  const tErrors = useTranslations('translationManager.errors');
+  const tAria = useTranslations('translationManager.shell.aria');
+  const tTable = useTranslations('translationManager.table');
 
   if (selected.length === 0) return null;
 
   const showSuccess = (msg: string) =>
-    toastRef.current?.show({ severity: 'success', summary: 'OK', detail: msg, life: 3000 });
+    toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: msg, life: 3000 });
   const showError = (msg: string) =>
-    toastRef.current?.show({ severity: 'error', summary: 'Error', detail: msg, life: 4000 });
+    toastRef.current?.show({ severity: 'error', summary: tErrors('unknown'), detail: msg, life: 4000 });
 
   const onGenerateLang = async (lang: string) => {
     setGenerating(true);
@@ -64,20 +70,20 @@ export function MultiSelectToolbar({
       });
       toastRef.current?.show({
         severity: 'info',
-        summary: 'AI generation enqueued',
-        detail: `Review dialog opens when ${res.count} translation${res.count === 1 ? '' : 's'} finish.`,
+        summary: tToasts('aiJobStarted'),
+        detail: tTable('selected', { count: res.count }),
         life: 3500,
       });
     } catch (e) {
       if (e instanceof AIConfigurationError) {
         toastRef.current?.show({
           severity: 'warn',
-          summary: 'AI not configured',
-          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          summary: tErrors('aiUnavailable'),
+          detail: tErrors('aiUnavailable'),
           life: 4000,
         });
       } else {
-        showError(`Generate failed${e instanceof Error ? `: ${e.message}` : ''}`);
+        showError(e instanceof Error ? e.message : tErrors('unknown'));
       }
     } finally {
       setGenerating(false);
@@ -85,14 +91,14 @@ export function MultiSelectToolbar({
   };
 
   const onDelete = async () => {
-    if (!window.confirm(`Delete ${selected.length} key(s)? This will record a DELETE history row.`)) return;
+    if (!window.confirm(t('deleteBulkConfirm', { count: selected.length }))) return;
     try {
       const res = await bulkDeleteKeys(selected.map((k) => k.id));
-      showSuccess(`Deleted ${res.deleted} key(s)`);
+      showSuccess(tToasts('imported', { count: res.deleted }));
       onClear();
       onRefresh();
     } catch (e) {
-      showError(`Bulk delete failed${e instanceof Error ? `: ${e.message}` : ''}`);
+      showError(e instanceof Error ? e.message : tErrors('deleteFailed'));
     }
   };
 
@@ -106,14 +112,14 @@ export function MultiSelectToolbar({
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      showError(`Export failed${e instanceof Error ? `: ${e.message}` : ''}`);
+      showError(e instanceof Error ? e.message : tErrors('exportFailed'));
     }
   };
 
   return (
     <div
       role="toolbar"
-      aria-label="Selection actions"
+      aria-label={t('selectedLabel', { count: selected.length })}
       style={{
         position: 'fixed',
         bottom: 24,
@@ -131,8 +137,10 @@ export function MultiSelectToolbar({
         fontFamily: 'var(--tm-font)',
       }}
     >
-      <span style={{ fontSize: 13, fontWeight: 600, color: '#e2e8f0' }}>{selected.length} selected</span>
-      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.15)' }} />
+      <span style={{ fontSize: 13, fontWeight: 600, color: '#e2e8f0' }}>
+        {t('selectedLabel', { count: selected.length })}
+      </span>
+      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
       <button
         type="button"
         onClick={(e) => overlayRef.current?.toggle(e)}
@@ -150,7 +158,7 @@ export function MultiSelectToolbar({
           fontSize: 12,
         }}
       >
-        <Icon name="sparkles" size={13} color="var(--tm-ai)" /> Generate with AI
+        <Icon name="sparkles" size={13} color="var(--tm-ai)" /> {t('generateWithAI')}
         <Icon name="chevronDown" size={11} color="currentColor" />
       </button>
       <OverlayPanel ref={overlayRef} style={{ width: 220 }} dismissable>
@@ -165,7 +173,7 @@ export function MultiSelectToolbar({
               color: 'var(--tm-text-3)',
             }}
           >
-            Target language
+            {t('targetLanguage')}
           </div>
           {languages.map((l) => (
             <button
@@ -189,7 +197,7 @@ export function MultiSelectToolbar({
           ))}
           {languages.length === 0 && (
             <div style={{ fontSize: 12, color: 'var(--tm-text-3)', padding: 8 }}>
-              No active languages.
+              {t('noActiveLanguages')}
             </div>
           )}
         </div>
@@ -210,7 +218,7 @@ export function MultiSelectToolbar({
           fontSize: 12,
         }}
       >
-        <Icon name="download" size={13} color="currentColor" /> Export selected
+        <Icon name="download" size={13} color="currentColor" /> {t('exportSelected')}
       </button>
       <button
         type="button"
@@ -228,12 +236,12 @@ export function MultiSelectToolbar({
           fontSize: 12,
         }}
       >
-        <Icon name="trash" size={13} color="currentColor" /> Delete selected
+        <Icon name="trash" size={13} color="currentColor" /> {t('deleteBulk')}
       </button>
       <button
         type="button"
         onClick={onClear}
-        aria-label="Clear selection"
+        aria-label={tTable('clearSelection')}
         style={{
           width: 24,
           height: 24,

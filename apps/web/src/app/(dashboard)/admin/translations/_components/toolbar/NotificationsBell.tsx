@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import { listNotifications, markAllNotificationsRead, type NotificationsResponse } from '@/lib/api/translations';
 import { Btn } from '../ui';
@@ -15,6 +16,8 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
   const opRef = useRef<OverlayPanel>(null);
   const router = useRouter();
   const [data, setData] = useState<NotificationsResponse>({ items: [], unread: 0 });
+  const t = useTranslations('translationManager.notifications');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   const refresh = async () => {
     try {
@@ -46,11 +49,11 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
         icon="bell"
         onClick={(e) => opRef.current?.toggle(e)}
         badge={data.unread > 0 ? data.unread : undefined}
-        aria-label="Notifications"
+        aria-label={tAria('notifications')}
       />
-      <OverlayPanel ref={opRef} style={{ width: 360 }}>
+      <OverlayPanel ref={opRef} style={{ width: 360 }} aria-label={t('title')}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <strong style={{ fontSize: 13, color: 'var(--tm-text)' }}>Notifications</strong>
+          <strong style={{ fontSize: 13, color: 'var(--tm-text)' }}>{t('title')}</strong>
           <button
             type="button"
             onClick={onMarkAll}
@@ -64,12 +67,12 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
               fontFamily: 'var(--tm-font)',
             }}
           >
-            Mark all read
+            {t('markAllRead')}
           </button>
         </div>
         {data.items.length === 0 && (
           <div style={{ fontSize: 12, color: 'var(--tm-text-3)', padding: 12, textAlign: 'center' }}>
-            No notifications yet.
+            {t('empty')}
           </div>
         )}
         <div style={{ maxHeight: 360, overflowY: 'auto' }}>
@@ -128,12 +131,12 @@ export function NotificationsBell({ onReviewBatch }: NotificationsBellProps = {}
                       fontFamily: 'var(--tm-font)',
                     }}
                   >
-                    Review pending AI translations
+                    {t('openReview')}
                   </button>
                 )}
                 {isAiCheckDone && (
                   <div style={{ marginTop: 4, fontSize: 11, color: 'var(--tm-accent)' }}>
-                    Open AI Reports →
+                    {t('openReport')} →
                   </div>
                 )}
               </div>

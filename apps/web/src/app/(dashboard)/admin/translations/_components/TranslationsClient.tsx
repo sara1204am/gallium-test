@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { CompletionDashboard } from './dashboard/CompletionDashboard';
 import { RecentlyEdited } from './recently-edited/RecentlyEdited';
 import { TranslationsToolbar } from './toolbar/TranslationsToolbar';
@@ -38,6 +39,8 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const router = useRouter();
   const sp = useSearchParams();
   const toastRef = useTranslationsToast();
+  const tToasts = useTranslations('translationManager.toasts');
+  const tErrors = useTranslations('translationManager.errors');
 
   // Edit panel is URL-driven: ?edit=<id> or ?new=1.
   const editKeyId = sp.get('edit');
@@ -81,20 +84,20 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
       } else {
         toastRef.current?.show({
           severity: 'warn',
-          summary: 'Tone report not found',
-          detail: `No latest tone report for ${lang}.`,
+          summary: tToasts('toneReportMissing'),
+          detail: tToasts('toneReportMissingDetail', { lang }),
           life: 3500,
         });
       }
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Failed to load tone report',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: tErrors('loadFailed'),
+        detail: e instanceof Error ? e.message : tErrors('unknown'),
         life: 4000,
       });
     }
-  }, [toastRef]);
+  }, [toastRef, tToasts, tErrors]);
 
   // Poll active AI jobs while any are registered in the store (toolbar shows
   // a progress bar; on completion the `onDone` callback opens the modal).
@@ -141,20 +144,25 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
       commit: async () => {
         try {
           await deleteKey(deleteTarget.id);
-          setRefreshTick((t) => t + 1);
-          toastRef.current?.show({ severity: 'info', summary: 'Deleted', detail: deleteTarget.keyPath, life: 2500 });
+          setRefreshTick((tick) => tick + 1);
+          toastRef.current?.show({
+            severity: 'info',
+            summary: tToasts('deleted'),
+            detail: deleteTarget.keyPath,
+            life: 2500,
+          });
         } catch (e) {
           toastRef.current?.show({
             severity: 'error',
-            summary: 'Delete failed',
-            detail: e instanceof Error ? e.message : 'Unknown',
+            summary: tErrors('deleteFailed'),
+            detail: e instanceof Error ? e.message : tErrors('unknown'),
             life: 4000,
           });
         }
       },
     });
     setDeleteTarget(null);
-  }, [deleteTarget, scheduleDelete, toastRef]);
+  }, [deleteTarget, scheduleDelete, toastRef, tToasts, tErrors]);
 
   useKeyboardShortcuts({
     onQuickSearch: () => setSearchOpen(true),

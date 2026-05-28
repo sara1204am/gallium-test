@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ProgressSpinner } from 'primereact/progressspinner';
 
 /**
@@ -9,16 +10,20 @@ import { ProgressSpinner } from 'primereact/progressspinner';
  * `messages/*.json` is being imported.
  */
 export function BootstrapGate() {
+  const tAria = useTranslations('translationManager.shell.aria');
+  const tPreview = useTranslations('translationManager.preview');
   return (
-    <div className="tm-bootstrap-gate">
+    <div
+      className="tm-bootstrap-gate"
+      role="status"
+      aria-live="polite"
+    >
       <ProgressSpinner
-        aria-label="Loading translations"
+        aria-label={tAria('loading')}
         style={{ width: 64, height: 64 }}
         strokeWidth="4"
       />
-      <div className="tm-bootstrap-gate-message" aria-live="polite">
-        Loading translations for the first time…
-      </div>
+      <div className="tm-bootstrap-gate-message">{tPreview('loading')}</div>
     </div>
   );
 }

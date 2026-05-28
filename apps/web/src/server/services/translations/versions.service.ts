@@ -171,6 +171,19 @@ export class VersionsService {
       return created;
     });
 
+    // Invalidate the `/api/i18n` Redis cache so the next page load picks up
+    // the freshly published values. Cache keys are
+    // `tm:published:<lang>:<module>` per route.ts; we wildcard them in one
+    // pipeline. Fire-and-forget — a stale cache is at most 5 minutes old.
+    try {
+      const keys = await this.ctx.redis.keys('tm:published:*');
+      if (keys.length > 0) {
+        await this.ctx.redis.del(...keys);
+      }
+    } catch (err) {
+      this.ctx.logger.error({ err, versionId: version.id }, 'tm:published cache invalidation failed');
+    }
+
     // Enqueue post-publish sync (idempotent). Fire-and-forget — if Redis is
     // down we still want the version row to exist; the user can retry sync.
     try {

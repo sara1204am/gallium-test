@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { getVersionDiff } from '@/lib/api/translations';
 import { Btn } from '../ui';
 
@@ -10,6 +11,8 @@ export interface PublishButtonProps {
 
 export function PublishButton({ onOpen }: PublishButtonProps) {
   const [draftCount, setDraftCount] = useState(0);
+  const tModal = useTranslations('translationManager.modals.publish');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   useEffect(() => {
     let cancel = false;
@@ -36,9 +39,10 @@ export function PublishButton({ onOpen }: PublishButtonProps) {
       icon="publish"
       onClick={onOpen}
       badge={draftCount > 0 ? draftCount : undefined}
-      title={draftCount === 0 ? 'No drafts to publish' : `${draftCount} pending changes`}
+      title={draftCount === 0 ? tModal('noChanges') : undefined}
+      aria-label={tAria('publish')}
     >
-      Publish
+      {tModal('publish')}
     </Btn>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useUndoStore } from '../../_hooks/useUndoStore';
 import { Icon } from '../ui';
 
@@ -14,6 +15,7 @@ export function UndoDeleteToast() {
   const pending = useUndoStore((s) => s.pending);
   const cancel = useUndoStore((s) => s.cancel);
   const [remaining, setRemaining] = useState(0);
+  const t = useTranslations('translationManager.modals.undoDelete');
 
   useEffect(() => {
     if (!pending) {
@@ -35,6 +37,7 @@ export function UndoDeleteToast() {
   return (
     <div
       role="status"
+      aria-live="polite"
       style={{
         position: 'fixed',
         bottom: 24,
@@ -51,7 +54,7 @@ export function UndoDeleteToast() {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <Icon name="trash" size={14} color="#fca5a5" />
-        <span style={{ flex: 1, fontSize: 13 }}>Deleted {pending.label}</span>
+        <span style={{ flex: 1, fontSize: 13 }}>{t('message', { key: pending.label })}</span>
         <button
           type="button"
           onClick={cancel}
@@ -66,7 +69,7 @@ export function UndoDeleteToast() {
             fontFamily: 'var(--tm-font)',
           }}
         >
-          Undo
+          {t('undo')}
         </button>
       </div>
       <div

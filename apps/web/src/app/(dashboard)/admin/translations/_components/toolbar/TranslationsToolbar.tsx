@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import type { OverlayPanel } from 'primereact/overlaypanel';
@@ -32,14 +33,6 @@ export interface TranslationsToolbarProps {
   onViewModeChange: (mode: ViewMode) => void;
 }
 
-const STATUS_OPTIONS = [
-  { label: 'All statuses', value: 'all' },
-  { label: 'Complete', value: 'Complete' },
-  { label: 'Incomplete', value: 'Incomplete' },
-  { label: 'Draft', value: 'Draft' },
-  { label: 'Orphaned', value: 'Orphaned' },
-];
-
 interface NamespaceOption {
   label: string;
   value: string;
@@ -64,12 +57,25 @@ export function TranslationsToolbar({
 }: TranslationsToolbarProps) {
   const router = useRouter();
   const sp = useSearchParams();
+  const t = useTranslations('translationManager.toolbar');
+  const tAria = useTranslations('translationManager.shell.aria');
   const exportButtonRef = useRef<HTMLButtonElement>(null);
   const exportPanelRef = useRef<OverlayPanel>(null);
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
   const publishWrapperRef = useRef<HTMLDivElement | null>(null);
   const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
   const { requestSpotlight } = useSpotlight();
+
+  const STATUS_OPTIONS = useMemo(
+    () => [
+      { label: t('statusAll'), value: 'all' },
+      { label: t('statusComplete'), value: 'Complete' },
+      { label: t('statusIncomplete'), value: 'Incomplete' },
+      { label: t('statusDraft'), value: 'Draft' },
+      { label: t('statusOrphaned'), value: 'Orphaned' },
+    ],
+    [t],
+  );
   useEffect(() => {
     requestSpotlight(1, publishWrapperRef);
   }, [requestSpotlight]);
@@ -82,8 +88,12 @@ export function TranslationsToolbar({
   const [status, setStatus] = useState(sp.get('status') ?? 'all');
   const [missingLang, setMissingLang] = useState(sp.get('missingLang') ?? 'all');
 
-  const [namespaces, setNamespaces] = useState<NamespaceOption[]>([{ label: 'All namespaces', value: 'all' }]);
-  const [langOptions, setLangOptions] = useState<NamespaceOption[]>([{ label: 'All languages', value: 'all' }]);
+  const [namespaces, setNamespaces] = useState<NamespaceOption[]>([
+    { label: t('namespaceAll'), value: 'all' },
+  ]);
+  const [langOptions, setLangOptions] = useState<NamespaceOption[]>([
+    { label: t('missingLangAll'), value: 'all' },
+  ]);
   const [missingByLang, setMissingByLang] = useState<Record<string, number>>({});
   const [keyIdsMissingAny, setKeyIdsMissingAny] = useState<string[]>([]);
 
@@ -142,7 +152,7 @@ export function TranslationsToolbar({
       try {
         const langsRes = await fetch('/api/translations/languages', { credentials: 'include' }).then((r) => r.json());
         const langs: NamespaceOption[] = [
-          { label: 'All languages', value: 'all' },
+          { label: t('missingLangAll'), value: 'all' },
           ...(langsRes.languages ?? []).map(
             (l: { language: { code: string; name: string } }) => ({ label: l.language.name, value: l.language.code }),
           ),
@@ -160,11 +170,17 @@ export function TranslationsToolbar({
         for (const k of keysRes.keys ?? []) {
           if (k.namespace) set.add(k.namespace);
         }
-        setNamespaces([{ label: 'All namespaces', value: 'all' }, ...Array.from(set).sort().map((ns) => ({ label: ns, value: ns }))]);
+        setNamespaces([
+          { label: t('namespaceAll'), value: 'all' },
+          ...Array.from(set)
+            .sort()
+            .map((ns) => ({ label: ns, value: ns })),
+        ]);
       } catch {
         // ignore
       }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -184,11 +200,12 @@ export function TranslationsToolbar({
       {/* Row 1 — filters */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className="p-input-icon-left" style={{ flex: 1, minWidth: 220, maxWidth: 360 }}>
-          <i className="pi pi-search" />
+          <i className="pi pi-search" aria-hidden="true" />
           <InputText
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search keys, values, codes…"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
             style={{ width: '100%' }}
           />
         </span>
@@ -199,7 +216,7 @@ export function TranslationsToolbar({
             setNamespace(e.value);
             pushFilter('namespace', e.value);
           }}
-          placeholder="Namespace"
+          placeholder={t('namespacePlaceholder')}
           style={{ minWidth: 160 }}
         />
         <Dropdown
@@ -209,7 +226,7 @@ export function TranslationsToolbar({
             setStatus(e.value);
             pushFilter('status', e.value);
           }}
-          placeholder="Status"
+          placeholder={t('statusPlaceholder')}
           style={{ minWidth: 160 }}
         />
         <div ref={missingLangWrapperRef}>
@@ -220,7 +237,7 @@ export function TranslationsToolbar({
               setMissingLang(e.value);
               pushFilter('missingLang', e.value === 'all' ? '' : e.value);
             }}
-            placeholder="Missing language"
+            placeholder={t('missingLangPlaceholder')}
             style={{ minWidth: 160 }}
           />
         </div>
@@ -232,15 +249,16 @@ export function TranslationsToolbar({
       {/* Row 2 — actions */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <Btn variant="primary" icon="plus" onClick={onNewKey}>
-          New key
+          {t('newKey')}
         </Btn>
         <Btn variant="outline" icon="upload" onClick={onOpenImport}>
-          Import
+          {t('import')}
         </Btn>
         <button
           type="button"
           ref={exportButtonRef}
           onClick={(e) => exportPanelRef.current?.toggle(e)}
+          aria-haspopup="menu"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -257,25 +275,26 @@ export function TranslationsToolbar({
           }}
         >
           <Icon name="download" size={13} color="currentColor" />
-          Export
+          {t('export')}
           <Icon name="chevronDown" size={11} color="currentColor" />
         </button>
         <Btn
           variant="outline"
           icon="sparkles"
           onClick={(e) => aiChecksRef.current?.toggle(e)}
-          title="AI Checks"
+          title={t('aiChecks')}
+          aria-label={tAria('aiChecks')}
         >
-          AI Checks
+          {t('aiChecks')}
         </Btn>
         <AIJobsProgress />
-        <div style={{ width: 1, height: 20, background: 'var(--tm-border)' }} />
+        <div style={{ width: 1, height: 20, background: 'var(--tm-border)' }} aria-hidden="true" />
         <div ref={publishWrapperRef}>
           <PublishButton onOpen={onOpenPublish} />
         </div>
         <NotificationsBell onReviewBatch={onBatchReviewReady} />
-        <Btn variant="ghost" icon="book" onClick={onOpenDocs} title="Documentation">
-          Docs
+        <Btn variant="ghost" icon="book" onClick={onOpenDocs} title={tAria('documentation')} aria-label={tAria('documentation')}>
+          {t('docs')}
         </Btn>
       </div>
       <ExportMenu ref={exportPanelRef} languages={languages} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { BlockUI } from 'primereact/blockui';
@@ -21,6 +22,10 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
   const [publishing, setPublishing] = useState(false);
   const [label, setLabel] = useState('');
   const [expandDiff, setExpandDiff] = useState(false);
+  const t = useTranslations('translationManager.modals.publish');
+  const tToasts = useTranslations('translationManager.toasts');
+  const tErrors = useTranslations('translationManager.errors');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   useEffect(() => {
     if (!open) return;
@@ -36,8 +41,8 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
       const res = await publishVersion({ label: label || null });
       toastRef.current?.show({
         severity: 'success',
-        summary: 'Published',
-        detail: `Version v${res.versionNumber} published.`,
+        summary: tToasts('published'),
+        detail: `v${res.versionNumber}`,
         life: 4000,
       });
       onPublished();
@@ -46,8 +51,8 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Publish failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: tErrors('publishFailed'),
+        detail: e instanceof Error ? e.message : tErrors('unknown'),
         life: 4000,
       });
     } finally {
@@ -57,17 +62,22 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
 
   return (
     <Dialog
-      header="Publish new version"
+      header={t('title')}
       visible={open}
       onHide={onClose}
       style={{ width: 640, maxWidth: '95vw' }}
       modal
       dismissableMask
+      aria-modal="true"
     >
       <BlockUI blocked={publishing} fullScreen>
-        
+
       </BlockUI>
-      {loading && <div style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>Computing diff…</div>}
+      {loading && (
+        <div role="status" aria-live="polite" style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>
+          {tAria('loading')}…
+        </div>
+      )}
       {!loading && diff && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
@@ -116,13 +126,17 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
           )}
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-              Label (optional)
+            <label
+              htmlFor="publish-label-input"
+              style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}
+            >
+              {t('labelInput')}
             </label>
             <InputText
+              id="publish-label-input"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. Sprint 14"
+              placeholder={t('labelPlaceholder')}
               style={{ width: '100%' }}
             />
           </div>
@@ -142,10 +156,10 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <Btn variant="ghost" onClick={onClose} disabled={publishing}>
-              Cancel
+              {t('cancel')}
             </Btn>
             <Btn variant="publish" icon="publish" onClick={() => void handlePublish()} loading={publishing}>
-              Publish
+              {publishing ? t('publishing') : t('publish')}
             </Btn>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { FileUpload } from 'primereact/fileupload';
 import { Checkbox } from 'primereact/checkbox';
@@ -31,6 +32,7 @@ export interface ImportWizardProps {
 export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }: ImportWizardProps) {
   const toastRef = useTranslationsToast();
   const startJob = useAIJobsStore((s) => s.start);
+  const tImport = useTranslations('translationManager.modals.import');
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [files, setFiles] = useState<File[]>([]);
   const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
@@ -243,7 +245,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
 
   return (
     <Dialog
-      header="Import translations"
+      header={tImport('title')}
       visible={open}
       onHide={() => {
         reset();
@@ -252,6 +254,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       style={{ width: 640, maxWidth: '95vw' }}
       modal
       dismissableMask
+      aria-modal="true"
     >
       <StepDots total={3} current={step - 1} />
       {step === 1 && (

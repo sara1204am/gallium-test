@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 import { Icon, KeyPathDisplay, StatusTag } from '../ui';
 import type { StatusTagValue } from '../ui';
@@ -12,6 +13,7 @@ export interface RecentlyEditedProps {
 export function RecentlyEdited({ onEdit }: RecentlyEditedProps) {
   const [open, setOpen] = useState(false);
   const items = useRecentlyEdited((s) => s.items);
+  const t = useTranslations('translationManager.recentlyEdited');
 
   if (items.length === 0) return null;
 
@@ -34,7 +36,7 @@ export function RecentlyEdited({ onEdit }: RecentlyEditedProps) {
         }}
       >
         <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} color="currentColor" />
-        <span>Recently edited</span>
+        <span>{t('title')}</span>
         <span
           style={{
             background: 'var(--tm-border)',

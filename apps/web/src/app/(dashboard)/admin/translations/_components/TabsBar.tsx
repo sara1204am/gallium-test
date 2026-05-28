@@ -2,18 +2,34 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
 
-const TAB_ITEMS = [
-  { id: 'translations', label: 'Translations', href: '/admin/translations' },
-  { id: 'languages', label: 'Languages', href: '/admin/translations/languages' },
-  { id: 'versions', label: 'Versions', href: '/admin/translations/versions' },
-  { id: 'history', label: 'History', href: '/admin/translations/history' },
-  { id: 'shared', label: 'Shared', href: '/admin/translations/shared' },
-  { id: 'glossary', label: 'Glossary', href: '/admin/translations/glossary' },
-  { id: 'ai-reports', label: 'AI Reports', href: '/admin/translations/ai-reports' },
-  { id: 'settings', label: 'Settings', href: '/admin/translations/settings' },
-] as const;
+type TabKey =
+  | 'translations'
+  | 'languages'
+  | 'versions'
+  | 'history'
+  | 'shared'
+  | 'glossary'
+  | 'aiReports'
+  | 'settings';
+
+interface TabDef {
+  id: TabKey;
+  href: string;
+}
+
+const TAB_ITEMS: readonly TabDef[] = [
+  { id: 'translations', href: '/admin/translations' },
+  { id: 'languages', href: '/admin/translations/languages' },
+  { id: 'versions', href: '/admin/translations/versions' },
+  { id: 'history', href: '/admin/translations/history' },
+  { id: 'shared', href: '/admin/translations/shared' },
+  { id: 'glossary', href: '/admin/translations/glossary' },
+  { id: 'aiReports', href: '/admin/translations/ai-reports' },
+  { id: 'settings', href: '/admin/translations/settings' },
+];
 
 /**
  * Sticky tab bar — Phase 2 now wires each tab to its own route. The active
@@ -22,6 +38,8 @@ const TAB_ITEMS = [
  */
 export function TabsBar() {
   const pathname = usePathname();
+  const t = useTranslations('translationManager.shell.tabs');
+  const tAria = useTranslations('translationManager.shell.aria');
   return (
     <div
       style={{
@@ -35,9 +53,11 @@ export function TabsBar() {
         zIndex: 30,
       }}
       role="tablist"
+      aria-label={tAria('tabList')}
     >
-      {TAB_ITEMS.map((t) => {
-        const isActive = t.href === '/admin/translations' ? pathname === t.href : pathname.startsWith(t.href);
+      {TAB_ITEMS.map((tab) => {
+        const isActive =
+          tab.href === '/admin/translations' ? pathname === tab.href : pathname.startsWith(tab.href);
         const style: CSSProperties = {
           padding: '10px 14px',
           fontSize: 13,
@@ -50,9 +70,9 @@ export function TabsBar() {
           marginBottom: -1,
         };
         return (
-          <Link href={t.href} key={t.id} role="tab" aria-selected={isActive} style={style}>
-            {t.label}
-            {t.id === 'translations' && (
+          <Link href={tab.href} key={tab.id} role="tab" aria-selected={isActive} style={style}>
+            {t(tab.id)}
+            {tab.id === 'translations' && (
               <span
                 style={{
                   marginLeft: 5,
@@ -63,6 +83,7 @@ export function TabsBar() {
                   display: 'inline-block',
                   verticalAlign: 'middle',
                 }}
+                aria-hidden="true"
               />
             )}
           </Link>

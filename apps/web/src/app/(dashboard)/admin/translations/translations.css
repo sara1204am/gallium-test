@@ -152,3 +152,27 @@
   max-width: 360px;
   line-height: 1.5;
 }
+
+/* ─── Responsive utility classes ──────────────────────────────────────── */
+.tm-desktop-only { display: inline-flex; }
+.tm-mobile-only { display: none; }
+
+/* Tablet 768–1279: hide `code` column + collapse AI Checks / Docs into ⋯ */
+@media (max-width: 1279px) {
+  .tm-root .p-datatable .tm-col-code { display: none; }
+  .tm-root .tm-toolbar-overflow { display: inline-flex; }
+  .tm-root .tm-toolbar-ai-docs { display: none; }
+}
+
+/* Mobile 320–767: simplify toolbar + collapse table → cards + fullscreen panel */
+@media (max-width: 767px) {
+  .tm-root .tm-toolbar-row1-filters { flex-direction: column; align-items: stretch; }
+  .tm-root .tm-toolbar-row1-filters > * { width: 100% !important; max-width: 100% !important; }
+  .tm-root .tm-table-desktop { display: none; }
+  .tm-root .tm-table-mobile-cards { display: block; }
+  .tm-root .p-sidebar.tm-edit-panel { width: 100vw !important; max-width: 100vw !important; }
+  .tm-root .p-dialog { width: 95vw !important; max-width: 95vw !important; }
+  .tm-desktop-only { display: none; }
+  .tm-mobile-only { display: inline-flex; }
+}
+

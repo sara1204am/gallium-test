@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { DataTable, type DataTableStateEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
@@ -28,6 +29,8 @@ export interface KeyTableProps {
 export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, languages, onBatchReady }: KeyTableProps) {
   const _router = useRouter();
   const sp = useSearchParams();
+  const t = useTranslations('translationManager.table');
+  const tAria = useTranslations('translationManager.shell.aria');
 
   const [rows, setRows] = useState<ApiKey[]>([]);
   const [total, setTotal] = useState(0);
@@ -99,13 +102,13 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
         selection={selected}
         onSelectionChange={onSelChange}
         dataKey="id"
-        emptyMessage="No keys match your filters."
+        emptyMessage={t('emptyMessage')}
         style={{ fontFamily: 'var(--tm-font)' }}
         rowClassName={() => 'tm-keyrow'}
       >
         <Column selectionMode="multiple" headerStyle={{ width: 40 }} />
         <Column
-          header="Key Path"
+          header={t('columnKeyPath')}
           body={(row: ApiKey) => (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} onClick={() => onEdit(row.id)}>
               <KeyPathDisplay keyPath={row.keyPath} />
@@ -128,17 +131,18 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
           />
         ))}
         <Column
-          header="Status"
+          header={t('columnStatus')}
           body={(row: ApiKey) => <StatusTag status={row.status as StatusTagValue} />}
           style={{ width: 110 }}
         />
         <Column
-          header="Actions"
+          header={t('columnActions')}
           body={(row: ApiKey) => (
             <div style={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
               <button
                 type="button"
-                title="Edit"
+                title={t('actionEdit')}
+                aria-label={tAria('edit')}
                 onClick={() => onEdit(row.id)}
                 style={{
                   padding: 5,
@@ -153,7 +157,8 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
               </button>
               <button
                 type="button"
-                title="History"
+                title={t('actionHistory')}
+                aria-label={tAria('history')}
                 onClick={() => onHistory(row.id)}
                 style={{
                   padding: 5,
@@ -168,7 +173,8 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
               </button>
               <button
                 type="button"
-                title="Delete"
+                title={t('actionDelete')}
+                aria-label={tAria('delete')}
                 onClick={() => onDelete(row)}
                 style={{
                   padding: 5,
