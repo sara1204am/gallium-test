@@ -143,8 +143,8 @@ vi.mock('@/server/services/alert.service', () => ({
   createAlertService: vi.fn().mockResolvedValue({ id: 'a1' }),
 }));
 
-vi.mock('@/server/services/theme.service', () => ({
-  getEffectiveTheme: vi.fn().mockResolvedValue({ primary: '#000' }),
+vi.mock('@/server/services/system-settings.service', () => ({
+  getAllSystemSettings: vi.fn().mockResolvedValue({ themes: { defaultId: 'default', mode: 'light', customColors: {} } }),
 }));
 
 vi.mock('@/server/services/search.service', () => ({
