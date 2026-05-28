@@ -22,8 +22,9 @@ module.exports = {
     },
     {
       name: 'ga10-worker',
-      script: 'apps/worker/node_modules/.bin/tsx',
-      args: 'apps/worker/src/index.ts',
+      script: 'apps/worker/src/index.ts',
+      interpreter: 'node',
+      interpreter_args: '--import /repo/apps/worker/node_modules/tsx/dist/esm/index.cjs',
       cwd: '/repo',
       instances: 1,
       autorestart: true,
