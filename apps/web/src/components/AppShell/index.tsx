@@ -15,7 +15,7 @@ import { UserAvatar } from '@/components/UserAvatar';
 
 /* ── Navigation definition ─────────────────────────────────────────────────── */
 
-type NavLink = { kind: 'link'; href: string; icon: string; labelKey: string };
+type NavLink = { kind: 'link'; href: string; icon: string; labelKey: string; badge?: string; superadminOnly?: boolean };
 type NavSection = { kind: 'section'; sectionKey: string };
 type NavDivider = { kind: 'divider' };
 type NavEntry = NavLink | NavSection | NavDivider;
@@ -49,6 +49,7 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
   { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
   { kind: 'link', href: '/admin/bug-reports', icon: 'pi pi-megaphone', labelKey: 'bugReports' },
+  { kind: 'link', href: '/admin/system-settings', icon: 'pi pi-sliders-h', labelKey: 'systemSettings', badge: 'NEW', superadminOnly: true },
 
   { kind: 'divider' },
   { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
@@ -65,7 +66,7 @@ function isActive(href: string, pathname: string): boolean {
 
 /* ── Sidebar nav items ─────────────────────────────────────────────────────── */
 
-function SidebarNav({ pathname }: { pathname: string }) {
+function SidebarNav({ pathname, isSuperadmin }: { pathname: string; isSuperadmin: boolean }) {
   const t = useTranslations('navigation');
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
@@ -84,6 +85,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
         if (entry.kind === 'divider') {
           return <div key={`d-${i}`} className="my-2 border-t border-white/20" />;
         }
+        if (entry.superadminOnly && !isSuperadmin) return null;
         const active = isActive(entry.href, pathname);
         const label = t(`items.${entry.labelKey}`);
         return (
@@ -105,7 +107,12 @@ function SidebarNav({ pathname }: { pathname: string }) {
                 active ? '' : 'opacity-80',
               ].join(' ')}
             />
-            <span>{label}</span>
+            <span className="flex-1">{label}</span>
+            {entry.badge && (
+              <span style={{ fontSize: 9, fontWeight: 700, background: 'rgba(255,255,255,0.22)', padding: '2px 6px', borderRadius: 8, color: 'var(--color-primary-fg)' }}>
+                {entry.badge}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -159,7 +166,7 @@ function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
         </div>
 
         {/* Nav */}
-        <SidebarNav pathname={pathname} />
+        <SidebarNav pathname={pathname} isSuperadmin={user?.roles?.includes('superadmin') ?? false} />
 
         {/* User footer */}
         <div className="shrink-0 border-t border-white/20 p-3">

@@ -2506,7 +2506,8 @@
       "settings": "[TODO] Settings",
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine",
-      "bugReports": "[TODO] Bug reports"
+      "bugReports": "[TODO] Bug reports",
+      "systemSettings": "[TODO] System settings"
     },
     "search": {
       "open": "[TODO] Open search",

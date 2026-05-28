@@ -2408,6 +2408,7 @@
       "retention": "Retention",
       "queues": "Job queues",
       "bugReports": "Bug reports",
+      "systemSettings": "System settings",
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
       "settings": "Settings"
