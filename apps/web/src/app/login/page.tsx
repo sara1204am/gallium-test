@@ -1,17 +1,82 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { buildContext } from '@/server/http/context';
+import { getSystemLoginConfig, getSystemBranding } from '@/server/services/system-settings.service';
 import { LoginForm } from './login-form';
 import { LanguageSelector } from '@/components/LanguageSelector';
+import { SplitLeft } from './login-shell-layouts/SplitLeft';
+import { SplitRight } from './login-shell-layouts/SplitRight';
+import { FullBgModal } from './login-shell-layouts/FullBgModal';
+import { SolidColorModal } from './login-shell-layouts/SolidColorModal';
 
 // Suspense wrapper is required because LoginForm reads `useSearchParams()`,
 // which Next 15 forbids at the top of a prerendered page.
 export default async function LoginPage() {
   const t = await getTranslations('accessPages');
-  
-  const beneficiaryPrompt = 'Are you a beneficiary?';
-  const beneficiaryLink = 'Sign in here';
+  const ctx = buildContext({ ip: 'system' });
+  const [login, branding] = await Promise.all([
+    getSystemLoginConfig(ctx).catch(() => null),
+    getSystemBranding(ctx).catch(() => null),
+  ]);
 
+  const layoutId = login?.layout ?? null;
+  const hasImages = (login?.imageUrls?.length ?? 0) > 0;
+  const hasSolidConfig = layoutId === 'solid-color-modal';
+
+  // Fall back to organic-blobs layout when no config or no images & no solid color
+  const useCustomLayout = login !== null && (hasImages || hasSolidConfig);
+
+  const layoutProps = {
+    imageUrls: login?.imageUrls ?? [],
+    overlayText: login?.overlayText ?? '',
+    solidColor: login?.solidColor ?? '#2563eb',
+    brandingLogoH: branding?.logoH ?? null,
+  };
+
+  const languageSelector = (
+    <div className="fixed top-4 right-4 z-50">
+      <LanguageSelector />
+    </div>
+  );
+
+  const formContent = (
+    <Suspense fallback={<p className="text-sm text-[var(--color-muted)]">{t('login.loading')}</p>}>
+      <LoginForm />
+    </Suspense>
+  );
+
+  const beneficiaryLink = (
+    <div className="text-center mt-6">
+      <Link
+        href="/portal/login"
+        className="inline-flex items-center gap-1.5 text-sm text-[var(--color-muted)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-md px-2 py-1"
+      >
+        <span>Are you a beneficiary?</span>
+        <span className="text-[var(--color-primary)] font-bold hover:underline inline-flex items-center gap-1">
+          Sign in here <span>→</span>
+        </span>
+      </Link>
+    </div>
+  );
+
+  if (useCustomLayout) {
+    const inner = (
+      <>
+        {languageSelector}
+        {formContent}
+        {beneficiaryLink}
+      </>
+    );
+
+    if (layoutId === 'split-left') return <SplitLeft {...layoutProps}>{inner}</SplitLeft>;
+    if (layoutId === 'fullbg-modal') return <FullBgModal {...layoutProps}>{inner}</FullBgModal>;
+    if (layoutId === 'solid-color-modal') return <SolidColorModal {...layoutProps}>{inner}</SolidColorModal>;
+    // split-right (default layout)
+    return <SplitRight {...layoutProps}>{inner}</SplitRight>;
+  }
+
+  // Organic-blobs fallback (original layout)
   return (
     <div className="min-h-screen bg-[var(--color-bg)] flex items-center justify-center p-6 relative overflow-hidden text-[var(--color-fg)]">
       {/* Keyframes for organic blob animations (more perceptible) */}
@@ -101,27 +166,14 @@ export default async function LoginPage() {
             {t('login.subtitle')}
           </p>
         </div>
-        
+
         <div className="bg-white dark:bg-[var(--color-surface)] rounded-2xl border border-[var(--color-border)] p-8 transition-all duration-300" style={{ boxShadow: '0 4px 48px rgba(0,0,0,0.09), 0 1px 6px rgba(0,0,0,0.05)' }}>
-          <Suspense fallback={<p className="text-sm text-[var(--color-muted)]">{t('login.loading')}</p>}>
-            <LoginForm />
-          </Suspense>
+          {formContent}
         </div>
 
         {/* Beneficiary portal link — matches image */}
-        <div className="text-center mt-6">
-          <Link
-            href="/portal/login"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--color-muted)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] rounded-md px-2 py-1"
-          >
-            <span>{beneficiaryPrompt}</span>
-            <span className="text-[var(--color-primary)] font-bold hover:underline inline-flex items-center gap-1">
-              {beneficiaryLink} <span>→</span>
-            </span>
-          </Link>
-        </div>
+        {beneficiaryLink}
       </div>
     </div>
   );
 }
-
