@@ -107,6 +107,7 @@ jobs:
           cp -r apps/web/public           "$DEPLOY_DIR/apps/web/public"
 
           # Worker TypeScript source
+          mkdir -p "$DEPLOY_DIR/apps/worker"
           cp -r apps/worker/src           "$DEPLOY_DIR/apps/worker/src"
           cp    apps/worker/tsconfig.json "$DEPLOY_DIR/apps/worker/tsconfig.json"
           cp    apps/worker/package.json  "$DEPLOY_DIR/apps/worker/package.json"
@@ -117,6 +118,7 @@ jobs:
           cp    apps/web/package.json     "$DEPLOY_DIR/apps/web/package.json"
 
           # Shared packages
+          mkdir -p "$DEPLOY_DIR/packages/shared" "$DEPLOY_DIR/packages/mcp-runtime" "$DEPLOY_DIR/packages/mcp"
           cp -r packages/shared/src              "$DEPLOY_DIR/packages/shared/src"
           cp    packages/shared/package.json     "$DEPLOY_DIR/packages/shared/package.json"
           cp -r packages/mcp-runtime/src         "$DEPLOY_DIR/packages/mcp-runtime/src"
