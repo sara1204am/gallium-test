@@ -131,47 +131,88 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
 }
 
 export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch, onSelectElement, onHoverElement }: LayersPanelProps) {
-  // Render in reverse order (top of stack = first in list)
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem('rpt-layers-collapsed') === 'true'; } catch { return false; }
+  });
+
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try { localStorage.setItem('rpt-layers-collapsed', String(next)); } catch { /* ignore */ }
+  }
+
   const reversed = [...elements].reverse();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-      <div
-        style={{
-          padding: '6px 8px',
-          borderBottom: '1px solid var(--color-border)',
-          fontSize: 11,
-          fontWeight: 600,
-          color: 'var(--color-text-secondary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexShrink: 0,
-        }}
-      >
-        <span>CAPAS ({elements.length})</span>
+    <div style={{
+      width: collapsed ? 34 : 200,
+      flexShrink: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      background: 'var(--color-surface, #fff)',
+      borderRight: '1px solid var(--color-border)',
+      transition: 'width 0.18s ease',
+      overflow: 'hidden',
+    }}>
+
+      {/* Header — mismo estilo que ComponentPalette */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: collapsed ? 'center' : 'space-between',
+        padding: collapsed ? '7px 0' : '7px 10px',
+        borderBottom: '1px solid var(--color-border)',
+        flexShrink: 0,
+        minHeight: 34,
+      }}>
+        {!collapsed && (
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.7, color: 'var(--color-text-secondary)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+            Capas <span style={{ fontWeight: 400 }}>({elements.length})</span>
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title={collapsed ? 'Expandir capas' : 'Colapsar capas'}
+          style={{
+            border: 'none',
+            background: 'none',
+            cursor: 'pointer',
+            padding: 4,
+            borderRadius: 4,
+            color: 'var(--color-text-secondary)',
+            display: 'flex',
+            alignItems: 'center',
+            lineHeight: 1,
+          }}
+        >
+          <i className={`pi pi-chevron-${collapsed ? 'right' : 'left'}`} style={{ fontSize: 10 }} />
+        </button>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: 4 }}>
-        {reversed.length === 0 && (
-          <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-            Sin elementos. Arrastrá un tipo al canvas.
-          </div>
-        )}
-        {reversed.map((el, idx) => (
-          <LayerItem
-            key={el.id}
-            element={el}
-            isSelected={selectedIds.includes(el.id)}
-            isHovered={hoveredId === el.id}
-            index={elements.length - 1 - idx}
-            pageId={pageId}
-            dispatch={dispatch}
-            onSelect={onSelectElement}
-            onHover={onHoverElement}
-          />
-        ))}
-      </div>
+      {/* Layer list — visible solo cuando expandido */}
+      {!collapsed && (
+        <div style={{ flex: 1, overflowY: 'auto', padding: 4 }}>
+          {reversed.length === 0 && (
+            <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
+              Sin elementos
+            </div>
+          )}
+          {reversed.map((el, idx) => (
+            <LayerItem
+              key={el.id}
+              element={el}
+              isSelected={selectedIds.includes(el.id)}
+              isHovered={hoveredId === el.id}
+              index={elements.length - 1 - idx}
+              pageId={pageId}
+              dispatch={dispatch}
+              onSelect={onSelectElement}
+              onHover={onHoverElement}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

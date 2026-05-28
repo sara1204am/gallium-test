@@ -1,5 +1,5 @@
 'use client';
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import type { CanvasElement } from '@ga10/shared';
 
 // Highlight {{variable}} tokens with a subtle background
@@ -50,10 +50,24 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
 
   const isEmpty = !displayContent.trim();
 
+  // Inicializa el contenido editable UNA SOLA VEZ cuando arranca el modo edición.
+  // No usar dangerouslySetInnerHTML porque React lo resetea en cada re-render.
+  useEffect(() => {
+    if (!editing || !editRef.current) return;
+    editRef.current.innerText = rawContent;
+    editRef.current.focus();
+    // Mueve el cursor al final
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(editRef.current);
+    range.collapse(false);
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const startEdit = useCallback(() => {
     if (mode !== 'design') return;
     setEditing(true);
-    setTimeout(() => editRef.current?.focus(), 0);
   }, [mode]);
 
   const stopEdit = useCallback(() => {
@@ -91,8 +105,8 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
           contentEditable
           suppressContentEditableWarning
           onBlur={stopEdit}
-          style={{ width: '100%', outline: 'none', minHeight: '1em' }}
-          dangerouslySetInnerHTML={{ __html: rawContent }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { setEditing(false); } }}
+          style={{ width: '100%', outline: 'none', minHeight: '1em', whiteSpace: 'pre-wrap' }}
         />
       ) : isEmpty ? (
         <span style={{ color: 'var(--color-text-secondary, #9ca3af)', fontStyle: 'italic', fontSize: '0.9em' }}>

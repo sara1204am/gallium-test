@@ -12,6 +12,7 @@ import {
 import type { CanvasState, CanvasElement } from '@ga10/shared';
 import type { CanvasAction, GridConfig, RulerConfig } from '@/hooks/useReportCanvas';
 import { CanvasElementHost } from './CanvasElementHost';
+import { CanvasContextMenu, type ContextMenuState } from './CanvasContextMenu';
 import { CanvasRuler } from './CanvasRuler';
 import { SmartGuides, calculateSmartGuides, type Guide } from './SmartGuides';
 import { CanvasMinimap } from './CanvasMinimap';
@@ -48,6 +49,8 @@ interface ReportCanvasProps {
   zoom: number;
   onZoomChange: (zoom: number) => void;
   activeZone: 'page' | 'header' | 'footer';
+  onDropNewElement?: (element: CanvasElement, pageId: string) => void;
+  clipboard?: CanvasElement[] | null;
 }
 
 export function ReportCanvas({
@@ -60,6 +63,8 @@ export function ReportCanvas({
   zoom,
   onZoomChange,
   activeZone,
+  onDropNewElement,
+  clipboard,
 }: ReportCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 40, y: 40 });
@@ -73,6 +78,70 @@ export function ReportCanvas({
 
   const [selectionRect, setSelectionRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const selStart = useRef<{ x: number; y: number } | null>(null);
+
+  // Context menu
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+
+  const handleElementContextMenu = useCallback((e: React.MouseEvent, elementId: string, elPageId: string) => {
+    e.preventDefault();
+    const alreadySelected = canvasState.selectedElementIds.includes(elementId);
+    if (!alreadySelected) {
+      dispatch({ type: 'SET_SELECTION', elementIds: [elementId] });
+    }
+    const effectiveSelection = alreadySelected ? canvasState.selectedElementIds : [elementId];
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      context: effectiveSelection.length > 1 ? 'multiselect' : 'element',
+      elementId,
+    });
+  }, [canvasState.selectedElementIds, dispatch]);
+
+  // Drag-from-palette counter (avoids flicker on child enter/leave)
+  const [dropZone, setDropZone] = useState<string | null>(null);
+  const dropCounters = useRef<Record<string, number>>({});
+
+  function makeDragHandlers(zoneId: string, targetPageId: string, dimW: number, dimH: number) {
+    function onDragOver(e: React.DragEvent) {
+      if (!e.dataTransfer.types.includes('application/report-element')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+    function onDragEnter(e: React.DragEvent) {
+      if (!e.dataTransfer.types.includes('application/report-element')) return;
+      e.preventDefault();
+      dropCounters.current[zoneId] = (dropCounters.current[zoneId] ?? 0) + 1;
+      setDropZone(zoneId);
+    }
+    function onDragLeave(e: React.DragEvent) {
+      if (!e.dataTransfer.types.includes('application/report-element')) return;
+      dropCounters.current[zoneId] = Math.max(0, (dropCounters.current[zoneId] ?? 0) - 1);
+      if (dropCounters.current[zoneId] === 0) setDropZone(null);
+    }
+    function onDrop(e: React.DragEvent) {
+      e.preventDefault();
+      dropCounters.current[zoneId] = 0;
+      setDropZone(null);
+      if (!onDropNewElement) return;
+      const raw = e.dataTransfer.getData('application/report-element');
+      if (!raw) return;
+      const data = JSON.parse(raw) as { type: string; defaultProps: Record<string, unknown>; w: number; h: number };
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      let ptX = (e.clientX - rect.left) / (PT_TO_PX * zoom) - data.w / 2;
+      let ptY = (e.clientY - rect.top) / (PT_TO_PX * zoom) - data.h / 2;
+      if (gridConfig.snap) {
+        ptX = Math.round(ptX / gridConfig.size) * gridConfig.size;
+        ptY = Math.round(ptY / gridConfig.size) * gridConfig.size;
+      }
+      ptX = Math.max(0, Math.min(ptX, dimW - data.w));
+      ptY = Math.max(0, Math.min(ptY, dimH - data.h));
+      onDropNewElement(
+        { id: crypto.randomUUID(), type: data.type as CanvasElement['type'], x: ptX, y: ptY, w: data.w, h: data.h, locked: false, visible: true, props: data.defaultProps },
+        targetPageId,
+      );
+    }
+    return { onDragOver, onDragEnter, onDragLeave, onDrop };
+  }
 
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
   const pageDim = currentPage ? getPageDimensions(currentPage) : { w: 595, h: 842 };
@@ -284,14 +353,18 @@ export function ReportCanvas({
               {headerZone && (() => {
                 const hPx = headerZone.height * PT_TO_PX * zoom;
                 const isActive = activeZone === 'header';
+                const headerHandlers = makeDragHandlers('__header__', '__header__', pageDim.w, headerZone.height);
                 return (
                   <div
+                    {...headerHandlers}
                     style={{
                       width: pageWidthPx,
                       height: hPx,
                       position: 'relative',
-                      background: isActive ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.03)',
-                      border: `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(99,102,241,${isActive ? 0.5 : 0.25})`,
+                      background: dropZone === '__header__' ? 'rgba(59,130,246,0.08)' : isActive ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.03)',
+                      border: dropZone === '__header__'
+                        ? '2px dashed var(--color-primary, #3b82f6)'
+                        : `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(99,102,241,${isActive ? 0.5 : 0.25})`,
                       boxSizing: 'border-box',
                       marginBottom: 2,
                     }}
@@ -318,6 +391,7 @@ export function ReportCanvas({
                           onHover={onHoverElement}
                           onTooltipMove={(x, y, w, h, sx, sy) => setTooltipState({ x, y, w, h, sx, sy, visible: true })}
                           onDragEnd={() => { tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500); }}
+                          onContextMenu={handleElementContextMenu}
                           snapSize={gridConfig.snap ? gridConfig.size : 1}
                           pageDimensions={{ w: pageDim.w, h: headerZone.height }}
                         >
@@ -332,18 +406,32 @@ export function ReportCanvas({
               })()}
 
               {/* ── Page surface ─────────────────────────────────────────────── */}
+              {(() => {
+                const pageHandlers = makeDragHandlers('__page__', currentPage?.id ?? '', pageDim.w, pageDim.h);
+                return (
               <div
+                {...pageHandlers}
                 style={{
                   position: 'relative',
                   width: pageWidthPx,
                   height: pageHeightPx,
                   background: '#fff',
-                  boxShadow: '0 2px 16px rgba(0,0,0,0.1)',
-                  outline: activeZone === 'page' ? 'none' : undefined,
+                  boxShadow: dropZone === '__page__'
+                    ? '0 0 0 2px var(--color-primary, #3b82f6), 0 2px 16px rgba(0,0,0,0.1)'
+                    : '0 2px 16px rgba(0,0,0,0.1)',
+                  outline: dropZone === '__page__' ? '2px dashed var(--color-primary, #3b82f6)' : activeZone === 'page' ? 'none' : undefined,
+                  outlineOffset: -2,
+                  transition: 'outline 0.1s, box-shadow 0.1s',
                 }}
                 onClick={(e) => {
                   if ((e.target as HTMLElement).closest('.canvas-element')) return;
                   if (activeZone !== 'page') dispatch({ type: 'SET_ACTIVE_ZONE', zone: 'page' });
+                }}
+                onContextMenu={(e) => {
+                  if ((e.target as HTMLElement).closest('.canvas-element')) return;
+                  e.preventDefault();
+                  dispatch({ type: 'SET_SELECTION', elementIds: [] });
+                  setContextMenu({ x: e.clientX, y: e.clientY, context: 'empty' });
                 }}
               >
                 {/* Grid — inside the page surface so position:absolute,inset:0 fills it correctly */}
@@ -403,6 +491,7 @@ export function ReportCanvas({
                       onDragEnd={() => {
                         tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500);
                       }}
+                      onContextMenu={handleElementContextMenu}
                       snapSize={gridConfig.snap ? gridConfig.size : 1}
                       pageDimensions={pageDim}
                     >
@@ -425,20 +514,35 @@ export function ReportCanvas({
                     }}
                   />
                 )}
+
+                {/* Drop target overlay hint */}
+                {dropZone === '__page__' && (
+                  <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+                    <div style={{ background: 'rgba(59,130,246,0.08)', border: '2px dashed var(--color-primary, #3b82f6)', borderRadius: 8, padding: '10px 18px', fontSize: 12, color: 'var(--color-primary, #3b82f6)', fontWeight: 600, backdropFilter: 'blur(2px)' }}>
+                      Soltar aquí
+                    </div>
+                  </div>
+                )}
               </div>
+              );
+              })()}
 
               {/* ── Footer zone ─────────────────────────────────────────────── */}
               {footerZone && (() => {
                 const fPx = footerZone.height * PT_TO_PX * zoom;
                 const isActive = activeZone === 'footer';
+                const footerHandlers = makeDragHandlers('__footer__', '__footer__', pageDim.w, footerZone.height);
                 return (
                   <div
+                    {...footerHandlers}
                     style={{
                       width: pageWidthPx,
                       height: fPx,
                       position: 'relative',
-                      background: isActive ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.03)',
-                      border: `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(16,185,129,${isActive ? 0.5 : 0.25})`,
+                      background: dropZone === '__footer__' ? 'rgba(59,130,246,0.08)' : isActive ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.03)',
+                      border: dropZone === '__footer__'
+                        ? '2px dashed var(--color-primary, #3b82f6)'
+                        : `${isActive ? 2 : 1}px ${isActive ? 'solid' : 'dashed'} rgba(16,185,129,${isActive ? 0.5 : 0.25})`,
                       boxSizing: 'border-box',
                       marginTop: 2,
                     }}
@@ -508,6 +612,21 @@ export function ReportCanvas({
         visible={tooltipState.visible}
         screenX={tooltipState.sx}
         screenY={tooltipState.sy}
+      />
+
+      {/* Context menu */}
+      <CanvasContextMenu
+        state={contextMenu}
+        onClose={() => setContextMenu(null)}
+        pageId={currentPage?.id ?? ''}
+        selectedElements={canvasState.selectedElementIds
+          .map(id => currentPage?.elements.find(e => e.id === id))
+          .filter((e): e is CanvasElement => e !== undefined)}
+        clipboard={clipboard ?? null}
+        dispatch={dispatch}
+        gridConfig={gridConfig}
+        zoom={zoom}
+        onZoomChange={onZoomChange}
       />
     </div>
   );

@@ -1,13 +1,11 @@
 'use client';
-import React, { useRef } from 'react';
+import React from 'react';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
-import { Menu } from 'primereact/menu';
-import type { MenuItem } from 'primereact/menuitem';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
-import type { PageSize, PageOrientation, ElementType } from '@ga10/shared';
+import type { PageSize, PageOrientation } from '@ga10/shared';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -58,13 +56,33 @@ function Sep() {
 
 // Icon-only button wrapper with fixed dimensions so it never grows or shrinks
 function Btn(props: React.ComponentProps<typeof Button>) {
+  const [pressed, setPressed] = React.useState(false);
+  const { style: callerStyle, onMouseDown: callerMouseDown, ...rest } = props;
+  const callerTransform = (callerStyle as React.CSSProperties | undefined)?.transform ?? '';
+
   return (
     <Button
-      {...props}
+      {...rest}
       size="small"
       text
-      style={{ width: 30, height: 30, padding: 0, flexShrink: 0, ...props.style }}
+      style={{
+        width: 30, height: 30, padding: 0, flexShrink: 0,
+        transition: 'transform 0.08s, opacity 0.08s',
+        outline: 'none',
+        ...callerStyle,
+        transform: pressed
+          ? `${callerTransform} scale(0.82)`.trim()
+          : callerTransform || undefined,
+        opacity: pressed ? 0.7 : undefined,
+      }}
       tooltipOptions={{ position: 'bottom', ...props.tooltipOptions }}
+      onMouseDown={(e) => {
+        e.preventDefault(); // elimina focus ring en click de mouse
+        setPressed(true);
+        callerMouseDown?.(e);
+      }}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
     />
   );
 }
@@ -84,44 +102,25 @@ export function DesignerToolbar({
   onShowShortcuts,
 }: DesignerToolbarProps) {
   const t = useTranslations('reports.designer');
-  const addMenuRef = useRef<Menu>(null);
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
   const redoCount = (canvas as { future?: unknown[] }).future?.length ?? 0;
 
-  const hasSelection = selectedElements.length > 0;
-  const hasMulti    = selectedElements.length >= 2;
-  const selectedIds = selectedElements.map((e) => e.id);
-  const pageId      = currentPage?.id ?? '';
-  // Route element additions to the active zone
-  const targetPageId = activeZone === 'header' ? '__header__' : activeZone === 'footer' ? '__footer__' : pageId;
+  const hasSelection   = selectedElements.length > 0;
+  const hasMulti       = selectedElements.length >= 2;
+  const selectedIds    = selectedElements.map((e) => e.id);
+  const pageId         = currentPage?.id ?? '';
+  // Group / Ungroup state
+  const singleSelected    = selectedElements.length === 1 ? selectedElements[0] : undefined;
+  const singleIsGroup     = Boolean(singleSelected?.props['isGroup']);
+  const groupChildCount   = singleIsGroup
+    ? ((singleSelected?.props['children'] as unknown[] | undefined)?.length ?? 0)
+    : 0;
+  const canGroup          = hasMulti;
+  const canUngroup        = singleIsGroup;
 
   const statusInfo = STATUS_DOT[saveStatus]!;
-
-  const ELEMENT_TYPES: { label: string; type: ElementType; icon: string; defaultProps: Record<string, unknown>; w: number; h: number }[] = [
-    { label: 'Texto',         type: 'text',        icon: 'pi pi-align-left',    defaultProps: { content: 'Texto nuevo' },                               w: 150, h: 30  },
-    { label: 'Tabla',         type: 'table',       icon: 'pi pi-table',         defaultProps: { columns: [] },                                          w: 300, h: 150 },
-    { label: 'Gráfico',       type: 'chart',       icon: 'pi pi-chart-bar',     defaultProps: { chartType: 'bar' },                                     w: 280, h: 200 },
-    { label: 'Código QR',     type: 'qr',          icon: 'pi pi-qrcode',        defaultProps: { value: '[QR sin configurar]', errorCorrection: 'M' },   w: 80,  h: 80  },
-    { label: 'Firma',         type: 'signature',   icon: 'pi pi-pen-to-square', defaultProps: { signerName: 'Firmante', signerRole: '' },                w: 180, h: 70  },
-    { label: 'Nº de página',  type: 'page-number', icon: 'pi pi-hashtag',       defaultProps: { prefix: 'Página ', suffix: '' },                        w: 100, h: 20  },
-    { label: 'Imagen',        type: 'image',       icon: 'pi pi-image',         defaultProps: { src: '', fit: 'contain' },                              w: 150, h: 100 },
-    { label: 'Código barras', type: 'barcode',     icon: 'pi pi-barcode',       defaultProps: { value: '123456789', format: 'CODE128', showText: true }, w: 160, h: 60  },
-    { label: 'Subreporte',    type: 'subreport',   icon: 'pi pi-file',          defaultProps: { templateId: '' },                                       w: 200, h: 100 },
-    { label: 'Condicional',   type: 'conditional', icon: 'pi pi-code',          defaultProps: { condition: '', isGroup: false },                        w: 200, h: 80  },
-  ];
-
-  const addMenuItems: MenuItem[] = ELEMENT_TYPES.map((et) => ({
-    label: et.label,
-    icon: et.icon,
-    disabled: !targetPageId,
-    command: () => dispatch({
-      type: 'ADD_ELEMENT',
-      pageId: targetPageId,
-      element: { id: crypto.randomUUID(), type: et.type, x: 72, y: 8, w: et.w, h: et.h, locked: false, visible: true, props: et.defaultProps },
-    }),
-  }));
 
   return (
     <div style={{
@@ -165,24 +164,43 @@ export function DesignerToolbar({
 
         <Sep />
 
-        {/* Add element */}
-        <Menu ref={addMenuRef} model={addMenuItems} popup style={{ fontSize: 13, minWidth: 175 }} />
-        <Button
-          icon="pi pi-plus"
-          label="Añadir"
-          size="small"
-          text
-          severity="secondary"
-          tooltip="Añadir elemento"
-          tooltipOptions={{ position: 'bottom' }}
-          disabled={!pageId}
-          onClick={(e) => addMenuRef.current?.toggle(e)}
-          style={{ height: 30, fontSize: 12, flexShrink: 0, whiteSpace: 'nowrap', padding: '0 8px' }}
-        />
         <Btn icon="pi pi-trash" severity="danger" tooltip="Eliminar (Delete)"
           disabled={!hasSelection}
           onClick={() => { if (!pageId) return; dispatch({ type: 'DELETE_ELEMENT', pageId, elementIds: selectedIds }); }}
         />
+
+        <Sep />
+
+        {/* Group / Ungroup */}
+        <Btn
+          icon="pi pi-objects-column"
+          severity="secondary"
+          tooltip="Agrupar (Ctrl+G)"
+          disabled={!canGroup}
+          onClick={() => { if (!pageId) return; dispatch({ type: 'GROUP_ELEMENTS', pageId, elementIds: selectedIds }); }}
+        />
+        <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+          <Btn
+            icon="pi pi-sitemap"
+            severity="secondary"
+            tooltip="Desagrupar (Ctrl+Shift+G)"
+            disabled={!canUngroup}
+            onClick={() => {
+              if (!pageId || !singleSelected) return;
+              dispatch({ type: 'UNGROUP_ELEMENTS', pageId, groupId: singleSelected.id });
+            }}
+          />
+          {canUngroup && groupChildCount > 0 && (
+            <span style={{
+              position: 'absolute', top: 3, right: 3,
+              fontSize: 8, background: 'var(--color-primary, #6366f1)', color: '#fff',
+              borderRadius: 6, padding: '0 3px', lineHeight: '12px',
+              pointerEvents: 'none', zIndex: 1,
+            }}>
+              {groupChildCount}
+            </span>
+          )}
+        </span>
 
         <Sep />
 
@@ -258,8 +276,9 @@ export function DesignerToolbar({
           pt={{ input: { style: { padding: '4px 8px', fontSize: 12 } } }}
         />
         <Btn
-          icon={currentPage?.orientation === 'landscape' ? 'pi pi-mobile-android' : 'pi pi-tablet'}
+          icon="pi pi-tablet"
           severity="secondary" tooltip="Cambiar orientación"
+          style={currentPage?.orientation === 'landscape' ? { transform: 'rotate(90deg)' } : undefined}
           onClick={() => {
             if (!pageId || !currentPage) return;
             dispatch({ type: 'SET_ORIENTATION', pageId, orientation: (currentPage.orientation === 'landscape' ? 'portrait' : 'landscape') as PageOrientation });

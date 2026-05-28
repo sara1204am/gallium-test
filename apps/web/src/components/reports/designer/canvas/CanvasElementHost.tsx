@@ -29,6 +29,7 @@ interface CanvasElementHostProps {
   onHover: (elementId: string | null) => void;
   onTooltipMove: (x: number, y: number, w: number, h: number, screenX: number, screenY: number) => void;
   onDragEnd: () => void;
+  onContextMenu?: (e: React.MouseEvent, elementId: string, pageId: string) => void;
   snapSize: number;
   pageDimensions: { w: number; h: number }; // in pt
   children: React.ReactNode;
@@ -49,6 +50,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
   onHover,
   onTooltipMove,
   onDragEnd,
+  onContextMenu,
   snapSize,
   pageDimensions,
   children,
@@ -163,6 +165,11 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
       onClick={(e) => {
         e.stopPropagation();
         onSelect(element.id, e.metaKey || e.ctrlKey || e.shiftKey);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onContextMenu?.(e, element.id, pageId);
       }}
       onMouseEnter={() => onHover(element.id)}
       onMouseLeave={() => onHover(null)}

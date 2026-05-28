@@ -515,7 +515,7 @@ function DataTab({
           <Dropdown
             value={(el.props['datasourceId'] as string | undefined) ?? null}
             options={opts}
-            onChange={(e) => updateProps({ datasourceId: e.value })}
+            onChange={(e) => update({ props: { ...el.props, datasourceId: e.value }, binding: undefined })}
             style={dropStyle}
             pt={dropPt}
             placeholder="— ninguno —"
@@ -721,6 +721,8 @@ function ElementTab({
       const usedFields = columns.map((c) => c.field).filter(Boolean);
       const availableFields = [...new Set([...datasourceFields, ...usedFields])];
 
+      const tableNeedsDs = hasDatasources && !selectedDs;
+
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           {hasDatasources && (
@@ -729,67 +731,76 @@ function ElementTab({
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
-                onChange={(e) => updateProps({ datasourceId: e.value })}
+                onChange={(e) => updateProps({ datasourceId: e.value, columns: [] })}
                 style={dropStyle}
                 pt={dropPt}
                 placeholder="— ninguno —"
               />
             </label>
           )}
-          {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
-            <label style={labelStyle}>
-              <span>Campos de respuesta</span>
-              <InputText
-                value={restFieldsStr}
-                onChange={(e) => handleRestFieldsChange(e.target.value)}
-                placeholder="id, nombre, estado"
-                style={txtStyle}
-              />
-              <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
-                {selectedDs?.type === 'static'
-                  ? 'Separados por coma — se usan cuando el JSON no tiene registros'
-                  : 'Separados por coma — disponibles en el selector de campo'}
-              </span>
-            </label>
+
+          {tableNeedsDs && (
+            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
+              Seleccioná un datasource para configurar la tabla.
+            </div>
           )}
-          <label style={labelStyle}>
-            <span>Filas por página</span>
-            <InputNumber
-              value={(el.props['pageSize'] as number | undefined) ?? 10}
-              onValueChange={(e) => updateProps({ pageSize: e.value ?? 10 })}
-              style={numStyle}
-              inputStyle={numInput}
-              min={1}
-              max={500}
-            />
-          </label>
-          <label style={labelStyle}>
-            <span>Mostrar encabezado</span>
-            <ToggleButton
-              checked={(el.props['showHeader'] as boolean | undefined) ?? true}
-              onChange={(e) => updateProps({ showHeader: e.value })}
-              onLabel="Sí" offLabel="No"
-              pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
-              style={{ alignSelf: 'flex-start' }}
-            />
-          </label>
-          <label style={labelStyle}>
-            <span>Filas alternadas</span>
-            <ToggleButton
-              checked={(el.props['striped'] as boolean | undefined) ?? false}
-              onChange={(e) => updateProps({ striped: e.value })}
-              onLabel="Sí" offLabel="No"
-              pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
-              style={{ alignSelf: 'flex-start' }}
-            />
-          </label>
-          <div style={labelStyle}>
-            <span>Columnas</span>
-            <TableColumnEditor
-              columns={columns}
-              availableFields={availableFields}
-              onChange={(cols) => updateProps({ columns: cols })}
-            />
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, opacity: tableNeedsDs ? 0.35 : 1, pointerEvents: tableNeedsDs ? 'none' : 'auto' }}>
+            {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
+              <label style={labelStyle}>
+                <span>Campos de respuesta</span>
+                <InputText
+                  value={restFieldsStr}
+                  onChange={(e) => handleRestFieldsChange(e.target.value)}
+                  placeholder="id, nombre, estado"
+                  style={txtStyle}
+                />
+                <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
+                  {selectedDs?.type === 'static'
+                    ? 'Separados por coma — se usan cuando el JSON no tiene registros'
+                    : 'Separados por coma — disponibles en el selector de campo'}
+                </span>
+              </label>
+            )}
+            <label style={labelStyle}>
+              <span>Filas por página</span>
+              <InputNumber
+                value={(el.props['pageSize'] as number | undefined) ?? 10}
+                onValueChange={(e) => updateProps({ pageSize: e.value ?? 10 })}
+                style={numStyle}
+                inputStyle={numInput}
+                min={1}
+                max={500}
+              />
+            </label>
+            <label style={labelStyle}>
+              <span>Mostrar encabezado</span>
+              <ToggleButton
+                checked={(el.props['showHeader'] as boolean | undefined) ?? true}
+                onChange={(e) => updateProps({ showHeader: e.value })}
+                onLabel="Sí" offLabel="No"
+                pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </label>
+            <label style={labelStyle}>
+              <span>Filas alternadas</span>
+              <ToggleButton
+                checked={(el.props['striped'] as boolean | undefined) ?? false}
+                onChange={(e) => updateProps({ striped: e.value })}
+                onLabel="Sí" offLabel="No"
+                pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </label>
+            <div style={labelStyle}>
+              <span>Columnas</span>
+              <TableColumnEditor
+                columns={columns}
+                availableFields={availableFields}
+                onChange={(cols) => updateProps({ columns: cols })}
+              />
+            </div>
           </div>
         </div>
       );
@@ -813,6 +824,7 @@ function ElementTab({
 
       const chartType = String(el.props['chartType'] ?? 'bar');
       const isPie = chartType === 'pie' || chartType === 'doughnut';
+      const chartNeedsDs = hasDatasources && !selectedDs;
 
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
@@ -822,115 +834,124 @@ function ElementTab({
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
-                onChange={(e) => updateProps({ datasourceId: e.value })}
+                onChange={(e) => updateProps({ datasourceId: e.value, xField: undefined, yField: undefined })}
                 style={dropStyle}
                 pt={dropPt}
                 placeholder="— ninguno —"
               />
             </label>
           )}
-          {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
-            <label style={labelStyle}>
-              <span>Campos de respuesta</span>
-              <InputText
-                value={restFieldsStr}
-                onChange={(e) => handleRestFieldsChange(e.target.value)}
-                placeholder="id, nombre, monto"
-                style={txtStyle}
-              />
-              <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
-                {selectedDs?.type === 'static'
-                  ? 'Separados por coma — se usan cuando el JSON no tiene registros'
-                  : 'Separados por coma — disponibles en los selectores de campo'}
-              </span>
-            </label>
-          )}
-          <label style={labelStyle}>
-            <span>Tipo de gráfico</span>
-            <Dropdown
-              value={chartType}
-              options={['bar','line','pie','doughnut','radar','scatter'].map((v) => ({ label: v, value: v }))}
-              onChange={(e) => updateProps({ chartType: e.value })}
-              style={dropStyle} pt={dropPt}
-            />
-          </label>
-          <label style={labelStyle}>
-            <span>{isPie ? 'Campo categoría (Etiquetas)' : 'Campo etiqueta (Eje X)'}</span>
-            {fieldOptions.length > 0 ? (
-              <Dropdown
-                value={String(el.props['xField'] ?? '')}
-                options={fieldOptions}
-                onChange={(e) => updateProps({ xField: e.value })}
-                editable
-                placeholder="Seleccionar o escribir..."
-                style={dropStyle} pt={dropPt}
-              />
-            ) : (
-              <InputText
-                value={String(el.props['xField'] ?? '')}
-                onChange={(e) => updateProps({ xField: e.target.value })}
-                placeholder="categoria"
-                style={txtStyle}
-              />
-            )}
-          </label>
-          <label style={labelStyle}>
-            <span>{isPie ? 'Campo valores' : 'Campo valor (Eje Y)'}</span>
-            {fieldOptions.length > 0 ? (
-              <Dropdown
-                value={String(el.props['yField'] ?? '')}
-                options={fieldOptions}
-                onChange={(e) => updateProps({ yField: e.value })}
-                editable
-                placeholder="Seleccionar o escribir..."
-                style={dropStyle} pt={dropPt}
-              />
-            ) : (
-              <InputText
-                value={String(el.props['yField'] ?? '')}
-                onChange={(e) => updateProps({ yField: e.target.value })}
-                placeholder="monto"
-                style={txtStyle}
-              />
-            )}
-          </label>
-          <label style={labelStyle}>
-            <span>Color principal</span>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input
-                type="color"
-                value={String(el.props['baseColor'] ?? '#2563eb')}
-                onChange={(e) => updateProps({ baseColor: e.target.value })}
-                style={{ width: 22, height: 22, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-              />
-              <InputText 
-                value={String(el.props['baseColor'] ?? '#2563eb')} 
-                onChange={(e) => updateProps({ baseColor: e.target.value })} 
-                style={{ ...txtStyle, fontFamily: 'monospace' }} 
-              />
+
+          {chartNeedsDs && (
+            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
+              Seleccioná un datasource para configurar el gráfico.
             </div>
-          </label>
-          <label style={labelStyle}>
-            <span>Mostrar leyenda</span>
-            <ToggleButton
-              checked={(el.props['showLegend'] as boolean | undefined) ?? true}
-              onChange={(e) => updateProps({ showLegend: e.value })}
-              onLabel="Sí" offLabel="No"
-              pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
-              style={{ alignSelf: 'flex-start' }}
-            />
-          </label>
-          {((el.props['showLegend'] as boolean | undefined) !== false) && !isPie && (
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, opacity: chartNeedsDs ? 0.35 : 1, pointerEvents: chartNeedsDs ? 'none' : 'auto' }}>
+            {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
+              <label style={labelStyle}>
+                <span>Campos de respuesta</span>
+                <InputText
+                  value={restFieldsStr}
+                  onChange={(e) => handleRestFieldsChange(e.target.value)}
+                  placeholder="id, nombre, monto"
+                  style={txtStyle}
+                />
+                <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
+                  {selectedDs?.type === 'static'
+                    ? 'Separados por coma — se usan cuando el JSON no tiene registros'
+                    : 'Separados por coma — disponibles en los selectores de campo'}
+                </span>
+              </label>
+            )}
             <label style={labelStyle}>
-              <span>Texto de leyenda (Serie)</span>
-              <InputText
-                value={String(el.props['label'] ?? 'Serie 1')}
-                onChange={(e) => updateProps({ label: e.target.value })}
-                placeholder="Nombre de la serie"
-                style={txtStyle}
+              <span>Tipo de gráfico</span>
+              <Dropdown
+                value={chartType}
+                options={['bar','line','pie','doughnut','radar','scatter'].map((v) => ({ label: v, value: v }))}
+                onChange={(e) => updateProps({ chartType: e.value })}
+                style={dropStyle} pt={dropPt}
               />
             </label>
-          )}
+            <label style={labelStyle}>
+              <span>{isPie ? 'Campo categoría (Etiquetas)' : 'Campo etiqueta (Eje X)'}</span>
+              {fieldOptions.length > 0 ? (
+                <Dropdown
+                  value={String(el.props['xField'] ?? '')}
+                  options={fieldOptions}
+                  onChange={(e) => updateProps({ xField: e.value })}
+                  editable
+                  placeholder="Seleccionar o escribir..."
+                  style={dropStyle} pt={dropPt}
+                />
+              ) : (
+                <InputText
+                  value={String(el.props['xField'] ?? '')}
+                  onChange={(e) => updateProps({ xField: e.target.value })}
+                  placeholder="categoria"
+                  style={txtStyle}
+                />
+              )}
+            </label>
+            <label style={labelStyle}>
+              <span>{isPie ? 'Campo valores' : 'Campo valor (Eje Y)'}</span>
+              {fieldOptions.length > 0 ? (
+                <Dropdown
+                  value={String(el.props['yField'] ?? '')}
+                  options={fieldOptions}
+                  onChange={(e) => updateProps({ yField: e.value })}
+                  editable
+                  placeholder="Seleccionar o escribir..."
+                  style={dropStyle} pt={dropPt}
+                />
+              ) : (
+                <InputText
+                  value={String(el.props['yField'] ?? '')}
+                  onChange={(e) => updateProps({ yField: e.target.value })}
+                  placeholder="monto"
+                  style={txtStyle}
+                />
+              )}
+            </label>
+            <label style={labelStyle}>
+              <span>Color principal</span>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  type="color"
+                  value={String(el.props['baseColor'] ?? '#2563eb')}
+                  onChange={(e) => updateProps({ baseColor: e.target.value })}
+                  style={{ width: 22, height: 22, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
+                />
+                <InputText
+                  value={String(el.props['baseColor'] ?? '#2563eb')}
+                  onChange={(e) => updateProps({ baseColor: e.target.value })}
+                  style={{ ...txtStyle, fontFamily: 'monospace' }}
+                />
+              </div>
+            </label>
+            <label style={labelStyle}>
+              <span>Mostrar leyenda</span>
+              <ToggleButton
+                checked={(el.props['showLegend'] as boolean | undefined) ?? true}
+                onChange={(e) => updateProps({ showLegend: e.value })}
+                onLabel="Sí" offLabel="No"
+                pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </label>
+            {((el.props['showLegend'] as boolean | undefined) !== false) && !isPie && (
+              <label style={labelStyle}>
+                <span>Texto de leyenda (Serie)</span>
+                <InputText
+                  value={String(el.props['label'] ?? 'Serie 1')}
+                  onChange={(e) => updateProps({ label: e.target.value })}
+                  placeholder="Nombre de la serie"
+                  style={txtStyle}
+                />
+              </label>
+            )}
+          </div>
         </div>
       );
     }

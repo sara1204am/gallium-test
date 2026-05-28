@@ -5,7 +5,7 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Sidebar } from 'primereact/sidebar';
 import DatasourceManager from '@/components/reports/data-builder/DatasourceManager';
-import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
+import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
@@ -16,6 +16,7 @@ import { DataLineagePanel } from './lineage/DataLineagePanel';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { DesignerOnboarding } from './DesignerOnboarding';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
+import { ComponentPalette } from './palette/ComponentPalette';
 
 interface DesignerWorkspaceProps {
   templateId: string;
@@ -39,7 +40,7 @@ export function DesignerWorkspace({
   onPublish,
 }: DesignerWorkspaceProps) {
   const canvas = useReportCanvas(initialCanvasState);
-  const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone } = canvas;
+  const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone, clipboard } = canvas;
 
   // Effective pageId routes element actions to header/footer zone when active
   const effectivePageId =
@@ -173,24 +174,21 @@ export function DesignerWorkspace({
         onShowShortcuts={() => setShowShortcuts(true)}
       />
 
-      {/* Main 3-panel layout */}
-      <div style={{ flex: 1, overflow: 'hidden' }}>
-        <Splitter style={{ height: '100%', border: 'none' }}>
-          {/* Left: Layers */}
-          <SplitterPanel size={15} minSize={12} style={{ overflow: 'hidden', minWidth: 180 }}>
-            <LayersPanel
-              elements={effectiveElements}
-              selectedIds={canvasState.selectedElementIds}
-              hoveredId={hoveredElementId}
-              pageId={effectivePageId}
-              dispatch={dispatch}
-              onSelectElement={handleSelectElement}
-              onHoverElement={setHoveredElementId}
-            />
-          </SplitterPanel>
-
+      {/* Main area: palette + layers + canvas + properties */}
+      <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+        <ComponentPalette pageId={effectivePageId} dispatch={dispatch} />
+        <LayersPanel
+          elements={effectiveElements}
+          selectedIds={canvasState.selectedElementIds}
+          hoveredId={hoveredElementId}
+          pageId={effectivePageId}
+          dispatch={dispatch}
+          onSelectElement={handleSelectElement}
+          onHoverElement={setHoveredElementId}
+        />
+        <Splitter style={{ flex: 1, height: '100%', border: 'none' }}>
           {/* Center: Canvas */}
-          <SplitterPanel size={65} style={{ overflow: 'hidden' }}>
+          <SplitterPanel size={75} style={{ overflow: 'hidden' }}>
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
                 <ReportCanvas
@@ -203,6 +201,10 @@ export function DesignerWorkspace({
                   zoom={zoom}
                   onZoomChange={setZoom}
                   activeZone={activeZone}
+                  onDropNewElement={(element: CanvasElement, pageId: string) =>
+                    dispatch({ type: 'ADD_ELEMENT', pageId, element })
+                  }
+                  clipboard={clipboard}
                 />
 
                 {/* Preview panel (collapsible right) */}
@@ -241,7 +243,7 @@ export function DesignerWorkspace({
           </SplitterPanel>
 
           {/* Right: Properties */}
-          <SplitterPanel size={20} minSize={14} style={{ overflow: 'hidden', minWidth: 180 }}>
+          <SplitterPanel size={25} minSize={14} style={{ overflow: 'hidden', minWidth: 180 }}>
             <PropertiesPanel
               selectedElements={selectedElements}
               pageId={effectivePageId}
