@@ -69,6 +69,7 @@ import { FieldDetailPanel } from './field-detail/FieldDetailPanel';
 import type { CatalogChoice } from './field-detail/BasicsTab';
 import { PreviewDrawer } from './PreviewDrawer';
 import { HistoryDrawer } from './HistoryDrawer';
+import { ProfilesTab } from './ProfilesTab';
 import {
   GenerateFromPromptDialog,
   SuggestFieldsDialog,
@@ -229,6 +230,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   // ── Drawers / dialogs ───────────────────────────────────────────────────────
   const [previewOpen, setPreviewOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [profilesOpen, setProfilesOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   /** The cid of the field whose Basics tab opened the catalog picker. */
@@ -649,6 +651,28 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       <Toast ref={toastRef} position="top-right" />
       {backLink}
 
+      <Sidebar
+        visible={profilesOpen}
+        onHide={() => setProfilesOpen(false)}
+        position="right"
+        className="fe-ed-drawer fe-ed-profiles-drawer"
+        style={{ width: 'min(720px, 100vw)' }}
+        showCloseIcon
+        header={null}
+        modal={false}
+        dismissable={false}
+        appendTo="self"
+      >
+        <div className="fe-scope fe-ed-profiles">
+          {profilesOpen && formId && (
+            <ProfilesTab
+              formDefinitionId={formId}
+              formFields={fieldRefs}
+            />
+          )}
+        </div>
+      </Sidebar>
+
       <div className="fe-ed" ref={editorScopeRef}>
         <EditorToolbar
           title={form.title}
@@ -661,6 +685,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           redoBusy={redoEdit.isPending}
           saveBusy={snapshot.isPending}
           previewOpen={previewOpen}
+          profilesOpen={profilesOpen}
           aiEnabled={aiEnabled}
           themeAccentId={themeAccentId}
           themeBackground={themeBackground}
@@ -683,6 +708,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           }}
           onPreview={() => setPreviewOpen((o) => !o)}
           onHistory={() => setHistoryOpen(true)}
+          onProfiles={() => setProfilesOpen((o) => !o)}
           onSave={handleSaveVersion}
           onThemeAccent={handleThemeAccent}
           onThemeBackground={handleThemeBackground}

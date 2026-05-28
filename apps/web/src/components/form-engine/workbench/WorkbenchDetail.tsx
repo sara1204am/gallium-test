@@ -27,6 +27,7 @@ import { IngestPipeline } from '../ui/IngestPipeline';
 import { Card } from '../ui/Card';
 import { useAnalyzeWorkbenchForm } from '../hooks/useFormEngine';
 import type { IngestProgress } from '../hooks/useWorkbenchIngestProgress';
+import { PivotStatusBadge } from '../dashboard/PivotStatusBadge';
 
 export interface WorkbenchDetailProps {
   form: WorkbenchForm;
@@ -77,6 +78,7 @@ export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
             <div className="fe-wb-detail-title-row">
               <h2 className="fe-wb-detail-title">{form.title}</h2>
               <StatusBadge status={form.status} />
+              <PivotStatusBadge formDefinitionId={form.id} />
             </div>
             <p className="fe-wb-detail-meta">
               {form.uid && <span className="fe-mono">{form.uid}</span>}

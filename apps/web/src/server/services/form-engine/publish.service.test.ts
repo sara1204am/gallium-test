@@ -171,6 +171,15 @@ function makeDb() {
         return Promise.resolve(translations.get(k));
       },
     },
+    // No-ops for pivot view DDL (materialized views can't run in test stubs)
+    $executeRawUnsafe: () => Promise.resolve(0),
+    $queryRawUnsafe: () => Promise.resolve([{ count: BigInt(0) }]),
+    form_pivot_meta: {
+      upsert: () => Promise.resolve({ id: 'pm_1' }),
+    },
+    form_pivot_data_source: {
+      upsert: () => Promise.resolve({ id: 'pds_1' }),
+    },
     // `$executeRaw` receives a Prisma.Sql object. Two statement shapes:
     //   (a) move oldKey → newKey   — 6 values;
     //   (b) drop stale oldKey      — 4 values.

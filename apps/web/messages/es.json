@@ -3697,6 +3697,32 @@
       "copy": "[TODO] Copy",
       "copied": "[TODO] Copied",
       "toc": "[TODO] Contents"
+    },
+    "responses": {
+      "title": "[TODO] Form Responses",
+      "emptyTitle": "[TODO] No responses yet",
+      "emptyDesc": "[TODO] Responses submitted for this form will appear here.",
+      "id": "[TODO] Response ID",
+      "submittedAt": "[TODO] Submitted",
+      "status": "[TODO] Status",
+      "respondent": "[TODO] Respondent"
+    },
+    "export": {
+      "button": "[TODO] Export",
+      "title": "[TODO] Export Responses",
+      "format": "[TODO] Format",
+      "csv": "[TODO] CSV",
+      "xlsx": "[TODO] Excel (XLSX)",
+      "dateRange": "[TODO] Date Range",
+      "from": "[TODO] From",
+      "to": "[TODO] To",
+      "status": "[TODO] Status",
+      "download": "[TODO] Download",
+      "queued": "[TODO] Export queued",
+      "ready": "[TODO] Export ready",
+      "failed": "[TODO] Export failed",
+      "offline": "[TODO] Export requires an internet connection",
+      "cancel": "[TODO] Cancel"
     }
   },
   "reportDesigner": {

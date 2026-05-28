@@ -29,6 +29,8 @@ import { standaloneAlertWorker } from './jobs/standalone-alert.job';
 import { reportRenderDefinitionWorker } from './jobs/report-render-definition.job';
 import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
 import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
+import { formEnginePivotRefreshWorker } from './jobs/form-engine-pivot-refresh.job';
+import { formEngineExportWorker } from './jobs/form-engine-export.job';
 // TODO(form-redesign): form-webhook worker removed in Phase 0 teardown; rebuilt in a later phase.
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
 import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
@@ -50,6 +52,7 @@ import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
 import { bugReportDigestJob } from './scheduler/bug-report-digest.scheduler';
+import { pivotSweepJob } from './scheduler/pivot-sweep';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { mountMcp } from './mcp-runtime';
 
@@ -92,6 +95,7 @@ if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
 if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
+if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -124,6 +128,8 @@ const shutdown = async (signal: string) => {
     reportRenderDefinitionWorker.close(),
     formEngineAnalyzeWorker.close(),
     formEngineTranslateWorker.close(),
+    formEnginePivotRefreshWorker.close(),
+    formEngineExportWorker.close(),
     // TODO(form-redesign): form-webhook worker close() call removed in Phase 0 teardown; rebuilt in a later phase.
     contactFollowupScoreWorker.close(),
     contactImportBulkWorker.close(),

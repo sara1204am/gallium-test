@@ -20,6 +20,8 @@ const dataImportQueue = new Queue('data-import', { connection: redis });
 const reportPdfQueue = new Queue('report-pdf', { connection: redis });
 const bugReportPdfQueue = new Queue('bug-report-pdf', { connection: redis });
 const bugReportAnalyticsQueue = new Queue('bug-report-analytics', { connection: redis });
+const formEnginePivotRefreshQueue = new Queue('form-engine-pivot-refresh', { connection: redis });
+const formEngineExportQueue = new Queue('form-engine-export', { connection: redis });
 
 const serverAdapter = new ExpressAdapter();
 serverAdapter.setBasePath('/admin/queues');
@@ -41,6 +43,8 @@ createBullBoard({
     new BullMQAdapter(reportPdfQueue),
     new BullMQAdapter(bugReportPdfQueue),
     new BullMQAdapter(bugReportAnalyticsQueue),
+    new BullMQAdapter(formEnginePivotRefreshQueue),
+    new BullMQAdapter(formEngineExportQueue),
   ],
   serverAdapter,
 });

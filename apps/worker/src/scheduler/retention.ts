@@ -10,6 +10,7 @@ const MODEL_DELETE_MAP: Record<string, (threshold: Date) => Promise<{ count: num
   ai_prompt_log: (t) => prisma.ai_prompt_log.deleteMany({ where: { createdAt: { lt: t } } }),
   dms_log: (t) => prisma.dms_log.deleteMany({ where: { createdAt: { lt: t } } }),
   retention_audit_log: (t) => prisma.retention_audit_log.deleteMany({ where: { ranAt: { lt: t } } }),
+  form_export_job: (t) => prisma.form_export_job.deleteMany({ where: { requestedAt: { lt: t } } }),
 };
 
 async function runRetention(): Promise<void> {

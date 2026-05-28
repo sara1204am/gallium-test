@@ -70,6 +70,10 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'form-engine', 'read'],
   ['role:admin', 'form-engine', 'author'],
   ['role:admin', 'form-engine', 'publish'],
+  ['role:admin', 'form-engine:export', 'write'],
+  ['role:admin', 'form:response:amend', 'write'],
+  ['role:admin', 'form-engine:profile-config', 'admin'],
+  ['role:editor', 'form-engine:export', 'write'],
 
   // editor
   ['role:editor', 'user:self', 'write'],

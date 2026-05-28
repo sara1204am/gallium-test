@@ -30,7 +30,11 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:3000',
+    // Use a static asset URL for the availability check — Next.js always
+    // serves public/ files with 200, even when dynamic routes error out.
+    // The dynamic root "/" can return 500 (unauthenticated server error)
+    // which Playwright's isURLAvailable() would treat as "not running".
+    url: `${process.env.E2E_BASE_URL ?? 'http://localhost:3000'}/favicon.svg`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

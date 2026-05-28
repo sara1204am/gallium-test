@@ -27,6 +27,7 @@ import { enforce } from '../../auth/acl';
 import type { RequestContext } from '../../http/context';
 import { ForbiddenError, NotFoundError } from '../../http/errors';
 import { findById } from '../../repositories/form.repository';
+import { loadProfileConfigs, mergeOverrides, applyOverrides } from './profile-config.service';
 
 /** A renderer-ready catalog option (server-built; client mirrors this shape). */
 export interface CatalogOption {
@@ -221,7 +222,7 @@ export async function resolveForm(
   const initialValues = await loadInitialValues(ctx, form.id, options);
   const columns = await loadColumns(ctx, form.slug);
 
-  return {
+  const payload: ResolverPayload = {
     formId: form.id,
     slug: form.slug,
     version: form.version,
@@ -231,4 +232,21 @@ export async function resolveForm(
     i18n,
     initialValues,
   };
+
+  // Apply profile config overrides if user is authenticated
+  if (ctx.user) {
+    const profileConfigs = await loadProfileConfigs(
+      ctx,
+      form.id,
+      ctx.user.id,
+      ctx.user.roles ?? [],
+      (ctx.user as { officeId?: string }).officeId,
+    );
+    if (profileConfigs.length > 0) {
+      const overrides = mergeOverrides(profileConfigs);
+      payload.schema = applyOverrides(payload.schema, overrides);
+    }
+  }
+
+  return payload;
 }

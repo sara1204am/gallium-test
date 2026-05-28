@@ -90,6 +90,7 @@
 
   background: var(--fe-bg);
   color: var(--fe-ink);
+  min-height: 100%;
 }
 
 /* ── Section header (breadcrumb + title + sub-nav) ──────────────────────── */
@@ -1574,4 +1575,121 @@
 .fe-scope .fe-segmented.fe-segmented--icon .p-button:not(.p-button-text):not(.p-button-outlined):not(.p-button-secondary):not(.p-button-success):not(.p-button-danger) {
   padding-inline: 8px;
   min-width: 28px;
+}
+
+/* ── Profiles tab ────────────────────────────────────────────────────────────── */
+.fe-scope .fe-profiles-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  height: 100%;
+}
+.fe-scope .fe-profiles-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fe-scope .fe-profiles-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-profiles-error {
+  color: var(--fe-bad);
+  font-size: 0.875rem;
+}
+
+/* ── Profile config actions column ──────────────────────────────────────────── */
+.fe-scope .fe-pcfg-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+/* ── Delete confirmation overlay ─────────────────────────────────────────────
+ * Rendered as a plain div[role="dialog"] inside the profiles tab so it avoids
+ * PrimeReact's Dialog portal/animation stack entirely. */
+.fe-scope .fe-delete-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fe-scope .fe-delete-confirm-card {
+  background: var(--fe-surface);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 1.5rem;
+  width: min(320px, 90%);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.fe-scope .fe-delete-confirm-msg {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--fe-ink);
+  line-height: 1.5;
+}
+.fe-scope .fe-delete-confirm-footer {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+/* ── ProfileConfigDialog ─────────────────────────────────────────────────────
+ * The add/edit dialog for a single profile config record. */
+.fe-pcfg-dialog .fe-pcfg-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.fe-pcfg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.fe-pcfg-label {
+  flex: 0 0 120px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--fe-ink-2);
+}
+.fe-pcfg-dropdown,
+.fe-pcfg-input,
+.fe-pcfg-inputnumber {
+  flex: 1;
+}
+.fe-pcfg-overrides {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.fe-pcfg-overrides-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-pcfg-input-sm {
+  width: 100%;
+  font-size: 0.8125rem;
+}
+.fe-pcfg-error {
+  color: var(--fe-bad);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.fe-pcfg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }

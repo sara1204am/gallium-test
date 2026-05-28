@@ -22,10 +22,11 @@
 //   §6.4  editable catalogs merge; non-editable overwrite.
 
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { FormEnginePackage, PackageCatalog, PackageForm } from '@ga10/shared';
+import type { FormEnginePackage, PackageCatalog, PackageForm, LeafField } from '@ga10/shared';
 import type { RequestContext } from '../../http/context';
 import { buildPackage, slugify } from './package-builder.service';
 import type { ExpressionIssue } from './expression-eval';
+import { createOrReplacePivotView } from './pivot-view.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -151,7 +152,7 @@ const nowEpoch = (): number => Date.now();
 async function applyForm(
   tx: Tx,
   form: PackageForm,
-): Promise<AppliedRename[]> {
+): Promise<{ renames: AppliedRename[]; formDefId: string }> {
   const slug = runtimeSlug(form);
 
   const existing = await tx.form_definition.findUnique({
@@ -191,7 +192,7 @@ async function applyForm(
         columns: Prisma.JsonNull,
       },
     });
-    return [];
+    return { renames: [], formDefId: created.id };
   }
 
   // Detect renames: previous schema's {uid→key} vs incoming `fieldUidMap`.
@@ -238,7 +239,7 @@ async function applyForm(
     },
   });
 
-  return renames;
+  return { renames, formDefId: existing.id };
 }
 
 /**
@@ -496,9 +497,84 @@ export async function publish(
 
       const renames: AppliedRename[] = [];
       let formsApplied = 0;
+      const formMetas: Array<{
+        formDefId: string;
+        formName: string;
+        formSlug: string;
+        schema: LeafField[];
+      }> = [];
       for (const form of pkg.forms) {
-        renames.push(...(await applyForm(tx, form)));
+        const { renames: formRenames, formDefId } = await applyForm(tx, form);
+        renames.push(...formRenames);
+        formMetas.push({
+          formDefId,
+          formName: form.name || form.formId || runtimeSlug(form),
+          formSlug: runtimeSlug(form),
+          schema: form.schema.filter((el): el is LeafField => el.type !== 'title'),
+        });
         formsApplied++;
+      }
+
+      // Create/replace pivot views after all forms are applied
+      for (const meta of formMetas) {
+        const fields = meta.schema.map(el => ({ key: el.key, type: el.type }));
+        const pivotResult = await createOrReplacePivotView(tx, {
+          formDefinitionId: meta.formDefId,
+          formSlug: meta.formSlug,
+          fields,
+        });
+
+        await tx.form_pivot_meta.upsert({
+          where: { formDefinitionId: meta.formDefId },
+          update: {
+            viewName: pivotResult.viewName,
+            fieldKeys: pivotResult.fieldKeys as Prisma.InputJsonValue,
+            fieldTypes: pivotResult.fieldTypes as unknown as Prisma.InputJsonValue,
+            refreshStatus: 'ok',
+            lastRefreshedAt: new Date(),
+            updatedAt: Date.now(),
+          },
+          create: {
+            formDefinitionId: meta.formDefId,
+            viewName: pivotResult.viewName,
+            fieldKeys: pivotResult.fieldKeys as Prisma.InputJsonValue,
+            fieldTypes: pivotResult.fieldTypes as unknown as Prisma.InputJsonValue,
+            refreshStatus: 'ok',
+            lastRefreshedAt: new Date(),
+            updatedAt: Date.now(),
+          },
+        });
+
+        const queryKey = `form_pivot_${meta.formSlug}`;
+        const columns = [
+          { key: 'response_id', label: 'Response ID', type: 'uuid' },
+          { key: 'submitted_at', label: 'Submitted At', type: 'datetime' },
+          { key: 'user_id', label: 'User ID', type: 'string' },
+          { key: 'status', label: 'Status', type: 'string' },
+          ...pivotResult.fieldKeys.map(k => ({
+            key: k,
+            label: k,
+            type: mapPivotSqlType((pivotResult.fieldTypes as Record<string, string>)[k] ?? 'TEXT'),
+          })),
+        ];
+
+        await tx.form_pivot_data_source.upsert({
+          where: { formDefinitionId: meta.formDefId },
+          update: {
+            queryKey,
+            label: `Form: ${meta.formName}`,
+            viewName: pivotResult.viewName,
+            columns: columns as Prisma.InputJsonValue,
+            updatedAt: Date.now(),
+          },
+          create: {
+            formDefinitionId: meta.formDefId,
+            queryKey,
+            label: `Form: ${meta.formName}`,
+            viewName: pivotResult.viewName,
+            columns: columns as Prisma.InputJsonValue,
+          },
+        });
       }
 
       const translationsWritten = await applyI18n(tx, pkg.i18n);
@@ -538,6 +614,16 @@ export async function publish(
   );
 
   return result;
+}
+
+function mapPivotSqlType(sqlType: string): string {
+  switch (sqlType) {
+    case 'NUMERIC': return 'number';
+    case 'BOOLEAN': return 'boolean';
+    case 'TIMESTAMPTZ': return 'datetime';
+    case 'DATE': return 'date';
+    default: return 'string';
+  }
 }
 
 /**

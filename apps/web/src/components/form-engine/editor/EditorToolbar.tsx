@@ -58,6 +58,7 @@ export interface EditorToolbarProps {
   redoBusy: boolean;
   saveBusy: boolean;
   previewOpen: boolean;
+  profilesOpen: boolean;
   /** Workspace AI capability — Generate / Suggest stay visible but click-gated. */
   aiEnabled: boolean;
   themeAccentId: string;
@@ -68,6 +69,7 @@ export interface EditorToolbarProps {
   onSuggest: () => void;
   onPreview: () => void;
   onHistory: () => void;
+  onProfiles: () => void;
   onSave: () => void;
   onThemeAccent: (id: string) => void;
   onThemeBackground: (id: ThemeBackground) => void;
@@ -84,6 +86,7 @@ export function EditorToolbar({
   redoBusy,
   saveBusy,
   previewOpen,
+  profilesOpen,
   aiEnabled: _aiEnabled,
   themeAccentId,
   themeBackground,
@@ -93,12 +96,14 @@ export function EditorToolbar({
   onSuggest,
   onPreview,
   onHistory,
+  onProfiles,
   onSave,
   onThemeAccent,
   onThemeBackground,
 }: EditorToolbarProps) {
   const t = useTranslations('formEngine.editor');
   const tTheme = useTranslations('formEngine.editor.theme');
+  const tProfiles = useTranslations('formEngine.profiles');
   const themeOpRef = useRef<OverlayPanel>(null);
   const dirty = saveState === 'dirty' || saveState === 'saving' || saveState === 'error';
 
@@ -268,6 +273,17 @@ export function EditorToolbar({
           tooltip={t('history')}
           tooltipOptions={{ position: 'bottom' }}
           onClick={onHistory}
+        />
+        <Button
+          type="button"
+          icon="pi pi-shield"
+          text={!profilesOpen}
+          size="small"
+          label={tProfiles('tab')}
+          aria-label={tProfiles('tab')}
+          tooltip={tProfiles('tab')}
+          tooltipOptions={{ position: 'bottom' }}
+          onClick={onProfiles}
         />
         <Button
           type="button"

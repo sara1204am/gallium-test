@@ -24,6 +24,7 @@ export interface AnalyticsPayload {
     avg: number | null;
     min: number | null;
     max: number | null;
+    median: number | null;
   }>;
 }
 
@@ -74,35 +75,38 @@ export async function getFormAnalytics(
     topValues: info.topValues,
   }));
 
-  // Numeric aggregates: scan `value_text` rows where the text parses as a
-  // finite number. We do the parsing in JS rather than CAST in SQL to keep
-  // the schema (TEXT) intact and avoid index-blowing functional indexes.
-  const numericRows = await ctx.prisma.form_field_value.findMany({
-    where: { formId, valueText: { not: null } },
-    select: { fieldKey: true, valueText: true },
-    take: 50_000,
-  });
-  const numAcc = new Map<string, { count: number; sum: number; min: number; max: number }>();
-  for (const r of numericRows) {
-    if (!r.valueText) continue;
-    const n = Number(r.valueText);
-    if (!Number.isFinite(n)) continue;
-    const cur = numAcc.get(r.fieldKey);
-    if (!cur) {
-      numAcc.set(r.fieldKey, { count: 1, sum: n, min: n, max: n });
-    } else {
-      cur.count += 1;
-      cur.sum += n;
-      if (n < cur.min) cur.min = n;
-      if (n > cur.max) cur.max = n;
-    }
-  }
-  const numerics = [...numAcc.entries()].map(([fieldKey, info]) => ({
-    fieldKey,
-    count: info.count,
-    avg: info.count > 0 ? info.sum / info.count : null,
-    min: info.count > 0 ? info.min : null,
-    max: info.count > 0 ? info.max : null,
+  const numericRows = await ctx.prisma.$queryRaw<
+    Array<{
+      field_key: string;
+      count: bigint;
+      avg: number | null;
+      min: number | null;
+      max: number | null;
+      median: number | null;
+    }>
+  >`
+    SELECT
+      field_key,
+      COUNT(*) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') AS count,
+      AVG(value_text::NUMERIC) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') AS avg,
+      MIN(value_text::NUMERIC) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') AS min,
+      MAX(value_text::NUMERIC) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') AS max,
+      PERCENTILE_CONT(0.5) WITHIN GROUP (
+        ORDER BY value_text::NUMERIC
+      ) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') AS median
+    FROM form_field_value
+    WHERE form_id = ${formId}
+    GROUP BY field_key
+    HAVING COUNT(*) FILTER (WHERE value_text ~ '^-?[0-9]+(\\.[0-9]+)?$') > 0
+  `;
+
+  const numerics = numericRows.map(row => ({
+    fieldKey: row.field_key,
+    count: Number(row.count),
+    avg: row.avg !== null ? Number(row.avg) : null,
+    min: row.min !== null ? Number(row.min) : null,
+    max: row.max !== null ? Number(row.max) : null,
+    median: row.median !== null ? Number(row.median) : null,
   }));
 
   return { formId, totals, perField, numerics };

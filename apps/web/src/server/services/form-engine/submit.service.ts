@@ -16,6 +16,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { buildResponseSchema, type FormField } from '@ga10/shared';
+import { formEnginePivotRefreshQueue } from '../../queues/form-engine-pivot-refresh.queue';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { enforce } from '../../auth/acl';
@@ -167,6 +168,16 @@ export async function submitForm(
 
     return created;
   });
+
+  // Enqueue pivot refresh (debounced)
+  formEnginePivotRefreshQueue.add('refresh', {
+    formDefinitionId: form.id,
+    formSlug: form.slug,
+  }, {
+    jobId: `pivot-${form.slug}`,
+    delay: 30_000,
+    removeOnComplete: true,
+  }).catch(() => { /* non-critical */ });
 
   return {
     id: result.id,

@@ -436,6 +436,10 @@ model form_definition {
   marketplaceListings    form_marketplace[]
   standalone             form_standalone[]
   beneficiaryAssignments beneficiary_form_assignment[]
+  pivotMeta              form_pivot_meta?
+  exportJobs             form_export_job[]
+  profileConfigs         form_profile_config[]
+  pivotDataSource        form_pivot_data_source?
 
   @@index([status], map: "form_definition_status_idx")
 }
@@ -619,6 +623,7 @@ model form_response {
   formDefinition form_definition    @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
   user           user?              @relation(fields: [userId], references: [id], onDelete: Restrict)
   fieldValues    form_field_value[]
+  amendments     form_response_amendment[]
 
   @@index([formDefinitionId, submittedAt], map: "form_response_form_submitted_idx")
   @@index([userId], map: "form_response_user_idx")
@@ -2158,4 +2163,106 @@ model custom_query_definition {
   @@index([createdBy], map: "custom_query_definition_created_by_idx")
   @@index([softDelete], map: "custom_query_definition_soft_delete_idx")
   @@map("custom_query_definition")
+}
+
+// ─── Form Engine Data Layer (Phase 1–5) ──────────────────────────────────────
+
+model form_pivot_meta {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String    @map("form_definition_id") @db.VarChar(50)
+  viewName         String    @map("view_name") @db.VarChar(120)
+  fieldKeys        Json      @map("field_keys")
+  fieldTypes       Json      @default("{}") @map("field_types")
+  lastRefreshedAt  DateTime? @map("last_refreshed_at") @db.Timestamp(0)
+  refreshStatus    String    @default("pending") @map("refresh_status") @db.VarChar(20)
+  refreshError     String?   @map("refresh_error") @db.Text
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(10) @map("updated_at")
+
+  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id])
+
+  @@unique([formDefinitionId])
+  @@index([refreshStatus])
+  @@index([refreshStatus, lastRefreshedAt])
+  @@map("form_pivot_meta")
+}
+
+model form_export_job {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String    @map("form_definition_id") @db.VarChar(50)
+  requestedBy      String    @map("requested_by") @db.VarChar(50)
+  format           String    @db.VarChar(10)
+  filters          Json      @default("{}")
+  status           String    @default("queued") @db.VarChar(20)
+  rowCount         Int?      @map("row_count")
+  storageKey       String?   @map("storage_key") @db.VarChar(500)
+  errorMessage     String?   @map("error_message") @db.Text
+  requestedAt      DateTime? @default(now()) @map("requested_at") @db.Timestamp(0)
+  completedAt      DateTime? @map("completed_at") @db.Timestamp(0)
+
+  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id])
+
+  @@index([requestedBy])
+  @@index([status])
+  @@index([requestedAt(sort: Desc)])
+  @@index([formDefinitionId, status])
+  @@map("form_export_job")
+}
+
+model form_response_amendment {
+  id             String    @id @default(uuid()) @db.VarChar(50)
+  responseId     String    @map("response_id") @db.VarChar(50)
+  version        Int       @default(1)
+  previousValues Json      @map("previous_values")
+  newValues      Json      @map("new_values")
+  changedFields  Json      @default("[]") @map("changed_fields")
+  amendedBy      String    @map("amended_by") @db.VarChar(50)
+  amendedAt      DateTime? @default(now()) @map("amended_at") @db.Timestamp(0)
+  reason         String?   @db.Text
+  ipAddress      String?   @map("ip_address") @db.VarChar(45)
+
+  response form_response @relation(fields: [responseId], references: [id])
+
+  @@index([responseId, version])
+  @@index([responseId])
+  @@index([amendedBy])
+  @@index([amendedAt(sort: Desc)])
+  @@map("form_response_amendment")
+}
+
+model form_profile_config {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String    @map("form_definition_id") @db.VarChar(50)
+  scopeType        String    @map("scope_type") @db.VarChar(20)
+  scopeId          String    @map("scope_id") @db.VarChar(50)
+  priority         Int       @default(0)
+  fieldOverrides   Json      @default("{}") @map("field_overrides")
+  sectionOverrides Json      @default("{}") @map("section_overrides")
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(10) @map("updated_at")
+
+  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id])
+
+  @@unique([formDefinitionId, scopeType, scopeId])
+  @@index([formDefinitionId, scopeType])
+  @@index([formDefinitionId])
+  @@map("form_profile_config")
+}
+
+model form_pivot_data_source {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  formDefinitionId String    @map("form_definition_id") @db.VarChar(50)
+  queryKey         String    @map("query_key") @db.VarChar(120)
+  label            String    @db.VarChar(200)
+  viewName         String    @map("view_name") @db.VarChar(120)
+  columns          Json      @default("[]")
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(10) @map("updated_at")
+
+  formDefinition form_definition @relation(fields: [formDefinitionId], references: [id])
+
+  @@unique([formDefinitionId])
+  @@unique([queryKey])
+  @@index([queryKey])
+  @@map("form_pivot_data_source")
 }

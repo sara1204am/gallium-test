@@ -416,7 +416,7 @@ async function runConfirmPipeline(
   });
 
   libraryScanQueue
-    .add('scan', { libraryId, fileKey, fileName, userId: ctx.user?.id ?? 'unknown' })
+    .add('scan' as string, { libraryId, fileKey, fileName, userId: ctx.user?.id ?? 'unknown' })
     .catch((err: unknown) =>
       ctx.logger.warn({ err, libraryId }, 'confirmPipeline: library-scan enqueue failed'),
     );

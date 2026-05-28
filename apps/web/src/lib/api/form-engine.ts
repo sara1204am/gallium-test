@@ -742,6 +742,7 @@ export interface FormAnalytics {
     avg: number | null;
     min: number | null;
     max: number | null;
+    median: number | null;
   }>;
 }
 

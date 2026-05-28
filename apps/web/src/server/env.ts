@@ -122,6 +122,8 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
 
+  FORM_ENGINE_EXPORT_SYNC_THRESHOLD: z.coerce.number().default(500),
+
   FEATURE_LIBRARY_AI_PANEL: z
     .union([z.literal('true'), z.literal('false')])
     .default('true')

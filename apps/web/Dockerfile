@@ -29,6 +29,31 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV ENABLE_SW=1
 
+# Build-time public variables — embedded into the Next.js bundle at build time.
+# Pass via: docker build --build-arg NEXT_PUBLIC_APP_URL=https://...
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_WORKER_URL
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_WORKER_URL=$NEXT_PUBLIC_WORKER_URL
+
+# Server-env vars required during Next.js "Collecting page data" phase.
+# These are stub/placeholder values used only to satisfy Zod schema validation
+# at build time — actual values are injected at runtime via the container env.
+ARG DATABASE_URL="postgresql://ga10:placeholder@localhost:5432/ga10"
+ARG REDIS_URL="redis://:placeholder@localhost:6379"
+ARG JWT_SECRET="00000000000000000000000000000000placeholder_build_secret_00000"
+ARG MINIO_ENDPOINT="http://localhost:9000"
+ARG MINIO_ACCESS_KEY="placeholder"
+ARG MINIO_SECRET_KEY="placeholder"
+ARG MINIO_BUCKET="ga10-dms"
+ENV DATABASE_URL=$DATABASE_URL
+ENV REDIS_URL=$REDIS_URL
+ENV JWT_SECRET=$JWT_SECRET
+ENV MINIO_ENDPOINT=$MINIO_ENDPOINT
+ENV MINIO_ACCESS_KEY=$MINIO_ACCESS_KEY
+ENV MINIO_SECRET_KEY=$MINIO_SECRET_KEY
+ENV MINIO_BUCKET=$MINIO_BUCKET
+
 COPY --from=deps /repo/node_modules              ./node_modules
 COPY --from=deps /repo/apps/web/node_modules     ./apps/web/node_modules
 COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules

@@ -225,3 +225,19 @@ button {
   background: var(--color-muted-bg);
   color: var(--color-muted);
 }
+
+/* PrimeReact overlay enter fix ────────────────────────────────────────────────
+   In some environments (Playwright headless, certain GPU configs) the
+   `p-component-overlay-enter` class is never removed from sidebar/dialog masks.
+   This class enables pointer-events on the full-screen mask, which blocks clicks
+   on content inside. Fix: remove pointer-events from the mask during enter phase.
+   `.p-sidebar` already has pointer-events:auto in PrimeReact CSS, so interactive
+   content inside remains clickable. */
+.p-sidebar-mask.p-component-overlay-enter,
+.p-dialog-mask.p-component-overlay-enter {
+  pointer-events: none !important;
+}
+.p-sidebar-mask.p-component-overlay-enter > .p-sidebar,
+.p-dialog-mask.p-component-overlay-enter > .p-dialog {
+  pointer-events: auto !important;
+}
