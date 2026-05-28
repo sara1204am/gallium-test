@@ -50,7 +50,7 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'consent:*', 'admin'],
   ['role:admin', 'report:*', 'admin'],
   ['role:admin', 'audit:read', 'read'],
-  ['role:admin', 'theme:manage', 'admin'],
+  ['role:superadmin', 'system_settings:*', 'admin'],
   ['role:admin', 'feature-toggle:manage', 'admin'],
   ['role:admin', 'mcp:generate-key', 'admin'],
   ['role:admin', 'mcp', 'write'],
@@ -85,7 +85,6 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:editor', 'address-book:*', 'write'],
   ['role:editor', 'consent:*', 'write'],
   ['role:editor', 'report:*', 'write'],
-  ['role:editor', 'theme:read', 'read'],
   ['role:editor', 'ai:*', 'read'],
   ['role:editor', 'mcp:generate-key', 'write'],
 
@@ -98,13 +97,11 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:viewer', 'address-book:*', 'read'],
   ['role:viewer', 'report:*', 'read'],
   ['role:viewer', 'ai:semantic-search', 'read'],
-  ['role:viewer', 'theme:read', 'read'],
 
   // auditor
   ['role:auditor', 'user:self', 'read'],
   ['role:auditor', 'beneficiary:*', 'read'],
   ['role:auditor', 'audit:read', 'read'],
-  ['role:auditor', 'theme:read', 'read'],
 
   // beneficiary (portal)
   ['role:beneficiary', 'user:self', 'write'],
