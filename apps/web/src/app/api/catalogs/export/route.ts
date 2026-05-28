@@ -12,10 +12,10 @@ export const POST = withAuth(async ({ req, ctx }) => {
   const input = catalogExportSchema.parse(body);
   const result = await exportCatalogs(ctx, input);
 
-  const body = result.data instanceof Buffer
+  const responseBody = result.data instanceof Buffer
     ? new Uint8Array(result.data)
     : result.data;
-  return new NextResponse(body, {
+  return new NextResponse(responseBody, {
     headers: {
       'content-type': result.mimeType,
       'content-disposition': `attachment; filename="${result.fileName}"`,
