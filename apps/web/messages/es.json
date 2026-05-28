@@ -398,6 +398,7 @@
         "tabActivity": "Actividad",
         "tabRelationships": "Relaciones",
         "tabCompose": "Redactar",
+        "overdueLabel": "Seguimiento vencido",
         "tabDuplicates": "Duplicados",
         "vcard": "vCard",
         "qrCode": "Código QR",

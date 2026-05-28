@@ -628,6 +628,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const router = useRouter();
   const t = useTranslations('dashboardPages');
+  const tn = useTranslations('navigation');
   const toast = useRef<Toast>(null);
   const [contact, setContact] = useState<Contact | null>(null);
   const [tab, setTab] = useState<Tab>('overview');
@@ -681,24 +682,29 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
     consentGiven: contact.consentGiven,
     languagePref: contact.languagePref,
   });
-  const TABS: Array<{ key: Tab; label: string; icon: string }> = [
-    { key: 'overview', label: t('addressBook.detail.tabOverview'), icon: 'pi-user' },
-    { key: 'comms', label: t('addressBook.detail.tabActivity'), icon: 'pi-history' },
-    { key: 'relationships', label: t('addressBook.detail.tabRelationships'), icon: 'pi-share-alt' },
-    { key: 'compose', label: t('addressBook.detail.tabCompose'), icon: 'pi-send' },
-    { key: 'duplicates', label: t('addressBook.detail.tabDuplicates'), icon: 'pi-copy' },
+  const TABS: Array<{ key: Tab; label: string }> = [
+    { key: 'overview', label: t('addressBook.detail.tabOverview') },
+    { key: 'comms', label: t('addressBook.detail.tabActivity') },
+    { key: 'relationships', label: t('addressBook.detail.tabRelationships') },
+    { key: 'compose', label: t('addressBook.detail.tabCompose') },
+    { key: 'duplicates', label: t('addressBook.detail.tabDuplicates') },
   ];
 
   return (
-    <main style={{ maxWidth: 860, margin: '0 auto', padding: '24px 24px 64px' }}>
+    <main style={{ padding: '24px 24px 64px' }}>
       <Toast ref={toast} />
       <ConfirmDialog />
 
-      <p style={{ margin: '0 0 16px', color: 'var(--color-muted)', fontSize: 13 }}>
-        <Link href="/address-book">{t('addressBook.title')}</Link> / {fullName}
+      {/* Breadcrumb */}
+      <p style={{ margin: '0 0 20px', color: 'var(--color-muted)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Link href="/address-book" style={{ color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <i className="pi pi-arrow-left" style={{ fontSize: 11 }} />{tn('directory')}
+        </Link>
+        <i className="pi pi-angle-right" style={{ fontSize: 11 }} />
+        <span style={{ color: 'var(--color-fg)', fontWeight: 600 }}>{fullName}</span>
       </p>
 
-      {/* Header */}
+      {/* Hero header */}
       <div style={S.header}>
         {/* Avatar wrapped in completeness ring */}
         <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -711,7 +717,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
             {isVip && <Tag value="VIP" severity="warning" icon="pi pi-star-fill" style={{ fontSize: 11 }} />}
-            {isOverdue && <Tag value="Seguimiento vencido" severity="danger" icon="pi pi-clock" style={{ fontSize: 11 }} />}
+            {isOverdue && <Tag value={t('addressBook.detail.overdueLabel') ?? 'Seguimiento vencido'} severity="danger" icon="pi pi-clock" style={{ fontSize: 11 }} />}
           </div>
           {contact.jobCt && <p style={{ margin: '0 0 2px', color: 'var(--color-fg)', fontSize: 14 }}>{contact.jobCt}</p>}
           {contact.organization && <p style={{ margin: '0 0 6px', color: 'var(--color-muted)', fontSize: 13 }}><i className="pi pi-building" style={{ fontSize: 11, marginRight: 4 }} />{contact.organization}</p>}
@@ -721,7 +727,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
           {emails[0] && (
             <a href={`mailto:${emails[0]}`} style={{ textDecoration: 'none' }}>
               <Button label="Email" icon="pi pi-envelope" size="small" severity="secondary" outlined />
@@ -734,62 +740,53 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           )}
           <Button label={t('addressBook.edit')} icon="pi pi-pencil" size="small" onClick={() => router.push(`/address-book/${id}/edit`)} />
           <Button icon="pi pi-qrcode" size="small" severity="secondary" outlined onClick={() => setShowQr(true)} tooltip={t('addressBook.detail.qrCode')} />
-          <Button icon="pi pi-trash" size="small" severity="danger" text onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
+          <Button icon="pi pi-trash" size="small" severity="danger" outlined onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
         </div>
       </div>
 
-      {/* ── Mini stat cards ── */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+      {/* Stat cards — full-width, prominent */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 24 }}>
         {[
           {
             label: t('addressBook.detail.statCompleteness'),
             value: `${pct}%`,
-            icon: 'pi-chart-pie',
             color: compColor(pct),
           },
           {
             label: t('addressBook.detail.statAiScore'),
             value: contact.aiScore !== null ? String(Math.round(contact.aiScore as number)) : '—',
-            icon: 'pi-sparkles',
-            color: '#2563eb',
+            color: 'var(--color-primary)',
           },
           {
             label: t('addressBook.detail.statLastContact'),
-            value: contact.lastContactedAt ? new Date(contact.lastContactedAt).toLocaleDateString() : '—',
-            icon: 'pi-clock',
-            color: 'var(--color-muted)',
+            value: contact.lastContactedAt
+              ? new Date(contact.lastContactedAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })
+              : '—',
+            color: 'var(--color-fg)',
           },
           {
             label: t('addressBook.detail.statStatus'),
             value: contact.status ? t('addressBook.detail.statStatusActive') : t('addressBook.detail.statStatusInactive'),
-            icon: 'pi-circle-fill',
             color: contact.status ? '#22c55e' : '#94a3b8',
           },
-        ].map(({ label, value, icon, color }) => (
-          <div key={label} style={{
-            flex: '1 1 120px', minWidth: 100,
-            border: '1px solid var(--color-border)', borderRadius: 8,
-            padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color }}>
-              <i className={`pi ${icon}`} style={{ fontSize: 12 }} />
-              <span style={{ fontSize: 11, fontWeight: 500 }}>{label}</span>
-            </div>
-            <div style={{ fontSize: 18, fontWeight: 700, color }}>{value}</div>
+        ].map(({ label, value, color }) => (
+          <div key={label} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: '14px 20px' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 8 }}>{label}</span>
+            <span style={{ fontSize: 26, fontWeight: 700, color }}>{value}</span>
           </div>
         ))}
       </div>
 
-      {/* Tabs */}
+      {/* Tabs — text only, no icons */}
       <div style={S.tabs}>
-        {TABS.map((t) => (
-          <button key={t.key} type="button" style={tab === t.key ? S.tabActive : S.tab} onClick={() => setTab(t.key)}>
-            <i className={`pi ${t.icon}`} style={{ marginRight: 6, fontSize: 12 }} />{t.label}
+        {TABS.map((tab_item) => (
+          <button key={tab_item.key} type="button" style={tab === tab_item.key ? S.tabActive : S.tab} onClick={() => setTab(tab_item.key)}>
+            {tab_item.label}
           </button>
         ))}
       </div>
 
-      <div style={{ paddingTop: 16 }}>
+      <div style={{ paddingTop: 20 }}>
         {tab === 'overview' && <OverviewTab contact={contact} onRefresh={fetchContact} />}
         {tab === 'comms' && <CommsTab contactId={id} />}
         {tab === 'relationships' && <RelationshipsTab contactId={id} />}
@@ -813,9 +810,9 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 
 const S: Record<string, React.CSSProperties> = {
   header: { display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' },
-  tabs: { display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)' },
-  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: -2, padding: '8px 14px', fontSize: 13, cursor: 'pointer', color: 'var(--color-muted)' },
-  tabActive: { background: 'none', border: 'none', borderBottom: '2px solid var(--color-primary)', marginBottom: -2, padding: '8px 14px', fontSize: 13, cursor: 'pointer', fontWeight: 600, color: 'var(--color-primary)' },
+  tabs: { display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)', marginBottom: 0 },
+  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)', fontWeight: 500 },
+  tabActive: { background: 'none', border: 'none', borderBottom: '2px solid var(--color-primary)', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', fontWeight: 600, color: 'var(--color-primary)' },
   card: { background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 14 },
   infoRow: { display: 'flex', gap: 16, alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: 10 },
   infoLabel: { minWidth: 130, fontSize: 13, color: 'var(--color-muted)', fontWeight: 500, flexShrink: 0 },
