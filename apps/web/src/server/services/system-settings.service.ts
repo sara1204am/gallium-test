@@ -1,8 +1,21 @@
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { RequestContext } from '../http/context';
-import { findAllSettings } from '../repositories/system-setting.repository';
+import { ForbiddenError } from '../http/errors';
+import { enforce } from '../auth/acl';
+import { findAllSettings, upsertSystemSetting } from '../repositories/system-setting.repository';
 import { storage } from '../storage';
 import { redis } from '../redis';
+import type {
+  BrandingUpdateInput,
+  ConsentUpdateInput,
+  LanguageUpdateInput,
+  LoginUpdateInput,
+  ThemesUpdateInput,
+} from '../http/schemas/system-settings';
+import {
+  PUBSUB_CHANNEL_THEME,
+  PUBSUB_CHANNEL_UPDATED,
+} from '../system-settings/constants';
 import {
   DEFAULT_CONSENT_STYLE,
   DEFAULT_THEME_CUSTOM,
@@ -155,4 +168,122 @@ export async function getSystemConsentStyle(ctx: RequestContext): Promise<Consen
 
 export async function getSystemDefaultLocale(ctx: RequestContext): Promise<LocaleCode> {
   return (await getAllSystemSettings(ctx)).language.locale;
+}
+
+// ─── Auth + invalidation helpers ─────────────────────────────────────────────
+
+async function requireSuperadmin(roles: string[]): Promise<void> {
+  if (!(await enforce(roles, 'system_settings:*', 'admin'))) {
+    throw new ForbiddenError('system_settings_admin_denied');
+  }
+}
+
+async function invalidateCache(): Promise<void> {
+  await redis.del(REDIS_CACHE_KEY).catch(() => null);
+  await redis.publish(PUBSUB_CHANNEL_UPDATED, '{}').catch(() => null);
+}
+
+// ─── Write paths ─────────────────────────────────────────────────────────────
+
+export async function putThemes(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: ThemesUpdateInput,
+): Promise<ThemesDto> {
+  await requireSuperadmin(roles);
+  await upsertSystemSetting(ctx.prisma, 'theme_default', input.defaultId, userId);
+  await upsertSystemSetting(ctx.prisma, 'theme_mode', input.mode, userId);
+  if (input.customColors) {
+    await upsertSystemSetting(ctx.prisma, 'theme_custom', input.customColors, userId);
+  }
+  await invalidateCache();
+  const all = await getAllSystemSettings(ctx);
+  await redis.publish(PUBSUB_CHANNEL_THEME, JSON.stringify(all.themes)).catch(() => null);
+  return all.themes;
+}
+
+export async function putLanguage(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: LanguageUpdateInput,
+): Promise<LanguageDto> {
+  await requireSuperadmin(roles);
+  await upsertSystemSetting(ctx.prisma, 'default_locale', input.locale, userId);
+  await invalidateCache();
+  // i18n cache invalidation (request.ts uses 60s TTL via redis key set by middleware)
+  await redis.del('i18n:default_locale').catch(() => null);
+  return { locale: input.locale };
+}
+
+// Helper to coerce a nullable string/enum value into Prisma.InputJsonValue.
+// Prisma.JsonNull stores JSON null in a non-nullable Json field.
+// AI: any allowed because Prisma's InputJsonValue doesn't include JsonNull but the DB accepts it
+function jsonOrNull(v: string | null): Prisma.InputJsonValue {
+  return (v === null ? Prisma.JsonNull : v) as unknown as Prisma.InputJsonValue;
+}
+
+export async function putBranding(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: BrandingUpdateInput,
+): Promise<BrandingDto> {
+  await requireSuperadmin(roles);
+  await upsertSystemSetting(ctx.prisma, 'branding_logo_h', jsonOrNull(input.logoHKey), userId);
+  await upsertSystemSetting(ctx.prisma, 'branding_logo_v', jsonOrNull(input.logoVKey), userId);
+  await upsertSystemSetting(ctx.prisma, 'branding_favicon', jsonOrNull(input.faviconKey), userId);
+  await upsertSystemSetting(ctx.prisma, 'branding_preset', jsonOrNull(input.presetId), userId);
+  if (!input.faviconKey) {
+    // AI: any allowed because Prisma's InputJsonValue doesn't include JsonNull but the DB accepts it
+    await upsertSystemSetting(ctx.prisma, 'branding_favicon_sizes', Prisma.JsonNull as unknown as Prisma.InputJsonValue, userId);
+  }
+  await invalidateCache();
+  return getSystemBranding(ctx);
+}
+
+export async function putLogin(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: LoginUpdateInput,
+): Promise<LoginDto> {
+  await requireSuperadmin(roles);
+  await upsertSystemSetting(ctx.prisma, 'login_layout', input.layout, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_solid_color', input.solidColor, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_overlay_text', input.overlayText, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_images', input.imageKeys, userId);
+  await invalidateCache();
+  return getSystemLoginConfig(ctx);
+}
+
+export async function putConsent(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: ConsentUpdateInput,
+): Promise<ConsentStyleDto> {
+  await requireSuperadmin(roles);
+  const value = {
+    cardBg: input.cardBg,
+    cardFg: input.cardFg,
+    accentColor: input.accentColor,
+    borderColor: input.borderColor,
+    fontFamily: input.fontFamily,
+    showLogo: input.showLogo,
+    bannerUrl: input.bannerKey, // stored as key; resolved on read
+  };
+  await upsertSystemSetting(ctx.prisma, 'consent_style', value, userId);
+  await invalidateCache();
+  return getSystemConsentStyle(ctx);
+}
+
+export async function setFaviconSizes(
+  ctx: RequestContext,
+  userId: string,
+  sizes: Record<'512' | '192' | '180' | '32' | '16', string>,
+): Promise<void> {
+  await upsertSystemSetting(ctx.prisma, 'branding_favicon_sizes', sizes, userId);
+  await invalidateCache();
 }
