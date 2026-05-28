@@ -231,7 +231,8 @@
       "tag": "Ajoutez une étiquette et appuyez sur Entrée"
     },
     "consent": {
-      "label": "Consentement accordé (RGPD / communications)"
+      "label": "Consentement accordé (RGPD / communications)",
+      "gdprTitle": "Consentement des données (RGPD)"
     },
     "errors": {
       "firstNameRequired": "Le prénom est obligatoire"
@@ -240,8 +241,18 @@
       "cancel": "Annuler",
       "saving": "Enregistrement…",
       "saveChanges": "Enregistrer les modifications",
-      "createContact": "Créer le contact"
-    }
+      "createContact": "Créer le contact",
+      "previousStep": "Précédent",
+      "nextStep": "Suivant"
+    },
+    "steps": {
+      "basicData": "Données de base",
+      "contact": "Contact",
+      "tags": "Étiquettes",
+      "notes": "Notes",
+      "preferences": "Préférences"
+    },
+    "completeness": "Complétude"
   },
   "annotationCanvas": {
     "title": "Annoter la capture d'écran",
@@ -388,7 +399,13 @@
         "qrCode": "Code QR",
         "qrDialogTitle": "Code QR du contact",
         "qrScanHint": "Scannez pour ouvrir la vCard de ce contact",
-        "deleteHeader": "Supprimer le contact"
+        "deleteHeader": "Supprimer le contact",
+        "statCompleteness": "Complétude",
+        "statAiScore": "Score IA",
+        "statLastContact": "Dernier contact",
+        "statStatus": "Statut",
+        "statStatusActive": "Actif",
+        "statStatusInactive": "Inactif"
       },
       "filter": {
         "title": "Filtrer les contacts",
@@ -449,8 +466,19 @@
           "noData": "Aucune donnée n'a pu être extraite automatiquement. Veuillez remplir les champs.",
           "back": "Retour",
           "saveContact": "Enregistrer le contact"
-        }
-      }
+        },
+        "statAvgCompleteness": "Complétion moyenne",
+        "statAvgCompletenessHint": "moy. sur tous les contacts",
+        "healthBarTitle": "Santé du répertoire",
+        "healthLow": "Faible (<40%)",
+        "healthAcceptable": "Acceptable (40-70%)",
+        "healthOptimal": "Optimal (>70%)"
+      },
+      "quickFilterAll": "Tous",
+      "quickFilterActive": "Actifs",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "En retard",
+      "quickFilterNoEmail": "Sans email"
     },
     "beneficiaries": {
       "title": "Bénéficiaires",

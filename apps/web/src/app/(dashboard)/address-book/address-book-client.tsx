@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -114,14 +114,22 @@ function ContactCard({
   const tags = Array.isArray(contact.tags) ? contact.tags as string[] : [];
   const name = `${contact.firstName} ${contact.lastName}`;
   const isOverdue = contact.followUpAt && new Date(contact.followUpAt) < new Date();
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <div style={{
-      border: selected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-      borderRadius: 12, padding: 16, background: 'var(--color-bg)',
-      display: 'flex', flexDirection: 'column', gap: 10, position: 'relative',
-      transition: 'box-shadow 0.15s',
-    }}>
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        border: selected ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+        borderRadius: 12, padding: 16, background: 'var(--color-bg)',
+        display: 'flex', flexDirection: 'column', gap: 10, position: 'relative',
+        transition: 'box-shadow 0.15s, transform 0.15s',
+        transform: hovered ? 'translateY(-2px)' : 'none',
+        boxShadow: hovered ? '0 4px 16px rgba(0,0,0,0.10)' : 'none',
+        cursor: 'pointer',
+      }}
+    >
       {isOverdue && (
         <span style={{
           position: 'absolute', top: 10, right: 10, fontSize: 10,
@@ -487,6 +495,15 @@ export function AddressBookClient() {
   const [showSavedSearches, setShowSavedSearches] = useState(false);
   const [allTags, setAllTags] = useState<string[]>([]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [quickFilter, setQuickFilter] = useState<'all' | 'active' | 'vip' | 'overdue' | 'noemail'>('all');
+
+  const visibleItems = useMemo(() => {
+    if (quickFilter === 'active') return items.filter((c) => c.status);
+    if (quickFilter === 'vip') return items.filter((c) => Array.isArray(c.tags) && (c.tags as string[]).includes('VIP'));
+    if (quickFilter === 'overdue') return items.filter((c) => c.followUpAt && new Date(c.followUpAt) < new Date());
+    if (quickFilter === 'noemail') return items.filter((c) => !c.email && !(Array.isArray(c.emails) && (c.emails as string[]).length));
+    return items;
+  }, [items, quickFilter]);
 
   // ── keyboard shortcuts ──
   useEffect(() => {
@@ -714,6 +731,45 @@ export function AddressBookClient() {
         />
       </div>
 
+      {/* ── Quick filter chips ── */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        {(
+          [
+            { key: 'all',      label: t('addressBook.quickFilterAll'),      count: items.length },
+            { key: 'active',   label: t('addressBook.quickFilterActive'),   count: items.filter((c) => c.status).length },
+            { key: 'vip',      label: t('addressBook.quickFilterVIP'),      count: items.filter((c) => Array.isArray(c.tags) && (c.tags as string[]).includes('VIP')).length },
+            { key: 'overdue',  label: t('addressBook.quickFilterOverdue'),  count: items.filter((c) => c.followUpAt && new Date(c.followUpAt) < new Date()).length },
+            { key: 'noemail',  label: t('addressBook.quickFilterNoEmail'),  count: items.filter((c) => !c.email && !(Array.isArray(c.emails) && (c.emails as string[]).length)).length },
+          ] as const
+        ).map(({ key, label, count }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setQuickFilter(key)}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '4px 12px', borderRadius: 20, fontSize: 13, cursor: 'pointer',
+              border: quickFilter === key ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+              background: quickFilter === key ? 'var(--color-primary)' : 'var(--color-bg)',
+              color: quickFilter === key ? 'var(--color-primary-fg)' : 'var(--color-fg)',
+              fontWeight: quickFilter === key ? 600 : 400,
+              transition: 'all 0.15s',
+            }}
+          >
+            {label}
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              minWidth: 20, height: 20, borderRadius: 10, fontSize: 11, fontWeight: 600,
+              background: quickFilter === key ? 'rgba(255,255,255,0.25)' : 'var(--color-border)',
+              color: quickFilter === key ? 'var(--color-primary-fg)' : 'var(--color-muted)',
+              padding: '0 4px',
+            }}>
+              {count}
+            </span>
+          </button>
+        ))}
+      </div>
+
       {/* ── Bulk action bar ── */}
       {selected.length > 0 && (
         <div style={{
@@ -735,7 +791,7 @@ export function AddressBookClient() {
           {loading && items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('addressBook.loading')}</p>}
           {!loading && items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('addressBook.empty')}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-            {items.map((c) => (
+            {visibleItems.map((c) => (
               <ContactCard
                 key={c.id}
                 contact={c}
@@ -762,7 +818,7 @@ export function AddressBookClient() {
       ) : (
         /* ── DataTable ── */
         <DataTable
-          value={items}
+          value={visibleItems}
           loading={loading}
           selectionMode="multiple"
           selection={selected}
@@ -770,7 +826,7 @@ export function AddressBookClient() {
           selectAll={allSelected}
           onSelectAllChange={(e: DataTableSelectAllChangeEvent) => {
             setAllSelected(e.checked);
-            setSelected(e.checked ? items : []);
+            setSelected(e.checked ? visibleItems : []);
           }}
           dataKey="id"
           scrollable

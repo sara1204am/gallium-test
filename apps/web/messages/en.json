@@ -231,7 +231,8 @@
       "tag": "Add tag & press Enter"
     },
     "consent": {
-      "label": "Consent given (GDPR / communications)"
+      "label": "Consent given (GDPR / communications)",
+      "gdprTitle": "Data consent (GDPR)"
     },
     "errors": {
       "firstNameRequired": "First name is required"
@@ -240,8 +241,18 @@
       "cancel": "Cancel",
       "saving": "Saving…",
       "saveChanges": "Save changes",
-      "createContact": "Create contact"
-    }
+      "createContact": "Create contact",
+      "previousStep": "Previous",
+      "nextStep": "Next"
+    },
+    "steps": {
+      "basicData": "Basic data",
+      "contact": "Contact",
+      "tags": "Tags",
+      "notes": "Notes",
+      "preferences": "Preferences"
+    },
+    "completeness": "Completeness"
   },
   "annotationCanvas": {
     "title": "Annotate screenshot",
@@ -388,7 +399,13 @@
         "qrCode": "QR code",
         "qrDialogTitle": "Contact QR Code",
         "qrScanHint": "Scan to open this contact's vCard",
-        "deleteHeader": "Delete contact"
+        "deleteHeader": "Delete contact",
+        "statCompleteness": "Completeness",
+        "statAiScore": "AI Score",
+        "statLastContact": "Last contact",
+        "statStatus": "Status",
+        "statStatusActive": "Active",
+        "statStatusInactive": "Inactive"
       },
       "filter": {
         "title": "Filter contacts",
@@ -449,8 +466,19 @@
           "noData": "No data could be extracted automatically. Please fill in the fields.",
           "back": "Back",
           "saveContact": "Save contact"
-        }
-      }
+        },
+        "statAvgCompleteness": "Avg. completeness",
+        "statAvgCompletenessHint": "avg. across all contacts",
+        "healthBarTitle": "Directory health",
+        "healthLow": "Low (<40%)",
+        "healthAcceptable": "Acceptable (40-70%)",
+        "healthOptimal": "Optimal (>70%)"
+      },
+      "quickFilterAll": "All",
+      "quickFilterActive": "Active",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Overdue",
+      "quickFilterNoEmail": "No email"
     },
     "beneficiaries": {
       "title": "Beneficiaries",
@@ -4771,12 +4799,11 @@
       "assigned": "Assigned successfully to {email}",
       "assignmentSent": "Assigned to {email}",
       "assignmentEmailNotice": "A notification email has been sent.",
-      "escalated": "Report escalated to the engineering team.",
+      "escalated": "Report escalated to 'Escalated' state",
       "commentAdded": "Comment added",
       "commentError": "Failed to add comment",
       "exportQueued": "Export queued. We will notify you when ready.",
       "exportError": "Export failed",
-      "escalated": "Report escalated to 'Escalated' state",
       "escalateError": "Could not escalate the report"
     },
     "empty": "No reports match the filters.",

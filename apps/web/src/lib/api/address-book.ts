@@ -170,6 +170,7 @@ export interface DataQuality {
   noOrganization: number;
   overdue: number;
   noConsent: number;
+  avgCompleteness: number;
 }
 
 export interface ImportRow {

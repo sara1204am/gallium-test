@@ -59,6 +59,30 @@ function Avatar({ hash, name, size = 64 }: { hash: string | null; name: string; 
   );
 }
 
+// ─── Completeness ring ────────────────────────────────────────────────────────
+
+function compColor(pct: number) {
+  return pct >= 80 ? '#22a06b' : pct >= 50 ? '#d68800' : '#e24c4c';
+}
+
+function CompletenessRing({ value, size = 82 }: { value: number; size?: number }) {
+  const stroke = 5;
+  const r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const dash = (value / 100) * circ;
+  return (
+    <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
+      <circle
+        cx={size / 2} cy={size / 2} r={r} fill="none"
+        stroke={compColor(value)} strokeWidth={stroke}
+        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+        style={{ transition: 'stroke-dasharray 0.5s' }}
+      />
+    </svg>
+  );
+}
+
 // ─── Overview tab ─────────────────────────────────────────────────────────────
 
 function OverviewTab({ contact, onRefresh }: { contact: Contact; onRefresh: () => void }) {
@@ -657,6 +681,18 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   if (!contact) return <p style={{ padding: 24, color: 'var(--color-muted)' }}>{t('addressBook.loading')}</p>;
 
   const fullName = `${contact.firstName} ${contact.lastName}`;
+  const pct = computeCompleteness({
+    email: contact.email,
+    phone: contact.phone,
+    organization: contact.organization,
+    address: contact.address,
+    contactTypeCt: contact.contactTypeCt,
+    jobCt: contact.jobCt,
+    notes: contact.notes,
+    tags: Array.isArray(contact.tags) ? contact.tags as string[] : [],
+    consentGiven: contact.consentGiven,
+    languagePref: contact.languagePref,
+  });
   const TABS: Array<{ key: Tab; label: string; icon: string }> = [
     { key: 'overview', label: t('addressBook.detail.tabOverview'), icon: 'pi-user' },
     { key: 'comms', label: t('addressBook.detail.tabActivity'), icon: 'pi-history' },
@@ -676,7 +712,13 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 
       {/* Header */}
       <div style={S.header}>
-        <Avatar hash={contact.gravatarHash} name={fullName} size={64} />
+        {/* Avatar wrapped in completeness ring */}
+        <div style={{ position: 'relative', flexShrink: 0 }}>
+          <CompletenessRing value={pct} size={82} />
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
+            <Avatar hash={contact.gravatarHash} name={fullName} size={56} />
+          </div>
+        </div>
         <div style={{ flex: 1 }}>
           <h1 style={{ margin: '0 0 2px', fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
           {contact.organization && <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 14 }}>{contact.organization}</p>}
@@ -691,6 +733,48 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <Button icon="pi pi-trash" size="small" severity="danger" text onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
           <Button icon="pi pi-ban" size="small" severity="danger" text onClick={handleHardDelete} tooltip={t('addressBook.detail.hardDeleteTooltip')} />
         </div>
+      </div>
+
+      {/* ── Mini stat cards ── */}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+        {[
+          {
+            label: t('addressBook.detail.statCompleteness'),
+            value: `${pct}%`,
+            icon: 'pi-chart-pie',
+            color: compColor(pct),
+          },
+          {
+            label: t('addressBook.detail.statAiScore'),
+            value: contact.aiScore !== null ? String(Math.round(contact.aiScore as number)) : '—',
+            icon: 'pi-sparkles',
+            color: '#2563eb',
+          },
+          {
+            label: t('addressBook.detail.statLastContact'),
+            value: contact.lastContactedAt ? new Date(contact.lastContactedAt).toLocaleDateString() : '—',
+            icon: 'pi-clock',
+            color: 'var(--color-muted)',
+          },
+          {
+            label: t('addressBook.detail.statStatus'),
+            value: contact.status ? t('addressBook.detail.statStatusActive') : t('addressBook.detail.statStatusInactive'),
+            icon: 'pi-circle-fill',
+            color: contact.status ? '#22c55e' : '#94a3b8',
+          },
+        ].map(({ label, value, icon, color }) => (
+          <div key={label} style={{
+            flex: '1 1 120px', minWidth: 100,
+            border: '1px solid var(--color-border)', borderRadius: 8,
+            padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 4,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color }}>
+              <i className={`pi ${icon}`} style={{ fontSize: 12 }} />
+              <span style={{ fontSize: 11, fontWeight: 500 }}>{label}</span>
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 700, color }}>{value}</div>
+          </div>
+        ))}
       </div>
 
       {/* Tabs */}
