@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "Carnet d'adresses",
       "caption": "Gérez vos contacts. Recherchez, ajoutez, modifiez ou supprimez des entrées.",
+      "importAction": "Importer",
+      "qualityAction": "Qualité",
+      "contacts": "contacts",
+      "active": "actifs",
       "newContact": "Nouveau contact",
       "editContact": "Modifier le contact",
       "editContactName": "Modifier {name}",

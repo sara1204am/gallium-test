@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "Rubrica",
       "caption": "Gestisci i contatti. Cerca, aggiungi, modifica o rimuovi voci.",
+      "importAction": "Importa",
+      "qualityAction": "Qualità",
+      "contacts": "contatti",
+      "active": "attivi",
       "newContact": "Nuovo contatto",
       "editContact": "Modifica contatto",
       "editContactName": "Modifica {name}",

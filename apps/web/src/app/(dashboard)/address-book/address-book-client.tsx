@@ -12,7 +12,6 @@ import { Tag } from 'primereact/tag';
 import { Sidebar } from 'primereact/sidebar';
 import { MultiSelect } from 'primereact/multiselect';
 import { Dropdown } from 'primereact/dropdown';
-import { ToggleButton } from 'primereact/togglebutton';
 import { ProgressBar } from 'primereact/progressbar';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
@@ -662,10 +661,37 @@ export function AddressBookClient() {
   };
 
   const actionsBody = (c: Contact) => (
-    <div style={{ display: 'flex', gap: 4 }}>
-      <Link href={`/address-book/${c.id}`} style={CS.tableBtn}>{t('addressBook.view')}</Link>
-      <Link href={`/address-book/${c.id}/edit`} style={CS.tableBtn}>{t('addressBook.edit')}</Link>
-      <button type="button" style={CS.tableDel} onClick={() => handleDelete(c.id)}>{t('addressBook.del')}</button>
+    <div className="row-actions" style={{ display: 'flex', gap: 2 }}>
+      <Button
+        icon="pi pi-eye"
+        rounded
+        text
+        size="small"
+        severity="secondary"
+        onClick={(e) => { e.stopPropagation(); router.push(`/address-book/${c.id}`); }}
+        style={{ width: '1.85rem', height: '1.85rem' }}
+        tooltip={t('addressBook.view')}
+      />
+      <Button
+        icon="pi pi-pencil"
+        rounded
+        text
+        size="small"
+        severity="secondary"
+        onClick={(e) => { e.stopPropagation(); router.push(`/address-book/${c.id}/edit`); }}
+        style={{ width: '1.85rem', height: '1.85rem' }}
+        tooltip={t('addressBook.edit')}
+      />
+      <Button
+        icon="pi pi-trash"
+        rounded
+        text
+        size="small"
+        severity="danger"
+        onClick={(e) => { e.stopPropagation(); handleDelete(c.id); }}
+        style={{ width: '1.85rem', height: '1.85rem' }}
+        tooltip={t('addressBook.delete')}
+      />
     </div>
   );
 
@@ -673,62 +699,79 @@ export function AddressBookClient() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <style>{`
+        .p-datatable-tbody > tr .row-actions { opacity: 0.3; transition: opacity 0.15s; }
+        .p-datatable-tbody > tr:hover .row-actions { opacity: 1; }
+      `}</style>
       <Toast ref={toast} />
       <ConfirmDialog />
 
+      {/* ── Page header ── */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 20, borderBottom: '1px solid var(--color-border)', marginBottom: 8 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{t('addressBook.title')}</h1>
+          <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--color-muted)' }}>
+            {items.length} {t('addressBook.contacts')} · {items.filter((c) => c.status).length} {t('addressBook.active')}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button
+            label={t('addressBook.importAction')}
+            icon="pi pi-upload"
+            severity="secondary"
+            outlined
+            size="small"
+            onClick={() => router.push('/address-book/import')}
+          />
+          <Button
+            label={t('addressBook.qualityAction')}
+            icon="pi pi-chart-bar"
+            severity="secondary"
+            outlined
+            size="small"
+            onClick={() => router.push('/address-book/quality')}
+          />
+          <Button
+            label={t('addressBook.newContact')}
+            icon="pi pi-plus"
+            size="small"
+            onClick={() => router.push('/address-book/new')}
+          />
+        </div>
+      </div>
+
       {/* ── Toolbar ── */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span className="p-input-icon-left" style={{ flex: 1, minWidth: 200 }}>
-          <i className="pi pi-search" />
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <span className="p-input-icon-left" style={{ flex: 1, minWidth: 200, position: 'relative' }}>
+          <i className="pi pi-search" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 1, color: 'var(--color-muted)' }} />
           <InputText
             id="ab-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('addressBook.searchPlaceholder')}
-            style={{ width: '100%' }}
+            style={{ width: '100%', paddingLeft: 36 }}
           />
         </span>
-
-        <Button
-          label={activeFilterCount ? t('addressBook.filtersCount', { count: activeFilterCount }) : t('addressBook.filters')}
-          icon="pi pi-filter"
-          severity={activeFilterCount ? 'info' : 'secondary'}
-          outlined={!activeFilterCount}
-          onClick={() => setShowFilterSidebar(true)}
-          size="small"
-        />
-
-        <Button
-          icon="pi pi-bookmark"
-          severity="secondary"
-          outlined
-          onClick={() => setShowSavedSearches(true)}
-          tooltip={t('addressBook.savedSearches.title')}
-          size="small"
-        />
-
-        <ToggleButton
-          checked={cardView}
-          onChange={(e) => setCardView(e.value)}
-          onLabel={t('addressBook.viewCards')}
-          offLabel={t('addressBook.viewTable')}
-          onIcon="pi pi-th-large"
-          offIcon="pi pi-list"
-          style={{ height: 36 }}
-        />
-
-        <ExportMenu search={search} filters={filters} selectedIds={selectedIds} />
-
-        <Link href="/address-book/import" style={CS.importBtn}>
-          {t('addressBook.import')}
-        </Link>
-
-        <Button
-          label={t('addressBook.newContact')}
-          icon="pi pi-plus"
-          onClick={() => router.push('/address-book/new')}
-          size="small"
-        />
+        <div style={{ display: 'flex' }}>
+          <Button
+            label={t('addressBook.viewTable')}
+            icon="pi pi-list"
+            severity="secondary"
+            outlined={cardView}
+            size="small"
+            onClick={() => setCardView(false)}
+            style={{ borderRadius: '4px 0 0 4px', borderRight: cardView ? undefined : 'none' }}
+          />
+          <Button
+            label={t('addressBook.viewCards')}
+            icon="pi pi-th-large"
+            severity="secondary"
+            outlined={!cardView}
+            size="small"
+            onClick={() => setCardView(true)}
+            style={{ borderRadius: '0 4px 4px 0' }}
+          />
+        </div>
       </div>
 
       {/* ── Quick filter chips ── */}
@@ -850,9 +893,8 @@ export function AddressBookClient() {
           <Column header={t('addressBook.colEmail')} body={emailsBody} style={{ minWidth: 180 }} />
           <Column header={t('addressBook.colPhone')} body={phonesBody} style={{ minWidth: 130 }} />
           <Column header={t('addressBook.colTags')} body={tagsBody} style={{ minWidth: 160 }} />
-          <Column header={t('addressBook.colFollowUp')} body={followUpBody} style={{ minWidth: 100 }} />
-          <Column header={t('addressBook.colScore')} body={(c: Contact) => c.aiScore !== null ? <span style={{ fontSize: 13 }}>{c.aiScore}</span> : <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>} style={{ minWidth: 70 }} />
           <Column header={t('addressBook.colQuality')} body={completenessBody} style={{ minWidth: 80 }} />
+          <Column header={t('addressBook.colFollowUp')} body={followUpBody} style={{ minWidth: 100 }} />
           <Column header="" body={actionsBody} style={{ minWidth: 140 }} frozen alignFrozen="right" />
         </DataTable>
       )}

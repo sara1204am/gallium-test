@@ -685,7 +685,7 @@ export async function countContactsByQuality(
         CASE WHEN organization IS NOT NULL THEN 15 ELSE 0 END +
         CASE WHEN address IS NOT NULL THEN 10 ELSE 0 END +
         CASE WHEN contact_type IS NOT NULL THEN 8 ELSE 0 END +
-        CASE WHEN job_ct IS NOT NULL THEN 5 ELSE 0 END +
+        CASE WHEN "jobCt" IS NOT NULL THEN 5 ELSE 0 END +
         CASE WHEN notes IS NOT NULL THEN 5 ELSE 0 END +
         CASE WHEN tags::text != '[]' THEN 5 ELSE 0 END +
         CASE WHEN consent_given = TRUE THEN 5 ELSE 0 END +

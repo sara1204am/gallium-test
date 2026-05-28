@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "دفتر العناوين",
       "caption": "إدارة جهات الاتصال. بحث، إضافة، تعديل أو حذف الإدخالات.",
+      "importAction": "استيراد",
+      "qualityAction": "الجودة",
+      "contacts": "جهات اتصال",
+      "active": "نشط",
       "newContact": "جهة اتصال جديدة",
       "editContact": "تعديل جهة الاتصال",
       "editContactName": "تعديل {name}",

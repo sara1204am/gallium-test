@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "Agenda",
       "caption": "Gestiona contactos. Busca, añade, edita o elimina entradas.",
+      "importAction": "Importar",
+      "qualityAction": "Calidad",
+      "contacts": "contactos",
+      "active": "activos",
       "newContact": "Nuevo contacto",
       "editContact": "Editar contacto",
       "editContactName": "Editar {name}",

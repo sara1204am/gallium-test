@@ -22,10 +22,8 @@ import {
   removeRelationship,
   enrichContact,
   detectDuplicates,
-  hardDeleteContact,
   sendEmail,
   sendSms,
-  vcardUrl,
   qrCodeUrl,
   type Contact,
   type CommsLog,
@@ -85,12 +83,33 @@ function CompletenessRing({ value, size = 82 }: { value: number; size?: number }
 
 // ─── Overview tab ─────────────────────────────────────────────────────────────
 
+function SectionCard({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
+  return (
+    <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden' }}>
+      <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-50, #f8fafc)' }}>
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '.05em' }}>
+          <i className={`pi ${icon}`} style={{ marginRight: 7, color: 'var(--color-primary)' }} />{title}
+        </span>
+      </div>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function SectionRow({ label, children, full }: { label: string; children: React.ReactNode; full?: boolean }) {
+  return (
+    <div style={{ display: 'flex', gap: '1rem', padding: '10px 16px', borderBottom: '1px solid var(--color-border)', alignItems: full ? 'flex-start' : 'center' }}>
+      <span style={{ minWidth: 150, fontSize: 13, color: 'var(--color-muted)', fontWeight: 600, flexShrink: 0 }}>{label}</span>
+      <span style={{ flex: 1, fontSize: 14, color: 'var(--color-fg)', lineHeight: 1.5 }}>{children}</span>
+    </div>
+  );
+}
+
 function OverviewTab({ contact, onRefresh }: { contact: Contact; onRefresh: () => void }) {
   const [enriching, setEnriching] = useState(false);
   const toast = useRef<Toast>(null);
   const emails = Array.isArray(contact.emails) ? contact.emails as string[] : contact.email ? [contact.email] : [];
   const phones = Array.isArray(contact.phones) ? contact.phones as string[] : contact.phone ? [contact.phone] : [];
-  const tags = Array.isArray(contact.tags) ? contact.tags as string[] : [];
   const pct = computeCompleteness({
     email: contact.email,
     phone: contact.phone,
@@ -118,97 +137,78 @@ function OverviewTab({ contact, onRefresh }: { contact: Contact; onRefresh: () =
     }
   }
 
+  const isOverdue = contact.followUpAt && new Date(contact.followUpAt) < new Date();
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Toast ref={toast} />
 
-      {/* Completeness */}
-      <div style={S.card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ fontSize: 13, fontWeight: 500 }}>Profile completeness — {pct}%</span>
-          <Button label="Enrich" icon="pi pi-sparkles" size="small" text onClick={handleEnrich} loading={enriching} />
+      {/* Completeness bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+            <span style={{ fontSize: 13, fontWeight: 500 }}>Profile completeness — {pct}%</span>
+          </div>
+          <ProgressBar value={pct} showValue={false} style={{ height: 6 }} color={pctColor} />
         </div>
-        <ProgressBar value={pct} showValue={false} style={{ height: 6 }} color={pctColor} />
+        <Button label="Enrich" icon="pi pi-sparkles" size="small" text onClick={handleEnrich} loading={enriching} />
       </div>
 
-      {/* Tags */}
-      {tags.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {tags.map((t) => <Tag key={t} value={t} style={{ fontSize: 12 }} />)}
-        </div>
-      )}
+      {/* Grouped cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 14, alignItems: 'start' }}>
+        <SectionCard title="Información de contacto" icon="pi-id-card">
+          <SectionRow label="Emails">
+            {emails.length ? emails.map((e) => <a key={e} href={`mailto:${e}`} style={{ display: 'block', color: 'var(--color-primary)' }}>{e}</a>) : '—'}
+          </SectionRow>
+          <SectionRow label="Teléfonos">
+            {phones.length ? phones.map((p) => <a key={p} href={`tel:${p}`} style={{ display: 'block', color: 'var(--color-primary)' }}>{p}</a>) : '—'}
+          </SectionRow>
+          <SectionRow label="Dirección">{contact.address ?? '—'}</SectionRow>
+        </SectionCard>
 
-      {/* Fields */}
-      {contact.organization && <InfoRow label="Organization" value={contact.organization} />}
-      {contact.contactTypeCt && <InfoRow label="Type" value={contact.contactTypeCt} />}
-      {contact.jobCt && <InfoRow label="Job title" value={contact.jobCt} />}
-      {emails.length > 0 && (
-        <div style={S.infoRow}>
-          <span style={S.infoLabel}>Emails</span>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {emails.map((e) => <a key={e} href={`mailto:${e}`} style={{ fontSize: 14, color: 'var(--color-primary)' }}>{e}</a>)}
-          </div>
-        </div>
-      )}
-      {phones.length > 0 && (
-        <div style={S.infoRow}>
-          <span style={S.infoLabel}>Phones</span>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {phones.map((p) => <a key={p} href={`tel:${p}`} style={{ fontSize: 14, color: 'var(--color-primary)' }}>{p}</a>)}
-          </div>
-        </div>
-      )}
-      {contact.address && <InfoRow label="Address" value={contact.address} />}
-      {contact.languagePref && <InfoRow label="Language" value={contact.languagePref} />}
-      {typeof contact.latitude === 'number' && typeof contact.longitude === 'number' && (
-        <InfoRow
-          label="Coordinates"
-          value={`${contact.latitude.toFixed(5)}, ${contact.longitude.toFixed(5)}`}
-          link={`https://www.openstreetmap.org/?mlat=${contact.latitude}&mlon=${contact.longitude}#map=16`}
-          linkLabel="View map ↗"
-        />
-      )}
-      {contact.linkedEntityType && (
-        <InfoRow label="Linked to" value={`${contact.linkedEntityType} / ${contact.linkedEntityId ?? '—'}`} />
-      )}
-      <InfoRow label="Consent" value={contact.consentGiven ? `Yes${contact.consentDate ? ` (${new Date(contact.consentDate).toLocaleDateString()})` : ''}` : 'No'} />
-      {contact.followUpAt && (
-        <InfoRow
-          label="Follow-up"
-          value={new Date(contact.followUpAt).toLocaleDateString()}
-          danger={new Date(contact.followUpAt) < new Date()}
-        />
-      )}
-      {contact.lastContactedAt && <InfoRow label="Last contact" value={new Date(contact.lastContactedAt).toLocaleString()} />}
-      {contact.aiScore !== null && <InfoRow label="AI score" value={String(contact.aiScore)} />}
-      {contact.notes && (
-        <div style={S.infoRow}>
-          <span style={S.infoLabel}>Notes</span>
-          <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 14 }}>{contact.notes}</p>
-        </div>
-      )}
-      {contact.accessibilityNotes && (
-        <div style={S.infoRow}>
-          <span style={S.infoLabel}>Accessibility</span>
-          <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 14 }}>{contact.accessibilityNotes}</p>
-        </div>
-      )}
-      <InfoRow label="Status" value={contact.status ? 'Active' : 'Inactive'} />
-      <InfoRow label="Added" value={new Date(contact.createdAt).toLocaleDateString()} />
-    </div>
-  );
-}
+        <SectionCard title="Datos profesionales" icon="pi-briefcase">
+          <SectionRow label="Organización">{contact.organization ?? '—'}</SectionRow>
+          <SectionRow label="Cargo">{contact.jobCt ?? '—'}</SectionRow>
+          <SectionRow label="Tipo de contacto">
+            {contact.contactTypeCt
+              ? <Tag value={contact.contactTypeCt} style={{ fontSize: 12 }} />
+              : '—'}
+          </SectionRow>
+        </SectionCard>
 
-function InfoRow({ label, value, link, linkLabel, danger }: {
-  label: string; value: string; link?: string; linkLabel?: string; danger?: boolean;
-}) {
-  return (
-    <div style={S.infoRow}>
-      <span style={S.infoLabel}>{label}</span>
-      <span style={{ fontSize: 14, color: danger ? '#dc2626' : undefined }}>
-        {value}
-        {link && <a href={link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: 'var(--color-primary)', marginLeft: 8 }}>{linkLabel}</a>}
-      </span>
+        <SectionCard title="Preferencias y consentimiento" icon="pi-cog">
+          <SectionRow label="Idioma">{contact.languagePref ?? '—'}</SectionRow>
+          <SectionRow label="Consentimiento (RGPD)">
+            {contact.consentGiven
+              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Tag value="Otorgado" severity="success" icon="pi pi-check" style={{ fontSize: 12 }} />
+                  {contact.consentDate && <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{new Date(contact.consentDate).toLocaleDateString()}</span>}
+                </span>
+              : <Tag value="No registrado" severity="danger" icon="pi pi-times" style={{ fontSize: 12 }} />}
+          </SectionRow>
+          <SectionRow label="Seguimiento">
+            {contact.followUpAt
+              ? <span style={{ color: isOverdue ? '#dc2626' : undefined, fontWeight: isOverdue ? 600 : undefined }}>
+                  {new Date(contact.followUpAt).toLocaleDateString()}
+                  {isOverdue && <span style={{ marginLeft: 8, fontSize: 12, color: '#dc2626' }}>(vencido)</span>}
+                </span>
+              : '—'}
+          </SectionRow>
+        </SectionCard>
+
+        <SectionCard title="Notas" icon="pi-file-edit">
+          <SectionRow label="Notas generales" full>
+            {contact.notes
+              ? <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{contact.notes}</p>
+              : <span style={{ color: 'var(--color-muted)', fontStyle: 'italic' }}>Sin notas</span>}
+          </SectionRow>
+          {contact.accessibilityNotes && (
+            <SectionRow label="Accesibilidad" full>
+              <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{contact.accessibilityNotes}</p>
+            </SectionRow>
+          )}
+        </SectionCard>
+      </div>
     </div>
   );
 }
@@ -660,27 +660,15 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
     });
   }
 
-  async function handleHardDelete() {
-    confirmDialog({
-      message: t('addressBook.detail.hardDeleteConfirm'),
-      header: t('addressBook.detail.hardDeleteHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptClassName: 'p-button-danger',
-      accept: async () => {
-        try {
-          await hardDeleteContact(id);
-          router.push('/address-book');
-        } catch {
-          toast.current?.show({ severity: 'error', summary: t('addressBook.detail.hardDeleteFailed'), life: 3000 });
-        }
-      },
-    });
-  }
-
   if (error) return <p style={{ color: '#dc2626', padding: 24 }}>{error}</p>;
   if (!contact) return <p style={{ padding: 24, color: 'var(--color-muted)' }}>{t('addressBook.loading')}</p>;
 
   const fullName = `${contact.firstName} ${contact.lastName}`;
+  const tags = Array.isArray(contact.tags) ? contact.tags as string[] : [];
+  const emails = Array.isArray(contact.emails) ? contact.emails as string[] : contact.email ? [contact.email] : [];
+  const phones = Array.isArray(contact.phones) ? contact.phones as string[] : contact.phone ? [contact.phone] : [];
+  const isVip = tags.includes('VIP');
+  const isOverdue = contact.followUpAt && new Date(contact.followUpAt) < new Date();
   const pct = computeCompleteness({
     email: contact.email,
     phone: contact.phone,
@@ -720,18 +708,33 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
         <div style={{ flex: 1 }}>
-          <h1 style={{ margin: '0 0 2px', fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
-          {contact.organization && <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 14 }}>{contact.organization}</p>}
-          {contact.jobCt && <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 13 }}>{contact.jobCt}</p>}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
+            {isVip && <Tag value="VIP" severity="warning" icon="pi pi-star-fill" style={{ fontSize: 11 }} />}
+            {isOverdue && <Tag value="Seguimiento vencido" severity="danger" icon="pi pi-clock" style={{ fontSize: 11 }} />}
+          </div>
+          {contact.jobCt && <p style={{ margin: '0 0 2px', color: 'var(--color-fg)', fontSize: 14 }}>{contact.jobCt}</p>}
+          {contact.organization && <p style={{ margin: '0 0 6px', color: 'var(--color-muted)', fontSize: 13 }}><i className="pi pi-building" style={{ fontSize: 11, marginRight: 4 }} />{contact.organization}</p>}
+          {tags.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              {tags.map((tag) => <Tag key={tag} value={tag} style={{ fontSize: 11 }} />)}
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <Button label={t('addressBook.edit')} icon="pi pi-pencil" size="small" severity="secondary" outlined onClick={() => router.push(`/address-book/${id}/edit`)} />
-          <a href={vcardUrl(id)} download={`${contact.firstName}_${contact.lastName}.vcf`} style={{ textDecoration: 'none' }}>
-            <Button label={t('addressBook.detail.vcard')} icon="pi pi-download" size="small" severity="secondary" outlined />
-          </a>
+          {emails[0] && (
+            <a href={`mailto:${emails[0]}`} style={{ textDecoration: 'none' }}>
+              <Button label="Email" icon="pi pi-envelope" size="small" severity="secondary" outlined />
+            </a>
+          )}
+          {phones[0] && (
+            <a href={`tel:${phones[0]}`} style={{ textDecoration: 'none' }}>
+              <Button label="Llamar" icon="pi pi-phone" size="small" severity="secondary" outlined />
+            </a>
+          )}
+          <Button label={t('addressBook.edit')} icon="pi pi-pencil" size="small" onClick={() => router.push(`/address-book/${id}/edit`)} />
           <Button icon="pi pi-qrcode" size="small" severity="secondary" outlined onClick={() => setShowQr(true)} tooltip={t('addressBook.detail.qrCode')} />
           <Button icon="pi pi-trash" size="small" severity="danger" text onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
-          <Button icon="pi pi-ban" size="small" severity="danger" text onClick={handleHardDelete} tooltip={t('addressBook.detail.hardDeleteTooltip')} />
         </div>
       </div>
 

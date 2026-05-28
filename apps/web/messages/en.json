@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "Address Book",
       "caption": "Manage contacts. Search, add, edit, or remove entries.",
+      "importAction": "Import",
+      "qualityAction": "Quality",
+      "contacts": "contacts",
+      "active": "active",
       "newContact": "New contact",
       "editContact": "Edit contact",
       "editContactName": "Edit {name}",

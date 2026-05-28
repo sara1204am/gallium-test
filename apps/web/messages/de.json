@@ -316,6 +316,10 @@
     "addressBook": {
       "title": "Adressbuch",
       "caption": "Kontakte verwalten. Suchen, hinzufügen, bearbeiten oder entfernen.",
+      "importAction": "Importieren",
+      "qualityAction": "Qualität",
+      "contacts": "Kontakte",
+      "active": "aktiv",
       "newContact": "Neuer Kontakt",
       "editContact": "Kontakt bearbeiten",
       "editContactName": "{name} bearbeiten",
