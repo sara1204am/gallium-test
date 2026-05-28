@@ -387,6 +387,8 @@
       "colTags": "الوسوم",
       "colFollowUp": "المتابعة",
       "colScore": "النقاط",
+      "savedContact": "تم حفظ التغييرات",
+      "createdContact": "تم إنشاء جهة الاتصال",
       "colQuality": "الجودة",
       "detail": {
         "deleteConfirm": "نقل \"{name}\" إلى المهملات؟",

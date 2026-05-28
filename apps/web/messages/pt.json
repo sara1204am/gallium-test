@@ -387,6 +387,8 @@
       "colTags": "Etiquetas",
       "colFollowUp": "Acompanhamento",
       "colScore": "Pontuação",
+      "savedContact": "Alterações guardadas",
+      "createdContact": "Contacto criado",
       "colQuality": "Qualidade",
       "detail": {
         "deleteConfirm": "Mover \"{name}\" para o lixo?",

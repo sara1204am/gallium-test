@@ -387,6 +387,8 @@
       "colTags": "Étiquettes",
       "colFollowUp": "Suivi",
       "colScore": "Score",
+      "savedContact": "Modifications enregistrées",
+      "createdContact": "Contact créé",
       "colQuality": "Qualité",
       "detail": {
         "deleteConfirm": "Déplacer \"{name}\" vers la corbeille ?",

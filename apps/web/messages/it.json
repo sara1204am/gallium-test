@@ -387,6 +387,8 @@
       "colTags": "Etichette",
       "colFollowUp": "Follow-up",
       "colScore": "Punteggio",
+      "savedContact": "Modifiche salvate",
+      "createdContact": "Contatto creato",
       "colQuality": "Qualità",
       "detail": {
         "deleteConfirm": "Spostare \"{name}\" nel cestino?",

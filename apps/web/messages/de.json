@@ -387,6 +387,8 @@
       "colTags": "Tags",
       "colFollowUp": "Nachverfolgung",
       "colScore": "Bewertung",
+      "savedContact": "Änderungen gespeichert",
+      "createdContact": "Kontakt erstellt",
       "colQuality": "Qualität",
       "detail": {
         "deleteConfirm": "\"{name}\" in den Papierkorb verschieben?",

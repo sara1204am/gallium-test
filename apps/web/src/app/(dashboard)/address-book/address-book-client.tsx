@@ -15,6 +15,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { ProgressBar } from 'primereact/progressbar';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { Dialog } from 'primereact/dialog';
 import {
   listContacts,
   deleteContact,
@@ -29,6 +30,7 @@ import {
   type ExportFormat,
 } from '@/lib/api/address-book';
 import { computeCompleteness } from '@/lib/contact-completeness';
+import { ContactForm } from '@/components/address-book/ContactForm';
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
@@ -495,6 +497,7 @@ export function AddressBookClient() {
   const [allTags, setAllTags] = useState<string[]>([]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [quickFilter, setQuickFilter] = useState<'all' | 'active' | 'vip' | 'overdue' | 'noemail'>('all');
+  const [editModal, setEditModal] = useState<{ visible: boolean; contact: Contact | null }>({ visible: false, contact: null });
 
   const visibleItems = useMemo(() => {
     if (quickFilter === 'active') return items.filter((c) => c.status);
@@ -509,7 +512,7 @@ export function AddressBookClient() {
     function handler(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'n' || e.key === 'N') router.push('/address-book/new');
+      if (e.key === 'n' || e.key === 'N') setEditModal({ visible: true, contact: null });
       if (e.key === '/') {
         e.preventDefault();
         document.getElementById('ab-search')?.focus();
@@ -678,7 +681,7 @@ export function AddressBookClient() {
         text
         size="small"
         severity="secondary"
-        onClick={(e) => { e.stopPropagation(); router.push(`/address-book/${c.id}/edit`); }}
+        onClick={(e) => { e.stopPropagation(); setEditModal({ visible: true, contact: c }); }}
         style={{ width: '1.85rem', height: '1.85rem' }}
         tooltip={t('addressBook.edit')}
       />
@@ -735,7 +738,7 @@ export function AddressBookClient() {
             label={t('addressBook.newContact')}
             icon="pi pi-plus"
             size="small"
-            onClick={() => router.push('/address-book/new')}
+            onClick={() => setEditModal({ visible: true, contact: null })}
           />
         </div>
       </div>
@@ -915,6 +918,44 @@ export function AddressBookClient() {
         currentSearch={search}
         currentFilters={filters}
       />
+
+      {/* ── Contact form modal (new / edit) ── */}
+      <Dialog
+        visible={editModal.visible}
+        onHide={() => setEditModal({ visible: false, contact: null })}
+        header={editModal.contact ? t('addressBook.editContact') : t('addressBook.newContact')}
+        style={{ width: '640px', maxWidth: '95vw' }}
+        modal
+        draggable={false}
+        resizable={false}
+        dismissableMask
+        closeOnEscape
+      >
+        {editModal.visible && (
+          <ContactForm
+            key={editModal.contact?.id ?? 'new'}
+            initial={editModal.contact ?? undefined}
+            onSave={(saved) => {
+              setItems((prev) => {
+                const idx = prev.findIndex((x) => x.id === saved.id);
+                if (idx >= 0) {
+                  const next = [...prev];
+                  next[idx] = saved;
+                  return next;
+                }
+                return [saved, ...prev];
+              });
+              setEditModal({ visible: false, contact: null });
+              toast.current?.show({
+                severity: 'success',
+                summary: editModal.contact ? t('addressBook.savedContact') : t('addressBook.createdContact'),
+                life: 2500,
+              });
+            }}
+            onCancel={() => setEditModal({ visible: false, contact: null })}
+          />
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -387,6 +387,8 @@
       "colTags": "Tags",
       "colFollowUp": "Follow-up",
       "colScore": "Score",
+      "savedContact": "Changes saved",
+      "createdContact": "Contact created",
       "colQuality": "Quality",
       "detail": {
         "deleteConfirm": "Move \"{name}\" to trash?",
