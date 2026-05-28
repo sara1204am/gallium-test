@@ -1,0 +1,127 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+vi.mock('../redis', () => {
+  const map = new Map<string, string>();
+  return {
+    redis: {
+      get: vi.fn(async (k: string) => map.get(k) ?? null),
+      set: vi.fn(async (k: string, v: string) => { map.set(k, v); return 'OK'; }),
+      del: vi.fn(async (k: string) => { map.delete(k); return 1; }),
+      publish: vi.fn(async () => 1),
+      duplicate: vi.fn(),
+    },
+  };
+});
+
+vi.mock('../auth/acl', () => ({
+  enforce: vi.fn(async (roles: string[]) => roles.includes('superadmin')),
+}));
+
+vi.mock('../storage', () => ({
+  storage: {
+    presign: vi.fn(async (key: string) => `https://signed.test/${key}`),
+    put: vi.fn(),
+    delete: vi.fn(),
+    get: vi.fn(),
+    exists: vi.fn(),
+  },
+}));
+
+const findManyMock = vi.fn();
+const upsertMock = vi.fn();
+const prisma = {
+  system_setting: { findMany: findManyMock, findUnique: vi.fn(), upsert: upsertMock },
+} as unknown as import('../http/context').RequestContext['prisma'];
+
+const ctx = { prisma } as unknown as import('../http/context').RequestContext;
+
+import {
+  getAllSystemSettings,
+  putThemes,
+  putLanguage,
+  putBranding,
+} from './system-settings.service';
+import { redis } from '../redis';
+
+beforeEach(() => {
+  findManyMock.mockReset();
+  upsertMock.mockReset();
+  vi.mocked(redis.del).mockClear();
+  vi.mocked(redis.publish).mockClear();
+  vi.mocked(redis.get).mockReset();
+  vi.mocked(redis.get).mockResolvedValue(null);
+});
+
+describe('getAllSystemSettings', () => {
+  it('returns defaults when no rows exist', async () => {
+    findManyMock.mockResolvedValue([]);
+    const result = await getAllSystemSettings(ctx);
+    expect(result.themes.defaultId).toBe('default');
+    expect(result.themes.mode).toBe('light');
+    expect(result.language.locale).toBe('es');
+    expect(result.login.layout).toBe('split-right');
+    expect(result.consent.cardBg).toBe('#ffffff');
+  });
+
+  it('resolves storage keys to URLs', async () => {
+    findManyMock.mockResolvedValue([
+      { key: 'branding_logo_h', value: 'system/logo-h/abc-logo.png' },
+    ]);
+    const result = await getAllSystemSettings(ctx);
+    expect(result.branding.logoH).toBe('https://signed.test/system/logo-h/abc-logo.png');
+  });
+});
+
+describe('putThemes', () => {
+  it('throws when not superadmin', async () => {
+    findManyMock.mockResolvedValue([]);
+    await expect(
+      putThemes(ctx, ['admin'], 'u1', { defaultId: 'ocean', mode: 'dark' }),
+    ).rejects.toThrow();
+  });
+
+  it('upserts theme keys and invalidates cache', async () => {
+    // After upsert + cache invalidation, getAllSystemSettings re-reads DB and returns ocean
+    findManyMock.mockResolvedValue([
+      { key: 'theme_default', value: 'ocean' },
+      { key: 'theme_mode', value: 'dark' },
+    ]);
+    upsertMock.mockResolvedValue(undefined);
+    await putThemes(ctx, ['superadmin'], 'u1', { defaultId: 'ocean', mode: 'dark' });
+    expect(upsertMock).toHaveBeenCalledTimes(2);
+    expect(redis.del).toHaveBeenCalledWith('system:settings:v1');
+    expect(redis.publish).toHaveBeenCalledWith('system_settings:updated', '{}');
+    expect(redis.publish).toHaveBeenCalledWith(
+      'theme:updated:global',
+      expect.stringContaining('"defaultId":"ocean"'),
+    );
+  });
+});
+
+describe('putLanguage', () => {
+  it('upserts locale and invalidates i18n', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    await putLanguage(ctx, ['superadmin'], 'u1', { locale: 'fr' });
+    expect(upsertMock).toHaveBeenCalledWith({
+      where: { key: 'default_locale' },
+      create: { key: 'default_locale', value: 'fr', updatedBy: 'u1' },
+      update: { value: 'fr', updatedBy: 'u1' },
+    });
+    expect(redis.del).toHaveBeenCalledWith('i18n:default_locale');
+  });
+});
+
+describe('putBranding', () => {
+  it('clears favicon_sizes when faviconKey is null', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    await putBranding(ctx, ['superadmin'], 'u1', {
+      logoHKey: null, logoVKey: null, faviconKey: null, presetId: null,
+    });
+    const sizeCall = upsertMock.mock.calls.find(
+      (c) => c[0].where.key === 'branding_favicon_sizes',
+    );
+    expect(sizeCall).toBeDefined();
+  });
+});
