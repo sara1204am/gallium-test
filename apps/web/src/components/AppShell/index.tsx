@@ -13,6 +13,17 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { UserAvatar } from '@/components/UserAvatar';
 
+function useBrandingLogoV(): string | null {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/system/branding', { credentials: 'include' })
+      .then((r) => r.ok ? r.json() : null)
+      .then((b: { logoV: string | null } | null) => setSrc(b?.logoV ?? null))
+      .catch(() => null);
+  }, []);
+  return src;
+}
+
 /* ── Navigation definition ─────────────────────────────────────────────────── */
 
 type NavLink = { kind: 'link'; href: string; icon: string; labelKey: string; badge?: string; superadminOnly?: boolean };
@@ -132,6 +143,7 @@ interface SidebarProps {
 
 function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
   const t = useTranslations('navigation');
+  const logoV = useBrandingLogoV();
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
     : '…';
@@ -159,8 +171,10 @@ function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
       >
         {/* Brand header */}
         <div className="flex items-center gap-2.5 h-14 px-4 border-b border-white/20 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-            <span className="text-white font-bold text-sm select-none">G</span>
+          <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+            {logoV
+              ? <img src={logoV} alt="" className="w-full h-full object-contain" />
+              : <span className="text-white font-bold text-sm select-none">G</span>}
           </div>
           <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>Gallium</span>
         </div>
