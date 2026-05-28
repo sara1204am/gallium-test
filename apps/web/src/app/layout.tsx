@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
 import { Providers } from '@/components/Providers';
+import { buildContext } from '@/server/http/context';
+import { getSystemBranding } from '@/server/services/system-settings.service';
 // globals.css MUST load before the PrimeReact CSS: it declares the cascade
 // `@layer` order so PrimeReact's `@layer primereact` outranks Tailwind v4's
 // Preflight (`@layer base`). Reorder these and inputs/buttons lose their style.
@@ -10,10 +12,27 @@ import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primereact/resources/primereact.css';
 import 'primeicons/primeicons.css';
 
-export const metadata: Metadata = {
-  title: 'Gallium',
-  description: 'Gallium platform — Tier 1',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = buildContext({ ip: 'system' });
+  const branding = await getSystemBranding(ctx).catch(() => null);
+  const icons: Metadata['icons'] = branding?.faviconSizes
+    ? {
+        icon: [
+          { url: branding.faviconSizes['16'], sizes: '16x16', type: 'image/png' },
+          { url: branding.faviconSizes['32'], sizes: '32x32', type: 'image/png' },
+          { url: branding.faviconSizes['192'], sizes: '192x192', type: 'image/png' },
+        ],
+        apple: branding.faviconSizes['180'],
+      }
+    : branding?.favicon
+      ? { icon: branding.favicon }
+      : undefined;
+  return {
+    title: 'Gallium',
+    description: 'Gallium platform — Tier 1',
+    ...(icons ? { icons } : {}),
+  };
+}
 
 // Blocking inline script — runs before React hydration so the correct
 // data-theme / data-mode attributes are set before first paint, preventing a
