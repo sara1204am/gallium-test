@@ -1862,6 +1862,123 @@
           "unknown": "Errore sconosciuto."
         }
       }
+    },
+    "systemSettings": {
+      "metaTitle": "System settings",
+      "breadcrumb": "System settings",
+      "title": "System settings",
+      "subtitle": "Platform-wide settings (superadmin only).",
+      "superadminBadge": "Superadmin only",
+      "tabs": {
+        "themes": "Themes",
+        "language": "Language",
+        "branding": "Branding",
+        "login": "Login",
+        "consent": "Consent"
+      },
+      "themes": {
+        "title": "Default theme",
+        "loading": "Loading…",
+        "light": "Light",
+        "dark": "Dark",
+        "setDefault": "Set default",
+        "default": "Active",
+        "saving": "Saving…",
+        "save": "Save changes",
+        "reset": "Reset",
+        "saved": "Theme saved",
+        "customTitle": "Custom tokens",
+        "customHelper": "Dark mode is automatically derived from the primary color.",
+        "names": {
+          "default": "Default",
+          "ocean": "Ocean",
+          "forest": "Forest",
+          "sunset": "Sunset",
+          "custom": "Custom"
+        },
+        "tokens": {
+          "primary": "Primary",
+          "primaryFg": "Primary text",
+          "bg": "Background",
+          "fg": "Text",
+          "border": "Border",
+          "muted": "Muted",
+          "danger": "Danger",
+          "radius": "Radius"
+        }
+      },
+      "language": {
+        "description": "Default system language. Users can override this in their preferences.",
+        "selectLabel": "Default language",
+        "cacheInfo": "Changes apply within 60 s (Redis cache TTL in i18n/request.ts).",
+        "saving": "Saving…",
+        "save": "Save language",
+        "saved": "Language saved",
+        "names": {
+          "en": "English",
+          "es": "Spanish",
+          "fr": "French",
+          "pt": "Portuguese",
+          "de": "German",
+          "it": "Italian",
+          "ar": "Arabic"
+        }
+      },
+      "branding": {
+        "logosTitle": "Logos",
+        "uploadHorizontal": "Upload horizontal logo",
+        "uploadHorizontalHint": "PNG/SVG, max 2 MB",
+        "uploadVertical": "Upload vertical/square logo",
+        "uploadVerticalHint": "PNG/SVG, max 2 MB",
+        "presetsTitle": "Preset logos",
+        "presetsDisabledWarning": "Remove the custom logo to use presets.",
+        "presets": {
+          "filled": "Filled",
+          "outline": "Outline",
+          "gradient": "Gradient",
+          "mono": "Monochrome",
+          "rounded": "Rounded",
+          "sharp": "Sharp"
+        },
+        "faviconTitle": "Favicon",
+        "faviconUpload": "Upload favicon (512×512)",
+        "faviconHint": "Square PNG/JPG",
+        "discard": "Discard changes",
+        "save": "Save branding",
+        "saving": "Saving…",
+        "saved": "Branding saved"
+      },
+      "login": {
+        "layoutLabel": "Layout",
+        "layouts": {
+          "split-left": "Image left",
+          "split-right": "Image right",
+          "fullbg-modal": "Full background",
+          "solid-color-modal": "Solid color"
+        },
+        "solidColor": "Background color",
+        "imagesLabel": "Background images (max 6)",
+        "overlayLabel": "Overlay text",
+        "overlayPlaceholder": "E.g. Empowering communities with data",
+        "previewLabel": "Preview",
+        "save": "Save login",
+        "saving": "Saving…",
+        "saved": "Settings saved"
+      },
+      "consent": {
+        "cardBg": "Card background",
+        "cardFg": "Text",
+        "accentColor": "Accent color",
+        "borderColor": "Border color",
+        "fontFamily": "Font",
+        "showLogo": "Show logo",
+        "bannerLabel": "Top banner",
+        "bannerUpload": "Upload banner",
+        "previewLabel": "Preview",
+        "save": "Save consent",
+        "saving": "Saving…",
+        "saved": "Style saved"
+      }
     }
   },
   "accessPages": {
