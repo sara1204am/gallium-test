@@ -1862,6 +1862,123 @@
           "unknown": "Error desconocido."
         }
       }
+    },
+    "systemSettings": {
+      "metaTitle": "Configuración del sistema",
+      "breadcrumb": "Configuración del sistema",
+      "title": "Configuración del sistema",
+      "subtitle": "Ajustes globales de la plataforma (solo superadmin).",
+      "superadminBadge": "Solo superadmin",
+      "tabs": {
+        "themes": "Temas",
+        "language": "Idioma",
+        "branding": "Marca",
+        "login": "Inicio de sesión",
+        "consent": "Consentimiento"
+      },
+      "themes": {
+        "title": "Tema predeterminado",
+        "loading": "Cargando…",
+        "light": "Claro",
+        "dark": "Oscuro",
+        "setDefault": "Establecer",
+        "default": "Activo",
+        "saving": "Guardando…",
+        "save": "Guardar cambios",
+        "reset": "Restablecer",
+        "saved": "Tema guardado",
+        "customTitle": "Tokens personalizados",
+        "customHelper": "El modo oscuro se deriva automáticamente del color principal.",
+        "names": {
+          "default": "Predeterminado",
+          "ocean": "Océano",
+          "forest": "Bosque",
+          "sunset": "Atardecer",
+          "custom": "Personalizado"
+        },
+        "tokens": {
+          "primary": "Primario",
+          "primaryFg": "Texto primario",
+          "bg": "Fondo",
+          "fg": "Texto",
+          "border": "Borde",
+          "muted": "Apagado",
+          "danger": "Peligro",
+          "radius": "Radio"
+        }
+      },
+      "language": {
+        "description": "Idioma predeterminado del sistema. Los usuarios pueden anular esto en sus preferencias.",
+        "selectLabel": "Idioma predeterminado",
+        "cacheInfo": "Los cambios se aplican en menos de 60 s (TTL de caché Redis en i18n/request.ts).",
+        "saving": "Guardando…",
+        "save": "Guardar idioma",
+        "saved": "Idioma guardado",
+        "names": {
+          "en": "Inglés",
+          "es": "Español",
+          "fr": "Francés",
+          "pt": "Portugués",
+          "de": "Alemán",
+          "it": "Italiano",
+          "ar": "Árabe"
+        }
+      },
+      "branding": {
+        "logosTitle": "Logotipos",
+        "uploadHorizontal": "Subir logotipo horizontal",
+        "uploadHorizontalHint": "PNG/SVG, máx 2 MB",
+        "uploadVertical": "Subir logotipo vertical/cuadrado",
+        "uploadVerticalHint": "PNG/SVG, máx 2 MB",
+        "presetsTitle": "Logotipos preconfigurados",
+        "presetsDisabledWarning": "Elimina el logotipo personalizado para usar los preconfigurados.",
+        "presets": {
+          "filled": "Sólido",
+          "outline": "Contorno",
+          "gradient": "Degradado",
+          "mono": "Monocromo",
+          "rounded": "Redondeado",
+          "sharp": "Marcado"
+        },
+        "faviconTitle": "Favicon",
+        "faviconUpload": "Subir favicon (512×512)",
+        "faviconHint": "PNG/JPG cuadrado",
+        "discard": "Descartar cambios",
+        "save": "Guardar marca",
+        "saving": "Guardando…",
+        "saved": "Marca guardada"
+      },
+      "login": {
+        "layoutLabel": "Diseño",
+        "layouts": {
+          "split-left": "Imagen izquierda",
+          "split-right": "Imagen derecha",
+          "fullbg-modal": "Fondo completo",
+          "solid-color-modal": "Color sólido"
+        },
+        "solidColor": "Color de fondo",
+        "imagesLabel": "Imágenes de fondo (máx 6)",
+        "overlayLabel": "Texto superpuesto",
+        "overlayPlaceholder": "Ej. Empoderando comunidades con datos",
+        "previewLabel": "Vista previa",
+        "save": "Guardar inicio de sesión",
+        "saving": "Guardando…",
+        "saved": "Configuración guardada"
+      },
+      "consent": {
+        "cardBg": "Fondo de tarjeta",
+        "cardFg": "Texto",
+        "accentColor": "Color de acento",
+        "borderColor": "Color de borde",
+        "fontFamily": "Fuente",
+        "showLogo": "Mostrar logotipo",
+        "bannerLabel": "Banner superior",
+        "bannerUpload": "Subir banner",
+        "previewLabel": "Vista previa",
+        "save": "Guardar consentimiento",
+        "saving": "Guardando…",
+        "saved": "Estilo guardado"
+      }
     }
   },
   "accessPages": {
