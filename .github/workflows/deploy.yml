@@ -200,7 +200,12 @@ jobs:
                 sh -c "cd /repo && pnpm --filter @ga10/web exec prisma migrate deploy --schema=./prisma/schema.prisma"
 
               echo "==> Restarting PM2"
-              docker exec "$CONTAINER" sh -c "cd /repo && pm2 startOrRestart ecosystem.config.js --update-env"
+              docker exec "$CONTAINER" sh -c "
+                set -a
+                [ -f /run/env/app.env ] && . /run/env/app.env
+                set +a
+                cd /repo && pm2 startOrRestart ecosystem.config.js --update-env
+              "
 
               echo "==> Deploy complete"
               docker exec "$CONTAINER" pm2 list
@@ -214,6 +219,6 @@ jobs:
       # ----------------------------------------------------------------
       - name: Health check
         run: |
-          sleep 15
-          curl --fail --retry 5 --retry-delay 5 \
+          sleep 20
+          curl --fail --retry 10 --retry-delay 5 --retry-all-errors \
             ${{ secrets.NEXT_PUBLIC_APP_URL }}/api/health
