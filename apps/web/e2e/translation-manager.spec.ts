@@ -19,10 +19,19 @@
  *   `pnpm --filter @ga10/web exec tsx scripts/seed-i18n.ts`
  * before invoking Playwright.
  *
- * The spec is currently marked `.skip()` because the real-DB fixture
- * (`apps/web/e2e/fixtures/`) does not yet provision a translation-manager
- * scenario. Phase 6 will land that fixture; until then run this spec
- * manually with `pnpm --filter @ga10/web exec playwright test translation-manager`.
+ * **Environment matrix (see `translation-manager.README.md`):**
+ *   - `dashboard renders` — runs anywhere the app boots.
+ *   - `create + edit a key` — requires a writable DB (default Postgres seed).
+ *   - `publish a version` — requires both the web app AND the worker process
+ *     (`pnpm --filter @ga10/worker dev`); without the worker the
+ *     `translation-ai/post-publish-sync` job never runs and the JSON-file
+ *     assertion times out.
+ *   - `import / export / quick search` — DB-only; no worker required.
+ *   - All scenarios that exercise AI endpoints (none here at the moment, but
+ *     reserved for `aiSemanticValidate`) require `ANTHROPIC_API_KEY`.
+ *
+ * Run locally with:
+ *   `pnpm --filter @ga10/web exec playwright test translation-manager`
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -32,10 +41,12 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MESSAGES_DIR = join(__dirname, '..', 'messages');
 
-// The spec depends on a real seeded DB. Until Phase 6 ships the
-// dedicated fixture, we keep the entire suite behind .skip so CI doesn't
-// red over environmental drift. Flip to .describe to run locally.
-test.describe.skip('Translation Manager — critical path', () => {
+// Skip scenarios that require a running worker process if it's not available.
+// The worker is signalled via env (`E2E_WORKER_RUNNING=1`); CI sets this when
+// it starts the worker alongside the web app.
+const REQUIRES_WORKER = process.env.E2E_WORKER_RUNNING !== '1';
+
+test.describe('Translation Manager — critical path', () => {
   const E2E_KEY = 'e2e.translation.test_key';
   const VERSION_LABEL = `e2e-${Date.now()}`;
 
@@ -69,6 +80,7 @@ test.describe.skip('Translation Manager — critical path', () => {
   });
 
   test('publish a version and verify messages/fr.json picks up the value', async ({ page }) => {
+    test.skip(REQUIRES_WORKER, 'requires apps/worker to be running for post-publish sync');
     await page.goto('/admin/translations');
     await page.getByRole('button', { name: /publish/i }).click();
     await page.getByLabel(/version label/i).fill(VERSION_LABEL);

@@ -5,6 +5,7 @@
  * actions. Each apply call sets the selected lang's textarea value via the
  * provided `onApplySuggestion` callback.
  */
+import { useTranslations } from 'next-intl';
 import type { AIValidateMessage } from '@/lib/api/translations';
 import { Icon, type IconName } from '../ui';
 
@@ -26,6 +27,7 @@ const SEVERITY_ICONS: Record<AIValidateMessage['severity'], IconName> = {
 };
 
 export function SemanticValidateMessages({ messages, onApplySuggestion }: SemanticValidateMessagesProps) {
+  const t = useTranslations('translationManager.editPanel.ai.semanticValidate');
   if (messages.length === 0) {
     return (
       <div
@@ -42,7 +44,7 @@ export function SemanticValidateMessages({ messages, onApplySuggestion }: Semant
         }}
       >
         <Icon name="check" size={13} color="#15803d" />
-        AI validation found no issues.
+        {t('empty')}
       </div>
     );
   }
@@ -69,11 +71,11 @@ export function SemanticValidateMessages({ messages, onApplySuggestion }: Semant
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>{m.message}</div>
               {m.lang && (
-                <div style={{ fontSize: 10, opacity: 0.8 }}>Language: {m.lang}</div>
+                <div style={{ fontSize: 10, opacity: 0.8 }}>{t('language', { lang: m.lang })}</div>
               )}
               {m.suggestion && (
                 <div style={{ marginTop: 4, display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontStyle: 'italic' }}>Suggestion: {m.suggestion}</span>
+                  <span style={{ fontStyle: 'italic' }}>{t('suggestionPrefix', { value: m.suggestion })}</span>
                   {m.lang && onApplySuggestion && (
                     <button
                       type="button"
@@ -90,7 +92,7 @@ export function SemanticValidateMessages({ messages, onApplySuggestion }: Semant
                         fontFamily: 'var(--tm-font)',
                       }}
                     >
-                      Apply
+                      {t('apply')}
                     </button>
                   )}
                 </div>

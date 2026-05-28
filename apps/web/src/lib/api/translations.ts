@@ -779,3 +779,14 @@ export function runAIReport(checkType: string): Promise<{
     body: {},
   });
 }
+
+// ── Docs ────────────────────────────────────────────────────────────────────
+export interface TranslationDoc {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export function listTranslationDocs(): Promise<{ docs: TranslationDoc[] }> {
+  return call('/api/translations/docs');
+}

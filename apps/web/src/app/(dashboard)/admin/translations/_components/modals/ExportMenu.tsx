@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import { RadioButton } from 'primereact/radiobutton';
 import { Dropdown } from 'primereact/dropdown';
@@ -15,6 +16,7 @@ export interface ExportMenuProps {
 type ExportMode = 'published' | 'draft' | 'single' | 'zip';
 
 export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function ExportMenu({ languages }, ref) {
+  const t = useTranslations('translationManager.modals.export');
   const toastRef = useTranslationsToast();
   const [mode, setMode] = useState<ExportMode>('published');
   const [lang, setLang] = useState<string>(languages[0]?.code ?? 'en');
@@ -36,12 +38,12 @@ export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function Exp
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      toastRef.current?.show({ severity: 'success', summary: 'Exported', detail: filename, life: 2500 });
+      toastRef.current?.show({ severity: 'success', summary: t('toastExported'), detail: filename, life: 2500 });
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Export failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('toastFailed'),
+        detail: e instanceof Error ? e.message : t('toastUnknown'),
         life: 4000,
       });
     } finally {
@@ -68,11 +70,11 @@ export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function Exp
 
   return (
     <OverlayPanel ref={ref} style={{ width: 320 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', marginBottom: 8 }}>Export options</div>
-      <Option value="published" label="Published only (ZIP, all langs)" />
-      <Option value="draft" label="Draft state (ZIP, all langs)" />
-      <Option value="zip" label="All languages (ZIP)" />
-      <Option value="single" label="Single language (.json)" />
+      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', marginBottom: 8 }}>{t('optionsHeader')}</div>
+      <Option value="published" label={t('optionPublishedOnly')} />
+      <Option value="draft" label={t('optionDraftState')} />
+      <Option value="zip" label={t('optionAllLanguagesZip')} />
+      <Option value="single" label={t('optionSingleLanguage')} />
       {mode === 'single' && (
         <div style={{ marginTop: 6, marginLeft: 28 }}>
           <Dropdown
@@ -85,7 +87,7 @@ export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function Exp
       )}
       <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
         <Btn variant="primary" icon="download" onClick={() => void handleExport()} loading={busy}>
-          Download
+          {t('download')}
         </Btn>
       </div>
     </OverlayPanel>

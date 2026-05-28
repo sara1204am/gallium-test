@@ -14,6 +14,7 @@
  */
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import {
   AIConfigurationError,
@@ -59,6 +60,7 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   const toastRef = useTranslationsToast();
   const startJob = useAIJobsStore((s) => s.start);
   const router = useRouter();
+  const t = useTranslations('translationManager.toolbar.aiChecksMenu');
   const [states, setStates] = useState<Record<string, ActionState>>({});
   const [toneOpen, setToneOpen] = useState(false);
 
@@ -273,14 +275,14 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   return (
     <OverlayPanel ref={overlayRef} style={{ width: 360 }} dismissable>
       <div style={{ fontFamily: 'var(--tm-font)', padding: 4 }}>
-        <SectionLabel>Generate</SectionLabel>
+        <SectionLabel>{t('sectionGenerate')}</SectionLabel>
         {languages.map((l) => (
           <ActionRow
             key={`gen-${l.code}`}
             id={`gen-${l.code}`}
             icon="sparkles"
-            label={`Generate missing ${l.name}`}
-            sub={`${missingByLang?.[l.code] ?? 0} keys missing ${l.code}`}
+            label={t('genMissingLang', { lang: l.name })}
+            sub={t('genMissingSub', { count: missingByLang?.[l.code] ?? 0, code: l.code })}
             state={states[`gen-${l.code}`]}
             onRun={() => void runGenerateLang(l.code)}
           />
@@ -288,49 +290,49 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
         <ActionRow
           id="gen-all"
           icon="sparkles"
-          label="Generate all missing translations"
-          sub="Across every active language"
+          label={t('genAll')}
+          sub={t('genAllSub')}
           state={states['gen-all']}
           onRun={() => void runGenerateAll()}
         />
-        <SectionLabel>Analysis</SectionLabel>
+        <SectionLabel>{t('sectionAnalysis')}</SectionLabel>
         <ActionRow
           id="detect-shared"
           icon="layers"
-          label="Detect shared translation candidates"
-          sub="Find repeated strings across keyPaths"
+          label={t('detectShared')}
+          sub={t('detectSharedSub')}
           state={states['detect-shared']}
           onRun={() => void runDetectShared()}
         />
         <ActionRow
           id="detect-semantic"
           icon="layers"
-          label="Detect semantic duplicates"
-          sub="Same meaning, different wording"
+          label={t('detectSemantic')}
+          sub={t('detectSemanticSub')}
           state={states['detect-shared']}
           onRun={() => void runDetectShared()}
         />
         <ActionRow
           id="check-placeholders"
           icon="check"
-          label="Check placeholder integrity"
-          sub="Background job — notifies on completion"
+          label={t('checkPlaceholders')}
+          sub={t('checkPlaceholdersSub')}
           state={states['check-placeholders']}
           onRun={() => void runPlaceholders()}
         />
         <ActionRow
           id="check-lengths"
           icon="check"
-          label="Check translation lengths"
-          sub="Runs synchronously"
+          label={t('checkLengths')}
+          sub={t('checkLengthsSub')}
           state={states['check-lengths']}
           onRun={() => void runLengths()}
         />
         <ActionRow
           id="check-glossary"
           icon="book"
-          label="Check glossary consistency"
-          sub="Runs synchronously — results open in AI Reports"
+          label={t('checkGlossary')}
+          sub={t('checkGlossarySub')}
           state={states['check-glossary']}
           onRun={() => void runGlossary()}
         />

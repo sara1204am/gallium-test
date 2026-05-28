@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Btn, Icon } from '../ui';
@@ -14,6 +15,7 @@ export interface GlossaryTableProps {
 }
 
 export function GlossaryTable({ entries, languages, loading, onEdit, onDelete }: GlossaryTableProps) {
+  const t = useTranslations('translationManager.glossary');
   const empty = !loading && entries !== null && entries.length === 0;
   if (empty) {
     return (
@@ -100,10 +102,10 @@ export function GlossaryTable({ entries, languages, loading, onEdit, onDelete }:
                   color: 'var(--tm-danger)',
                 }}
               >
-                Mandatory
+                {t('mandatory')}
               </span>
             ) : (
-              <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>Optional</span>
+              <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>{t('optional')}</span>
             )
           }
         />

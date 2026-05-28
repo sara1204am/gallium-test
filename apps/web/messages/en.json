@@ -78,7 +78,25 @@
       "docs": "Docs",
       "more": "More",
       "viewModeTable": "Table view",
-      "viewModeTree": "Tree view"
+      "viewModeTree": "Tree view",
+      "aiChecksMenu": {
+        "sectionGenerate": "Generate",
+        "sectionAnalysis": "Analysis",
+        "genMissingLang": "Generate missing {lang}",
+        "genMissingSub": "{count} keys missing {code}",
+        "genAll": "Generate all missing translations",
+        "genAllSub": "Across every active language",
+        "detectShared": "Detect shared translation candidates",
+        "detectSharedSub": "Find repeated strings across keyPaths",
+        "detectSemantic": "Detect semantic duplicates",
+        "detectSemanticSub": "Same meaning, different wording",
+        "checkPlaceholders": "Check placeholder integrity",
+        "checkPlaceholdersSub": "Background job — notifies on completion",
+        "checkLengths": "Check translation lengths",
+        "checkLengthsSub": "Runs synchronously",
+        "checkGlossary": "Check glossary consistency",
+        "checkGlossarySub": "Runs synchronously — results open in AI Reports"
+      }
     },
     "notifications": {
       "title": "Notifications",
@@ -97,7 +115,8 @@
       "actionHistory": "History",
       "actionDelete": "Delete",
       "selected": "{count, plural, one {# row selected} other {# rows selected}}",
-      "clearSelection": "Clear selection"
+      "clearSelection": "Clear selection",
+      "emptyValue": "Empty"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# key selected} other {# keys selected}}",
@@ -137,7 +156,28 @@
       "createdBy": "Created by {name} on {date}",
       "unsavedChanges": "You have unsaved changes",
       "discardConfirm": "Discard unsaved changes?",
-      "lengthExceeded": "{count} characters over the recommended limit"
+      "lengthExceeded": "{count} characters over the recommended limit",
+      "ai": {
+        "semanticValidate": {
+          "empty": "AI validation found no issues.",
+          "language": "Language: {lang}",
+          "suggestionPrefix": "Suggestion: {value}",
+          "apply": "Apply"
+        },
+        "suggestions": {
+          "title": "3 alternatives",
+          "tone": {
+            "formal": "Formal",
+            "neutral": "Neutral",
+            "colloquial": "Colloquial"
+          }
+        }
+      },
+      "codePlaceholder": "Auto-derived from keyPath",
+      "codeTaken": "This code is already in use.",
+      "previewButton": "Preview",
+      "previewButtonAria": "Preview in current language",
+      "sharedBadge": "Shared translation"
     },
     "modals": {
       "import": {
@@ -160,7 +200,16 @@
         "all": "All languages (ZIP)",
         "publishedOnly": "Published values only",
         "includeDraft": "Include draft values",
-        "download": "Download"
+        "download": "Download",
+        "allLanguages": "All languages",
+        "optionsHeader": "Export options",
+        "optionPublishedOnly": "Published only (ZIP, all langs)",
+        "optionDraftState": "Draft state (ZIP, all langs)",
+        "optionAllLanguagesZip": "All languages (ZIP)",
+        "optionSingleLanguage": "Single language (.json)",
+        "toastExported": "Exported",
+        "toastFailed": "Export failed",
+        "toastUnknown": "Unknown"
       },
       "publish": {
         "title": "Publish version",
@@ -182,7 +231,10 @@
       },
       "docs": {
         "title": "Documentation",
-        "close": "Close"
+        "close": "Close",
+        "loading": "Loading documentation…",
+        "loadError": "Could not load documentation.",
+        "navLabel": "Documentation sections"
       },
       "quickSearch": {
         "title": "Quick search",
@@ -303,7 +355,17 @@
       "cancel": "Cancel",
       "delete": "Delete",
       "deleteConfirm": "Remove the entry for '{term}'?",
-      "empty": "Glossary is empty — add the first term."
+      "empty": "Glossary is empty — add the first term.",
+      "ai": {
+        "button": "Build with AI",
+        "dialog": {
+          "title": "Build glossary with AI",
+          "run": "Run",
+          "cancel": "Cancel"
+        }
+      },
+      "mandatory": "Mandatory",
+      "optional": "Optional"
     },
     "aiReports": {
       "title": "AI reports",
@@ -350,7 +412,13 @@
       "exit": "Exit",
       "progress": "{done} of {total}",
       "empty": "Nothing to fill — {lang} is already complete.",
-      "shortcuts": "Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit"
+      "shortcuts": "Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit",
+      "completion": {
+        "title": "Session complete",
+        "summary": "You translated {count} keys in this session.",
+        "continue": "Continue",
+        "done": "Done"
+      }
     },
     "review": {
       "title": "Translate & review",
@@ -360,7 +428,15 @@
       "edit": "Edit",
       "next": "Next",
       "previous": "Previous",
-      "empty": "Nothing to review for {lang}."
+      "empty": "Nothing to review for {lang}.",
+      "candidates": {
+        "title": "Review shared candidates",
+        "empty": "No candidates to review.",
+        "accept": "Accept",
+        "reject": "Reject",
+        "apply": "Apply",
+        "cancel": "Cancel"
+      }
     },
     "onboarding": {
       "welcomeTitle": "Welcome to the translation manager",
@@ -5139,12 +5215,11 @@
       "assigned": "Assigned successfully to {email}",
       "assignmentSent": "Assigned to {email}",
       "assignmentEmailNotice": "A notification email has been sent.",
-      "escalated": "Report escalated to the engineering team.",
+      "escalated": "Report escalated to 'Escalated' state",
       "commentAdded": "Comment added",
       "commentError": "Failed to add comment",
       "exportQueued": "Export queued. We will notify you when ready.",
       "exportError": "Export failed",
-      "escalated": "Report escalated to 'Escalated' state",
       "escalateError": "Could not escalate the report"
     },
     "empty": "No reports match the filters.",

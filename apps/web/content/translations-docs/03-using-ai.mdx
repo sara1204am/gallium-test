@@ -1,3 +1,76 @@
 # Using AI
 
-AI generation arrives in Phase 3. The buttons in the editor are placeholders for now.
+Anthropic's `claude-sonnet-4-20250514` powers every AI feature in the module. Each capability has a clear contract — input, output, and confidence score — so you can decide when to accept the suggestion as-is and when to edit it.
+
+## Auto-generation
+
+Click **Generate with AI** inside any language tab of the **Edit panel**. The model receives:
+
+- The English base value (canonical source of meaning).
+- The key path and any author-supplied description.
+- The global app context from **Settings → AI context** (e.g. "Gallium-10 is a healthcare management platform used by medical staff in Bolivia.").
+- Up to five **Glossary** terms that match tokens in the source.
+
+The response includes the translation, a `confidence` score (0–1), and optional notes. Values above `0.85` are usually safe to accept; below that, review carefully.
+
+<!-- IMAGE: screenshots/generate-with-ai.png -->
+
+## Suggestions
+
+The **Suggestions** button returns three alternatives in different tones:
+
+- **Formal** — appropriate for legal copy, official notifications, clinical reports.
+- **Neutral** — the everyday default. Matches most UI buttons and labels.
+- **Colloquial** — informal voice, suitable for onboarding microcopy or marketing surfaces.
+
+Pick the variant that fits the surrounding screen. The selected one populates the textarea; the others are discarded.
+
+## Batch generation
+
+From the toolbar: **AI checks → Generate missing**. The dialog asks for:
+
+- The target language (or "all active languages").
+- An optional namespace filter (e.g. `beneficiaries.*`).
+- Concurrency: how many keys to translate in parallel (defaults to 5).
+
+The job runs in the background — you can keep editing. Progress is visible in **AI Jobs** in the toolbar. When finished, results are bulk-applied as drafts; nothing is published automatically.
+
+## Semantic validation
+
+**AI checks → Semantic validate** answers the question *"Do all language versions of this key mean the same thing?"*. The model returns:
+
+- `aligned: true | false`
+- A per-language note explaining any drift.
+- A suggested fix when `aligned` is false.
+
+Run this after a batch generation, before publishing.
+
+## Detect shared candidates
+
+**AI checks → Detect shared** scans the entire key set for English values that repeat with the same meaning. It returns a clustered list:
+
+- Cluster lead value (e.g. "Save").
+- Member keys (`common.actions.save`, `forms.actions.save`, `dialogs.confirm.save`).
+- Confidence per cluster.
+
+Accept a cluster to convert it into a **Shared translation** (one row in `translation_shared_group`).
+
+## Smart merge
+
+When an import shows the same key with different values in source and target, **Smart merge** asks the model which version is semantically richer and proposes a merged value. You always confirm before persisting.
+
+## Confidence interpretation
+
+| Score | Meaning |
+|------|---------|
+| `> 0.9` | High confidence. Usually safe to accept. |
+| `0.7–0.9` | Likely correct. Skim before accepting. |
+| `< 0.7` | Review carefully. Often happens when the English source is ambiguous. |
+
+A low score is feedback — usually about the source, not the translation. Consider improving the key **description** and regenerating.
+
+## See also
+
+- [AI checks](07-ai-checks.mdx)
+- [Glossary](06-glossary.mdx)
+- [Version system](04-version-system.mdx)

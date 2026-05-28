@@ -676,11 +676,11 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         onChange={(e) => setCode(e.target.value)}
                         invalid={codeTaken}
                         style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
-                        placeholder="Auto-derived from keyPath"
+                        placeholder={t('codePlaceholder')}
                       />
                       {codeTaken && (
                         <div style={{ color: 'var(--tm-danger)', fontSize: 11, marginTop: 4 }}>
-                          This code is already in use.
+                          {t('codeTaken')}
                         </div>
                       )}
                     </div>
@@ -703,7 +703,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>Shared translation</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>{t('sharedBadge')}</span>
                       <InputSwitch checked={isShared} onChange={(e) => setIsShared(Boolean(e.value))} />
                     </div>
                   </div>
@@ -812,10 +812,10 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                           fontFamily: 'var(--tm-font)',
                           fontSize: 11,
                         }}
-                        aria-label="Preview in current language"
+                        aria-label={t('previewButtonAria')}
                       >
                         <Icon name="eye" size={13} color="currentColor" />
-                        Preview
+                        {t('previewButton')}
                       </button>
                     )}
                   </div>

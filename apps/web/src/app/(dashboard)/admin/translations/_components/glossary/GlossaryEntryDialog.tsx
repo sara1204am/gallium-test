@@ -11,6 +11,7 @@ import {
   updateGlossaryEntry,
   type GlossaryEntry,
 } from '@/lib/api/translations';
+import { useTranslations } from 'next-intl';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 
 export interface GlossaryEntryDialogProps {
@@ -29,6 +30,7 @@ export function GlossaryEntryDialog({
   onSaved,
 }: GlossaryEntryDialogProps) {
   const toastRef = useTranslationsToast();
+  const tG = useTranslations('translationManager.glossary');
   const [term, setTerm] = useState('');
   const [description, setDescription] = useState('');
   const [isMandatory, setIsMandatory] = useState(false);
@@ -145,7 +147,7 @@ export function GlossaryEntryDialog({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <InputSwitch checked={isMandatory} onChange={(e) => setIsMandatory(Boolean(e.value))} />
           <div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text)' }}>Mandatory</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text)' }}>{tG('mandatory')}</div>
             <div style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>
               If on, AI must use this term in generations; deviations are flagged inline.
             </div>

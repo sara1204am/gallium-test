@@ -1,0 +1,77 @@
+# FAQ
+
+Common questions, ordered by how often they come up in practice.
+
+## Why are my changes not visible in the running app?
+
+Drafts are invisible by design. Until you click **Publish version**, no end user sees the change. After publish, the BullMQ sync writes `apps/web/messages/*.json` and the running app picks them up within seconds — in dev via HMR, in production via cache eviction.
+
+If the publish completed but the change still isn't visible:
+
+1. Open **Versions** and confirm the latest version's sync status is `OK`.
+2. Hard-reload the running app (Cmd+Shift+R) to bypass the next-intl runtime cache.
+3. Check that the locale you're viewing is one of the active languages.
+
+## What's the difference between Draft and Published?
+
+- **Draft** — the editor-only working copy. Multiple editors can save drafts to the same key; the latest save wins (with conflict resolution if two saves race).
+- **Published** — the value end users see, written to `messages/*.json` and snapshotted into `translation_version_snapshot`.
+
+Every key always has a Published row (even if its value is empty) and may also carry a Draft row. The Edit panel shows both side-by-side.
+
+## How do I add a new language?
+
+From **Settings → Languages**:
+
+1. Click **+ Add language** and pick from the ISO 639-1 list (en, es, fr, ar, de, it, pt by default).
+2. Toggle `isActive = true`.
+3. (Optional) Use **Glossary → Build with AI** for the new language first; AI generations will then respect domain terms.
+4. (Optional) Run **AI checks → Generate missing** with the new language as the target.
+
+The language becomes available for end users at the next publish.
+
+## What if the sync fails?
+
+The **Notifications** tray fires a `SYNC_FAILED` event with the cause. Common causes:
+
+- The `messages/` directory is read-only (check `TRANSLATIONS_PATH` env var).
+- The worker process is not running.
+- A snapshot row has a malformed value (e.g. unclosed ICU placeholder) — the worker rejects the whole publish to keep `messages/*.json` valid.
+
+Open **Versions**, locate the affected version, and click **Retry sync**. The button stays available until the retry succeeds. Already-published JSON files remain intact in the meantime, so end users are not affected.
+
+## Can I edit ICU plural strings?
+
+Yes. ICU message format is supported end-to-end:
+
+```
+{count, plural,
+  =0 {no items}
+  one {# item}
+  other {# items}
+}
+```
+
+The Edit panel renders the ICU value as-is and the placeholder check validates the syntax. The runtime is `@formatjs/intl-messageformat` via `next-intl`.
+
+## Can I edit messages/*.json files directly?
+
+You can, but it's not recommended — the database is the source of truth. If you do edit a file manually, run **Settings → Reload from JSON** to sync your edits back into drafts. The sync diffs the file against the database and produces a draft for every changed key.
+
+## How are orphaned keys handled?
+
+A key is **orphaned** if its keyPath no longer exists in `messages/*.json` but a code reference is missing too (the AI scan reports the discrepancy). Orphaned keys are not deleted automatically; they appear with a yellow badge in the table and can be deleted manually from the **Edit panel** overflow menu.
+
+## Can I roll back a single key without restoring a full version?
+
+Open the **History** tab inside the Edit panel. Every save is logged with the previous value; click **Restore this version** on any row to copy that value back to Draft. A regular **Publish version** is still required to make it live.
+
+## Why is AI confidence sometimes low?
+
+Confidence depends on the source. Ambiguous English (`Save` could mean *guardar* or *salvar*; *rescue*) plus a missing key description forces the model to guess. Improve the **description** field in the Edit panel and regenerate — confidence usually rises significantly.
+
+## See also
+
+- [Recommended workflow](02-workflow.mdx)
+- [Version system](04-version-system.mdx)
+- [Using AI](03-using-ai.mdx)

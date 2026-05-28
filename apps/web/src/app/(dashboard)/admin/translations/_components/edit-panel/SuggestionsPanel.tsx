@@ -5,15 +5,10 @@
  * the prototype `tm-screen2.jsx` lines 138–154 — radio cards with Formal /
  * Neutral / Colloquial labels.
  */
+import { useTranslations } from 'next-intl';
 import type { AISuggestResponse, AISuggestVariant } from '@/lib/api/translations';
 
 type Tone = 'formal' | 'neutral' | 'colloquial';
-
-const TONE_LABELS: Record<Tone, string> = {
-  formal: 'Formal',
-  neutral: 'Neutral',
-  colloquial: 'Colloquial',
-};
 
 export interface SuggestionsPanelProps {
   data: AISuggestResponse;
@@ -23,11 +18,13 @@ export interface SuggestionsPanelProps {
 }
 
 export function SuggestionsPanel({ data, selected, langCode, onSelect }: SuggestionsPanelProps) {
+  const t = useTranslations('translationManager.editPanel.ai.suggestions');
   const variants: Array<[Tone, AISuggestVariant]> = [
     ['formal', data.formal],
     ['neutral', data.neutral],
     ['colloquial', data.colloquial],
   ];
+  const toneLabel = (tone: Tone): string => t(`tone.${tone}`);
   return (
     <div
       style={{
@@ -49,7 +46,7 @@ export function SuggestionsPanel({ data, selected, langCode, onSelect }: Suggest
           letterSpacing: '0.04em',
         }}
       >
-        3 alternatives
+        {t('title')}
       </div>
       {variants.map(([tone, variant], i) => (
         <label
@@ -83,7 +80,7 @@ export function SuggestionsPanel({ data, selected, langCode, onSelect }: Suggest
                 marginBottom: 2,
               }}
             >
-              <span>{TONE_LABELS[tone]}</span>
+              <span>{toneLabel(tone)}</span>
               <span style={{ marginLeft: 'auto', fontWeight: 500 }}>
                 {Math.round(variant.confidence * 100)}%
               </span>

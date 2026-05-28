@@ -4839,7 +4839,25 @@
       "docs": "Docs",
       "more": "Más",
       "viewModeTable": "Vista de tabla",
-      "viewModeTree": "Vista de árbol"
+      "viewModeTree": "Vista de árbol",
+      "aiChecksMenu": {
+        "sectionGenerate": "Generar",
+        "sectionAnalysis": "Análisis",
+        "genMissingLang": "Generar faltantes en {lang}",
+        "genMissingSub": "{count} claves faltantes en {code}",
+        "genAll": "Generar todas las traducciones faltantes",
+        "genAllSub": "En todos los idiomas activos",
+        "detectShared": "Detectar candidatos de traducción compartida",
+        "detectSharedSub": "Encontrar cadenas repetidas entre claves",
+        "detectSemantic": "Detectar duplicados semánticos",
+        "detectSemanticSub": "Mismo significado, diferente redacción",
+        "checkPlaceholders": "Verificar integridad de placeholders",
+        "checkPlaceholdersSub": "Trabajo en segundo plano — notifica al completar",
+        "checkLengths": "Verificar longitudes de traducción",
+        "checkLengthsSub": "Se ejecuta sincrónicamente",
+        "checkGlossary": "Verificar coherencia del glosario",
+        "checkGlossarySub": "Sincrónico — los resultados se abren en AI Reports"
+      }
     },
     "notifications": {
       "title": "Notificaciones",
@@ -4858,7 +4876,8 @@
       "actionHistory": "Historial",
       "actionDelete": "Eliminar",
       "selected": "{count, plural, one {# fila seleccionada} other {# filas seleccionadas}}",
-      "clearSelection": "Limpiar selección"
+      "clearSelection": "Limpiar selección",
+      "emptyValue": "Vacío"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clave seleccionada} other {# claves seleccionadas}}",
@@ -4898,7 +4917,28 @@
       "createdBy": "Creada por {name} el {date}",
       "unsavedChanges": "Tienes cambios sin guardar",
       "discardConfirm": "¿Descartar cambios sin guardar?",
-      "lengthExceeded": "{count} caracteres por encima del límite recomendado"
+      "lengthExceeded": "{count} caracteres por encima del límite recomendado",
+      "ai": {
+        "semanticValidate": {
+          "empty": "La validación de IA no encontró problemas.",
+          "language": "Idioma: {lang}",
+          "suggestionPrefix": "Sugerencia: {value}",
+          "apply": "Aplicar"
+        },
+        "suggestions": {
+          "title": "3 alternativas",
+          "tone": {
+            "formal": "Formal",
+            "neutral": "Neutral",
+            "colloquial": "Coloquial"
+          }
+        }
+      },
+      "codePlaceholder": "Derivado automáticamente del keyPath",
+      "codeTaken": "Este código ya está en uso.",
+      "previewButton": "Vista previa",
+      "previewButtonAria": "Vista previa en el idioma actual",
+      "sharedBadge": "Traducción compartida"
     },
     "modals": {
       "import": {
@@ -4921,7 +4961,16 @@
         "all": "Todos los idiomas (ZIP)",
         "publishedOnly": "Solo valores publicados",
         "includeDraft": "Incluir borradores",
-        "download": "Descargar"
+        "download": "Descargar",
+        "allLanguages": "Todos los idiomas",
+        "optionsHeader": "Opciones de exportación",
+        "optionPublishedOnly": "Solo publicado (ZIP, todos los idiomas)",
+        "optionDraftState": "Estado borrador (ZIP, todos los idiomas)",
+        "optionAllLanguagesZip": "Todos los idiomas (ZIP)",
+        "optionSingleLanguage": "Un solo idioma (.json)",
+        "toastExported": "Exportado",
+        "toastFailed": "Exportación fallida",
+        "toastUnknown": "Desconocido"
       },
       "publish": {
         "title": "Publicar versión",
@@ -4943,7 +4992,10 @@
       },
       "docs": {
         "title": "Documentación",
-        "close": "Cerrar"
+        "close": "Cerrar",
+        "loading": "Cargando documentación…",
+        "loadError": "No se pudo cargar la documentación.",
+        "navLabel": "Secciones de documentación"
       },
       "quickSearch": {
         "title": "Búsqueda rápida",
@@ -5064,7 +5116,17 @@
       "cancel": "Cancelar",
       "delete": "Eliminar",
       "deleteConfirm": "¿Eliminar la entrada de '{term}'?",
-      "empty": "El glosario está vacío — añade el primer término."
+      "empty": "El glosario está vacío — añade el primer término.",
+      "ai": {
+        "button": "Construir con IA",
+        "dialog": {
+          "title": "Construir glosario con IA",
+          "run": "Ejecutar",
+          "cancel": "Cancelar"
+        }
+      },
+      "mandatory": "Obligatorio",
+      "optional": "Opcional"
     },
     "aiReports": {
       "title": "Informes de IA",
@@ -5111,7 +5173,13 @@
       "exit": "Salir",
       "progress": "{done} de {total}",
       "empty": "Nada que rellenar — {lang} ya está completo.",
-      "shortcuts": "Tab para omitir · Cmd+Intro para guardar · Cmd+G para usar el glosario · Esc para salir"
+      "shortcuts": "Tab para omitir · Cmd+Intro para guardar · Cmd+G para usar el glosario · Esc para salir",
+      "completion": {
+        "title": "Sesión completada",
+        "summary": "Tradujiste {count} claves en esta sesión.",
+        "continue": "Continuar",
+        "done": "Listo"
+      }
     },
     "review": {
       "title": "Traducir y revisar",
@@ -5121,7 +5189,15 @@
       "edit": "Editar",
       "next": "Siguiente",
       "previous": "Anterior",
-      "empty": "Nada que revisar para {lang}."
+      "empty": "Nada que revisar para {lang}.",
+      "candidates": {
+        "title": "Revisar candidatos compartidos",
+        "empty": "No hay candidatos para revisar.",
+        "accept": "Aceptar",
+        "reject": "Rechazar",
+        "apply": "Aplicar",
+        "cancel": "Cancelar"
+      }
     },
     "onboarding": {
       "welcomeTitle": "Bienvenido al gestor de traducciones",

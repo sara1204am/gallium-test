@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { AIBadge, Icon } from '../ui';
 import type { ApiKeyValue } from '@/lib/api/translations';
 
@@ -6,13 +7,14 @@ export interface ValueCellProps {
 }
 
 export function ValueCell({ val }: ValueCellProps) {
+  const t = useTranslations('translationManager.table');
   const isEmpty = !val?.value;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
       {isEmpty ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <Icon name="alertTriangle" size={12} color="#f59e0b" />
-          <span style={{ fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>Empty</span>
+          <span style={{ fontSize: 11, color: '#9ca3af', fontStyle: 'italic' }}>{t('emptyValue')}</span>
         </div>
       ) : (
         <span
