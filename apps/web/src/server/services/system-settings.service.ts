@@ -18,6 +18,7 @@ import {
 } from '../system-settings/constants';
 import {
   DEFAULT_CONSENT_STYLE,
+  DEFAULT_PLATFORM_NAME,
   DEFAULT_THEME_CUSTOM,
   REDIS_CACHE_KEY,
   REDIS_CACHE_TTL_SECONDS,
@@ -47,6 +48,7 @@ export interface BrandingDto {
   favicon: string | null;
   faviconSizes: Record<'512' | '192' | '180' | '32' | '16', string> | null;
   preset: BrandingPreset | null;
+  platformName: string;
 }
 export interface LoginDto {
   layout: LoginLayout;
@@ -124,6 +126,7 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     favicon: await resolveKey(s(raw, 'branding_favicon') as string | null),
     faviconSizes: await resolveFaviconSizes(s(raw, 'branding_favicon_sizes') as RawSettings['branding_favicon_sizes']),
     preset: (s(raw, 'branding_preset') as BrandingPreset | null) ?? null,
+    platformName: (s(raw, 'platform_name') as string | null) ?? DEFAULT_PLATFORM_NAME,
   };
 
   const imageKeys = (s(raw, 'login_images') as string[]) ?? [];
@@ -235,6 +238,7 @@ export async function putBranding(
   await upsertSystemSetting(ctx.prisma, 'branding_logo_v', jsonOrNull(input.logoVKey), userId);
   await upsertSystemSetting(ctx.prisma, 'branding_favicon', jsonOrNull(input.faviconKey), userId);
   await upsertSystemSetting(ctx.prisma, 'branding_preset', jsonOrNull(input.presetId), userId);
+  await upsertSystemSetting(ctx.prisma, 'platform_name', input.platformName, userId);
   if (!input.faviconKey) {
     // AI: any allowed because Prisma's InputJsonValue doesn't include JsonNull but the DB accepts it
     await upsertSystemSetting(ctx.prisma, 'branding_favicon_sizes', Prisma.JsonNull as unknown as Prisma.InputJsonValue, userId);

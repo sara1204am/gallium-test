@@ -11,12 +11,15 @@ export const SYSTEM_SETTING_KEYS = [
   'branding_favicon',
   'branding_favicon_sizes',
   'branding_preset',
+  'platform_name',
   'login_layout',
   'login_solid_color',
   'login_overlay_text',
   'login_images',
   'consent_style',
 ] as const;
+
+export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 

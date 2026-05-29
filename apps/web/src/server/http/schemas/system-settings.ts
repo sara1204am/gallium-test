@@ -41,6 +41,7 @@ export const brandingUpdateSchema = z.object({
   logoVKey: storageKey.nullable(),
   faviconKey: storageKey.nullable(),
   presetId: z.enum(BRANDING_PRESETS).nullable(),
+  platformName: z.string().min(1).max(64),
 }).strict().refine(
   (v) => !(v.presetId && (v.logoHKey || v.logoVKey)),
   { message: 'preset_and_custom_logo_conflict' },

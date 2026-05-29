@@ -61,6 +61,7 @@ describe('getAllSystemSettings', () => {
     expect(result.language.locale).toBe('es');
     expect(result.login.layout).toBe('split-right');
     expect(result.consent.cardBg).toBe('#ffffff');
+    expect(result.branding.platformName).toBe('Gallium');
   });
 
   it('resolves storage keys to URLs', async () => {
@@ -117,11 +118,28 @@ describe('putBranding', () => {
     findManyMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(undefined);
     await putBranding(ctx, ['superadmin'], 'u1', {
-      logoHKey: null, logoVKey: null, faviconKey: null, presetId: null,
+      logoHKey: null, logoVKey: null, faviconKey: null, presetId: null, platformName: 'Gallium',
     });
     const sizeCall = upsertMock.mock.calls.find(
       (c) => c[0].where.key === 'branding_favicon_sizes',
     );
     expect(sizeCall).toBeDefined();
+  });
+
+  it('upserts platform_name', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    await putBranding(ctx, ['superadmin'], 'u1', {
+      logoHKey: null, logoVKey: null, faviconKey: null, presetId: null, platformName: 'Custom Name',
+    });
+    const platformCall = upsertMock.mock.calls.find(
+      (c) => c[0].where.key === 'platform_name',
+    );
+    expect(platformCall).toBeDefined();
+    expect(platformCall[0]).toMatchObject({
+      where: { key: 'platform_name' },
+      create: { key: 'platform_name', value: 'Custom Name', updatedBy: 'u1' },
+      update: { value: 'Custom Name', updatedBy: 'u1' },
+    });
   });
 });
