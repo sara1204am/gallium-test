@@ -793,7 +793,7 @@ export function AddressBookClient() {
   const selectedIds = selected.map((c) => c.id);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', padding: '20px 20px 0', boxSizing: 'border-box' }}>
       <style>{`
         .p-datatable-tbody > tr .row-actions { opacity: 0.3; transition: opacity 0.15s; }
         .p-datatable-tbody > tr:hover .row-actions { opacity: 1; }
@@ -802,7 +802,7 @@ export function AddressBookClient() {
       <ConfirmDialog />
 
       {/* ── Page header ── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 20, borderBottom: '1px solid var(--color-border)', marginBottom: 8 }}>
+      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 10 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{t('addressBook.title')}</h1>
           <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--color-muted)' }}>
@@ -835,6 +835,8 @@ export function AddressBookClient() {
         </div>
       </div>
 
+      {/* ── Toolbar + chips (fixed) ── */}
+      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 10 }}>
       {/* ── Toolbar ── */}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <span className="p-input-icon-left" style={{ flex: 1, minWidth: 200, position: 'relative' }}>
@@ -926,14 +928,15 @@ export function AddressBookClient() {
           </button>
         </div>
       )}
+      </div>{/* end fixed toolbar+chips section */}
 
-      {/* ── Card grid ── */}
+      {/* ── Card grid / DataTable (scrollable) ── */}
       {loading && items.length === 0 ? (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '64px 20px' }}>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <ProgressSpinner style={{ width: 52, height: 52 }} strokeWidth="3" />
         </div>
       ) : cardView ? (
-        <div>
+        <div style={{ flex: 1, overflow: 'auto', paddingBottom: 20 }}>
           {!loading && items.length === 0 && <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('addressBook.empty')}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
             {visibleItems.map((c) => (
@@ -977,12 +980,15 @@ export function AddressBookClient() {
           emptyMessage={t('addressBook.empty')}
           rowHover
           size="small"
+          scrollable
+          scrollHeight="flex"
           onRowClick={(e) => router.push(`/address-book/${(e.data as Contact).id}`)}
           paginator
           rows={10}
           rowsPerPageOptions={[10, 25, 50]}
           paginatorTemplate="RowsPerPageDropdown FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
           currentPageReportTemplate={`${t('addressBook.paginatorShowing')} {first}–{last} ${t('addressBook.paginatorOf')} {totalRecords}`}
+          style={{ flex: 1 }}
         >
           <Column selectionMode="multiple" style={{ width: 40 }} />
           <Column header={t('addressBook.colContact')} body={nameBody} style={{ minWidth: 200 }} />

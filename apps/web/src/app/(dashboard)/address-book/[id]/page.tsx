@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
-import { ProgressBar } from 'primereact/progressbar';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -20,7 +19,6 @@ import {
   listRelationships,
   addRelationship,
   removeRelationship,
-  enrichContact,
   detectDuplicates,
   sendEmail,
   sendSms,
@@ -35,26 +33,63 @@ import { ApiError } from '@/lib/api/client';
 
 type Tab = 'overview' | 'comms' | 'relationships' | 'compose' | 'duplicates';
 
-// ─── Avatar ──────────────────────────────────────────────────────────────────
+// ─── Avatar (colorful hash-based, matching list page) ────────────────────────
 
-function Avatar({ hash, name, size = 64 }: { hash: string | null; name: string; size?: number }) {
-  const initials = name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  if (hash) {
-    return (
-      // biome-ignore lint/performance/noImgElement: external gravatar
-      <img src={`https://www.gravatar.com/avatar/${hash}?d=identicon&s=${size * 2}`}
-        width={size} height={size} alt={name} style={{ borderRadius: '50%' }} />
-    );
-  }
+const AVATAR_COLORS = ['#3b82f6','#0891b2','#059669','#d68800','#9333ea','#0d9488','#dc2626','#4f46e5','#0369a1','#047857','#b45309','#7c3aed'];
+function getAvatarColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length]!;
+}
+
+function Avatar({ name, size = 64, status }: { name: string; size?: number; status?: boolean }) {
+  const initials = name.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const bg = getAvatarColor(name);
   return (
-    <span style={{
-      width: size, height: size, borderRadius: '50%', background: 'var(--color-primary)',
-      color: 'var(--color-primary-fg)', display: 'inline-flex', alignItems: 'center',
-      justifyContent: 'center', fontSize: size * 0.36, fontWeight: 700,
-    }}>
-      {initials}
-    </span>
+    <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
+      <div style={{
+        width: size, height: size, borderRadius: '50%', background: bg,
+        color: '#fff', display: 'inline-flex', alignItems: 'center',
+        justifyContent: 'center', fontSize: size * 0.36, fontWeight: 700, lineHeight: 1,
+      }}>
+        {initials}
+      </div>
+      {status !== undefined && (
+        <span style={{
+          position: 'absolute', bottom: 1, right: 1,
+          width: Math.max(9, size * 0.15), height: Math.max(9, size * 0.15),
+          borderRadius: '50%', background: status ? '#22a06b' : '#94a3b8',
+          border: '2px solid white',
+        }} />
+      )}
+    </div>
   );
+}
+
+// ─── Tag semantic colors (matching list page) ─────────────────────────────────
+
+const TAG_RULES: { keys: string[]; bg: string; color: string }[] = [
+  { keys: ['vip'],                    bg: '#fff7ed', color: '#c2410c' },
+  { keys: ['cliente','client'],        bg: '#eff6ff', color: '#1d4ed8' },
+  { keys: ['proveedor','vendor','supplier'], bg: '#f0f9ff', color: '#0369a1' },
+  { keys: ['consultor','consultant'],  bg: '#f0fdf4', color: '#15803d' },
+  { keys: ['aliado','ally','partner'], bg: '#f0fdf4', color: '#166534' },
+  { keys: ['inversor','investor'],     bg: '#fefce8', color: '#a16207' },
+  { keys: ['internacional','international'], bg: '#eff6ff', color: '#1d4ed8' },
+  { keys: ['tech','tecnolog'],         bg: '#ecfeff', color: '#0e7490' },
+  { keys: ['nuevo','new'],             bg: '#f0fdf4', color: '#15803d' },
+  { keys: ['creativo','creative'],     bg: '#fdf4ff', color: '#7e22ce' },
+  { keys: ['freelance'],               bg: '#f1f5f9', color: '#475569' },
+  { keys: ['enterprise'],              bg: '#fdf4ff', color: '#7e22ce' },
+  { keys: ['analytics'],               bg: '#ecfeff', color: '#0e7490' },
+];
+function getTagStyle(tag: string): { bg: string; color: string } {
+  const lower = tag.toLowerCase();
+  for (const rule of TAG_RULES) {
+    if (rule.keys.some((k) => lower.startsWith(k))) return { bg: rule.bg, color: rule.color };
+  }
+  const c = getAvatarColor(tag);
+  return { bg: c + '18', color: c };
 }
 
 // ─── Completeness ring ────────────────────────────────────────────────────────
@@ -105,54 +140,16 @@ function SectionRow({ label, children, full }: { label: string; children: React.
   );
 }
 
-function OverviewTab({ contact, onRefresh }: { contact: Contact; onRefresh: () => void }) {
-  const [enriching, setEnriching] = useState(false);
+function OverviewTab({ contact }: { contact: Contact }) {
   const toast = useRef<Toast>(null);
   const emails = Array.isArray(contact.emails) ? contact.emails as string[] : contact.email ? [contact.email] : [];
   const phones = Array.isArray(contact.phones) ? contact.phones as string[] : contact.phone ? [contact.phone] : [];
-  const pct = computeCompleteness({
-    email: contact.email,
-    phone: contact.phone,
-    organization: contact.organization,
-    address: contact.address,
-    contactTypeCt: contact.contactTypeCt,
-    jobCt: contact.jobCt,
-    notes: contact.notes,
-    tags: Array.isArray(contact.tags) ? contact.tags as string[] : [],
-    consentGiven: contact.consentGiven,
-    languagePref: contact.languagePref,
-  });
-  const pctColor = pct >= 80 ? '#22c55e' : pct >= 40 ? '#f59e0b' : '#ef4444';
-
-  async function handleEnrich() {
-    setEnriching(true);
-    try {
-      await enrichContact(contact.id);
-      toast.current?.show({ severity: 'info', summary: 'Enrich job queued', detail: 'Data will update shortly.', life: 3000 });
-      onRefresh();
-    } catch {
-      toast.current?.show({ severity: 'error', summary: 'Enrich failed', life: 3000 });
-    } finally {
-      setEnriching(false);
-    }
-  }
 
   const isOverdue = contact.followUpAt && new Date(contact.followUpAt) < new Date();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <Toast ref={toast} />
-
-      {/* Completeness bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontSize: 13, fontWeight: 500 }}>Profile completeness — {pct}%</span>
-          </div>
-          <ProgressBar value={pct} showValue={false} style={{ height: 6 }} color={pctColor} />
-        </div>
-        <Button label="Enrich" icon="pi pi-sparkles" size="small" text onClick={handleEnrich} loading={enriching} />
-      </div>
 
       {/* Grouped cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 14, alignItems: 'start' }}>
@@ -682,112 +679,157 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
     consentGiven: contact.consentGiven,
     languagePref: contact.languagePref,
   });
-  const TABS: Array<{ key: Tab; label: string }> = [
-    { key: 'overview', label: t('addressBook.detail.tabOverview') },
-    { key: 'comms', label: t('addressBook.detail.tabActivity') },
-    { key: 'relationships', label: t('addressBook.detail.tabRelationships') },
-    { key: 'compose', label: t('addressBook.detail.tabCompose') },
-    { key: 'duplicates', label: t('addressBook.detail.tabDuplicates') },
+  const TABS: Array<{ key: Tab; label: string; icon: string }> = [
+    { key: 'overview',       label: t('addressBook.detail.tabOverview'),       icon: 'pi-user' },
+    { key: 'comms',          label: t('addressBook.detail.tabActivity'),        icon: 'pi-history' },
+    { key: 'relationships',  label: t('addressBook.detail.tabRelationships'),   icon: 'pi-share-alt' },
+    { key: 'compose',        label: t('addressBook.detail.tabCompose'),         icon: 'pi-send' },
+    { key: 'duplicates',     label: t('addressBook.detail.tabDuplicates'),      icon: 'pi-clone' },
   ];
 
   return (
-    <main style={{ padding: '24px 24px 64px' }}>
+    <main style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <Toast ref={toast} />
       <ConfirmDialog />
 
-      {/* Breadcrumb */}
-      <p style={{ margin: '0 0 20px', color: 'var(--color-muted)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
-        <Link href="/address-book" style={{ color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <i className="pi pi-arrow-left" style={{ fontSize: 11 }} />{tn('directory')}
-        </Link>
-        <i className="pi pi-angle-right" style={{ fontSize: 11 }} />
-        <span style={{ color: 'var(--color-fg)', fontWeight: 600 }}>{fullName}</span>
-      </p>
+      {/* ── Fixed header block ─────────────────────────────────────── */}
+      <div style={{ flexShrink: 0, padding: '16px 24px 0', borderBottom: '1px solid var(--color-border)' }}>
 
-      {/* Hero header */}
-      <div style={S.header}>
-        {/* Avatar wrapped in completeness ring */}
-        <div style={{ position: 'relative', flexShrink: 0 }}>
-          <CompletenessRing value={pct} size={82} />
-          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
-            <Avatar hash={contact.gravatarHash} name={fullName} size={56} />
-          </div>
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
-            {isVip && <Tag value="VIP" severity="warning" icon="pi pi-star-fill" style={{ fontSize: 11 }} />}
-            {isOverdue && <Tag value={t('addressBook.detail.overdueLabel') ?? 'Seguimiento vencido'} severity="danger" icon="pi pi-clock" style={{ fontSize: 11 }} />}
-          </div>
-          {contact.jobCt && <p style={{ margin: '0 0 2px', color: 'var(--color-fg)', fontSize: 14 }}>{contact.jobCt}</p>}
-          {contact.organization && <p style={{ margin: '0 0 6px', color: 'var(--color-muted)', fontSize: 13 }}><i className="pi pi-building" style={{ fontSize: 11, marginRight: 4 }} />{contact.organization}</p>}
-          {tags.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {tags.map((tag) => <Tag key={tag} value={tag} style={{ fontSize: 11 }} />)}
+        {/* Breadcrumb */}
+        <p style={{ margin: '0 0 14px', color: 'var(--color-muted)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Link href="/address-book" style={{ color: 'var(--color-primary)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <i className="pi pi-arrow-left" style={{ fontSize: 11 }} />{tn('directory')}
+          </Link>
+          <i className="pi pi-angle-right" style={{ fontSize: 11 }} />
+          <span style={{ color: 'var(--color-fg)', fontWeight: 600 }}>{fullName}</span>
+        </p>
+
+        {/* Hero */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 18, marginBottom: 16, flexWrap: 'wrap' }}>
+          {/* Avatar with completeness ring */}
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <CompletenessRing value={pct} size={82} />
+            <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}>
+              <Avatar name={fullName} size={56} status={contact.status as boolean | undefined} />
             </div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          {emails[0] && (
-            <a href={`mailto:${emails[0]}`} style={{ textDecoration: 'none' }}>
-              <Button label="Email" icon="pi pi-envelope" size="small" severity="secondary" outlined />
-            </a>
-          )}
-          {phones[0] && (
-            <a href={`tel:${phones[0]}`} style={{ textDecoration: 'none' }}>
-              <Button label="Llamar" icon="pi pi-phone" size="small" severity="secondary" outlined />
-            </a>
-          )}
-          <Button label={t('addressBook.edit')} icon="pi pi-pencil" size="small" onClick={() => router.push(`/address-book/${id}/edit`)} />
-          <Button icon="pi pi-qrcode" size="small" severity="secondary" outlined onClick={() => setShowQr(true)} tooltip={t('addressBook.detail.qrCode')} />
-          <Button icon="pi pi-trash" size="small" severity="danger" outlined onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
-        </div>
-      </div>
-
-      {/* Stat cards — full-width, prominent */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 24 }}>
-        {[
-          {
-            label: t('addressBook.detail.statCompleteness'),
-            value: `${pct}%`,
-            color: compColor(pct),
-          },
-          {
-            label: t('addressBook.detail.statAiScore'),
-            value: contact.aiScore !== null ? String(Math.round(contact.aiScore as number)) : '—',
-            color: 'var(--color-primary)',
-          },
-          {
-            label: t('addressBook.detail.statLastContact'),
-            value: contact.lastContactedAt
-              ? new Date(contact.lastContactedAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })
-              : '—',
-            color: 'var(--color-fg)',
-          },
-          {
-            label: t('addressBook.detail.statStatus'),
-            value: contact.status ? t('addressBook.detail.statStatusActive') : t('addressBook.detail.statStatusInactive'),
-            color: contact.status ? '#22c55e' : '#94a3b8',
-          },
-        ].map(({ label, value, color }) => (
-          <div key={label} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: '14px 20px' }}>
-            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: 8 }}>{label}</span>
-            <span style={{ fontSize: 26, fontWeight: 700, color }}>{value}</span>
           </div>
-        ))}
-      </div>
 
-      {/* Tabs — text only, no icons */}
-      <div style={S.tabs}>
-        {TABS.map((tab_item) => (
-          <button key={tab_item.key} type="button" style={tab === tab_item.key ? S.tabActive : S.tab} onClick={() => setTab(tab_item.key)}>
-            {tab_item.label}
-          </button>
-        ))}
-      </div>
+          {/* Name + meta */}
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{fullName}</h1>
+              {isVip && (
+                <span style={{ ...tagChipStyle('#fff7ed','#c2410c'), fontWeight: 700, display:'inline-flex', alignItems:'center', gap:4 }}>
+                  <i className="pi pi-star-fill" style={{ fontSize: 10 }} /> VIP
+                </span>
+              )}
+              {isOverdue && (
+                <span style={{ ...tagChipStyle('#fef2f2','#b91c1c'), display:'inline-flex', alignItems:'center', gap:4 }}>
+                  <i className="pi pi-clock" style={{ fontSize: 10 }} />
+                  {t('addressBook.detail.overdueLabel') ?? 'Seguimiento vencido'}
+                </span>
+              )}
+            </div>
+            {contact.jobCt && <p style={{ margin: '0 0 2px', fontSize: 14 }}>{contact.jobCt}</p>}
+            {contact.organization && (
+              <p style={{ margin: '0 0 6px', color: 'var(--color-muted)', fontSize: 13 }}>
+                <i className="pi pi-building" style={{ fontSize: 11, marginRight: 4 }} />{contact.organization}
+              </p>
+            )}
+            {tags.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {tags.map((tag) => {
+                  const { bg, color } = getTagStyle(tag);
+                  return (
+                    <span key={tag} style={tagChipStyle(bg, color)}>{tag}</span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-      <div style={{ paddingTop: 20 }}>
-        {tab === 'overview' && <OverviewTab contact={contact} onRefresh={fetchContact} />}
+          {/* Action buttons */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+            {emails[0] && (
+              <a href={`mailto:${emails[0]}`} style={{ textDecoration: 'none' }}>
+                <Button label="Email" icon="pi pi-envelope" size="small" severity="secondary" outlined />
+              </a>
+            )}
+            {phones[0] && (
+              <a href={`tel:${phones[0]}`} style={{ textDecoration: 'none' }}>
+                <Button label="Llamar" icon="pi pi-phone" size="small" severity="secondary" outlined />
+              </a>
+            )}
+            <Button label={t('addressBook.edit')} icon="pi pi-pencil" size="small" onClick={() => router.push(`/address-book/${id}/edit`)} />
+            <Button icon="pi pi-qrcode" size="small" severity="secondary" outlined onClick={() => setShowQr(true)} tooltip={t('addressBook.detail.qrCode')} />
+            <Button icon="pi pi-trash" size="small" severity="danger" outlined onClick={handleSoftDelete} tooltip={t('addressBook.delete')} />
+          </div>
+        </div>
+
+        {/* Stat cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 16 }}>
+          {[
+            { label: t('addressBook.detail.statCompleteness'), value: `${pct}%`, color: compColor(pct), icon: 'pi-chart-pie' },
+            {
+              label: t('addressBook.detail.statAiScore'),
+              value: contact.aiScore !== null ? String(Math.round(contact.aiScore as number)) : '—',
+              color: 'var(--color-primary)', icon: 'pi-sparkles',
+            },
+            {
+              label: t('addressBook.detail.statLastContact'),
+              value: contact.lastContactedAt
+                ? new Date(contact.lastContactedAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })
+                : '—',
+              color: 'var(--color-fg)', icon: 'pi-clock',
+            },
+            {
+              label: t('addressBook.detail.statStatus'),
+              value: contact.status ? t('addressBook.detail.statStatusActive') : t('addressBook.detail.statStatusInactive'),
+              color: contact.status ? '#22c55e' : '#94a3b8', icon: 'pi-circle-fill',
+            },
+          ].map(({ label, value, color, icon }) => (
+            <div key={label} className="p-card p-component" style={{ padding: '12px 18px', borderRadius: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                <i className={`pi ${icon}`} style={{ fontSize: 12, color: 'var(--color-muted)' }} />
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
+              </div>
+              <span style={{ fontSize: 26, fontWeight: 700, color }}>{value}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Tabs nav — PrimeReact tabview structure */}
+        <div className="p-tabview p-component">
+          <ul className="p-tabview-nav" role="tablist" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)', flexWrap: 'nowrap', overflowX: 'auto' }}>
+            {TABS.map((tab_item) => (
+              <li key={tab_item.key} className={`p-tabview-header${tab === tab_item.key ? ' p-highlight' : ''}`} role="presentation">
+                <a
+                  role="tab"
+                  className="p-tabview-nav-link"
+                  aria-selected={tab === tab_item.key}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 16px',
+                    borderTop: 'none', borderLeft: 'none', borderRight: 'none',
+                    borderBottom: tab === tab_item.key ? '2px solid var(--color-primary)' : '2px solid transparent',
+                    marginBottom: -2, fontSize: 14, cursor: 'pointer', whiteSpace: 'nowrap',
+                    fontWeight: tab === tab_item.key ? 600 : 400,
+                    color: tab === tab_item.key ? 'var(--color-primary)' : 'var(--color-muted)',
+                    background: 'none', textDecoration: 'none',
+                  }}
+                  onClick={() => setTab(tab_item.key)}
+                >
+                  <span className={`p-tabview-left-icon pi ${tab_item.icon}`} style={{ fontSize: 13 }} />
+                  <span className="p-tabview-title">{tab_item.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>{/* end fixed header block */}
+
+      {/* ── Scrollable tab content ──────────────────────────────────── */}
+      <div style={{ flex: 1, overflow: 'auto', padding: '20px 24px 40px' }}>
+        {tab === 'overview' && <OverviewTab contact={contact} />}
         {tab === 'comms' && <CommsTab contactId={id} />}
         {tab === 'relationships' && <RelationshipsTab contactId={id} />}
         {tab === 'compose' && <ComposeTab contact={contact} />}
@@ -806,13 +848,18 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   );
 }
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function tagChipStyle(bg: string, color: string): React.CSSProperties {
+  return {
+    display: 'inline-block', padding: '2px 8px', borderRadius: 12,
+    fontSize: 11, fontWeight: 600, background: bg, color,
+  };
+}
+
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const S: Record<string, React.CSSProperties> = {
-  header: { display: 'flex', alignItems: 'flex-start', gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--color-border)', flexWrap: 'wrap' },
-  tabs: { display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)', marginBottom: 0 },
-  tab: { background: 'none', border: 'none', borderBottom: '2px solid transparent', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', color: 'var(--color-primary)', fontWeight: 500, opacity: 0.65 },
-  tabActive: { background: 'none', border: 'none', borderBottom: '2px solid var(--color-primary)', marginBottom: -2, padding: '10px 18px', fontSize: 14, cursor: 'pointer', fontWeight: 600, color: 'var(--color-primary)', opacity: 1 },
   card: { background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 8, padding: 14 },
   infoRow: { display: 'flex', gap: 16, alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: 10 },
   infoLabel: { minWidth: 130, fontSize: 13, color: 'var(--color-muted)', fontWeight: 500, flexShrink: 0 },
