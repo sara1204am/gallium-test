@@ -18,7 +18,7 @@ export async function GET(req: Request): Promise<NextResponse> {
     },
     {
       headers: {
-        'Cache-Control': 'public, max-age=300, s-maxage=86400, stale-while-revalidate=600',
+        'Cache-Control': 'public, max-age=0, must-revalidate, s-maxage=300, stale-while-revalidate=600',
       },
     },
   );

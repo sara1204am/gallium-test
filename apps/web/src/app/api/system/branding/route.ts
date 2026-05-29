@@ -10,7 +10,9 @@ export async function GET(req: Request): Promise<NextResponse> {
   const branding = await getSystemBranding(ctx);
   return NextResponse.json(branding, {
     headers: {
-      'Cache-Control': 'public, max-age=300, s-maxage=86400, stale-while-revalidate=600',
+      // Browsers always revalidate so a save in the admin panel shows up on next
+      // request. Edge caches keep a copy for 5 min to absorb traffic spikes.
+      'Cache-Control': 'public, max-age=0, must-revalidate, s-maxage=300, stale-while-revalidate=600',
     },
   });
 }
