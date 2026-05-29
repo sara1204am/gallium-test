@@ -9,6 +9,7 @@ import { SplitLeft } from './login-shell-layouts/SplitLeft';
 import { SplitRight } from './login-shell-layouts/SplitRight';
 import { FullBgModal } from './login-shell-layouts/FullBgModal';
 import { SolidColorModal } from './login-shell-layouts/SolidColorModal';
+import { PresetLogoMark } from '@/components/PresetLogoMark';
 
 // Suspense wrapper is required because LoginForm reads `useSearchParams()`,
 // which Next 15 forbids at the top of a prerendered page.
@@ -34,6 +35,14 @@ export default async function LoginPage() {
     overlayText: login?.overlayText ?? '',
     solidColor: login?.solidColor ?? '#2563eb',
     brandingLogoH: branding?.logoH ?? null,
+    brandingPreset: (branding?.preset ?? null) as
+      | 'filled'
+      | 'outline'
+      | 'gradient'
+      | 'mono'
+      | 'rounded'
+      | 'sharp'
+      | null,
     platformName,
   };
 
@@ -171,6 +180,11 @@ export default async function LoginPage() {
               className="mx-auto"
               style={{ maxHeight: 56, marginBottom: 0 }}
             />
+          ) : layoutProps.brandingPreset ? (
+            <div className="flex items-center justify-center gap-3">
+              <PresetLogoMark preset={layoutProps.brandingPreset} size={56} letter={platformName.charAt(0).toUpperCase()} />
+              <h1 className="text-4xl font-extrabold" style={{ color: 'var(--color-fg)' }}>{platformName}</h1>
+            </div>
           ) : (
             <h1 className="text-4xl font-extrabold bg-gradient-to-r from-[var(--color-primary)] to-[#bfdbfe] bg-clip-text text-transparent drop-shadow-[0_2px_3px_rgba(0,0,0,0.08)]" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}>{platformName}</h1>
           )}

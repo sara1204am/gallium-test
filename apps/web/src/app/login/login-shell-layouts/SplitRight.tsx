@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
 import { RandomImage } from './RandomImage';
+import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
 
 interface LayoutProps {
   imageUrls: string[];
   overlayText: string;
   solidColor: string;
   brandingLogoH: string | null;
+  brandingPreset: BrandingPreset | null;
   platformName: string;
   children: ReactNode;
 }
 
-export function SplitRight({ imageUrls, overlayText, brandingLogoH, platformName, children }: LayoutProps) {
+export function SplitRight({ imageUrls, overlayText, brandingLogoH, brandingPreset, platformName, children }: LayoutProps) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex' }}>
       {/* Form panel — left side */}
@@ -28,6 +30,11 @@ export function SplitRight({ imageUrls, overlayText, brandingLogoH, platformName
         <div style={{ width: '100%', maxWidth: 400 }}>
           {brandingLogoH ? (
             <img src={brandingLogoH} alt={platformName} style={{ maxHeight: 40, marginBottom: 24 }} />
+          ) : brandingPreset ? (
+            <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <PresetLogoMark preset={brandingPreset} size={40} letter={platformName.charAt(0).toUpperCase()} />
+              <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-fg)' }}>{platformName}</span>
+            </div>
           ) : (
             <h2 style={{ margin: '0 0 24px', fontSize: 28, fontWeight: 700, color: 'var(--color-fg)' }}>
               {platformName}

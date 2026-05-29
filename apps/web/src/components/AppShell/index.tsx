@@ -12,20 +12,26 @@ import { ThemeSelector } from '@/components/ThemeSelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { UserAvatar } from '@/components/UserAvatar';
+import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
 
 interface BrandingData {
   logoV: string | null;
   platformName: string;
+  preset: BrandingPreset | null;
 }
 
 function useSystemBranding(): BrandingData {
-  const [data, setData] = useState<BrandingData>({ logoV: null, platformName: 'Gallium' });
+  const [data, setData] = useState<BrandingData>({ logoV: null, platformName: 'Gallium', preset: null });
   useEffect(() => {
     fetch('/api/system/branding', { credentials: 'include', cache: 'no-store' })
       .then((r) => r.ok ? r.json() : null)
-      .then((b: { logoV?: string | null; platformName?: string } | null) => {
+      .then((b: { logoV?: string | null; platformName?: string; preset?: string | null } | null) => {
         if (b) {
-          setData({ logoV: b.logoV ?? null, platformName: b.platformName ?? 'Gallium' });
+          setData({
+            logoV: b.logoV ?? null,
+            platformName: b.platformName ?? 'Gallium',
+            preset: (b.preset as BrandingPreset | null) ?? null,
+          });
         }
       })
       .catch(() => null);
@@ -152,7 +158,7 @@ interface SidebarProps {
 
 function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
   const t = useTranslations('navigation');
-  const { logoV, platformName } = useSystemBranding();
+  const { logoV, platformName, preset } = useSystemBranding();
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
     : '…';
@@ -180,11 +186,17 @@ function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
       >
         {/* Brand header */}
         <div className="flex items-center gap-2.5 h-14 px-4 border-b border-white/20 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
-            {logoV
-              ? <img src={logoV} alt="" className="w-full h-full object-contain" />
-              : <span className="text-white font-bold text-sm select-none">{platformName.charAt(0).toUpperCase()}</span>}
-          </div>
+          {logoV ? (
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src={logoV} alt="" className="w-full h-full object-contain" />
+            </div>
+          ) : preset ? (
+            <PresetLogoMark preset={preset} size={28} letter={platformName.charAt(0).toUpperCase()} />
+          ) : (
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <span className="text-white font-bold text-sm select-none">{platformName.charAt(0).toUpperCase()}</span>
+            </div>
+          )}
           <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>{platformName}</span>
         </div>
 
