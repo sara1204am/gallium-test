@@ -53,7 +53,6 @@ const NAV: NavEntry[] = [
 
   { kind: 'section', sectionKey: 'operations' },
   { kind: 'link', href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
-  { kind: 'link', href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
   { kind: 'section', sectionKey: 'tools' },
   { kind: 'link', href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
   { kind: 'link', href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
@@ -65,6 +64,7 @@ const NAV: NavEntry[] = [
   // Content
   { kind: 'link', href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
   { kind: 'link', href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
+  { kind: 'link', href: '/admin/offices', icon: 'pi pi-building', labelKey: 'offices' },
   // Users & compliance
   { kind: 'link', href: '/admin/users', icon: 'pi pi-user', labelKey: 'users' },
   { kind: 'link', href: '/admin/alerts', icon: 'pi pi-bell', labelKey: 'alerts' },

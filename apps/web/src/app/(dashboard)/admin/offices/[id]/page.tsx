@@ -60,7 +60,7 @@ export default function OfficeDetailPage() {
     return (
       <main style={styles.page}>
         <div style={styles.error}>{loadError}</div>
-        <Link href="/offices" style={styles.back}>{t('offices.detail.backLink')}</Link>
+        <Link href="/admin/offices" style={styles.back}>{t('offices.detail.backLink')}</Link>
       </main>
     );
   }
@@ -73,7 +73,7 @@ export default function OfficeDetailPage() {
       <header style={styles.header}>
         <p style={styles.crumb}>
           <Link href="/">Gallium</Link> /{' '}
-          <Link href="/offices">{t('offices.title')}</Link> / {displayName}
+          <Link href="/admin/offices">{t('offices.title')}</Link> / {displayName}
         </p>
         <div style={styles.titleRow}>
           <h1 style={styles.title}>{displayName}</h1>

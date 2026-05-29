@@ -533,9 +533,9 @@ describe('Sampled route handlers — 401 when no auth cookie', () => {
     expect(res.status).toBe(401);
   });
 
-  it('GET /api/offices → 401', async () => {
-    const { GET } = await import('@/app/api/offices/route');
-    const res = await GET(noCookieReq('http://localhost/api/offices'), emptyParams);
+  it('GET /api/admin/offices → 401', async () => {
+    const { GET } = await import('@/app/api/admin/offices/route');
+    const res = await GET(noCookieReq('http://localhost/api/admin/offices'), emptyParams);
     expect(res.status).toBe(401);
   });
 

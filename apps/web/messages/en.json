@@ -659,8 +659,13 @@
     "filterBtn": "Filter",
     "exportCsv": "↓ CSV",
     "exportXlsx": "↓ XLSX",
+    "exportPdf": "↓ PDF",
+    "copyTsv": "Copy",
     "viewsBtn": "Views",
     "clearFilters": "Clear filters",
+    "newRecord": "New",
+    "quickFiltersAriaLabel": "Quick filters",
+    "tableCaption": "{count} visible records",
     "filterPlaceholder": "Filter…",
     "filterSelectAll": "All",
     "rowActionsAriaLabel": "Row actions",
@@ -675,7 +680,10 @@
       "unpin": "Unpin",
       "pinLeft": "Pin left",
       "unpinAriaLabel": "Unpin column",
-      "pinLeftAriaLabel": "Pin column left"
+      "pinLeftAriaLabel": "Pin column left",
+      "moveLeftAriaLabel": "Move column left",
+      "moveRightAriaLabel": "Move column right",
+      "resizeAriaLabel": "Resize {column}"
     },
     "view": {
       "namePlaceholder": "View name…",
@@ -686,7 +694,27 @@
       "selectAllAriaLabel": "Select all rows",
       "selectRowAriaLabel": "Select row",
       "selected": "{count, plural, one {# selected} other {# selected}}",
-      "clear": "Clear"
+      "clear": "Clear",
+      "edit": "Bulk edit",
+      "copy": "Copy rows",
+      "editDialogTitle": "Bulk edit selected rows",
+      "field": "Field",
+      "value": "Value",
+      "cancel": "Cancel",
+      "apply": "Apply"
+    },
+    "group": {
+      "byAriaLabel": "Group rows by",
+      "none": "No grouping",
+      "unknown": "Unknown"
+    },
+    "expand": {
+      "columnAriaLabel": "Expanded row controls",
+      "expandAriaLabel": "Expand row",
+      "collapseAriaLabel": "Collapse row"
+    },
+    "summary": {
+      "label": "Summary"
     },
     "footer": {
       "total": "{count} total",
@@ -703,7 +731,11 @@
       "title": "Settings",
       "scrollMode": "Scroll mode",
       "infinite": "Infinite scroll",
-      "paginate": "Pagination"
+      "paginate": "Pagination",
+      "density": "Density",
+      "density_compact": "Compact",
+      "density_comfortable": "Comfortable",
+      "density_spacious": "Spacious"
     },
     "filter": {
       "builderTitle": "Filter builder",
@@ -713,6 +745,9 @@
       "groupLabel": "Group {number}",
       "removeGroupAriaLabel": "Remove group",
       "conditionValuePlaceholder": "value",
+      "fieldAriaLabel": "Filter field",
+      "operatorAriaLabel": "Filter operator",
+      "valueAriaLabel": "Filter value",
       "removeConditionAriaLabel": "Remove condition",
       "addCondition": "+ condition"
     },

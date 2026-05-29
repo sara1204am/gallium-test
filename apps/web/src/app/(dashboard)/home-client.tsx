@@ -19,7 +19,7 @@ const QUICK_LINKS: QuickLink[] = [
   { href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
   { href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
   { href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
-  { href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
+  { href: '/admin/offices', icon: 'pi pi-building', labelKey: 'offices' },
   { href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
   { href: '/library', icon: 'pi pi-book', labelKey: 'library' },
   { href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
@@ -128,7 +128,7 @@ export function HomeClient() {
     {
       key: 'offices',
       icon: 'pi pi-building',
-      href: '/offices',
+      href: '/admin/offices',
       label: t('statsOffices'),
       value: officesQuery.data?.total !== undefined ? String(officesQuery.data.total) : '\u2014',
       loading: officesQuery.isLoading,

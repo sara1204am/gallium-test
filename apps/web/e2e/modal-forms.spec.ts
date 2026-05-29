@@ -7,7 +7,7 @@
  *
  * Entities tested:
  *   - Beneficiaries (/beneficiaries → /beneficiaries/new)
- *   - Offices       (/offices       → /offices/new)
+ *   - Offices       (/admin/offices       → /admin/offices/new)
  *
  * For each entity the spec verifies:
  *   1. Soft-nav from the list opens the form in a modal dialog (not a page).
@@ -132,11 +132,11 @@ test.describe('Modal Forms — Beneficiaries', () => {
 // ─── Offices ──────────────────────────────────────────────────────────────────
 
 test.describe('Modal Forms — Offices', () => {
-  test('soft-nav from /offices to /offices/new opens the form in a modal', async ({
+  test('soft-nav from /admin/offices to /admin/offices/new opens the form in a modal', async ({
     page,
   }) => {
-    await page.goto('/offices');
-    await expect(page).toHaveURL(/\/offices$/);
+    await page.goto('/admin/offices');
+    await expect(page).toHaveURL(/\/admin\/offices$/);
 
     const clicked = await clickAddLink(page);
     if (!clicked) {
@@ -144,16 +144,16 @@ test.describe('Modal Forms — Offices', () => {
       return;
     }
 
-    await expect(page).toHaveURL(/\/offices\/new$/);
+    await expect(page).toHaveURL(/\/admin\/offices\/new$/);
 
     const modal = page.getByRole('dialog', { name: /add office/i });
     await expect(modal).toBeVisible({ timeout: 10_000 });
   });
 
-  test('hard refresh of /offices/new renders the full-page fallback (no dialog)', async ({
+  test('hard refresh of /admin/offices/new renders the full-page fallback (no dialog)', async ({
     page,
   }) => {
-    await page.goto('/offices/new');
+    await page.goto('/admin/offices/new');
     await page.waitForLoadState('networkidle');
 
     const isModal = await hasModalDialog(page);
@@ -165,11 +165,11 @@ test.describe('Modal Forms — Offices', () => {
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test('browser Back from /offices/new (soft-nav) returns to the list', async ({
+  test('browser Back from /admin/offices/new (soft-nav) returns to the list', async ({
     page,
   }) => {
-    await page.goto('/offices');
-    await expect(page).toHaveURL(/\/offices$/);
+    await page.goto('/admin/offices');
+    await expect(page).toHaveURL(/\/admin\/offices$/);
 
     const clicked = await clickAddLink(page);
     if (!clicked) {
@@ -177,18 +177,18 @@ test.describe('Modal Forms — Offices', () => {
       return;
     }
 
-    await expect(page).toHaveURL(/\/offices\/new$/);
+    await expect(page).toHaveURL(/\/admin\/offices\/new$/);
     await page.waitForTimeout(500);
     await page.goBack();
 
-    await expect(page).toHaveURL(/\/offices$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/admin\/offices$/, { timeout: 10_000 });
   });
 
   test('submit closes the modal and returns to the list (offices)', async ({
     page,
   }) => {
-    await page.goto('/offices');
-    await expect(page).toHaveURL(/\/offices$/);
+    await page.goto('/admin/offices');
+    await expect(page).toHaveURL(/\/admin\/offices$/);
 
     const clicked = await clickAddLink(page);
     if (!clicked) {
@@ -196,7 +196,7 @@ test.describe('Modal Forms — Offices', () => {
       return;
     }
 
-    await expect(page).toHaveURL(/\/offices\/new$/);
+    await expect(page).toHaveURL(/\/admin\/offices\/new$/);
 
     // Wait for the modal form to render.
     const codeInput = page.getByLabel(/^Code/i).first();
@@ -210,8 +210,8 @@ test.describe('Modal Forms — Offices', () => {
 
     await page.getByRole('button', { name: /create office/i }).click();
 
-    // On success: modal closes → URL returns to /offices (or navigates to the
-    // new office's detail page). Either way we leave /offices/new.
+    // On success: modal closes → URL returns to /admin/offices (or navigates to the
+    // new office's detail page). Either way we leave /admin/offices/new.
     await page.waitForURL(
       (url) => !url.pathname.endsWith('/new'),
       { timeout: 15_000 },

@@ -21,7 +21,7 @@ function NewOfficeContent() {
     <FormPageShell
       rootLabel={t('breadcrumbRoot')}
       listLabel={t('breadcrumbList')}
-      listHref="/offices"
+      listHref="/admin/offices"
       title={t('form.createTitle')}
     >
       {({ onDone, onDirtyChange }) => (

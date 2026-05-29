@@ -70,7 +70,7 @@ describe('FormPageShell', () => {
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
-        listHref="/offices"
+        listHref="/admin/offices"
         title="Add office"
       >
         {() => <p>form content</p>}
@@ -88,7 +88,7 @@ describe('FormPageShell', () => {
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
-        listHref="/offices"
+        listHref="/admin/offices"
         title="Add office"
       >
         {() => null}
@@ -96,7 +96,7 @@ describe('FormPageShell', () => {
     );
 
     const officesLink = screen.getByRole('link', { name: 'Offices' });
-    expect(officesLink).toHaveAttribute('href', '/offices');
+    expect(officesLink).toHaveAttribute('href', '/admin/offices');
   });
 
   it('renders the form body (children render prop)', () => {
@@ -104,7 +104,7 @@ describe('FormPageShell', () => {
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
-        listHref="/offices"
+        listHref="/admin/offices"
         title="Add office"
       >
         {() => <input aria-label="Office code" />}
@@ -121,7 +121,7 @@ describe('FormPageShell', () => {
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
-        listHref="/offices"
+        listHref="/admin/offices"
         title="Add office"
       >
         {({ onDone }) => {
@@ -135,7 +135,7 @@ describe('FormPageShell', () => {
     capturedOnDone!();
 
     await waitFor(() => {
-      expect(push).toHaveBeenCalledWith('/offices');
+      expect(push).toHaveBeenCalledWith('/admin/offices');
       expect(refresh).toHaveBeenCalledTimes(1);
     });
   });
@@ -150,7 +150,7 @@ describe('FormPageShell', () => {
       <FormPageShell
         rootLabel="Gallium"
         listLabel="Offices"
-        listHref="/offices"
+        listHref="/admin/offices"
         title="Add office"
       >
         {({ onDirtyChange }) => {

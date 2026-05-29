@@ -57,7 +57,7 @@ export interface OfficeNode extends OfficeRow {
 }
 
 export async function getOfficeTree(): Promise<OfficeNode[]> {
-  return call('/api/offices?tree=1', { method: 'GET' });
+  return call('/api/admin/offices?tree=1', { method: 'GET' });
 }
 
 export async function listOffices(opts: { cursor?: string; limit?: number; search?: string } = {}): Promise<{
@@ -70,11 +70,11 @@ export async function listOffices(opts: { cursor?: string; limit?: number; searc
   if (opts.limit !== undefined) params.set('limit', String(opts.limit));
   if (opts.search) params.set('search', opts.search);
   const qs = params.toString();
-  return call(`/api/offices${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  return call(`/api/admin/offices${qs ? `?${qs}` : ''}`, { method: 'GET' });
 }
 
 export async function getOffice(id: string): Promise<OfficeRow> {
-  return call(`/api/offices/${encodeURIComponent(id)}`, { method: 'GET' });
+  return call(`/api/admin/offices/${encodeURIComponent(id)}`, { method: 'GET' });
 }
 
 export interface OfficeCreateInput {
@@ -94,7 +94,7 @@ export interface OfficeCreateInput {
 }
 
 export async function createOffice(input: OfficeCreateInput): Promise<OfficeRow> {
-  return call('/api/offices', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
+  return call('/api/admin/offices', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
 }
 
 export interface OfficeUpdateInput {
@@ -114,13 +114,13 @@ export interface OfficeUpdateInput {
 }
 
 export async function updateOffice(id: string, input: OfficeUpdateInput): Promise<OfficeRow> {
-  return call(`/api/offices/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(input) }, { csrf: true });
+  return call(`/api/admin/offices/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(input) }, { csrf: true });
 }
 
 export async function moveOffice(id: string, parentId: string | null): Promise<OfficeRow> {
-  return call(`/api/offices/${encodeURIComponent(id)}/move`, { method: 'PUT', body: JSON.stringify({ parentId }) }, { csrf: true });
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/move`, { method: 'PUT', body: JSON.stringify({ parentId }) }, { csrf: true });
 }
 
 export async function deleteOffice(id: string): Promise<{ ok: boolean }> {
-  return call(`/api/offices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
+  return call(`/api/admin/offices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
 }
