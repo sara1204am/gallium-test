@@ -77,6 +77,7 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
   { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
   { kind: 'link', href: '/admin/bug-reports', icon: 'pi pi-megaphone', labelKey: 'bugReports' },
+  { kind: 'link', href: '/admin/translations', icon: 'pi pi-language', labelKey: 'translations' },
   { kind: 'link', href: '/admin/system-settings', icon: 'pi pi-sliders-h', labelKey: 'systemSettings', superadminOnly: true },
 
   { kind: 'divider' },
