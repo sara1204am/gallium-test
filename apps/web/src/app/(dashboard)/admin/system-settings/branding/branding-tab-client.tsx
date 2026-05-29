@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { InputText } from 'primereact/inputtext';
 import { useToast } from '@/context/ToastContext';
 import { ApiError, fetchAllSettings, putSection, uploadAsset, deleteAsset } from '@/lib/api/system-settings';
 import { UploadZone } from '../_components/UploadZone';
 import { ActionBar } from '../_components/ActionBar';
+import { FieldLabel } from '../_components/FieldLabel';
 import { PresetLogoCard, PRESET_MARKS } from './preset-logo-card';
 import { FaviconSizePreview } from './favicon-size-preview';
 
@@ -18,6 +20,7 @@ export function BrandingTabClient() {
   const toast = useToast();
   const { data } = useQuery({ queryKey: ['system-settings'], queryFn: fetchAllSettings });
 
+  const [platformName, setPlatformName] = useState('Gallium');
   const [logoHKey, setLogoHKey] = useState<string | null>(null);
   const [logoVKey, setLogoVKey] = useState<string | null>(null);
   const [faviconKey, setFaviconKey] = useState<string | null>(null);
@@ -29,6 +32,7 @@ export function BrandingTabClient() {
   // Sync from server data via useEffect to avoid calling setState during render
   useEffect(() => {
     if (!data) return;
+    setPlatformName(data.branding.platformName ?? 'Gallium');
     setLogoHUrl(data.branding.logoH);
     setLogoVUrl(data.branding.logoV);
     setFaviconUrl(data.branding.favicon);
@@ -40,6 +44,7 @@ export function BrandingTabClient() {
   const mutate = useMutation({
     mutationFn: () =>
       putSection('branding', {
+        platformName,
         logoHKey,
         logoVKey,
         faviconKey,
@@ -76,6 +81,20 @@ export function BrandingTabClient() {
 
   return (
     <div>
+      <h3 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 600 }}>{t('platformNameTitle')}</h3>
+      <div style={{ maxWidth: 420, marginBottom: 24 }}>
+        <FieldLabel>{t('platformNameLabel')}</FieldLabel>
+        <InputText
+          value={platformName}
+          onChange={(e) => setPlatformName(e.target.value)}
+          maxLength={64}
+          style={{ width: '100%' }}
+        />
+        <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--color-muted)' }}>
+          {t('platformNameHint')}
+        </p>
+      </div>
+
       <h3 style={{ margin: '0 0 12px', fontSize: 15, fontWeight: 600 }}>{t('logosTitle')}</h3>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <UploadZone

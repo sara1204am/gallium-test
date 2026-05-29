@@ -19,6 +19,7 @@ export interface AdminBranding {
   favicon: string | null;
   faviconSizes: Record<string, string> | null;
   preset: string | null;
+  platformName: string;
 }
 export interface AdminLogin {
   layout: 'split-left' | 'split-right' | 'fullbg-modal' | 'solid-color-modal';
