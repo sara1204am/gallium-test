@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { CardView } from './views/CardView';
 import { KanbanView } from './views/KanbanView';
 import { AiPanel, type AiFieldDescriptor } from './panels/AiPanel';
 import { FilterBuilder } from './filters/FilterBuilder';
-import { exportToCsv } from './exportCsv';
-import { exportToPdf } from './exportPdf';
-import { exportToXlsx } from './exportXlsx';
+import { ActiveFilterChips } from './filters/ActiveFilterChips';
+import { ColumnsPanel } from './panels/ColumnsPanel';
+import { BulkEditDialog } from './panels/BulkEditDialog';
+import { Toolbar } from './toolbar/Toolbar';
+import { TableView } from './table/TableView';
+import { ContextMenu } from './table/ContextMenu';
 import type {
   BrowserColumn,
   BulkAction,
@@ -19,7 +21,6 @@ import type {
   DataPage,
   DataParams,
   EmptyStateCta,
-  FilterGroup,
   QuickFilterPreset,
   Row,
   RowAction,
@@ -34,11 +35,12 @@ import { useSmartUndo } from './hooks/useSmartUndo';
 import { useVirtualRows } from './hooks/useVirtualRows';
 import { useDerivedRows } from './hooks/useDerivedRows';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { useDataBrowserState } from './hooks/useDataBrowserState';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
-import { CellContent } from './table/CellContent';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { createPortal } from 'react-dom';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -112,7 +114,7 @@ const DEFAULT_PAGE_SIZES = [25, 50, 100, 200];
 export function DataBrowser<R extends Row>({
   moduleId,
   title,
-  subtitle,
+  subtitle: _subtitle,
   columns: initialColumns,
   fetchData,
   rowKey = 'id',
@@ -150,6 +152,53 @@ export function DataBrowser<R extends Row>({
   const isOnline = useOnlineStatus();
   const undoStore = useSmartUndo();
 
+  const s = useDataBrowserState<R>({ initialColumns, defaultRowDensity, pageSizes, viewModes, groupBy });
+  const {
+    columns, setColumns,
+    sort, setSort,
+    filters, setFilters,
+    filterGroups, setFilterGroups,
+    search, setSearch,
+    debouncedSearch, setDebouncedSearch,
+    selected, setSelected,
+    pageSize,
+    openMenu, setOpenMenu,
+    contextMenu, setContextMenu,
+    showViewsPanel, setShowViewsPanel,
+    showColumnPanel, setShowColumnPanel,
+    showFilterBuilder, setShowFilterBuilder,
+    viewName, setViewName,
+    viewMode, setViewMode,
+    editingCell, setEditingCell,
+    editValue, setEditValue,
+    isMobile, setIsMobile,
+    isRtl, setIsRtl,
+    showSettings, setShowSettings,
+    scrollMode, setScrollMode,
+    currentPage, setCurrentPage,
+    internalDensity, setInternalDensity,
+    expandedRows, setExpandedRows,
+    activeGroupBy, setActiveGroupBy,
+    collapsedGroups, setCollapsedGroups,
+    showBulkEdit, setShowBulkEdit,
+    bulkEditField, setBulkEditField,
+    bulkEditValue, setBulkEditValue,
+    showFooter, setShowFooter,
+    showOverflow, setShowOverflow,
+    showExport, setShowExport,
+    showGroupByMenu, setShowGroupByMenu,
+    autoRefresh, setAutoRefresh,
+    theme, setTheme,
+    summaryRowVisible, setSummaryRowVisible,
+    showAi, setShowAi,
+    menuRef, contextMenuRef, searchDebounceRef,
+  } = s;
+
+  const density = rowDensity ?? internalDensity;
+  const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
+
+  const { views, saveView, deleteView } = useSavedViews(moduleId);
+
   // ── Parse initial state from URL if syncUrl ──
   function readUrl(): {
     sort?: { field: string; dir: 'asc' | 'desc' };
@@ -160,71 +209,19 @@ export function DataBrowser<R extends Row>({
     const p = new URLSearchParams(window.location.search);
     const sortParam = p.get('_sort');
     const searchParam = p.get('_search') ?? '';
-    let sort: { field: string; dir: 'asc' | 'desc' } | undefined;
+    let parsedSort: { field: string; dir: 'asc' | 'desc' } | undefined;
     if (sortParam) {
       const [field, dir] = sortParam.split(':');
-      if (field) sort = { field, dir: (dir ?? 'asc') as 'asc' | 'desc' };
+      if (field) parsedSort = { field, dir: (dir ?? 'asc') as 'asc' | 'desc' };
     }
-    const filters: Record<string, unknown> = {};
+    const parsedFilters: Record<string, unknown> = {};
     p.forEach((val, key) => {
-      if (!key.startsWith('_')) filters[key] = val;
+      if (!key.startsWith('_')) parsedFilters[key] = val;
     });
-    return { sort, search: searchParam, filters };
+    return { sort: parsedSort, search: searchParam, filters: parsedFilters };
   }
 
-  const [columns, setColumns] = useState<BrowserColumn<R>[]>(initialColumns);
-  // URL-derived state starts empty so SSR and the first client render produce
-  // identical HTML. readUrl() is applied post-mount by the effect below.
-  const [sort, setSort] = useState<{ field: string; dir: 'asc' | 'desc' } | undefined>(undefined);
-  const [filters, setFilters] = useState<Record<string, unknown>>({});
-  const [filterGroups, setFilterGroups] = useState<FilterGroup[]>([]);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [pageSize, setPageSize] = useState(pageSizes[0] ?? 25);
-  const [openMenu, setOpenMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; row: R } | null>(null);
-  const [showViewsPanel, setShowViewsPanel] = useState(false);
-  const [showColumnPanel, setShowColumnPanel] = useState(false);
-  const [showFilterBuilder, setShowFilterBuilder] = useState(false);
-  const [viewName, setViewName] = useState('');
-  const [viewMode, setViewMode] = useState<ViewMode>(viewModes[0] ?? 'table');
-  const [editingCell, setEditingCell] = useState<{ rowId: string; field: string } | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [isMobile, setIsMobile] = useState(false);
-  const [isRtl, setIsRtl] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [scrollMode, setScrollMode] = useState<'paginate' | 'infinite'>('infinite');
-  const [currentPage, setCurrentPage] = useState(0);
-  const [internalDensity, setInternalDensity] = useState<RowDensity>(defaultRowDensity);
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [activeGroupBy, setActiveGroupBy] = useState(groupBy ?? '');
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
-  const [showBulkEdit, setShowBulkEdit] = useState(false);
-  const [bulkEditField, setBulkEditField] = useState('');
-  const [bulkEditValue, setBulkEditValue] = useState('');
-
-  const [showFooter, setShowFooter] = useState(true);
-  const [showOverflow, setShowOverflow] = useState(false);
-  const [showExport, setShowExport] = useState(false);
-  const [showGroupByMenu, setShowGroupByMenu] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [summaryRowVisible, setSummaryRowVisible] = useState(true);
-  const [showAi, setShowAi] = useState(false);
-
-  const menuRef = useRef<HTMLDivElement>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
-  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const density = rowDensity ?? internalDensity;
-  const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
-
-  const { views, saveView, deleteView } = useSavedViews(moduleId);
-
   // ── Apply URL-derived state after mount ──
-  // readUrl() reads window.location, which the server can't — running it
-  // during render desyncs SSR from the first client render (hydration error).
-  // Apply it once, post-mount, instead.
   useEffect(() => {
     if (!syncUrl) return;
     const init = readUrl();
@@ -244,7 +241,7 @@ export function DataBrowser<R extends Row>({
     return () => {
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     };
-  }, [search]);
+  }, [search, searchDebounceRef, setDebouncedSearch]);
 
   // ── URL sync ──
   useEffect(() => {
@@ -264,7 +261,7 @@ export function DataBrowser<R extends Row>({
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
-  }, []);
+  }, [setIsMobile]);
 
   // ── RTL ──
   useEffect(() => {
@@ -273,7 +270,7 @@ export function DataBrowser<R extends Row>({
     const obs = new MutationObserver(check);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
     return () => obs.disconnect();
-  }, []);
+  }, [setIsRtl]);
 
   // ── Theme ──
   useEffect(() => {
@@ -328,34 +325,34 @@ export function DataBrowser<R extends Row>({
   useEffect(() => {
     setSelected(new Set());
     setCurrentPage(0);
-  }, [dataQueryKey]);
+  }, [dataQueryKey, setSelected, setCurrentPage]);
 
   // Reset page when scroll mode changes.
   useEffect(() => {
     setCurrentPage(0);
-  }, [scrollMode]);
+  }, [scrollMode, setCurrentPage]);
 
   useEffect(() => {
     if (groupBy !== undefined) setActiveGroupBy(groupBy);
-  }, [groupBy]);
+  }, [groupBy, setActiveGroupBy]);
 
   // ── Sort ──
-  function toggleSort(field: string) {
+  const toggleSort = useCallback((field: string) => {
     setSort((prev) => {
       if (prev?.field === field) return { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
       return { field, dir: 'asc' };
     });
-  }
+  }, [setSort]);
 
   // ── Selection ──
-  function toggleRow(id: string) {
+  const toggleRow = useCallback((id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, [setSelected]);
 
   function toggleAll() {
     const allIds = displayedRows.map((r) => String(r[rowKey]));
@@ -364,18 +361,6 @@ export function DataBrowser<R extends Row>({
     } else {
       setSelected(new Set(allIds));
     }
-  }
-
-  // ── Filters ──
-  function applyFilter(key: string, value: unknown) {
-    setFilters((prev) => {
-      if (value === '' || value === undefined || value === null) {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      }
-      return { ...prev, [key]: value };
-    });
   }
 
   // ── Saved views ──
@@ -426,7 +411,7 @@ export function DataBrowser<R extends Row>({
     });
   }
 
-  function startColumnResize(e: React.MouseEvent, key: string) {
+  const startColumnResize = useCallback((e: React.MouseEvent, key: string) => {
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX;
@@ -448,15 +433,15 @@ export function DataBrowser<R extends Row>({
     document.body.style.userSelect = 'none';
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
-  }
+  }, [columns, setColumns]);
 
   // ── Inline editing ──
-  function startEdit(rowId: string, field: string, currentValue: unknown) {
+  const startEdit = useCallback((rowId: string, field: string, currentValue: unknown) => {
     setEditingCell({ rowId, field });
     setEditValue(currentValue === null || currentValue === undefined ? '' : String(currentValue));
-  }
+  }, [setEditingCell, setEditValue]);
 
-  async function commitEdit(rowId: string, field: string) {
+  const commitEdit = useCallback(async (rowId: string, field: string) => {
     if (!onUpdate) return;
     setEditingCell(null);
     const prevRow = rows.find((r) => String(r[rowKey]) === rowId);
@@ -487,7 +472,7 @@ export function DataBrowser<R extends Row>({
       patchRow(prevValue);
       undoStore.push(`Revert edit on ${field}`, () => {});
     }
-  }
+  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, undoStore, setEditingCell]);
 
   async function applyBulkEdit() {
     if (!onUpdate || !bulkEditField || selected.size === 0) return;
@@ -499,11 +484,12 @@ export function DataBrowser<R extends Row>({
     refreshList();
   }
 
-  function copyRowsToClipboard() {
+  const copyRowsToClipboard = useCallback(() => {
     const selectedRows = displayedRows.filter((row) => selected.has(String(row[rowKey])));
     const rowsToCopy = selectedRows.length > 0 ? selectedRows : displayedRows;
     void navigator.clipboard?.writeText(rowsToTsv(rowsToCopy, visibleCols));
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, rowKey]);
 
   // ── Derived state ──
   const pageRows = scrollMode === 'paginate'
@@ -674,364 +660,76 @@ export function DataBrowser<R extends Row>({
       )}
 
       {/* ── Toolbar ── */}
-      {isMobile ? (
-        <div className={cl.mobileToolbar}>
-          {/* Full-width search */}
-          <span style={{ position: 'relative', flex: 1 }}>
-            <span className="pi pi-search" style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted)', fontSize: 12, pointerEvents: 'none', zIndex: 1 }} />
-            <input
-              type="search"
-              placeholder={t('searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setSearch(''); }}
-              className={cl.searchInput}
-              aria-label={t('searchAriaLabel')}
-              style={{ paddingLeft: 28, width: '100%' }}
-            />
-          </span>
-          {/* Filters badge button */}
-          <button type="button" onClick={() => setShowFilterBuilder(true)}
-            className={[cl.toolbarBtnOutlined, filterCount > 0 ? cl.toolbarBtnActive : ''].join(' ')}>
-            <span className="pi pi-filter" style={{ fontSize: 12 }} />
-            {filterCount > 0 && <span className={cl.badge}>{filterCount}</span>}
-          </button>
-          {/* Overflow menu */}
-          <div className={cl.popoverWrap}>
-            <button type="button" className={cl.toolbarBtnOutlined} onClick={() => setShowOverflow((v) => !v)}>
-              <span className="pi pi-ellipsis-v" style={{ fontSize: 12 }} />
-            </button>
-            {showOverflow && (
-              <>
-                <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setShowOverflow(false)} />
-                <div className={cl.popover} style={{ minWidth: 200, right: 0, zIndex: 199 }}>
-                  {[
-                    { label: t('columnsBtn'), icon: 'pi-table', fn: () => { setShowColumnPanel(true); setShowOverflow(false); } },
-                    { label: 'AI Assistant ⌘K', icon: 'pi-sparkles', fn: () => { setShowAi(true); setShowOverflow(false); } },
-                    { label: t('exportCsv'), icon: 'pi-file', fn: () => { if (exportFilename) exportToCsv(exportFilename, columns as ColumnDef[], displayedRows); setShowOverflow(false); } },
-                    { label: t('exportXlsx'), icon: 'pi-file-excel', fn: () => { if (exportFilename) void exportToXlsx(exportFilename, columns as ColumnDef[], displayedRows); setShowOverflow(false); } },
-                    { label: t('exportPdf'), icon: 'pi-file-pdf', fn: () => { if (exportFilename && enablePdfExport) void exportToPdf(exportFilename, columns as ColumnDef[], displayedRows); setShowOverflow(false); } },
-                    { label: t('refresh'), icon: 'pi-refresh', fn: () => { refreshList(); setShowOverflow(false); } },
-                    { label: 'Toggle theme', icon: theme === 'dark' ? 'pi-sun' : 'pi-moon', fn: () => { setTheme((v) => v === 'dark' ? 'light' : 'dark'); setShowOverflow(false); } },
-                  ].map((item) => (
-                    <button key={item.label} type="button" onClick={item.fn} className={cl.menuItem}>
-                      <span className={`pi ${item.icon}`} style={{ fontSize: 13, color: 'var(--color-muted)', width: 16, marginRight: 8 }} />
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className={cl.toolbar}>
-          {/* ── Left group ── */}
-          <div className={cl.toolbarLeft}>
-            {/* Search with icon */}
-            <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-              <span className="pi pi-search" style={{ position: 'absolute', left: 9, color: 'var(--color-muted)', fontSize: 13, zIndex: 1, pointerEvents: 'none' }} />
-              <input
-                type="search"
-                placeholder={t('searchPlaceholder')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Escape') setSearch(''); }}
-                className={cl.searchInput}
-                aria-label={t('searchAriaLabel')}
-              />
-              {search && (
-                <button type="button" onClick={() => setSearch('')} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-muted)', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
-              )}
-            </span>
-
-            {/* Filters button */}
-            <button type="button" onClick={() => setShowFilterBuilder(true)}
-              className={[cl.toolbarBtnOutlined, filterCount > 0 ? cl.toolbarBtnActive : ''].join(' ')}>
-              <span className="pi pi-filter" style={{ fontSize: 12 }} />
-              {t('filterBtn')}
-              {filterCount > 0 && <span className={cl.badge}>{filterCount}</span>}
-            </button>
-
-            {/* Columns button */}
-            <button type="button" onClick={() => setShowColumnPanel(true)}
-              className={cl.toolbarBtnOutlined}>
-              <span className="pi pi-table" style={{ fontSize: 12 }} />
-              {t('columnsBtn')}
-            </button>
-
-            {/* Quick filter presets */}
-            {quickFilterPresets.length > 0 && (
-              <fieldset className={cl.quickFilters}>
-                <legend className="sr-only">{t('quickFiltersAriaLabel')}</legend>
-                {quickFilterPresets.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => { setFilters(preset.filters ?? {}); setFilterGroups(preset.filterGroups ?? []); }}
-                    className={cl.quickFilterBtn}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </fieldset>
-            )}
-
-            {/* Divider */}
-            <span className={cl.toolbarDivider} />
-
-            {/* View mode toggle */}
-            <div className={cl.toggleGroup}>
-              {(['table', 'card', 'kanban'] as ViewMode[]).filter((m) => viewModes.includes(m) || (m === 'kanban' && kanbanGroupBy)).map((m, i, arr) => {
-                const icons: Record<string, string> = { table: 'pi-list', card: 'pi-th-large', kanban: 'pi-server' };
-                return (
-                  <button key={m} type="button" title={m} onClick={() => setViewMode(m)}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 9px', border: 'none', borderRight: i < arr.length - 1 ? '1px solid var(--color-border)' : 'none', background: viewMode === m ? 'var(--color-primary)' : 'var(--color-surface)', cursor: 'pointer', color: viewMode === m ? 'var(--color-primary-fg)' : 'var(--color-muted)' }}>
-                    <span className={`pi ${icons[m]}`} style={{ fontSize: 12 }} />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Density toggle */}
-            <div className={cl.toggleGroup}>
-              {([['compact', 'pi-minus'], ['normal', 'pi-bars'], ['comfortable', 'pi-align-justify']] as [RowDensity, string][]).map(([d, icon], i) => (
-                <button key={d} type="button" title={d} onClick={() => setInternalDensity(d)}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 8px', border: 'none', borderRight: i < 2 ? '1px solid var(--color-border)' : 'none', background: density === d ? 'rgba(37,99,235,0.08)' : 'var(--color-surface)', cursor: 'pointer', color: density === d ? 'var(--color-primary)' : 'var(--color-muted)' }}>
-                  <span className={`pi ${icon}`} style={{ fontSize: 12 }} />
-                </button>
-              ))}
-            </div>
-
-            {/* Refresh button */}
-            <button type="button" onClick={refreshList} className={cl.iconBtn} title={t('refresh')} aria-label={t('refresh')}>
-              <span className="pi pi-refresh" style={{ fontSize: 13 }} />
-            </button>
-
-            {/* Settings cog dropdown */}
-            <div className={cl.popoverWrap}>
-              <button type="button" onClick={() => setShowSettings((v) => !v)}
-                className={[cl.iconBtn, showSettings ? cl.iconBtnActive : ''].join(' ')}
-                title={t('settings.title')} aria-label={t('settings.title')}>
-                <span className="pi pi-cog" style={{ fontSize: 13 }} />
-              </button>
-              {showSettings && (
-                <>
-                  <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setShowSettings(false)} />
-                  <div className={cl.settingsDropdown}>
-                    <div className={cl.settingsSectionTitle}>{t('settings.scrollMode')}</div>
-                    {([['paginate', 'pi-list', t('settings.paginate')], ['infinite', 'pi-arrow-down', t('settings.infinite')]] as [string, string, string][]).map(([mode, icon, label]) => (
-                      <button key={mode} type="button"
-                        onClick={() => { setScrollMode(mode as 'paginate' | 'infinite'); setShowSettings(false); }}
-                        className={cl.settingsMenuItem}>
-                        <span className={`pi ${icon}`} style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-                        {label}
-                        {scrollMode === mode && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
-                      </button>
-                    ))}
-                    <div className={cl.settingsDivider} />
-                    <div className={cl.settingsSectionTitle}>{t('settings.display')}</div>
-                    <button type="button" onClick={() => setSummaryRowVisible((v) => !v)} className={cl.settingsMenuItem}>
-                      <span className="pi pi-chart-bar" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-                      {t('settings.summaryRow')}
-                      {summaryRowVisible && summaryRow && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
-                    </button>
-                    <button type="button" onClick={() => setShowFooter((v) => !v)} className={cl.settingsMenuItem}>
-                      <span className="pi pi-eye" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-                      {t('settings.footerBar')}
-                      {showFooter && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
-                    </button>
-                    <button type="button" onClick={() => setAutoRefresh((v) => !v)} className={cl.settingsMenuItem}>
-                      <span className="pi pi-clock" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-                      {t('settings.autoRefresh')}
-                      {autoRefresh && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* ── Right group ── */}
-          <div className={cl.toolbarRight}>
-            {/* Group by dropdown */}
-            {enableGrouping && groupByOptions.length > 0 && (
-              <div className={cl.popoverWrap}>
-                <button type="button"
-                  onClick={() => { setShowGroupByMenu((v) => !v); setShowExport(false); setShowViewsPanel(false); }}
-                  className={[cl.toolbarBtnOutlined, activeGroupBy ? cl.toolbarBtnActive : ''].join(' ')}>
-                  <span className="pi pi-sitemap" style={{ fontSize: 12 }} />
-                  {activeGroupBy ? `Group by: ${groupByOptions.find((o) => o.value === activeGroupBy)?.label ?? activeGroupBy}` : t('group.none')}
-                </button>
-                {showGroupByMenu && (
-                  <>
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setShowGroupByMenu(false)} />
-                    <div className={cl.popover} style={{ minWidth: 170, right: 0, zIndex: 199 }}>
-                      <button type="button" onClick={() => { setActiveGroupBy(''); setCollapsedGroups(new Set()); setShowGroupByMenu(false); }}
-                        className={cl.menuItem}>
-                        {!activeGroupBy && <span className="pi pi-check" style={{ fontSize: 11, color: 'var(--color-primary)', marginRight: 6 }} />}
-                        {t('group.none')}
-                      </button>
-                      {groupByOptions.map((opt) => (
-                        <button key={opt.value} type="button"
-                          onClick={() => { setActiveGroupBy(opt.value); setCollapsedGroups(new Set()); setShowGroupByMenu(false); }}
-                          className={cl.menuItem} style={{ fontWeight: activeGroupBy === opt.value ? 600 : 400 }}>
-                          {activeGroupBy === opt.value && <span className="pi pi-check" style={{ fontSize: 11, color: 'var(--color-primary)', marginRight: 6 }} />}
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Summary toggle Σ */}
-            {summaryRow !== undefined && (
-              <button type="button" onClick={() => setSummaryRowVisible((v) => !v)}
-                className={cl.iconBtn}
-                style={{ color: summaryRowVisible ? 'var(--color-primary)' : 'var(--color-muted)', fontWeight: 600, fontSize: 16 }}
-                title={t('settings.summaryRow')}>
-                Σ
-              </button>
-            )}
-
-            {/* Divider (only if grouping or summary present) */}
-            {(enableGrouping || summaryRow !== undefined) && <span className={cl.toolbarDivider} />}
-
-            {/* Saved views */}
-            <div className={cl.popoverWrap}>
-              <button type="button"
-                onClick={() => { setShowViewsPanel((v) => !v); setShowExport(false); setShowGroupByMenu(false); }}
-                className={cl.toolbarBtnOutlined}>
-                <span className="pi pi-bookmark" style={{ fontSize: 12 }} />
-                {t('viewsBtn')}
-              </button>
-              {showViewsPanel && (
-                <>
-                  <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setShowViewsPanel(false)} />
-                  <div className={cl.popover} style={{ minWidth: 260, right: 0, zIndex: 199 }}>
-                    <div className={cl.viewsPanelRow}>
-                      <input type="text" placeholder={t('view.namePlaceholder')} value={viewName} onChange={(e) => setViewName(e.target.value)} className={cl.viewNameInput} />
-                      <button type="button" onClick={handleSaveView} disabled={!viewName.trim()} className={cl.toolbarBtn}>{t('view.saveCurrent')}</button>
-                    </div>
-                    {views.length > 0 && (
-                      <div className={cl.viewsList}>
-                        {views.map((v) => (
-                          <div key={v.id} className={cl.viewItem}>
-                            <button type="button" onClick={() => applyView(v.id)} className={cl.viewNameBtn}>{v.name}</button>
-                            <button type="button" onClick={() => deleteView(v.id)} className={cl.viewDeleteBtn} aria-label={t('view.deleteAriaLabel')}>×</button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Export dropdown */}
-            {exportFilename && (
-              <div className={cl.popoverWrap}>
-                <button type="button"
-                  onClick={() => { setShowExport((v) => !v); setShowViewsPanel(false); setShowGroupByMenu(false); }}
-                  className={cl.toolbarBtnOutlined}>
-                  <span className="pi pi-download" style={{ fontSize: 12 }} />
-                  {t('exportBtn')}
-                </button>
-                {showExport && (
-                  <>
-                    <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setShowExport(false)} />
-                    <div className={cl.popover} style={{ minWidth: 180, right: 0, zIndex: 199, padding: '4px 0' }}>
-                      <button type="button" onClick={() => { exportToCsv(exportFilename, columns as ColumnDef[], displayedRows); setShowExport(false); }} className={cl.menuItem}>
-                        <span className="pi pi-file" style={{ fontSize: 12, color: 'var(--color-muted)', marginRight: 8 }} />
-                        {t('exportCsv')}
-                      </button>
-                      <button type="button" onClick={() => { void exportToXlsx(exportFilename, columns as ColumnDef[], displayedRows); setShowExport(false); }} className={cl.menuItem}>
-                        <span className="pi pi-file-excel" style={{ fontSize: 12, color: 'var(--color-muted)', marginRight: 8 }} />
-                        {t('exportXlsx')}
-                      </button>
-                      {enablePdfExport && (
-                        <button type="button" onClick={() => { void exportToPdf(exportFilename, columns as ColumnDef[], displayedRows); setShowExport(false); }} className={cl.menuItem}>
-                          <span className="pi pi-file-pdf" style={{ fontSize: 12, color: 'var(--color-muted)', marginRight: 8 }} />
-                          {t('exportPdf')}
-                        </button>
-                      )}
-                      <button type="button" onClick={copyRowsToClipboard} className={cl.menuItem}>
-                        <span className="pi pi-copy" style={{ fontSize: 12, color: 'var(--color-muted)', marginRight: 8 }} />
-                        {t('copyTsv')}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* AI button */}
-            {ai && (
-              <button type="button"
-                onClick={() => setShowAi((v) => !v)}
-                className={[cl.toolbarBtnOutlined, showAi ? cl.toolbarBtnActive : ''].join(' ')}
-                title="AI Assistant (⌘K)">
-                <span className="pi pi-sparkles" style={{ fontSize: 12 }} />
-                AI
-                <kbd style={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', borderRadius: 3, padding: '0px 4px', fontSize: 9, marginLeft: 4 }}>⌘K</kbd>
-              </button>
-            )}
-
-            {/* Divider */}
-            <span className={cl.toolbarDivider} />
-
-            {/* Footer toggle */}
-            <button type="button" onClick={() => setShowFooter((v) => !v)}
-              className={cl.iconBtn}
-              title={showFooter ? 'Hide footer' : 'Show footer'}>
-              <span className={`pi ${showFooter ? 'pi-chevron-down' : 'pi-chevron-up'}`} style={{ fontSize: 12 }} />
-            </button>
-
-            {/* Theme toggle */}
-            <button type="button" onClick={() => setTheme((v) => v === 'dark' ? 'light' : 'dark')}
-              className={cl.iconBtn}
-              title="Toggle theme">
-              <span className={`pi ${theme === 'dark' ? 'pi-sun' : 'pi-moon'}`} style={{ fontSize: 12 }} />
-            </button>
-          </div>
-        </div>
-      )}
+      <Toolbar
+        isMobile={isMobile}
+        search={search}
+        setSearch={setSearch}
+        filterCount={filterCount}
+        onOpenFilterBuilder={() => setShowFilterBuilder(true)}
+        onOpenColumnPanel={() => setShowColumnPanel(true)}
+        quickFilterPresets={quickFilterPresets}
+        onApplyQuickFilter={(preset) => { setFilters(preset.filters ?? {}); setFilterGroups(preset.filterGroups ?? []); }}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        viewModes={viewModes}
+        kanbanGroupBy={kanbanGroupBy}
+        density={density}
+        setInternalDensity={setInternalDensity}
+        refreshList={refreshList}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        scrollMode={scrollMode}
+        setScrollMode={setScrollMode}
+        summaryRow={summaryRow}
+        summaryRowVisible={summaryRowVisible}
+        setSummaryRowVisible={setSummaryRowVisible}
+        showFooter={showFooter}
+        setShowFooter={setShowFooter}
+        autoRefresh={autoRefresh}
+        setAutoRefresh={setAutoRefresh}
+        enableGrouping={enableGrouping}
+        groupByOptions={groupByOptions}
+        activeGroupBy={activeGroupBy}
+        setActiveGroupBy={setActiveGroupBy}
+        setCollapsedGroups={setCollapsedGroups}
+        showGroupByMenu={showGroupByMenu}
+        setShowGroupByMenu={setShowGroupByMenu}
+        views={views}
+        viewName={viewName}
+        setViewName={setViewName}
+        onSaveView={handleSaveView}
+        onApplyView={applyView}
+        onDeleteView={deleteView}
+        showViewsPanel={showViewsPanel}
+        setShowViewsPanel={setShowViewsPanel}
+        exportFilename={exportFilename}
+        columns={columns as ColumnDef[]}
+        displayedRows={displayedRows}
+        enablePdfExport={enablePdfExport}
+        showExport={showExport}
+        setShowExport={setShowExport}
+        onCopyTsv={copyRowsToClipboard}
+        hasAi={!!ai}
+        showAi={showAi}
+        setShowAi={setShowAi}
+        theme={theme}
+        setTheme={setTheme}
+        showOverflow={showOverflow}
+        setShowOverflow={setShowOverflow}
+        onOpenColumnPanelMobile={() => setShowColumnPanel(true)}
+        onShowAiMobile={() => setShowAi(true)}
+      />
 
       {subToolbar}
 
       {filterGroups.some((g) => g.conditions.length > 0) && (
-        <div className={cl.filterChipsRow} role="status" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingBottom: 8 }}>
-          {filterGroups.map((group) =>
-            group.conditions.length > 0 ? (
-              <span key={group.id} style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                padding: '2px 8px 2px 6px', borderRadius: 99, fontSize: 12,
-                background: group.operator === 'OR' ? '#f5f3ff' : '#eff6ff',
-                border: `1px solid ${group.operator === 'OR' ? '#c4b5fd' : '#bfdbfe'}`,
-                color: group.operator === 'OR' ? '#5b21b6' : '#1e40af'
-              }}>
-                <span style={{ fontWeight: 600, fontSize: 10, textTransform: 'uppercase' as const, opacity: 0.7 }}>{group.operator}</span>
-                {group.conditions.reduce<React.ReactNode[]>((acc, c, i) => {
-                  const colLabel = columns.find((col) => col.key === c.field)?.header ?? c.field;
-                  const el = <span key={c.id}>{colLabel} {c.op} {c.value || '…'}</span>;
-                  return i === 0 ? [el] : [...acc, <span key={`sep-${i}`} style={{ opacity: 0.5 }}>{group.operator === 'OR' ? '|' : '·'}</span>, el];
-                }, [])}
-                <button type="button" onClick={() => setFilterGroups((p) => p.filter((g) => g.id !== group.id))}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontSize: 13, lineHeight: 1, padding: '0 0 0 2px', opacity: 0.7 }}>×</button>
-              </span>
-            ) : null
-          )}
-          <button type="button" onClick={() => setShowFilterBuilder(true)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--color-primary)', textDecoration: 'underline', padding: '0 4px' }}>
-            {t('edit')}
-          </button>
-          <button type="button" onClick={() => setFilterGroups([])}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--color-muted)', textDecoration: 'underline', padding: '0 4px' }}>
-            {t('clearAll')}
-          </button>
-        </div>
+        <ActiveFilterChips
+          filterGroups={filterGroups}
+          columns={columns}
+          onRemoveGroup={(id) => setFilterGroups((p) => p.filter((g) => g.id !== id))}
+          onEdit={() => setShowFilterBuilder(true)}
+          onClearAll={() => setFilterGroups([])}
+        />
       )}
       {/* ── Bulk action bar ── */}
       {selected.size > 0 && (bulkActions || (enableBulkEdit && editableColumns.length > 0)) && (
@@ -1105,289 +803,58 @@ export function DataBrowser<R extends Row>({
           />
         )
       ) : (
-        <div
-          ref={enableVirtual ? containerRef : undefined}
-          className={cl.tableWrap}
-          style={{ position: 'relative' }}
-        >
-          {loading && (
-            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--color-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}>
-              <div style={{ height: '100%', width: '60%', background: 'var(--color-primary)', borderRadius: 2, animation: 'databrowser-progress 1.2s ease-in-out infinite' }} />
-            </div>
-          )}
-          <table className={[cl.table, cl[`table_${density}`]].join(' ')} aria-busy={loading}>
-            <caption className="sr-only">
-              {title ?? moduleId} — {t('tableCaption', { count: displayedRows.length })}
-            </caption>
-            <thead>
-              <tr>
-                {hasCheckboxCol && (
-                  <th className={cl.thCheck}>
-                    {displayedRows.length > 0 && (
-                      <input
-                        type="checkbox"
-                        checked={allSelected}
-                        onChange={toggleAll}
-                        aria-label={t('bulk.selectAllAriaLabel')}
-                      />
-                    )}
-                  </th>
-                )}
-                {hasExpandableRows && <th className={cl.thCheck} aria-label={t('expand.columnAriaLabel')} />}
-                {pinnedCols.map((col) => (
-                  <th
-                    key={col.key}
-                    className={`${cl.th} left-0`}
-                    style={{ width: col.width, minWidth: col.minWidth, maxWidth: col.maxWidth, cursor: col.sortable ? 'pointer' : 'default' }}
-                    onClick={col.sortable ? () => toggleSort(col.key) : undefined}
-                    aria-sort={sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  >
-                    <span className={cl.thInner}>
-                      {col.header}
-                      {sort?.field === col.key && (
-                        <span className={cl.sortArrow}>{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
-                      )}
-                    </span>
-                    {col.resizable !== false && (
-                      <button
-                        type="button"
-                        className={cl.resizeHandle}
-                        onMouseDown={(e) => startColumnResize(e, col.key)}
-                        aria-label={t('column.resizeAriaLabel', { column: col.header })}
-                      />
-                    )}
-                  </th>
-                ))}
-                {unpinnedCols.map((col) => (
-                  <th
-                    key={col.key}
-                    className={cl.th}
-                    style={{ width: col.width, minWidth: col.minWidth, maxWidth: col.maxWidth, cursor: col.sortable ? 'pointer' : 'default' }}
-                    onClick={col.sortable ? () => toggleSort(col.key) : undefined}
-                    aria-sort={sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  >
-                    <span className={cl.thInner}>
-                      {col.header}
-                      {sort?.field === col.key && (
-                        <span className={cl.sortArrow}>{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
-                      )}
-                    </span>
-                    {col.resizable !== false && (
-                      <button
-                        type="button"
-                        className={cl.resizeHandle}
-                        onMouseDown={(e) => startColumnResize(e, col.key)}
-                        aria-label={t('column.resizeAriaLabel', { column: col.header })}
-                      />
-                    )}
-                  </th>
-                ))}
-                {rowActions && <th className={cl.th} />}
-              </tr>
-            </thead>
-            <tbody>
-              {enableVirtual && paddingTop > 0 && (
-                <tr>
-                  <td style={{ height: paddingTop, padding: 0 }} colSpan={colSpan} />
-                </tr>
-              )}
-
-              {(enableVirtual ? virtualRows.map((row) => ({ kind: 'row' as const, row })) : tableItems).map((item) => {
-                if (item.kind === 'group') {
-                  const { group } = item;
-                  return (
-                    <tr key={`group-${group.value}`} className={cl.groupRow}>
-                      <td colSpan={colSpan} className={cl.groupCell}>
-                        <button
-                          type="button"
-                          className={cl.groupToggle}
-                          onClick={() => {
-                            setCollapsedGroups((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(group.value)) next.delete(group.value);
-                              else next.add(group.value);
-                              return next;
-                            });
-                          }}
-                          aria-expanded={!collapsedGroups.has(group.value)}
-                        >
-                          {collapsedGroups.has(group.value) ? '▸' : '▾'} {group.value}
-                        </button>
-                        <span className={cl.groupCount}>{formatCount(group.rows.length)}</span>
-                      </td>
-                    </tr>
-                  );
-                }
-                const { row } = item;
-                const id = String(row[rowKey]);
-                const isSelected = selected.has(id);
-                const isExpanded = expandedRows.has(id);
-                const highlight = highlightRules.find((rule) => rule.predicate(row));
-                return (
-                  <Fragment key={id}>
-                    <tr
-                      className={[cl.tr, isSelected ? cl.trSelected : '', highlight?.className ?? '', onRowClick ? 'cursor-pointer' : 'cursor-default'].join(' ')}
-                      style={{ ...(enableVirtual ? { height: rowHeight } : undefined), ...highlight?.style }}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      onContextMenu={rowActions ? (e) => {
-                        e.preventDefault();
-                        setContextMenu({ x: e.clientX, y: e.clientY, row });
-                      } : undefined}
-                    >
-                      {hasCheckboxCol && (
-                        <td
-                          className={cl.tdCheck}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleRow(id)}
-                            aria-label={t('bulk.selectRowAriaLabel')}
-                          />
-                        </td>
-                      )}
-                      {hasExpandableRows && (
-                        <td className={cl.tdCheck} onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            className={cl.expandBtn}
-                            onClick={() => {
-                              setExpandedRows((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(id)) next.delete(id);
-                                else next.add(id);
-                                return next;
-                              });
-                            }}
-                            aria-expanded={isExpanded}
-                            aria-label={isExpanded ? t('expand.collapseAriaLabel') : t('expand.expandAriaLabel')}
-                          >
-                            {isExpanded ? '▾' : '▸'}
-                          </button>
-                        </td>
-                      )}
-                      {pinnedCols.map((col) => (
-                        <td
-                          key={col.key}
-                          className={[cl.td, 'sticky left-0 z-[1]', enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
-                          style={{ background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)' }}
-                          onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
-                        >
-                          <CellContent
-                            row={row}
-                            col={col}
-                            rowId={id}
-                            editingCell={editingCell}
-                            editValue={editValue}
-                            setEditValue={setEditValue}
-                            onStartEdit={startEdit}
-                            onCommitEdit={commitEdit}
-                            onCancelEdit={() => setEditingCell(null)}
-                            hasOnUpdate={!!onUpdate}
-                          />
-                        </td>
-                      ))}
-                      {unpinnedCols.map((col) => (
-                        <td
-                          key={col.key}
-                          className={[cl.td, enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
-                          onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
-                        >
-                          <CellContent
-                            row={row}
-                            col={col}
-                            rowId={id}
-                            editingCell={editingCell}
-                            editValue={editValue}
-                            setEditValue={setEditValue}
-                            onStartEdit={startEdit}
-                            onCommitEdit={commitEdit}
-                            onCancelEdit={() => setEditingCell(null)}
-                            hasOnUpdate={!!onUpdate}
-                          />
-                        </td>
-                      ))}
-                      {rowActions && (
-                        <td
-                          className={cl.tdAction}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            type="button"
-                            className={cl.menuBtn}
-                            aria-label={t('rowActionsAriaLabel')}
-                            onClick={(e) => {
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              setOpenMenu((prev) =>
-                                prev?.id === id
-                                  ? null
-                                  : { id, x: rect.right - 140, y: rect.bottom + 4 }
-                              );
-                            }}
-                          >
-                            ⋮
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                    {hasExpandableRows && isExpanded && (
-                      <tr className={cl.expandedRow}>
-                        <td colSpan={colSpan} className={cl.expandedCell}>
-                          {renderExpandedRow?.(row)}
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-
-              {enableVirtual && paddingBottom > 0 && (
-                <tr>
-                  <td style={{ height: paddingBottom, padding: 0 }} colSpan={colSpan} />
-                </tr>
-              )}
-
-              {summaryRow && summaryRowVisible && displayedRows.length > 0 && (
-                <tr className={cl.summaryRow}>
-                  {hasCheckboxCol && <td className={cl.summaryCell} />}
-                  {hasExpandableRows && <td className={cl.summaryCell} />}
-                  {visibleCols.map((col, index) => (
-                    <td key={col.key} className={cl.summaryCell}>
-                      {index === 0 && !summaryCells.get(col.key)
-                        ? (typeof summaryRow === 'object' ? summaryRow.label : undefined) ?? t('summary.label')
-                        : summaryCells.get(col.key)}
-                    </td>
-                  ))}
-                  {rowActions && <td className={cl.summaryCell} />}
-                </tr>
-              )}
-
-              {isEmpty && (
-                <tr>
-                  <td colSpan={colSpan} className={cl.emptyCell}>
-                    {EmptyState}
-                  </td>
-                </tr>
-              )}
-
-              {!loading && !isEmpty && error && (
-                <tr>
-                  <td colSpan={colSpan} className={cl.errorCell}>
-                    {error}
-                    <button
-                      type="button"
-                      onClick={() => void dataQuery.refetch()}
-                      className={cl.retryInlineBtn}
-                    >
-                      {t('retry')}
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <TableView
+          title={title}
+          moduleId={moduleId}
+          density={density}
+          rowKey={rowKey}
+          pinnedCols={pinnedCols}
+          unpinnedCols={unpinnedCols}
+          visibleCols={visibleCols}
+          colSpan={colSpan}
+          displayedRows={displayedRows}
+          tableItems={tableItems}
+          virtualRows={virtualRows}
+          sort={sort}
+          toggleSort={toggleSort}
+          selected={selected}
+          allSelected={allSelected}
+          toggleRow={toggleRow}
+          toggleAll={toggleAll}
+          hasCheckboxCol={hasCheckboxCol}
+          hasExpandableRows={hasExpandableRows}
+          rowActions={rowActions}
+          highlightRules={highlightRules}
+          loading={loading}
+          isEmpty={isEmpty}
+          error={error}
+          enableVirtual={enableVirtual}
+          containerRef={containerRef}
+          paddingTop={paddingTop}
+          paddingBottom={paddingBottom}
+          rowHeight={rowHeight}
+          collapsedGroups={collapsedGroups}
+          setCollapsedGroups={setCollapsedGroups}
+          expandedRows={expandedRows}
+          setExpandedRows={setExpandedRows}
+          renderExpandedRow={renderExpandedRow}
+          summaryRow={summaryRow}
+          summaryRowVisible={summaryRowVisible}
+          summaryCells={summaryCells}
+          editingCell={editingCell}
+          editValue={editValue}
+          setEditValue={setEditValue}
+          startEdit={startEdit}
+          commitEdit={commitEdit}
+          cancelEdit={() => setEditingCell(null)}
+          hasOnUpdate={!!onUpdate}
+          onRowClick={onRowClick}
+          startColumnResize={startColumnResize}
+          setContextMenu={setContextMenu}
+          setOpenMenu={setOpenMenu}
+          emptyState={EmptyState}
+          onRetry={() => void dataQuery.refetch()}
+        />
       )}
 
       {/* ── Footer ── */}
@@ -1451,92 +918,21 @@ export function DataBrowser<R extends Row>({
       </div>
       )}
 
-      {/* ── Row actions menu (Portal) ── */}
-      {openMenu && rowActions && typeof document !== 'undefined' && createPortal(
-        (() => {
-          const row = displayedRows.find(r => String(r[rowKey]) === openMenu.id) 
-            || virtualRows.find(r => String(r[rowKey]) === openMenu.id);
-          if (!row) return null;
-          const visible = rowActions.filter((a) => !a.hidden?.(row));
-          if (visible.length === 0) return null;
-          return (
-            <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
-                onClick={(e) => { e.stopPropagation(); setOpenMenu(null); }}
-                onContextMenu={(e) => { e.preventDefault(); setOpenMenu(null); }}
-              />
-              <div
-                ref={menuRef}
-                className={cl.contextMenu}
-                style={{ left: Math.max(0, openMenu.x), top: openMenu.y, zIndex: 9998, position: 'fixed' }}
-              >
-                {visible.map((a) => (
-                  <button
-                    key={a.label}
-                    type="button"
-                    disabled={a.disabled?.(row)}
-                    onClick={() => {
-                      setOpenMenu(null);
-                      void Promise.resolve(a.onClick(row)).then(refreshList);
-                    }}
-                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-                <button type="button" onClick={() => { setShowAi(true); setOpenMenu(null); }} className={cl.menuItem} style={{ borderTop: '1px solid var(--color-border)', marginTop: 2, paddingTop: 6 }}>
-                  <span className="pi pi-sparkles" style={{ marginRight: 6, fontSize: 12, color: 'var(--color-primary)' }} />{t('explainWithAi')}
-                </button>
-              </div>
-            </>
-          );
-        })(),
-        document.body
-      )}
-
-      {/* ── Right-click context menu ── */}
-      {contextMenu && rowActions && typeof document !== 'undefined' && createPortal(
-        (() => {
-          const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
-          if (visible.length === 0) return null;
-          return (
-            <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
-                onClick={(e) => { e.stopPropagation(); setContextMenu(null); }}
-                onContextMenu={(e) => { e.preventDefault(); setContextMenu(null); }}
-              />
-              <div
-                ref={contextMenuRef}
-                role="menu"
-                className={cl.contextMenu}
-                style={{ left: contextMenu.x, top: contextMenu.y, zIndex: 9998, position: 'fixed' }}
-              >
-                {visible.map((a) => (
-                  <button
-                    key={a.label}
-                    type="button"
-                    role="menuitem"
-                    disabled={a.disabled?.(contextMenu.row)}
-                    onClick={() => {
-                      setContextMenu(null);
-                      void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
-                    }}
-                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-                <button type="button" role="menuitem" onClick={() => { setShowAi(true); setContextMenu(null); }} className={cl.menuItem} style={{ borderTop: '1px solid var(--color-border)', marginTop: 2, paddingTop: 6 }}>
-                  <span className="pi pi-sparkles" style={{ marginRight: 6, fontSize: 12, color: 'var(--color-primary)' }} />{t('explainWithAi')}
-                </button>
-              </div>
-            </>
-          );
-        })(),
-        document.body
-      )}
+      {/* ── Row actions menus (dot menu + right-click context menu) ── */}
+      <ContextMenu
+        rowActions={rowActions}
+        openMenu={openMenu}
+        setOpenMenu={setOpenMenu}
+        contextMenu={contextMenu}
+        setContextMenu={setContextMenu}
+        displayedRows={displayedRows}
+        virtualRows={virtualRows}
+        rowKey={rowKey}
+        menuRef={menuRef}
+        contextMenuRef={contextMenuRef}
+        refreshList={refreshList}
+        onShowAi={() => setShowAi(true)}
+      />
 
       {/* ── FilterBuilder modal portal ── */}
       {showFilterBuilder && typeof document !== 'undefined' && createPortal(
@@ -1563,78 +959,27 @@ export function DataBrowser<R extends Row>({
       )}
 
       {/* ── ColumnPanel modal portal ── */}
-      {showColumnPanel && typeof document !== 'undefined' && createPortal(
-        <div className={cl.modalBackdrop} role="presentation" onClick={() => setShowColumnPanel(false)}>
-          <div className={cl.modal} role="dialog" aria-modal="true" aria-label={t('columnsBtn')} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <div className={cl.panelTitle} style={{ margin: 0 }}>{t('columnsBtn')}</div>
-              <button type="button" onClick={() => setShowColumnPanel(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--color-muted)', lineHeight: 1 }}>×</button>
-            </div>
-            <div className={[cl.columnList, 'max-h-72 overflow-y-auto'].join(' ')}>
-              {columns.map((c) => (
-                <label key={c.key} className={cl.columnItem}>
-                  <input type="checkbox" checked={!c.hidden} onChange={() => toggleColumnVisibility(c.key)} />
-                  <span className={cl.columnItemLabel}>{c.header}</span>
-                  <span className={cl.columnOrderBtns}>
-                    <button type="button" onClick={(e) => { e.preventDefault(); moveColumn(c.key, -1); }} className={cl.pinBtn} aria-label={t('column.moveLeftAriaLabel')}>←</button>
-                    <button type="button" onClick={(e) => { e.preventDefault(); moveColumn(c.key, 1); }} className={cl.pinBtn} aria-label={t('column.moveRightAriaLabel')}>→</button>
-                  </span>
-                  <button type="button" onClick={() => toggleColumnPin(c.key)} className={cl.pinBtn} title={c.pinned === 'left' ? t('column.unpin') : t('column.pinLeft')} aria-label={c.pinned === 'left' ? t('column.unpinAriaLabel') : t('column.pinLeftAriaLabel')}>
-                    {c.pinned === 'left' ? '📌' : '📍'}
-                  </button>
-                </label>
-              ))}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16 }}>
-              <button type="button" onClick={() => setColumns(initialColumns)} className={cl.clearFilters}>{t('column.resetDefaults')}</button>
-              <button type="button" onClick={() => setShowColumnPanel(false)} className={cl.bulkBtn}>{t('column.done')}</button>
-            </div>
-          </div>
-        </div>,
-        document.body
+      {showColumnPanel && (
+        <ColumnsPanel
+          columns={columns}
+          onClose={() => setShowColumnPanel(false)}
+          onToggleVisibility={toggleColumnVisibility}
+          onMoveColumn={moveColumn}
+          onTogglePin={toggleColumnPin}
+          onResetDefaults={() => setColumns(initialColumns)}
+        />
       )}
 
-      {showBulkEdit && typeof document !== 'undefined' && createPortal(
-        <div className={cl.modalBackdrop} role="presentation" onClick={() => setShowBulkEdit(false)}>
-          <div
-            className={cl.modal}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('bulk.editDialogTitle')}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={cl.panelTitle}>{t('bulk.editDialogTitle')}</div>
-            <label className={cl.filterField}>
-              <span className={cl.filterLabel}>{t('bulk.field')}</span>
-              <select
-                value={bulkEditField}
-                onChange={(e) => setBulkEditField(e.target.value)}
-                className={cl.filterInput}
-              >
-                {editableColumns.map((col) => (
-                  <option key={col.key} value={col.key}>{col.header}</option>
-                ))}
-              </select>
-            </label>
-            <label className={cl.filterField}>
-              <span className={cl.filterLabel}>{t('bulk.value')}</span>
-              <input
-                value={bulkEditValue}
-                onChange={(e) => setBulkEditValue(e.target.value)}
-                className={cl.filterInput}
-              />
-            </label>
-            <div className={cl.modalActions}>
-              <button type="button" onClick={() => setShowBulkEdit(false)} className={cl.toolbarBtn}>
-                {t('bulk.cancel')}
-              </button>
-              <button type="button" onClick={() => void applyBulkEdit()} className={cl.primaryBtn}>
-                {t('bulk.apply')}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
+      {showBulkEdit && (
+        <BulkEditDialog
+          editableColumns={editableColumns}
+          bulkEditField={bulkEditField}
+          setBulkEditField={setBulkEditField}
+          bulkEditValue={bulkEditValue}
+          setBulkEditValue={setBulkEditValue}
+          onClose={() => setShowBulkEdit(false)}
+          onApply={() => void applyBulkEdit()}
+        />
       )}
 
       {/* ── Undo toasts ── */}
