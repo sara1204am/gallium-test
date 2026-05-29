@@ -77,7 +77,7 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/admin/queues', icon: 'pi pi-server', labelKey: 'queues' },
   { kind: 'link', href: '/admin/logs', icon: 'pi pi-list', labelKey: 'logs' },
   { kind: 'link', href: '/admin/bug-reports', icon: 'pi pi-megaphone', labelKey: 'bugReports' },
-  { kind: 'link', href: '/admin/system-settings', icon: 'pi pi-sliders-h', labelKey: 'systemSettings', badge: 'NEW', superadminOnly: true },
+  { kind: 'link', href: '/admin/system-settings', icon: 'pi pi-sliders-h', labelKey: 'systemSettings', superadminOnly: true },
 
   { kind: 'divider' },
   { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
@@ -94,12 +94,15 @@ function isActive(href: string, pathname: string): boolean {
 
 /* ── Sidebar nav items ─────────────────────────────────────────────────────── */
 
-function SidebarNav({ pathname, isSuperadmin }: { pathname: string; isSuperadmin: boolean }) {
+function SidebarNav({ pathname, isSuperadmin, collapsed }: { pathname: string; isSuperadmin: boolean; collapsed: boolean }) {
   const t = useTranslations('navigation');
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
+    <nav className={['flex-1 overflow-y-auto py-2 space-y-0.5', collapsed ? 'px-2' : 'px-3'].join(' ')}>
       {NAV.map((entry, i) => {
         if (entry.kind === 'section') {
+          if (collapsed) {
+            return <div key={`s-${i}`} className="my-2 border-t border-white/15" />;
+          }
           return (
             <p
               key={`s-${i}`}
@@ -120,8 +123,10 @@ function SidebarNav({ pathname, isSuperadmin }: { pathname: string; isSuperadmin
           <Link
             key={entry.href}
             href={entry.href}
+            title={collapsed ? label : undefined}
             className={[
-              'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all no-underline',
+              'flex items-center rounded-lg text-sm transition-all no-underline',
+              collapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2',
               active
                 ? 'bg-white/20 font-medium'
                 : 'opacity-75 hover:opacity-100 hover:bg-white/15',
@@ -135,8 +140,8 @@ function SidebarNav({ pathname, isSuperadmin }: { pathname: string; isSuperadmin
                 active ? '' : 'opacity-80',
               ].join(' ')}
             />
-            <span className="flex-1">{label}</span>
-            {entry.badge && (
+            {!collapsed && <span className="flex-1">{label}</span>}
+            {!collapsed && entry.badge && (
               <span style={{ fontSize: 9, fontWeight: 700, background: 'rgba(255,255,255,0.22)', padding: '2px 6px', borderRadius: 8, color: 'var(--color-primary-fg)' }}>
                 {entry.badge}
               </span>
@@ -152,13 +157,14 @@ function SidebarNav({ pathname, isSuperadmin }: { pathname: string; isSuperadmin
 
 interface SidebarProps {
   open: boolean;
+  collapsed: boolean;
   pathname: string;
   user: AuthUser | null;
   onClose: () => void;
   onSignOut: () => void;
 }
 
-function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
+function Sidebar({ open, collapsed, pathname, user, onClose, onSignOut }: SidebarProps) {
   const t = useTranslations('navigation');
   const { logoH, logoV, platformName, preset } = useSystemBranding();
   const displayName = user
@@ -179,62 +185,87 @@ function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
 
       <aside
         className={[
-          'fixed inset-y-0 left-0 z-30 w-60 flex flex-col border-r border-white/20',
-          'transition-transform duration-200 ease-in-out',
+          'fixed inset-y-0 left-0 z-30 flex flex-col border-r border-white/20',
+          'transition-all duration-200 ease-in-out',
           'lg:relative lg:translate-x-0 lg:z-auto',
+          // Mobile: always w-60, slides off-screen when closed.
+          // Desktop: collapses to w-16 (icons only) or expands to w-60.
+          collapsed ? 'w-60 lg:w-16' : 'w-60',
           open ? 'translate-x-0' : '-translate-x-full',
         ].join(' ')}
         style={{ background: 'var(--color-primary)' }}
       >
-        {/* Brand header */}
-        <div className="flex items-center h-14 px-4 border-b border-white/20 shrink-0">
+        {/* Brand header
+            Expanded: visual + platformName text side-by-side.
+            Collapsed: only the visual (logo / mark / letter), centered.
+            Visual priority: logoH > logoV > preset > letterform. */}
+        <div className={['flex items-center h-14 border-b border-white/20 shrink-0', collapsed ? 'justify-center px-2' : 'gap-2.5 px-4'].join(' ')}>
           {logoH ? (
-            <img
-              src={logoH}
-              alt={platformName}
-              style={{ maxHeight: 32, maxWidth: '100%', objectFit: 'contain' }}
-            />
-          ) : (
-            <div className="flex items-center gap-2.5 w-full">
-              {logoV ? (
-                <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src={logoV} alt="" className="w-full h-full object-contain" />
-                </div>
-              ) : preset ? (
-                <PresetLogoMark preset={preset} size={28} letter={platformName.charAt(0).toUpperCase()} />
-              ) : (
-                <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
-                  <span className="text-white font-bold text-sm select-none">{platformName.charAt(0).toUpperCase()}</span>
-                </div>
-              )}
-              <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>{platformName}</span>
+            <div className={collapsed ? 'w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center overflow-hidden' : 'shrink-0'}>
+              <img
+                src={logoH}
+                alt={platformName}
+                style={collapsed
+                  ? { width: '100%', height: '100%', objectFit: 'contain' }
+                  : { maxHeight: 32, maxWidth: '100%', objectFit: 'contain' }}
+              />
             </div>
+          ) : logoV ? (
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src={logoV} alt="" className="w-full h-full object-contain" />
+            </div>
+          ) : preset ? (
+            <PresetLogoMark preset={preset} size={28} letter={platformName.charAt(0).toUpperCase()} />
+          ) : (
+            <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
+              <span className="text-white font-bold text-sm select-none">{platformName.charAt(0).toUpperCase()}</span>
+            </div>
+          )}
+          {!collapsed && (
+            <span className="font-semibold text-[15px] truncate" style={{ color: 'var(--color-primary-fg)' }}>{platformName}</span>
           )}
         </div>
 
         {/* Nav */}
-        <SidebarNav pathname={pathname} isSuperadmin={user?.roles?.includes('superadmin') ?? false} />
+        <SidebarNav pathname={pathname} isSuperadmin={user?.roles?.includes('superadmin') ?? false} collapsed={collapsed} />
 
         {/* User footer */}
-        <div className="shrink-0 border-t border-white/20 p-3">
-          <div className="flex items-center gap-2 px-2 py-1.5">
-            {user && <UserAvatar user={user} size="sm" />}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate leading-tight" style={{ color: 'var(--color-primary-fg)' }}>{displayName}</p>
-              {roleLabel && (
-                <p className="text-[11px] truncate leading-tight opacity-60" style={{ color: 'var(--color-primary-fg)' }}>{roleLabel}</p>
-              )}
+        <div className={['shrink-0 border-t border-white/20', collapsed ? 'p-2' : 'p-3'].join(' ')}>
+          {collapsed ? (
+            <div className="flex flex-col items-center gap-2 py-1">
+              {user && <UserAvatar user={user} size="sm" />}
+              <button
+                type="button"
+                onClick={onSignOut}
+                title={`${displayName} — ${t('signOut')}`}
+                className="p-1.5 rounded-md opacity-60 hover:opacity-100 hover:bg-white/15 transition-all"
+                style={{ color: 'var(--color-primary-fg)' }}
+                aria-label={t('signOut')}
+              >
+                <i className="pi pi-sign-out text-sm" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onSignOut}
-              title={t('signOut')}
-              className="p-1.5 rounded-md opacity-60 hover:opacity-100 hover:bg-white/15 transition-all flex-shrink-0"
-              style={{ color: 'var(--color-primary-fg)' }}
-            >
-              <i className="pi pi-sign-out text-sm" />
-            </button>
-          </div>
+          ) : (
+            <div className="flex items-center gap-2 px-2 py-1.5">
+              {user && <UserAvatar user={user} size="sm" />}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate leading-tight" style={{ color: 'var(--color-primary-fg)' }}>{displayName}</p>
+                {roleLabel && (
+                  <p className="text-[11px] truncate leading-tight opacity-60" style={{ color: 'var(--color-primary-fg)' }}>{roleLabel}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onSignOut}
+                title={t('signOut')}
+                className="p-1.5 rounded-md opacity-60 hover:opacity-100 hover:bg-white/15 transition-all flex-shrink-0"
+                style={{ color: 'var(--color-primary-fg)' }}
+                aria-label={t('signOut')}
+              >
+                <i className="pi pi-sign-out text-sm" />
+              </button>
+            </div>
+          )}
         </div>
       </aside>
     </>
@@ -248,12 +279,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
 
-  /* Start open on large screens */
+  /* Start open on large screens + restore collapsed preference */
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
     setSidebarOpen(mq.matches);
+    try {
+      setSidebarCollapsed(localStorage.getItem('ga10-sidebar-collapsed') === 'true');
+    } catch { /* storage unavailable */ }
     const handler = (e: MediaQueryListEvent) => setSidebarOpen(e.matches);
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
@@ -264,6 +299,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const mq = window.matchMedia('(min-width: 1024px)');
     if (!mq.matches) setSidebarOpen(false);
   }, [pathname]);
+
+  /* Hamburger toggle: desktop collapses, mobile drawer */
+  const onToggleSidebar = useCallback(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    if (mq.matches) {
+      setSidebarCollapsed((c) => {
+        const next = !c;
+        try { localStorage.setItem('ga10-sidebar-collapsed', String(next)); } catch { /* ignore */ }
+        return next;
+      });
+    } else {
+      setSidebarOpen((o) => !o);
+    }
+  }, []);
 
   /* Fetch user once */
   const fetchUser = useCallback(async () => {
@@ -292,6 +341,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden">
       <Sidebar
         open={sidebarOpen}
+        collapsed={sidebarCollapsed}
         pathname={pathname}
         user={user}
         onClose={() => setSidebarOpen(false)}
@@ -304,9 +354,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="h-14 flex items-center gap-2 px-4 bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800 shrink-0">
           <button
             type="button"
-            onClick={() => setSidebarOpen((o) => !o)}
+            onClick={onToggleSidebar}
             className="p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             aria-label={sidebarOpen ? t('closeMenu') : t('openMenu')}
+            aria-expanded={!sidebarCollapsed}
           >
             <i className="pi pi-bars" />
           </button>
