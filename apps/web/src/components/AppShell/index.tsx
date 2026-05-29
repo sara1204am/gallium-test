@@ -13,15 +13,24 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { UserAvatar } from '@/components/UserAvatar';
 
-function useBrandingLogoV(): string | null {
-  const [src, setSrc] = useState<string | null>(null);
+interface BrandingData {
+  logoV: string | null;
+  platformName: string;
+}
+
+function useSystemBranding(): BrandingData {
+  const [data, setData] = useState<BrandingData>({ logoV: null, platformName: 'Gallium' });
   useEffect(() => {
     fetch('/api/system/branding', { credentials: 'include' })
       .then((r) => r.ok ? r.json() : null)
-      .then((b: { logoV: string | null } | null) => setSrc(b?.logoV ?? null))
+      .then((b: { logoV?: string | null; platformName?: string } | null) => {
+        if (b) {
+          setData({ logoV: b.logoV ?? null, platformName: b.platformName ?? 'Gallium' });
+        }
+      })
       .catch(() => null);
   }, []);
-  return src;
+  return data;
 }
 
 /* ── Navigation definition ─────────────────────────────────────────────────── */
@@ -143,7 +152,7 @@ interface SidebarProps {
 
 function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
   const t = useTranslations('navigation');
-  const logoV = useBrandingLogoV();
+  const { logoV, platformName } = useSystemBranding();
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
     : '…';
@@ -174,9 +183,9 @@ function Sidebar({ open, pathname, user, onClose, onSignOut }: SidebarProps) {
           <div className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0 overflow-hidden">
             {logoV
               ? <img src={logoV} alt="" className="w-full h-full object-contain" />
-              : <span className="text-white font-bold text-sm select-none">G</span>}
+              : <span className="text-white font-bold text-sm select-none">{platformName.charAt(0).toUpperCase()}</span>}
           </div>
-          <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>Gallium</span>
+          <span className="font-semibold text-[15px]" style={{ color: 'var(--color-primary-fg)' }}>{platformName}</span>
         </div>
 
         {/* Nav */}
