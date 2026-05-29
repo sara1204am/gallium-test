@@ -1932,7 +1932,7 @@
         "save": "Save changes",
         "reset": "Reset",
         "saved": "Theme saved",
-        "customTitle": "Custom tokens",
+        "customTitle": "Custom colors",
         "customHelper": "Dark mode is automatically derived from the primary color.",
         "names": {
           "default": "Default",
@@ -1970,6 +1970,9 @@
         }
       },
       "branding": {
+        "platformNameTitle": "Platform name",
+        "platformNameLabel": "Name",
+        "platformNameHint": "Appears in the sidebar and on the login screen.",
         "logosTitle": "Logos",
         "uploadHorizontal": "Upload horizontal logo",
         "uploadHorizontalHint": "PNG/SVG, max 2 MB",
