@@ -45,7 +45,7 @@ export const ExplainKeyOverlay = forwardRef<ExplainKeyOverlayHandle, ExplainKeyO
       aiExplainKey(keyId)
         .then((res) => setData(res))
         .catch((e) => {
-          if (e instanceof AIConfigurationError) setErrMsg('ANTHROPIC_API_KEY not set');
+          if (e instanceof AIConfigurationError) setErrMsg('AI not configured (set AI_KEY)');
           else setErrMsg(e instanceof Error ? e.message : 'AI request failed');
         })
         .finally(() => setLoading(false));

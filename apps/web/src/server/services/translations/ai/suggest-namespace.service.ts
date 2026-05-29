@@ -4,7 +4,7 @@
  */
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { namespaceSuggestionPrompt } from './prompts';
 
 export interface NamespaceSuggestion {
@@ -43,7 +43,7 @@ export class SuggestNamespaceService {
       value: input.value,
       existingNamespaces: namespaces,
     });
-    const out = await callAnthropic<NamespaceRaw>({
+    const out = await callAi<NamespaceRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

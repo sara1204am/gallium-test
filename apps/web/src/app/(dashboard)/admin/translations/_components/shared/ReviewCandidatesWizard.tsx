@@ -96,7 +96,7 @@ export function ReviewCandidatesWizard({
     void Promise.all([
       aiGetSharedCandidates(batchId).catch((e: unknown) => {
         if (e instanceof AIConfigurationError) {
-          throw new Error('ANTHROPIC_API_KEY not set');
+          throw new Error('AI not configured (set AI_KEY)');
         }
         throw e;
       }),

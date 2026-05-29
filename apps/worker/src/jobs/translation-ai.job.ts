@@ -17,13 +17,14 @@
  * possible — jobIds are derived from `batchId` / `versionId`.
  */
 import { Worker, type Job } from 'bullmq';
+import { Prisma } from '@prisma/client';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
-import { callAnthropic, getAppContext } from '../ai/anthropic-translations';
+import { callAi, getAppContext } from '../ai/ai-translations';
 
 const __filename = fileURLToPath(import.meta.url);
 // apps/worker/src/jobs/translation-ai.job.ts → 4 levels up → apps/ → web/messages.
@@ -252,7 +253,7 @@ async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): P
         appContext,
         glossary,
       });
-      const out = await callAnthropic<GenerateRaw>({ system, user, maxTokens: 512 });
+      const out = await callAi<GenerateRaw>({ system, user, maxTokens: 512 });
       if (out.json) {
         items.push({
           id: `${key.id}:${pair.targetLang}`,
@@ -327,8 +328,10 @@ async function handleDetectShared(job: Job<DetectSharedData>): Promise<void> {
   const nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }> = [];
   for (const [, group] of byNorm) {
     if (group.length < 2) continue;
+    const [first] = group;
+    if (!first) continue;
     nearIdentical.push({
-      value: group[0].value,
+      value: first.value,
       keyPaths: group.map((g) => g.keyPath),
       confidence: 1.0,
     });
@@ -352,7 +355,7 @@ async function handleDetectShared(job: Job<DetectSharedData>): Promise<void> {
     try {
       const appContext = await getAppContext();
       const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
-      const { text: _text, json } = await callAnthropic<DetectSharedRaw>({
+      const { text: _text, json } = await callAi<DetectSharedRaw>({
         system: [
           'You group translation keys whose source values are semantically equivalent (different wording, same meaning).',
           'Reply ONLY with a single JSON object. Schema: { "semantic": [{ "representative": string, "keyPaths": string[], "confidence": number }] }',
@@ -500,7 +503,7 @@ async function handleCheckPlaceholders(job: Job<CheckPlaceholdersData>): Promise
     // Heuristic skip: already has placeholders.
     if (/\{[^}]+\}/.test(value)) { done += 1; continue; }
     try {
-      const out = await callAnthropic<PlaceholderRaw>({
+      const out = await callAi<PlaceholderRaw>({
         system: [
           'You inspect a translation string and decide if it should contain a placeholder.',
           'Reply ONLY with a single JSON object. Schema: { "shouldHavePlaceholder": boolean, "suggested"?: string, "reasoning": string }',
@@ -560,7 +563,7 @@ async function handleCheckTone(job: Job<CheckToneData>): Promise<void> {
   if (values.length === 0) return;
   const appContext = await getAppContext();
   const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
-  const out = await callAnthropic<ToneRaw>({
+  const out = await callAi<ToneRaw>({
     system: [
       'You analyze the predominant tone of a translation corpus (formal/neutral/informal) and flag outliers.',
       'Reply ONLY with a single JSON object. Schema: { "predominantTone": "formal"|"neutral"|"informal", "outliers": [{ "keyPath": string, "detectedTone": string, "suggestion": string }] }',
@@ -574,7 +577,7 @@ async function handleCheckTone(job: Job<CheckToneData>): Promise<void> {
   await prisma.translation_ai_report.create({
     data: {
       checkType: `tone:${lang}`,
-      results: payload,
+      results: payload as unknown as Prisma.InputJsonValue,
       summary: { totalIssues: payload.outliers.length, predominantTone: payload.predominantTone },
       ranBy: job.data.userId,
     },
@@ -651,6 +654,7 @@ async function handleRunAllChecks(job: Job<RunAllChecksData>): Promise<void> {
   });
   for (let i = 0; i < langs.length; i += 1) {
     const lang = langs[i];
+    if (!lang) continue;
     try {
       const miniJob: MiniJob<CheckToneData> = {
         data: { kind: 'check-tone', batchId: job.data.batchId, lang: lang.code, userId: job.data.userId },
@@ -710,14 +714,14 @@ async function handleGlossaryAiBuild(job: Job<GlossaryAiBuildData>): Promise<voi
     if (v.languageId === baseLang.id) {
       baseEntries.push({ keyPath: v.key.keyPath, value: v.value });
     }
-    perLangByKeyPath[v.key.keyPath] = perLangByKeyPath[v.key.keyPath] ?? {};
-    perLangByKeyPath[v.key.keyPath][v.language.code] = v.value;
+    const bucket = (perLangByKeyPath[v.key.keyPath] ??= {});
+    bucket[v.language.code] = v.value;
   }
   // Bound the base corpus passed to the model.
   const trimmed = baseEntries.slice(0, 200);
   const appContext = await getAppContext();
   const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
-  const out = await callAnthropic<GlossaryBuildRaw>({
+  const out = await callAi<GlossaryBuildRaw>({
     system: [
       'You build a domain glossary from a translation corpus. Extract 8-20',
       'product-specific terms that appear across multiple keys (nouns, named',
@@ -740,7 +744,7 @@ async function handleGlossaryAiBuild(job: Job<GlossaryAiBuildData>): Promise<voi
   const candidatesRaw = out.json?.candidates ?? [];
   const finalCandidates = candidatesRaw.slice(0, 30).map((c) => {
     // Fill missing target-lang translations by scanning the corpus for any
-    // value containing the term (best-effort, no Anthropic round-trip per lang).
+    // value containing the term (best-effort, no AI round-trip per lang).
     const translations: Record<string, string> = { ...(c.translations ?? {}) };
     if (!translations[baseLang.code]) translations[baseLang.code] = c.term;
     return {

@@ -86,16 +86,20 @@ All under `apps/web/src/server/services/translations/`:
 - `sync.service.ts` — JSON file writer (called by worker).
 - `docs.service.ts` — reads MDX docs for the sidebar.
 - `ai-reports.service.ts` — AI check reports CRUD.
-- `ai/` — Anthropic singleton (`anthropic-client.ts`), prompts (`prompts.ts`),
+- `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
   per-capability services (`generate`, `suggest`, `validate`, `explain`,
   `describe`, `namespace`, `detect-shared`, `smart-merge`, `batch-translate`,
   `tone-check`).
 
 ## AI integration
 
-- Provider: Anthropic SDK with `claude-sonnet-4-20250514`.
-- Singleton: `services/translations/ai/anthropic-client.ts`. Reads
-  `ANTHROPIC_API_KEY` once and lazy-initializes the client. Server-only.
+- Provider: the app-wide unified, provider-agnostic client (`@/server/ai`),
+  OpenAI-compatible against `AI_BASE_URL`/`AI_KEY`/`AI_MODEL`. Any provider/model
+  works (OpenAI, deepseek, local, …) with no code change — never hardcode a
+  vendor here.
+- Helper: `services/translations/ai/ai-client.ts` — `callAi()` wraps the unified
+  `llm()` client and parses JSON via `extractJson()`; `isAiConfigured()` gates
+  the 503 path. Model is `AI_MODEL` (not a per-settings value). Server-only.
 - Prompts: `services/translations/ai/prompts.ts` — every prompt is a pure
   function returning a `{system, user}` pair. Easy to audit and unit-test.
 - Confidence scoring: every response includes `confidence: number (0–1)`.

@@ -5,7 +5,7 @@
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { validatePrompt } from './prompts';
 
 export type ValidateSeverity = 'error' | 'warn' | 'info';
@@ -49,7 +49,7 @@ export class ValidateService {
       values,
       appContext,
     });
-    const out = await callAnthropic<ValidateRaw>({
+    const out = await callAi<ValidateRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

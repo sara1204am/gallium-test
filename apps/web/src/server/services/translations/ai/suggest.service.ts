@@ -5,7 +5,7 @@
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { suggestionsPrompt } from './prompts';
 import { loadGlossaryForLang } from './glossary-prompt-helper';
 
@@ -66,7 +66,7 @@ export class SuggestService {
       appContext,
       glossary,
     });
-    const out = await callAnthropic<SuggestRaw>({
+    const out = await callAi<SuggestRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

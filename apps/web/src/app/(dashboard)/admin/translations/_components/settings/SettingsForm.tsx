@@ -10,7 +10,6 @@
 import { useState } from 'react';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { Dropdown } from 'primereact/dropdown';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Btn, Icon } from '../ui';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
@@ -21,42 +20,19 @@ import {
 } from '@/lib/api/translations';
 
 export interface SettingsFormProps {
+  /** Active model id from the `AI_MODEL` env var (read-only, shared app-wide). */
+  activeModel: string;
   initial: {
     appContext: string | null;
-    aiModel: string;
     appPreviewUrl: string | null;
     previewQueryParam: string;
     bootstrapCompleted: boolean;
   };
 }
 
-const MODEL_OPTIONS = [
-  {
-    value: 'claude-opus-4-7',
-    label: 'Claude Opus 4.7',
-    description: 'Maximum quality. Slow, premium. Best for full-corpus checks.',
-  },
-  {
-    value: 'claude-sonnet-4-6',
-    label: 'Claude Sonnet 4.6',
-    description: 'Balanced quality / speed. Recommended default.',
-  },
-  {
-    value: 'claude-haiku-4-5-20251001',
-    label: 'Claude Haiku 4.5',
-    description: 'Fast and cheap. Great for batch generation of large key sets.',
-  },
-  {
-    value: 'claude-sonnet-4-20250514',
-    label: 'Claude Sonnet 4 (legacy)',
-    description: 'Pinned legacy model. Use only for reproducibility.',
-  },
-];
-
-export function SettingsForm({ initial }: SettingsFormProps) {
+export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
   const toastRef = useTranslationsToast();
   const [appContext, setAppContext] = useState(initial.appContext ?? '');
-  const [aiModel, setAiModel] = useState(initial.aiModel);
   const [localesPath, setLocalesPath] = useState('./messages');
   const [appPreviewUrl, setAppPreviewUrl] = useState(initial.appPreviewUrl ?? '');
   const [previewQueryParam, setPreviewQueryParam] = useState(initial.previewQueryParam);
@@ -66,11 +42,10 @@ export function SettingsForm({ initial }: SettingsFormProps) {
 
   const initialKey = JSON.stringify({
     appContext: initial.appContext ?? '',
-    aiModel: initial.aiModel,
     appPreviewUrl: initial.appPreviewUrl ?? '',
     previewQueryParam: initial.previewQueryParam,
   });
-  const currentKey = JSON.stringify({ appContext, aiModel, appPreviewUrl, previewQueryParam });
+  const currentKey = JSON.stringify({ appContext, appPreviewUrl, previewQueryParam });
   const dirty = initialKey !== currentKey;
 
   const onSave = async () => {
@@ -78,7 +53,6 @@ export function SettingsForm({ initial }: SettingsFormProps) {
     try {
       await updateSettings({
         appContext: appContext || null,
-        aiModel,
         appPreviewUrl: appPreviewUrl || null,
         previewQueryParam,
       });
@@ -216,20 +190,15 @@ export function SettingsForm({ initial }: SettingsFormProps) {
               {appContext.length}/2000
             </div>
           </Field>
-          <Field label="AI model" helper="Higher tiers cost more but produce more reliable JSON.">
-            <Dropdown
-              value={aiModel}
-              options={MODEL_OPTIONS}
-              optionLabel="label"
-              optionValue="value"
-              onChange={(e) => setAiModel(e.value)}
-              itemTemplate={(opt: (typeof MODEL_OPTIONS)[number]) => (
-                <div style={{ padding: '4px 0' }}>
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>{opt.label}</div>
-                  <div style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>{opt.description}</div>
-                </div>
-              )}
-              style={{ width: '100%' }}
+          <Field
+            label="AI model"
+            helper="Configured server-side via the AI_MODEL environment variable and shared by every AI feature in the app. Point AI_KEY / AI_BASE_URL / AI_MODEL at any OpenAI-compatible provider to change it."
+          >
+            <InputText
+              value={activeModel}
+              readOnly
+              disabled
+              style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
             />
           </Field>
         </SettingsCard>

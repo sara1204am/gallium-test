@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Sidebar } from 'primereact/sidebar';
+import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
@@ -394,7 +394,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         toastRef.current?.show({
           severity: 'warn',
           summary: 'AI not configured',
-          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          detail: 'Set AI_KEY to use AI features.',
           life: 4000,
         });
       } else {
@@ -422,7 +422,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         toastRef.current?.show({
           severity: 'warn',
           summary: 'AI not configured',
-          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          detail: 'Set AI_KEY to use AI features.',
           life: 4000,
         });
       } else {
@@ -469,7 +469,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         toastRef.current?.show({
           severity: 'warn',
           summary: 'AI not configured',
-          detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+          detail: 'Set AI_KEY to use AI features.',
           life: 4000,
         });
       } else {
@@ -506,14 +506,16 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   }, [open, handleSave]);
 
   return (
-    <Sidebar
+    <Dialog
       visible={open}
-      position="right"
       onHide={onClose}
-      style={{ width: '600px', maxWidth: '100vw' }}
-      className="tm-edit-panel"
+      showHeader={false}
+      modal
+      dismissableMask
       blockScroll
-      dismissable
+      style={{ width: '600px', maxWidth: '95vw' }}
+      contentStyle={{ height: '88vh', display: 'flex', flexDirection: 'column', padding: '1.25rem' }}
+      className="tm-edit-panel"
       aria-modal="true"
     >
       {loading && (
@@ -1094,7 +1096,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
           }
         />
       )}
-    </Sidebar>
+    </Dialog>
   );
 }
 

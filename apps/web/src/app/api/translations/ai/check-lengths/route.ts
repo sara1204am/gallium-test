@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const POST = withAuth(
   async ({ ctx }) => {
     // Lengths is sync + heuristic; works without AI key. Only `inferUiType`
-    // sub-helper needs Anthropic — the bulk `run` uses cached UI type when
+    // sub-helper needs the AI model — the bulk `run` uses cached UI type when
     // available, defaults to "body".
     const out = await new CheckLengthsService(ctx).run();
     return json(out);

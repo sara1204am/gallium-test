@@ -5,11 +5,15 @@
  * Polls each job's status via `useAIJobsTracker` (parent enables it).
  */
 import { ProgressBar } from 'primereact/progressbar';
+import { useShallow } from 'zustand/react/shallow';
 import { selectActiveJobs, useAIJobsStore } from '../../_hooks/useAIJobsStore';
 import { Icon } from '../ui';
 
 export function AIJobsProgress() {
-  const jobs = useAIJobsStore(selectActiveJobs);
+  // `selectActiveJobs` returns a fresh array each call; `useShallow` compares
+  // element-wise so the snapshot is stable when jobs are unchanged (zustand v5
+  // uses Object.is by default, which would otherwise loop infinitely).
+  const jobs = useAIJobsStore(useShallow(selectActiveJobs));
   const first = jobs[0];
   if (!first) return null;
   return (

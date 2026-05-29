@@ -76,7 +76,7 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
       toastRef.current?.show({
         severity: 'warn',
         summary: 'AI not configured',
-        detail: 'Set ANTHROPIC_API_KEY to use AI features.',
+        detail: 'Set AI_KEY to use AI features.',
         life: 4000,
       });
       return;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sidebar } from 'primereact/sidebar';
+import { Dialog } from 'primereact/dialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { getAIReport, type AIReportRow } from '@/lib/api/translations';
@@ -53,24 +53,21 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
   const table = report ? flatten(report.results) : { rows: [], columns: [] };
 
   return (
-    <Sidebar
+    <Dialog
       visible={reportId !== null}
-      position="right"
       onHide={onClose}
-      style={{ width: 720 }}
+      header={report?.checkType ?? 'AI report'}
+      modal
+      dismissableMask
+      style={{ width: 720, maxWidth: '95vw' }}
+      contentStyle={{ height: '80vh', display: 'flex', flexDirection: 'column' }}
     >
       {loading && <div style={{ padding: 20 }}>Loading…</div>}
       {!loading && report && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, height: '100%' }}>
-          <header>
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              AI Report
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--tm-text)' }}>{report.checkType}</div>
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>
-              Ran · {new Date(report.ranAt).toLocaleString()}
-            </div>
-          </header>
+          <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>
+            Ran · {new Date(report.ranAt).toLocaleString()}
+          </div>
 
           <section
             style={{
@@ -135,6 +132,6 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
           )}
         </div>
       )}
-    </Sidebar>
+    </Dialog>
   );
 }

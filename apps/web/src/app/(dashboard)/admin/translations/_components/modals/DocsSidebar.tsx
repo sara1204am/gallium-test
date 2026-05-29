@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Sidebar } from 'primereact/sidebar';
+import { Dialog } from 'primereact/dialog';
 import { listTranslationDocs, type TranslationDoc } from '@/lib/api/translations';
 
 export interface DocsSidebarProps {
@@ -46,18 +46,20 @@ export function DocsSidebar({ open, onClose }: DocsSidebarProps) {
   );
 
   return (
-    <Sidebar
+    <Dialog
       visible={open}
-      position="right"
       onHide={onClose}
-      style={{ width: 760, maxWidth: '95vw' }}
       header={t('title')}
+      modal
+      dismissableMask
+      style={{ width: 760, maxWidth: '95vw' }}
+      contentStyle={{ height: '80vh', display: 'flex', flexDirection: 'column' }}
     >
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: '190px 1fr',
-          height: 'calc(100% - 8px)',
+          height: '100%',
           gap: 16,
         }}
       >
@@ -117,7 +119,7 @@ export function DocsSidebar({ open, onClose }: DocsSidebarProps) {
           {active ? <MarkdownBody body={active.body} title={active.title} /> : null}
         </article>
       </div>
-    </Sidebar>
+    </Dialog>
   );
 }
 

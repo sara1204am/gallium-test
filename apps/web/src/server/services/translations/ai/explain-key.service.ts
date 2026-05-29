@@ -5,7 +5,7 @@
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
 import { NotFoundError } from '@/server/http/errors';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { explainKeyPrompt } from './prompts';
 
 interface ExplainRaw {
@@ -58,7 +58,7 @@ export class ExplainKeyService {
         value: s.values[0]?.value ?? '',
       })),
     });
-    const out = await callAnthropic<ExplainRaw>({
+    const out = await callAi<ExplainRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

@@ -14,7 +14,7 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '@/server/http/context';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { lengthCheckPrompt } from './prompts';
 
 export type UiType = 'button' | 'label' | 'tab' | 'heading' | 'body';
@@ -70,7 +70,7 @@ export class CheckLengthsService {
       keyPath: key.keyPath,
       value: baseValue.value,
     });
-    const out = await callAnthropic<LengthInferenceRaw>({
+    const out = await callAi<LengthInferenceRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

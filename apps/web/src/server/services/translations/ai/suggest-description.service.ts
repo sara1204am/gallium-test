@@ -5,7 +5,7 @@
  */
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { descriptionSuggestionPrompt } from './prompts';
 
 interface DescriptionRaw {
@@ -22,7 +22,7 @@ export class SuggestDescriptionService {
       keyPath: input.keyPath,
       value: input.value,
     });
-    const out = await callAnthropic<DescriptionRaw>({
+    const out = await callAi<DescriptionRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

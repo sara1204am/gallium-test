@@ -12,7 +12,7 @@
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { translatePrompt } from './prompts';
 import { loadGlossaryForLang } from './glossary-prompt-helper';
 
@@ -62,7 +62,7 @@ export class GenerateService {
       appContext,
       glossary,
     });
-    const result = await callAnthropic<GeneratedTranslation>({
+    const result = await callAi<GeneratedTranslation>({
       prisma: this.ctx.prisma,
       system,
       user,

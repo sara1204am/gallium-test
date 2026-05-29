@@ -5,7 +5,7 @@
  */
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { mergeSuggestPrompt } from './prompts';
 
 export interface MergePair {
@@ -48,7 +48,7 @@ export class MergeSuggestService {
       incoming: input.incoming.slice(0, 200),
       existing: existing.slice(0, 500),
     });
-    const out = await callAnthropic<MergeRaw>({
+    const out = await callAi<MergeRaw>({
       prisma: this.ctx.prisma,
       system,
       user,

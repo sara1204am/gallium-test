@@ -2,7 +2,7 @@
  * Glossary AI builder — Phase 4.
  *
  * Enqueues a `glossary-ai-build` worker job that scans the existing translation
- * corpus, asks Anthropic to extract candidate terminology (with per-language
+ * corpus, asks the AI model to extract candidate terminology (with per-language
  * translations sampled from real values), and stages the result in Redis under
  * `tm:glossary-build:{batchId}` for the review UI to consume.
  *

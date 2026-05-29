@@ -170,7 +170,7 @@
   .tm-root .tm-toolbar-row1-filters > * { width: 100% !important; max-width: 100% !important; }
   .tm-root .tm-table-desktop { display: none; }
   .tm-root .tm-table-mobile-cards { display: block; }
-  .tm-root .p-sidebar.tm-edit-panel { width: 100vw !important; max-width: 100vw !important; }
+  .tm-root .p-dialog.tm-edit-panel { width: 100vw !important; max-width: 100vw !important; }
   .tm-root .p-dialog { width: 95vw !important; max-width: 95vw !important; }
   .tm-desktop-only { display: none; }
   .tm-mobile-only { display: inline-flex; }

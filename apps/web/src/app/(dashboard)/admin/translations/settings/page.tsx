@@ -1,4 +1,5 @@
 import { prisma } from '@/server/prisma';
+import { aiEnv } from '@/server/ai/env';
 import { TabsBar } from '../_components/TabsBar';
 import { SettingsForm } from '../_components/settings/SettingsForm';
 
@@ -14,9 +15,9 @@ export default async function TranslationsSettingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <TabsBar />
       <SettingsForm
+        activeModel={aiEnv.AI_MODEL}
         initial={{
           appContext: settings?.appContext ?? null,
-          aiModel: settings?.aiModel ?? 'claude-sonnet-4-20250514',
           appPreviewUrl: settings?.appPreviewUrl ?? null,
           previewQueryParam: settings?.previewQueryParam ?? '?locale=',
           bootstrapCompleted: settings?.bootstrapCompleted ?? false,

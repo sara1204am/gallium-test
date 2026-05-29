@@ -9,7 +9,7 @@
 import 'server-only';
 import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '@/server/http/context';
-import { callAnthropic, getAppContext } from './anthropic-client';
+import { callAi, getAppContext } from './ai-client';
 import { glossaryCheckPrompt } from './prompts';
 
 export interface GlossaryDeviation {
@@ -80,7 +80,7 @@ export class CheckGlossaryService {
           lang: lang.code,
           glossaryEntries: langGlossary,
         });
-        const out = await callAnthropic<GlossaryRaw>({
+        const out = await callAi<GlossaryRaw>({
           prisma: this.ctx.prisma,
           system,
           user,
