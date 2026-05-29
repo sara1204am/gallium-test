@@ -33,6 +33,8 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useSmartUndo } from './hooks/useSmartUndo';
 import { useVirtualRows } from './hooks/useVirtualRows';
 import { useDerivedRows } from './hooks/useDerivedRows';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { rowsToTsv } from './hooks/clipboardTsv';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
@@ -335,25 +337,6 @@ export function DataBrowser<R extends Row>({
     if (groupBy !== undefined) setActiveGroupBy(groupBy);
   }, [groupBy]);
 
-  // ── Close menus on Escape ──
-  useEffect(() => {
-    function onKeydown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setOpenMenu(null);
-        setContextMenu(null);
-        setShowColumnPanel(false);
-        setShowFilterBuilder(false);
-        setShowViewsPanel(false);
-        setShowSettings(false);
-        setShowOverflow(false);
-      }
-    }
-    document.addEventListener('keydown', onKeydown);
-    return () => {
-      document.removeEventListener('keydown', onKeydown);
-    };
-  }, []);
-
   // ── Sort ──
   function toggleSort(field: string) {
     setSort((prev) => {
@@ -517,11 +500,7 @@ export function DataBrowser<R extends Row>({
   function copyRowsToClipboard() {
     const selectedRows = displayedRows.filter((row) => selected.has(String(row[rowKey])));
     const rowsToCopy = selectedRows.length > 0 ? selectedRows : displayedRows;
-    const headers = visibleCols.map((c) => c.header).join('\t');
-    const body = rowsToCopy
-      .map((row) => visibleCols.map((c) => String(row[c.key] ?? '')).join('\t'))
-      .join('\n');
-    void navigator.clipboard?.writeText([headers, body].filter(Boolean).join('\n'));
+    void navigator.clipboard?.writeText(rowsToTsv(rowsToCopy, visibleCols));
   }
 
   // ── Derived state ──
@@ -530,25 +509,21 @@ export function DataBrowser<R extends Row>({
     : rows;
   const displayedRows = useDerivedRows(pageRows, filterGroups);
 
-  // ── Keyboard shortcuts ──
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setShowAi((v) => !v);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'c' && selected.size > 0) {
-        const tag = (document.activeElement as HTMLElement)?.tagName;
-        if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
-          e.preventDefault();
-          copyRowsToClipboard();
-        }
-      }
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  // ── Keyboard shortcuts: ⌘K (AI) · Escape (close overlays) · ⌘C (copy TSV) ──
+  useKeyboardShortcuts({
+    onToggleAi: () => setShowAi((v) => !v),
+    onCloseOverlays: () => {
+      setOpenMenu(null);
+      setContextMenu(null);
+      setShowColumnPanel(false);
+      setShowFilterBuilder(false);
+      setShowViewsPanel(false);
+      setShowSettings(false);
+      setShowOverflow(false);
+    },
+    onCopySelected: copyRowsToClipboard,
+    hasSelection: selected.size > 0,
+  });
 
   // Pagination helpers
   const loadedPagesCount = dataQuery.data?.pages.length ?? 0;
