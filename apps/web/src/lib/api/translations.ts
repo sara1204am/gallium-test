@@ -22,7 +22,22 @@ interface CallOptions extends Omit<RequestInit, 'body' | 'headers'> {
   raw?: boolean;
 }
 
-async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
+/**
+ * P0-3 (auth timing): immediately after login the access cookie (`zn45_token`)
+ * can momentarily be unreadable by the server when the very first
+ * `/api/translations/*` request races the Set-Cookie propagation, yielding a
+ * 401 `token_missing` that succeeds on a second attempt. We apply a single,
+ * silent, contained retry here (after a short backoff) instead of touching the
+ * shared global auth client — the root cause is cookie propagation timing, not
+ * a bug in the auth infra, so a module-local retry is the minimal safe fix.
+ */
+const AUTH_RETRY_DELAY_MS = 250;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function rawCall<T>(path: string, opts: CallOptions): Promise<T> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...(opts.headers ?? {}),
@@ -67,6 +82,19 @@ async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
     throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
   }
   return body as T;
+}
+
+async function call<T>(path: string, opts: CallOptions = {}): Promise<T> {
+  try {
+    return await rawCall<T>(path, opts);
+  } catch (e) {
+    // Single silent retry only for the post-login `token_missing` race.
+    if (e instanceof ApiError && e.status === 401 && e.code === 'token_missing') {
+      await delay(AUTH_RETRY_DELAY_MS);
+      return rawCall<T>(path, opts);
+    }
+    throw e;
+  }
 }
 
 // ─── Types (mirror server DTOs) ──────────────────────────────────────────────

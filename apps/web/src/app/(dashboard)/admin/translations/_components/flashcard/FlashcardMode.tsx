@@ -7,15 +7,24 @@
  *   - `fill` — queue = keys with no value for `targetLang`.
  *   - `review` — queue = keys with `needsReview && isAiGenerated` for `targetLang`.
  *
+ * States (P0-1):
+ *   - loading      — queue not yet built.
+ *   - empty        — queue built but had ZERO items → EmptyState ("all caught
+ *                    up" / "nothing to review"). Never a blank card.
+ *   - working      — render the card.
+ *   - completion   — only reachable after working a NON-EMPTY queue.
+ *
  * Keyboard shortcuts (registered on the wrapper):
- *   Tab          — focus textarea
  *   Cmd/Ctrl+↩    — Save & next (or Accept-as-is in review)
  *   Cmd/Ctrl+.    — Skip
  *   Cmd/Ctrl+G    — Generate with AI (fill mode)
- *   Esc          — exit (confirm if dirty)
+ *   Esc           — exit (confirm modal if dirty)
+ * Shortcuts are SUSPENDED while the discard-changes ConfirmDialog is open so it
+ * owns Escape/focus (P2-8).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   AIConfigurationError,
   aiGenerateOne,
@@ -26,6 +35,8 @@ import {
 } from '@/lib/api/translations';
 import { FlashcardCard } from './FlashcardCard';
 import { FlashcardCompletion } from './FlashcardCompletion';
+import { EmptyState } from '../empty-states/EmptyState';
+import { ConfirmDialog } from '../modals/ConfirmDialog';
 import { Btn, Icon } from '../ui';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 
@@ -46,9 +57,13 @@ interface QueueItem {
 }
 
 export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps) {
+  const t = useTranslations('translationManager.flashcard');
   const router = useRouter();
   const toastRef = useTranslationsToast();
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
+  /** Length of the queue we originally loaded — distinguishes "empty" (0) from
+   * "completed a non-empty queue". Reset when re-queueing skipped items. */
+  const [initialQueueSize, setInitialQueueSize] = useState<number | null>(null);
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState('');
   const [savedCount, setSavedCount] = useState(0);
@@ -57,6 +72,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [isAiFromInline, setIsAiFromInline] = useState(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Build the queue.
@@ -87,20 +103,22 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           });
         }
         setQueue(items);
+        setInitialQueueSize(items.length);
       } catch (e) {
         toastRef.current?.show({
           severity: 'error',
-          summary: 'Failed to load queue',
-          detail: e instanceof Error ? e.message : 'Unknown',
+          summary: t('loadFailed'),
+          detail: e instanceof Error ? e.message : t('unknownError'),
           life: 4000,
         });
         setQueue([]);
+        setInitialQueueSize(0);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [mode, targetLang.code, baseLang.code, toastRef]);
+  }, [mode, targetLang.code, baseLang.code, toastRef, t]);
 
   // When index changes, seed the draft.
   useEffect(() => {
@@ -149,8 +167,8 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     if (!trimmed) {
       toastRef.current?.show({
         severity: 'warn',
-        summary: 'Empty translation',
-        detail: 'Enter a value or use Skip.',
+        summary: t('emptyTitle'),
+        detail: t('emptyDetail'),
         life: 2000,
       });
       return;
@@ -163,14 +181,14 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Save failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('saveFailed'),
+        detail: e instanceof Error ? e.message : t('unknownError'),
         life: 4000,
       });
     } finally {
       setSaving(false);
     }
-  }, [queue, index, draft, isAiFromInline, persist, saving, toastRef]);
+  }, [queue, index, draft, isAiFromInline, persist, saving, toastRef, t]);
 
   const onSkip = useCallback(() => {
     if (!queue || index >= queue.length) return;
@@ -195,38 +213,46 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
       setDirty(true);
       toastRef.current?.show({
         severity: 'success',
-        summary: 'AI translation ready',
-        detail: `Confidence ${(out.confidence * 100).toFixed(0)}%`,
+        summary: t('aiReadyTitle'),
+        detail: t('aiReadyDetail', { confidence: Math.round(out.confidence * 100) }),
         life: 2000,
       });
     } catch (e) {
       if (e instanceof AIConfigurationError) {
         toastRef.current?.show({
           severity: 'warn',
-          summary: 'AI not configured',
-          detail: 'Set AI_KEY to use AI features.',
+          summary: t('aiNotConfiguredTitle'),
+          detail: t('aiNotConfiguredDetail'),
           life: 4000,
         });
       } else {
         toastRef.current?.show({
           severity: 'error',
-          summary: 'AI failed',
-          detail: e instanceof Error ? e.message : 'Unknown',
+          summary: t('aiFailed'),
+          detail: e instanceof Error ? e.message : t('unknownError'),
           life: 4000,
         });
       }
     } finally {
       setAiGenerating(false);
     }
-  }, [queue, index, targetLang.code, aiGenerating, toastRef]);
+  }, [queue, index, targetLang.code, aiGenerating, toastRef, t]);
+
+  const leave = useCallback(() => {
+    router.push('/admin/translations');
+  }, [router]);
 
   const onExit = useCallback(() => {
-    if (dirty && !window.confirm('You have unsaved changes. Leave anyway?')) return;
-    router.push('/admin/translations');
-  }, [dirty, router]);
+    if (dirty) {
+      setConfirmExitOpen(true);
+      return;
+    }
+    leave();
+  }, [dirty, leave]);
 
-  // Keyboard shortcuts.
+  // Keyboard shortcuts — suspended while the confirm modal owns the keyboard.
   useEffect(() => {
+    if (confirmExitOpen) return;
     const handler = (e: KeyboardEvent) => {
       const meta = e.ctrlKey || e.metaKey;
       if (e.key === 'Escape') {
@@ -251,28 +277,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [mode, onExit, onSaveAndNext, onSkip, onGenerateAi]);
-
-  // Completion screen.
-  if (queue && index >= queue.length) {
-    return (
-      <FlashcardCompletion
-        mode={mode}
-        targetLang={targetLang}
-        savedCount={savedCount}
-        skipped={skipped}
-        onReviewSkipped={() => {
-          // Re-queue the skipped items.
-          const reQueue = queue.filter((q) => skipped.includes(q.keyPath));
-          setQueue(reQueue);
-          setIndex(0);
-          setSkipped([]);
-          setSavedCount(0);
-        }}
-        onDone={() => router.push('/admin/translations')}
-      />
-    );
-  }
+  }, [mode, onExit, onSaveAndNext, onSkip, onGenerateAi, confirmExitOpen]);
 
   // Loading.
   if (!queue) {
@@ -287,6 +292,8 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         }}
       >
         <span
+          role="status"
+          aria-label={t('loading')}
           style={{
             width: 32,
             height: 32,
@@ -297,6 +304,58 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           }}
         />
       </div>
+    );
+  }
+
+  // Empty queue (P0-1): nothing to fill / review. NEVER a blank card.
+  if (initialQueueSize === 0) {
+    const langLabel = `${targetLang.flag ?? ''} ${targetLang.name}`.trim();
+    return (
+      <div style={{ minHeight: '100%', background: 'var(--tm-bg)', display: 'flex', flexDirection: 'column' }}>
+        <FlashcardHeader mode={mode} targetLang={targetLang} onExit={onExit} t={t} />
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <EmptyState
+            icon={mode === 'fill' ? 'check' : 'eye'}
+            title={mode === 'fill' ? t('emptyFillTitle') : t('emptyReviewTitle')}
+            message={
+              mode === 'fill'
+                ? t('emptyFillMessage', { lang: langLabel })
+                : t('emptyReviewMessage', { lang: langLabel })
+            }
+            action={
+              <Btn variant="primary" icon="arrowRight" onClick={leave}>
+                {t('goToDashboard')}
+              </Btn>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Completion screen — only after working a NON-EMPTY queue.
+  if (index >= queue.length) {
+    return (
+      <FlashcardCompletion
+        mode={mode}
+        targetLang={targetLang}
+        savedCount={savedCount}
+        skipped={skipped}
+        onReviewSkipped={
+          skipped.length > 0
+            ? () => {
+                // Re-queue the skipped items as a fresh non-empty session.
+                const reQueue = queue.filter((q) => skipped.includes(q.keyPath));
+                setQueue(reQueue);
+                setInitialQueueSize(reQueue.length);
+                setIndex(0);
+                setSkipped([]);
+                setSavedCount(0);
+              }
+            : undefined
+        }
+        onDone={leave}
+      />
     );
   }
 
@@ -313,34 +372,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         flexDirection: 'column',
       }}
     >
-      <header
-        style={{
-          background: '#fff',
-          borderBottom: '1px solid var(--tm-border)',
-          padding: '14px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Btn variant="ghost" icon="chevronLeft" onClick={onExit}>
-            Exit
-          </Btn>
-          <div>
-            <div style={{ fontSize: 11, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {mode === 'fill' ? 'Fill missing' : 'Translate & review'}
-            </div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
-              {targetLang.flag ?? ''} {targetLang.name}
-            </div>
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <ShortcutHint />
-        </div>
-      </header>
+      <FlashcardHeader mode={mode} targetLang={targetLang} onExit={onExit} t={t} />
 
       <main
         style={{
@@ -376,11 +408,12 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 12,
+          flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 220 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 220, flex: '1 1 220px' }}>
           <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
-            {index + 1} of {total}
+            {t('progress', { current: index + 1, total })}
           </span>
           <div style={{ flex: 1, height: 6, background: 'var(--tm-border-light)', borderRadius: 99 }}>
             <div
@@ -394,19 +427,19 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             />
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Btn variant="ghost" onClick={onSkip}>
-            Skip
+            {t('skip')}
           </Btn>
           {mode === 'fill' && (
             <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
-              Generate with AI
+              {t('generateWithAi')}
             </Btn>
           )}
           {mode === 'review' && (
             <>
               <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
-                Regenerate
+                {t('regenerate')}
               </Btn>
               <Btn
                 variant="primary"
@@ -414,7 +447,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
                 onClick={() => void onSaveAndNext()}
                 loading={saving}
               >
-                Accept as-is →
+                {t('acceptAsIs')}
               </Btn>
             </>
           )}
@@ -425,25 +458,88 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
               onClick={() => void onSaveAndNext()}
               loading={saving}
             >
-              Save & next
+              {t('saveAndNext')}
             </Btn>
           )}
         </div>
       </footer>
+
+      <ConfirmDialog
+        open={confirmExitOpen}
+        title={t('discardTitle')}
+        body={t('discardBody')}
+        confirmLabel={t('discardConfirm')}
+        cancelLabel={t('discardCancel')}
+        variant="primary"
+        onConfirm={() => {
+          setConfirmExitOpen(false);
+          leave();
+        }}
+        onClose={() => setConfirmExitOpen(false)}
+      />
     </div>
   );
 }
 
-function ShortcutHint() {
-  const hints = useMemo(
-    () => [
-      { keys: '⌘↩', label: 'Save & next' },
-      { keys: '⌘.', label: 'Skip' },
-      { keys: '⌘G', label: 'Generate' },
-      { keys: 'Esc', label: 'Exit' },
-    ],
-    [],
+function FlashcardHeader({
+  mode,
+  targetLang,
+  onExit,
+  t,
+}: {
+  mode: 'fill' | 'review';
+  targetLang: { code: string; name: string; flag: string | null };
+  onExit: () => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  return (
+    <header
+      style={{
+        background: '#fff',
+        borderBottom: '1px solid var(--tm-border)',
+        padding: '14px 24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Btn variant="ghost" icon="chevronLeft" onClick={onExit}>
+          {t('exit')}
+        </Btn>
+        <div>
+          <div style={{ fontSize: 11, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            {mode === 'fill' ? t('fillEyebrow') : t('reviewEyebrow')}
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
+            <span aria-hidden>{targetLang.flag ?? ''}</span> {targetLang.name}
+          </div>
+        </div>
+      </div>
+      <div className="tm-desktop-only" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <ShortcutHint mode={mode} t={t} />
+      </div>
+    </header>
   );
+}
+
+function ShortcutHint({
+  mode,
+  t,
+}: {
+  mode: 'fill' | 'review';
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const hints = useMemo(() => {
+    const base = [
+      { keys: '⌘↩', label: mode === 'fill' ? t('hintSave') : t('hintAccept') },
+      { keys: '⌘.', label: t('hintSkip') },
+    ];
+    if (mode === 'fill') base.push({ keys: '⌘G', label: t('hintGenerate') });
+    base.push({ keys: 'Esc', label: t('hintExit') });
+    return base;
+  }, [mode, t]);
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 11, color: 'var(--tm-text-3)' }}>
       {hints.map((h) => (

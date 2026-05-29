@@ -139,8 +139,17 @@
     "filterBtn": "Filtrer",
     "exportCsv": "↓ CSV",
     "exportXlsx": "↓ XLSX",
+    "exportPdf": "↓ PDF",
+    "copyTsv": "Copier",
     "viewsBtn": "Vues",
     "clearFilters": "Effacer les filtres",
+    "edit": "Modifier",
+    "filterApply": "Appliquer",
+    "exportBtn": "Exporter",
+    "explainWithAi": "Expliquer avec IA",
+    "newRecord": "Nouveau",
+    "quickFiltersAriaLabel": "Filtres rapides",
+    "tableCaption": "{count} enregistrements visibles",
     "filterPlaceholder": "Filtrer…",
     "filterSelectAll": "Tous",
     "rowActionsAriaLabel": "Actions sur la ligne",
@@ -154,7 +163,12 @@
       "unpin": "Désépingler",
       "pinLeft": "Épingler à gauche",
       "unpinAriaLabel": "Désépingler la colonne",
-      "pinLeftAriaLabel": "Épingler la colonne à gauche"
+      "pinLeftAriaLabel": "Épingler la colonne à gauche",
+      "moveLeftAriaLabel": "Déplacer la colonne à gauche",
+      "moveRightAriaLabel": "Déplacer la colonne à droite",
+      "resizeAriaLabel": "Redimensionner {column}",
+      "resetDefaults": "Réinitialiser",
+      "done": "Terminé"
     },
     "view": {
       "namePlaceholder": "Nom de la vue…",
@@ -165,7 +179,29 @@
       "selectAllAriaLabel": "Sélectionner toutes les lignes",
       "selectRowAriaLabel": "Sélectionner la ligne",
       "selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
-      "clear": "Effacer"
+      "clear": "Effacer",
+      "edit": "Modification groupée",
+      "copy": "Copier les lignes",
+      "copyHint": "copier la sélection",
+      "editDialogTitle": "Modifier les lignes sélectionnées",
+      "field": "Champ",
+      "value": "Valeur",
+      "cancel": "Annuler",
+      "apply": "Appliquer"
+    },
+    "group": {
+      "byAriaLabel": "Regrouper les lignes par",
+      "none": "Aucun regroupement",
+      "unknown": "Inconnu",
+      "by": "Grouper par"
+    },
+    "expand": {
+      "columnAriaLabel": "Contrôles de ligne développée",
+      "expandAriaLabel": "Développer la ligne",
+      "collapseAriaLabel": "Réduire la ligne"
+    },
+    "summary": {
+      "label": "Résumé"
     },
     "footer": {
       "total": "{count} au total",
@@ -186,6 +222,9 @@
       "groupLabel": "Groupe {number}",
       "removeGroupAriaLabel": "Supprimer le groupe",
       "conditionValuePlaceholder": "valeur",
+      "fieldAriaLabel": "Champ du filtre",
+      "operatorAriaLabel": "Opérateur du filtre",
+      "valueAriaLabel": "Valeur du filtre",
       "removeConditionAriaLabel": "Supprimer la condition",
       "addCondition": "+ condition"
     },
@@ -212,7 +251,21 @@
       "title": "Paramètres",
       "scrollMode": "Mode de défilement",
       "infinite": "Défilement infini",
-      "paginate": "Pagination"
+      "paginate": "Pagination",
+      "density": "Densité",
+      "density_compact": "Compacte",
+      "density_comfortable": "Confortable",
+      "density_spacious": "Spacieuse",
+      "display": "Affichage",
+      "summaryRow": "Ligne de résumé",
+      "footerBar": "Barre de pied",
+      "autoRefresh": "Actualisation auto. (30s)"
+    },
+    "header": {
+      "shown": "affichés",
+      "total": "au total",
+      "filtersActive": "filtre actif",
+      "filtersActive_plural": "filtres actifs"
     }
   },
   "contactForm": {
@@ -3383,7 +3436,8 @@
         "editor": "[TODO] Rich text",
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
-        "hidden": "[TODO] Hidden"
+        "hidden": "[TODO] Hidden",
+        "date": "Date"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -4086,6 +4140,55 @@
       "failed": "[TODO] Export failed",
       "offline": "[TODO] Export requires an internet connection",
       "cancel": "[TODO] Cancel"
+    },
+    "amendments": {
+      "button": "Modifier",
+      "title": "Modifier la réponse",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi modifiez-vous cette réponse ?",
+      "save": "Enregistrer la modification",
+      "cancel": "Annuler",
+      "confirmTitle": "Confirmer la modification",
+      "confirmMessage": "Cela créera la version {version}. Continuer ?",
+      "history": "Historique des modifications",
+      "noHistory": "Aucune modification pour l'instant",
+      "version": "Version {version}",
+      "changedFields": "Champs modifiés : {fields}",
+      "amendedBy": "Modifié par {user}",
+      "amendedAt": "le {date}",
+      "offline": "Les modifications nécessitent une connexion internet",
+      "noChanges": "Aucune modification détectée",
+      "success": "Modification enregistrée"
+    },
+    "profiles": {
+      "tab": "Profils",
+      "title": "Configurations de profil",
+      "add": "Ajouter un profil",
+      "edit": "Modifier le profil",
+      "delete": "Supprimer le profil",
+      "scopeType": "Type de portée",
+      "scopeId": "Portée",
+      "priority": "Priorité",
+      "fieldOverrides": "Remplacements de champ",
+      "sectionOverrides": "Remplacements de section",
+      "visible": "Visible",
+      "required": "Obligatoire",
+      "defaultValue": "Valeur par défaut",
+      "labelOverride": "Remplacement du libellé",
+      "save": "Enregistrer le profil",
+      "cancel": "Annuler",
+      "deleteConfirm": "Voulez-vous vraiment supprimer ce profil ?",
+      "success": "Profil enregistré",
+      "deleteSuccess": "Profil supprimé"
+    },
+    "pivot": {
+      "status": "État du tableau croisé",
+      "fresh": "À jour",
+      "pending": "En attente",
+      "refreshing": "Actualisation...",
+      "failed": "Échec",
+      "refresh": "Actualiser",
+      "lastRefreshed": "Dernière actualisation : {date}"
     }
   },
   "reportDesigner": {
@@ -5267,7 +5370,11 @@
       "actionDelete": "Supprimer",
       "selected": "{count, plural, one {# ligne sélectionnée} other {# lignes sélectionnées}}",
       "clearSelection": "Effacer la sélection",
-      "emptyValue": "Vide"
+      "emptyValue": "Vide",
+      "codeCopied": "Copié",
+      "columnCode": "Code",
+      "copyCode": "Copier {code}",
+      "present": "Présent"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clé sélectionnée} other {# clés sélectionnées}}",
@@ -5279,7 +5386,8 @@
       "deleteBulkConfirm": "Supprimer {count, plural, one {# clé} other {# clés}} ? Une entrée DELETE sera enregistrée dans l’historique.",
       "targetLanguage": "Langue cible",
       "noActiveLanguages": "Aucune langue active.",
-      "generateWithAI": "Générer avec IA"
+      "generateWithAI": "Générer avec IA",
+      "cancel": "Annuler"
     },
     "editPanel": {
       "newTitle": "Créer une nouvelle clé",
@@ -5328,7 +5436,11 @@
       "codeTaken": "Ce code est déjà utilisé.",
       "previewButton": "Aperçu",
       "previewButtonAria": "Aperçu dans la langue actuelle",
-      "sharedBadge": "Traduction partagée"
+      "sharedBadge": "Traduction partagée",
+      "codeLabel": "Code (optionnel)",
+      "keyPathTaken": "Ce chemin de clé est déjà utilisé.",
+      "valueAria": "Traduction en {lang}",
+      "valuePlaceholder": "Saisissez la traduction en {lang}…"
     },
     "modals": {
       "import": {
@@ -5343,7 +5455,40 @@
         "previewUnchanged": "Inchangées",
         "applyButton": "Appliquer les changements",
         "cancel": "Annuler",
-        "summary": "{added} nouvelles · {modified} modifiées · {removed} supprimées"
+        "summary": "{added} nouvelles · {modified} modifiées · {removed} supprimées",
+        "analyze": "Analyser",
+        "apply": "Appliquer",
+        "autofillDescription": "Après l'import, certaines langues actives ont encore des traductions manquantes sur les clés importées. Choisissez les langues à remplir automatiquement avec l'IA.",
+        "autofillJobLabel": "Remplissage auto : {count} traductions",
+        "autofillTitle": "Remplir automatiquement les traductions manquantes",
+        "back": "Retour",
+        "chooseFiles": "Choisir des fichiers",
+        "duplicatesHeader": "Doublons possibles — vérifiez avant d'importer",
+        "generateSelected": "Générer pour les langues sélectionnées",
+        "ignore": "Ignorer",
+        "merge": "Fusionner",
+        "merged": "Fusionné",
+        "missingCount": "{count} manquantes",
+        "moreRows": "+ {count} de plus…",
+        "noDuplicates": "Aucun doublon probable détecté.",
+        "reviewBeforeSaving": "Réviser avant d'enregistrer (ouvrir la révision groupée une fois l'IA terminée)",
+        "sectionModified": "Modifiées ({count})",
+        "sectionNewKeys": "Nouvelles clés ({count})",
+        "sectionUnchanged": "Inchangées ({count})",
+        "skipStep": "Ignorer cette étape",
+        "thinking": "Réflexion…",
+        "toastAiNotConfigured": "IA non configurée",
+        "toastAiNotConfiguredDetail": "Définissez AI_KEY pour utiliser les fonctions d'IA.",
+        "toastAnalyzeFailed": "Échec de l'analyse",
+        "toastAutofillEnqueued": "Remplissage auto en file d'attente",
+        "toastAutofillEnqueuedDetail": "La fenêtre de révision s'ouvre une fois {count} traductions terminées.",
+        "toastAutofillFailed": "Échec du remplissage auto",
+        "toastImportFailed": "Échec de l'import",
+        "toastImported": "Importé",
+        "toastImportedDetail": "{keys} clés créées, {values} valeurs écrites.",
+        "toastMergeSkipped": "Suggestion de fusion par IA ignorée",
+        "unknown": "Inconnu",
+        "uploadHint": "Importez un fichier JSON par langue. Le nom du fichier doit correspondre au code de langue (p. ex. en.json)."
       },
       "export": {
         "title": "Exporter des traductions",
@@ -5360,7 +5505,12 @@
         "optionSingleLanguage": "Une seule langue (.json)",
         "toastExported": "Exporté",
         "toastFailed": "Échec de l'export",
-        "toastUnknown": "Inconnu"
+        "toastUnknown": "Inconnu",
+        "cancel": "Annuler",
+        "cardDraftHint": "État actuel du brouillon, toutes les langues (ZIP)",
+        "cardPublishedHint": "Valeurs publiées, toutes les langues (ZIP)",
+        "cardSingleHint": "Une seule langue dans un .json",
+        "cardZipHint": "Un JSON par langue, compressé"
       },
       "publish": {
         "title": "Publier une version",
@@ -5441,7 +5591,53 @@
       "addDialogTitle": "Ajouter une langue",
       "addDialogSearch": "Code ISO 639-1 ou nom de langue",
       "addDialogConfirm": "Ajouter",
-      "addDialogCancel": "Annuler"
+      "addDialogCancel": "Annuler",
+      "addDialog": {
+        "add": "Ajouter",
+        "cancel": "Annuler",
+        "code": "Code de langue",
+        "flag": "Drapeau",
+        "hint": "Utilisez un code ISO 639-1 (p. ex. de, ja).",
+        "name": "Nom",
+        "title": "Ajouter une langue"
+      },
+      "aria": {
+        "delete": "Supprimer {name}",
+        "toggleActive": "Activer/désactiver {name}"
+      },
+      "base": "BASE",
+      "col": {
+        "actions": "Actions",
+        "active": "Actif",
+        "coverage": "Couverture",
+        "language": "Langue"
+      },
+      "coverageDetail": "{complete} publiées · {draft} brouillon · {total} total",
+      "deleteDialog": {
+        "body": "Supprimer {name} et toutes ses traductions ? Cette action est irréversible.",
+        "cancel": "Annuler",
+        "confirm": "Supprimer",
+        "title": "Supprimer la langue"
+      },
+      "empty": {
+        "message": "Ajoutez votre première langue pour commencer à traduire.",
+        "title": "Aucune langue pour l'instant"
+      },
+      "emptyNamespaces": {
+        "message": "Créez des clés de traduction pour voir la couverture par espace de noms.",
+        "title": "Aucun espace de noms pour l'instant"
+      },
+      "keyCount": "{count} clés",
+      "namespaceCoverage": "Couverture par espace de noms",
+      "rootNamespace": "(racine)",
+      "toast": {
+        "addFailed": "Échec de l'ajout",
+        "added": "Langue ajoutée",
+        "deleteFailed": "Échec de la suppression",
+        "deleted": "Langue supprimée",
+        "error": "Erreur",
+        "unknown": "Erreur inconnue"
+      }
     },
     "versions": {
       "title": "Versions publiées",
@@ -5458,7 +5654,46 @@
       "restore": "Restaurer",
       "restoreConfirm": "Restaurer la version #{version} ? Les valeurs en brouillon seront remplacées.",
       "diff": "Voir les différences",
-      "noVersions": "Aucune version publiée pour l’instant."
+      "noVersions": "Aucune version publiée pour l’instant.",
+      "col": {
+        "actions": "Actions",
+        "by": "Par",
+        "keys": "Clés",
+        "label": "Libellé",
+        "number": "Version",
+        "published": "Publié",
+        "sync": "Synchro"
+      },
+      "currentDraft": "Brouillon actuel",
+      "empty": {
+        "message": "Publiez votre première version pour créer un instantané.",
+        "title": "Aucune version pour l'instant"
+      },
+      "noLabel": "(sans libellé)",
+      "pendingChanges": "{count} modifications en attente",
+      "publishVersion": "Publier la version",
+      "restoreDialog": {
+        "body": "Restaurer la version {n} ? Les valeurs du brouillon actuel seront écrasées.",
+        "cancel": "Annuler",
+        "confirm": "Restaurer",
+        "title": "Restaurer la version"
+      },
+      "retrySync": "Réessayer la synchro",
+      "sync": {
+        "COMPLETED": "Synchronisé",
+        "FAILED": "Échec",
+        "IN_PROGRESS": "En cours",
+        "PENDING": "En attente"
+      },
+      "toast": {
+        "restoreFailed": "Échec de la restauration",
+        "restored": "Version restaurée",
+        "restoredDetail": "Le brouillon correspond désormais à la version {n}.",
+        "retryFailed": "Échec de la nouvelle tentative",
+        "syncQueued": "Synchro mise en file d'attente",
+        "syncQueuedDetail": "Nouvelle tentative de synchro JSON.",
+        "unknown": "Erreur inconnue"
+      }
     },
     "history": {
       "title": "Historique des changements",
@@ -5477,7 +5712,54 @@
       "columnActor": "Acteur",
       "columnDetail": "Détail",
       "revert": "Revenir",
-      "empty": "Aucune entrée ne correspond aux filtres actuels."
+      "empty": {
+        "message": "Les modifications apparaîtront ici au fur et à mesure que vous modifiez les traductions.",
+        "title": "Aucun historique pour l'instant"
+      },
+      "changeType": {
+        "AI_GENERATED": "Généré par IA",
+        "CREATE": "Créé",
+        "DELETE": "Supprimé",
+        "IMPORT": "Importé",
+        "PUBLISH": "Publié",
+        "RESTORE": "Restauré",
+        "REVERT": "Annulé",
+        "UPDATE": "Mis à jour"
+      },
+      "col": {
+        "actions": "Actions",
+        "by": "Par",
+        "change": "Modification",
+        "date": "Date",
+        "key": "Clé",
+        "language": "Langue",
+        "type": "Type"
+      },
+      "emptyFiltered": {
+        "message": "Essayez d'ajuster ou d'effacer les filtres.",
+        "title": "Aucune modification correspondante"
+      },
+      "entries": "{count} entrées",
+      "filter": {
+        "allLanguages": "Toutes les langues",
+        "allTypes": "Tous les types",
+        "changeType": "Type de modification",
+        "clear": "Effacer les filtres",
+        "dateRange": "Plage de dates",
+        "language": "Langue"
+      },
+      "range": {
+        "24h": "Dernières 24 h",
+        "30d": "30 derniers jours",
+        "7d": "7 derniers jours",
+        "all": "Tout le temps"
+      },
+      "toast": {
+        "revertFailed": "Échec de l'annulation",
+        "reverted": "Modification annulée",
+        "revertedDetail": "La valeur a été restaurée.",
+        "unknown": "Erreur inconnue"
+      }
     },
     "shared": {
       "title": "Groupes de clés partagées",
@@ -5487,7 +5769,52 @@
       "columnLastEdited": "Dernière édition",
       "promote": "Promouvoir une clé",
       "unshare": "Cesser le partage",
-      "empty": "Aucun groupe partagé pour l’instant."
+      "empty": {
+        "message": "Créez un groupe ou lancez l'analyse IA pour trouver des candidats.",
+        "title": "Aucun groupe partagé"
+      },
+      "aiBanner": {
+        "dismiss": "Ignorer",
+        "subtitle": "Examinez les groupes de clés partageant la même valeur.",
+        "title": "L'IA a trouvé des candidats partagés"
+      },
+      "analyzeHint": "Trouvez des clés ayant des valeurs identiques qui pourraient être partagées.",
+      "analyzeWithAi": "Analyser avec l'IA",
+      "aria": {
+        "deleteGroup": "Supprimer le groupe {name}"
+      },
+      "deleteDialog": {
+        "body": "Supprimer le groupe {name} ? Les clés conservent leurs valeurs.",
+        "cancel": "Annuler",
+        "confirm": "Supprimer",
+        "title": "Supprimer le groupe"
+      },
+      "emptyGroup": {
+        "message": "Ajoutez des clés pour partager une valeur unique.",
+        "title": "Aucune clé dans ce groupe"
+      },
+      "keyCount": "{count} clés",
+      "newGroup": "Nouveau groupe",
+      "newGroupDialog": {
+        "cancel": "Annuler",
+        "create": "Créer",
+        "description": "Description",
+        "name": "Nom",
+        "title": "Nouveau groupe partagé"
+      },
+      "sharedTag": "PARTAGÉ",
+      "toast": {
+        "aiNotConfigured": "IA non configurée",
+        "aiNotConfiguredDetail": "Définissez AI_KEY pour utiliser les fonctions d'IA.",
+        "analysisEnqueued": "Analyse mise en file d'attente",
+        "analysisEnqueuedDetail": "Les résultats apparaissent une fois l'IA terminée.",
+        "analyzeFailed": "Échec de l'analyse",
+        "createFailed": "Échec de la création",
+        "deleteFailed": "Échec de la suppression",
+        "deleted": "Groupe supprimé",
+        "groupCreated": "Groupe créé",
+        "unknown": "Erreur inconnue"
+      }
     },
     "glossary": {
       "title": "Glossaire",
@@ -5506,7 +5833,10 @@
       "cancel": "Annuler",
       "delete": "Supprimer",
       "deleteConfirm": "Supprimer l’entrée « {term} » ?",
-      "empty": "Le glossaire est vide — ajoutez le premier terme.",
+      "empty": {
+        "message": "Ajoutez des termes pour garder des traductions cohérentes.",
+        "title": "Aucune entrée de glossaire"
+      },
       "ai": {
         "button": "Créer avec l'IA",
         "dialog": {
@@ -5516,7 +5846,33 @@
         }
       },
       "mandatory": "Obligatoire",
-      "optional": "Optionnel"
+      "optional": "Optionnel",
+      "aria": {
+        "delete": "Supprimer {term}",
+        "edit": "Modifier {term}"
+      },
+      "buildWithAi": "Créer avec l'IA",
+      "col": {
+        "actions": "Actions",
+        "description": "Description",
+        "mandatory": "Obligatoire",
+        "term": "Terme",
+        "translations": "Traductions"
+      },
+      "deleteDialog": {
+        "body": "Supprimer l'entrée de glossaire {term} ?",
+        "cancel": "Annuler",
+        "confirm": "Supprimer",
+        "title": "Supprimer l'entrée"
+      },
+      "emptyTable": "Aucune entrée.",
+      "newEntry": "Nouvelle entrée",
+      "toast": {
+        "deleteFailed": "Échec de la suppression",
+        "deleted": "Entrée supprimée",
+        "loadFailed": "Échec du chargement du glossaire",
+        "unknown": "Erreur inconnue"
+      }
     },
     "aiReports": {
       "title": "Rapports IA",
@@ -5529,7 +5885,51 @@
       "columnActions": "Actions",
       "open": "Ouvrir",
       "rerun": "Relancer",
-      "empty": "Aucun rapport encore — lancez-en un depuis le menu Vérifications IA."
+      "empty": {
+        "message": "Lancez une vérification pour générer un rapport.",
+        "title": "Aucun rapport pour l'instant"
+      },
+      "check": {
+        "glossary": {
+          "description": "Garantit que les termes du glossaire sont traduits de manière cohérente.",
+          "title": "Vérification du glossaire"
+        },
+        "lengths": {
+          "description": "Signale les traductions anormalement longues ou courtes.",
+          "title": "Vérification de la longueur"
+        },
+        "placeholders": {
+          "description": "Vérifie que les espaces réservés correspondent à la langue de base.",
+          "title": "Vérification des espaces réservés"
+        },
+        "tone": {
+          "description": "Vérifie la cohérence du ton pour {name}.",
+          "title": "Vérification du ton — {name}"
+        }
+      },
+      "findings": "{count} résultats",
+      "issues": "Problèmes",
+      "lastRun": "Dernière exécution {at}",
+      "loading": "Chargement…",
+      "neverRun": "Jamais exécuté",
+      "noFindings": "Aucun problème détecté.",
+      "noStructuredFindings": "Aucun résultat structuré.",
+      "ranAt": "Exécuté {at}",
+      "reportFallback": "Rapport",
+      "runAll": "Lancer toutes les vérifications",
+      "stale": "Obsolète",
+      "summary": "Résumé",
+      "toast": {
+        "aiNotConfigured": "IA non configurée",
+        "aiNotConfiguredDetail": "Définissez AI_KEY pour utiliser les fonctions d'IA.",
+        "checkEnqueued": "Vérification mise en file d'attente",
+        "checkEnqueuedDetail": "Les résultats apparaissent une fois l'IA terminée.",
+        "checkFinished": "Vérification terminée",
+        "runFailed": "Échec de l'exécution",
+        "unknown": "Erreur inconnue"
+      },
+      "tone": "Ton",
+      "viewDetails": "Voir les détails"
     },
     "settings": {
       "title": "Paramètres du gestionnaire de traductions",
@@ -5550,7 +5950,61 @@
       "featurePreviewIframe": "Afficher l’iframe d’aperçu dans le panneau d’édition",
       "save": "Enregistrer les paramètres",
       "saved": "Paramètres enregistrés",
-      "saveError": "Impossible d’enregistrer les paramètres"
+      "saveError": "Impossible d’enregistrer les paramètres",
+      "ai": {
+        "contextHelper": "Décrivez votre produit pour que les traductions IA correspondent à son ton.",
+        "contextLabel": "Contexte du projet",
+        "contextPlaceholder": "p. ex. Une plateforme de santé pour cliniques…",
+        "modelHelper": "Modèle utilisé pour les fonctions de traduction par IA.",
+        "modelLabel": "Modèle",
+        "subtitle": "Configurez le comportement de la traduction par IA.",
+        "title": "IA"
+      },
+      "files": {
+        "localesPathHelper": "Emplacement où les fichiers JSON de langue sont écrits.",
+        "localesPathLabel": "Chemin des langues",
+        "previewUrlHelper": "URL de base utilisée pour l'aperçu en contexte.",
+        "previewUrlLabel": "URL d'aperçu",
+        "queryParamHelper": "Paramètre de requête utilisé pour forcer une langue dans l'aperçu.",
+        "queryParamLabel": "Paramètre de requête d'aperçu",
+        "title": "Fichiers"
+      },
+      "maintenance": {
+        "reloadButton": "Recharger",
+        "reloadDescription": "Recharge les valeurs depuis le disque.",
+        "reloadTitle": "Recharger depuis les fichiers",
+        "rerunButton": "Relancer",
+        "rerunDescription": "Réimporte les clés depuis les fichiers JSON de langue.",
+        "rerunTitle": "Relancer le bootstrap",
+        "resetButton": "Réinitialiser",
+        "resetTipsDescription": "Réaffiche les conseils en surbrillance.",
+        "resetTipsTitle": "Réinitialiser les conseils de l'interface",
+        "restartButton": "Redémarrer",
+        "restartOnboardingDescription": "Réaffiche l'assistant de configuration.",
+        "restartOnboardingTitle": "Redémarrer l'intégration",
+        "title": "Maintenance"
+      },
+      "rerunConfirm": {
+        "accept": "Relancer",
+        "header": "Relancer le bootstrap ?",
+        "message": "Cela réimporte les clés depuis les fichiers JSON. Les brouillons existants sont conservés.",
+        "reject": "Annuler"
+      },
+      "toast": {
+        "bootstrapComplete": "Bootstrap terminé",
+        "bootstrapCompleteDetail": "{languages} langues, {keys} clés, {values} valeurs.",
+        "bootstrapFailed": "Échec du bootstrap",
+        "onboardingRestarted": "Intégration redémarrée",
+        "onboardingRestartedDetail": "L'assistant de configuration s'affichera lors de la prochaine visite.",
+        "reloadComplete": "Rechargement terminé",
+        "reloadCompleteDetail": "{newKeys} nouvelles clés, {drafted} en brouillon, {orphaned} orphelines.",
+        "reloadFailed": "Échec du rechargement",
+        "saveFailed": "Échec de l'enregistrement",
+        "saved": "Paramètres enregistrés",
+        "tipsReset": "Conseils réinitialisés",
+        "tipsResetDetail": "Les conseils en surbrillance s'afficheront à nouveau.",
+        "unknown": "Erreur inconnue"
+      }
     },
     "flashcard": {
       "title": "Mode remplissage",
@@ -5568,8 +6022,48 @@
         "title": "Session terminée",
         "summary": "Vous avez traduit {count} clés dans cette session.",
         "continue": "Continuer",
-        "done": "Terminé"
-      }
+        "done": "Terminé",
+        "goToDashboard": "Aller au tableau de bord",
+        "reviewSkipped": "Révision ignorée",
+        "skippedSummary": "{count, plural, one {# ignorée.} other {# ignorées.}}",
+        "summaryFill": "Vous avez rempli {count, plural, one {# traduction} other {# traductions}} pour {lang}.",
+        "summaryReview": "Vous avez révisé {count, plural, one {# traduction} other {# traductions}} pour {lang}."
+      },
+      "acceptAsIs": "Accepter tel quel →",
+      "aiFailed": "Échec de l'IA",
+      "aiNotConfiguredDetail": "Définissez AI_KEY pour utiliser les fonctions d'IA.",
+      "aiNotConfiguredTitle": "IA non configurée",
+      "aiReadyDetail": "Confiance {confidence}%",
+      "aiReadyTitle": "Traduction IA prête",
+      "aiWorking": "IA en cours",
+      "discardBody": "Vous avez des modifications non enregistrées. Quitter quand même ?",
+      "discardCancel": "Continuer à modifier",
+      "discardConfirm": "Abandonner",
+      "discardTitle": "Abandonner les modifications ?",
+      "emptyDetail": "Saisissez une valeur ou utilisez Ignorer.",
+      "emptyFillMessage": "Aucune traduction manquante à remplir pour {lang}.",
+      "emptyFillTitle": "Tout est à jour",
+      "emptyReviewMessage": "Aucune traduction IA en attente de révision pour {lang}.",
+      "emptyReviewTitle": "Rien à réviser",
+      "emptyTitle": "Traduction vide",
+      "fillEyebrow": "Remplir les manquantes",
+      "generateWithAi": "Générer avec l'IA",
+      "goToDashboard": "Aller au tableau de bord",
+      "hintAccept": "Accepter",
+      "hintExit": "Quitter",
+      "hintGenerate": "Générer",
+      "hintSave": "Enregistrer et suivant",
+      "hintSkip": "Ignorer",
+      "inputAriaLabel": "Traduction pour {lang}",
+      "inputPlaceholder": "Traduire en {lang}…",
+      "loadFailed": "Échec du chargement de la file",
+      "loading": "Chargement…",
+      "referenceLabel": "{lang} (référence)",
+      "regenerate": "Régénérer",
+      "reviewEyebrow": "Traduire et réviser",
+      "saveFailed": "Échec de l'enregistrement",
+      "targetLabelReview": "{lang} (brouillon IA)",
+      "unknownError": "Inconnu"
     },
     "review": {
       "title": "Traduire et examiner",
@@ -5595,13 +6089,45 @@
       "next": "Suivant",
       "back": "Précédent",
       "skip": "Passer la visite",
-      "finish": "Compris"
+      "finish": "Compris",
+      "eyebrow": "Gestionnaire de traductions · Configuration",
+      "fillMissing": "Remplir les traductions manquantes",
+      "flowDraft": "Brouillon",
+      "flowEdit": "Modifier",
+      "flowPublish": "Publier",
+      "flowUsers": "Les utilisateurs voient les changements",
+      "loading": "Chargement…",
+      "noLanguages": "Aucune langue active pour l'instant. Ajoutez-en depuis l'onglet Langues.",
+      "readDocs": "Lire la documentation",
+      "skipSetup": "Ignorer la configuration",
+      "startEditing": "Commencer à modifier",
+      "step0Body": "Le gestionnaire de traductions stocke toutes vos chaînes d'interface au même endroit. Les modifications sont enregistrées en tant que brouillons jusqu'à publication.",
+      "step0Title": "Bienvenue",
+      "step1Body": "Voici l'état actuel de vos traductions. Vous pouvez remplir les valeurs manquantes avec le mode fiches ou utiliser l'IA pour les rédiger.",
+      "step1Title": "Vos traductions",
+      "step2Body": "Chaque modification que vous faites est un brouillon. Rien n'est visible par vos utilisateurs tant que vous ne cliquez pas sur Publier.",
+      "step2Title": "Brouillon → Publication",
+      "step3Body": "Voilà pour les bases. Choisissez un point de départ :",
+      "step3Title": "Vous êtes prêt"
     },
     "spotlight": {
       "step1": "Voici le bouton Publier. Cliquez ici pour envoyer les changements en brouillon en production.",
       "step2": "Le menu Vérifications IA regroupe toutes les vérifications automatiques de qualité et de ton.",
       "step3": "Filtrez par langue manquante pour cibler les lacunes de couverture.",
-      "dismiss": "Ignorer"
+      "dismiss": "Ignorer",
+      "gotIt": "Compris →",
+      "skipAll": "Ignorer tous les conseils",
+      "step1Body": "Cela publie votre brouillon pour tous les utilisateurs. Rien n'est mis en ligne tant que vous ne cliquez pas ici.",
+      "step1Title": "Publier pour tous les utilisateurs",
+      "step2Body": "Toutes les modifications sont des brouillons. Vous pouvez expérimenter en toute sécurité.",
+      "step2Title": "Sûr pour expérimenter",
+      "step3Body": "Utilisez ceci pour trouver les clés qui n'ont pas encore été traduites.",
+      "step3Title": "Trouver les traductions manquantes",
+      "step4Body": "Cliquez pour traduire automatiquement ce champ avec l'IA. Vous pouvez le modifier avant d'enregistrer.",
+      "step4Title": "Traduction automatique par IA",
+      "step5Body": "Lancez ceci périodiquement pour trouver les chaînes répétées.",
+      "step5Title": "Analyser les chaînes répétées",
+      "tipCounter": "Conseil {step} sur {total}"
     },
     "preview": {
       "title": "Aperçu en direct",
@@ -5616,7 +6142,10 @@
       "approve": "Approuver",
       "rephrase": "Reformuler",
       "skip": "Ignorer",
-      "empty": "Aucune valeur hors-ton trouvée."
+      "empty": "Aucune valeur hors-ton trouvée.",
+      "colloquial": "Familier",
+      "formal": "Formel",
+      "neutral": "Neutre"
     },
     "tree": {
       "title": "Arbre de namespaces",

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Dialog } from 'primereact/dialog';
@@ -8,6 +9,8 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { AIConfigurationError, aiDetectShared, createGroup, deleteGroup } from '@/lib/api/translations';
 import { Btn, Icon, KeyPathDisplay } from '../_components/ui';
+import { EmptyState } from '../_components/empty-states/EmptyState';
+import { ConfirmDialog } from '../_components/modals/ConfirmDialog';
 import { useTranslationsToast } from '../_hooks/useTranslationsToast';
 import { useAIJobsStore } from '../_hooks/useAIJobsStore';
 import { useAIJobsTracker } from '../_hooks/useAIJobsTracker';
@@ -29,6 +32,7 @@ export interface SharedClientProps {
 
 export function SharedClient({ initialGroups }: SharedClientProps) {
   const router = useRouter();
+  const t = useTranslations('translationManager.shared');
   const toastRef = useTranslationsToast();
   const [groups] = useState(initialGroups);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
@@ -36,7 +40,10 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [hasCandidates, setHasCandidates] = useState(false);
   const [reviewBatchId, setReviewBatchId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<GroupRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const startJob = useAIJobsStore((s) => s.start);
   // Drive the progress bar + onDone callback for the detect-shared job.
   useAIJobsTracker();
@@ -60,27 +67,30 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
         batchId: res.batchId,
         // On completion the tracker calls onDone with whatever batchId the
         // worker reports; fall back to the immediate one if absent.
-        onDone: (batchId) => setReviewBatchId(batchId ?? res.batchId),
+        onDone: (batchId) => {
+          setReviewBatchId(batchId ?? res.batchId);
+          setHasCandidates(true);
+        },
       });
       toastRef.current?.show({
         severity: 'info',
-        summary: 'AI analysis enqueued',
-        detail: 'You will see a review wizard when the job finishes.',
+        summary: t('toast.analysisEnqueued'),
+        detail: t('toast.analysisEnqueuedDetail'),
         life: 3500,
       });
     } catch (e) {
       if (e instanceof AIConfigurationError) {
         toastRef.current?.show({
           severity: 'warn',
-          summary: 'AI not configured',
-          detail: 'Set AI_KEY to use AI features.',
+          summary: t('toast.aiNotConfigured'),
+          detail: t('toast.aiNotConfiguredDetail'),
           life: 4000,
         });
       } else {
         toastRef.current?.show({
           severity: 'error',
-          summary: 'Analyze failed',
-          detail: e instanceof Error ? e.message : 'Unknown',
+          summary: t('toast.analyzeFailed'),
+          detail: e instanceof Error ? e.message : t('toast.unknown'),
           life: 4000,
         });
       }
@@ -94,34 +104,41 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
     setBusy(true);
     try {
       await createGroup({ name, description: description || null });
-      toastRef.current?.show({ severity: 'success', summary: 'Group created', detail: name, life: 2500 });
+      toastRef.current?.show({ severity: 'success', summary: t('toast.groupCreated'), detail: name, life: 2500 });
       setName('');
       setDescription('');
       setNewGroupOpen(false);
       router.refresh();
     } catch (e) {
-      toastRef.current?.show({ severity: 'error', summary: 'Create failed', detail: e instanceof Error ? e.message : 'Unknown', life: 4000 });
+      toastRef.current?.show({ severity: 'error', summary: t('toast.createFailed'), detail: e instanceof Error ? e.message : t('toast.unknown'), life: 4000 });
     } finally {
       setBusy(false);
     }
   };
 
-  const onDelete = async (g: GroupRow) => {
-    if (!window.confirm(`Delete group "${g.name}"? Member keys will be detached but kept.`)) return;
+  const onConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await deleteGroup(g.id);
-      toastRef.current?.show({ severity: 'info', summary: 'Deleted', detail: g.name, life: 2500 });
+      await deleteGroup(pendingDelete.id);
+      toastRef.current?.show({ severity: 'info', summary: t('toast.deleted'), detail: pendingDelete.name, life: 2500 });
+      setPendingDelete(null);
       router.refresh();
     } catch (e) {
-      toastRef.current?.show({ severity: 'error', summary: 'Delete failed', detail: e instanceof Error ? e.message : 'Unknown', life: 4000 });
+      toastRef.current?.show({ severity: 'error', summary: t('toast.deleteFailed'), detail: e instanceof Error ? e.message : t('toast.unknown'), life: 4000 });
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 700, color: 'var(--tm-text)', margin: 0 }}>Shared groups</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+    <div style={{ padding: 24, maxWidth: 960, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <header className="tm-page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div>
+          <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--tm-text)', margin: 0 }}>{t('title')}</h2>
+          <p style={{ fontSize: 13, color: 'var(--tm-text-3)', margin: '4px 0 0' }}>{t('subtitle')}</p>
+        </div>
+        <div className="tm-action-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <AIJobsProgress />
           <Btn
             ref={analyzeBtnRef}
@@ -129,76 +146,106 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
             icon="sparkles"
             onClick={() => void onAnalyzeWithAi()}
             loading={analyzing}
-            title="Detect shared-translation candidates via AI"
+            title={t('analyzeHint')}
           >
-            Analyze with AI
+            {t('analyzeWithAi')}
           </Btn>
           <Btn variant="primary" icon="plus" onClick={() => setNewGroupOpen(true)}>
-            New group
+            {t('newGroup')}
           </Btn>
         </div>
-      </div>
+      </header>
 
-      {groups.length === 0 && (
-        <div style={{ background: '#fff', border: '1px solid var(--tm-border)', borderRadius: 8, padding: 40, textAlign: 'center', color: 'var(--tm-text-3)' }}>
-          No shared groups yet.
+      {/* AI analysis result banner (P2-7) */}
+      {hasCandidates && reviewBatchId && (
+        <div style={{ background: '#faf5ff', border: '1.5px solid #ddd6fe', borderRadius: 9, padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Icon name="sparkles" size={18} color="var(--tm-ai)" />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: '#5b21b6' }}>{t('aiBanner.title')}</div>
+            <div style={{ fontSize: 12, color: '#7c3aed', marginTop: 2 }}>{t('aiBanner.subtitle')}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setHasCandidates(false)}
+            aria-label={t('aiBanner.dismiss')}
+            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#a78bfa' }}
+          >
+            <Icon name="x" size={14} color="currentColor" />
+          </button>
         </div>
       )}
 
-      <Accordion multiple>
-        {groups.map((g) => (
-          <AccordionTab
-            key={g.id}
-            header={
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                <span>
-                  <strong>{g.name}</strong>
-                  <span style={{ color: 'var(--tm-text-3)', fontSize: 12, marginLeft: 8 }}>{g.keys.length} keys</span>
+      {groups.length === 0 ? (
+        <EmptyState
+          icon="share2"
+          title={t('empty.title')}
+          message={t('empty.message')}
+          action={
+            <Btn variant="outline" icon="sparkles" onClick={() => void onAnalyzeWithAi()} loading={analyzing}>
+              {t('analyzeWithAi')}
+            </Btn>
+          }
+        />
+      ) : (
+        <Accordion multiple>
+          {groups.map((g) => (
+            <AccordionTab
+              key={g.id}
+              header={
+                <span style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
+                  <span style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--tm-accent-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Icon name="share2" size={15} color="var(--tm-accent)" />
+                  </span>
+                  <span style={{ display: 'flex', flexDirection: 'column', textAlign: 'left', minWidth: 0 }}>
+                    <strong style={{ color: 'var(--tm-text)' }}>{g.name}</strong>
+                    {g.description && <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{g.description}</span>}
+                  </span>
+                  <span style={{ marginLeft: 6, padding: '2px 8px', borderRadius: 99, background: 'var(--tm-border)', fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', whiteSpace: 'nowrap' }}>
+                    {t('keyCount', { count: g.keys.length })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPendingDelete(g);
+                    }}
+                    aria-label={t('aria.deleteGroup', { name: g.name })}
+                    style={{ marginLeft: 'auto', border: '1px solid var(--tm-border)', background: '#fff', cursor: 'pointer', color: '#dc2626', padding: 5, borderRadius: 5, flexShrink: 0 }}
+                  >
+                    <Icon name="trash" size={13} color="currentColor" />
+                  </button>
                 </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onDelete(g);
-                  }}
-                  style={{
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    color: '#dc2626',
-                    padding: '4px 8px',
-                    fontSize: 12,
-                    fontFamily: 'var(--tm-font)',
-                  }}
-                >
-                  <Icon name="trash" size={13} color="currentColor" />
-                </button>
-              </span>
-            }
-          >
-            {g.description && <p style={{ fontSize: 13, color: 'var(--tm-text-2)', marginBottom: 10 }}>{g.description}</p>}
-            {g.keys.length === 0 && (
-              <div style={{ color: 'var(--tm-text-3)', fontSize: 12 }}>
-                No keys assigned. Assign via the edit panel — toggle "Shared translation".
-              </div>
-            )}
-            {g.keys.map((k) => (
-              <div
-                key={k.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '6px 0',
-                  borderBottom: '1px solid var(--tm-border-light)',
-                }}
-              >
-                <KeyPathDisplay keyPath={k.keyPath} />
-                <span style={{ marginLeft: 'auto', fontFamily: 'var(--tm-mono)', fontSize: 11, color: 'var(--tm-text-3)' }}>{k.code}</span>
-              </div>
-            ))}
-          </AccordionTab>
-        ))}
-      </Accordion>
+              }
+            >
+              {g.keys.length === 0 ? (
+                <div style={{ padding: '24px 8px', textAlign: 'center' }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 10, background: '#f0f3fa', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+                    <Icon name="tag" size={20} color="var(--tm-text-3)" />
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--tm-text-2)', marginBottom: 4 }}>{t('emptyGroup.title')}</div>
+                  <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('emptyGroup.message')}</div>
+                </div>
+              ) : (
+                <div className="tm-hscroll">
+                  {g.keys.map((k) => (
+                    <div
+                      key={k.id}
+                      className="tm-card-row"
+                      style={{ padding: '8px 0', borderBottom: '1px solid var(--tm-border-light)' }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                        <KeyPathDisplay keyPath={k.keyPath} />
+                        <span style={{ fontSize: 9, fontWeight: 700, color: '#6d28d9', background: '#f5f3ff', padding: '1px 4px', borderRadius: 3, border: '1px solid #ddd6fe' }}>{t('sharedTag')}</span>
+                      </span>
+                      <span style={{ fontFamily: 'var(--tm-mono)', fontSize: 11, color: 'var(--tm-text-3)', flexShrink: 0 }}>{k.code}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </AccordionTab>
+          ))}
+        </Accordion>
+      )}
 
       <ReviewCandidatesWizard
         batchId={reviewBatchId}
@@ -206,22 +253,34 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
         onApplied={() => router.refresh()}
       />
 
-      <Dialog header="New shared group" visible={newGroupOpen} onHide={() => setNewGroupOpen(false)} style={{ width: 480 }} modal dismissableMask>
+      <Dialog header={t('newGroupDialog.title')} visible={newGroupOpen} onHide={() => setNewGroupOpen(false)} className="tm-root" style={{ width: 480, maxWidth: '95vw' }} modal dismissableMask>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>Name</label>
+            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: 4 }}>{t('newGroupDialog.name')}</label>
             <InputText value={name} onChange={(e) => setName(e.target.value)} style={{ width: '100%' }} maxLength={255} />
           </div>
           <div>
-            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>Description (optional)</label>
+            <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: 4 }}>{t('newGroupDialog.description')}</label>
             <InputTextarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} style={{ width: '100%' }} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <Btn variant="ghost" onClick={() => setNewGroupOpen(false)}>Cancel</Btn>
-            <Btn variant="primary" onClick={() => void onCreate()} loading={busy} disabled={!name}>Create</Btn>
+            <Btn variant="ghost" onClick={() => setNewGroupOpen(false)}>{t('newGroupDialog.cancel')}</Btn>
+            <Btn variant="primary" onClick={() => void onCreate()} loading={busy} disabled={!name}>{t('newGroupDialog.create')}</Btn>
           </div>
         </div>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={t('deleteDialog.title')}
+        body={pendingDelete ? t('deleteDialog.body', { name: pendingDelete.name }) : ''}
+        confirmLabel={t('deleteDialog.confirm')}
+        cancelLabel={t('deleteDialog.cancel')}
+        variant="danger"
+        busy={deleting}
+        onConfirm={() => void onConfirmDelete()}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

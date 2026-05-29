@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 
 type TabKey =
   | 'translations'
@@ -40,8 +40,16 @@ export function TabsBar() {
   const pathname = usePathname();
   const t = useTranslations('translationManager.shell.tabs');
   const tAria = useTranslations('translationManager.shell.aria');
+  const activeRef = useRef<HTMLAnchorElement | null>(null);
+
+  // P1-3: keep the active tab visible inside the horizontally-scrolling bar.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname]);
+
   return (
     <div
+      className="tm-tabs"
       style={{
         background: '#fff',
         borderBottom: '1px solid var(--tm-border)',
@@ -70,7 +78,14 @@ export function TabsBar() {
           marginBottom: -1,
         };
         return (
-          <Link href={tab.href} key={tab.id} role="tab" aria-selected={isActive} style={style}>
+          <Link
+            href={tab.href}
+            key={tab.id}
+            role="tab"
+            aria-selected={isActive}
+            ref={isActive ? activeRef : undefined}
+            style={style}
+          >
             {t(tab.id)}
             {tab.id === 'translations' && (
               <span

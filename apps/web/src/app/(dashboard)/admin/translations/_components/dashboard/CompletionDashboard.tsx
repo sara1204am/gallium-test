@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { CoverageRing } from './CoverageRing';
 import { AttentionChip, type AttentionType } from './AttentionChip';
 import { CoverageBar, getCoverageColor, Icon } from '../ui';
+import { listKeys, listLanguages, listVersions } from '@/lib/api/translations';
 
 interface LangSummary {
   code: string;
@@ -42,17 +43,15 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
     let cancel = false;
     void (async () => {
       try {
+        // Typed client (auto-retries the post-login `token_missing` race, P0-3).
         const [langsRes, keysRes, versionsRes] = await Promise.all([
-          fetch('/api/translations/languages', { credentials: 'include' }).then((r) => r.json()),
-          fetch('/api/translations/keys?pageSize=1', { credentials: 'include' }).then((r) => r.json()),
-          fetch('/api/translations/versions', { credentials: 'include' }).then((r) => r.json()),
+          listLanguages(),
+          listKeys({ pageSize: 1 }),
+          listVersions(),
         ]);
         if (cancel) return;
         // languages payload: [{ language: {...}, coverage, complete, draft, total }]
-        const rawLangs = (langsRes.languages ?? []) as Array<{
-          language: { code: string; name: string; flag: string | null; isBase: boolean };
-          coverage: number;
-        }>;
+        const rawLangs = langsRes.languages;
         const langs: LangSummary[] = rawLangs.map((row) => ({
           code: row.language.code,
           name: row.language.name,

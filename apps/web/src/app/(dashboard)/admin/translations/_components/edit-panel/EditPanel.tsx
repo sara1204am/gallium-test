@@ -515,7 +515,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       blockScroll
       style={{ width: '600px', maxWidth: '95vw' }}
       contentStyle={{ height: '88vh', display: 'flex', flexDirection: 'column', padding: '1.25rem' }}
-      className="tm-edit-panel"
+      className="tm-root tm-edit-panel tm-modal-panel"
       aria-modal="true"
     >
       {loading && (
@@ -636,10 +636,11 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <div>
-                      <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        keyPath
+                      <label htmlFor="tm-edit-keypath" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
+                        {t('keyPathLabel')}
                       </label>
                       <InputText
+                        id="tm-edit-keypath"
                         value={keyPath}
                         onChange={(e) => setKeyPath(e.target.value)}
                         invalid={Boolean(keyPathError || keyPathTaken)}
@@ -652,7 +653,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                       )}
                       {keyPathTaken && (
                         <div style={{ color: 'var(--tm-danger)', fontSize: 11, marginTop: 4 }}>
-                          This keyPath is already in use.
+                          {t('keyPathTaken')}
                         </div>
                       )}
                       {isNew && baseLang && (
@@ -670,10 +671,11 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                       )}
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        Code (optional)
+                      <label htmlFor="tm-edit-code" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
+                        {t('codeLabel')}
                       </label>
                       <InputText
+                        id="tm-edit-code"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
                         invalid={codeTaken}
@@ -687,10 +689,11 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                       )}
                     </div>
                     <div>
-                      <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        Description (optional)
+                      <label htmlFor="tm-edit-description" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
+                        {t('descriptionLabel')}
                       </label>
                       <InputTextarea
+                        id="tm-edit-description"
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         rows={2}
@@ -849,7 +852,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                             }}
                             rows={4}
                             style={{ width: '100%' }}
-                            placeholder={lang.isBase ? 'Enter the base translation…' : `Enter ${lang.name} translation…`}
+                            aria-label={t('valueAria', { lang: lang.name })}
+                            placeholder={t('valuePlaceholder', { lang: lang.name })}
                             disabled={aiState.generating}
                           />
                           {aiState.generating && <div className="tm-skeleton-shimmer" aria-hidden />}

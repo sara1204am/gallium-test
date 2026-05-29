@@ -5,8 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
-import type { OverlayPanel } from 'primereact/overlaypanel';
-import { Btn, Icon } from '../ui';
+import { Btn } from '../ui';
 import { NotificationsBell } from './NotificationsBell';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
@@ -14,7 +13,7 @@ import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
 import { AIJobsProgress } from './AIJobsProgress';
 import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
 import { useSpotlight } from '../onboarding/SpotlightContext';
-import { listKeys } from '@/lib/api/translations';
+import { listKeys, listLanguages } from '@/lib/api/translations';
 
 export interface TranslationsToolbarProps {
   onNewKey: () => void;
@@ -59,8 +58,7 @@ export function TranslationsToolbar({
   const sp = useSearchParams();
   const t = useTranslations('translationManager.toolbar');
   const tAria = useTranslations('translationManager.shell.aria');
-  const exportButtonRef = useRef<HTMLButtonElement>(null);
-  const exportPanelRef = useRef<OverlayPanel>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
   const publishWrapperRef = useRef<HTMLDivElement | null>(null);
   const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -150,12 +148,11 @@ export function TranslationsToolbar({
   useEffect(() => {
     void (async () => {
       try {
-        const langsRes = await fetch('/api/translations/languages', { credentials: 'include' }).then((r) => r.json());
+        // Typed client (auto-retries the post-login `token_missing` race, P0-3).
+        const langsRes = await listLanguages();
         const langs: NamespaceOption[] = [
           { label: t('missingLangAll'), value: 'all' },
-          ...(langsRes.languages ?? []).map(
-            (l: { language: { code: string; name: string } }) => ({ label: l.language.name, value: l.language.code }),
-          ),
+          ...langsRes.languages.map((l) => ({ label: l.language.name, value: l.language.code })),
         ];
         setLangOptions(langs);
       } catch {
@@ -163,11 +160,9 @@ export function TranslationsToolbar({
       }
       try {
         // Derive namespaces from a sample fetch — first segment of each keyPath.
-        const keysRes = await fetch('/api/translations/keys?pageSize=200', { credentials: 'include' }).then((r) =>
-          r.json(),
-        );
+        const keysRes = await listKeys({ pageSize: 200 });
         const set = new Set<string>();
-        for (const k of keysRes.keys ?? []) {
+        for (const k of keysRes.keys) {
           if (k.namespace) set.add(k.namespace);
         }
         setNamespaces([
@@ -198,7 +193,7 @@ export function TranslationsToolbar({
       }}
     >
       {/* Row 1 — filters */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="tm-toolbar-row1-filters" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className="p-input-icon-left" style={{ flex: 1, minWidth: 220, maxWidth: 360 }}>
           <i className="pi pi-search" aria-hidden="true" />
           <InputText
@@ -217,6 +212,7 @@ export function TranslationsToolbar({
             pushFilter('namespace', e.value);
           }}
           placeholder={t('namespacePlaceholder')}
+          aria-label={t('namespacePlaceholder')}
           style={{ minWidth: 160 }}
         />
         <Dropdown
@@ -227,6 +223,7 @@ export function TranslationsToolbar({
             pushFilter('status', e.value);
           }}
           placeholder={t('statusPlaceholder')}
+          aria-label={t('statusPlaceholder')}
           style={{ minWidth: 160 }}
         />
         <div ref={missingLangWrapperRef}>
@@ -238,6 +235,7 @@ export function TranslationsToolbar({
               pushFilter('missingLang', e.value === 'all' ? '' : e.value);
             }}
             placeholder={t('missingLangPlaceholder')}
+            aria-label={t('missingLangPlaceholder')}
             style={{ minWidth: 160 }}
           />
         </div>
@@ -247,37 +245,16 @@ export function TranslationsToolbar({
       </div>
 
       {/* Row 2 — actions */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Btn variant="primary" icon="plus" onClick={onNewKey}>
+      <div className="tm-action-row" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Btn variant="outline" icon="plus" onClick={onNewKey}>
           {t('newKey')}
         </Btn>
         <Btn variant="outline" icon="upload" onClick={onOpenImport}>
           {t('import')}
         </Btn>
-        <button
-          type="button"
-          ref={exportButtonRef}
-          onClick={(e) => exportPanelRef.current?.toggle(e)}
-          aria-haspopup="menu"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '7px 12px',
-            border: '1px solid var(--tm-border)',
-            borderRadius: 6,
-            background: '#fff',
-            color: 'var(--tm-text)',
-            cursor: 'pointer',
-            fontFamily: 'var(--tm-font)',
-            fontSize: 13,
-            fontWeight: 500,
-          }}
-        >
-          <Icon name="download" size={13} color="currentColor" />
+        <Btn variant="outline" icon="download" onClick={() => setExportOpen(true)} aria-haspopup="dialog">
           {t('export')}
-          <Icon name="chevronDown" size={11} color="currentColor" />
-        </button>
+        </Btn>
         <Btn
           variant="outline"
           icon="sparkles"
@@ -297,7 +274,7 @@ export function TranslationsToolbar({
           {t('docs')}
         </Btn>
       </div>
-      <ExportMenu ref={exportPanelRef} languages={languages} />
+      <ExportMenu open={exportOpen} onClose={() => setExportOpen(false)} languages={languages} />
       <AIChecksMenu
         ref={aiChecksRef}
         languages={languages}

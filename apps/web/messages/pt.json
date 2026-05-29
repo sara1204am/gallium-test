@@ -139,8 +139,17 @@
     "filterBtn": "Filtrar",
     "exportCsv": "↓ CSV",
     "exportXlsx": "↓ XLSX",
+    "exportPdf": "↓ PDF",
+    "copyTsv": "Copiar",
     "viewsBtn": "Visualizações",
     "clearFilters": "Limpar filtros",
+    "edit": "Editar",
+    "filterApply": "Aplicar",
+    "exportBtn": "Exportar",
+    "explainWithAi": "Explicar com IA",
+    "newRecord": "Novo",
+    "quickFiltersAriaLabel": "Filtros rápidos",
+    "tableCaption": "{count} registros visíveis",
     "filterPlaceholder": "Filtrar…",
     "filterSelectAll": "Todas",
     "rowActionsAriaLabel": "Ações da linha",
@@ -154,7 +163,12 @@
       "unpin": "Desafixar",
       "pinLeft": "Fixar à esquerda",
       "unpinAriaLabel": "Desafixar coluna",
-      "pinLeftAriaLabel": "Fixar coluna à esquerda"
+      "pinLeftAriaLabel": "Fixar coluna à esquerda",
+      "moveLeftAriaLabel": "Mover coluna para a esquerda",
+      "moveRightAriaLabel": "Mover coluna para a direita",
+      "resizeAriaLabel": "Redimensionar {column}",
+      "resetDefaults": "Redefinir padrões",
+      "done": "Concluído"
     },
     "view": {
       "namePlaceholder": "Nome da visualização…",
@@ -165,7 +179,29 @@
       "selectAllAriaLabel": "Selecionar todas as linhas",
       "selectRowAriaLabel": "Selecionar linha",
       "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
-      "clear": "Limpar"
+      "clear": "Limpar",
+      "edit": "Edição em massa",
+      "copy": "Copiar linhas",
+      "copyHint": "copiar seleção",
+      "editDialogTitle": "Editar linhas selecionadas",
+      "field": "Campo",
+      "value": "Valor",
+      "cancel": "Cancelar",
+      "apply": "Aplicar"
+    },
+    "group": {
+      "byAriaLabel": "Agrupar linhas por",
+      "none": "Sem agrupamento",
+      "unknown": "Desconhecido",
+      "by": "Agrupar por"
+    },
+    "expand": {
+      "columnAriaLabel": "Controles de linha expandida",
+      "expandAriaLabel": "Expandir linha",
+      "collapseAriaLabel": "Recolher linha"
+    },
+    "summary": {
+      "label": "Resumo"
     },
     "footer": {
       "total": "{count} no total",
@@ -186,6 +222,9 @@
       "groupLabel": "Grupo {number}",
       "removeGroupAriaLabel": "Remover grupo",
       "conditionValuePlaceholder": "valor",
+      "fieldAriaLabel": "Campo do filtro",
+      "operatorAriaLabel": "Operador do filtro",
+      "valueAriaLabel": "Valor do filtro",
       "removeConditionAriaLabel": "Remover condição",
       "addCondition": "+ condição"
     },
@@ -212,7 +251,21 @@
       "title": "Configurações",
       "scrollMode": "Modo de rolagem",
       "infinite": "Rolagem infinita",
-      "paginate": "Paginação"
+      "paginate": "Paginação",
+      "density": "Densidade",
+      "density_compact": "Compacta",
+      "density_comfortable": "Confortável",
+      "density_spacious": "Espaçosa",
+      "display": "Exibição",
+      "summaryRow": "Linha de resumo",
+      "footerBar": "Barra de rodapé",
+      "autoRefresh": "Atualização automática (30s)"
+    },
+    "header": {
+      "shown": "exibidos",
+      "total": "no total",
+      "filtersActive": "filtro ativo",
+      "filtersActive_plural": "filtros ativos"
     }
   },
   "contactForm": {
@@ -3383,7 +3436,8 @@
         "editor": "[TODO] Rich text",
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
-        "hidden": "[TODO] Hidden"
+        "hidden": "[TODO] Hidden",
+        "date": "Data"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -4086,6 +4140,55 @@
       "failed": "[TODO] Export failed",
       "offline": "[TODO] Export requires an internet connection",
       "cancel": "[TODO] Cancel"
+    },
+    "amendments": {
+      "button": "Alterar",
+      "title": "Alterar resposta",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Por que você está alterando esta resposta?",
+      "save": "Salvar alteração",
+      "cancel": "Cancelar",
+      "confirmTitle": "Confirmar alteração",
+      "confirmMessage": "Isso criará a versão {version}. Continuar?",
+      "history": "Histórico de alterações",
+      "noHistory": "Ainda não há alterações",
+      "version": "Versão {version}",
+      "changedFields": "Campos alterados: {fields}",
+      "amendedBy": "Alterado por {user}",
+      "amendedAt": "em {date}",
+      "offline": "As alterações exigem conexão com a internet",
+      "noChanges": "Nenhuma alteração detectada",
+      "success": "Alteração salva"
+    },
+    "profiles": {
+      "tab": "Perfis",
+      "title": "Configurações de perfil",
+      "add": "Adicionar perfil",
+      "edit": "Editar perfil",
+      "delete": "Excluir perfil",
+      "scopeType": "Tipo de escopo",
+      "scopeId": "Escopo",
+      "priority": "Prioridade",
+      "fieldOverrides": "Substituições de campo",
+      "sectionOverrides": "Substituições de seção",
+      "visible": "Visível",
+      "required": "Obrigatório",
+      "defaultValue": "Valor padrão",
+      "labelOverride": "Substituição de rótulo",
+      "save": "Salvar perfil",
+      "cancel": "Cancelar",
+      "deleteConfirm": "Tem certeza de que deseja excluir este perfil?",
+      "success": "Perfil salvo",
+      "deleteSuccess": "Perfil excluído"
+    },
+    "pivot": {
+      "status": "Status do pivô",
+      "fresh": "Atualizado",
+      "pending": "Pendente",
+      "refreshing": "Atualizando...",
+      "failed": "Falhou",
+      "refresh": "Atualizar",
+      "lastRefreshed": "Última atualização: {date}"
     }
   },
   "reportDesigner": {
@@ -5229,7 +5332,25 @@
       "docs": "[TODO] Docs",
       "more": "[TODO] More",
       "viewModeTable": "[TODO] Table view",
-      "viewModeTree": "[TODO] Tree view"
+      "viewModeTree": "[TODO] Tree view",
+      "aiChecksMenu": {
+        "sectionGenerate": "[TODO] Generate",
+        "sectionAnalysis": "[TODO] Analysis",
+        "genMissingLang": "[TODO] Generate missing {lang}",
+        "genMissingSub": "[TODO] {count} keys missing {code}",
+        "genAll": "[TODO] Generate all missing translations",
+        "genAllSub": "[TODO] Across every active language",
+        "detectShared": "[TODO] Detect shared translation candidates",
+        "detectSharedSub": "[TODO] Find repeated strings across keyPaths",
+        "detectSemantic": "[TODO] Detect semantic duplicates",
+        "detectSemanticSub": "[TODO] Same meaning, different wording",
+        "checkPlaceholders": "[TODO] Check placeholder integrity",
+        "checkPlaceholdersSub": "[TODO] Background job — notifies on completion",
+        "checkLengths": "[TODO] Check translation lengths",
+        "checkLengthsSub": "[TODO] Runs synchronously",
+        "checkGlossary": "[TODO] Check glossary consistency",
+        "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
+      }
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -5248,7 +5369,12 @@
       "actionHistory": "[TODO] History",
       "actionDelete": "[TODO] Delete",
       "selected": "[TODO] {count, plural, one {# row selected} other {# rows selected}}",
-      "clearSelection": "[TODO] Clear selection"
+      "clearSelection": "[TODO] Clear selection",
+      "emptyValue": "[TODO] Empty",
+      "codeCopied": "Copiado",
+      "columnCode": "Código",
+      "copyCode": "Copiar {code}",
+      "present": "Presente"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -5260,7 +5386,8 @@
       "deleteBulkConfirm": "[TODO] Delete {count, plural, one {# key} other {# keys}}? This will record a DELETE history row.",
       "targetLanguage": "[TODO] Target language",
       "noActiveLanguages": "[TODO] No active languages.",
-      "generateWithAI": "[TODO] Generate with AI"
+      "generateWithAI": "[TODO] Generate with AI",
+      "cancel": "Cancelar"
     },
     "editPanel": {
       "newTitle": "[TODO] Create new key",
@@ -5288,7 +5415,32 @@
       "createdBy": "[TODO] Created by {name} on {date}",
       "unsavedChanges": "[TODO] You have unsaved changes",
       "discardConfirm": "[TODO] Discard unsaved changes?",
-      "lengthExceeded": "[TODO] {count} characters over the recommended limit"
+      "lengthExceeded": "[TODO] {count} characters over the recommended limit",
+      "ai": {
+        "semanticValidate": {
+          "empty": "[TODO] AI validation found no issues.",
+          "language": "[TODO] Language: {lang}",
+          "suggestionPrefix": "[TODO] Suggestion: {value}",
+          "apply": "[TODO] Apply"
+        },
+        "suggestions": {
+          "title": "[TODO] 3 alternatives",
+          "tone": {
+            "formal": "[TODO] Formal",
+            "neutral": "[TODO] Neutral",
+            "colloquial": "[TODO] Colloquial"
+          }
+        }
+      },
+      "codePlaceholder": "[TODO] Auto-derived from keyPath",
+      "codeTaken": "[TODO] This code is already in use.",
+      "previewButton": "[TODO] Preview",
+      "previewButtonAria": "[TODO] Preview in current language",
+      "sharedBadge": "[TODO] Shared translation",
+      "codeLabel": "Código (opcional)",
+      "keyPathTaken": "Este caminho de chave já está em uso.",
+      "valueAria": "Tradução em {lang}",
+      "valuePlaceholder": "Insira a tradução em {lang}…"
     },
     "modals": {
       "import": {
@@ -5303,7 +5455,40 @@
         "previewUnchanged": "[TODO] Unchanged",
         "applyButton": "[TODO] Apply changes",
         "cancel": "[TODO] Cancel",
-        "summary": "[TODO] {added} new · {modified} modified · {removed} removed"
+        "summary": "[TODO] {added} new · {modified} modified · {removed} removed",
+        "analyze": "Analisar",
+        "apply": "Aplicar",
+        "autofillDescription": "Após a importação, alguns idiomas ativos ainda têm traduções faltando nas chaves importadas. Escolha os idiomas que deseja preencher automaticamente com IA.",
+        "autofillJobLabel": "Preenchimento automático: {count} traduções",
+        "autofillTitle": "Preencher automaticamente as traduções faltantes",
+        "back": "Voltar",
+        "chooseFiles": "Escolher arquivos",
+        "duplicatesHeader": "Possíveis duplicatas — revise antes de importar",
+        "generateSelected": "Gerar para os idiomas selecionados",
+        "ignore": "Ignorar",
+        "merge": "Mesclar",
+        "merged": "Mesclado",
+        "missingCount": "{count} faltando",
+        "moreRows": "+ {count} mais…",
+        "noDuplicates": "Nenhuma duplicata provável detectada.",
+        "reviewBeforeSaving": "Revisar antes de salvar (abrir o diálogo de revisão em lote quando a IA terminar)",
+        "sectionModified": "Modificadas ({count})",
+        "sectionNewKeys": "Novas chaves ({count})",
+        "sectionUnchanged": "Inalteradas ({count})",
+        "skipStep": "Pular esta etapa",
+        "thinking": "Pensando…",
+        "toastAiNotConfigured": "IA não configurada",
+        "toastAiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
+        "toastAnalyzeFailed": "Falha ao analisar",
+        "toastAutofillEnqueued": "Preenchimento automático na fila",
+        "toastAutofillEnqueuedDetail": "O diálogo de revisão abre quando {count} traduções terminarem.",
+        "toastAutofillFailed": "Falha no preenchimento automático",
+        "toastImportFailed": "Falha na importação",
+        "toastImported": "Importado",
+        "toastImportedDetail": "Criadas {keys} chaves, gravados {values} valores.",
+        "toastMergeSkipped": "Sugestão de mesclagem por IA ignorada",
+        "unknown": "Desconhecido",
+        "uploadHint": "Envie um arquivo JSON por idioma. O nome do arquivo deve corresponder ao código do idioma (ex.: en.json)."
       },
       "export": {
         "title": "[TODO] Export translations",
@@ -5311,7 +5496,21 @@
         "all": "[TODO] All languages (ZIP)",
         "publishedOnly": "[TODO] Published values only",
         "includeDraft": "[TODO] Include draft values",
-        "download": "[TODO] Download"
+        "download": "[TODO] Download",
+        "allLanguages": "[TODO] All languages",
+        "optionsHeader": "[TODO] Export options",
+        "optionPublishedOnly": "[TODO] Published only (ZIP, all langs)",
+        "optionDraftState": "[TODO] Draft state (ZIP, all langs)",
+        "optionAllLanguagesZip": "[TODO] All languages (ZIP)",
+        "optionSingleLanguage": "[TODO] Single language (.json)",
+        "toastExported": "[TODO] Exported",
+        "toastFailed": "[TODO] Export failed",
+        "toastUnknown": "[TODO] Unknown",
+        "cancel": "Cancelar",
+        "cardDraftHint": "Estado atual do rascunho, todos os idiomas (ZIP)",
+        "cardPublishedHint": "Valores publicados, todos os idiomas (ZIP)",
+        "cardSingleHint": "Um único idioma como um .json",
+        "cardZipHint": "Um JSON por idioma, compactado"
       },
       "publish": {
         "title": "[TODO] Publish version",
@@ -5333,7 +5532,10 @@
       },
       "docs": {
         "title": "[TODO] Documentation",
-        "close": "[TODO] Close"
+        "close": "[TODO] Close",
+        "loading": "[TODO] Loading documentation…",
+        "loadError": "[TODO] Could not load documentation.",
+        "navLabel": "[TODO] Documentation sections"
       },
       "quickSearch": {
         "title": "[TODO] Quick search",
@@ -5389,7 +5591,53 @@
       "addDialogTitle": "[TODO] Add a language",
       "addDialogSearch": "[TODO] Search ISO 639-1 code or language name",
       "addDialogConfirm": "[TODO] Add",
-      "addDialogCancel": "[TODO] Cancel"
+      "addDialogCancel": "[TODO] Cancel",
+      "addDialog": {
+        "add": "Adicionar",
+        "cancel": "Cancelar",
+        "code": "Código do idioma",
+        "flag": "Bandeira",
+        "hint": "Use um código ISO 639-1 (ex.: de, ja).",
+        "name": "Nome",
+        "title": "Adicionar idioma"
+      },
+      "aria": {
+        "delete": "Excluir {name}",
+        "toggleActive": "Ativar/desativar {name}"
+      },
+      "base": "BASE",
+      "col": {
+        "actions": "Ações",
+        "active": "Ativo",
+        "coverage": "Cobertura",
+        "language": "Idioma"
+      },
+      "coverageDetail": "{complete} publicadas · {draft} rascunho · {total} total",
+      "deleteDialog": {
+        "body": "Excluir {name} e todas as suas traduções? Isso não pode ser desfeito.",
+        "cancel": "Cancelar",
+        "confirm": "Excluir",
+        "title": "Excluir idioma"
+      },
+      "empty": {
+        "message": "Adicione seu primeiro idioma para começar a traduzir.",
+        "title": "Ainda não há idiomas"
+      },
+      "emptyNamespaces": {
+        "message": "Crie algumas chaves de tradução para ver a cobertura por namespace.",
+        "title": "Ainda não há namespaces"
+      },
+      "keyCount": "{count} chaves",
+      "namespaceCoverage": "Cobertura por namespace",
+      "rootNamespace": "(raiz)",
+      "toast": {
+        "addFailed": "Falha ao adicionar",
+        "added": "Idioma adicionado",
+        "deleteFailed": "Falha ao excluir",
+        "deleted": "Idioma excluído",
+        "error": "Erro",
+        "unknown": "Erro desconhecido"
+      }
     },
     "versions": {
       "title": "[TODO] Published versions",
@@ -5406,7 +5654,46 @@
       "restore": "[TODO] Restore",
       "restoreConfirm": "[TODO] Restore version #{version}? Draft values will be replaced.",
       "diff": "[TODO] View diff",
-      "noVersions": "[TODO] No versions published yet."
+      "noVersions": "[TODO] No versions published yet.",
+      "col": {
+        "actions": "Ações",
+        "by": "Por",
+        "keys": "Chaves",
+        "label": "Rótulo",
+        "number": "Versão",
+        "published": "Publicado",
+        "sync": "Sincronização"
+      },
+      "currentDraft": "Rascunho atual",
+      "empty": {
+        "message": "Publique sua primeira versão para criar um snapshot.",
+        "title": "Ainda não há versões"
+      },
+      "noLabel": "(sem rótulo)",
+      "pendingChanges": "{count} alterações pendentes",
+      "publishVersion": "Publicar versão",
+      "restoreDialog": {
+        "body": "Restaurar a versão {n}? Os valores do rascunho atual serão substituídos.",
+        "cancel": "Cancelar",
+        "confirm": "Restaurar",
+        "title": "Restaurar versão"
+      },
+      "retrySync": "Repetir sincronização",
+      "sync": {
+        "COMPLETED": "Sincronizado",
+        "FAILED": "Falhou",
+        "IN_PROGRESS": "Em andamento",
+        "PENDING": "Pendente"
+      },
+      "toast": {
+        "restoreFailed": "Falha ao restaurar",
+        "restored": "Versão restaurada",
+        "restoredDetail": "O rascunho agora corresponde à versão {n}.",
+        "retryFailed": "Falha ao tentar novamente",
+        "syncQueued": "Sincronização na fila",
+        "syncQueuedDetail": "Tentando novamente a sincronização JSON.",
+        "unknown": "Erro desconhecido"
+      }
     },
     "history": {
       "title": "[TODO] Change history",
@@ -5425,7 +5712,54 @@
       "columnActor": "[TODO] Actor",
       "columnDetail": "[TODO] Detail",
       "revert": "[TODO] Revert",
-      "empty": "[TODO] No history matches the current filters."
+      "empty": {
+        "message": "As alterações aparecerão aqui à medida que você editar as traduções.",
+        "title": "Ainda não há histórico"
+      },
+      "changeType": {
+        "AI_GENERATED": "Gerado por IA",
+        "CREATE": "Criado",
+        "DELETE": "Excluído",
+        "IMPORT": "Importado",
+        "PUBLISH": "Publicado",
+        "RESTORE": "Restaurado",
+        "REVERT": "Revertido",
+        "UPDATE": "Atualizado"
+      },
+      "col": {
+        "actions": "Ações",
+        "by": "Por",
+        "change": "Alteração",
+        "date": "Data",
+        "key": "Chave",
+        "language": "Idioma",
+        "type": "Tipo"
+      },
+      "emptyFiltered": {
+        "message": "Tente ajustar ou limpar os filtros.",
+        "title": "Nenhuma alteração correspondente"
+      },
+      "entries": "{count} entradas",
+      "filter": {
+        "allLanguages": "Todos os idiomas",
+        "allTypes": "Todos os tipos",
+        "changeType": "Tipo de alteração",
+        "clear": "Limpar filtros",
+        "dateRange": "Intervalo de datas",
+        "language": "Idioma"
+      },
+      "range": {
+        "24h": "Últimas 24 h",
+        "30d": "Últimos 30 dias",
+        "7d": "Últimos 7 dias",
+        "all": "Todo o período"
+      },
+      "toast": {
+        "revertFailed": "Falha ao reverter",
+        "reverted": "Alteração revertida",
+        "revertedDetail": "O valor foi restaurado.",
+        "unknown": "Erro desconhecido"
+      }
     },
     "shared": {
       "title": "[TODO] Shared key groups",
@@ -5435,7 +5769,52 @@
       "columnLastEdited": "[TODO] Last edited",
       "promote": "[TODO] Promote a key",
       "unshare": "[TODO] Unshare",
-      "empty": "[TODO] No shared groups yet."
+      "empty": {
+        "message": "Crie um grupo ou execute a análise com IA para encontrar candidatos.",
+        "title": "Nenhum grupo compartilhado"
+      },
+      "aiBanner": {
+        "dismiss": "Dispensar",
+        "subtitle": "Revise os grupos de chaves que compartilham o mesmo valor.",
+        "title": "A IA encontrou candidatos compartilhados"
+      },
+      "analyzeHint": "Encontre chaves com valores idênticos que poderiam ser compartilhadas.",
+      "analyzeWithAi": "Analisar com IA",
+      "aria": {
+        "deleteGroup": "Excluir grupo {name}"
+      },
+      "deleteDialog": {
+        "body": "Excluir o grupo {name}? As chaves mantêm seus valores.",
+        "cancel": "Cancelar",
+        "confirm": "Excluir",
+        "title": "Excluir grupo"
+      },
+      "emptyGroup": {
+        "message": "Adicione chaves para compartilhar um único valor.",
+        "title": "Nenhuma chave neste grupo"
+      },
+      "keyCount": "{count} chaves",
+      "newGroup": "Novo grupo",
+      "newGroupDialog": {
+        "cancel": "Cancelar",
+        "create": "Criar",
+        "description": "Descrição",
+        "name": "Nome",
+        "title": "Novo grupo compartilhado"
+      },
+      "sharedTag": "COMPARTILHADO",
+      "toast": {
+        "aiNotConfigured": "IA não configurada",
+        "aiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
+        "analysisEnqueued": "Análise na fila",
+        "analysisEnqueuedDetail": "Os resultados aparecem quando a IA termina.",
+        "analyzeFailed": "Falha na análise",
+        "createFailed": "Falha ao criar",
+        "deleteFailed": "Falha ao excluir",
+        "deleted": "Grupo excluído",
+        "groupCreated": "Grupo criado",
+        "unknown": "Erro desconhecido"
+      }
     },
     "glossary": {
       "title": "[TODO] Glossary",
@@ -5454,7 +5833,46 @@
       "cancel": "[TODO] Cancel",
       "delete": "[TODO] Delete",
       "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": "[TODO] Glossary is empty — add the first term."
+      "empty": {
+        "message": "Adicione termos para manter as traduções consistentes.",
+        "title": "Nenhuma entrada no glossário"
+      },
+      "ai": {
+        "button": "[TODO] Build with AI",
+        "dialog": {
+          "title": "[TODO] Build glossary with AI",
+          "run": "[TODO] Run",
+          "cancel": "[TODO] Cancel"
+        }
+      },
+      "mandatory": "[TODO] Mandatory",
+      "optional": "[TODO] Optional",
+      "aria": {
+        "delete": "Excluir {term}",
+        "edit": "Editar {term}"
+      },
+      "buildWithAi": "Criar com IA",
+      "col": {
+        "actions": "Ações",
+        "description": "Descrição",
+        "mandatory": "Obrigatório",
+        "term": "Termo",
+        "translations": "Traduções"
+      },
+      "deleteDialog": {
+        "body": "Excluir a entrada do glossário {term}?",
+        "cancel": "Cancelar",
+        "confirm": "Excluir",
+        "title": "Excluir entrada"
+      },
+      "emptyTable": "Nenhuma entrada.",
+      "newEntry": "Nova entrada",
+      "toast": {
+        "deleteFailed": "Falha ao excluir",
+        "deleted": "Entrada excluída",
+        "loadFailed": "Falha ao carregar o glossário",
+        "unknown": "Erro desconhecido"
+      }
     },
     "aiReports": {
       "title": "[TODO] AI reports",
@@ -5467,7 +5885,51 @@
       "columnActions": "[TODO] Actions",
       "open": "[TODO] Open",
       "rerun": "[TODO] Re-run",
-      "empty": "[TODO] No reports yet — trigger one from the AI Checks menu."
+      "empty": {
+        "message": "Execute uma verificação para gerar um relatório.",
+        "title": "Ainda não há relatórios"
+      },
+      "check": {
+        "glossary": {
+          "description": "Garante que os termos do glossário sejam traduzidos de forma consistente.",
+          "title": "Verificação do glossário"
+        },
+        "lengths": {
+          "description": "Sinaliza traduções incomumente longas ou curtas.",
+          "title": "Verificação de comprimento"
+        },
+        "placeholders": {
+          "description": "Verifica se os marcadores correspondem ao idioma base.",
+          "title": "Verificação de marcadores"
+        },
+        "tone": {
+          "description": "Verifica a consistência de tom para {name}.",
+          "title": "Verificação de tom — {name}"
+        }
+      },
+      "findings": "{count} constatações",
+      "issues": "Problemas",
+      "lastRun": "Última execução {at}",
+      "loading": "Carregando…",
+      "neverRun": "Nunca executado",
+      "noFindings": "Nenhum problema encontrado.",
+      "noStructuredFindings": "Nenhuma constatação estruturada.",
+      "ranAt": "Executado {at}",
+      "reportFallback": "Relatório",
+      "runAll": "Executar todas as verificações",
+      "stale": "Desatualizado",
+      "summary": "Resumo",
+      "toast": {
+        "aiNotConfigured": "IA não configurada",
+        "aiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
+        "checkEnqueued": "Verificação na fila",
+        "checkEnqueuedDetail": "Os resultados aparecem quando a IA termina.",
+        "checkFinished": "Verificação concluída",
+        "runFailed": "Falha na execução",
+        "unknown": "Erro desconhecido"
+      },
+      "tone": "Tom",
+      "viewDetails": "Ver detalhes"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -5488,7 +5950,61 @@
       "featurePreviewIframe": "[TODO] Show iframe preview in Edit panel",
       "save": "[TODO] Save settings",
       "saved": "[TODO] Settings saved",
-      "saveError": "[TODO] Could not save settings"
+      "saveError": "[TODO] Could not save settings",
+      "ai": {
+        "contextHelper": "Descreva seu produto para que as traduções de IA correspondam ao seu tom.",
+        "contextLabel": "Contexto do projeto",
+        "contextPlaceholder": "ex.: Uma plataforma de saúde para clínicas…",
+        "modelHelper": "Modelo usado para os recursos de tradução com IA.",
+        "modelLabel": "Modelo",
+        "subtitle": "Configure o comportamento da tradução com IA.",
+        "title": "IA"
+      },
+      "files": {
+        "localesPathHelper": "Onde os arquivos JSON de idioma são gravados.",
+        "localesPathLabel": "Caminho dos idiomas",
+        "previewUrlHelper": "URL base usada para a pré-visualização em contexto.",
+        "previewUrlLabel": "URL de pré-visualização",
+        "queryParamHelper": "Parâmetro de consulta usado para forçar um idioma na pré-visualização.",
+        "queryParamLabel": "Parâmetro de consulta da pré-visualização",
+        "title": "Arquivos"
+      },
+      "maintenance": {
+        "reloadButton": "Recarregar",
+        "reloadDescription": "Recarrega os valores do disco.",
+        "reloadTitle": "Recarregar dos arquivos",
+        "rerunButton": "Reexecutar",
+        "rerunDescription": "Reimporta as chaves dos arquivos JSON de idioma.",
+        "rerunTitle": "Reexecutar bootstrap",
+        "resetButton": "Redefinir",
+        "resetTipsDescription": "Mostra novamente as dicas em destaque.",
+        "resetTipsTitle": "Redefinir dicas da interface",
+        "restartButton": "Reiniciar",
+        "restartOnboardingDescription": "Mostra novamente o assistente de configuração.",
+        "restartOnboardingTitle": "Reiniciar integração",
+        "title": "Manutenção"
+      },
+      "rerunConfirm": {
+        "accept": "Reexecutar",
+        "header": "Reexecutar bootstrap?",
+        "message": "Isso reimporta as chaves dos arquivos JSON. Os rascunhos existentes são mantidos.",
+        "reject": "Cancelar"
+      },
+      "toast": {
+        "bootstrapComplete": "Bootstrap concluído",
+        "bootstrapCompleteDetail": "{languages} idiomas, {keys} chaves, {values} valores.",
+        "bootstrapFailed": "Falha no bootstrap",
+        "onboardingRestarted": "Integração reiniciada",
+        "onboardingRestartedDetail": "O assistente de configuração será exibido na próxima visita.",
+        "reloadComplete": "Recarga concluída",
+        "reloadCompleteDetail": "{newKeys} novas chaves, {drafted} em rascunho, {orphaned} órfãs.",
+        "reloadFailed": "Falha ao recarregar",
+        "saveFailed": "Falha ao salvar",
+        "saved": "Configurações salvas",
+        "tipsReset": "Dicas redefinidas",
+        "tipsResetDetail": "As dicas em destaque serão exibidas novamente.",
+        "unknown": "Erro desconhecido"
+      }
     },
     "flashcard": {
       "title": "[TODO] Fill mode",
@@ -5501,7 +6017,53 @@
       "exit": "[TODO] Exit",
       "progress": "[TODO] {done} of {total}",
       "empty": "[TODO] Nothing to fill — {lang} is already complete.",
-      "shortcuts": "[TODO] Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit"
+      "shortcuts": "[TODO] Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit",
+      "completion": {
+        "title": "[TODO] Session complete",
+        "summary": "[TODO] You translated {count} keys in this session.",
+        "continue": "[TODO] Continue",
+        "done": "[TODO] Done",
+        "goToDashboard": "Ir para o painel",
+        "reviewSkipped": "Revisão ignorada",
+        "skippedSummary": "{count, plural, one {# ignorada.} other {# ignoradas.}}",
+        "summaryFill": "Você preencheu {count, plural, one {# tradução} other {# traduções}} para {lang}.",
+        "summaryReview": "Você revisou {count, plural, one {# tradução} other {# traduções}} para {lang}."
+      },
+      "acceptAsIs": "Aceitar como está →",
+      "aiFailed": "Falha da IA",
+      "aiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
+      "aiNotConfiguredTitle": "IA não configurada",
+      "aiReadyDetail": "Confiança {confidence}%",
+      "aiReadyTitle": "Tradução de IA pronta",
+      "aiWorking": "IA trabalhando",
+      "discardBody": "Você tem alterações não salvas. Sair mesmo assim?",
+      "discardCancel": "Continuar editando",
+      "discardConfirm": "Descartar",
+      "discardTitle": "Descartar alterações?",
+      "emptyDetail": "Insira um valor ou use Pular.",
+      "emptyFillMessage": "Não há traduções faltando para preencher em {lang}.",
+      "emptyFillTitle": "Tudo em dia",
+      "emptyReviewMessage": "Não há traduções de IA aguardando revisão para {lang}.",
+      "emptyReviewTitle": "Nada para revisar",
+      "emptyTitle": "Tradução vazia",
+      "fillEyebrow": "Preencher faltantes",
+      "generateWithAi": "Gerar com IA",
+      "goToDashboard": "Ir para o painel",
+      "hintAccept": "Aceitar",
+      "hintExit": "Sair",
+      "hintGenerate": "Gerar",
+      "hintSave": "Salvar e próximo",
+      "hintSkip": "Pular",
+      "inputAriaLabel": "Tradução para {lang}",
+      "inputPlaceholder": "Traduzir para {lang}…",
+      "loadFailed": "Falha ao carregar a fila",
+      "loading": "Carregando…",
+      "referenceLabel": "{lang} (referência)",
+      "regenerate": "Regenerar",
+      "reviewEyebrow": "Traduzir e revisar",
+      "saveFailed": "Falha ao salvar",
+      "targetLabelReview": "{lang} (rascunho de IA)",
+      "unknownError": "Desconhecido"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -5511,7 +6073,15 @@
       "edit": "[TODO] Edit",
       "next": "[TODO] Next",
       "previous": "[TODO] Previous",
-      "empty": "[TODO] Nothing to review for {lang}."
+      "empty": "[TODO] Nothing to review for {lang}.",
+      "candidates": {
+        "title": "[TODO] Review shared candidates",
+        "empty": "[TODO] No candidates to review.",
+        "accept": "[TODO] Accept",
+        "reject": "[TODO] Reject",
+        "apply": "[TODO] Apply",
+        "cancel": "[TODO] Cancel"
+      }
     },
     "onboarding": {
       "welcomeTitle": "[TODO] Welcome to the translation manager",
@@ -5519,13 +6089,45 @@
       "next": "[TODO] Next",
       "back": "[TODO] Back",
       "skip": "[TODO] Skip tour",
-      "finish": "[TODO] Got it"
+      "finish": "[TODO] Got it",
+      "eyebrow": "Gerenciador de traduções · Configuração",
+      "fillMissing": "Preencher traduções faltantes",
+      "flowDraft": "Rascunho",
+      "flowEdit": "Editar",
+      "flowPublish": "Publicar",
+      "flowUsers": "Os usuários veem as alterações",
+      "loading": "Carregando…",
+      "noLanguages": "Ainda não há idiomas ativos. Adicione alguns na aba Idiomas.",
+      "readDocs": "Ler a documentação",
+      "skipSetup": "Pular configuração",
+      "startEditing": "Começar a editar",
+      "step0Body": "O Gerenciador de traduções armazena todas as suas strings de interface em um só lugar. As alterações são salvas como rascunhos até você publicar.",
+      "step0Title": "Bem-vindo",
+      "step1Body": "Aqui está a situação atual das suas traduções. Você pode preencher os valores faltantes com o modo flashcard ou usar a IA para redigi-los.",
+      "step1Title": "Suas traduções",
+      "step2Body": "Cada alteração que você faz é um rascunho. Nada fica visível para seus usuários até você clicar em Publicar.",
+      "step2Title": "Rascunho → Publicação",
+      "step3Body": "Esses são os fundamentos. Escolha um ponto de partida:",
+      "step3Title": "Você está pronto"
     },
     "spotlight": {
       "step1": "[TODO] This is the Publish button. Click here to ship draft changes to production.",
       "step2": "[TODO] The AI Checks menu groups every automated quality and tone check.",
       "step3": "[TODO] Filter by missing language to focus on coverage gaps.",
-      "dismiss": "[TODO] Dismiss"
+      "dismiss": "[TODO] Dismiss",
+      "gotIt": "Entendi →",
+      "skipAll": "Pular todas as dicas",
+      "step1Body": "Isso publica seu rascunho para todos os usuários. Nada fica no ar até você clicar aqui.",
+      "step1Title": "Publicar para todos os usuários",
+      "step2Body": "Todas as alterações são rascunhos. É seguro experimentar.",
+      "step2Title": "Seguro para experimentar",
+      "step3Body": "Use isto para encontrar chaves que ainda não foram traduzidas.",
+      "step3Title": "Encontrar traduções faltantes",
+      "step4Body": "Clique para traduzir automaticamente este campo com IA. Você pode editar antes de salvar.",
+      "step4Title": "Tradução automática com IA",
+      "step5Body": "Execute isto periodicamente para encontrar strings repetidas.",
+      "step5Title": "Analisar strings repetidas",
+      "tipCounter": "Dica {step} de {total}"
     },
     "preview": {
       "title": "[TODO] Live preview",
@@ -5540,7 +6142,10 @@
       "approve": "[TODO] Approve",
       "rephrase": "[TODO] Rephrase",
       "skip": "[TODO] Skip",
-      "empty": "[TODO] No tone outliers found."
+      "empty": "[TODO] No tone outliers found.",
+      "colloquial": "Coloquial",
+      "formal": "Formal",
+      "neutral": "Neutro"
     },
     "tree": {
       "title": "[TODO] Namespace tree",

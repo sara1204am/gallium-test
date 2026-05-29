@@ -116,7 +116,11 @@
       "actionDelete": "Delete",
       "selected": "{count, plural, one {# row selected} other {# rows selected}}",
       "clearSelection": "Clear selection",
-      "emptyValue": "Empty"
+      "emptyValue": "Empty",
+      "codeCopied": "Copied",
+      "columnCode": "Code",
+      "copyCode": "Copy {code}",
+      "present": "Present"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# key selected} other {# keys selected}}",
@@ -128,7 +132,8 @@
       "clear": "Clear",
       "targetLanguage": "Target language",
       "noActiveLanguages": "No active languages.",
-      "generateWithAI": "Generate with AI"
+      "generateWithAI": "Generate with AI",
+      "cancel": "Cancel"
     },
     "editPanel": {
       "newTitle": "Create new key",
@@ -174,7 +179,11 @@
         }
       },
       "codePlaceholder": "Auto-derived from keyPath",
+      "codeLabel": "Code (optional)",
       "codeTaken": "This code is already in use.",
+      "keyPathTaken": "This key path is already in use.",
+      "valueAria": "{lang} translation",
+      "valuePlaceholder": "Enter {lang} translation…",
       "previewButton": "Preview",
       "previewButtonAria": "Preview in current language",
       "sharedBadge": "Shared translation"
@@ -192,7 +201,40 @@
         "previewUnchanged": "Unchanged",
         "applyButton": "Apply changes",
         "cancel": "Cancel",
-        "summary": "{added} new · {modified} modified · {removed} removed"
+        "summary": "{added} new · {modified} modified · {removed} removed",
+        "analyze": "Analyze",
+        "apply": "Apply",
+        "autofillDescription": "After import, some active languages still have missing translations on the imported keys. Pick the languages you want to auto-fill with AI.",
+        "autofillJobLabel": "Auto-fill: {count} translations",
+        "autofillTitle": "Auto-fill missing translations",
+        "back": "Back",
+        "chooseFiles": "Choose files",
+        "duplicatesHeader": "Possible duplicates — review before importing",
+        "generateSelected": "Generate for selected languages",
+        "ignore": "Ignore",
+        "merge": "Merge",
+        "merged": "Merged",
+        "missingCount": "{count} missing",
+        "moreRows": "+ {count} more…",
+        "noDuplicates": "No likely duplicates detected.",
+        "reviewBeforeSaving": "Review before saving (open the bulk-review dialog when AI finishes)",
+        "sectionModified": "Modified ({count})",
+        "sectionNewKeys": "New keys ({count})",
+        "sectionUnchanged": "Unchanged ({count})",
+        "skipStep": "Skip this step",
+        "thinking": "Thinking…",
+        "toastAiNotConfigured": "AI not configured",
+        "toastAiNotConfiguredDetail": "Set AI_KEY to use AI features.",
+        "toastAnalyzeFailed": "Analyze failed",
+        "toastAutofillEnqueued": "Auto-fill enqueued",
+        "toastAutofillEnqueuedDetail": "Review dialog opens when {count} translations finish.",
+        "toastAutofillFailed": "Auto-fill failed",
+        "toastImportFailed": "Import failed",
+        "toastImported": "Imported",
+        "toastImportedDetail": "Created {keys} keys, wrote {values} values.",
+        "toastMergeSkipped": "AI merge-suggest skipped",
+        "unknown": "Unknown",
+        "uploadHint": "Upload one JSON file per language. File name must match the language code (e.g. en.json)."
       },
       "export": {
         "title": "Export translations",
@@ -209,7 +251,12 @@
         "optionSingleLanguage": "Single language (.json)",
         "toastExported": "Exported",
         "toastFailed": "Export failed",
-        "toastUnknown": "Unknown"
+        "toastUnknown": "Unknown",
+        "cancel": "Cancel",
+        "cardDraftHint": "Current draft state, all languages (ZIP)",
+        "cardPublishedHint": "Published values, all languages (ZIP)",
+        "cardSingleHint": "Single language as one .json",
+        "cardZipHint": "One JSON per language, zipped"
       },
       "publish": {
         "title": "Publish version",
@@ -290,7 +337,53 @@
       "addDialogTitle": "Add a language",
       "addDialogSearch": "Search ISO 639-1 code or language name",
       "addDialogConfirm": "Add",
-      "addDialogCancel": "Cancel"
+      "addDialogCancel": "Cancel",
+      "addDialog": {
+        "add": "Add",
+        "cancel": "Cancel",
+        "code": "Language code",
+        "flag": "Flag",
+        "hint": "Use an ISO 639-1 code (e.g. de, ja).",
+        "name": "Name",
+        "title": "Add language"
+      },
+      "aria": {
+        "delete": "Delete {name}",
+        "toggleActive": "Toggle {name} active"
+      },
+      "base": "BASE",
+      "col": {
+        "actions": "Actions",
+        "active": "Active",
+        "coverage": "Coverage",
+        "language": "Language"
+      },
+      "coverageDetail": "{complete} published · {draft} draft · {total} total",
+      "deleteDialog": {
+        "body": "Delete {name} and all its translations? This cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "title": "Delete language"
+      },
+      "empty": {
+        "message": "Add your first language to start translating.",
+        "title": "No languages yet"
+      },
+      "emptyNamespaces": {
+        "message": "Create some translation keys to see namespace coverage.",
+        "title": "No namespaces yet"
+      },
+      "keyCount": "{count} keys",
+      "namespaceCoverage": "Coverage by namespace",
+      "rootNamespace": "(root)",
+      "toast": {
+        "addFailed": "Add failed",
+        "added": "Language added",
+        "deleteFailed": "Delete failed",
+        "deleted": "Language deleted",
+        "error": "Error",
+        "unknown": "Unknown error"
+      }
     },
     "versions": {
       "title": "Published versions",
@@ -307,7 +400,46 @@
       "restore": "Restore",
       "restoreConfirm": "Restore version #{version}? Draft values will be replaced.",
       "diff": "View diff",
-      "noVersions": "No versions published yet."
+      "noVersions": "No versions published yet.",
+      "col": {
+        "actions": "Actions",
+        "by": "By",
+        "keys": "Keys",
+        "label": "Label",
+        "number": "Version",
+        "published": "Published",
+        "sync": "Sync"
+      },
+      "currentDraft": "Current draft",
+      "empty": {
+        "message": "Publish your first version to create a snapshot.",
+        "title": "No versions yet"
+      },
+      "noLabel": "(no label)",
+      "pendingChanges": "{count} pending changes",
+      "publishVersion": "Publish version",
+      "restoreDialog": {
+        "body": "Restore version {n}? Current draft values will be overwritten.",
+        "cancel": "Cancel",
+        "confirm": "Restore",
+        "title": "Restore version"
+      },
+      "retrySync": "Retry sync",
+      "sync": {
+        "COMPLETED": "Synced",
+        "FAILED": "Failed",
+        "IN_PROGRESS": "In progress",
+        "PENDING": "Pending"
+      },
+      "toast": {
+        "restoreFailed": "Restore failed",
+        "restored": "Version restored",
+        "restoredDetail": "Draft now matches version {n}.",
+        "retryFailed": "Retry failed",
+        "syncQueued": "Sync queued",
+        "syncQueuedDetail": "Retrying JSON sync.",
+        "unknown": "Unknown error"
+      }
     },
     "history": {
       "title": "Change history",
@@ -326,7 +458,54 @@
       "columnActor": "Actor",
       "columnDetail": "Detail",
       "revert": "Revert",
-      "empty": "No history matches the current filters."
+      "empty": {
+        "message": "Changes will appear here as you edit translations.",
+        "title": "No history yet"
+      },
+      "changeType": {
+        "AI_GENERATED": "AI generated",
+        "CREATE": "Created",
+        "DELETE": "Deleted",
+        "IMPORT": "Imported",
+        "PUBLISH": "Published",
+        "RESTORE": "Restored",
+        "REVERT": "Reverted",
+        "UPDATE": "Updated"
+      },
+      "col": {
+        "actions": "Actions",
+        "by": "By",
+        "change": "Change",
+        "date": "Date",
+        "key": "Key",
+        "language": "Language",
+        "type": "Type"
+      },
+      "emptyFiltered": {
+        "message": "Try adjusting or clearing the filters.",
+        "title": "No matching changes"
+      },
+      "entries": "{count} entries",
+      "filter": {
+        "allLanguages": "All languages",
+        "allTypes": "All types",
+        "changeType": "Change type",
+        "clear": "Clear filters",
+        "dateRange": "Date range",
+        "language": "Language"
+      },
+      "range": {
+        "24h": "Last 24h",
+        "30d": "Last 30 days",
+        "7d": "Last 7 days",
+        "all": "All time"
+      },
+      "toast": {
+        "revertFailed": "Revert failed",
+        "reverted": "Change reverted",
+        "revertedDetail": "The value was restored.",
+        "unknown": "Unknown error"
+      }
     },
     "shared": {
       "title": "Shared key groups",
@@ -336,7 +515,52 @@
       "columnLastEdited": "Last edited",
       "promote": "Promote a key",
       "unshare": "Unshare",
-      "empty": "No shared groups yet."
+      "empty": {
+        "message": "Create a group or run AI analysis to find candidates.",
+        "title": "No shared groups"
+      },
+      "aiBanner": {
+        "dismiss": "Dismiss",
+        "subtitle": "Review groups of keys that share the same value.",
+        "title": "AI found shared candidates"
+      },
+      "analyzeHint": "Find keys with identical values that could be shared.",
+      "analyzeWithAi": "Analyze with AI",
+      "aria": {
+        "deleteGroup": "Delete group {name}"
+      },
+      "deleteDialog": {
+        "body": "Delete the group {name}? The keys keep their values.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "title": "Delete group"
+      },
+      "emptyGroup": {
+        "message": "Add keys to share a single value.",
+        "title": "No keys in this group"
+      },
+      "keyCount": "{count} keys",
+      "newGroup": "New group",
+      "newGroupDialog": {
+        "cancel": "Cancel",
+        "create": "Create",
+        "description": "Description",
+        "name": "Name",
+        "title": "New shared group"
+      },
+      "sharedTag": "SHARED",
+      "toast": {
+        "aiNotConfigured": "AI not configured",
+        "aiNotConfiguredDetail": "Set AI_KEY to use AI features.",
+        "analysisEnqueued": "Analysis enqueued",
+        "analysisEnqueuedDetail": "Results appear when AI finishes.",
+        "analyzeFailed": "Analysis failed",
+        "createFailed": "Create failed",
+        "deleteFailed": "Delete failed",
+        "deleted": "Group deleted",
+        "groupCreated": "Group created",
+        "unknown": "Unknown error"
+      }
     },
     "glossary": {
       "title": "Glossary",
@@ -355,7 +579,10 @@
       "cancel": "Cancel",
       "delete": "Delete",
       "deleteConfirm": "Remove the entry for '{term}'?",
-      "empty": "Glossary is empty — add the first term.",
+      "empty": {
+        "message": "Add terms to keep translations consistent.",
+        "title": "No glossary entries"
+      },
       "ai": {
         "button": "Build with AI",
         "dialog": {
@@ -365,7 +592,33 @@
         }
       },
       "mandatory": "Mandatory",
-      "optional": "Optional"
+      "optional": "Optional",
+      "aria": {
+        "delete": "Delete {term}",
+        "edit": "Edit {term}"
+      },
+      "buildWithAi": "Build with AI",
+      "col": {
+        "actions": "Actions",
+        "description": "Description",
+        "mandatory": "Mandatory",
+        "term": "Term",
+        "translations": "Translations"
+      },
+      "deleteDialog": {
+        "body": "Delete the glossary entry {term}?",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "title": "Delete entry"
+      },
+      "emptyTable": "No entries.",
+      "newEntry": "New entry",
+      "toast": {
+        "deleteFailed": "Delete failed",
+        "deleted": "Entry deleted",
+        "loadFailed": "Failed to load glossary",
+        "unknown": "Unknown error"
+      }
     },
     "aiReports": {
       "title": "AI reports",
@@ -378,7 +631,51 @@
       "columnActions": "Actions",
       "open": "Open",
       "rerun": "Re-run",
-      "empty": "No reports yet — trigger one from the AI Checks menu."
+      "empty": {
+        "message": "Run a check to generate a report.",
+        "title": "No reports yet"
+      },
+      "check": {
+        "glossary": {
+          "description": "Ensures glossary terms are translated consistently.",
+          "title": "Glossary check"
+        },
+        "lengths": {
+          "description": "Flags translations that are unusually long or short.",
+          "title": "Length check"
+        },
+        "placeholders": {
+          "description": "Verifies placeholders match the base language.",
+          "title": "Placeholder check"
+        },
+        "tone": {
+          "description": "Checks tone consistency for {name}.",
+          "title": "Tone check — {name}"
+        }
+      },
+      "findings": "{count} findings",
+      "issues": "Issues",
+      "lastRun": "Last run {at}",
+      "loading": "Loading…",
+      "neverRun": "Never run",
+      "noFindings": "No issues found.",
+      "noStructuredFindings": "No structured findings.",
+      "ranAt": "Ran {at}",
+      "reportFallback": "Report",
+      "runAll": "Run all checks",
+      "stale": "Stale",
+      "summary": "Summary",
+      "toast": {
+        "aiNotConfigured": "AI not configured",
+        "aiNotConfiguredDetail": "Set AI_KEY to use AI features.",
+        "checkEnqueued": "Check enqueued",
+        "checkEnqueuedDetail": "Results appear when AI finishes.",
+        "checkFinished": "Check finished",
+        "runFailed": "Run failed",
+        "unknown": "Unknown error"
+      },
+      "tone": "Tone",
+      "viewDetails": "View details"
     },
     "settings": {
       "title": "Translation manager settings",
@@ -399,7 +696,61 @@
       "featurePreviewIframe": "Show iframe preview in Edit panel",
       "save": "Save settings",
       "saved": "Settings saved",
-      "saveError": "Could not save settings"
+      "saveError": "Could not save settings",
+      "ai": {
+        "contextHelper": "Describe your product so AI translations match its tone.",
+        "contextLabel": "Project context",
+        "contextPlaceholder": "e.g. A healthcare platform for clinics…",
+        "modelHelper": "Model used for AI translation features.",
+        "modelLabel": "Model",
+        "subtitle": "Configure AI translation behavior.",
+        "title": "AI"
+      },
+      "files": {
+        "localesPathHelper": "Where JSON locale files are written.",
+        "localesPathLabel": "Locales path",
+        "previewUrlHelper": "Base URL used for in-context preview.",
+        "previewUrlLabel": "Preview URL",
+        "queryParamHelper": "Query param used to force a locale in preview.",
+        "queryParamLabel": "Preview query param",
+        "title": "Files"
+      },
+      "maintenance": {
+        "reloadButton": "Reload",
+        "reloadDescription": "Reload values from disk.",
+        "reloadTitle": "Reload from files",
+        "rerunButton": "Re-run",
+        "rerunDescription": "Re-import keys from the JSON locale files.",
+        "rerunTitle": "Re-run bootstrap",
+        "resetButton": "Reset",
+        "resetTipsDescription": "Show the spotlight tips again.",
+        "resetTipsTitle": "Reset UI tips",
+        "restartButton": "Restart",
+        "restartOnboardingDescription": "Show the setup wizard again.",
+        "restartOnboardingTitle": "Restart onboarding",
+        "title": "Maintenance"
+      },
+      "rerunConfirm": {
+        "accept": "Re-run",
+        "header": "Re-run bootstrap?",
+        "message": "This re-imports keys from JSON files. Existing drafts are kept.",
+        "reject": "Cancel"
+      },
+      "toast": {
+        "bootstrapComplete": "Bootstrap complete",
+        "bootstrapCompleteDetail": "{languages} languages, {keys} keys, {values} values.",
+        "bootstrapFailed": "Bootstrap failed",
+        "onboardingRestarted": "Onboarding restarted",
+        "onboardingRestartedDetail": "The setup wizard will show on next visit.",
+        "reloadComplete": "Reload complete",
+        "reloadCompleteDetail": "{newKeys} new keys, {drafted} drafted, {orphaned} orphaned.",
+        "reloadFailed": "Reload failed",
+        "saveFailed": "Save failed",
+        "saved": "Settings saved",
+        "tipsReset": "Tips reset",
+        "tipsResetDetail": "Spotlight tips will show again.",
+        "unknown": "Unknown error"
+      }
     },
     "flashcard": {
       "title": "Fill mode",
@@ -417,8 +768,48 @@
         "title": "Session complete",
         "summary": "You translated {count} keys in this session.",
         "continue": "Continue",
-        "done": "Done"
-      }
+        "done": "Done",
+        "goToDashboard": "Go to dashboard",
+        "reviewSkipped": "Review skipped",
+        "skippedSummary": "{count, plural, one {# skipped.} other {# skipped.}}",
+        "summaryFill": "You filled {count, plural, one {# translation} other {# translations}} for {lang}.",
+        "summaryReview": "You reviewed {count, plural, one {# translation} other {# translations}} for {lang}."
+      },
+      "acceptAsIs": "Accept as-is →",
+      "aiFailed": "AI failed",
+      "aiNotConfiguredDetail": "Set AI_KEY to use AI features.",
+      "aiNotConfiguredTitle": "AI not configured",
+      "aiReadyDetail": "Confidence {confidence}%",
+      "aiReadyTitle": "AI translation ready",
+      "aiWorking": "AI working",
+      "discardBody": "You have unsaved changes. Leave anyway?",
+      "discardCancel": "Keep editing",
+      "discardConfirm": "Discard",
+      "discardTitle": "Discard changes?",
+      "emptyDetail": "Enter a value or use Skip.",
+      "emptyFillMessage": "There are no missing translations to fill for {lang}.",
+      "emptyFillTitle": "All caught up",
+      "emptyReviewMessage": "There are no AI translations awaiting review for {lang}.",
+      "emptyReviewTitle": "Nothing to review",
+      "emptyTitle": "Empty translation",
+      "fillEyebrow": "Fill missing",
+      "generateWithAi": "Generate with AI",
+      "goToDashboard": "Go to dashboard",
+      "hintAccept": "Accept",
+      "hintExit": "Exit",
+      "hintGenerate": "Generate",
+      "hintSave": "Save & next",
+      "hintSkip": "Skip",
+      "inputAriaLabel": "Translation for {lang}",
+      "inputPlaceholder": "Translate to {lang}…",
+      "loadFailed": "Failed to load queue",
+      "loading": "Loading…",
+      "referenceLabel": "{lang} (reference)",
+      "regenerate": "Regenerate",
+      "reviewEyebrow": "Translate & review",
+      "saveFailed": "Save failed",
+      "targetLabelReview": "{lang} (AI draft)",
+      "unknownError": "Unknown"
     },
     "review": {
       "title": "Translate & review",
@@ -444,13 +835,45 @@
       "next": "Next",
       "back": "Back",
       "skip": "Skip tour",
-      "finish": "Got it"
+      "finish": "Got it",
+      "eyebrow": "Translation Manager · Setup",
+      "fillMissing": "Fill missing translations",
+      "flowDraft": "Draft",
+      "flowEdit": "Edit",
+      "flowPublish": "Publish",
+      "flowUsers": "Users see changes",
+      "loading": "Loading…",
+      "noLanguages": "No active languages yet. Add some from the Languages tab.",
+      "readDocs": "Read the docs",
+      "skipSetup": "Skip setup",
+      "startEditing": "Start editing",
+      "step0Body": "Translation Manager stores all your UI strings in one place. Changes are saved as drafts until you publish.",
+      "step0Title": "Welcome",
+      "step1Body": "Here's where your translations stand right now. You can fill missing values with the flashcard mode, or use AI to draft them.",
+      "step1Title": "Your translations",
+      "step2Body": "Every change you make is a draft. Nothing is visible to your users until you click Publish.",
+      "step2Title": "Draft → Publish",
+      "step3Body": "That's the basics. Pick a starting point:",
+      "step3Title": "You're ready"
     },
     "spotlight": {
       "step1": "This is the Publish button. Click here to ship draft changes to production.",
       "step2": "The AI Checks menu groups every automated quality and tone check.",
       "step3": "Filter by missing language to focus on coverage gaps.",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "gotIt": "Got it →",
+      "skipAll": "Skip all tips",
+      "step1Body": "This publishes your draft to all users. Nothing goes live until you click here.",
+      "step1Title": "Publish to all users",
+      "step2Body": "All changes are drafts. Safe to experiment.",
+      "step2Title": "Safe to experiment",
+      "step3Body": "Use this to find keys that haven't been translated yet.",
+      "step3Title": "Find missing translations",
+      "step4Body": "Click to auto-translate this field using AI. You can edit before saving.",
+      "step4Title": "AI auto-translate",
+      "step5Body": "Run this periodically to find repeated strings.",
+      "step5Title": "Analyze repeated strings",
+      "tipCounter": "Tip {step} of {total}"
     },
     "preview": {
       "title": "Live preview",
@@ -465,7 +888,10 @@
       "approve": "Approve",
       "rephrase": "Rephrase",
       "skip": "Skip",
-      "empty": "No tone outliers found."
+      "empty": "No tone outliers found.",
+      "colloquial": "Colloquial",
+      "formal": "Formal",
+      "neutral": "Neutral"
     },
     "tree": {
       "title": "Namespace tree",
@@ -663,6 +1089,10 @@
     "copyTsv": "Copy",
     "viewsBtn": "Views",
     "clearFilters": "Clear filters",
+    "edit": "Edit",
+    "filterApply": "Apply",
+    "exportBtn": "Export",
+    "explainWithAi": "Explain with AI",
     "newRecord": "New",
     "quickFiltersAriaLabel": "Quick filters",
     "tableCaption": "{count} visible records",
@@ -683,7 +1113,9 @@
       "pinLeftAriaLabel": "Pin column left",
       "moveLeftAriaLabel": "Move column left",
       "moveRightAriaLabel": "Move column right",
-      "resizeAriaLabel": "Resize {column}"
+      "resizeAriaLabel": "Resize {column}",
+      "resetDefaults": "Reset defaults",
+      "done": "Done"
     },
     "view": {
       "namePlaceholder": "View name…",
@@ -697,6 +1129,7 @@
       "clear": "Clear",
       "edit": "Bulk edit",
       "copy": "Copy rows",
+      "copyHint": "copy selection",
       "editDialogTitle": "Bulk edit selected rows",
       "field": "Field",
       "value": "Value",
@@ -706,7 +1139,8 @@
     "group": {
       "byAriaLabel": "Group rows by",
       "none": "No grouping",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "by": "Group by"
     },
     "expand": {
       "columnAriaLabel": "Expanded row controls",
@@ -735,7 +1169,11 @@
       "density": "Density",
       "density_compact": "Compact",
       "density_comfortable": "Comfortable",
-      "density_spacious": "Spacious"
+      "density_spacious": "Spacious",
+      "display": "Display",
+      "summaryRow": "Summary row",
+      "footerBar": "Footer bar",
+      "autoRefresh": "Auto-refresh (30s)"
     },
     "filter": {
       "builderTitle": "Filter builder",
@@ -768,6 +1206,12 @@
       "defaultSummaryIntent": "Summary of the applied filter",
       "qualityBadgeTitle": "Coverage {pct}% for {col}",
       "anomalyBadgeTitle": "{n} values >3σ in {col}"
+    },
+    "header": {
+      "shown": "shown",
+      "total": "total",
+      "filtersActive": "filter active",
+      "filtersActive_plural": "filters active"
     }
   },
   "contactForm": {

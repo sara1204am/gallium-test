@@ -1,21 +1,27 @@
 'use client';
 
-import { forwardRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { OverlayPanel } from 'primereact/overlaypanel';
-import { RadioButton } from 'primereact/radiobutton';
+import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
 import { downloadExport } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
-import { Btn } from '../ui';
+import { Btn, Icon, type IconName } from '../ui';
 
 export interface ExportMenuProps {
+  open: boolean;
+  onClose: () => void;
   languages: Array<{ code: string; name: string }>;
 }
 
 type ExportMode = 'published' | 'draft' | 'single' | 'zip';
 
-export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function ExportMenu({ languages }, ref) {
+/**
+ * P1-8: export is now a centered modal (not an OverlayPanel) with radio-card
+ * format choices, mirroring `tm-modals.jsx`'s export dialog. Mobile-usable —
+ * inherits the `.tm-modal-panel` fullscreen rules at ≤767px.
+ */
+export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
   const t = useTranslations('translationManager.modals.export');
   const toastRef = useTranslationsToast();
   const [mode, setMode] = useState<ExportMode>('published');
@@ -39,6 +45,7 @@ export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function Exp
       a.click();
       URL.revokeObjectURL(url);
       toastRef.current?.show({ severity: 'success', summary: t('toastExported'), detail: filename, life: 2500 });
+      onClose();
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
@@ -51,45 +58,82 @@ export const ExportMenu = forwardRef<OverlayPanel, ExportMenuProps>(function Exp
     }
   };
 
-  const Option = ({ value, label }: { value: ExportMode; label: string }) => (
-    <label
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '6px 0',
-        cursor: 'pointer',
-        fontSize: 13,
-        color: 'var(--tm-text)',
-      }}
-    >
-      <RadioButton inputId={`exp-${value}`} value={value} checked={mode === value} onChange={(e) => setMode(e.value as ExportMode)} />
-      {label}
-    </label>
-  );
+  const FORMAT_CARDS: Array<{ value: ExportMode; icon: IconName; label: string; hint: string }> = [
+    { value: 'published', icon: 'check', label: t('optionPublishedOnly'), hint: t('cardPublishedHint') },
+    { value: 'draft', icon: 'clock', label: t('optionDraftState'), hint: t('cardDraftHint') },
+    { value: 'zip', icon: 'download', label: t('optionAllLanguagesZip'), hint: t('cardZipHint') },
+    { value: 'single', icon: 'book', label: t('optionSingleLanguage'), hint: t('cardSingleHint') },
+  ];
 
   return (
-    <OverlayPanel ref={ref} style={{ width: 320 }}>
-      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', marginBottom: 8 }}>{t('optionsHeader')}</div>
-      <Option value="published" label={t('optionPublishedOnly')} />
-      <Option value="draft" label={t('optionDraftState')} />
-      <Option value="zip" label={t('optionAllLanguagesZip')} />
-      <Option value="single" label={t('optionSingleLanguage')} />
-      {mode === 'single' && (
-        <div style={{ marginTop: 6, marginLeft: 28 }}>
+    <Dialog
+      header={t('title')}
+      visible={open}
+      onHide={onClose}
+      modal
+      dismissableMask
+      blockScroll
+      className="tm-root tm-modal-panel"
+      style={{ width: 480, maxWidth: '95vw' }}
+      aria-modal="true"
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 4px' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)' }}>{t('optionsHeader')}</div>
+        <div
+          role="radiogroup"
+          aria-label={t('optionsHeader')}
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
+        >
+          {FORMAT_CARDS.map((card) => {
+            const selected = mode === card.value;
+            return (
+              <button
+                key={card.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setMode(card.value)}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: 4,
+                  padding: '12px 14px',
+                  borderRadius: 10,
+                  border: selected ? '2px solid var(--tm-accent)' : '1px solid var(--tm-border)',
+                  background: selected ? 'var(--tm-accent-light)' : '#fff',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  fontFamily: 'var(--tm-font)',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Icon name={card.icon} size={14} color={selected ? 'var(--tm-accent)' : 'var(--tm-text-3)'} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--tm-text)' }}>{card.label}</span>
+                </span>
+                <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>{card.hint}</span>
+              </button>
+            );
+          })}
+        </div>
+        {mode === 'single' && (
           <Dropdown
             value={lang}
             onChange={(e) => setLang(e.value)}
             options={languages.map((l) => ({ label: l.name, value: l.code }))}
+            aria-label={t('optionSingleLanguage')}
             style={{ width: '100%' }}
           />
+        )}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Btn variant="ghost" onClick={onClose}>
+            {t('cancel')}
+          </Btn>
+          <Btn variant="primary" icon="download" onClick={() => void handleExport()} loading={busy}>
+            {t('download')}
+          </Btn>
         </div>
-      )}
-      <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-        <Btn variant="primary" icon="download" onClick={() => void handleExport()} loading={busy}>
-          {t('download')}
-        </Btn>
       </div>
-    </OverlayPanel>
+    </Dialog>
   );
-});
+}

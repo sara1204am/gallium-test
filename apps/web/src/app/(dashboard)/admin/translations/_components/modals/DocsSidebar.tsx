@@ -52,8 +52,11 @@ export function DocsSidebar({ open, onClose }: DocsSidebarProps) {
       header={t('title')}
       modal
       dismissableMask
+      blockScroll
+      className="tm-root tm-modal-panel"
       style={{ width: 760, maxWidth: '95vw' }}
       contentStyle={{ height: '80vh', display: 'flex', flexDirection: 'column' }}
+      aria-modal="true"
     >
       <div
         style={{

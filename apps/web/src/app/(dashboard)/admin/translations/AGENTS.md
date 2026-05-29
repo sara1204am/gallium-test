@@ -132,7 +132,24 @@ Module entry points:
 - `_components/dashboard/CompletionDashboard.tsx` — coverage rings header.
 - `_components/modals/DocsSidebar.tsx` — reads `/api/translations/docs`.
 - `_components/onboarding/OnboardingWizard.tsx` — first-run walkthrough.
-- `translations.css` — module-scoped CSS variables (`--tm-*`).
+- `_components/onboarding/storage.ts` — single source of truth for onboarding
+  + spotlight localStorage flags. Master kill switch
+  `ga10_tm_onboarding_suppressed='true'` (set by "Skip setup", honoured by both
+  the gate and the spotlight provider; also used to suppress overlays in E2E).
+- `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
+  ≤767px in place of the desktop `KeyTable` (`.tm-table-mobile-cards`).
+- `_components/table/CodeCopyCell.tsx` — desktop-only copyable `Code` column.
+- `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
+  (translated strings passed in). Replaces all `window.confirm` in the module.
+- `translations.css` — module-scoped CSS variables (`--tm-*`) plus the shared
+  structural classes every route consumes: `.tm-hscroll` (contain wide tables),
+  `.tm-tabs` (mobile-scrollable tab bar), `.tm-table-desktop`/`.tm-table-mobile-cards`,
+  `.tm-card`/`.tm-card-list`/`.tm-card-row`, `.tm-page-header`/`.tm-action-row`,
+  `.tm-modal-panel` (centred Dialog sizing + mobile-fullscreen). All overlays are
+  centred **modals** (PrimeReact `Dialog`) — no slide-in side panels.
+
+E2E: `e2e/translation-manager-audit.spec.ts` is the route/responsive/a11y
+regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 
 ## Workflows
 

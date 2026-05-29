@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Btn } from '../ui';
+import { ConfirmDialog } from '../modals/ConfirmDialog';
 import { GlossaryTable } from './GlossaryTable';
 import { GlossaryEntryDialog } from './GlossaryEntryDialog';
 import { GlossaryAIBuilder } from './GlossaryAIBuilder';
@@ -17,12 +19,15 @@ export interface GlossaryClientProps {
 }
 
 export function GlossaryClient({ languages }: GlossaryClientProps) {
+  const t = useTranslations('translationManager.glossary');
   const toastRef = useTranslationsToast();
   const [entries, setEntries] = useState<GlossaryEntry[] | null>(null);
   const [editing, setEditing] = useState<GlossaryEntry | null>(null);
   const [creating, setCreating] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [pendingDelete, setPendingDelete] = useState<GlossaryEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -32,58 +37,62 @@ export function GlossaryClient({ languages }: GlossaryClientProps) {
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Failed to load glossary',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('toast.loadFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
         life: 4000,
       });
     } finally {
       setLoading(false);
     }
-  }, [toastRef]);
+  }, [toastRef, t]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  const onDelete = async (entry: GlossaryEntry) => {
-    if (!window.confirm(`Delete glossary entry "${entry.term}"?`)) return;
+  const onConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await deleteGlossaryEntry(entry.id);
+      await deleteGlossaryEntry(pendingDelete.id);
       toastRef.current?.show({
         severity: 'info',
-        summary: 'Entry deleted',
-        detail: entry.term,
+        summary: t('toast.deleted'),
+        detail: pendingDelete.term,
         life: 2500,
       });
+      setPendingDelete(null);
       void refresh();
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Delete failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('toast.deleteFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
         life: 4000,
       });
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div style={{ flex: 1, background: 'var(--tm-bg)', padding: '20px 24px', overflowY: 'auto' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <header className="tm-page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <h1 style={{ fontFamily: 'var(--tm-font)', fontSize: 22, fontWeight: 700, color: 'var(--tm-text)', margin: 0 }}>
-              Glossary
+              {t('title')}
             </h1>
             <p style={{ fontFamily: 'var(--tm-font)', fontSize: 13, color: 'var(--tm-text-3)', margin: '4px 0 0' }}>
-              Approved terminology injected into every AI translation prompt. Mandatory entries are enforced; flagged deviations appear inline in the editor.
+              {t('subtitle')}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="tm-action-row" style={{ display: 'flex', gap: 8 }}>
             <Btn variant="outline" icon="sparkles" onClick={() => setBuilderOpen(true)}>
-              Build with AI
+              {t('buildWithAi')}
             </Btn>
             <Btn variant="primary" icon="plus" onClick={() => setCreating(true)}>
-              New entry
+              {t('newEntry')}
             </Btn>
           </div>
         </header>
@@ -93,7 +102,7 @@ export function GlossaryClient({ languages }: GlossaryClientProps) {
           languages={languages}
           loading={loading}
           onEdit={setEditing}
-          onDelete={(e) => void onDelete(e)}
+          onDelete={(e) => setPendingDelete(e)}
         />
       </div>
 
@@ -120,6 +129,18 @@ export function GlossaryClient({ languages }: GlossaryClientProps) {
           setBuilderOpen(false);
           void refresh();
         }}
+      />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={t('deleteDialog.title')}
+        body={pendingDelete ? t('deleteDialog.body', { term: pendingDelete.term }) : ''}
+        confirmLabel={t('deleteDialog.confirm')}
+        cancelLabel={t('deleteDialog.cancel')}
+        variant="danger"
+        busy={deleting}
+        onConfirm={() => void onConfirmDelete()}
+        onClose={() => setPendingDelete(null)}
       />
     </div>
   );

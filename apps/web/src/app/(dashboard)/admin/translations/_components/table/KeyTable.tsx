@@ -9,6 +9,8 @@ import { listKeys, type ApiKey } from '@/lib/api/translations';
 import { KeyPathDisplay, StatusTag, Icon } from '../ui';
 import { ValueCell } from './ValueCell';
 import { MultiSelectToolbar } from './MultiSelectToolbar';
+import { MobileKeyCards } from './MobileKeyCards';
+import { CodeCopyCell } from './CodeCopyCell';
 import type { StatusTagValue } from '../ui';
 
 export interface KeyTableProps {
@@ -88,6 +90,23 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: '0 0 80px' }}>
+      {/* Mobile (≤767px): compact card list instead of the wide table (P1-2).
+          `tm-mobile-only` supplies the desktop `display:none` base that the
+          `tm-table-mobile-cards` media rule flips on at ≤767px. */}
+      <div className="tm-table-mobile-cards tm-mobile-only" style={{ flexDirection: 'column', width: '100%' }}>
+        <MobileKeyCards
+          rows={rows}
+          languages={languages}
+          onEdit={onEdit}
+          onHistory={onHistory}
+          onDelete={onDelete}
+          loading={loading}
+          emptyMessage={t('emptyMessage')}
+        />
+      </div>
+
+      {/* Desktop/tablet: the DataTable inside a horizontal-scroll guard (P1-1). */}
+      <div className="tm-table-desktop tm-hscroll">
       <DataTable
         value={rows}
         lazy
@@ -121,6 +140,13 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
             </div>
           )}
           style={{ minWidth: 220 }}
+        />
+        <Column
+          header={t('columnCode')}
+          body={(row: ApiKey) => <CodeCopyCell code={row.code} />}
+          headerClassName="tm-col-code"
+          bodyClassName="tm-col-code"
+          style={{ width: 180 }}
         />
         {languages.map((lang) => (
           <Column
@@ -192,6 +218,7 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
           headerStyle={{ width: 110, textAlign: 'center' }}
         />
       </DataTable>
+      </div>
 
       <MultiSelectToolbar
         selected={selected}

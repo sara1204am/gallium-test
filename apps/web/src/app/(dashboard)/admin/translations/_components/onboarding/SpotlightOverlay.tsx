@@ -5,9 +5,18 @@
  * (the spotlight target) via a giant inset box-shadow. The tooltip card sits
  * below the target (or above if there's no space).
  *
+ * a11y (P1-5 / accessibility findings):
+ *   - The tooltip is the modal surface; focus moves into it on mount and is
+ *     restored to the prior trigger on unmount.
+ *   - Tab is trapped between the two actions ("Skip all" / "Got it").
+ *   - Escape is bound on the CAPTURE phase so the overlay wins over the
+ *     flashcard's bubble-phase shortcut handler and only closes the topmost
+ *     layer (the spotlight) — never the underlying flashcard.
+ *
  * No new dependencies. Only renders when `spec` is provided.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export interface SpotlightSpec {
   step: number;
@@ -28,6 +37,10 @@ const TOOLTIP_GAP = 10;
 const SCRIM = 'rgba(13,21,37,0.4)';
 
 export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOverlayProps) {
+  const t = useTranslations('translationManager.spotlight');
+  const ackRef = useRef<HTMLButtonElement | null>(null);
+  const skipRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const [vp, setVp] = useState({
     w: typeof window === 'undefined' ? 0 : window.innerWidth,
     h: typeof window === 'undefined' ? 0 : window.innerHeight,
@@ -38,6 +51,43 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // Capture-phase key handling so this overlay owns Escape/Tab over the
+  // flashcard's bubble-phase shortcuts, and focus management.
+  useEffect(() => {
+    restoreFocusRef.current = (document.activeElement as HTMLElement | null) ?? null;
+    requestAnimationFrame(() => ackRef.current?.focus());
+
+    const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onAcknowledge();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = [skipRef.current, ackRef.current].filter(
+          (el): el is HTMLButtonElement => Boolean(el),
+        );
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+        const activeEl = document.activeElement;
+        if (e.shiftKey && activeEl === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && activeEl === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKeyDownCapture, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDownCapture, true);
+      restoreFocusRef.current?.focus?.();
+    };
+  }, [onAcknowledge]);
 
   const rect = spec.targetRect;
   const holeTop = Math.max(0, rect.top - PADDING);
@@ -81,9 +131,6 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
           borderRadius: 8,
           boxShadow: `0 0 0 9999px ${SCRIM}`,
           pointerEvents: 'auto',
-          // The frame itself doesn't intercept clicks on the target — only
-          // the scrim does. Setting pointerEvents:auto here keeps the
-          // dismissable scrim alive.
         }}
         onClick={onAcknowledge}
       />
@@ -112,7 +159,7 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
             marginBottom: 4,
           }}
         >
-          Tip {spec.step} of 5
+          {t('tipCounter', { step: spec.step, total: 5 })}
         </div>
         <div
           style={{
@@ -127,6 +174,7 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
         <div style={{ fontSize: 12, color: 'var(--tm-text-2)', lineHeight: 1.45 }}>{spec.body}</div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
           <button
+            ref={skipRef}
             type="button"
             onClick={onSkipAll}
             style={{
@@ -139,9 +187,10 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
               fontFamily: 'inherit',
             }}
           >
-            Skip all tips
+            {t('skipAll')}
           </button>
           <button
+            ref={ackRef}
             type="button"
             onClick={onAcknowledge}
             style={{
@@ -156,7 +205,7 @@ export function SpotlightOverlay({ spec, onAcknowledge, onSkipAll }: SpotlightOv
               fontFamily: 'inherit',
             }}
           >
-            Got it →
+            {t('gotIt')}
           </button>
         </div>
       </div>

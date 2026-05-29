@@ -8,10 +8,12 @@
  * is enabled when the form is dirty.
  */
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Btn, Icon } from '../ui';
+import { clearOnboardingSuppressed } from '../onboarding/storage';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import {
   rerunBootstrap,
@@ -31,6 +33,7 @@ export interface SettingsFormProps {
 }
 
 export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
+  const t = useTranslations('translationManager.settings');
   const toastRef = useTranslationsToast();
   const [appContext, setAppContext] = useState(initial.appContext ?? '');
   const [localesPath, setLocalesPath] = useState('./messages');
@@ -58,14 +61,14 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
       });
       toastRef.current?.show({
         severity: 'success',
-        summary: 'Settings saved',
+        summary: t('toast.saved'),
         life: 2500,
       });
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Save failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('toast.saveFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
         life: 4000,
       });
     } finally {
@@ -75,12 +78,11 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
 
   const onRerunBootstrap = () => {
     confirmDialog({
-      message:
-        'This will re-import all translations from messages/*.json, replacing the current Translation Manager data. Drafts not yet published will be lost. Continue?',
-      header: 'Re-run bootstrap',
+      message: t('rerunConfirm.message'),
+      header: t('rerunConfirm.header'),
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Re-run',
-      rejectLabel: 'Cancel',
+      acceptLabel: t('rerunConfirm.accept'),
+      rejectLabel: t('rerunConfirm.reject'),
       acceptClassName: 'p-button-danger',
       accept: async () => {
         setRerunning(true);
@@ -88,16 +90,16 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
           const res = await rerunBootstrap();
           toastRef.current?.show({
             severity: 'success',
-            summary: 'Bootstrap complete',
-            detail: `${res.languages} languages, ${res.keys} keys, ${res.values} values imported.`,
+            summary: t('toast.bootstrapComplete'),
+            detail: t('toast.bootstrapCompleteDetail', { languages: res.languages, keys: res.keys, values: res.values }),
             life: 4500,
           });
           // Page state will refresh on next nav; nothing to do.
         } catch (e) {
           toastRef.current?.show({
             severity: 'error',
-            summary: 'Bootstrap failed',
-            detail: e instanceof Error ? e.message : 'Unknown',
+            summary: t('toast.bootstrapFailed'),
+            detail: e instanceof Error ? e.message : t('toast.unknown'),
             life: 6000,
           });
         } finally {
@@ -113,15 +115,15 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
       const res = await reloadFromSource();
       toastRef.current?.show({
         severity: 'success',
-        summary: 'Reload complete',
-        detail: `${res.newKeys} new, ${res.draftedValues} drafted, ${res.orphaned} orphaned.`,
+        summary: t('toast.reloadComplete'),
+        detail: t('toast.reloadCompleteDetail', { newKeys: res.newKeys, drafted: res.draftedValues, orphaned: res.orphaned }),
         life: 4500,
       });
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Reload failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: t('toast.reloadFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
         life: 4500,
       });
     } finally {
@@ -132,10 +134,13 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
   const onRestartOnboarding = () => {
     if (typeof window === 'undefined') return;
     window.localStorage.removeItem('ga10_tm_onboarding_done');
+    // Also clear the master suppress flag, otherwise a prior "Skip setup"
+    // keeps both the wizard AND every spotlight tip permanently hidden.
+    clearOnboardingSuppressed();
     toastRef.current?.show({
       severity: 'info',
-      summary: 'Onboarding restarted',
-      detail: 'The wizard will show on your next visit to /admin/translations.',
+      summary: t('toast.onboardingRestarted'),
+      detail: t('toast.onboardingRestartedDetail'),
       life: 3000,
     });
   };
@@ -146,10 +151,13 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
       k.startsWith('ga10_tm_spotlight_'),
     );
     for (const k of keys) window.localStorage.removeItem(k);
+    // Master suppress flag also gates spotlight tips — clear it so the reset
+    // actually re-shows them after a previous Skip.
+    clearOnboardingSuppressed();
     toastRef.current?.show({
       severity: 'info',
-      summary: 'Spotlight tips reset',
-      detail: `Cleared ${keys.length} tip(s). They will appear again on next visit.`,
+      summary: t('toast.tipsReset'),
+      detail: t('toast.tipsResetDetail', { count: keys.length }),
       life: 3000,
     });
   };
@@ -167,112 +175,102 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
             margin: '0 0 4px',
           }}
         >
-          Translation Manager settings
+          {t('title')}
         </h1>
         <p style={{ fontFamily: 'var(--tm-font)', fontSize: 13, color: 'var(--tm-text-3)', margin: 0 }}>
-          Configure AI behaviour, preview URLs, and maintenance actions. All changes apply immediately.
+          {t('subtitle')}
         </p>
 
-        <SettingsCard title="AI assistant" icon="sparkles" subtitle="Used by every AI feature in the module.">
-          <Field
-            label="Project context"
-            helper="Injected into every AI prompt as project context. Describe the product domain, audience, and tone in 2-3 sentences."
-          >
+        <SettingsCard title={t('ai.title')} icon="sparkles" subtitle={t('ai.subtitle')}>
+          <Field label={t('ai.contextLabel')} helper={t('ai.contextHelper')}>
             <InputTextarea
               rows={5}
               value={appContext}
               onChange={(e) => setAppContext(e.target.value)}
               maxLength={2000}
               style={{ width: '100%' }}
-              placeholder="e.g. Humanitarian aid CRM used by NGO case workers. Audience: bilingual office staff. Tone: formal but approachable."
+              placeholder={t('ai.contextPlaceholder')}
+              aria-label={t('ai.contextLabel')}
             />
             <div style={{ fontSize: 11, color: 'var(--tm-text-3)', textAlign: 'right', marginTop: 4 }}>
               {appContext.length}/2000
             </div>
           </Field>
-          <Field
-            label="AI model"
-            helper="Configured server-side via the AI_MODEL environment variable and shared by every AI feature in the app. Point AI_KEY / AI_BASE_URL / AI_MODEL at any OpenAI-compatible provider to change it."
-          >
+          <Field label={t('ai.modelLabel')} helper={t('ai.modelHelper')}>
             <InputText
               value={activeModel}
               readOnly
               disabled
               style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
+              aria-label={t('ai.modelLabel')}
             />
           </Field>
         </SettingsCard>
 
-        <SettingsCard title="Files & preview" icon="fileText">
-          <Field
-            label="Locales path"
-            helper="Path to the locale JSON directory relative to apps/web. Read by bootstrap + reload-from-JSON."
-          >
+        <SettingsCard title={t('files.title')} icon="fileText">
+          <Field label={t('files.localesPathLabel')} helper={t('files.localesPathHelper')}>
             <InputText
               value={localesPath}
               onChange={(e) => setLocalesPath(e.target.value)}
               style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
               placeholder="./messages"
+              aria-label={t('files.localesPathLabel')}
             />
           </Field>
-          <Field
-            label="App preview URL"
-            helper="Base URL of the running app for in-context preview (FR-UX-04). Leave empty to disable the eye button in the editor."
-          >
+          <Field label={t('files.previewUrlLabel')} helper={t('files.previewUrlHelper')}>
             <InputText
               value={appPreviewUrl}
               onChange={(e) => setAppPreviewUrl(e.target.value)}
               style={{ width: '100%' }}
               placeholder="https://app.example.com"
+              aria-label={t('files.previewUrlLabel')}
             />
           </Field>
-          <Field
-            label="Preview query param"
-            helper="Appended to the preview URL when switching languages."
-          >
+          <Field label={t('files.queryParamLabel')} helper={t('files.queryParamHelper')}>
             <InputText
               value={previewQueryParam}
               onChange={(e) => setPreviewQueryParam(e.target.value)}
               style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
               placeholder="?locale="
+              aria-label={t('files.queryParamLabel')}
             />
           </Field>
         </SettingsCard>
 
-        <SettingsCard title="Maintenance" icon="settings">
+        <SettingsCard title={t('maintenance.title')} icon="settings">
           <ActionRow
-            title="Re-run bootstrap"
-            description="Wipes the Translation Manager and re-imports every messages/*.json file. Destructive: unpublished drafts are lost."
+            title={t('maintenance.rerunTitle')}
+            description={t('maintenance.rerunDescription')}
             action={
               <Btn variant="outline" icon="refresh" onClick={onRerunBootstrap} loading={rerunning}>
-                Re-run
+                {t('maintenance.rerunButton')}
               </Btn>
             }
           />
           <ActionRow
-            title="Reload from JSON"
-            description="Merges new/modified keys from messages/*.json without wiping drafts. Same as the toolbar 'Reload' button."
+            title={t('maintenance.reloadTitle')}
+            description={t('maintenance.reloadDescription')}
             action={
               <Btn variant="outline" icon="refresh" onClick={() => void onReloadFromJson()} loading={reloading}>
-                Reload
+                {t('maintenance.reloadButton')}
               </Btn>
             }
           />
           <ActionRow
-            title="Restart onboarding"
-            description="Clears the localStorage flag so the welcome wizard shows on next visit."
+            title={t('maintenance.restartOnboardingTitle')}
+            description={t('maintenance.restartOnboardingDescription')}
             action={
               <Btn variant="ghost" icon="undo" onClick={onRestartOnboarding}>
-                Restart
+                {t('maintenance.restartButton')}
               </Btn>
             }
           />
           <ActionRow
-            title="Reset UI tips"
-            description="Clears every spotlight-tour completion flag. Tips will re-appear on next visit."
+            title={t('maintenance.resetTipsTitle')}
+            description={t('maintenance.resetTipsDescription')}
             action={
               <Btn variant="ghost" icon="undo" onClick={onResetUiTips}>
-                Reset
+                {t('maintenance.resetButton')}
               </Btn>
             }
           />
@@ -280,7 +278,7 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
           <Btn variant="primary" icon="check" onClick={() => void onSave()} loading={saving} disabled={!dirty}>
-            Save changes
+            {t('save')}
           </Btn>
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { AIBadge, Icon, KeyPathDisplay } from '../ui';
 
@@ -26,6 +27,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
     { mode, item, baseLang, targetLang, draft, aiGenerating, onDraftChange },
     ref,
   ) {
+    const t = useTranslations('translationManager.flashcard');
     return (
       <article
         style={{
@@ -84,7 +86,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                 marginBottom: 6,
               }}
             >
-              {baseLang.flag ?? ''} {baseLang.name} (reference)
+              <span aria-hidden>{baseLang.flag ?? ''}</span> {t('referenceLabel', { lang: baseLang.name })}
             </div>
             <div style={{ fontSize: 15, color: 'var(--tm-text)', lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>
               {item.baseValue}
@@ -110,7 +112,10 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                 marginBottom: 6,
               }}
             >
-              {targetLang.flag ?? ''} {targetLang.name} {mode === 'review' && '(AI draft)'}
+              <span aria-hidden>{targetLang.flag ?? ''}</span>{' '}
+              {mode === 'review'
+                ? t('targetLabelReview', { lang: targetLang.name })
+                : targetLang.name}
             </div>
             <InputTextarea
               ref={ref as unknown as React.Ref<HTMLTextAreaElement>}
@@ -119,7 +124,8 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
               autoResize
               rows={5}
               style={{ width: '100%', fontSize: 15 }}
-              placeholder={`Translate to ${targetLang.name}…`}
+              placeholder={t('inputPlaceholder', { lang: targetLang.name })}
+              aria-label={t('inputAriaLabel', { lang: targetLang.name })}
               disabled={aiGenerating}
             />
             {aiGenerating && (
@@ -148,7 +154,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                     animation: 'spin 0.7s linear infinite',
                   }}
                 />
-                AI working
+                {t('aiWorking')}
               </div>
             )}
           </section>

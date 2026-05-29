@@ -2,20 +2,25 @@
 
 /**
  * OnboardingWizard (FR-UX-05). 4-step non-dismissible Dialog. Shows once per
- * browser. Persists "done" in `localStorage.ga10_tm_onboarding_done = 'true'`.
+ * browser. Mounted by <OnboardingGate>, which gates on bootstrapCompleted +
+ * the shared `storage.ts` flags.
  *
- * Mount via <OnboardingGate>, which gates on bootstrapCompleted + the flag.
+ * Persistence (P1-5):
+ *   - "Skip setup" → `suppressOnboarding()` — kills the wizard AND every
+ *     spotlight tip, persisted, so nothing can paint after a reload.
+ *   - Normal completion CTAs (Start editing / Fill / Docs) → `markOnboardingDone()`
+ *     only, so first-time spotlight tips still teach the user.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { Btn, Icon, StepDots } from '../ui';
+import { markOnboardingDone, suppressOnboarding } from './storage';
 import {
   listLanguages,
   type LanguageCoverageRow,
 } from '@/lib/api/translations';
-
-const DONE_KEY = 'ga10_tm_onboarding_done';
 
 export interface OnboardingWizardProps {
   open: boolean;
@@ -24,12 +29,22 @@ export interface OnboardingWizardProps {
   onOpenDocs?: () => void;
 }
 
-const STEPS = ['Welcome', 'Your translations', 'Draft → Publish', 'You’re ready'];
+const STEP_COUNT = 4;
 
 export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizardProps) {
+  const t = useTranslations('translationManager.onboarding');
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [langs, setLangs] = useState<LanguageCoverageRow[] | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
+
+  const stepTitles = [
+    t('step0Title'),
+    t('step1Title'),
+    t('step2Title'),
+    t('step3Title'),
+  ];
 
   // Reload language coverage when entering step 2.
   useEffect(() => {
@@ -48,25 +63,57 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
     };
   }, [open, step]);
 
-  const persistDone = () => {
-    if (typeof window !== 'undefined') window.localStorage.setItem(DONE_KEY, 'true');
-  };
+  // Focus trap: keep Tab cycling inside the dialog; focus the panel on open.
+  useEffect(() => {
+    if (!open) return;
+    const node = panelRef.current;
+    if (!node) return;
+    requestAnimationFrame(() => {
+      const focusables = node.querySelectorAll<HTMLElement>(
+        'button, [href], input, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      (focusables[0] ?? node).focus();
+    });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(
+        node.querySelectorAll<HTMLElement>(
+          'button, [href], input, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => !el.hasAttribute('disabled'));
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && activeEl === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    node.addEventListener('keydown', onKeyDown);
+    return () => node.removeEventListener('keydown', onKeyDown);
+  }, [open, step]);
 
-  const onSkip = () => {
-    persistDone();
+  // The wizard is non-dismissible (no Esc/scrim close); "Skip setup" is the
+  // only exit that suppresses the entire first-run experience.
+  const onSkip = useCallback(() => {
+    suppressOnboarding();
     onClose();
-  };
+  }, [onClose]);
 
-  const onStartEditing = () => {
-    persistDone();
+  const onStartEditing = useCallback(() => {
+    markOnboardingDone();
     onClose();
     router.push('/admin/translations');
-  };
+  }, [onClose, router]);
 
-  const onFillMissing = () => {
-    persistDone();
+  const onFillMissing = useCallback(() => {
+    markOnboardingDone();
     onClose();
-    // Find the most-incomplete non-base active language; fall back to en/first.
+    // Find the most-incomplete non-base active language; fall back to first.
     const candidates = (langs ?? []).filter((l) => l.language.isActive && !l.language.isBase);
     let target = candidates[0]?.language.code;
     let lowest = 100;
@@ -78,15 +125,15 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
     }
     if (target) router.push(`/admin/translations/fill/${target}`);
     else router.push('/admin/translations');
-  };
+  }, [langs, onClose, router]);
 
-  const onReadDocs = () => {
-    persistDone();
+  const onReadDocs = useCallback(() => {
+    markOnboardingDone();
     onClose();
     if (onOpenDocs) onOpenDocs();
     else if (typeof window !== 'undefined')
       window.dispatchEvent(new CustomEvent('tm:open-docs'));
-  };
+  }, [onClose, onOpenDocs]);
 
   return (
     <Dialog
@@ -101,13 +148,18 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
       contentStyle={{ padding: 0, borderRadius: 12, overflow: 'hidden' }}
       headerStyle={{ display: 'none' }}
       showHeader={false}
+      aria-modal="true"
+      aria-labelledby={titleId}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         style={{
           fontFamily: 'var(--tm-font)',
           background: '#fff',
           display: 'flex',
           flexDirection: 'column',
+          outline: 'none',
         }}
       >
         <header style={{ padding: '18px 24px 0' }}>
@@ -121,25 +173,23 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
               marginBottom: 6,
             }}
           >
-            Translation Manager · Setup
+            {t('eyebrow')}
           </div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--tm-text)' }}>
-            {STEPS[step]}
+          <h2 id={titleId} style={{ margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--tm-text)' }}>
+            {stepTitles[step]}
           </h2>
         </header>
 
         <div style={{ padding: '14px 24px 18px', minHeight: 240 }}>
           {step === 0 && (
             <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--tm-text-2)' }}>
-              Translation Manager stores all your UI strings in one place. Changes are saved as
-              drafts until you publish.
+              {t('step0Body')}
             </p>
           )}
           {step === 1 && (
             <div>
               <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--tm-text-2)', margin: '0 0 12px' }}>
-                Here’s where your translations stand right now. You can fill missing values with
-                the flashcard mode, or use AI to draft them.
+                {t('step1Body')}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {(langs ?? []).map((l) => (
@@ -147,11 +197,11 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
                 ))}
                 {langs && langs.length === 0 && (
                   <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
-                    No active languages yet. Add some from the Languages tab.
+                    {t('noLanguages')}
                   </div>
                 )}
                 {!langs && (
-                  <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>Loading…</div>
+                  <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('loading')}</div>
                 )}
               </div>
             </div>
@@ -159,8 +209,7 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
           {step === 2 && (
             <div>
               <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--tm-text-2)', margin: '0 0 14px' }}>
-                Every change you make is a draft. Nothing is visible to your users until you click
-                Publish.
+                {t('step2Body')}
               </p>
               <div
                 style={{
@@ -174,37 +223,37 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
                   padding: '14px 12px',
                 }}
               >
-                <FlowStep icon="pencil" label="Edit" />
+                <FlowStep icon="pencil" label={t('flowEdit')} />
                 <FlowArrow />
-                <FlowStep icon="fileText" label="Draft" />
+                <FlowStep icon="fileText" label={t('flowDraft')} />
                 <FlowArrow />
-                <FlowStep icon="publish" label="Publish" tone="publish" />
+                <FlowStep icon="publish" label={t('flowPublish')} tone="publish" />
                 <FlowArrow />
-                <FlowStep icon="users" label="Users see changes" />
+                <FlowStep icon="users" label={t('flowUsers')} />
               </div>
             </div>
           )}
           {step === 3 && (
             <div>
               <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--tm-text-2)', margin: '0 0 14px' }}>
-                That’s the basics. Pick a starting point:
+                {t('step3Body')}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Btn variant="primary" icon="pencil" onClick={onStartEditing}>
-                  Start editing
+                  {t('startEditing')}
                 </Btn>
                 <Btn variant="outline" icon="sparkles" onClick={onFillMissing}>
-                  Fill missing translations
+                  {t('fillMissing')}
                 </Btn>
                 <Btn variant="outline" icon="book" onClick={onReadDocs}>
-                  Read the docs
+                  {t('readDocs')}
                 </Btn>
               </div>
             </div>
           )}
         </div>
 
-        <StepDots current={step} total={STEPS.length} />
+        <StepDots current={step} total={STEP_COUNT} />
 
         <footer
           style={{
@@ -213,6 +262,7 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 8,
+            flexWrap: 'wrap',
           }}
         >
           <button
@@ -228,17 +278,17 @@ export function OnboardingWizard({ open, onClose, onOpenDocs }: OnboardingWizard
               fontFamily: 'inherit',
             }}
           >
-            Skip setup
+            {t('skipSetup')}
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
             {step > 0 && (
               <Btn variant="ghost" icon="chevronLeft" onClick={() => setStep((s) => s - 1)}>
-                Back
+                {t('back')}
               </Btn>
             )}
-            {step < STEPS.length - 1 && (
+            {step < STEP_COUNT - 1 && (
               <Btn variant="primary" icon="arrowRight" onClick={() => setStep((s) => s + 1)}>
-                Next
+                {t('next')}
               </Btn>
             )}
           </div>
@@ -253,7 +303,9 @@ function LangCoverageRow({ row }: { row: LanguageCoverageRow }) {
   const color = pct >= 95 ? '#22c55e' : pct >= 70 ? '#f59e0b' : '#ef4444';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <span style={{ width: 30, fontSize: 16 }}>{row.language.flag ?? ''}</span>
+      <span style={{ width: 30, fontSize: 16 }} aria-hidden>
+        {row.language.flag ?? ''}
+      </span>
       <span
         style={{
           width: 90,

@@ -93,8 +93,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           } else {
             toastRef.current?.show({
               severity: 'warn',
-              summary: 'AI merge-suggest skipped',
-              detail: e instanceof Error ? e.message : 'Unknown',
+              summary: tImport('toastMergeSkipped'),
+              detail: e instanceof Error ? e.message : tImport('unknown'),
               life: 3500,
             });
           }
@@ -103,8 +103,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Analyze failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: tImport('toastAnalyzeFailed'),
+        detail: e instanceof Error ? e.message : tImport('unknown'),
         life: 4000,
       });
     } finally {
@@ -129,8 +129,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       });
       toastRef.current?.show({
         severity: 'success',
-        summary: 'Imported',
-        detail: `Created ${res.keysCreated} keys, wrote ${res.valuesWritten} values.`,
+        summary: tImport('toastImported'),
+        detail: tImport('toastImportedDetail', { keys: res.keysCreated, values: res.valuesWritten }),
         life: 3500,
       });
       onDone();
@@ -172,8 +172,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
-        summary: 'Import failed',
-        detail: e instanceof Error ? e.message : 'Unknown',
+        summary: tImport('toastImportFailed'),
+        detail: e instanceof Error ? e.message : tImport('unknown'),
         life: 4000,
       });
     } finally {
@@ -197,7 +197,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       startJob({
         jobId: res.jobId,
         kind: 'generate-translations',
-        label: `Auto-fill: ${res.count} translations`,
+        label: tImport('autofillJobLabel', { count: res.count }),
         progress: 0,
         state: 'waiting',
         batchId: res.batchId,
@@ -215,8 +215,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       });
       toastRef.current?.show({
         severity: 'info',
-        summary: 'Auto-fill enqueued',
-        detail: `Review dialog opens when ${res.count} translation${res.count === 1 ? '' : 's'} finish.`,
+        summary: tImport('toastAutofillEnqueued'),
+        detail: tImport('toastAutofillEnqueuedDetail', { count: res.count }),
         life: 4000,
       });
       reset();
@@ -225,15 +225,15 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       if (e instanceof AIConfigurationError) {
         toastRef.current?.show({
           severity: 'warn',
-          summary: 'AI not configured',
-          detail: 'Set AI_KEY to use AI features.',
+          summary: tImport('toastAiNotConfigured'),
+          detail: tImport('toastAiNotConfiguredDetail'),
           life: 4000,
         });
       } else {
         toastRef.current?.show({
           severity: 'error',
-          summary: 'Auto-fill failed',
-          detail: e instanceof Error ? e.message : 'Unknown',
+          summary: tImport('toastAutofillFailed'),
+          detail: e instanceof Error ? e.message : tImport('unknown'),
           life: 4000,
         });
       }
@@ -241,7 +241,6 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       setBusy(false);
     }
   };
-
 
   return (
     <Dialog
@@ -254,30 +253,30 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       style={{ width: 640, maxWidth: '95vw' }}
       modal
       dismissableMask
+      blockScroll
+      className="tm-root tm-modal-panel"
       aria-modal="true"
     >
       <StepDots total={3} current={step - 1} />
       {step === 1 && (
         <div style={{ marginTop: 16 }}>
-          <p style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>
-            Upload one JSON file per language. File name must match the lang code (e.g. <code>en.json</code>).
-          </p>
+          <p style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>{tImport('uploadHint')}</p>
           <FileUpload
             multiple
             accept="application/json"
             customUpload
             uploadHandler={(e) => setFiles(e.files)}
             onSelect={(e) => setFiles(e.files)}
-            chooseLabel="Choose files"
+            chooseLabel={tImport('chooseFiles')}
             mode="advanced"
             maxFileSize={5_000_000}
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
             <Btn variant="ghost" onClick={onClose}>
-              Cancel
+              {tImport('cancel')}
             </Btn>
             <Btn variant="primary" onClick={() => void handleAnalyze()} disabled={files.length === 0} loading={busy}>
-              Analyze
+              {tImport('analyze')}
             </Btn>
           </div>
         </div>
@@ -285,22 +284,32 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       {step === 2 && analysis && (
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Section
-            title={`New keys (${analysis.newKeys.length})`}
+            title={tImport('sectionNewKeys', { count: analysis.newKeys.length })}
             color="#16a34a"
             bg="#f0fdf4"
             checked={applyNew}
             onCheck={(v) => setApplyNew(v)}
             rows={analysis.newKeys}
+            moreLabel={(n) => tImport('moreRows', { count: n })}
           />
           <Section
-            title={`Modified (${analysis.modified.length})`}
+            title={tImport('sectionModified', { count: analysis.modified.length })}
             color="#b45309"
             bg="#fffbeb"
             checked={applyModified}
             onCheck={(v) => setApplyModified(v)}
             rows={analysis.modified}
+            moreLabel={(n) => tImport('moreRows', { count: n })}
           />
-          <Section title={`Unchanged (${analysis.unchanged})`} color="#6b7280" bg="#f9fafb" checked rows={[]} disabled />
+          <Section
+            title={tImport('sectionUnchanged', { count: analysis.unchanged })}
+            color="#6b7280"
+            bg="#f9fafb"
+            checked
+            rows={[]}
+            disabled
+            moreLabel={(n) => tImport('moreRows', { count: n })}
+          />
           <MergeSection
             loading={mergeLoading}
             pairs={mergePairs}
@@ -323,14 +332,14 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
             <Btn variant="ghost" onClick={() => setStep(1)}>
-              Back
+              {tImport('back')}
             </Btn>
             <div style={{ display: 'flex', gap: 8 }}>
               <Btn variant="ghost" onClick={onClose}>
-                Cancel
+                {tImport('cancel')}
               </Btn>
               <Btn variant="primary" onClick={() => void handleApply()} loading={busy}>
-                Apply
+                {tImport('apply')}
               </Btn>
             </div>
           </div>
@@ -353,13 +362,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           >
             <Icon name="sparkles" size={14} color="var(--tm-ai)" />
             <div>
-              <div style={{ fontWeight: 600, color: 'var(--tm-text)' }}>
-                Auto-fill missing translations
-              </div>
-              <div style={{ fontSize: 12, marginTop: 3 }}>
-                After import, some active languages still have missing translations on the
-                imported keys. Pick the languages you want to auto-fill with AI.
-              </div>
+              <div style={{ fontWeight: 600, color: 'var(--tm-text)' }}>{tImport('autofillTitle')}</div>
+              <div style={{ fontSize: 12, marginTop: 3 }}>{tImport('autofillDescription')}</div>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -390,7 +394,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
                     />
                     <span style={{ flex: 1 }}>{l.name}</span>
                     <span style={{ color: 'var(--tm-text-3)', fontSize: 12 }}>
-                      {count} missing
+                      {tImport('missingCount', { count })}
                     </span>
                   </label>
                 );
@@ -410,7 +414,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
               checked={reviewBeforeSaving}
               onChange={(e) => setReviewBeforeSaving(Boolean(e.checked))}
             />
-            Review before saving (open the bulk-review dialog when AI finishes)
+            {tImport('reviewBeforeSaving')}
           </label>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
             <Btn
@@ -420,7 +424,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
                 onClose();
               }}
             >
-              Skip this step
+              {tImport('skipStep')}
             </Btn>
             <Btn
               variant="primary"
@@ -428,7 +432,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
               loading={busy}
               onClick={() => void handleAutofillGenerate()}
             >
-              Generate for selected languages
+              {tImport('generateSelected')}
             </Btn>
           </div>
         </div>
@@ -450,6 +454,7 @@ interface MergeSectionProps {
 
 function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgnore }: MergeSectionProps) {
   const [open, setOpen] = useState(true);
+  const tImport = useTranslations('translationManager.modals.import');
   const visible = pairs.filter((p) => !ignored.has(`${p.incoming}|${p.existing}`));
   return (
     <div style={{ border: '1px solid var(--tm-border)', borderRadius: 8, overflow: 'hidden' }}>
@@ -470,7 +475,7 @@ function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgno
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#7c3aed', fontWeight: 600, fontSize: 13 }}>
           <Icon name="sparkles" size={13} color="#7c3aed" />
-          Possible duplicates — review before importing
+          {tImport('duplicatesHeader')}
           {!loading && <span style={{ color: 'var(--tm-text-3)', fontWeight: 500 }}>({visible.length})</span>}
         </span>
         <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} color="var(--tm-text-3)" />
@@ -478,12 +483,10 @@ function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgno
       {open && (
         <div style={{ padding: 10 }}>
           {loading && (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>Thinking…</div>
+            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{tImport('thinking')}</div>
           )}
           {!loading && visible.length === 0 && (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
-              No likely duplicates detected.
-            </div>
+            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{tImport('noDuplicates')}</div>
           )}
           {!loading && visible.length > 0 && (
             <div style={{ maxHeight: 200, overflowY: 'auto' }}>
@@ -526,7 +529,7 @@ function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgno
                             fontFamily: 'var(--tm-font)',
                           }}
                         >
-                          Merge
+                          {tImport('merge')}
                         </button>
                         <button
                           type="button"
@@ -542,7 +545,7 @@ function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgno
                             fontFamily: 'var(--tm-font)',
                           }}
                         >
-                          Ignore
+                          {tImport('ignore')}
                         </button>
                       </>
                     )}
@@ -557,7 +560,7 @@ function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgno
                           borderRadius: 4,
                         }}
                       >
-                        Merged
+                        {tImport('merged')}
                       </span>
                     )}
                   </div>
@@ -579,9 +582,10 @@ interface SectionProps {
   onCheck?: (v: boolean) => void;
   rows: Array<{ keyPath: string; lang: string; current: string | null; incoming: string }>;
   disabled?: boolean;
+  moreLabel: (count: number) => string;
 }
 
-function Section({ title, color, bg, checked, onCheck, rows, disabled }: SectionProps) {
+function Section({ title, color, bg, checked, onCheck, rows, disabled, moreLabel }: SectionProps) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ border: '1px solid var(--tm-border)', borderRadius: 8, overflow: 'hidden' }}>
@@ -624,7 +628,7 @@ function Section({ title, color, bg, checked, onCheck, rows, disabled }: Section
             </div>
           ))}
           {rows.length > 20 && (
-            <div style={{ color: 'var(--tm-text-3)', padding: '4px 0' }}>+ {rows.length - 20} more…</div>
+            <div style={{ color: 'var(--tm-text-3)', padding: '4px 0' }}>{moreLabel(rows.length - 20)}</div>
           )}
         </div>
       )}

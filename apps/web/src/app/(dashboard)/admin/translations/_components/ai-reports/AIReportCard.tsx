@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { Btn, Icon, type IconName } from '../ui';
 import type { AIReportRow } from '@/lib/api/translations';
 
@@ -29,6 +30,7 @@ function predominantToneFromSummary(summary: unknown): string | null {
 }
 
 export function AIReportCard({ spec, report, running, onRun, onView }: AIReportCardProps) {
+  const t = useTranslations('translationManager.aiReports');
   const total = report ? totalIssuesFromSummary(report.summary) : null;
   const tone = report ? predominantToneFromSummary(report.summary) : null;
   const stale = report ? Date.now() - new Date(report.ranAt).getTime() > 24 * 60 * 60 * 1000 : false;
@@ -63,13 +65,13 @@ export function AIReportCard({ spec, report, running, onRun, onView }: AIReportC
           <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginTop: 1 }}>
             {report ? (
               <>
-                Last run · {new Date(report.ranAt).toLocaleString()}
+                {t('lastRun', { at: new Date(report.ranAt).toLocaleString() })}
                 {stale && (
-                  <span style={{ color: 'var(--tm-warning)', marginLeft: 6 }}>· stale</span>
+                  <span style={{ color: 'var(--tm-warning)', marginLeft: 6 }}>· {t('stale')}</span>
                 )}
               </>
             ) : (
-              'Never run'
+              t('neverRun')
             )}
           </div>
         </div>
@@ -89,7 +91,7 @@ export function AIReportCard({ spec, report, running, onRun, onView }: AIReportC
           {total !== null && (
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 10, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Issues
+                {t('issues')}
               </div>
               <div
                 style={{
@@ -105,7 +107,7 @@ export function AIReportCard({ spec, report, running, onRun, onView }: AIReportC
           {tone && (
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 10, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Tone
+                {t('tone')}
               </div>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--tm-text)', textTransform: 'capitalize' }}>
                 {tone}
@@ -116,10 +118,10 @@ export function AIReportCard({ spec, report, running, onRun, onView }: AIReportC
       )}
       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
         <Btn variant="ghost" icon="eye" size="sm" onClick={onView} disabled={!report}>
-          View details
+          {t('viewDetails')}
         </Btn>
         <Btn variant="outline" icon="refresh" size="sm" onClick={onRun} loading={running}>
-          Re-run
+          {t('rerun')}
         </Btn>
       </div>
     </article>

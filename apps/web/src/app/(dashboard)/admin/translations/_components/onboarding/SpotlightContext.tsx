@@ -17,7 +17,14 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useTranslations } from 'next-intl';
 import { SpotlightOverlay, type SpotlightSpec } from './SpotlightOverlay';
+import {
+  isOnboardingSuppressed,
+  isSpotlightStepDone,
+  markAllSpotlightStepsDone,
+  markSpotlightStepDone,
+} from './storage';
 
 export type SpotlightStep = 1 | 2 | 3 | 4 | 5;
 
@@ -34,51 +41,26 @@ interface SpotlightContextValue {
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
 
-const KEY_PREFIX = 'ga10_tm_spotlight_';
-
-const SPECS: Record<SpotlightStep, Omit<SpotlightSpec, 'targetRect'>> = {
-  1: {
-    step: 1,
-    title: 'Publish to all users',
-    body: 'This publishes your draft to all users. Nothing goes live until you click here.',
-  },
-  2: {
-    step: 2,
-    title: 'Safe to experiment',
-    body: 'All changes are drafts. Safe to experiment.',
-  },
-  3: {
-    step: 3,
-    title: 'Find missing translations',
-    body: 'Use this to find keys that haven’t been translated yet.',
-  },
-  4: {
-    step: 4,
-    title: 'AI auto-translate',
-    body: 'Click to auto-translate this field using AI. You can edit before saving.',
-  },
-  5: {
-    step: 5,
-    title: 'Analyze repeated strings',
-    body: 'Run this periodically to find repeated strings.',
-  },
-};
-
-function isDone(step: SpotlightStep): boolean {
-  if (typeof window === 'undefined') return true;
-  return window.localStorage.getItem(KEY_PREFIX + step) === 'true';
-}
-
-function markDone(step: SpotlightStep): void {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(KEY_PREFIX + step, 'true');
-}
-
 export interface SpotlightProviderProps {
   children: ReactNode;
 }
 
 export function SpotlightProvider({ children }: SpotlightProviderProps) {
+  const t = useTranslations('translationManager.spotlight');
+
+  // Step copy is resolved through next-intl so no string is hardcoded. The
+  // `targetRect` is supplied at request time.
+  const specs = useMemo<Record<SpotlightStep, Omit<SpotlightSpec, 'targetRect'>>>(
+    () => ({
+      1: { step: 1, title: t('step1Title'), body: t('step1Body') },
+      2: { step: 2, title: t('step2Title'), body: t('step2Body') },
+      3: { step: 3, title: t('step3Title'), body: t('step3Body') },
+      4: { step: 4, title: t('step4Title'), body: t('step4Body') },
+      5: { step: 5, title: t('step5Title'), body: t('step5Body') },
+    }),
+    [t],
+  );
+
   const [active, setActive] = useState<{
     spec: SpotlightSpec;
   } | null>(null);
@@ -88,15 +70,22 @@ export function SpotlightProvider({ children }: SpotlightProviderProps) {
 
   const flushQueue = useCallback(() => {
     if (active) return;
+    // Master kill switch (P1-5): after a "Skip setup" (or a reload that follows
+    // one) no tip may ever paint, even if something queued before the flag was
+    // read. Drain the queue and bail.
+    if (isOnboardingSuppressed()) {
+      queueRef.current = [];
+      return;
+    }
     while (queueRef.current.length > 0) {
       const next = queueRef.current.shift();
       if (!next) break;
-      if (isDone(next.step)) continue;
+      if (isSpotlightStepDone(next.step)) continue;
       const rect = next.targetRef.current?.getBoundingClientRect();
       if (!rect || rect.width === 0 || rect.height === 0) continue;
       setActive({
         spec: {
-          ...SPECS[next.step],
+          ...specs[next.step],
           targetRect: {
             top: rect.top,
             left: rect.left,
@@ -107,11 +96,13 @@ export function SpotlightProvider({ children }: SpotlightProviderProps) {
       });
       return;
     }
-  }, [active]);
+  }, [active, specs]);
 
   const requestSpotlight = useCallback(
     (step: SpotlightStep, targetRef: RefObject<HTMLElement | null>) => {
-      if (isDone(step)) return;
+      // Short-circuit: a suppressed (or already-completed) step never queues.
+      if (isOnboardingSuppressed()) return;
+      if (isSpotlightStepDone(step)) return;
       queueRef.current.push({ step, targetRef });
       // Wait one tick to give the target element time to paint.
       requestAnimationFrame(() => flushQueue());
@@ -121,14 +112,13 @@ export function SpotlightProvider({ children }: SpotlightProviderProps) {
 
   const onAcknowledge = useCallback(() => {
     if (!active) return;
-    markDone(active.spec.step as SpotlightStep);
+    markSpotlightStepDone(active.spec.step);
     setActive(null);
     requestAnimationFrame(() => flushQueue());
   }, [active, flushQueue]);
 
   const dismissAll = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    for (const s of [1, 2, 3, 4, 5] as const) markDone(s);
+    markAllSpotlightStepsDone();
     queueRef.current = [];
     setActive(null);
   }, []);

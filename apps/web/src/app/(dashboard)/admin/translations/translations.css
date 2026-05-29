@@ -176,3 +176,129 @@
   .tm-mobile-only { display: inline-flex; }
 }
 
+/* ════════════════════════════════════════════════════════════════════════
+ * Playwright-audit remediation (2026-05-29) — structural classes shared by
+ * all Translation Manager routes. Streams consume these via className.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* ─── App-shell horizontal overflow containment (P1-1, P1-4) ─────────────── */
+.tm-root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.tm-root .tm-hscroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ─── DataTable density to match prototype (P2-2) ────────────────────────── */
+.tm-root .p-datatable .p-datatable-thead > tr > th {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tm-text-3);
+  background: #fafbfd;
+  border-bottom: 1px solid var(--tm-border);
+  white-space: nowrap;
+}
+.tm-root .p-datatable .p-datatable-tbody > tr > td {
+  height: 48px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--tm-text-2);
+  border-bottom: 1px solid var(--tm-border-light);
+}
+.tm-root .p-datatable .p-datatable-tbody > tr:hover > td {
+  background: #f5f7ff;
+}
+.tm-root .p-datatable .p-datatable-tbody > tr.p-highlight > td {
+  background: var(--tm-accent-light);
+}
+.tm-root .p-datatable .p-checkbox .p-checkbox-box.p-highlight {
+  background: var(--tm-accent);
+  border-color: var(--tm-accent);
+}
+.tm-root .p-paginator {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--tm-border);
+  background: #fff;
+}
+
+/* ─── Tab bar: horizontal scroll, no clipping on mobile (P1-3) ───────────── */
+.tm-root .tm-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tm-root .tm-tabs::-webkit-scrollbar {
+  display: none;
+}
+.tm-root .tm-tabs > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* ─── Mobile key/entry cards (P1-2, P1-4) ────────────────────────────────── */
+.tm-root .tm-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.tm-root .tm-card {
+  background: #fff;
+  border: 1px solid var(--tm-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tm-root .tm-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ─── Mobile: stack page headers / action rows (P1-1) ────────────────────── */
+@media (max-width: 767px) {
+  .tm-root .tm-page-header,
+  .tm-root .tm-action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .tm-root .tm-action-row > * {
+    width: 100%;
+  }
+}
+
+/* ─── Editor + Docs + large overlays as centered MODALS (not sidebars) ───── */
+.tm-modal-panel.p-dialog {
+  width: 760px;
+  max-width: 95vw;
+}
+.tm-modal-panel.p-dialog .p-dialog-content {
+  padding: 0;
+}
+@media (max-width: 767px) {
+  .tm-modal-panel.p-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+

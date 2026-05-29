@@ -3,18 +3,20 @@
 /**
  * Client gate that decides whether to show the OnboardingWizard.
  *
- * Mount-time check:
+ * Mount-time check (P1-5):
  *   - `bootstrapCompleted` must be true (no-op otherwise — the BootstrapGate
  *     screen is rendered earlier).
- *   - `localStorage.ga10_tm_onboarding_done !== 'true'`.
+ *   - the MASTER suppress flag must be unset (`!isOnboardingSuppressed()`).
+ *     "Skip setup" sets it, so a reload after a skip shows nothing here AND
+ *     the SpotlightProvider stays silent for the whole browser profile.
+ *   - the wizard must not already be done (`!isOnboardingDone()`).
  *
- * The wizard's "Read the docs" CTA dispatches `tm:open-docs` on window — pages
- * listening to that (e.g. `TranslationsClient`) can open the DocsSidebar.
+ * All persistence goes through the shared `storage.ts` contract so the gate,
+ * the wizard, and the spotlight never drift apart.
  */
 import { useEffect, useState } from 'react';
+import { isOnboardingDone, isOnboardingSuppressed } from './storage';
 import { OnboardingWizard } from './OnboardingWizard';
-
-const DONE_KEY = 'ga10_tm_onboarding_done';
 
 export interface OnboardingGateProps {
   bootstrapCompleted: boolean;
@@ -25,9 +27,9 @@ export function OnboardingGate({ bootstrapCompleted }: OnboardingGateProps) {
 
   useEffect(() => {
     if (!bootstrapCompleted) return;
-    if (typeof window === 'undefined') return;
-    const done = window.localStorage.getItem(DONE_KEY) === 'true';
-    if (!done) setShow(true);
+    if (isOnboardingSuppressed()) return;
+    if (isOnboardingDone()) return;
+    setShow(true);
   }, [bootstrapCompleted]);
 
   if (!show) return null;

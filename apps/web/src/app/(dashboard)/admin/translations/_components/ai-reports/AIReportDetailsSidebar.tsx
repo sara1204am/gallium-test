@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -35,6 +36,7 @@ function flatten(results: unknown): ResultsAsTable {
 }
 
 export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSidebarProps) {
+  const t = useTranslations('translationManager.aiReports');
   const [report, setReport] = useState<AIReportRow | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -56,17 +58,18 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
     <Dialog
       visible={reportId !== null}
       onHide={onClose}
-      header={report?.checkType ?? 'AI report'}
+      header={report?.checkType ?? t('reportFallback')}
       modal
       dismissableMask
+      className="tm-root tm-modal-panel"
       style={{ width: 720, maxWidth: '95vw' }}
-      contentStyle={{ height: '80vh', display: 'flex', flexDirection: 'column' }}
+      contentStyle={{ height: '80vh', display: 'flex', flexDirection: 'column', padding: 16 }}
     >
-      {loading && <div style={{ padding: 20 }}>Loading…</div>}
+      {loading && <div style={{ padding: 20 }}>{t('loading')}</div>}
       {!loading && report && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, height: '100%' }}>
           <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>
-            Ran · {new Date(report.ranAt).toLocaleString()}
+            {t('ranAt', { at: new Date(report.ranAt).toLocaleString() })}
           </div>
 
           <section
@@ -78,7 +81,7 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
             }}
           >
             <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-              Summary
+              {t('summary')}
             </div>
             <pre
               style={{
@@ -100,15 +103,15 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
           {table.rows.length > 0 ? (
             <section style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
               <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
-                Findings ({table.rows.length})
+                {t('findings', { count: table.rows.length })}
               </div>
-              <div style={{ flex: 1, minHeight: 0, border: '1px solid var(--tm-border)', borderRadius: 8 }}>
+              <div className="tm-hscroll" style={{ flex: 1, minHeight: 0, border: '1px solid var(--tm-border)', borderRadius: 8 }}>
                 <DataTable
                   value={table.rows}
                   size="small"
                   scrollable
                   scrollHeight="flex"
-                  emptyMessage="No findings"
+                  emptyMessage={t('noFindings')}
                 >
                   {table.columns.map((col) => (
                     <Column
@@ -128,7 +131,7 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
               </div>
             </section>
           ) : (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>No structured findings.</div>
+            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('noStructuredFindings')}</div>
           )}
         </div>
       )}

@@ -13,6 +13,7 @@ import {
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useAIJobsStore } from '../../_hooks/useAIJobsStore';
 import { Icon } from '../ui';
+import { ConfirmDialog } from '../modals/ConfirmDialog';
 
 export interface MultiSelectToolbarProps {
   selected: ApiKey[];
@@ -35,6 +36,8 @@ export function MultiSelectToolbar({
   const startJob = useAIJobsStore((s) => s.start);
   const overlayRef = useRef<OverlayPanel>(null);
   const [generating, setGenerating] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const t = useTranslations('translationManager.multiSelect');
   const tToasts = useTranslations('translationManager.toasts');
   const tErrors = useTranslations('translationManager.errors');
@@ -90,15 +93,18 @@ export function MultiSelectToolbar({
     }
   };
 
-  const onDelete = async () => {
-    if (!window.confirm(t('deleteBulkConfirm', { count: selected.length }))) return;
+  const doDelete = async () => {
+    setDeleting(true);
     try {
       const res = await bulkDeleteKeys(selected.map((k) => k.id));
       showSuccess(tToasts('imported', { count: res.deleted }));
+      setConfirmOpen(false);
       onClear();
       onRefresh();
     } catch (e) {
       showError(e instanceof Error ? e.message : tErrors('deleteFailed'));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -117,6 +123,7 @@ export function MultiSelectToolbar({
   };
 
   return (
+    <>
     <div
       role="toolbar"
       aria-label={t('selectedLabel', { count: selected.length })}
@@ -222,7 +229,7 @@ export function MultiSelectToolbar({
       </button>
       <button
         type="button"
-        onClick={onDelete}
+        onClick={() => setConfirmOpen(true)}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -258,5 +265,17 @@ export function MultiSelectToolbar({
         <Icon name="x" size={12} color="currentColor" />
       </button>
     </div>
+    <ConfirmDialog
+      open={confirmOpen}
+      title={t('deleteBulk')}
+      body={t('deleteBulkConfirm', { count: selected.length })}
+      confirmLabel={t('deleteBulk')}
+      cancelLabel={t('cancel')}
+      variant="danger"
+      busy={deleting}
+      onConfirm={() => void doDelete()}
+      onClose={() => setConfirmOpen(false)}
+    />
+    </>
   );
 }

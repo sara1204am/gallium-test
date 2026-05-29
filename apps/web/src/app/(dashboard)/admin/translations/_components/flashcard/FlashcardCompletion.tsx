@@ -11,6 +11,7 @@
  *
  * Mirrors the FlashcardCard rounded surface for visual continuity.
  */
+import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../ui';
 
 export interface FlashcardCompletionProps {
@@ -30,8 +31,9 @@ export function FlashcardCompletion({
   onReviewSkipped,
   onDone,
 }: FlashcardCompletionProps) {
+  const t = useTranslations('translationManager.flashcard.completion');
   const skippedCount = skipped.length;
-  const verb = mode === 'fill' ? 'filled' : 'reviewed';
+  const langLabel = `${targetLang.flag ?? ''} ${targetLang.name}`.trim();
   return (
     <div
       style={{
@@ -81,7 +83,7 @@ export function FlashcardCompletion({
             color: 'var(--tm-text)',
           }}
         >
-          All done!
+          {t('title')}
         </h2>
         <p
           style={{
@@ -92,23 +94,19 @@ export function FlashcardCompletion({
             lineHeight: 1.5,
           }}
         >
-          You {verb} <strong>{savedCount}</strong> {targetLang.flag ?? ''} {targetLang.name}{' '}
-          translation{savedCount === 1 ? '' : 's'}.
-          {skippedCount > 0 && (
-            <>
-              {' '}
-              <strong>{skippedCount}</strong> skipped.
-            </>
-          )}
+          {mode === 'fill'
+            ? t('summaryFill', { count: savedCount, lang: langLabel })
+            : t('summaryReview', { count: savedCount, lang: langLabel })}
+          {skippedCount > 0 && <> {t('skippedSummary', { count: skippedCount })}</>}
         </p>
         <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
           {skippedCount > 0 && onReviewSkipped && (
             <Btn variant="outline" icon="undo" onClick={onReviewSkipped}>
-              Review skipped
+              {t('reviewSkipped')}
             </Btn>
           )}
           <Btn variant="primary" icon="arrowRight" onClick={onDone}>
-            Go to dashboard
+            {t('goToDashboard')}
           </Btn>
         </div>
       </article>

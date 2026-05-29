@@ -139,8 +139,17 @@
     "filterBtn": "تصفية",
     "exportCsv": "↓ CSV",
     "exportXlsx": "↓ XLSX",
+    "exportPdf": "↓ PDF",
+    "copyTsv": "نسخ",
     "viewsBtn": "العروض",
     "clearFilters": "مسح الفلاتر",
+    "edit": "تعديل",
+    "filterApply": "تطبيق",
+    "exportBtn": "تصدير",
+    "explainWithAi": "شرح بالذكاء الاصطناعي",
+    "newRecord": "جديد",
+    "quickFiltersAriaLabel": "فلاتر سريعة",
+    "tableCaption": "{count} سجل مرئي",
     "filterPlaceholder": "تصفية…",
     "filterSelectAll": "الكل",
     "rowActionsAriaLabel": "إجراءات الصف",
@@ -154,7 +163,12 @@
       "unpin": "إلغاء التثبيت",
       "pinLeft": "تثبيت على اليسار",
       "unpinAriaLabel": "إلغاء تثبيت العمود",
-      "pinLeftAriaLabel": "تثبيت العمود على اليسار"
+      "pinLeftAriaLabel": "تثبيت العمود على اليسار",
+      "moveLeftAriaLabel": "نقل العمود إلى اليسار",
+      "moveRightAriaLabel": "نقل العمود إلى اليمين",
+      "resizeAriaLabel": "تغيير حجم {column}",
+      "resetDefaults": "إعادة الضبط",
+      "done": "تم"
     },
     "view": {
       "namePlaceholder": "اسم العرض…",
@@ -165,7 +179,29 @@
       "selectAllAriaLabel": "تحديد جميع الصفوف",
       "selectRowAriaLabel": "تحديد الصف",
       "selected": "{count, plural, one {# محدد} other {# محددة}}",
-      "clear": "إلغاء التحديد"
+      "clear": "إلغاء التحديد",
+      "edit": "تعديل جماعي",
+      "copy": "نسخ الصفوف",
+      "copyHint": "نسخ التحديد",
+      "editDialogTitle": "تعديل الصفوف المحددة",
+      "field": "الحقل",
+      "value": "القيمة",
+      "cancel": "إلغاء",
+      "apply": "تطبيق"
+    },
+    "group": {
+      "byAriaLabel": "تجميع الصفوف حسب",
+      "none": "بدون تجميع",
+      "unknown": "غير معروف",
+      "by": "تجميع حسب"
+    },
+    "expand": {
+      "columnAriaLabel": "عناصر تحكم الصف الموسع",
+      "expandAriaLabel": "توسيع الصف",
+      "collapseAriaLabel": "طي الصف"
+    },
+    "summary": {
+      "label": "ملخص"
     },
     "footer": {
       "total": "{count} إجمالاً",
@@ -186,6 +222,9 @@
       "groupLabel": "المجموعة {number}",
       "removeGroupAriaLabel": "إزالة المجموعة",
       "conditionValuePlaceholder": "القيمة",
+      "fieldAriaLabel": "حقل الفلتر",
+      "operatorAriaLabel": "عامل الفلتر",
+      "valueAriaLabel": "قيمة الفلتر",
       "removeConditionAriaLabel": "إزالة الشرط",
       "addCondition": "+ شرط"
     },
@@ -212,7 +251,21 @@
       "title": "الإعدادات",
       "scrollMode": "وضع التمرير",
       "infinite": "تمرير لا نهائي",
-      "paginate": "تقسيم الصفحات"
+      "paginate": "تقسيم الصفحات",
+      "density": "الكثافة",
+      "density_compact": "مضغوطة",
+      "density_comfortable": "مريحة",
+      "density_spacious": "واسعة",
+      "display": "العرض",
+      "summaryRow": "صف الملخص",
+      "footerBar": "شريط التذييل",
+      "autoRefresh": "تحديث تلقائي (30 ث)"
+    },
+    "header": {
+      "shown": "معروضة",
+      "total": "إجمالي",
+      "filtersActive": "فلتر نشط",
+      "filtersActive_plural": "فلاتر نشطة"
     }
   },
   "contactForm": {
@@ -3383,7 +3436,8 @@
         "editor": "[TODO] Rich text",
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
-        "hidden": "[TODO] Hidden"
+        "hidden": "[TODO] Hidden",
+        "date": "تاريخ"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -4086,6 +4140,55 @@
       "failed": "[TODO] Export failed",
       "offline": "[TODO] Export requires an internet connection",
       "cancel": "[TODO] Cancel"
+    },
+    "amendments": {
+      "button": "تعديل",
+      "title": "تعديل الإجابة",
+      "reason": "السبب",
+      "reasonPlaceholder": "لماذا تعدّل هذه الإجابة؟",
+      "save": "حفظ التعديل",
+      "cancel": "إلغاء",
+      "confirmTitle": "تأكيد التعديل",
+      "confirmMessage": "سيؤدي هذا إلى إنشاء الإصدار {version}. هل تريد المتابعة؟",
+      "history": "سجل التعديلات",
+      "noHistory": "لا توجد تعديلات بعد",
+      "version": "الإصدار {version}",
+      "changedFields": "الحقول المعدّلة: {fields}",
+      "amendedBy": "عُدّل بواسطة {user}",
+      "amendedAt": "في {date}",
+      "offline": "تتطلب التعديلات اتصالًا بالإنترنت",
+      "noChanges": "لم يُكتشف أي تغييرات",
+      "success": "تم حفظ التعديل"
+    },
+    "profiles": {
+      "tab": "ملفات التعريف",
+      "title": "إعدادات ملفات التعريف",
+      "add": "إضافة ملف تعريف",
+      "edit": "تحرير ملف التعريف",
+      "delete": "حذف ملف التعريف",
+      "scopeType": "نوع النطاق",
+      "scopeId": "النطاق",
+      "priority": "الأولوية",
+      "fieldOverrides": "تجاوزات الحقول",
+      "sectionOverrides": "تجاوزات الأقسام",
+      "visible": "مرئي",
+      "required": "مطلوب",
+      "defaultValue": "القيمة الافتراضية",
+      "labelOverride": "تجاوز التسمية",
+      "save": "حفظ ملف التعريف",
+      "cancel": "إلغاء",
+      "deleteConfirm": "هل أنت متأكد من حذف ملف التعريف هذا؟",
+      "success": "تم حفظ ملف التعريف",
+      "deleteSuccess": "تم حذف ملف التعريف"
+    },
+    "pivot": {
+      "status": "حالة الجدول المحوري",
+      "fresh": "حديث",
+      "pending": "معلق",
+      "refreshing": "جارٍ التحديث...",
+      "failed": "فشل",
+      "refresh": "تحديث",
+      "lastRefreshed": "آخر تحديث: {date}"
     }
   },
   "reportDesigner": {
@@ -5229,7 +5332,25 @@
       "docs": "[TODO] Docs",
       "more": "[TODO] More",
       "viewModeTable": "[TODO] Table view",
-      "viewModeTree": "[TODO] Tree view"
+      "viewModeTree": "[TODO] Tree view",
+      "aiChecksMenu": {
+        "sectionGenerate": "[TODO] Generate",
+        "sectionAnalysis": "[TODO] Analysis",
+        "genMissingLang": "[TODO] Generate missing {lang}",
+        "genMissingSub": "[TODO] {count} keys missing {code}",
+        "genAll": "[TODO] Generate all missing translations",
+        "genAllSub": "[TODO] Across every active language",
+        "detectShared": "[TODO] Detect shared translation candidates",
+        "detectSharedSub": "[TODO] Find repeated strings across keyPaths",
+        "detectSemantic": "[TODO] Detect semantic duplicates",
+        "detectSemanticSub": "[TODO] Same meaning, different wording",
+        "checkPlaceholders": "[TODO] Check placeholder integrity",
+        "checkPlaceholdersSub": "[TODO] Background job — notifies on completion",
+        "checkLengths": "[TODO] Check translation lengths",
+        "checkLengthsSub": "[TODO] Runs synchronously",
+        "checkGlossary": "[TODO] Check glossary consistency",
+        "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
+      }
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -5248,7 +5369,12 @@
       "actionHistory": "[TODO] History",
       "actionDelete": "[TODO] Delete",
       "selected": "[TODO] {count, plural, one {# row selected} other {# rows selected}}",
-      "clearSelection": "[TODO] Clear selection"
+      "clearSelection": "[TODO] Clear selection",
+      "emptyValue": "[TODO] Empty",
+      "codeCopied": "تم النسخ",
+      "columnCode": "الرمز",
+      "copyCode": "نسخ {code}",
+      "present": "موجود"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -5260,7 +5386,8 @@
       "deleteBulkConfirm": "[TODO] Delete {count, plural, one {# key} other {# keys}}? This will record a DELETE history row.",
       "targetLanguage": "[TODO] Target language",
       "noActiveLanguages": "[TODO] No active languages.",
-      "generateWithAI": "[TODO] Generate with AI"
+      "generateWithAI": "[TODO] Generate with AI",
+      "cancel": "إلغاء"
     },
     "editPanel": {
       "newTitle": "[TODO] Create new key",
@@ -5288,7 +5415,32 @@
       "createdBy": "[TODO] Created by {name} on {date}",
       "unsavedChanges": "[TODO] You have unsaved changes",
       "discardConfirm": "[TODO] Discard unsaved changes?",
-      "lengthExceeded": "[TODO] {count} characters over the recommended limit"
+      "lengthExceeded": "[TODO] {count} characters over the recommended limit",
+      "ai": {
+        "semanticValidate": {
+          "empty": "[TODO] AI validation found no issues.",
+          "language": "[TODO] Language: {lang}",
+          "suggestionPrefix": "[TODO] Suggestion: {value}",
+          "apply": "[TODO] Apply"
+        },
+        "suggestions": {
+          "title": "[TODO] 3 alternatives",
+          "tone": {
+            "formal": "[TODO] Formal",
+            "neutral": "[TODO] Neutral",
+            "colloquial": "[TODO] Colloquial"
+          }
+        }
+      },
+      "codePlaceholder": "[TODO] Auto-derived from keyPath",
+      "codeTaken": "[TODO] This code is already in use.",
+      "previewButton": "[TODO] Preview",
+      "previewButtonAria": "[TODO] Preview in current language",
+      "sharedBadge": "[TODO] Shared translation",
+      "codeLabel": "الرمز (اختياري)",
+      "keyPathTaken": "مسار المفتاح هذا مستخدم بالفعل.",
+      "valueAria": "ترجمة {lang}",
+      "valuePlaceholder": "أدخل ترجمة {lang}…"
     },
     "modals": {
       "import": {
@@ -5303,7 +5455,40 @@
         "previewUnchanged": "[TODO] Unchanged",
         "applyButton": "[TODO] Apply changes",
         "cancel": "[TODO] Cancel",
-        "summary": "[TODO] {added} new · {modified} modified · {removed} removed"
+        "summary": "[TODO] {added} new · {modified} modified · {removed} removed",
+        "analyze": "تحليل",
+        "apply": "تطبيق",
+        "autofillDescription": "بعد الاستيراد، لا تزال بعض اللغات النشطة تحتوي على ترجمات ناقصة في المفاتيح المستوردة. اختر اللغات التي تريد إكمالها تلقائيًا بالذكاء الاصطناعي.",
+        "autofillJobLabel": "الإكمال التلقائي: {count} ترجمة",
+        "autofillTitle": "إكمال الترجمات الناقصة تلقائيًا",
+        "back": "رجوع",
+        "chooseFiles": "اختيار الملفات",
+        "duplicatesHeader": "تكرارات محتملة — راجع قبل الاستيراد",
+        "generateSelected": "إنشاء للغات المحددة",
+        "ignore": "تجاهل",
+        "merge": "دمج",
+        "merged": "تم الدمج",
+        "missingCount": "{count} ناقصة",
+        "moreRows": "+ {count} أخرى…",
+        "noDuplicates": "لم يُكتشف أي تكرارات محتملة.",
+        "reviewBeforeSaving": "المراجعة قبل الحفظ (افتح مربع المراجعة الجماعية عند انتهاء الذكاء الاصطناعي)",
+        "sectionModified": "المعدّلة ({count})",
+        "sectionNewKeys": "مفاتيح جديدة ({count})",
+        "sectionUnchanged": "غير المتغيرة ({count})",
+        "skipStep": "تخطي هذه الخطوة",
+        "thinking": "جارٍ التفكير…",
+        "toastAiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
+        "toastAiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
+        "toastAnalyzeFailed": "فشل التحليل",
+        "toastAutofillEnqueued": "تمت جدولة الإكمال التلقائي",
+        "toastAutofillEnqueuedDetail": "يُفتح مربع المراجعة عند انتهاء {count} ترجمة.",
+        "toastAutofillFailed": "فشل الإكمال التلقائي",
+        "toastImportFailed": "فشل الاستيراد",
+        "toastImported": "تم الاستيراد",
+        "toastImportedDetail": "تم إنشاء {keys} مفتاح، وكتابة {values} قيمة.",
+        "toastMergeSkipped": "تم تخطي اقتراح الدمج بالذكاء الاصطناعي",
+        "unknown": "غير معروف",
+        "uploadHint": "ارفع ملف JSON واحدًا لكل لغة. يجب أن يطابق اسم الملف رمز اللغة (مثل en.json)."
       },
       "export": {
         "title": "[TODO] Export translations",
@@ -5311,7 +5496,21 @@
         "all": "[TODO] All languages (ZIP)",
         "publishedOnly": "[TODO] Published values only",
         "includeDraft": "[TODO] Include draft values",
-        "download": "[TODO] Download"
+        "download": "[TODO] Download",
+        "allLanguages": "[TODO] All languages",
+        "optionsHeader": "[TODO] Export options",
+        "optionPublishedOnly": "[TODO] Published only (ZIP, all langs)",
+        "optionDraftState": "[TODO] Draft state (ZIP, all langs)",
+        "optionAllLanguagesZip": "[TODO] All languages (ZIP)",
+        "optionSingleLanguage": "[TODO] Single language (.json)",
+        "toastExported": "[TODO] Exported",
+        "toastFailed": "[TODO] Export failed",
+        "toastUnknown": "[TODO] Unknown",
+        "cancel": "إلغاء",
+        "cardDraftHint": "حالة المسودة الحالية، كل اللغات (ZIP)",
+        "cardPublishedHint": "القيم المنشورة، كل اللغات (ZIP)",
+        "cardSingleHint": "لغة واحدة كملف .json واحد",
+        "cardZipHint": "ملف JSON لكل لغة، مضغوط"
       },
       "publish": {
         "title": "[TODO] Publish version",
@@ -5333,7 +5532,10 @@
       },
       "docs": {
         "title": "[TODO] Documentation",
-        "close": "[TODO] Close"
+        "close": "[TODO] Close",
+        "loading": "[TODO] Loading documentation…",
+        "loadError": "[TODO] Could not load documentation.",
+        "navLabel": "[TODO] Documentation sections"
       },
       "quickSearch": {
         "title": "[TODO] Quick search",
@@ -5389,7 +5591,53 @@
       "addDialogTitle": "[TODO] Add a language",
       "addDialogSearch": "[TODO] Search ISO 639-1 code or language name",
       "addDialogConfirm": "[TODO] Add",
-      "addDialogCancel": "[TODO] Cancel"
+      "addDialogCancel": "[TODO] Cancel",
+      "addDialog": {
+        "add": "إضافة",
+        "cancel": "إلغاء",
+        "code": "رمز اللغة",
+        "flag": "العلم",
+        "hint": "استخدم رمز ISO 639-1 (مثل de، ja).",
+        "name": "الاسم",
+        "title": "إضافة لغة"
+      },
+      "aria": {
+        "delete": "حذف {name}",
+        "toggleActive": "تبديل تفعيل {name}"
+      },
+      "base": "أساسي",
+      "col": {
+        "actions": "الإجراءات",
+        "active": "نشط",
+        "coverage": "التغطية",
+        "language": "اللغة"
+      },
+      "coverageDetail": "{complete} منشورة · {draft} مسودة · {total} الإجمالي",
+      "deleteDialog": {
+        "body": "حذف {name} وجميع ترجماتها؟ لا يمكن التراجع عن ذلك.",
+        "cancel": "إلغاء",
+        "confirm": "حذف",
+        "title": "حذف اللغة"
+      },
+      "empty": {
+        "message": "أضف لغتك الأولى لبدء الترجمة.",
+        "title": "لا توجد لغات بعد"
+      },
+      "emptyNamespaces": {
+        "message": "أنشئ بعض مفاتيح الترجمة لرؤية التغطية حسب مساحة الأسماء.",
+        "title": "لا توجد مساحات أسماء بعد"
+      },
+      "keyCount": "{count} مفتاح",
+      "namespaceCoverage": "التغطية حسب مساحة الأسماء",
+      "rootNamespace": "(الجذر)",
+      "toast": {
+        "addFailed": "فشلت الإضافة",
+        "added": "تمت إضافة اللغة",
+        "deleteFailed": "فشل الحذف",
+        "deleted": "تم حذف اللغة",
+        "error": "خطأ",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "versions": {
       "title": "[TODO] Published versions",
@@ -5406,7 +5654,46 @@
       "restore": "[TODO] Restore",
       "restoreConfirm": "[TODO] Restore version #{version}? Draft values will be replaced.",
       "diff": "[TODO] View diff",
-      "noVersions": "[TODO] No versions published yet."
+      "noVersions": "[TODO] No versions published yet.",
+      "col": {
+        "actions": "الإجراءات",
+        "by": "بواسطة",
+        "keys": "المفاتيح",
+        "label": "التسمية",
+        "number": "الإصدار",
+        "published": "تاريخ النشر",
+        "sync": "المزامنة"
+      },
+      "currentDraft": "المسودة الحالية",
+      "empty": {
+        "message": "انشر إصدارك الأول لإنشاء لقطة.",
+        "title": "لا توجد إصدارات بعد"
+      },
+      "noLabel": "(بدون تسمية)",
+      "pendingChanges": "{count} تغيير معلق",
+      "publishVersion": "نشر الإصدار",
+      "restoreDialog": {
+        "body": "استعادة الإصدار {n}؟ سيتم استبدال قيم المسودة الحالية.",
+        "cancel": "إلغاء",
+        "confirm": "استعادة",
+        "title": "استعادة الإصدار"
+      },
+      "retrySync": "إعادة محاولة المزامنة",
+      "sync": {
+        "COMPLETED": "تمت المزامنة",
+        "FAILED": "فشل",
+        "IN_PROGRESS": "قيد التنفيذ",
+        "PENDING": "معلق"
+      },
+      "toast": {
+        "restoreFailed": "فشلت الاستعادة",
+        "restored": "تمت استعادة الإصدار",
+        "restoredDetail": "تطابق المسودة الآن الإصدار {n}.",
+        "retryFailed": "فشلت إعادة المحاولة",
+        "syncQueued": "تمت جدولة المزامنة",
+        "syncQueuedDetail": "إعادة محاولة مزامنة JSON.",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "history": {
       "title": "[TODO] Change history",
@@ -5425,7 +5712,54 @@
       "columnActor": "[TODO] Actor",
       "columnDetail": "[TODO] Detail",
       "revert": "[TODO] Revert",
-      "empty": "[TODO] No history matches the current filters."
+      "empty": {
+        "message": "ستظهر التغييرات هنا أثناء تحرير الترجمات.",
+        "title": "لا يوجد سجل بعد"
+      },
+      "changeType": {
+        "AI_GENERATED": "تم إنشاؤه بالذكاء الاصطناعي",
+        "CREATE": "تم الإنشاء",
+        "DELETE": "تم الحذف",
+        "IMPORT": "تم الاستيراد",
+        "PUBLISH": "تم النشر",
+        "RESTORE": "تمت الاستعادة",
+        "REVERT": "تم التراجع",
+        "UPDATE": "تم التحديث"
+      },
+      "col": {
+        "actions": "الإجراءات",
+        "by": "بواسطة",
+        "change": "التغيير",
+        "date": "التاريخ",
+        "key": "المفتاح",
+        "language": "اللغة",
+        "type": "النوع"
+      },
+      "emptyFiltered": {
+        "message": "حاول تعديل عوامل التصفية أو مسحها.",
+        "title": "لا توجد تغييرات مطابقة"
+      },
+      "entries": "{count} مدخل",
+      "filter": {
+        "allLanguages": "كل اللغات",
+        "allTypes": "كل الأنواع",
+        "changeType": "نوع التغيير",
+        "clear": "مسح عوامل التصفية",
+        "dateRange": "نطاق التاريخ",
+        "language": "اللغة"
+      },
+      "range": {
+        "24h": "آخر 24 ساعة",
+        "30d": "آخر 30 يومًا",
+        "7d": "آخر 7 أيام",
+        "all": "كل الأوقات"
+      },
+      "toast": {
+        "revertFailed": "فشل التراجع",
+        "reverted": "تم التراجع عن التغيير",
+        "revertedDetail": "تمت استعادة القيمة.",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "shared": {
       "title": "[TODO] Shared key groups",
@@ -5435,7 +5769,52 @@
       "columnLastEdited": "[TODO] Last edited",
       "promote": "[TODO] Promote a key",
       "unshare": "[TODO] Unshare",
-      "empty": "[TODO] No shared groups yet."
+      "empty": {
+        "message": "أنشئ مجموعة أو شغّل تحليل الذكاء الاصطناعي للعثور على مرشحين.",
+        "title": "لا توجد مجموعات مشتركة"
+      },
+      "aiBanner": {
+        "dismiss": "تجاهل",
+        "subtitle": "راجع مجموعات المفاتيح التي تشترك في القيمة نفسها.",
+        "title": "عثر الذكاء الاصطناعي على مرشحين مشتركين"
+      },
+      "analyzeHint": "ابحث عن المفاتيح ذات القيم المتطابقة التي يمكن مشاركتها.",
+      "analyzeWithAi": "التحليل بالذكاء الاصطناعي",
+      "aria": {
+        "deleteGroup": "حذف المجموعة {name}"
+      },
+      "deleteDialog": {
+        "body": "حذف المجموعة {name}؟ تحتفظ المفاتيح بقيمها.",
+        "cancel": "إلغاء",
+        "confirm": "حذف",
+        "title": "حذف المجموعة"
+      },
+      "emptyGroup": {
+        "message": "أضف مفاتيح لمشاركة قيمة واحدة.",
+        "title": "لا توجد مفاتيح في هذه المجموعة"
+      },
+      "keyCount": "{count} مفتاح",
+      "newGroup": "مجموعة جديدة",
+      "newGroupDialog": {
+        "cancel": "إلغاء",
+        "create": "إنشاء",
+        "description": "الوصف",
+        "name": "الاسم",
+        "title": "مجموعة مشتركة جديدة"
+      },
+      "sharedTag": "مشترك",
+      "toast": {
+        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
+        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
+        "analysisEnqueued": "تمت جدولة التحليل",
+        "analysisEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
+        "analyzeFailed": "فشل التحليل",
+        "createFailed": "فشل الإنشاء",
+        "deleteFailed": "فشل الحذف",
+        "deleted": "تم حذف المجموعة",
+        "groupCreated": "تم إنشاء المجموعة",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "glossary": {
       "title": "[TODO] Glossary",
@@ -5454,7 +5833,46 @@
       "cancel": "[TODO] Cancel",
       "delete": "[TODO] Delete",
       "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": "[TODO] Glossary is empty — add the first term."
+      "empty": {
+        "message": "أضف مصطلحات للحفاظ على اتساق الترجمات.",
+        "title": "لا توجد مدخلات في المسرد"
+      },
+      "ai": {
+        "button": "[TODO] Build with AI",
+        "dialog": {
+          "title": "[TODO] Build glossary with AI",
+          "run": "[TODO] Run",
+          "cancel": "[TODO] Cancel"
+        }
+      },
+      "mandatory": "[TODO] Mandatory",
+      "optional": "[TODO] Optional",
+      "aria": {
+        "delete": "حذف {term}",
+        "edit": "تحرير {term}"
+      },
+      "buildWithAi": "البناء بالذكاء الاصطناعي",
+      "col": {
+        "actions": "الإجراءات",
+        "description": "الوصف",
+        "mandatory": "إلزامي",
+        "term": "المصطلح",
+        "translations": "الترجمات"
+      },
+      "deleteDialog": {
+        "body": "حذف مدخل المسرد {term}؟",
+        "cancel": "إلغاء",
+        "confirm": "حذف",
+        "title": "حذف المدخل"
+      },
+      "emptyTable": "لا توجد مدخلات.",
+      "newEntry": "مدخل جديد",
+      "toast": {
+        "deleteFailed": "فشل الحذف",
+        "deleted": "تم حذف المدخل",
+        "loadFailed": "فشل تحميل المسرد",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "aiReports": {
       "title": "[TODO] AI reports",
@@ -5467,7 +5885,51 @@
       "columnActions": "[TODO] Actions",
       "open": "[TODO] Open",
       "rerun": "[TODO] Re-run",
-      "empty": "[TODO] No reports yet — trigger one from the AI Checks menu."
+      "empty": {
+        "message": "شغّل فحصًا لإنشاء تقرير.",
+        "title": "لا توجد تقارير بعد"
+      },
+      "check": {
+        "glossary": {
+          "description": "يضمن ترجمة مصطلحات المسرد بشكل متسق.",
+          "title": "فحص المسرد"
+        },
+        "lengths": {
+          "description": "يحدد الترجمات الطويلة أو القصيرة بشكل غير معتاد.",
+          "title": "فحص الطول"
+        },
+        "placeholders": {
+          "description": "يتحقق من تطابق العناصر النائبة مع اللغة الأساسية.",
+          "title": "فحص العناصر النائبة"
+        },
+        "tone": {
+          "description": "يتحقق من اتساق النبرة لـ {name}.",
+          "title": "فحص النبرة — {name}"
+        }
+      },
+      "findings": "{count} نتيجة",
+      "issues": "المشكلات",
+      "lastRun": "آخر تشغيل {at}",
+      "loading": "جارٍ التحميل…",
+      "neverRun": "لم يُشغّل قط",
+      "noFindings": "لم يُعثر على مشكلات.",
+      "noStructuredFindings": "لا توجد نتائج منظمة.",
+      "ranAt": "شُغّل {at}",
+      "reportFallback": "تقرير",
+      "runAll": "تشغيل كل الفحوصات",
+      "stale": "قديم",
+      "summary": "ملخص",
+      "toast": {
+        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
+        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
+        "checkEnqueued": "تمت جدولة الفحص",
+        "checkEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
+        "checkFinished": "اكتمل الفحص",
+        "runFailed": "فشل التشغيل",
+        "unknown": "خطأ غير معروف"
+      },
+      "tone": "النبرة",
+      "viewDetails": "عرض التفاصيل"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -5488,7 +5950,61 @@
       "featurePreviewIframe": "[TODO] Show iframe preview in Edit panel",
       "save": "[TODO] Save settings",
       "saved": "[TODO] Settings saved",
-      "saveError": "[TODO] Could not save settings"
+      "saveError": "[TODO] Could not save settings",
+      "ai": {
+        "contextHelper": "صِف منتجك حتى تتوافق ترجمات الذكاء الاصطناعي مع نبرته.",
+        "contextLabel": "سياق المشروع",
+        "contextPlaceholder": "مثال: منصة رعاية صحية للعيادات…",
+        "modelHelper": "النموذج المستخدم لميزات الترجمة بالذكاء الاصطناعي.",
+        "modelLabel": "النموذج",
+        "subtitle": "اضبط سلوك الترجمة بالذكاء الاصطناعي.",
+        "title": "الذكاء الاصطناعي"
+      },
+      "files": {
+        "localesPathHelper": "المكان الذي تُكتب فيه ملفات JSON للغات.",
+        "localesPathLabel": "مسار اللغات",
+        "previewUrlHelper": "عنوان URL الأساسي المستخدم للمعاينة ضمن السياق.",
+        "previewUrlLabel": "عنوان URL للمعاينة",
+        "queryParamHelper": "معامل الاستعلام المستخدم لفرض لغة في المعاينة.",
+        "queryParamLabel": "معامل استعلام المعاينة",
+        "title": "الملفات"
+      },
+      "maintenance": {
+        "reloadButton": "إعادة التحميل",
+        "reloadDescription": "يعيد تحميل القيم من القرص.",
+        "reloadTitle": "إعادة التحميل من الملفات",
+        "rerunButton": "إعادة التشغيل",
+        "rerunDescription": "يعيد استيراد المفاتيح من ملفات JSON للغات.",
+        "rerunTitle": "إعادة تشغيل التهيئة",
+        "resetButton": "إعادة تعيين",
+        "resetTipsDescription": "يعرض التلميحات المميزة مرة أخرى.",
+        "resetTipsTitle": "إعادة تعيين تلميحات الواجهة",
+        "restartButton": "إعادة التشغيل",
+        "restartOnboardingDescription": "يعرض معالج الإعداد مرة أخرى.",
+        "restartOnboardingTitle": "إعادة بدء الإعداد التعريفي",
+        "title": "الصيانة"
+      },
+      "rerunConfirm": {
+        "accept": "إعادة التشغيل",
+        "header": "إعادة تشغيل التهيئة؟",
+        "message": "يعيد هذا استيراد المفاتيح من ملفات JSON. تُحفظ المسودات الحالية.",
+        "reject": "إلغاء"
+      },
+      "toast": {
+        "bootstrapComplete": "اكتملت التهيئة",
+        "bootstrapCompleteDetail": "{languages} لغة، {keys} مفتاح، {values} قيمة.",
+        "bootstrapFailed": "فشلت التهيئة",
+        "onboardingRestarted": "تمت إعادة بدء الإعداد التعريفي",
+        "onboardingRestartedDetail": "سيظهر معالج الإعداد في الزيارة التالية.",
+        "reloadComplete": "اكتملت إعادة التحميل",
+        "reloadCompleteDetail": "{newKeys} مفتاح جديد، {drafted} كمسودة، {orphaned} يتيم.",
+        "reloadFailed": "فشلت إعادة التحميل",
+        "saveFailed": "فشل الحفظ",
+        "saved": "تم حفظ الإعدادات",
+        "tipsReset": "تمت إعادة تعيين التلميحات",
+        "tipsResetDetail": "ستظهر التلميحات المميزة مرة أخرى.",
+        "unknown": "خطأ غير معروف"
+      }
     },
     "flashcard": {
       "title": "[TODO] Fill mode",
@@ -5501,7 +6017,53 @@
       "exit": "[TODO] Exit",
       "progress": "[TODO] {done} of {total}",
       "empty": "[TODO] Nothing to fill — {lang} is already complete.",
-      "shortcuts": "[TODO] Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit"
+      "shortcuts": "[TODO] Tab to skip · Cmd+Enter to save · Cmd+G to use glossary · Esc to exit",
+      "completion": {
+        "title": "[TODO] Session complete",
+        "summary": "[TODO] You translated {count} keys in this session.",
+        "continue": "[TODO] Continue",
+        "done": "[TODO] Done",
+        "goToDashboard": "الانتقال إلى لوحة التحكم",
+        "reviewSkipped": "تم تخطي المراجعة",
+        "skippedSummary": "{count, plural, zero {تم تخطي #.} one {تم تخطي #.} two {تم تخطي #.} few {تم تخطي #.} many {تم تخطي #.} other {تم تخطي #.}}",
+        "summaryFill": "لقد أكملت {count, plural, zero {# ترجمة} one {ترجمة واحدة} two {ترجمتين} few {# ترجمات} many {# ترجمة} other {# ترجمة}} لـ {lang}.",
+        "summaryReview": "لقد راجعت {count, plural, zero {# ترجمة} one {ترجمة واحدة} two {ترجمتين} few {# ترجمات} many {# ترجمة} other {# ترجمة}} لـ {lang}."
+      },
+      "acceptAsIs": "قبول كما هو →",
+      "aiFailed": "فشل الذكاء الاصطناعي",
+      "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
+      "aiNotConfiguredTitle": "الذكاء الاصطناعي غير مُهيأ",
+      "aiReadyDetail": "الثقة {confidence}%",
+      "aiReadyTitle": "ترجمة الذكاء الاصطناعي جاهزة",
+      "aiWorking": "الذكاء الاصطناعي يعمل",
+      "discardBody": "لديك تغييرات غير محفوظة. هل تريد المغادرة على أي حال؟",
+      "discardCancel": "متابعة التحرير",
+      "discardConfirm": "تجاهل",
+      "discardTitle": "تجاهل التغييرات؟",
+      "emptyDetail": "أدخل قيمة أو استخدم تخطي.",
+      "emptyFillMessage": "لا توجد ترجمات ناقصة لإكمالها لـ {lang}.",
+      "emptyFillTitle": "كل شيء مكتمل",
+      "emptyReviewMessage": "لا توجد ترجمات بالذكاء الاصطناعي بانتظار المراجعة لـ {lang}.",
+      "emptyReviewTitle": "لا شيء للمراجعة",
+      "emptyTitle": "ترجمة فارغة",
+      "fillEyebrow": "إكمال الناقص",
+      "generateWithAi": "إنشاء بالذكاء الاصطناعي",
+      "goToDashboard": "الانتقال إلى لوحة التحكم",
+      "hintAccept": "قبول",
+      "hintExit": "خروج",
+      "hintGenerate": "إنشاء",
+      "hintSave": "حفظ والتالي",
+      "hintSkip": "تخطي",
+      "inputAriaLabel": "ترجمة لـ {lang}",
+      "inputPlaceholder": "الترجمة إلى {lang}…",
+      "loadFailed": "فشل تحميل قائمة الانتظار",
+      "loading": "جارٍ التحميل…",
+      "referenceLabel": "{lang} (مرجع)",
+      "regenerate": "إعادة الإنشاء",
+      "reviewEyebrow": "الترجمة والمراجعة",
+      "saveFailed": "فشل الحفظ",
+      "targetLabelReview": "{lang} (مسودة الذكاء الاصطناعي)",
+      "unknownError": "غير معروف"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -5511,7 +6073,15 @@
       "edit": "[TODO] Edit",
       "next": "[TODO] Next",
       "previous": "[TODO] Previous",
-      "empty": "[TODO] Nothing to review for {lang}."
+      "empty": "[TODO] Nothing to review for {lang}.",
+      "candidates": {
+        "title": "[TODO] Review shared candidates",
+        "empty": "[TODO] No candidates to review.",
+        "accept": "[TODO] Accept",
+        "reject": "[TODO] Reject",
+        "apply": "[TODO] Apply",
+        "cancel": "[TODO] Cancel"
+      }
     },
     "onboarding": {
       "welcomeTitle": "[TODO] Welcome to the translation manager",
@@ -5519,13 +6089,45 @@
       "next": "[TODO] Next",
       "back": "[TODO] Back",
       "skip": "[TODO] Skip tour",
-      "finish": "[TODO] Got it"
+      "finish": "[TODO] Got it",
+      "eyebrow": "مدير الترجمة · الإعداد",
+      "fillMissing": "إكمال الترجمات الناقصة",
+      "flowDraft": "مسودة",
+      "flowEdit": "تحرير",
+      "flowPublish": "نشر",
+      "flowUsers": "يرى المستخدمون التغييرات",
+      "loading": "جارٍ التحميل…",
+      "noLanguages": "لا توجد لغات نشطة بعد. أضف بعضها من علامة تبويب اللغات.",
+      "readDocs": "قراءة الوثائق",
+      "skipSetup": "تخطي الإعداد",
+      "startEditing": "بدء التحرير",
+      "step0Body": "يخزّن مدير الترجمة جميع نصوص الواجهة في مكان واحد. تُحفظ التغييرات كمسودات حتى تنشرها.",
+      "step0Title": "مرحبًا",
+      "step1Body": "إليك حالة ترجماتك الآن. يمكنك إكمال القيم الناقصة بوضع البطاقات أو استخدام الذكاء الاصطناعي لصياغتها.",
+      "step1Title": "ترجماتك",
+      "step2Body": "كل تغيير تجريه هو مسودة. لا شيء يظهر لمستخدميك حتى تنقر على نشر.",
+      "step2Title": "مسودة → نشر",
+      "step3Body": "هذه هي الأساسيات. اختر نقطة بداية:",
+      "step3Title": "أنت جاهز"
     },
     "spotlight": {
       "step1": "[TODO] This is the Publish button. Click here to ship draft changes to production.",
       "step2": "[TODO] The AI Checks menu groups every automated quality and tone check.",
       "step3": "[TODO] Filter by missing language to focus on coverage gaps.",
-      "dismiss": "[TODO] Dismiss"
+      "dismiss": "[TODO] Dismiss",
+      "gotIt": "فهمت →",
+      "skipAll": "تخطي كل التلميحات",
+      "step1Body": "يؤدي هذا إلى نشر مسودتك لجميع المستخدمين. لا شيء يُنشر حتى تنقر هنا.",
+      "step1Title": "النشر لجميع المستخدمين",
+      "step2Body": "كل التغييرات مسودات. التجربة آمنة.",
+      "step2Title": "آمن للتجربة",
+      "step3Body": "استخدم هذا للعثور على المفاتيح التي لم تُترجم بعد.",
+      "step3Title": "العثور على الترجمات الناقصة",
+      "step4Body": "انقر لترجمة هذا الحقل تلقائيًا بالذكاء الاصطناعي. يمكنك التحرير قبل الحفظ.",
+      "step4Title": "الترجمة التلقائية بالذكاء الاصطناعي",
+      "step5Body": "شغّل هذا دوريًا للعثور على النصوص المتكررة.",
+      "step5Title": "تحليل النصوص المتكررة",
+      "tipCounter": "تلميح {step} من {total}"
     },
     "preview": {
       "title": "[TODO] Live preview",
@@ -5540,7 +6142,10 @@
       "approve": "[TODO] Approve",
       "rephrase": "[TODO] Rephrase",
       "skip": "[TODO] Skip",
-      "empty": "[TODO] No tone outliers found."
+      "empty": "[TODO] No tone outliers found.",
+      "colloquial": "عامّي",
+      "formal": "رسمي",
+      "neutral": "محايد"
     },
     "tree": {
       "title": "[TODO] Namespace tree",
