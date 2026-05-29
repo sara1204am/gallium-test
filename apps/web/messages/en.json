@@ -3083,6 +3083,8 @@
                     "hub":  {
                                 "title":  "Reports",
                                 "subtitle":  "Generate, schedule, and distribute reports.",
+                                "createReport":  "Create report",
+                                "createReportDesc":  "Start from scratch with a guided wizard — no technical knowledge required.",
                                 "templates":  "Templates",
                                 "templatesDesc":  "Design and publish report templates.",
                                 "subscriptions":  "Subscriptions",
@@ -3094,6 +3096,47 @@
                                 "marketplace":  "Marketplace",
                                 "marketplaceDesc":  "Browse shared report templates."
                             },
+                    "wizard":  {
+                                   "title":  "Create report",
+                                   "subtitle":  "Set up your data source and we'll do the rest.",
+                                   "steps":  {
+                                                 "name":  "Name",
+                                                 "dsType":  "Data source",
+                                                 "configure":  "Configure",
+                                                 "columns":  "Columns",
+                                                 "preview":  "Preview",
+                                                 "layout":  "Layout"
+                                             },
+                                   "nameLabel":  "Report name",
+                                   "namePlaceholder":  "e.g. Monthly beneficiary list",
+                                   "nameErrorMin":  "The name must be at least 3 characters.",
+                                   "nameStepSubtitle":  "Give your report a clear, descriptive name.",
+                                   "descriptionLabel":  "Description",
+                                   "descriptionPlaceholder":  "What is this report for?",
+                                   "optional":  "optional",
+                                   "dsTypeSubtitle":  "Where does the data for this report come from?",
+                                   "dsTypes":  {
+                                                   "static":  "Static data",
+                                                   "staticDesc":  "JSON or CSV — fixed data",
+                                                   "staticTooltip":  "Upload a CSV/Excel file or paste a JSON array. Ideal for reference data or one-off reports.",
+                                                   "internal":  "Internal query",
+                                                   "internalDesc":  "Pre-approved system queries",
+                                                   "internalTooltip":  "Use one of the whitelisted system queries. Requires no configuration beyond parameter values.",
+                                                   "prisma":  "Database query",
+                                                   "prismaDesc":  "Direct database query",
+                                                   "prismaTooltip":  "Build a query against any allowed database model with visual filters and ordering.",
+                                                   "rest":  "REST API",
+                                                   "restDesc":  "External API via HTTP",
+                                                   "restTooltip":  "Fetch data from any external HTTP endpoint. Supports GET and POST with custom headers."
+                                               },
+                                   "columnsEmpty":  "No columns defined. Go back and load some data.",
+                                   "nav":  {
+                                               "back":  "Back",
+                                               "next":  "Next",
+                                               "finish":  "Create report",
+                                               "skip":  "Cancel"
+                                           }
+                               },
                     "viewer":  {
                                    "title":  "Report preview",
                                    "open":  "View report",

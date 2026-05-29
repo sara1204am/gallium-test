@@ -1,8 +1,15 @@
+'use client';
+// [WIZ-EPIC] converted to client to manage wizard modal state
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
+import dynamic from 'next/dynamic';
 
-export default async function ReportsHubPage() {
-  const t = await getTranslations('reports.hub');
+const WizardModal = dynamic(() => import('@/components/reports/wizard/WizardModal'), { ssr: false });
+
+export default function ReportsHubPage() {
+  const t = useTranslations('reports.hub');
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const cards = [
     { href: '/reports/templates',     icon: 'pi-file-pdf',    label: t('templates'),     desc: t('templatesDesc') },
@@ -26,6 +33,29 @@ export default async function ReportsHubPage() {
         </div>
       </header>
 
+      {/* ── Create Report Card (WIZ-EPIC) ──────────────────────────────────── */}
+      <button
+        type="button"
+        className="reports-hub-create-card"
+        onClick={() => setWizardOpen(true)}
+        style={{ width: '100%', marginBottom: 24 }}
+      >
+        <div className="reports-hub-create-card__icon">
+          <span className="pi pi-plus-circle" />
+        </div>
+        <div className="reports-hub-create-card__content">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <p className="reports-hub-create-card__title">{t('createReport')}</p>
+            <span className="reports-hub-create-card__badge">Nuevo</span>
+          </div>
+          <p className="reports-hub-create-card__desc">{t('createReportDesc')}</p>
+        </div>
+        <div className="reports-hub-card__arrow">
+          <span className="pi pi-arrow-right" />
+        </div>
+      </button>
+
+      {/* ── Navigation cards ──────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
           <Link
@@ -33,18 +63,13 @@ export default async function ReportsHubPage() {
             href={card.href}
             className="reports-hub-card group"
           >
-            {/* Icon container */}
             <div className="reports-hub-card__icon">
               <span className={`pi ${card.icon}`} />
             </div>
-
-            {/* Text content */}
             <div className="reports-hub-card__content">
               <p className="reports-hub-card__title">{card.label}</p>
               <p className="reports-hub-card__desc">{card.desc}</p>
             </div>
-
-            {/* Navigation arrow */}
             <div className="reports-hub-card__arrow">
               <span className="pi pi-arrow-right" />
             </div>
@@ -52,7 +77,80 @@ export default async function ReportsHubPage() {
         ))}
       </div>
 
+      {/* ── Wizard modal ──────────────────────────────────────────────────── */}
+      <WizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
+
       <style>{`
+        /* ── Create card ── */
+        .reports-hub-create-card {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 20px 24px;
+          background: #f0fdf4;
+          border-radius: 16px;
+          border: 2px dashed #86efac;
+          cursor: pointer;
+          text-align: left;
+          transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease, background 200ms ease;
+          outline: none;
+        }
+        .reports-hub-create-card:hover {
+          background: #dcfce7;
+          border-color: #4ade80;
+          box-shadow: 0 4px 16px rgba(34,197,94,0.12);
+          transform: translateY(-1px);
+        }
+        .reports-hub-create-card:focus-visible {
+          box-shadow: 0 0 0 3px #4ade80;
+        }
+        .reports-hub-create-card__icon {
+          flex-shrink: 0;
+          width: 52px;
+          height: 52px;
+          background: #dcfce7;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .reports-hub-create-card:hover .reports-hub-create-card__icon {
+          background: #bbf7d0;
+        }
+        .reports-hub-create-card__icon .pi {
+          font-size: 22px;
+          color: #16a34a;
+        }
+        .reports-hub-create-card__content {
+          flex: 1;
+          min-width: 0;
+        }
+        .reports-hub-create-card__title {
+          font-size: 17px;
+          font-weight: 700;
+          color: #14532d;
+          line-height: 1.3;
+        }
+        .reports-hub-create-card__desc {
+          font-size: 14px;
+          color: #4b7c5b;
+          margin-top: 2px;
+          line-height: 1.4;
+        }
+        .reports-hub-create-card__badge {
+          display: inline-flex;
+          align-items: center;
+          background: #16a34a;
+          color: #fff;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          padding: 2px 7px;
+          border-radius: 20px;
+          text-transform: uppercase;
+        }
+
+        /* ── Navigation cards ── */
         .reports-hub-card {
           display: flex;
           align-items: center;
@@ -79,8 +177,6 @@ export default async function ReportsHubPage() {
           flex-shrink: 0;
           width: 56px;
           height: 56px;
-          min-width: 44px;
-          min-height: 44px;
           background: #EEF4FF;
           border-radius: 14px;
           display: flex;

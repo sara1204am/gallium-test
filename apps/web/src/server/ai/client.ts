@@ -196,6 +196,7 @@ class AnthropicClient implements LlmClient {
   }
 
   async complete(req: LlmCompletionRequest): Promise<LlmCompletionResult> {
+    if (!this.apiKey) throw new Error('ANTHROPIC_API_KEY is not configured');
     const client = await this.getClient();
     const systemSuffix = req.json ? '\n\nRespond only with valid JSON. No prose, no fences.' : '';
     // biome-ignore lint/suspicious/noExplicitAny: dynamic Anthropic SDK response

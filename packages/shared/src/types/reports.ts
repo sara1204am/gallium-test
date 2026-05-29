@@ -109,10 +109,23 @@ export interface ParameterDef {
   options?: string[]; // for type 'enum'
 }
 
+// Column metadata stored on the datasource (label, type, visibility, calculated).
+// Mirrors WizardColumn in the web app — kept in sync structurally.
+export interface DatasourceColumn {
+  key: string;
+  label: string;
+  type: 'text' | 'number' | 'date' | 'currency' | 'boolean';
+  currencyCode?: string;
+  visible: boolean;
+  isCalculated?: boolean;
+  expression?: string;
+}
+
 export interface Datasource {
   id: string;
   name?: string;        // human-readable display label
   type: DatasourceType;
+  columns?: DatasourceColumn[];
   // internal / whitelisted-query
   queryKey?: string;
   // prisma-query (dynamic, model-based)

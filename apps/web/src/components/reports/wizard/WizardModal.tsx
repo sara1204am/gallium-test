@@ -1,0 +1,353 @@
+'use client';
+// [WIZ-EPIC]
+import React, { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Dialog } from 'primereact/dialog';
+import { Button } from 'primereact/button';
+import { useTranslations } from 'next-intl';
+import type { WizardData, DsType } from './wizard.types';
+import { WizardStepName } from './WizardStepName';
+import { WizardStepDsType } from './WizardStepDsType';
+import { WizardStepStatic } from './WizardStepStatic';
+import { WizardStepInternal } from './WizardStepInternal';
+import { WizardStepPrisma } from './WizardStepPrisma';
+import { WizardStepRest } from './WizardStepRest';
+import { WizardStepColumns } from './WizardStepColumns';
+import { WizardStepPreview } from './WizardStepPreview';
+import { WizardStepLayout } from './WizardStepLayout';
+
+// ── Step bar ──────────────────────────────────────────────────────────────────
+
+const STEP_LABELS = ['steps.name', 'steps.dsType', 'steps.configure', 'steps.columns', 'steps.preview', 'steps.layout'] as const;
+
+function StepBar({ current, total }: { current: number; total: number }) {
+  const t = useTranslations('reports.wizard');
+  const items = STEP_LABELS.slice(0, total);
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', padding: '4px 0 20px', position: 'relative' }}>
+      {items.map((key, idx) => {
+        const isCompleted = idx < current;
+        const isCurrent   = idx === current;
+        return (
+          <div key={idx} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
+            {/* Connector line */}
+            {idx < items.length - 1 && (
+              <>
+                <div style={{ position: 'absolute', left: '50%', top: 16, width: '100%', height: 2, background: '#e5e7eb', zIndex: 0 }} />
+                {isCompleted && (
+                  <div style={{ position: 'absolute', left: '50%', top: 16, width: '100%', height: 2, background: 'var(--color-primary, #2563eb)', zIndex: 1, transition: 'width 0.4s ease' }} />
+                )}
+              </>
+            )}
+
+            {/* Circle */}
+            <div
+              style={{
+                position: 'relative', zIndex: 2,
+                width: 32, height: 32,
+                borderRadius: '50%',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 13, fontWeight: 600,
+                transition: 'all 0.25s ease',
+                background: isCurrent
+                  ? 'var(--color-primary, #2563eb)'
+                  : isCompleted
+                    ? 'var(--color-primary, #2563eb)'
+                    : '#fff',
+                border: isCurrent || isCompleted
+                  ? 'none'
+                  : '2px solid #d1d5db',
+                color: isCurrent || isCompleted ? '#fff' : '#9ca3af',
+                boxShadow: isCurrent ? '0 0 0 4px rgba(37,99,235,0.15)' : undefined,
+                transform: isCurrent ? 'scale(1.1)' : 'scale(1)',
+              }}
+            >
+              {isCompleted
+                ? <i className="pi pi-check" style={{ fontSize: 11 }} />
+                : (idx + 1)
+              }
+            </div>
+
+            {/* Label */}
+            <span
+              style={{
+                marginTop: 8,
+                fontSize: isCurrent ? 12 : 11,
+                fontWeight: isCurrent ? 700 : 500,
+                color: isCurrent
+                  ? 'var(--color-primary, #2563eb)'
+                  : isCompleted
+                    ? '#374151'
+                    : '#9ca3af',
+                textAlign: 'center',
+                whiteSpace: 'nowrap',
+                transition: 'color 0.2s',
+              }}
+            >
+              {t(key)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Wizard → Datasource conversion ───────────────────────────────────────────
+
+function buildDatasource(data: WizardData): Record<string, unknown> | undefined {
+  if (!data.dsType) return undefined;
+  const sample = (data.finalData ?? data.rawData ?? []).slice(0, 50);
+  const cols = (data.columns ?? []).map((c) => ({
+    key: c.key, label: c.label, type: c.type,
+    currencyCode: c.currencyCode, visible: c.visible,
+    isCalculated: c.isCalculated, expression: c.expression,
+  }));
+  const base: Record<string, unknown> = {
+    id: crypto.randomUUID(),
+    name: data.name,
+    type: data.dsType,
+    columns: cols,
+    fields: cols.filter((c) => !c.isCalculated).map((c) => c.key),
+    sampleData: sample,
+  };
+  switch (data.dsType) {
+    case 'prisma-query': {
+      const cfg = data.prismaConfig;
+      const orderBy = (cfg?.orderBy ?? []).reduce<Record<string, string>>(
+        (acc, o) => { acc[o.field] = o.dir; return acc; }, {},
+      );
+      return { ...base, model: cfg?.model, select: cfg?.select ?? [], where: cfg?.where ?? {}, orderBy, take: cfg?.take ?? 200 };
+    }
+    case 'internal':
+      return { ...base, queryKey: data.internalConfig?.queryKey };
+    case 'rest-api':
+      return { ...base, url: data.restConfig?.url, fields: cols.map((c) => c.key) };
+    case 'static':
+      return { ...base, data: data.rawData ?? [] };
+    default:
+      return base;
+  }
+}
+
+// ── Main modal ────────────────────────────────────────────────────────────────
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+const INITIAL_DATA: WizardData = { name: '', description: '' };
+
+// Total steps = 2 fixed (name + dsType) + 3 dynamic (configure + columns + preview) + 1 optional (layout AI)
+// For now this shell manages steps 0 and 1; subsequent phases add steps 2+
+const TOTAL_STEPS = 6;
+const LAST_CONFIG_STEP = 1; // last step handled in this shell
+
+export default function WizardModal({ open, onClose }: Props) {
+  const t = useTranslations('reports.wizard');
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [data, setData] = useState<WizardData>(INITIAL_DATA);
+  const [nameError, setNameError] = useState('');
+  const [finishError, setFinishError] = useState<string | null>(null);
+
+  const patch = useCallback((updates: Partial<WizardData>) => {
+    setData((prev) => ({ ...prev, ...updates }));
+  }, []);
+
+  function handleClose() {
+    setStep(0);
+    setData(INITIAL_DATA);
+    setNameError('');
+    setFinishError(null);
+    onClose();
+  }
+
+  async function handleFinish(canvasJson: unknown | null) {
+    setFinishError(null);
+    const res = await fetch('/api/reports/wizard/finish', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: data.name.trim() || 'Nueva plantilla',
+        description: data.description,
+        ...(canvasJson ? { canvasJson } : {}),
+        datasource: buildDatasource(data),
+      }),
+    });
+    if (!res.ok) {
+      const errData = await res.json() as { error?: { code?: string } };
+      throw new Error(errData.error?.code ?? `Error ${res.status}`);
+    }
+    const { id } = await res.json() as { id: string };
+    handleClose();
+    router.push(`/reports/designer/${id}`);
+  }
+
+  function validate(): boolean {
+    if (step === 0) {
+      if (!data.name.trim() || data.name.trim().length < 3) {
+        setNameError(t('nameErrorMin'));
+        return false;
+      }
+      setNameError('');
+    }
+    if (step === 1 && !data.dsType) {
+      return false;
+    }
+    return true;
+  }
+
+  function handleNext() {
+    if (!validate()) return;
+    setStep((s) => s + 1);
+  }
+
+  function handleBack() {
+    setStep((s) => Math.max(0, s - 1));
+  }
+
+  const canAdvance =
+    step === 0 ? data.name.trim().length >= 3 :
+    step === 1 ? !!data.dsType :
+    // Step 2: require a successful preview — rawData + columns must be populated
+    step === 2 ? (
+      (data.rawData?.length ?? 0) > 0 && (data.columns?.length ?? 0) > 0
+    ) :
+    step === 3 ? (data.columns ?? []).some((c) => c.visible) :
+    true;
+
+  const isLastStep = step === TOTAL_STEPS - 1;
+
+  const header = (
+    <div style={{ paddingBottom: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <i className="pi pi-plus-circle" style={{ fontSize: 18, color: '#16a34a' }} />
+        </div>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: '#111827' }}>{t('title')}</div>
+          <div style={{ fontSize: 12, color: '#6b7280' }}>{t('subtitle')}</div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const footer = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {finishError && (
+        <div style={{ fontSize: 12, color: '#dc2626', background: '#fef2f2', padding: '6px 12px', borderRadius: 6 }}>
+          <i className="pi pi-times-circle" style={{ marginRight: 6 }} />{finishError}
+        </div>
+      )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Button
+          label={t('nav.back')}
+          severity="secondary"
+          outlined
+          size="small"
+          onClick={handleBack}
+          disabled={step === 0}
+        />
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button
+            label={t('nav.skip')}
+            text
+            severity="secondary"
+            size="small"
+            onClick={handleClose}
+          />
+          {!isLastStep && (
+            <Button
+              label={t('nav.next')}
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              size="small"
+              onClick={handleNext}
+              disabled={!canAdvance}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Dialog
+      visible={open}
+      onHide={handleClose}
+      header={header}
+      footer={footer}
+      style={{ width: '720px', maxWidth: '95vw' }}
+      modal
+      draggable={false}
+      resizable={false}
+      closable
+      closeOnEscape={step === 0}
+      pt={{
+        content: { style: { padding: '0 24px 8px' } },
+        header: { style: { padding: '16px 24px 8px' } },
+        footer: { style: { padding: '12px 24px 16px', borderTop: '1px solid var(--color-border, #e5e7eb)' } },
+      }}
+    >
+      {/* Step bar */}
+      <div style={{ padding: '12px 0 4px' }}>
+        <StepBar current={step} total={TOTAL_STEPS} />
+      </div>
+
+      {/* Step content */}
+      <div style={{ minHeight: 320, paddingBottom: 8 }}>
+        {step === 0 && (
+          <WizardStepName
+            name={data.name}
+            description={data.description ?? ''}
+            onChangeName={(v) => { patch({ name: v }); if (nameError) setNameError(''); }}
+            onChangeDescription={(v) => patch({ description: v })}
+            nameError={nameError}
+          />
+        )}
+
+        {step === 1 && (
+          <WizardStepDsType
+            selected={data.dsType as DsType | undefined}
+            onChange={(type) => patch({ dsType: type })}
+          />
+        )}
+
+        {/* Step 2 — Configure datasource */}
+        {step === 2 && data.dsType === 'static'       && <WizardStepStatic   data={data} onUpdate={patch} />}
+        {step === 2 && data.dsType === 'internal'     && <WizardStepInternal data={data} onUpdate={patch} />}
+        {step === 2 && data.dsType === 'prisma-query' && <WizardStepPrisma   data={data} onUpdate={patch} />}
+        {step === 2 && data.dsType === 'rest-api' && <WizardStepRest data={data} onUpdate={patch} />}
+
+        {/* Step 3 — Column manager */}
+        {step === 3 && (
+          <WizardStepColumns data={data} onUpdate={patch} />
+        )}
+
+        {/* Step 4 — Preview */}
+        {step === 4 && (
+          <WizardStepPreview data={data} onUpdate={patch} />
+        )}
+
+        {/* Step 5 — Layout */}
+        {step === 5 && (
+          <WizardStepLayout
+            data={data}
+            onUpdate={patch}
+            onFinish={async (canvasJson) => {
+              try {
+                await handleFinish(canvasJson);
+              } catch (err) {
+                setFinishError(err instanceof Error ? err.message : 'Error al crear la plantilla');
+              }
+            }}
+          />
+        )}
+      </div>
+    </Dialog>
+  );
+}

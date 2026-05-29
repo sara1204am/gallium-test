@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
@@ -102,6 +103,7 @@ export function DesignerToolbar({
   onShowShortcuts,
 }: DesignerToolbarProps) {
   const t = useTranslations('reports.designer');
+  const router = useRouter();
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
@@ -145,6 +147,24 @@ export function DesignerToolbar({
         scrollbarWidth: 'thin',
         scrollbarColor: 'var(--color-border, #d1d5db) transparent',
       }}>
+
+        {/* Back button */}
+        <button
+          type="button"
+          onClick={() => router.push('/reports/templates')}
+          title="Volver a plantillas"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 28, height: 28, flexShrink: 0,
+            border: 'none', borderRadius: 6, cursor: 'pointer',
+            background: 'transparent', color: 'var(--color-text-secondary)',
+            transition: 'background 0.13s, color 0.13s',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-secondary, #f3f4f6)'; e.currentTarget.style.color = 'var(--color-text-primary)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
+        >
+          <i className="pi pi-arrow-left" style={{ fontSize: 13 }} />
+        </button>
 
         {/* Breadcrumb + status */}
         <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--color-text-primary)', flexShrink: 0, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>

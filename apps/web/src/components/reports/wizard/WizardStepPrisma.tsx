@@ -1,0 +1,392 @@
+// [WIZ-EPIC]
+'use client';
+import React, { useState, useEffect } from 'react';
+import { Dropdown } from 'primereact/dropdown';
+import { InputText } from 'primereact/inputtext';
+import { Button } from 'primereact/button';
+import { Checkbox } from 'primereact/checkbox';
+import { DataPreview } from './shared/DataPreview';
+import { WhereBuilder } from './shared/WhereBuilder';
+import type { WizardColumn, WizardData } from './wizard.types';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface ModelMeta {
+  key: string;
+  label: string;
+  fields: string[];
+}
+
+interface PreviewResult {
+  rows: Record<string, unknown>[];
+  totalRows: number;
+  columns: string[];
+  error?: string;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function inferType(values: unknown[]): WizardColumn['type'] {
+  const sample = values.filter((v) => v !== null && v !== undefined && v !== '').slice(0, 10);
+  if (sample.length === 0) return 'text';
+  const dateRe = /^\d{4}-\d{2}-\d{2}T|^\d{4}-\d{2}-\d{2}$/;
+  if (sample.every((v) => dateRe.test(String(v)))) return 'date';
+  if (sample.every((v) => !Number.isNaN(Number(v)))) return 'number';
+  if (sample.every((v) => typeof v === 'boolean')) return 'boolean';
+  return 'text';
+}
+
+function buildColumns(keys: string[], rows: Record<string, unknown>[]): WizardColumn[] {
+  return keys.map((key) => ({
+    key,
+    label: key,
+    type: inferType(rows.map((r) => r[key])),
+    visible: true,
+  }));
+}
+
+// ── Single-row display ────────────────────────────────────────────────────────
+
+function SingleRowDisplay({ row, columns }: { row: Record<string, unknown>; columns: WizardColumn[] }) {
+  return (
+    <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden' }}>
+      {columns.filter((c) => c.visible).map((col, i) => (
+        <div
+          key={col.key}
+          style={{
+            display: 'flex',
+            padding: '8px 12px',
+            background: i % 2 === 0 ? '#fff' : '#f9fafb',
+            borderBottom: i < columns.length - 1 ? '1px solid #f3f4f6' : 'none',
+            fontSize: 13,
+          }}
+        >
+          <span style={{ flex: '0 0 160px', fontWeight: 600, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {col.label}
+          </span>
+          <span style={{ flex: 1, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {String(row[col.key] ?? '—')}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+interface Props {
+  data: WizardData;
+  onUpdate: (patch: Partial<WizardData>) => void;
+}
+
+export function WizardStepPrisma({ data, onUpdate }: Props) {
+  const [models, setModels] = useState<ModelMeta[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [rowModeAlert, setRowModeAlert] = useState<number | null>(null);
+
+  const cfg = data.prismaConfig;
+  const modelKey = cfg?.model ?? '';
+  const rowMode  = cfg?.rowMode ?? 'multiple';
+  const select   = cfg?.select ?? [];
+  const where    = cfg?.where ?? {};
+  const orderBy  = cfg?.orderBy ?? [];
+  const take     = cfg?.take ?? 200;
+
+  // Load Prisma models
+  useEffect(() => {
+    void fetch('/api/reports/prisma-models', { credentials: 'include' })
+      .then((r) => r.json() as Promise<{ models: ModelMeta[] }>)
+      .then(({ models: m }) => { setModels(m); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  function updateCfg(patch: Partial<NonNullable<WizardData['prismaConfig']>>) {
+    onUpdate({ prismaConfig: { model: modelKey, rowMode, select, where, orderBy, take, ...cfg, ...patch } });
+  }
+
+  const currentMeta = models.find(m => m.key === modelKey);
+
+  async function handlePreview() {
+    if (!modelKey) return;
+    setPreviewing(true);
+    setPreview(null);
+    try {
+      // transform order by to prisma format
+      const prismaOrderBy = orderBy.map(o => ({ [o.field]: o.dir }));
+
+      const res = await fetch('/api/reports/wizard/prisma-preview', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          model: modelKey, 
+          select, 
+          where, 
+          orderBy: prismaOrderBy.length > 0 ? prismaOrderBy : undefined, 
+          take,
+        }),
+      });
+      const data = await res.json() as PreviewResult;
+      setPreview(data);
+      if (!data.error && data.rows.length > 0) {
+        const cols = buildColumns(data.columns, data.rows);
+        onUpdate({ rawData: data.rows, columns: cols });
+        if (rowMode === 'single' && data.rows.length > 1) {
+          updateCfg({ rowMode: 'multiple' });
+          setRowModeAlert(data.rows.length);
+        }
+      }
+    } catch {
+      setPreview({ rows: [], totalRows: 0, columns: [], error: 'Error de conexión' });
+    } finally {
+      setPreviewing(false);
+    }
+  }
+
+  const modelOptions = models.map((m) => ({ label: `${m.label} (${m.key})`, value: m.key }));
+  const previewCols: WizardColumn[] = preview && !preview.error
+    ? buildColumns(preview.columns, preview.rows)
+    : (data.columns ?? []);
+
+  function toggleSelect(field: string) {
+    if (select.includes(field)) {
+      updateCfg({ select: select.filter(f => f !== field) });
+    } else {
+      updateCfg({ select: [...select, field] });
+    }
+  }
+
+  function handleSelectAll() {
+    if (!currentMeta) return;
+    if (select.length === currentMeta.fields.length) {
+      updateCfg({ select: [] });
+    } else {
+      updateCfg({ select: [...currentMeta.fields] });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-lg font-semibold text-gray-900">Consulta de Base de Datos</h2>
+        <p className="text-sm text-gray-500 mt-1">Construye una consulta leyendo directamente desde la base de datos.</p>
+      </div>
+
+      {/* Model selector */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-medium text-gray-700">Modelo</label>
+        {loading ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#9ca3af', fontSize: 13 }}>
+            <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> Cargando modelos…
+          </div>
+        ) : (
+          <Dropdown
+            value={modelKey || null}
+            options={modelOptions}
+            onChange={(e) => { 
+              const m = models.find(x => x.key === e.value);
+              updateCfg({ model: e.value as string, select: m ? [...m.fields] : [] }); 
+              setPreview(null); 
+            }}
+            placeholder="Seleccioná un modelo"
+            className="w-full"
+            filter
+          />
+        )}
+      </div>
+
+      {currentMeta && (
+        <>
+          {/* Row mode radio */}
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-gray-700">Tipo de resultado</label>
+            <div style={{ display: 'flex', gap: 12 }}>
+              {(['multiple', 'single'] as const).map((mode) => (
+                <label
+                  key={mode}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '10px 16px',
+                    border: `1.5px solid ${rowMode === mode ? 'var(--color-primary, #2563eb)' : '#e5e7eb'}`,
+                    borderRadius: 8,
+                    cursor: 'pointer',
+                    background: rowMode === mode ? '#eff6ff' : '#fff',
+                    transition: 'all 0.15s',
+                    flex: 1,
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="rowMode"
+                    value={mode}
+                    checked={rowMode === mode}
+                    onChange={() => { updateCfg({ rowMode: mode }); setRowModeAlert(null); }}
+                    style={{ accentColor: 'var(--color-primary, #2563eb)' }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: rowMode === mode ? '#1d4ed8' : '#374151' }}>
+                      {mode === 'multiple' ? 'Múltiples registros' : 'Registro único'}
+                    </div>
+                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
+                      {mode === 'multiple' ? 'Tabla con varios registros' : 'Un registro — valores como etiquetas'}
+                    </div>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Campos (Select) */}
+          <div className="flex flex-col gap-2 p-3 bg-gray-50 border border-gray-200 rounded-md">
+            <div className="flex justify-between items-center">
+              <label className="text-sm font-medium text-gray-700">Campos seleccionados (SELECT)</label>
+              <button onClick={handleSelectAll} className="text-xs text-primary hover:underline">
+                {select.length === currentMeta.fields.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-3 mt-1">
+              {currentMeta.fields.map(f => (
+                <div key={f} className="flex items-center gap-2 bg-white px-2 py-1 border border-gray-200 rounded shadow-sm">
+                  <Checkbox inputId={`sel-${f}`} checked={select.includes(f)} onChange={() => toggleSelect(f)} />
+                  <label htmlFor={`sel-${f}`} className="text-xs cursor-pointer select-none">{f}</label>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Where Builder */}
+          <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
+            <label className="text-sm font-medium text-gray-700">Filtros (WHERE)</label>
+            <WhereBuilder fields={currentMeta.fields} value={where} onChange={(w) => updateCfg({ where: w })} />
+          </div>
+
+          {/* Order By + TAKE — sólo para múltiples registros */}
+          {rowMode === 'multiple' && (
+            <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
+              <label className="text-sm font-medium text-gray-700">Ordenamiento (ORDER BY)</label>
+              <div className="flex flex-col gap-2">
+                {orderBy.map((o, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Dropdown
+                      value={o.field}
+                      options={currentMeta.fields.map(f => ({ label: f, value: f }))}
+                      onChange={(e) => {
+                        const n = [...orderBy];
+                        n[i]!.field = e.value;
+                        updateCfg({ orderBy: n });
+                      }}
+                      className="w-40 text-xs" style={{ height: 32 }}
+                      pt={{ input: { style: { height: '100%', padding: '0 8px', display: 'flex', alignItems: 'center', fontSize: 12 } } }}
+                    />
+                    <Dropdown
+                      value={o.dir}
+                      options={[{ label: 'Ascendente', value: 'asc' }, { label: 'Descendente', value: 'desc' }]}
+                      onChange={(e) => {
+                        const n = [...orderBy];
+                        n[i]!.dir = e.value;
+                        updateCfg({ orderBy: n });
+                      }}
+                      className="w-32 text-xs" style={{ height: 32 }}
+                      pt={{ input: { style: { height: '100%', padding: '0 8px', display: 'flex', alignItems: 'center', fontSize: 12 } } }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateCfg({ orderBy: orderBy.filter((_, idx) => idx !== i) })}
+                      style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444', padding: '0 4px', display: 'flex', alignItems: 'center' }}
+                    >
+                      <i className="pi pi-times" style={{ fontSize: 12 }} />
+                    </button>
+                  </div>
+                ))}
+                {orderBy.length < 3 && (
+                  <Button
+                    label="+ Agregar criterio"
+                    text size="small"
+                    style={{ fontSize: 12, alignSelf: 'flex-start', padding: '4px 8px' }}
+                    onClick={() => updateCfg({ orderBy: [...orderBy, { field: currentMeta.fields[0] || 'id', dir: 'asc' }] })}
+                  />
+                )}
+              </div>
+
+              <div className="mt-3 flex items-center gap-2 border-t pt-3">
+                <label className="text-xs font-medium text-gray-700">Límite de filas (TAKE)</label>
+                <InputText
+                  type="number"
+                  value={take.toString()}
+                  onChange={(e) => updateCfg({ take: Math.max(1, Math.min(1000, Number(e.target.value) || 200)) })}
+                  className="w-20 text-xs h-8 px-2"
+                />
+                <span className="text-xs text-gray-400">máx 1000</span>
+              </div>
+            </div>
+          )}
+
+          {/* Preview button */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Button
+              label={previewing ? 'Ejecutando…' : 'Ver datos'}
+              icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
+              disabled={previewing || select.length === 0}
+              onClick={() => void handlePreview()}
+            />
+            {preview && !preview.error && (
+              <span style={{ fontSize: 12, color: '#16a34a' }}>
+                <i className="pi pi-check-circle" style={{ marginRight: 4 }} />
+                {preview.totalRows} registro(s) encontrado(s)
+              </span>
+            )}
+          </div>
+
+          {/* Alerta: se encontraron varios registros en modo único */}
+          {rowModeAlert !== null && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, fontSize: 13 }}>
+              <i className="pi pi-exclamation-triangle" style={{ color: '#d97706', fontSize: 16, marginTop: 1, flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <span style={{ fontWeight: 600, color: '#92400e' }}>Modo cambiado a "Múltiples registros"</span>
+                <span style={{ color: '#78350f' }}> — la consulta retornó {rowModeAlert} registros. Registro único requiere exactamente uno.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRowModeAlert(null)}
+                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#d97706', padding: 2, flexShrink: 0 }}
+              >
+                <i className="pi pi-times" style={{ fontSize: 12 }} />
+              </button>
+            </div>
+          )}
+
+          {/* Error */}
+          {preview?.error && (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#dc2626', padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
+              <i className="pi pi-times-circle" />
+              <span>{typeof preview.error === 'string' ? preview.error : (preview.error as any).code || JSON.stringify(preview.error)}</span>
+            </div>
+          )}
+
+          {/* Preview results */}
+          {preview && !preview.error && preview.rows.length > 0 && (
+            <div>
+              <p className="text-sm font-medium text-gray-600 mb-2">Vista previa</p>
+              {rowMode === 'single' ? (
+                <SingleRowDisplay row={preview.rows[0]!} columns={previewCols} />
+              ) : (
+                <DataPreview columns={previewCols} rows={preview.rows} maxRows={10} totalRows={preview.totalRows} />
+              )}
+            </div>
+          )}
+
+          {preview && !preview.error && preview.rows.length === 0 && (
+            <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
+              La consulta no devolvió registros con los parámetros ingresados.
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

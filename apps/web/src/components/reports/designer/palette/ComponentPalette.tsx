@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { ELEMENT_TYPES, type ElementTypeConfig } from '../elementConfig';
 
@@ -215,9 +215,12 @@ function PaletteItem({
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function ComponentPalette({ pageId, dispatch }: Props) {
-  const [expanded, setExpanded] = useState<boolean>(() => {
-    try { return localStorage.getItem('rpt-palette-expanded') !== 'false'; } catch { return true; }
-  });
+  // Start expanded=true so SSR and initial client render match, then sync from localStorage.
+  const [expanded, setExpanded] = useState(true);
+  useEffect(() => {
+    try { if (localStorage.getItem('rpt-palette-expanded') === 'false') setExpanded(false); }
+    catch { /* ignore */ }
+  }, []);
 
   function toggleExpanded() {
     const next = !expanded;

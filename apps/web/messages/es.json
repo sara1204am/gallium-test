@@ -3235,18 +3235,61 @@
       }
     },
     "hub": {
-      "title": "[TODO] Reports",
-      "subtitle": "[TODO] Generate, schedule, and distribute reports.",
-      "templates": "[TODO] Templates",
-      "templatesDesc": "[TODO] Design and publish report templates.",
-      "subscriptions": "[TODO] Subscriptions",
-      "subscriptionsDesc": "[TODO] Schedule automatic report delivery.",
-      "broadcasting": "[TODO] Broadcasting",
-      "broadcastingDesc": "[TODO] Send reports to multiple recipients.",
-      "generated": "[TODO] History",
-      "generatedDesc": "[TODO] View previously generated reports.",
-      "marketplace": "[TODO] Marketplace",
-      "marketplaceDesc": "[TODO] Browse shared report templates."
+      "title": "Reportes",
+      "subtitle": "Generá, programá y distribuí reportes.",
+      "createReport": "Crear reporte",
+      "createReportDesc": "Comenzá desde cero con un asistente guiado — sin conocimientos técnicos.",
+      "templates": "Plantillas",
+      "templatesDesc": "Diseñá y publicá plantillas de reporte.",
+      "subscriptions": "Suscripciones",
+      "subscriptionsDesc": "Programá la entrega automática de reportes.",
+      "broadcasting": "Distribución masiva",
+      "broadcastingDesc": "Enviá reportes a múltiples destinatarios.",
+      "generated": "Historial",
+      "generatedDesc": "Ver reportes generados anteriormente.",
+      "marketplace": "Mercado",
+      "marketplaceDesc": "Explorar plantillas de reporte compartidas."
+    },
+    "wizard": {
+      "title": "Crear reporte",
+      "subtitle": "Configurá tu fuente de datos y nosotros hacemos el resto.",
+      "steps": {
+        "name": "Nombre",
+        "dsType": "Datos",
+        "configure": "Configurar",
+        "columns": "Columnas",
+        "preview": "Vista previa",
+        "layout": "Layout"
+      },
+      "nameLabel": "Nombre del reporte",
+      "namePlaceholder": "ej. Listado mensual de beneficiarios",
+      "nameErrorMin": "El nombre debe tener al menos 3 caracteres.",
+      "nameStepSubtitle": "Dale un nombre claro y descriptivo a tu reporte.",
+      "descriptionLabel": "Descripción",
+      "descriptionPlaceholder": "¿Para qué sirve este reporte?",
+      "optional": "opcional",
+      "dsTypeSubtitle": "¿De dónde vienen los datos de este reporte?",
+      "dsTypes": {
+        "static": "Datos estáticos",
+        "staticDesc": "JSON o CSV — datos fijos",
+        "staticTooltip": "Subí un archivo CSV/Excel o pegá un array JSON. Ideal para datos de referencia o reportes únicos.",
+        "internal": "Consulta interna",
+        "internalDesc": "Consultas aprobadas del sistema",
+        "internalTooltip": "Usá una de las consultas whitelisted del sistema. Solo necesitás completar los valores de los parámetros.",
+        "prisma": "Consulta a la base de datos",
+        "prismaDesc": "Consulta directa a la BD",
+        "prismaTooltip": "Construí una consulta sobre cualquier modelo de la base de datos con filtros visuales y ordenamiento.",
+        "rest": "REST API",
+        "restDesc": "API externa via HTTP",
+        "restTooltip": "Obtené datos de cualquier endpoint HTTP externo. Soporta GET y POST con headers personalizados."
+      },
+      "columnsEmpty": "Sin columnas definidas. Volvé atrás y cargá datos.",
+      "nav": {
+        "back": "Atrás",
+        "next": "Siguiente",
+        "finish": "Crear reporte",
+        "skip": "Cancelar"
+      }
     },
     "viewer": {
       "title": "[TODO] Report preview",

@@ -61,10 +61,15 @@ const labelStyle: React.CSSProperties = {
   fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 500,
 };
 
-// ─── Datasource selector option helper ───────────────────────────────────────
+// ─── Datasource helpers ───────────────────────────────────────────────────────
 
 function dsLabel(ds: Datasource): string {
-  return ds.name ?? ds.queryKey ?? ds.url ?? ds.id;
+  return ds.name ?? ds.queryKey ?? ds.model ?? ds.url ?? ds.id;
+}
+
+function dsTypeLabel(type: Datasource['type']): string {
+  const MAP: Record<string, string> = { 'prisma-query': 'BD', 'internal': 'Interna', 'rest-api': 'REST', 'graphql': 'GraphQL', 'static': 'Estática' };
+  return MAP[type] ?? type;
 }
 
 function dsOptions(datasources?: Datasource[]) {
@@ -72,6 +77,40 @@ function dsOptions(datasources?: Datasource[]) {
     { label: '— ninguno —', value: null },
     ...(datasources ?? []).map((ds) => ({ label: dsLabel(ds), value: ds.id })),
   ];
+}
+
+// Resolve datasourceId — handles '__ds__' AI placeholder → first real datasource
+function resolveDs(datasourceId: string | undefined, datasources?: Datasource[]): Datasource | undefined {
+  if (!datasourceId) return undefined;
+  return datasources?.find((d) => d.id === datasourceId)
+    ?? (datasourceId === '__ds__' ? datasources?.[0] : undefined);
+}
+
+// Get field names from any datasource type
+function getFields(ds: Datasource): string[] {
+  if (ds.columns && ds.columns.length > 0) return ds.columns.map((c) => c.key);
+  if (ds.fields && ds.fields.length > 0) return ds.fields;
+  if (ds.select && ds.select.length > 0) return ds.select;
+  if (ds.type === 'static' && Array.isArray(ds.data) && ds.data.length > 0) {
+    const first = ds.data[0];
+    if (typeof first === 'object' && first !== null) return Object.keys(first as Record<string, unknown>);
+  }
+  if (Array.isArray(ds.sampleData) && ds.sampleData.length > 0) {
+    const first = ds.sampleData[0];
+    if (typeof first === 'object' && first !== null) return Object.keys(first as Record<string, unknown>);
+  }
+  return [];
+}
+
+// Readonly datasource badge — shown when only 1 datasource (no selection needed)
+function DsBadge({ ds }: { ds: Datasource }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: '#ede9fe', borderRadius: 6, fontSize: 11 }}>
+      <i className="pi pi-database" style={{ fontSize: 10, color: '#6d28d9' }} />
+      <span style={{ fontWeight: 600, color: '#4c1d95' }}>{dsTypeLabel(ds.type)}</span>
+      <span style={{ color: '#7c3aed', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>{dsLabel(ds)}</span>
+    </div>
+  );
 }
 
 // ─── Table column editor ──────────────────────────────────────────────────────
@@ -349,20 +388,20 @@ function PositionTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: stri
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
       <label style={labelStyle}>
         <span>X</span>
-        <InputNumber value={el.x} onValueChange={(e) => update({ x: e.value ?? 0 })} suffix=" pt" style={numStyle} inputStyle={numInput} min={0} />
+        <InputNumber value={el.x} onValueChange={(e) => update({ x: e.value ?? 0 })}  style={numStyle} inputStyle={numInput} min={0} />
       </label>
       <label style={labelStyle}>
         <span>Y</span>
-        <InputNumber value={el.y} onValueChange={(e) => update({ y: e.value ?? 0 })} suffix=" pt" style={numStyle} inputStyle={numInput} min={0} />
+        <InputNumber value={el.y} onValueChange={(e) => update({ y: e.value ?? 0 })}  style={numStyle} inputStyle={numInput} min={0} />
       </label>
       <label style={labelStyle}>
         <span>Ancho</span>
-        <InputNumber value={el.w} onValueChange={(e) => updateSize('w', e.value ?? 16)} suffix=" pt" style={numStyle} inputStyle={numInput} min={8} />
+        <InputNumber value={el.w} onValueChange={(e) => updateSize('w', e.value ?? 16)}  style={numStyle} inputStyle={numInput} min={8} />
       </label>
       <label style={labelStyle}>
         <span>Alto</span>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <InputNumber value={el.h} onValueChange={(e) => updateSize('h', e.value ?? 16)} suffix=" pt" style={{ flex: 1 }} inputStyle={numInput} min={8} />
+          <InputNumber value={el.h} onValueChange={(e) => updateSize('h', e.value ?? 16)}  style={{ flex: 1 }} inputStyle={numInput} min={8} />
           <button
             type="button"
             onClick={() => setLockAspect((v) => !v)}
@@ -387,6 +426,107 @@ function PositionTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: stri
   );
 }
 
+// ─── Style presets ────────────────────────────────────────────────────────────
+
+interface StylePreset {
+  id: string;
+  name: string;
+  preview: string;
+  style: {
+    fontSize?: number;
+    fontWeight?: 'normal' | 'bold';
+    fontStyle?: 'normal' | 'italic';
+    color?: string;
+    backgroundColor?: string;
+    textAlign?: 'left' | 'center' | 'right' | 'justify';
+  };
+}
+
+const STYLE_PRESETS: StylePreset[] = [
+  { id: 'h1',        name: 'Título 1',   preview: 'T1',
+    style: { fontSize: 22, fontWeight: 'bold',   color: '#0f172a', textAlign: 'left' } },
+  { id: 'h2',        name: 'Título 2',   preview: 'T2',
+    style: { fontSize: 16, fontWeight: 'bold',   color: '#1e40af', textAlign: 'left' } },
+  { id: 'h3',        name: 'Subtítulo',  preview: 'T3',
+    style: { fontSize: 13, fontWeight: 'bold',   color: '#374151', textAlign: 'left' } },
+  { id: 'body',      name: 'Cuerpo',     preview: 'Aa',
+    style: { fontSize: 11, fontWeight: 'normal', color: '#374151', textAlign: 'left' } },
+  { id: 'label',     name: 'Etiqueta',   preview: 'lb',
+    style: { fontSize: 10, fontWeight: 'bold',   color: '#6b7280', textAlign: 'left' } },
+  { id: 'quote',     name: 'Cita',       preview: '«»',
+    style: { fontSize: 11, fontWeight: 'normal', fontStyle: 'italic', color: '#64748b', textAlign: 'left' } },
+  { id: 'amount',    name: 'Monto',      preview: '$0',
+    style: { fontSize: 14, fontWeight: 'bold',   color: '#059669', textAlign: 'right' } },
+  { id: 'highlight', name: 'Destacado',  preview: '★',
+    style: { fontSize: 12, fontWeight: 'bold',   color: '#ffffff', backgroundColor: '#2563eb', textAlign: 'center' } },
+  { id: 'total',     name: 'Total',      preview: '∑',
+    style: { fontSize: 13, fontWeight: 'bold',   color: '#0f172a', backgroundColor: '#f1f5f9', textAlign: 'right' } },
+  { id: 'caption',   name: 'Nota',       preview: '…',
+    style: { fontSize: 9,  fontWeight: 'normal', fontStyle: 'italic', color: '#9ca3af', textAlign: 'center' } },
+];
+
+function PresetChip({ preset, onApply }: { preset: StylePreset; onApply: (p: StylePreset) => void }) {
+  const [hovered, setHovered] = useState(false);
+  const previewFontSize = Math.min(preset.style.fontSize ?? 11, 14);
+  return (
+    <button
+      type="button"
+      title={preset.name}
+      onClick={() => onApply(preset)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'stretch',
+        background: hovered ? '#f8faff' : '#fff',
+        border: `1px solid ${hovered ? '#93c5fd' : '#e5e7eb'}`,
+        borderRadius: 7,
+        padding: '6px 6px 4px',
+        cursor: 'pointer',
+        boxShadow: hovered ? '0 2px 8px rgba(37,99,235,0.10)' : 'none',
+        transition: 'all 0.12s ease',
+        gap: 4,
+        overflow: 'hidden',
+        minWidth: 0,
+      }}
+    >
+      {/* Style preview */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent:
+          preset.style.textAlign === 'right' ? 'flex-end' :
+          preset.style.textAlign === 'center' ? 'center' : 'flex-start',
+        background: preset.style.backgroundColor ?? 'transparent',
+        borderRadius: preset.style.backgroundColor ? 4 : 0,
+        padding: preset.style.backgroundColor ? '1px 4px' : 0,
+        minHeight: 22,
+        overflow: 'hidden',
+      }}>
+        <span style={{
+          fontSize: previewFontSize,
+          fontWeight: preset.style.fontWeight ?? 'normal',
+          fontStyle: preset.style.fontStyle ?? 'normal',
+          color: preset.style.color ?? '#111827',
+          lineHeight: 1.2,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}>
+          {preset.preview}
+        </span>
+      </div>
+      {/* Label */}
+      <span style={{
+        fontSize: 9, fontWeight: 500,
+        color: hovered ? '#2563eb' : '#9ca3af',
+        textAlign: 'center', letterSpacing: '0.02em',
+        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        transition: 'color 0.12s',
+      }}>
+        {preset.name}
+      </span>
+    </button>
+  );
+}
+
 function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction> }) {
   const s = el.style ?? {};
 
@@ -394,8 +534,30 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
     dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { style: { ...s, ...patch } } });
   }
 
+  function applyPreset(preset: StylePreset) {
+    dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { style: { ...s, ...preset.style } } });
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+
+      {/* Preset strip */}
+      <div>
+        <div style={{
+          display: 'flex', alignItems: 'center', marginBottom: 7,
+          paddingBottom: 7, borderBottom: '1px solid var(--color-border)',
+        }}>
+          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-text-secondary)', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
+            Presets
+          </span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
+          {STYLE_PRESETS.map((p) => <PresetChip key={p.id} preset={p} onApply={applyPreset} />)}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: 'var(--color-border)' }} />
       <label style={labelStyle}>
         <span>Tamaño de fuente</span>
         <InputNumber value={s.fontSize ?? 12} onValueChange={(e) => updateStyle({ fontSize: e.value ?? 12 })} suffix=" px" style={numStyle} inputStyle={numInput} min={6} max={200} />
@@ -469,6 +631,281 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
   );
 }
 
+// ─── Expression Builder ───────────────────────────────────────────────────────
+
+const FORMULA_FNS = [
+  { label: 'SUM — Suma',       value: 'SUM',   needsField: true  },
+  { label: 'COUNT — Conteo',   value: 'COUNT', needsField: false },
+  { label: 'AVG — Promedio',   value: 'AVG',   needsField: true  },
+  { label: 'MAX — Máximo',     value: 'MAX',   needsField: true  },
+  { label: 'MIN — Mínimo',     value: 'MIN',   needsField: true  },
+  { label: 'FIRST — Primero',  value: 'FIRST', needsField: true  },
+  { label: 'LAST — Último',    value: 'LAST',  needsField: true  },
+];
+
+const COND_OPS = [
+  { label: '= igual a',      value: '===' },
+  { label: '≠ distinto de',  value: '!==' },
+  { label: '> mayor que',    value: '>'   },
+  { label: '< menor que',    value: '<'   },
+  { label: '≥ mayor/igual',  value: '>='  },
+  { label: '≤ menor/igual',  value: '<='  },
+];
+
+const SPECIAL_FIELDS = ['page', 'totalPages', 'currentDate', 'reportHash', 'verifyUrl'];
+
+type ExprMode = 'raw' | 'assisted' | 'ai';
+
+function ExpressionBuilder({
+  label,
+  value,
+  onChange,
+  mode: exprType,
+  fields,
+  dsAlias,
+  placeholder,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  mode: 'formula' | 'condition';
+  fields: string[];
+  dsAlias: string;
+  placeholder: string;
+  hint?: string;
+}) {
+  const [activeMode, setActiveMode] = useState<ExprMode>('raw');
+  // Assisted — formula
+  const [fnValue,    setFnValue]    = useState(FORMULA_FNS[0]!.value);
+  const [fnField,    setFnField]    = useState(fields[0] ?? '');
+  // Assisted — condition
+  const [condField,  setCondField]  = useState(fields[0] ?? `{{${fields[0] ?? 'campo'}}}`);
+  const [condOp,     setCondOp]     = useState('===');
+  const [condVal,    setCondVal]    = useState('true');
+  // AI
+  const [aiPrompt,   setAiPrompt]   = useState('');
+  const [aiLoading,  setAiLoading]  = useState(false);
+  const [aiError,    setAiError]    = useState<string | null>(null);
+  const [aiHint,     setAiHint]     = useState<string | null>(null);
+
+  const allFields = [...new Set([...fields, ...SPECIAL_FIELDS])];
+  const fieldOpts = allFields.map((f) => ({ label: f, value: f }));
+
+  function buildFormula() {
+    const fn = FORMULA_FNS.find((f) => f.value === fnValue);
+    if (!fn) return;
+    const expr = fn.needsField && fnField ? `${fn.value}(${dsAlias}.${fnField})` : `${fn.value}(${dsAlias})`;
+    onChange(expr);
+  }
+
+  function buildCondition() {
+    const lhs = condField.startsWith('{{') ? condField : `{{${condField}}}`;
+    const rhs = condVal.trim() === '' ? '""' : (isNaN(Number(condVal)) && condVal !== 'true' && condVal !== 'false' ? `"${condVal}"` : condVal);
+    onChange(`${lhs} ${condOp} ${rhs}`);
+  }
+
+  async function generateAI() {
+    if (!aiPrompt.trim()) return;
+    setAiLoading(true); setAiError(null); setAiHint(null);
+    try {
+      const res = await fetch('/api/reports/designer/ai-expression', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: exprType, prompt: aiPrompt, fields, dsAlias }),
+      });
+      const data = await res.json() as { expression?: string; explanation?: string; error?: { details?: unknown } };
+      if (!res.ok) {
+        const d = data.error?.details;
+        throw new Error(typeof d === 'string' ? d : `Error ${res.status}`);
+      }
+      if (data.expression) { onChange(data.expression); setAiHint(data.explanation ?? null); }
+    } catch (e) { setAiError(e instanceof Error ? e.message : String(e)); }
+    finally { setAiLoading(false); }
+  }
+
+  const TAB_W = 28;
+  const TAB_H = 22;
+
+  const tabs: { key: ExprMode; icon: string; title: string }[] = [
+    { key: 'raw',      icon: 'pi-code',     title: 'Expresión directa' },
+    { key: 'assisted', icon: 'pi-sliders-h',title: 'Constructor guiado' },
+    { key: 'ai',       icon: 'pi-sparkles', title: 'Generar con IA' },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+      {/* Header row: label + mode tabs */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
+        <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 500 }}>{label}</span>
+        <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 6, padding: 2, gap: 2 }}>
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              title={t.title}
+              onClick={() => setActiveMode(t.key)}
+              style={{
+                width: TAB_W, height: TAB_H,
+                border: 'none', borderRadius: 4, cursor: 'pointer',
+                background: activeMode === t.key ? '#fff' : 'transparent',
+                boxShadow: activeMode === t.key ? '0 1px 3px rgba(0,0,0,0.10)' : 'none',
+                color: activeMode === t.key
+                  ? (t.key === 'ai' ? '#7c3aed' : '#2563eb')
+                  : '#94a3b8',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.12s',
+              }}
+            >
+              <i className={`pi ${t.icon}`} style={{ fontSize: 10 }} />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Raw mode — monospace input */}
+      {activeMode === 'raw' && (
+        <InputText
+          value={value}
+          onChange={(e) => onChange(e.target.value || '')}
+          placeholder={placeholder}
+          style={{ ...txtStyle, fontFamily: 'monospace', fontSize: 11 }}
+        />
+      )}
+
+      {/* Assisted mode */}
+      {activeMode === 'assisted' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', background: '#f8faff', borderRadius: 7, border: '1px solid #dbeafe' }}>
+          {exprType === 'formula' ? (
+            <>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <Dropdown
+                  value={fnValue}
+                  options={FORMULA_FNS}
+                  onChange={(e) => setFnValue(e.value as string)}
+                  style={{ flex: '0 0 130px', height: H, fontSize: 11 }}
+                  pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
+                />
+                {FORMULA_FNS.find((f) => f.value === fnValue)?.needsField && (
+                  <Dropdown
+                    value={fnField}
+                    options={fields.map((f) => ({ label: f, value: f }))}
+                    onChange={(e) => setFnField(e.value as string)}
+                    editable
+                    placeholder="campo"
+                    style={{ flex: 1, height: H, fontSize: 11 }}
+                    pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
+                  />
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <code style={{ fontSize: 10, color: '#6366f1', background: '#eef2ff', padding: '2px 6px', borderRadius: 4 }}>
+                  {FORMULA_FNS.find((f) => f.value === fnValue)?.needsField && fnField
+                    ? `${fnValue}(${dsAlias}.${fnField})`
+                    : `${fnValue}(${dsAlias})`}
+                </code>
+                <button type="button" onClick={buildFormula} style={{ fontSize: 11, color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: '2px 6px' }}>
+                  Aplicar →
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Dropdown
+                  value={condField}
+                  options={[...fields.map((f) => ({ label: `{{${f}}}`, value: f })), ...SPECIAL_FIELDS.map((f) => ({ label: f, value: f }))]}
+                  onChange={(e) => setCondField(e.value as string)}
+                  editable
+                  placeholder="campo"
+                  style={{ flex: '1 1 80px', minWidth: 70, height: H, fontSize: 11 }}
+                  pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
+                />
+                <Dropdown
+                  value={condOp}
+                  options={COND_OPS}
+                  onChange={(e) => setCondOp(e.value as string)}
+                  style={{ flex: '0 0 100px', height: H, fontSize: 11 }}
+                  pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
+                />
+                <InputText
+                  value={condVal}
+                  onChange={(e) => setCondVal(e.target.value)}
+                  placeholder="valor"
+                  style={{ flex: '1 1 55px', minWidth: 50, height: H, fontSize: 11, padding: '0 6px' }}
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <code style={{ fontSize: 10, color: '#6366f1', background: '#eef2ff', padding: '2px 6px', borderRadius: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>
+                  {`${condField.startsWith('{{') ? condField : `{{${condField}}}`} ${condOp} ${condVal}`}
+                </code>
+                <button type="button" onClick={buildCondition} style={{ fontSize: 11, color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: '2px 6px' }}>
+                  Aplicar →
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* AI mode */}
+      {activeMode === 'ai' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', background: '#faf5ff', borderRadius: 7, border: '1px solid #e9d5ff' }}>
+          <textarea
+            value={aiPrompt}
+            onChange={(e) => setAiPrompt(e.target.value)}
+            placeholder={exprType === 'formula' ? 'ej. suma de ingresos con IVA del 16%' : 'ej. solo mostrar si el elemento está activo'}
+            rows={2}
+            style={{
+              width: '100%', fontSize: 11, lineHeight: 1.5, resize: 'none',
+              border: '1px solid #e9d5ff', borderRadius: 5, padding: '5px 7px',
+              outline: 'none', background: '#fff', boxSizing: 'border-box',
+              fontFamily: 'inherit',
+            }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void generateAI(); }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            {aiHint && <span style={{ fontSize: 10, color: '#7c3aed', fontStyle: 'italic', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{aiHint}</span>}
+            {aiError && <span style={{ fontSize: 10, color: '#dc2626', flex: 1 }}>{aiError}</span>}
+            {!aiHint && !aiError && <span style={{ fontSize: 10, color: '#a78bfa' }}>Ctrl+Enter para generar</span>}
+            <button
+              type="button"
+              disabled={!aiPrompt.trim() || aiLoading}
+              onClick={() => void generateAI()}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontSize: 11, fontWeight: 600,
+                color: '#fff', background: aiLoading ? '#a78bfa' : 'linear-gradient(135deg,#7c3aed,#6366f1)',
+                border: 'none', borderRadius: 5, padding: '4px 10px', cursor: aiLoading ? 'default' : 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <i className={aiLoading ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'} style={{ fontSize: 10 }} />
+              {aiLoading ? 'Generando…' : 'Generar'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Current value preview when not in raw mode */}
+      {activeMode !== 'raw' && value && (
+        <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 5 }}>
+          <code style={{ fontSize: 10, color: '#059669', background: '#f0fdf4', padding: '2px 6px', borderRadius: 4, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {value}
+          </code>
+          <button type="button" onClick={() => onChange('')} title="Limpiar" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#9ca3af', padding: 2, fontSize: 10 }}>
+            <i className="pi pi-times" />
+          </button>
+        </div>
+      )}
+
+      {hint && <span style={{ fontSize: 10, color: 'var(--color-warning, #92400e)', fontStyle: 'italic', marginTop: 2 }}>{hint}</span>}
+    </div>
+  );
+}
+
+// ─── Data Tab ─────────────────────────────────────────────────────────────────
+
 function DataTab({
   el,
   pageId,
@@ -490,37 +927,39 @@ function DataTab({
   // table/chart bind to an array via datasourceId (configured in "Elemento" tab) — no scalar binding
   const isArrayElement = el.type === 'table' || el.type === 'chart';
   const opts = dsOptions(datasources);
+  const singleDs = (datasources?.length ?? 0) === 1 ? datasources![0] : undefined;
 
   // Fields available for binding from the selected datasource
   const selectedDsId = el.props['datasourceId'] as string | undefined;
-  const selectedDs = datasources?.find((d) => d.id === selectedDsId);
+  const selectedDs = resolveDs(selectedDsId, datasources);
   const bindingFields: string[] = (() => {
-    if (!selectedDs) return [];
-    if (selectedDs.select && selectedDs.select.length > 0) return selectedDs.select;
-    if (selectedDs.fields && selectedDs.fields.length > 0) return selectedDs.fields;
-    if (selectedDs.type === 'static' && Array.isArray(selectedDs.data) && selectedDs.data.length > 0) {
-      const first = selectedDs.data[0];
-      if (typeof first === 'object' && first !== null) return Object.keys(first as Record<string, unknown>);
-    }
-    return [];
+    if (!selectedDs) return singleDs ? getFields(singleDs) : [];
+    return getFields(selectedDs);
   })();
   const bindingOptions = bindingFields.map((f) => ({ label: f, value: f }));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
-      {/* Datasource selector — only for scalar elements; array elements manage it in Elemento tab */}
-      {!isArrayElement && opts.length > 1 && (
-        <label style={labelStyle}>
-          <span>Datasource</span>
-          <Dropdown
-            value={(el.props['datasourceId'] as string | undefined) ?? null}
-            options={opts}
-            onChange={(e) => update({ props: { ...el.props, datasourceId: e.value }, binding: undefined })}
-            style={dropStyle}
-            pt={dropPt}
-            placeholder="— ninguno —"
-          />
-        </label>
+      {/* Datasource — badge when single DS, dropdown when multiple */}
+      {!isArrayElement && (
+        singleDs ? (
+          <label style={labelStyle}>
+            <span>Datasource</span>
+            <DsBadge ds={singleDs} />
+          </label>
+        ) : opts.length > 1 ? (
+          <label style={labelStyle}>
+            <span>Datasource</span>
+            <Dropdown
+              value={(el.props['datasourceId'] as string | undefined) ?? null}
+              options={opts}
+              onChange={(e) => update({ props: { ...el.props, datasourceId: e.value }, binding: undefined })}
+              style={dropStyle}
+              pt={dropPt}
+              placeholder="— ninguno —"
+            />
+          </label>
+        ) : null
       )}
 
       <Tooltip target="[data-pr-tooltip]" position="left" style={{ maxWidth: 280, fontSize: 11 }} pt={{ text: { style: { lineHeight: 1.6 } } }} />
@@ -557,52 +996,32 @@ function DataTab({
               />
             )}
           </label>
-          <label style={labelStyle}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              Fórmula
-              <i
-                className="pi pi-info-circle"
-                data-pr-tooltip="Expresión evaluada por el motor PDF al generar el documento. No se evalúa en el preview del diseñador.&#10;&#10;Ejemplos (reemplazá 'ds' con tu datasource):&#10;• SUM(ds.campo) — suma de todos los valores&#10;• COUNT(ds) — cantidad de registros&#10;• AVG(ds.campo) — promedio&#10;• MAX(ds.campo) — valor máximo&#10;• MIN(ds.campo) — valor mínimo&#10;• FIRST(ds.campo) — primer valor del listado&#10;&#10;Ejemplo real:&#10;SUM(producto_ingresos.ingresos)"
-                data-pr-position="left"
-                style={{ fontSize: 10, color: 'var(--color-text-secondary)', cursor: 'help' }}
-              />
-            </span>
-            <InputText
-              value={el.formula ?? ''}
-              onChange={(e) => update({ formula: e.target.value || undefined })}
-              placeholder="SUM(ds.campo)"
-              style={{ ...txtStyle, fontFamily: 'monospace' }}
-            />
-            <span style={{ fontSize: 10, color: 'var(--color-warning, #92400e)', fontStyle: 'italic' }}>
-              Solo aplica al generar el PDF, no en el preview.
-            </span>
-          </label>
+          <ExpressionBuilder
+            label="Fórmula"
+            value={el.formula ?? ''}
+            onChange={(v) => update({ formula: v || undefined })}
+            mode="formula"
+            fields={bindingFields}
+            dsAlias={resolveDs(el.props['datasourceId'] as string | undefined, datasources)?.name
+              ?? resolveDs(el.props['datasourceId'] as string | undefined, datasources)?.queryKey
+              ?? resolveDs(el.props['datasourceId'] as string | undefined, datasources)?.model
+              ?? 'ds'}
+            placeholder="SUM(ds.campo)"
+            hint="Solo aplica al generar el PDF, no en el preview."
+          />
         </>
       )}
 
       {/* Conditional expression — applies to all element types */}
-      <label style={labelStyle}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          Condición de visualización
-          <i
-            className="pi pi-info-circle"
-            data-pr-tooltip="Expresión booleana que controla si el elemento se muestra. Se evalúa en el motor PDF.&#10;&#10;Ejemplos:&#10;• {{activo}} === true&#10;• {{page}} === 1 (solo en primera página)&#10;• SUM(ds.ingresos) > 0&#10;• {{rol}} !== 'invitado'"
-            data-pr-position="left"
-            style={{ fontSize: 10, color: 'var(--color-text-secondary)', cursor: 'help' }}
-          />
-        </span>
-        <InputText
-          value={el.conditionalExpr ?? ''}
-          onChange={(e) => update({ conditionalExpr: e.target.value || undefined })}
-          placeholder="{{activo}} === true"
-          style={{ ...txtStyle, fontFamily: 'monospace' }}
-        />
-        {isArrayElement && (
-          <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-            Muestra u oculta toda la tabla según la condición.
-          </span>
-        )}
-      </label>
+      <ExpressionBuilder
+        label={isArrayElement ? 'Condición de visualización (tabla)' : 'Condición de visualización'}
+        value={el.conditionalExpr ?? ''}
+        onChange={(v) => update({ conditionalExpr: v || undefined })}
+        mode="condition"
+        fields={bindingFields}
+        dsAlias="ds"
+        placeholder="{{activo}} === true"
+      />
     </div>
   );
 }
@@ -626,10 +1045,11 @@ function ElementTab({
 
   const opts = dsOptions(datasources);
   const hasDatasources = opts.length > 1;
+  const singleDs = (datasources?.length ?? 0) === 1 ? datasources![0] : undefined;
 
-  // Shared datasource for table / chart elements
+  // Shared datasource for table / chart elements — resolves __ds__ placeholder
   const selectedDatasourceId = el.props['datasourceId'] as string | undefined;
-  const selectedDs = datasources?.find((d) => d.id === selectedDatasourceId);
+  const selectedDs = resolveDs(selectedDatasourceId, datasources) ?? singleDs;
 
   // Local state for explicit response fields (REST/GraphQL/Static with empty JSON)
   const [restFieldsStr, setRestFieldsStr] = useState('');
@@ -699,49 +1119,31 @@ function ElementTab({
         ? (el.props['columns'] as TableColumn[])
         : [];
 
-      // Derive field names from the selected datasource + already-used column fields
-      const datasourceFields: string[] = (() => {
-        if (!selectedDs) return [];
-        // REST/GraphQL: use live local state so dropdown updates as user types
-        if (selectedDs.type === 'rest-api' || selectedDs.type === 'graphql') return liveFields;
-        // static: derive from JSON keys when data has records; fall back to explicit live fields
-        if (selectedDs.type === 'static') {
-          const data = selectedDs.data;
-          if (Array.isArray(data) && data.length > 0) {
-            const first = data[0];
-            if (typeof first === 'object' && first !== null)
-              return Object.keys(first as Record<string, unknown>);
-          }
-          return liveFields;
-        }
-        // internal/prisma-query: fields stored on save by DatasourceEditor
-        if (selectedDs.fields && selectedDs.fields.length > 0) return selectedDs.fields;
-        return [];
-      })();
+      const dsFields = selectedDs ? getFields(selectedDs) : liveFields;
       const usedFields = columns.map((c) => c.field).filter(Boolean);
-      const availableFields = [...new Set([...datasourceFields, ...usedFields])];
-
-      const tableNeedsDs = hasDatasources && !selectedDs;
+      const availableFields = [...new Set([...dsFields, ...usedFields])];
+      const tableNeedsDs = !selectedDs && !singleDs;
 
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
-          {hasDatasources && (
+          {/* Datasource — badge (single) or dropdown (multi) */}
+          {singleDs ? (
+            <label style={labelStyle}><span>Datasource</span><DsBadge ds={singleDs} /></label>
+          ) : hasDatasources ? (
             <label style={labelStyle}>
               <span>Datasource</span>
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
-                onChange={(e) => updateProps({ datasourceId: e.value, columns: [] })}
-                style={dropStyle}
-                pt={dropPt}
-                placeholder="— ninguno —"
+                onChange={(e) => updateProps({ datasourceId: e.value as string, columns: [] })}
+                style={dropStyle} pt={dropPt} placeholder="— ninguno —"
               />
             </label>
-          )}
+          ) : null}
 
           {tableNeedsDs && (
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
-              Seleccioná un datasource para configurar la tabla.
+              No hay datasource configurado.
             </div>
           )}
 
@@ -807,44 +1209,33 @@ function ElementTab({
     }
 
     case 'chart': {
-      const dsFields: string[] = (() => {
-        if (!selectedDs) return [];
-        if (selectedDs.type === 'rest-api' || selectedDs.type === 'graphql') return liveFields;
-        if (selectedDs.type === 'static') {
-          if (Array.isArray(selectedDs.data) && selectedDs.data.length > 0) {
-            const first = selectedDs.data[0];
-            if (typeof first === 'object' && first !== null) return Object.keys(first as Record<string, unknown>);
-          }
-          return liveFields;
-        }
-        if (selectedDs.fields && selectedDs.fields.length > 0) return selectedDs.fields;
-        return [];
-      })();
+      const dsFields = selectedDs ? getFields(selectedDs) : liveFields;
       const fieldOptions = dsFields.map((f) => ({ label: f, value: f }));
 
       const chartType = String(el.props['chartType'] ?? 'bar');
       const isPie = chartType === 'pie' || chartType === 'doughnut';
-      const chartNeedsDs = hasDatasources && !selectedDs;
+      const chartNeedsDs = !selectedDs && !singleDs;
 
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
-          {hasDatasources && (
+          {/* Datasource — badge (single) or dropdown (multi) */}
+          {singleDs ? (
+            <label style={labelStyle}><span>Datasource</span><DsBadge ds={singleDs} /></label>
+          ) : hasDatasources ? (
             <label style={labelStyle}>
               <span>Datasource</span>
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
-                onChange={(e) => updateProps({ datasourceId: e.value, xField: undefined, yField: undefined })}
-                style={dropStyle}
-                pt={dropPt}
-                placeholder="— ninguno —"
+                onChange={(e) => updateProps({ datasourceId: e.value as string, xField: undefined, yField: undefined })}
+                style={dropStyle} pt={dropPt} placeholder="— ninguno —"
               />
             </label>
-          )}
+          ) : null}
 
           {chartNeedsDs && (
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
-              Seleccioná un datasource para configurar el gráfico.
+              No hay datasource configurado.
             </div>
           )}
 

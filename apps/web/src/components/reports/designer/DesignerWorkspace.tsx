@@ -1,10 +1,9 @@
 'use client';
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { Splitter, SplitterPanel } from 'primereact/splitter';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Sidebar } from 'primereact/sidebar';
-import DatasourceManager from '@/components/reports/data-builder/DatasourceManager';
+import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
@@ -66,6 +65,27 @@ export function DesignerWorkspace({
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
+  const dsResolvedRef = useRef(false);
+
+  // Resolve AI-generated __ds__ placeholder → real datasource ID on first load
+  useEffect(() => {
+    if (dsResolvedRef.current) return;
+    const ds = datasources[0];
+    if (!ds) return;
+    dsResolvedRef.current = true;
+    const resolveInList = (elements: typeof canvasState.pages[0]['elements'], pageId: string) => {
+      elements.forEach((el) => {
+        if ((el.props?.datasourceId as string | undefined) === '__ds__') {
+          dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...el.props, datasourceId: ds.id } } });
+        }
+      });
+    };
+    canvasState.pages.forEach((p) => resolveInList(p.elements, p.id));
+    if (canvasState.header?.elements?.length) resolveInList(canvasState.header.elements, '__header__');
+    if (canvasState.footer?.elements?.length) resolveInList(canvasState.footer.elements, '__footer__');
+  // intentionally runs once when the first datasource becomes available
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [datasources.length]);
 
   // Track unsaved changes
   const savedStateRef = useRef<string>(JSON.stringify(canvasState));
@@ -260,19 +280,13 @@ export function DesignerWorkspace({
       <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />
       <DesignerOnboarding />
 
-      {/* Datasources sidebar */}
-      <Sidebar
+      {/* Datasource modal — single datasource view (multi-DS support stays in DatasourceManager for a future phase) */}
+      <DatasourceModal
         visible={showDataSidebar}
+        datasource={datasources[0] ?? null}
+        onSave={(ds) => setDatasources((prev) => prev.length > 0 ? [ds, ...prev.slice(1)] : [ds])}
         onHide={() => setShowDataSidebar(false)}
-        position="right"
-        style={{ width: 420 }}
-        header={<span className="font-semibold text-sm flex items-center gap-2"><i className="pi pi-database" /> Datasources</span>}
-      >
-        <DatasourceManager
-          datasources={datasources}
-          onChange={setDatasources}
-        />
-      </Sidebar>
+      />
     </div>
   );
 }
