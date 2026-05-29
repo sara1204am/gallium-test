@@ -485,7 +485,10 @@
       "quickFilterActive": "النشطون",
       "quickFilterVIP": "VIP",
       "quickFilterOverdue": "المتأخرون",
-      "quickFilterNoEmail": "بلا بريد"
+      "quickFilterNoEmail": "بلا بريد",
+      "resultsCount": "نتائج",
+      "paginatorShowing": "عرض",
+      "paginatorOf": "من"
     },
     "beneficiaries": {
       "title": "المستفيدون",

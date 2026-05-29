@@ -485,7 +485,10 @@
       "quickFilterActive": "Aktive",
       "quickFilterVIP": "VIP",
       "quickFilterOverdue": "Überfällig",
-      "quickFilterNoEmail": "Ohne E-Mail"
+      "quickFilterNoEmail": "Ohne E-Mail",
+      "resultsCount": "Ergebnisse",
+      "paginatorShowing": "Zeige",
+      "paginatorOf": "von"
     },
     "beneficiaries": {
       "title": "Begünstigte",

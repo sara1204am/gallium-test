@@ -485,7 +485,10 @@
       "quickFilterActive": "Active",
       "quickFilterVIP": "VIP",
       "quickFilterOverdue": "Overdue",
-      "quickFilterNoEmail": "No email"
+      "quickFilterNoEmail": "No email",
+      "resultsCount": "results",
+      "paginatorShowing": "Showing",
+      "paginatorOf": "of"
     },
     "beneficiaries": {
       "title": "Beneficiaries",

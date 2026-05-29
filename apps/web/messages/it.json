@@ -485,7 +485,10 @@
       "quickFilterActive": "Attivi",
       "quickFilterVIP": "VIP",
       "quickFilterOverdue": "Scaduti",
-      "quickFilterNoEmail": "Senza email"
+      "quickFilterNoEmail": "Senza email",
+      "resultsCount": "risultati",
+      "paginatorShowing": "Mostrando",
+      "paginatorOf": "di"
     },
     "beneficiaries": {
       "title": "Beneficiari",
