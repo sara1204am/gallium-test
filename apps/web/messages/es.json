@@ -169,7 +169,9 @@
     },
     "footer": {
       "total": "{count} en total",
-      "afterFilters": "{shown} / {total} después de filtros"
+      "afterFilters": "{shown} / {total} después de filtros",
+      "prevPage": "Página anterior",
+      "nextPage": "Página siguiente"
     },
     "toast": {
       "notificationsAriaLabel": "Notificaciones",
@@ -204,6 +206,13 @@
       "defaultSummaryIntent": "Resumen del filtro aplicado",
       "qualityBadgeTitle": "Cobertura {pct}% en {col}",
       "anomalyBadgeTitle": "{n} valores >3σ en {col}"
+    },
+    "refresh": "Actualizar",
+    "settings": {
+      "title": "Configuración",
+      "scrollMode": "Modo de desplazamiento",
+      "infinite": "Desplazamiento infinito",
+      "paginate": "Paginación"
     }
   },
   "contactForm": {
@@ -928,7 +937,19 @@
         "archive": "Archivar",
         "archiveConfirm": "Archivar este elemento",
         "delete": "Eliminar",
-        "deleteConfirm": "Eliminar este elemento permanentemente"
+        "deleteConfirm": "Eliminar este elemento permanentemente",
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "copy": "Copiar",
+        "edit": "Editar",
+        "openLink": "Abrir enlace",
+        "removeFile": "Quitar archivo",
+        "removeStar": "Quitar de favoritos",
+        "saveChanges": "Guardar cambios",
+        "select": "Seleccionar {name}",
+        "star": "Añadir a favoritos",
+        "view": "Ver"
       },
       "detail": {
         "fieldType": "Tipo",
@@ -938,7 +959,31 @@
         "fieldDownloads": "Descargas",
         "fieldCreated": "Creado",
         "fieldExpires": "Expira",
-        "fieldScan": "Escaneo"
+        "fieldScan": "Escaneo",
+        "aiSummary": "Resumen con IA",
+        "counter": "{index} de {total}",
+        "next": "Siguiente",
+        "openFullView": "Abrir vista completa",
+        "previous": "Anterior",
+        "quickStats": "Estadísticas rápidas",
+        "related": "Recursos relacionados",
+        "shortLink": {
+          "error": "No se pudo generar el enlace",
+          "expiresIn": "Caduca en",
+          "expiresInHours": "Caduca en {hours} h",
+          "generate": "Generar",
+          "generateLink": "Generar enlace",
+          "generating": "Generando…",
+          "hours": "{hours} h",
+          "regenerate": "Regenerar",
+          "reset": "Restablecer",
+          "title": "Enlace para compartir"
+        },
+        "tabs": {
+          "details": "Detalles",
+          "preview": "Vista previa",
+          "statistics": "Estadísticas"
+        }
       },
       "createPanel": {
         "title": "Añadir enlace / incrustación",
@@ -973,7 +1018,10 @@
         "allOffices": "Todas las oficinas",
         "clearAll": "Limpiar filtros",
         "categoryPlaceholder": "Filtrar por categoría",
-        "tagsPlaceholder": "Añadir etiqueta…"
+        "tagsPlaceholder": "Añadir etiqueta…",
+        "removeTag": "Quitar etiqueta {tag}",
+        "starredOnly": "Solo favoritos",
+        "title": "Filtros"
       },
       "bulk": {
         "selected": "{count, plural, one {# elemento seleccionado} other {# elementos seleccionados}}",
@@ -995,7 +1043,9 @@
           "skipped": "{count, plural, one {# elemento omitido} other {# elementos omitidos}}",
           "failed": "{count, plural, one {# elemento falló} other {# elementos fallaron}}",
           "close": "Cerrar"
-        }
+        },
+        "delete": "Eliminar",
+        "export": "Exportar"
       },
       "offlineBanner": "Estás sin conexión — se muestran solo los elementos guardados",
       "offline": {
@@ -1010,6 +1060,158 @@
         "confirmAnyway": "Guardar igualmente",
         "cancel": "Cancelar",
         "unavailable": "No disponible sin conexión"
+      },
+      "add": {
+        "adding": "Añadiendo…",
+        "addLink": "Añadir enlace",
+        "addResource": "Añadir recurso",
+        "aiSuggestions": "Sugerencias de IA",
+        "analyzing": "Analizando…",
+        "chooseType": "Elige un tipo de recurso",
+        "dropFile": "Suelta un archivo aquí",
+        "dropHint": "o haz clic para explorar",
+        "fetchingMetadata": "Obteniendo metadatos…",
+        "fillDetails": "Completa los detalles",
+        "title": "Añadir recurso",
+        "typeFile": "Archivo",
+        "typeFileHint": "Sube un documento, vídeo, imagen o audio",
+        "typeLink": "Enlace",
+        "typeLinkHint": "Añade un enlace a un recurso externo",
+        "uploadFile": "Subir archivo"
+      },
+      "badges": {
+        "new": "Nuevo"
+      },
+      "chips": {
+        "clearAll": "Borrar todo",
+        "remove": "Quitar {label}",
+        "starredOnly": "Solo favoritos"
+      },
+      "columns": {
+        "actions": "Acciones",
+        "category": "Categoría",
+        "dateAdded": "Fecha de creación",
+        "format": "Formato",
+        "lastAccess": "Último acceso",
+        "name": "Nombre",
+        "never": "Nunca",
+        "popularity": "Popularidad",
+        "select": "Seleccionar",
+        "size": "Tamaño",
+        "tags": "Etiquetas"
+      },
+      "delete": {
+        "body": "Esto eliminará permanentemente este recurso. Esta acción no se puede deshacer.",
+        "subtitle": "Esta acción no se puede deshacer",
+        "title": "Eliminar recurso"
+      },
+      "edit": {
+        "title": "Editar recurso"
+      },
+      "empty": {
+        "description": "Prueba a ajustar los filtros o añade un nuevo recurso.",
+        "title": "No se encontraron recursos"
+      },
+      "fields": {
+        "category": "Categoría",
+        "categoryPlaceholder": "Selecciona una categoría",
+        "dateAdded": "Fecha de creación",
+        "description": "Descripción",
+        "descriptionPlaceholder": "Añade una descripción",
+        "format": "Formato",
+        "lastAccessed": "Último acceso",
+        "name": "Nombre",
+        "namePlaceholder": "Nombre del recurso",
+        "never": "Nunca",
+        "noTags": "Sin etiquetas",
+        "size": "Tamaño",
+        "tags": "Etiquetas",
+        "tagsPlaceholder": "Añade etiquetas",
+        "type": "Tipo",
+        "url": "URL",
+        "viewsDownloads": "Vistas / Descargas",
+        "visibility": "Visibilidad"
+      },
+      "grid": {
+        "new": "Nuevo"
+      },
+      "header": {
+        "addResource": "Añadir recurso",
+        "clearSearch": "Borrar búsqueda",
+        "filters": "Filtros",
+        "resourceCount": "{count, plural, =0 {Sin recursos} one {# recurso} other {# recursos}}",
+        "searchPlaceholder": "Buscar recursos…",
+        "subtitle": "Explora y gestiona tus recursos compartidos",
+        "title": "Biblioteca",
+        "viewToggle": "Cambiar vista",
+        "view": {
+          "table": "Vista de lista",
+          "grid": "Vista de cuadrícula"
+        },
+        "toggleFilterPanel": "Alternar panel de filtros"
+      },
+      "preview": {
+        "downloadToView": "Descarga para ver este archivo",
+        "notAvailable": "Vista previa no disponible",
+        "openNewTab": "Abrir en una pestaña nueva"
+      },
+      "sort": {
+        "dirAsc": "Ascendente",
+        "dirDesc": "Descendente",
+        "label": "Ordenar por",
+        "name": "Nombre",
+        "dateAdded": "Fecha de creación",
+        "lastAccessed": "Último acceso",
+        "size": "Tamaño de archivo",
+        "viewCount": "Más vistos",
+        "downloadCount": "Más descargados"
+      },
+      "stats": {
+        "daysAgo": "Hace 30 días",
+        "downloads": "Descargas",
+        "popularity": "Popularidad",
+        "today": "Hoy",
+        "totalViews": "Vistas totales",
+        "views": "Vistas",
+        "views30d": "Vistas (30 días)"
+      },
+      "toast": {
+        "bulkDeleted": "{count, plural, one {# recurso eliminado} other {# recursos eliminados}}",
+        "bulkDeleteFailed": "No se pudieron eliminar los recursos",
+        "copied": "Copiado al portapapeles",
+        "created": "Recurso creado",
+        "createFailed": "No se pudo crear el recurso",
+        "deleted": "«{name}» eliminado",
+        "deleteFailed": "No se pudo eliminar el recurso",
+        "downloadFailed": "Error al descargar",
+        "favoriteFailed": "No se pudieron actualizar los favoritos",
+        "undo": "Deshacer",
+        "undoFailed": "No se pudo deshacer",
+        "updated": "Recurso actualizado",
+        "updateFailed": "No se pudo actualizar el recurso"
+      },
+      "visibility": {
+        "private": "Privado",
+        "public": "Público",
+        "team": "Equipo"
+      },
+      "types": {
+        "document": "Documento",
+        "link": "Enlace",
+        "video": "Vídeo",
+        "image": "Imagen",
+        "audio": "Audio",
+        "embed": "Incrustado"
+      },
+      "statuses": {
+        "published": "Publicado",
+        "draft": "Borrador",
+        "archived": "Archivado"
+      },
+      "status": {
+        "published": "Publicado",
+        "draft": "Borrador",
+        "archived": "Archivado"
       }
     },
     "notifications": {

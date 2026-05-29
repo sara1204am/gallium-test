@@ -64,6 +64,10 @@ export interface LibraryItem {
   createdAt: string;
   expiresAt: string | null;
   scanStatus: string | null;
+  /** ISO timestamp of the most recent access (view/download/etc), or null. */
+  lastAccessed: string | null;
+  /** True when the requesting user has starred this item. */
+  favorited: boolean;
   aiSummary?: string | null;
   aiTranscript?: string | null;
 }
@@ -373,4 +377,72 @@ export async function getLibraryAccessLog(id: string, cursor?: string): Promise<
 
 export async function getLibraryProgress(id: string): Promise<{ progressPct: number; lastPosition: { timestamp?: number } | null }> {
   return call(`/api/library/${encodeURIComponent(id)}/progress`);
+}
+
+// ─── Favorites ─────────────────────────────────────────────────────────────────
+
+/** Star an item for the current user. Idempotent. */
+export async function favoriteItem(id: string): Promise<{ favorited: boolean }> {
+  return call(`/api/library/${encodeURIComponent(id)}/favorite`, { method: 'POST' }, true);
+}
+
+/** Un-star an item for the current user. Idempotent. */
+export async function unfavoriteItem(id: string): Promise<{ favorited: boolean }> {
+  return call(`/api/library/${encodeURIComponent(id)}/favorite`, { method: 'DELETE' }, true);
+}
+
+// ─── Statistics ────────────────────────────────────────────────────────────────
+
+export interface DailyAccessCount {
+  /** ISO date (YYYY-MM-DD, UTC). */
+  date: string;
+  views: number;
+  downloads: number;
+}
+
+export interface LibraryStats {
+  views: number;
+  downloads: number;
+  /** 0–100 normalized popularity. */
+  popularity: number;
+  /** Continuous 30-day access trend, ascending by date. */
+  daily: DailyAccessCount[];
+}
+
+/** Real 30-day access statistics for the Statistics tab. */
+export async function getLibraryStats(id: string): Promise<LibraryStats> {
+  return call(`/api/library/${encodeURIComponent(id)}/stats`);
+}
+
+// ─── AI metadata suggestion + link metadata ──────────────────────────────────────
+
+export interface SuggestMetadataInput {
+  filename?: string;
+  mime?: string;
+  url?: string;
+}
+
+export interface MetadataSuggestion {
+  name: string;
+  category: string;
+  tags: string[];
+  summary: string;
+}
+
+/** AI-suggested name/category/tags/summary for a new file or link resource. */
+export async function suggestMetadata(input: SuggestMetadataInput): Promise<MetadataSuggestion> {
+  return call('/api/library/suggest', { method: 'POST', body: JSON.stringify(input) }, true);
+}
+
+export interface LinkMetadata {
+  url: string;
+  title: string | null;
+  description: string | null;
+  favicon: string | null;
+  siteName: string | null;
+}
+
+/** Fetch OG/title/favicon metadata for an Add-link preview (SSRF-guarded server-side). */
+export async function fetchLinkMetadata(url: string): Promise<LinkMetadata> {
+  return call('/api/library/link-metadata', { method: 'POST', body: JSON.stringify({ url }) }, true);
 }

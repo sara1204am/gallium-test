@@ -9,7 +9,7 @@ function formatBytes(bytes: number) {
   const k = 1024;
   const sizes = ['Bytes', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  return parseFloat((bytes / k ** i).toFixed(2)) + ' ' + sizes[i];
 }
 
 export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
@@ -37,15 +37,15 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
     return (
       <div className="space-y-3">
         {[1, 2].map(i => (
-          <div key={i} className="animate-pulse flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 rounded-xl">
+          <div key={i} className="animate-pulse flex items-center justify-between p-3 border border-[var(--lib-border)] rounded-[var(--lib-radius-xl)]">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gray-200 dark:bg-gray-800 rounded-full" />
+              <div className="w-8 h-8 bg-[var(--lib-surface-2)] rounded-full" />
               <div className="space-y-2">
-                <div className="h-3 bg-gray-200 dark:bg-gray-800 rounded w-24" />
-                <div className="h-2 bg-gray-200 dark:bg-gray-800 rounded w-16" />
+                <div className="h-3 bg-[var(--lib-surface-2)] rounded w-24" />
+                <div className="h-2 bg-[var(--lib-surface-2)] rounded w-16" />
               </div>
             </div>
-            <div className="h-6 bg-gray-200 dark:bg-gray-800 rounded-md w-16" />
+            <div className="h-6 bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-md)] w-16" />
           </div>
         ))}
       </div>
@@ -55,8 +55,8 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
   const versions = data?.items || [];
   if (versions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-6 text-center text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-        <i className="pi pi-history text-2xl mb-2 text-gray-400" />
+      <div className="flex flex-col items-center justify-center py-6 text-center text-[var(--lib-fg-muted)] bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-xl)] border border-dashed border-[var(--lib-border)]">
+        <i className="pi pi-history text-2xl mb-2 text-[var(--lib-fg-subtle)]" />
         <p className="text-sm font-medium">No previous versions</p>
       </div>
     );
@@ -72,16 +72,16 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
       
       <div className="space-y-2 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
         {versions.map((v: any, index: number) => (
-          <div key={v.id} className="group relative flex items-center justify-between p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-600 rounded-xl transition-all shadow-sm">
+          <div key={v.id} className="group relative flex items-center justify-between p-3 bg-[var(--lib-surface)] border border-[var(--lib-border)] hover:border-[var(--lib-accent-border)] rounded-[var(--lib-radius-xl)] transition-all shadow-[var(--lib-shadow)]">
             <div className="flex items-center gap-3 overflow-hidden">
-              <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 font-semibold text-xs shrink-0 border border-gray-200 dark:border-gray-700">
+              <div className="w-8 h-8 rounded-full bg-[var(--lib-surface-2)] flex items-center justify-center text-[var(--lib-fg-muted)] font-semibold text-xs shrink-0 border border-[var(--lib-border)]">
                 v{v.version}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate" title={v.fileName}>
+                <p className="text-sm font-medium text-[var(--lib-fg)] truncate" title={v.fileName}>
                   {v.fileName}
                 </p>
-                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <div className="flex items-center gap-2 text-xs text-[var(--lib-fg-muted)] mt-0.5">
                   <span>{formatBytes(v.fileSize)}</span>
                   <span>•</span>
                   <span>{new Date(v.replacedAt).toLocaleDateString()}</span>
@@ -94,7 +94,7 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
                 </div>
               </div>
             </div>
-            
+
             <button
               onClick={() => {
                 if (confirm('Are you sure you want to restore this version?')) {
@@ -102,7 +102,7 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
                 }
               }}
               disabled={restoreMutation.isPending}
-              className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity ml-2 px-3 py-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-md disabled:opacity-50"
+              className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity ml-2 px-3 py-1.5 text-xs font-medium text-[var(--lib-accent)] bg-[var(--lib-accent-surf)] hover:opacity-90 rounded-[var(--lib-radius-md)] disabled:opacity-50"
             >
               {restoreMutation.isPending ? <i className="pi pi-spin pi-spinner" /> : 'Restore'}
             </button>

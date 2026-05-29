@@ -1583,6 +1583,7 @@ model library {
   progress       library_progress[]
   versions       library_file_version[]
   uploadSessions library_upload_session[]
+  favorites      library_favorite[]
 
   @@index([type])
   @@index([status])
@@ -1642,6 +1643,21 @@ model library_progress {
 
   @@unique([libraryId, userId])
   @@index([libraryId])
+  @@index([userId])
+}
+
+// Per-user starred/favorite marker on a library item. A composite unique on
+// (libraryId, userId) makes favorite/unfavorite idempotent; cascade-deletes
+// with the parent item.
+model library_favorite {
+  id        String   @id @default(cuid())
+  libraryId String   @map("library_id") @db.VarChar(50)
+  userId    String   @map("user_id") @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  library library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@unique([libraryId, userId])
   @@index([userId])
 }
 

@@ -31,6 +31,48 @@
   --radius: 6px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── Library module design tokens (scoped, prefix `--lib-*`) ───────────────
+     Maps the Library redesign palette (tmp/library/CLAUDE.md §3) onto the
+     project token system. CRITICAL: the accent is bound to `--color-primary`
+     so the theme presets and dark variants above keep driving the Library UI.
+     Only the neutral surfaces / borders / text use the design's oklch values.
+     `Plus Jakarta Sans` is referenced with system fallbacks; no external font
+     fetch is declared here — the font is loaded via the app font setup. */
+  --lib-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Backgrounds */
+  --lib-bg: oklch(98.5% 0.003 265);       /* page background */
+  --lib-surface: #ffffff;                  /* cards, modals */
+  --lib-surface-2: oklch(97.2% 0.006 265); /* inputs, table headers, hover */
+
+  /* Border */
+  --lib-border: oklch(90% 0.011 265);
+
+  /* Text */
+  --lib-fg: oklch(12% 0.015 265);          /* primary text */
+  --lib-fg-muted: oklch(50% 0.018 265);    /* secondary text */
+  --lib-fg-subtle: oklch(68% 0.012 265);   /* tertiary / placeholders */
+
+  /* Accent — bound to the project primary so theme presets keep working */
+  --lib-accent: var(--color-primary);
+  --lib-accent-surf: color-mix(in srgb, var(--color-primary) 8%, var(--lib-surface));
+  --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 3%, var(--lib-surface));
+  --lib-accent-border: color-mix(in srgb, var(--color-primary) 35%, var(--lib-border));
+
+  /* Shadow */
+  --lib-shadow: 0 4px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  /* Focus ring */
+  --lib-focus-ring: 0 0 0 2px var(--lib-surface), 0 0 0 4px var(--lib-accent);
+
+  /* Border radius scale (CLAUDE.md §3) */
+  --lib-radius-xs: 4px;   /* checkboxes, tiny badges */
+  --lib-radius-sm: 6px;   /* small buttons, filter rows */
+  --lib-radius-md: 8px;   /* inputs, buttons, format badges */
+  --lib-radius-lg: 10px;  /* toasts, panels */
+  --lib-radius-xl: 12px;  /* cards, table container, sidebar */
+  --lib-radius-2xl: 16px; /* modals */
 }
 
 /* ── Theme presets — light variants (data-theme on <html>) ─────────────────── */
@@ -83,6 +125,22 @@
   --color-surface: #1e293b;
   --color-surface-raised: #263249;
   --color-muted-bg: #1e293b;
+
+  /* ── Library module dark overrides ─────────────────────────────────────────
+     Accent stays bound to `--color-primary` (already overridden above for dark
+     mode and theme variants), so it is intentionally not redefined here. Only
+     the neutral surface / border / text tokens flip to the dark palette. */
+  --lib-bg: oklch(20% 0.02 265);
+  --lib-surface: oklch(24% 0.022 265);
+  --lib-surface-2: oklch(28% 0.024 265);
+  --lib-border: oklch(34% 0.022 265);
+  --lib-fg: oklch(96% 0.012 265);
+  --lib-fg-muted: oklch(72% 0.018 265);
+  --lib-fg-subtle: oklch(58% 0.016 265);
+   --lib-accent-surf: color-mix(in srgb, var(--color-primary) 16%, var(--lib-surface));
+   --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 6%, var(--lib-surface));
+   --lib-accent-border: color-mix(in srgb, var(--color-primary) 45%, var(--lib-border));
+  --lib-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 /* ── Dark variants — theme-specific overrides ───────────────────────────────── */

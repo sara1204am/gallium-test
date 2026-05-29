@@ -666,6 +666,7 @@
     "rowActionsAriaLabel": "Row actions",
     "loadingEllipsis": "Loading…",
     "loadMore": "Load more",
+    "refresh": "Refresh",
     "clickToEdit": "Click to edit",
     "chip": {
       "removeAriaLabel": "Remove filter {key}"
@@ -689,12 +690,20 @@
     },
     "footer": {
       "total": "{count} total",
-      "afterFilters": "{shown} / {total} after filters"
+      "afterFilters": "{shown} / {total} after filters",
+      "prevPage": "Previous page",
+      "nextPage": "Next page"
     },
     "toast": {
       "notificationsAriaLabel": "Notifications",
       "undo": "Undo",
       "dismissAriaLabel": "Dismiss"
+    },
+    "settings": {
+      "title": "Settings",
+      "scrollMode": "Scroll mode",
+      "infinite": "Infinite scroll",
+      "paginate": "Pagination"
     },
     "filter": {
       "builderTitle": "Filter builder",
@@ -1437,6 +1446,21 @@
     },
     "library": {
       "title": "Library",
+      "header": {
+        "addResource": "Add resource",
+        "clearSearch": "Clear search",
+        "filters": "Filters",
+        "resourceCount": "{count, plural, =0 {No resources} one {# resource} other {# resources}}",
+        "searchPlaceholder": "Search resources…",
+        "subtitle": "Browse and manage your shared resources",
+        "title": "Library",
+        "viewToggle": "Toggle view",
+        "view": {
+          "table": "List view",
+          "grid": "Grid view"
+        },
+        "toggleFilterPanel": "Toggle filter panel"
+      },
       "caption": "Manage documents, links, videos, images, audio, and embeds. Click a row to view details.",
       "loading": "Loading…",
       "addLinkBtn": "+ Add link / embed",
@@ -1448,7 +1472,19 @@
         "archive": "Archive",
         "archiveConfirm": "Archive this item",
         "delete": "Delete",
-        "deleteConfirm": "Delete this item permanently"
+        "deleteConfirm": "Delete this item permanently",
+        "back": "Back",
+        "cancel": "Cancel",
+        "close": "Close",
+        "copy": "Copy",
+        "edit": "Edit",
+        "openLink": "Open link",
+        "removeFile": "Remove file",
+        "removeStar": "Remove from favorites",
+        "saveChanges": "Save changes",
+        "select": "Select {name}",
+        "star": "Add to favorites",
+        "view": "View"
       },
       "offlineBanner": "You're offline — showing pinned items only",
       "offline": {
@@ -1472,7 +1508,31 @@
         "fieldDownloads": "Downloads",
         "fieldCreated": "Created",
         "fieldExpires": "Expires",
-        "fieldScan": "Scan"
+        "fieldScan": "Scan",
+        "aiSummary": "AI summary",
+        "counter": "{index} of {total}",
+        "next": "Next",
+        "openFullView": "Open full view",
+        "previous": "Previous",
+        "quickStats": "Quick stats",
+        "related": "Related resources",
+        "shortLink": {
+          "error": "Could not generate the link",
+          "expiresIn": "Expires in",
+          "expiresInHours": "Expires in {hours} h",
+          "generate": "Generate",
+          "generateLink": "Generate link",
+          "generating": "Generating…",
+          "hours": "{hours} h",
+          "regenerate": "Regenerate",
+          "reset": "Reset",
+          "title": "Share link"
+        },
+        "tabs": {
+          "details": "Details",
+          "preview": "Preview",
+          "statistics": "Statistics"
+        }
       },
       "createPanel": {
         "title": "Add link / embed",
@@ -1507,7 +1567,10 @@
         "allOffices": "All offices",
         "clearAll": "Clear all",
         "categoryPlaceholder": "Filter by category",
-        "tagsPlaceholder": "Add tag…"
+        "tagsPlaceholder": "Add tag…",
+        "removeTag": "Remove tag {tag}",
+        "starredOnly": "Favorites only",
+        "title": "Filters"
       },
       "bulk": {
         "selected": "{count, plural, one {# item selected} other {# items selected}}",
@@ -1529,7 +1592,146 @@
           "skipped": "{count, plural, one {# item skipped} other {# items skipped}}",
           "failed": "{count, plural, one {# item failed} other {# items failed}}",
           "close": "Close"
-        }
+        },
+        "delete": "Delete",
+        "export": "Export"
+      },
+      "add": {
+        "adding": "Adding…",
+        "addLink": "Add link",
+        "addResource": "Add resource",
+        "aiSuggestions": "AI suggestions",
+        "analyzing": "Analyzing…",
+        "chooseType": "Choose a resource type",
+        "dropFile": "Drop a file here",
+        "dropHint": "or click to browse",
+        "fetchingMetadata": "Fetching metadata…",
+        "fillDetails": "Fill in the details",
+        "title": "Add resource",
+        "typeFile": "File",
+        "typeFileHint": "Upload a document, video, image or audio",
+        "typeLink": "Link",
+        "typeLinkHint": "Add a link to an external resource",
+        "uploadFile": "Upload file"
+      },
+      "badges": {
+        "new": "New"
+      },
+      "chips": {
+        "clearAll": "Clear all",
+        "remove": "Remove {label}",
+        "starredOnly": "Favorites only"
+      },
+      "columns": {
+        "actions": "Actions",
+        "category": "Category",
+        "dateAdded": "Date added",
+        "format": "Format",
+        "lastAccess": "Last access",
+        "name": "Name",
+        "never": "Never",
+        "popularity": "Popularity",
+        "select": "Select",
+        "size": "Size",
+        "tags": "Tags"
+      },
+      "delete": {
+        "body": "This will permanently delete this resource. This action cannot be undone.",
+        "subtitle": "This action cannot be undone",
+        "title": "Delete resource"
+      },
+      "edit": {
+        "title": "Edit resource"
+      },
+      "empty": {
+        "description": "Try adjusting your filters or add a new resource.",
+        "title": "No resources found"
+      },
+      "fields": {
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "dateAdded": "Date added",
+        "description": "Description",
+        "descriptionPlaceholder": "Add a description",
+        "format": "Format",
+        "lastAccessed": "Last accessed",
+        "name": "Name",
+        "namePlaceholder": "Resource name",
+        "never": "Never",
+        "noTags": "No tags",
+        "size": "Size",
+        "tags": "Tags",
+        "tagsPlaceholder": "Add tags",
+        "type": "Type",
+        "url": "URL",
+        "viewsDownloads": "Views / Downloads",
+        "visibility": "Visibility"
+      },
+      "grid": {
+        "new": "New"
+      },
+      "preview": {
+        "downloadToView": "Download to view this file",
+        "notAvailable": "Preview not available",
+        "openNewTab": "Open in new tab"
+      },
+      "sort": {
+        "dirAsc": "Ascending",
+        "dirDesc": "Descending",
+        "label": "Sort by",
+        "name": "Name",
+        "dateAdded": "Date added",
+        "lastAccessed": "Last accessed",
+        "size": "File size",
+        "viewCount": "Most viewed",
+        "downloadCount": "Most downloaded"
+      },
+      "stats": {
+        "daysAgo": "30 days ago",
+        "downloads": "Downloads",
+        "popularity": "Popularity",
+        "today": "Today",
+        "totalViews": "Total views",
+        "views": "Views",
+        "views30d": "Views (30 days)"
+      },
+      "toast": {
+        "bulkDeleted": "{count, plural, one {# resource deleted} other {# resources deleted}}",
+        "bulkDeleteFailed": "Could not delete the resources",
+        "copied": "Copied to clipboard",
+        "created": "Resource created",
+        "createFailed": "Could not create the resource",
+        "deleted": "“{name}” deleted",
+        "deleteFailed": "Could not delete the resource",
+        "downloadFailed": "Download failed",
+        "favoriteFailed": "Could not update favorites",
+        "undo": "Undo",
+        "undoFailed": "Could not undo",
+        "updated": "Resource updated",
+        "updateFailed": "Could not update the resource"
+      },
+      "visibility": {
+        "private": "Private",
+        "public": "Public",
+        "team": "Team"
+      },
+      "types": {
+        "document": "Document",
+        "link": "Link",
+        "video": "Video",
+        "image": "Image",
+        "audio": "Audio",
+        "embed": "Embed"
+      },
+      "statuses": {
+        "published": "Published",
+        "draft": "Draft",
+        "archived": "Archived"
+      },
+      "status": {
+        "published": "Published",
+        "draft": "Draft",
+        "archived": "Archived"
       }
     },
     "notifications": {

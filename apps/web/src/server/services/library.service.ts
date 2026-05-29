@@ -36,11 +36,20 @@ import {
   setUploadSessionStatus,
   createFileVersion,
   swapLibraryFile,
+  addFavorite,
+  removeFavorite,
+  isFavorited,
+  lastAccessedAt,
+  dailyAccessCounts,
   type LibraryListRow,
   type LibraryFullRow,
+  type DailyAccessCount,
 } from '../repositories/library.repository';
 import { embed, fmtVector } from '../ai/embedding';
+import { llm } from '../ai/client';
 import { embedLibraryQueue } from '../queues/embed-library.queue';
+import { checkAiUserRate } from '../auth/rate-limit';
+import { fetchLinkMetadata, type LinkMetadata } from './link-metadata';
 import { env } from '../env';
 // Wired to LU-3's real magic-byte validator (returns `MagicByteResult`) and the
 // real `library-scan` BullMQ queue. De-stub completed by LU-INT (Wave 2).
@@ -85,6 +94,10 @@ export interface LibraryItemDto {
   createdAt: string;
   expiresAt: string | null;
   scanStatus: string | null;
+  /** ISO timestamp of the most recent access (view/download/etc), or null. */
+  lastAccessed: string | null;
+  /** True when the requesting user has starred this item. */
+  favorited: boolean;
 }
 
 export interface LibraryItemFullDto extends LibraryItemDto {
@@ -175,6 +188,8 @@ function toDto(row: LibraryListRow): LibraryItemDto {
     createdAt: row.createdAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     scanStatus: row.scanStatus,
+    lastAccessed: row.lastAccessed ? row.lastAccessed.toISOString() : null,
+    favorited: row.favorited ?? false,
   };
 }
 
@@ -212,7 +227,7 @@ export async function listItems(
     }
   }
 
-  const result = await findAllItems(ctx.prisma, query);
+  const result = await findAllItems(ctx.prisma, { ...query, userId: ctx.user?.id });
   return { ...result, items: result.items.map(toDto) };
 }
 
@@ -224,7 +239,11 @@ export async function getItem(
   await requireRead(roles);
   const row = await findItemById(ctx.prisma, id);
   if (!row) throw new NotFoundError('library_not_found');
-  return toFullDto(row);
+  const [lastAccessed, favorited] = await Promise.all([
+    lastAccessedAt(ctx.prisma, id),
+    ctx.user?.id ? isFavorited(ctx.prisma, ctx.user.id, id) : Promise.resolve(false),
+  ]);
+  return toFullDto({ ...row, lastAccessed, favorited });
 }
 
 export async function getByQuickLink(
@@ -876,6 +895,28 @@ export async function archiveItem(
   await setStatus(ctx.prisma, id, 'archived', ctx.user?.id ?? '');
 }
 
+export async function unarchiveItem(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+): Promise<void> {
+  await requireAdmin(roles);
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+  await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
+}
+
+export async function unpublishItem(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+): Promise<void> {
+  await requireWrite(roles);
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+  await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
+}
+
 export async function deleteItemService(
   ctx: RequestContext,
   roles: string[],
@@ -1105,4 +1146,206 @@ export async function getProgressService(
 ): Promise<{ progressPct: number; lastPosition: unknown } | null> {
   await requireRead(roles);
   return findProgress(ctx.prisma, libraryId, userId);
+}
+
+// ─── Favorites ─────────────────────────────────────────────────────────────────
+
+/**
+ * Star / un-star an item for the requesting user. ACL: any authenticated team
+ * member with library read access may favorite (it is a private, per-user
+ * marker — no write/admin needed). Idempotent.
+ */
+export async function toggleFavorite(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+  on: boolean,
+): Promise<{ favorited: boolean }> {
+  await requireRead(roles);
+  const userId = ctx.user?.id;
+  if (!userId) throw new ForbiddenError('auth_required');
+
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+
+  if (on) await addFavorite(ctx.prisma, userId, id);
+  else await removeFavorite(ctx.prisma, userId, id);
+
+  return { favorited: on };
+}
+
+// ─── Statistics ────────────────────────────────────────────────────────────────
+
+export interface LibraryStats {
+  views: number;
+  downloads: number;
+  /** 0–100 normalized popularity (views + 2×downloads, capped). */
+  popularity: number;
+  daily: DailyAccessCount[];
+}
+
+/**
+ * Aggregate access statistics for the Statistics tab. `views`/`downloads` come
+ * from the item counters; `daily` is the real 30-day access trend from
+ * `library_log`, padded to a continuous day series.
+ */
+export async function getStats(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+  days = 30,
+): Promise<LibraryStats> {
+  await requireRead(roles);
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+
+  const sparse = await dailyAccessCounts(ctx.prisma, id, days);
+  const daily = padDailySeries(sparse, days);
+
+  const views = row.viewCount;
+  const downloads = row.downloadCount;
+  const popularity = computePopularity(views, downloads);
+
+  return { views, downloads, popularity, daily };
+}
+
+/** Build a continuous ascending day series (one bucket per day, zero-filled). */
+function padDailySeries(sparse: DailyAccessCount[], days: number): DailyAccessCount[] {
+  const byDate = new Map(sparse.map((d) => [d.date, d]));
+  const out: DailyAccessCount[] = [];
+  const today = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i));
+    const key = d.toISOString().slice(0, 10);
+    out.push(byDate.get(key) ?? { date: key, views: 0, downloads: 0 });
+  }
+  return out;
+}
+
+/** Normalize views + weighted downloads onto a 0–100 scale (log-dampened). */
+function computePopularity(views: number, downloads: number): number {
+  const raw = views + downloads * 2;
+  if (raw <= 0) return 0;
+  // log scale so a handful of views isn't 0% and a viral item isn't pinned at 100.
+  const score = Math.round((Math.log10(raw + 1) / Math.log10(1001)) * 100);
+  return Math.max(0, Math.min(100, score));
+}
+
+// ─── AI metadata suggestion (synchronous capability) ─────────────────────────────
+
+export interface MetadataSuggestion {
+  name: string;
+  category: string;
+  tags: string[];
+  summary: string;
+}
+
+interface RawSuggestion {
+  name?: unknown;
+  category?: unknown;
+  tags?: unknown;
+  summary?: unknown;
+}
+
+/**
+ * AI capability: suggest a name, category, tags and a one-line summary for a new
+ * resource from either a file descriptor (`filename` + `mime`) or a link
+ * (`url`, whose OG metadata is fetched first via the SSRF-guarded util).
+ *
+ * Synchronous — calls the unified LLM client directly. Rate-limited per user
+ * (shared AI budget) and token usage is logged for cost monitoring.
+ */
+export async function suggestMetadata(
+  ctx: RequestContext,
+  roles: string[],
+  input: { filename?: string; mime?: string; url?: string },
+): Promise<MetadataSuggestion> {
+  await requireWrite(roles);
+  const userId = ctx.user?.id;
+  if (!userId) throw new ForbiddenError('auth_required');
+  await checkAiUserRate(userId);
+
+  if (!input.filename && !input.url) {
+    throw new ValidationError({ input: ['either filename or url is required'] });
+  }
+
+  // For links, enrich the prompt with fetched OG metadata (best-effort).
+  let linkMeta: LinkMetadata | null = null;
+  if (input.url) {
+    linkMeta = await fetchLinkMetadata(input.url).catch((err: unknown) => {
+      ctx.logger.warn({ err, url: input.url }, 'suggestMetadata: link metadata fetch failed');
+      return null;
+    });
+  }
+
+  const system = [
+    'You classify resources for a knowledge library and return STRICT JSON.',
+    'Return an object with exactly these keys: name (string, a concise human title),',
+    'category (string, a single short category label), tags (array of 3-6 short lowercase keyword strings),',
+    'summary (string, one sentence, max 160 characters). Do not include any other keys or prose.',
+  ].join(' ');
+
+  const descriptor = input.url
+    ? [
+        `Resource type: web link.`,
+        `URL: ${input.url}`,
+        linkMeta?.title ? `Page title: ${linkMeta.title}` : '',
+        linkMeta?.siteName ? `Site: ${linkMeta.siteName}` : '',
+        linkMeta?.description ? `Page description: ${linkMeta.description}` : '',
+      ]
+    : [
+        `Resource type: uploaded file.`,
+        `File name: ${input.filename}`,
+        input.mime ? `MIME type: ${input.mime}` : '',
+      ];
+  const user = descriptor.filter(Boolean).join('\n');
+
+  const completion = await llm().complete({ system, user, json: true, maxTokens: 300 });
+
+  // Cost monitoring — log token usage per call (no raw response persisted).
+  ctx.logger.info(
+    {
+      capability: 'library.suggestMetadata',
+      userId,
+      kind: input.url ? 'link' : 'file',
+      model: completion.model,
+      inputTokens: completion.usage?.inputTokens,
+      outputTokens: completion.usage?.outputTokens,
+    },
+    'ai.capability.usage',
+  );
+
+  return parseSuggestion(completion.text, input, linkMeta);
+}
+
+/** Parse + sanitize the LLM JSON, falling back to sensible defaults per field. */
+function parseSuggestion(
+  text: string,
+  input: { filename?: string; url?: string },
+  linkMeta: LinkMetadata | null,
+): MetadataSuggestion {
+  let raw: RawSuggestion = {};
+  try {
+    raw = JSON.parse(text) as RawSuggestion;
+  } catch {
+    raw = {};
+  }
+
+  const fallbackName =
+    linkMeta?.title ??
+    (input.filename ? input.filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() : '') ??
+    '';
+
+  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 255) : fallbackName.slice(0, 255);
+  const category = typeof raw.category === 'string' ? raw.category.trim().slice(0, 100) : '';
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags
+        .filter((t): t is string => typeof t === 'string')
+        .map((t) => t.trim().toLowerCase().slice(0, 50))
+        .filter(Boolean)
+        .slice(0, 6)
+    : [];
+  const summary = typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 300) : '';
+
+  return { name, category, tags, summary };
 }
