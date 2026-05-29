@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { InputText } from 'primereact/inputtext';
 import { useToast } from '@/context/ToastContext';
 import { ApiError, fetchAllSettings, putSection, type AdminAllSettings } from '@/lib/api/system-settings';
 import { ThemeCard } from './theme-card';
@@ -138,6 +139,7 @@ export function ThemesTabClient() {
           borderRadius: 10,
           padding: 20,
           marginTop: 20,
+          overflow: 'hidden',
         }}>
           <h4 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600 }}>{t('customTitle')}</h4>
           <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--color-muted)' }}>{t('customHelper')}</p>
@@ -150,13 +152,12 @@ export function ThemesTabClient() {
                 onChange={(v) => setCustomColors({ ...customColors, [k]: v })}
               />
             ))}
-            <label>
+            <label style={{ minWidth: 0 }}>
               <FieldLabel>{t('tokens.radius')}</FieldLabel>
-              <input
-                type="text"
+              <InputText
                 value={customColors.radius}
                 onChange={(e) => setCustomColors({ ...customColors, radius: e.target.value })}
-                style={{ width: '100%', padding: '7px 10px', border: '1px solid var(--color-border)', borderRadius: 4, fontSize: 14 }}
+                style={{ width: '100%', minWidth: 0 }}
               />
             </label>
           </div>
