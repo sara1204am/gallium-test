@@ -1,17 +1,22 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type ViewMode = 'table' | 'card' | 'kanban';
+export type RowDensity = 'compact' | 'comfortable' | 'spacious';
+export type FilterOp = 'eq' | 'neq' | 'contains' | 'not_contains' | 'gt' | 'gte' | 'lt' | 'lte';
 
 export interface ColumnDef<R = Row> {
   key: string;
   header: string;
   render?: (value: unknown, row: R) => ReactNode;
   sortable?: boolean;
-  /** When set, column shows a filter control in FilterBar */
+  /** When set, column is available to the unified FilterBuilder. */
   filterable?: boolean;
-  filterType?: 'text' | 'select' | 'date-range';
+  filterType?: 'text' | 'select' | 'number' | 'date-range';
   filterOptions?: { label: string; value: string }[];
   width?: number | string;
+  minWidth?: number;
+  maxWidth?: number;
+  resizable?: boolean;
   hidden?: boolean;
   /** Pin this column to the left edge */
   pinned?: 'left' | false;
@@ -19,6 +24,8 @@ export interface ColumnDef<R = Row> {
   editable?: boolean;
   editType?: 'text' | 'select' | 'number';
   editOptions?: { label: string; value: string }[];
+  /** Prevent row-level click/keyboard handlers from firing inside this cell. */
+  disableCellEvents?: boolean;
 }
 
 /** Alias used in _browser-schema.ts files */
@@ -28,14 +35,14 @@ export type BrowserColumn<R = Row> = ColumnDef<R>;
 export interface BrowserFilter {
   key: string;
   label: string;
-  type: 'text' | 'select' | 'date-range';
+  type: 'text' | 'select' | 'number' | 'date-range';
   options?: { label: string; value: string }[];
 }
 
 export interface FilterCondition {
   id: string;
   field: string;
-  op: 'eq' | 'neq' | 'contains' | 'not_contains' | 'gt' | 'lt';
+  op: FilterOp;
   value: string;
 }
 
@@ -78,6 +85,32 @@ export interface DataPage<R = Row> {
   nextCursor?: string;
   /** Total count if the backend provides it (optional — used for display only) */
   total?: number;
+}
+
+export interface QuickFilterPreset {
+  id: string;
+  label: string;
+  filters?: Record<string, unknown>;
+  filterGroups?: FilterGroup[];
+}
+
+export interface FilterSuggestion {
+  id: string;
+  label: string;
+  groups: FilterGroup[];
+}
+
+export interface RowHighlightRule<R = Row> {
+  id: string;
+  label?: string;
+  className?: string;
+  style?: CSSProperties;
+  predicate: (row: R) => boolean;
+}
+
+export interface SummaryConfig<R = Row> {
+  label?: string;
+  columns?: Record<string, (rows: R[]) => ReactNode>;
 }
 
 export interface SavedView {

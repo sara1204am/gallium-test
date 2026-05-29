@@ -15,7 +15,9 @@ const OPS: { value: FilterCondition['op']; label: string }[] = [
   { value: 'eq', label: '=' },
   { value: 'neq', label: '≠' },
   { value: 'gt', label: '>' },
+  { value: 'gte', label: '≥' },
   { value: 'lt', label: '<' },
+  { value: 'lte', label: '≤' },
 ];
 
 export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Props<R>) {
@@ -110,49 +112,77 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
             </button>
           </div>
 
-          {group.conditions.map((cond) => (
-            <div key={cond.id} style={s.condRow}>
-              <select
-                value={cond.field}
-                onChange={(e) => updateCondition(group.id, cond.id, { field: e.target.value })}
-                style={s.select}
-              >
-                {columns.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.header}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={cond.op}
-                onChange={(e) =>
-                  updateCondition(group.id, cond.id, { op: e.target.value as FilterCondition['op'] })
-                }
-                style={s.selectNarrow}
-              >
-                {OPS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={cond.value}
-                onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
-                style={s.input}
-                placeholder={t('filter.conditionValuePlaceholder')}
-              />
-              <button
-                type="button"
-                onClick={() => removeCondition(group.id, cond.id)}
-                style={s.removeBtn}
-                aria-label={t('filter.removeConditionAriaLabel')}
-              >
-                ×
-              </button>
-            </div>
-          ))}
+          {group.conditions.map((cond) => {
+            const selectedColumn = columns.find((c) => c.key === cond.field);
+            const inputType =
+              selectedColumn?.filterType === 'number' || selectedColumn?.editType === 'number'
+                ? 'number'
+                : selectedColumn?.filterType === 'date-range'
+                  ? 'date'
+                  : 'text';
+            return (
+              <div key={cond.id} style={s.condRow}>
+                <select
+                  value={cond.field}
+                  onChange={(e) => updateCondition(group.id, cond.id, { field: e.target.value })}
+                  style={s.select}
+                  aria-label={t('filter.fieldAriaLabel')}
+                >
+                  {columns.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {c.header}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={cond.op}
+                  onChange={(e) =>
+                    updateCondition(group.id, cond.id, { op: e.target.value as FilterCondition['op'] })
+                  }
+                  style={s.selectNarrow}
+                  aria-label={t('filter.operatorAriaLabel')}
+                >
+                  {OPS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                {selectedColumn?.filterType === 'select' ? (
+                  <select
+                    value={cond.value}
+                    onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
+                    style={s.input}
+                    aria-label={t('filter.valueAriaLabel')}
+                  >
+                    <option value="">{t('filterSelectAll')}</option>
+                    {(selectedColumn.filterOptions ?? selectedColumn.editOptions ?? []).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={inputType}
+                    value={cond.value}
+                    onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
+                    style={s.input}
+                    placeholder={t('filter.conditionValuePlaceholder')}
+                    aria-label={t('filter.valueAriaLabel')}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeCondition(group.id, cond.id)}
+                  style={s.removeBtn}
+                  aria-label={t('filter.removeConditionAriaLabel')}
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
 
           <button type="button" onClick={() => addCondition(group.id)} style={s.addCondBtn}>
             {t('filter.addCondition')}
