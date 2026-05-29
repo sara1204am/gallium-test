@@ -160,7 +160,7 @@ export function ThemeSelector() {
 
   // Fetch runtime custom colours from server on mount
   useEffect(() => {
-    fetch('/api/system/theme')
+    fetch('/api/system/theme', { cache: 'no-store' })
       .then((r) => r.ok ? r.json() as Promise<SystemThemeResponse> : null)
       .then((d) => {
         if (!d) return;

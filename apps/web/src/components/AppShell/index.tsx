@@ -21,7 +21,7 @@ interface BrandingData {
 function useSystemBranding(): BrandingData {
   const [data, setData] = useState<BrandingData>({ logoV: null, platformName: 'Gallium' });
   useEffect(() => {
-    fetch('/api/system/branding', { credentials: 'include' })
+    fetch('/api/system/branding', { credentials: 'include', cache: 'no-store' })
       .then((r) => r.ok ? r.json() : null)
       .then((b: { logoV?: string | null; platformName?: string } | null) => {
         if (b) {
