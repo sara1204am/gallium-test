@@ -14,6 +14,7 @@ import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import type * as d3 from 'd3';
 import {
   getContact,
+  listContacts,
   listCommsLog,
   addCommsLog,
   listRelationships,
@@ -215,7 +216,7 @@ function OverviewTab({ contact }: { contact: Contact }) {
 function CommsTab({ contactId }: { contactId: string }) {
   const [items, setItems] = useState<CommsLog[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  const [showDialog, setShowDialog] = useState(false);
   const [form, setForm] = useState<CreateCommsLogInput>({ actionType: 'note' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -241,7 +242,7 @@ function CommsTab({ contactId }: { contactId: string }) {
       const entry = await addCommsLog(contactId, form);
       setItems((prev) => [entry, ...(prev ?? [])]);
       setForm({ actionType: 'note' });
-      setShowForm(false);
+      setShowDialog(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.code : (e as Error).message);
     } finally {
@@ -250,54 +251,64 @@ function CommsTab({ contactId }: { contactId: string }) {
   }
 
   const ACTION_LABELS: Record<string, string> = {
-    email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', call: 'Call', note: 'Note', meeting: 'Meeting',
+    email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', call: 'Llamada', note: 'Nota', meeting: 'Reunión',
   };
   const ACTION_ICONS: Record<string, string> = {
     email: 'pi-envelope', sms: 'pi-comment', whatsapp: 'pi-whatsapp', call: 'pi-phone', note: 'pi-file-edit', meeting: 'pi-calendar',
   };
+  const TYPE_BTNS = [
+    { key: 'email', label: 'Email', icon: 'pi-envelope' },
+    { key: 'sms', label: 'SMS', icon: 'pi-comment' },
+    { key: 'call', label: 'Llamada', icon: 'pi-phone' },
+    { key: 'meeting', label: 'Reunión', icon: 'pi-calendar' },
+    { key: 'note', label: 'Nota', icon: 'pi-file-edit' },
+    { key: 'whatsapp', label: 'WhatsApp', icon: 'pi-whatsapp' },
+  ];
+
+  const dialogFooter = (
+    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <Button label="Cancelar" severity="secondary" outlined size="small" onClick={() => setShowDialog(false)} />
+      <Button label={busy ? 'Guardando…' : 'Guardar'} loading={busy} size="small" onClick={(e) => void submit(e as unknown as React.FormEvent)} />
+    </div>
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button label={showForm ? 'Cancel' : 'Log activity'} icon={showForm ? 'pi pi-times' : 'pi pi-plus'} size="small" onClick={() => setShowForm((v) => !v)} />
+        <Button label="Registrar actividad" icon="pi pi-plus" size="small" onClick={() => setShowDialog(true)} />
       </div>
 
-      {showForm && (
-        <form onSubmit={submit} style={S.card}>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={S.fieldLabel}>Type</label>
-              <select value={form.actionType} onChange={(e) => setForm((f) => ({ ...f, actionType: e.target.value as CreateCommsLogInput['actionType'] }))} style={S.select}>
-                {Object.entries(ACTION_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={S.fieldLabel}>Direction</label>
-              <select value={form.direction ?? ''} onChange={(e) => setForm((f) => ({ ...f, direction: (e.target.value as 'inbound' | 'outbound') || undefined }))} style={S.select}>
-                <option value="">—</option>
-                <option value="inbound">Inbound</option>
-                <option value="outbound">Outbound</option>
-              </select>
-            </div>
+      <Dialog visible={showDialog} onHide={() => setShowDialog(false)} header="Registrar actividad" style={{ width: '32rem' }} modal footer={dialogFooter}>
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {TYPE_BTNS.map((t) => (
+              <Button
+                key={t.key}
+                type="button"
+                label={t.label}
+                icon={`pi ${t.icon}`}
+                size="small"
+                severity={form.actionType === t.key ? undefined : 'secondary'}
+                outlined={form.actionType !== t.key}
+                onClick={() => setForm((f) => ({ ...f, actionType: t.key as CreateCommsLogInput['actionType'] }))}
+              />
+            ))}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <label style={S.fieldLabel}>Subject</label>
+            <label style={S.fieldLabel}>Asunto (opcional)</label>
             <InputText value={form.subject ?? ''} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value || undefined }))} style={{ width: '100%' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <label style={S.fieldLabel}>Body / Notes</label>
-            <InputTextarea value={form.body ?? ''} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value || undefined }))} rows={3} style={{ width: '100%', resize: 'vertical' }} />
+            <label style={S.fieldLabel}>Descripción</label>
+            <InputTextarea value={form.body ?? ''} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value || undefined }))} rows={4} style={{ width: '100%', resize: 'vertical' }} />
           </div>
           {error && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{error}</p>}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button type="submit" label={busy ? 'Saving…' : 'Save'} loading={busy} size="small" />
-          </div>
         </form>
-      )}
+      </Dialog>
 
       {/* Timeline */}
-      {!items && <p style={S.muted}>Loading…</p>}
-      {items?.length === 0 && <p style={S.muted}>No activity logged yet.</p>}
+      {!items && <p style={S.muted}>Cargando…</p>}
+      {items?.length === 0 && <p style={S.muted}>Sin actividad registrada.</p>}
       {items && items.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
           {items.map((entry, idx) => (
@@ -316,9 +327,17 @@ function CommsTab({ contactId }: { contactId: string }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <span style={{ fontWeight: 500, fontSize: 13 }}>
                     {ACTION_LABELS[entry.actionType] ?? entry.actionType}
-                    {entry.direction && <span style={{ color: 'var(--color-muted)', fontSize: 11, marginLeft: 6 }}>({entry.direction})</span>}
+                    {entry.direction && (
+                      <span style={{ color: 'var(--color-muted)', fontSize: 11, marginLeft: 6 }}>
+                        ({entry.direction === 'inbound' ? 'entrante' : entry.direction === 'outbound' ? 'saliente' : entry.direction})
+                      </span>
+                    )}
                   </span>
-                  <span style={{ color: 'var(--color-muted)', fontSize: 11 }}>{new Date(entry.createdAt).toLocaleString()}</span>
+                  <span style={{ color: 'var(--color-muted)', fontSize: 11 }}>
+                    {new Date(entry.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {' · '}
+                    {new Date(entry.createdAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
                 </div>
                 {entry.subject && <p style={{ margin: '2px 0 0', fontSize: 13, fontWeight: 500 }}>{entry.subject}</p>}
                 {entry.body && <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--color-muted)', whiteSpace: 'pre-wrap' }}>{entry.body}</p>}
@@ -327,7 +346,7 @@ function CommsTab({ contactId }: { contactId: string }) {
           ))}
         </div>
       )}
-      {nextCursor && <Button label="Load more" severity="secondary" text size="small" onClick={() => load(nextCursor, true)} />}
+      {nextCursor && <Button label="Cargar más" severity="secondary" text size="small" onClick={() => void load(nextCursor, true)} />}
     </div>
   );
 }
@@ -336,24 +355,85 @@ function CommsTab({ contactId }: { contactId: string }) {
 
 function RelationshipsTab({ contactId }: { contactId: string }) {
   const [items, setItems] = useState<ContactRelationship[] | null>(null);
-  const [showForm, setShowForm] = useState(false);
-  const [toId, setToId] = useState('');
-  const [relType, setRelType] = useState('colleague');
+  const [relatedContacts, setRelatedContacts] = useState<Record<string, Contact>>({});
+  const [showVincular, setShowVincular] = useState(false);
+  const [vincSearch, setVincSearch] = useState('');
+  const [vincType, setVincType] = useState('colleague');
+  const [vincSuggestions, setVincSuggestions] = useState<Contact[]>([]);
+  const [vincBusy, setVincBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<'list' | 'graph'>('list');
   const svgRef = useRef<SVGSVGElement>(null);
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const load = useCallback(async () => {
-    try { setItems(await listRelationships(contactId)); }
-    catch (e) { setError(e instanceof ApiError ? e.code : (e as Error).message); }
+    try {
+      const rels = await listRelationships(contactId);
+      setItems(rels);
+      const otherIds = [...new Set(rels.map((r) => r.fromId === contactId ? r.toId : r.fromId))];
+      const fetched: Record<string, Contact> = {};
+      await Promise.allSettled(
+        otherIds.map(async (id) => {
+          try { fetched[id] = await getContact(id); } catch { /* skip */ }
+        })
+      );
+      setRelatedContacts(fetched);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : (e as Error).message);
+    }
   }, [contactId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: intentional
   useEffect(() => { void load(); }, []);
 
-  // D3 force graph — d3 is imported lazily so it stays out of this route's
-  // initial compile/bundle graph (faster dev navigation).
+  // Debounced contact search for vincular dialog
+  useEffect(() => {
+    clearTimeout(searchTimeout.current);
+    if (!vincSearch.trim()) { setVincSuggestions([]); return; }
+    setVincBusy(true);
+    searchTimeout.current = setTimeout(async () => {
+      try {
+        const result = await listContacts({ search: vincSearch, limit: 6 });
+        setVincSuggestions(result.items.filter((c) => c.id !== contactId));
+      } catch { /* ignore */ }
+      finally { setVincBusy(false); }
+    }, 300);
+    return () => clearTimeout(searchTimeout.current);
+  }, [vincSearch, contactId]);
+
+  async function addRelationshipFromSuggestion(other: Contact) {
+    setBusy(true);
+    setError(null);
+    try {
+      const rel = await addRelationship(contactId, { toId: other.id, relationshipType: vincType });
+      setItems((prev) => [...(prev ?? []), rel]);
+      setRelatedContacts((prev) => ({ ...prev, [other.id]: other }));
+      setShowVincular(false);
+      setVincSearch('');
+      setVincSuggestions([]);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.code : (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(rel: ContactRelationship) {
+    if (!confirm('¿Eliminar esta relación?')) return;
+    try {
+      await removeRelationship(contactId, rel.id);
+      setItems((prev) => prev?.filter((r) => r.id !== rel.id) ?? null);
+    } catch (e) { setError(e instanceof ApiError ? e.code : (e as Error).message); }
+  }
+
+  const REL_TYPES = ['colleague', 'manager', 'report', 'partner', 'family', 'referral', 'other'];
+  const REL_TYPE_LABELS: Record<string, string> = {
+    colleague: 'Colega', manager: 'Jefe', report: 'Subordinado', partner: 'Socio',
+    family: 'Familia', referral: 'Referido', other: 'Otro',
+  };
+
+  // D3 force graph — imported lazily
   useEffect(() => {
     if (view !== 'graph' || !items || !svgRef.current) return;
     let cancelled = false;
@@ -370,12 +450,14 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
       type GraphNode = d3.SimulationNodeDatum & { id: string; label: string; isSelf: boolean };
       type GraphLink = d3.SimulationLinkDatum<GraphNode> & { label: string };
 
-      const nodes: GraphNode[] = [{ id: contactId, label: 'Self', isSelf: true }];
+      const nodes: GraphNode[] = [{ id: contactId, label: 'Yo', isSelf: true }];
       const links: GraphLink[] = [];
       for (const rel of items) {
         const otherId = rel.fromId === contactId ? rel.toId : rel.fromId;
         if (!nodes.find((n) => n.id === otherId)) {
-          nodes.push({ id: otherId, label: otherId.slice(0, 8) + '…', isSelf: false });
+          const c = relatedContacts[otherId];
+          const label = c ? `${c.firstName} ${c.lastName}`.trim() : otherId.slice(0, 8) + '…';
+          nodes.push({ id: otherId, label, isSelf: false });
         }
         links.push({ source: contactId, target: otherId, label: rel.relationshipType });
       }
@@ -421,58 +503,88 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
       cleanup = () => sim.stop();
     })();
     return () => { cancelled = true; cleanup?.(); };
-  }, [view, items, contactId]);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!toId.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const rel = await addRelationship(contactId, { toId: toId.trim(), relationshipType: relType });
-      setItems((prev) => [...(prev ?? []), rel]);
-      setToId(''); setShowForm(false);
-    } catch (e) { setError(e instanceof ApiError ? e.code : (e as Error).message); }
-    finally { setBusy(false); }
-  }
-
-  async function remove(rel: ContactRelationship) {
-    if (!confirm('Remove this relationship?')) return;
-    try {
-      await removeRelationship(contactId, rel.id);
-      setItems((prev) => prev?.filter((r) => r.id !== rel.id) ?? null);
-    } catch (e) { setError(e instanceof ApiError ? e.code : (e as Error).message); }
-  }
-
-  const REL_TYPES = ['colleague', 'manager', 'report', 'partner', 'family', 'referral', 'other'];
+  }, [view, items, contactId, relatedContacts]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-        <Button label={view === 'list' ? 'Graph view' : 'List view'} icon={view === 'list' ? 'pi pi-share-alt' : 'pi pi-list'} severity="secondary" outlined size="small" onClick={() => setView((v) => v === 'list' ? 'graph' : 'list')} />
-        <Button label={showForm ? 'Cancel' : 'Link contact'} icon={showForm ? 'pi pi-times' : 'pi pi-plus'} size="small" onClick={() => setShowForm((v) => !v)} />
+        <Button
+          label={view === 'list' ? 'Vista grafo' : 'Vista lista'}
+          icon={view === 'list' ? 'pi pi-share-alt' : 'pi pi-list'}
+          severity="secondary" outlined size="small"
+          onClick={() => setView((v) => v === 'list' ? 'graph' : 'list')}
+        />
+        <Button label="Vincular contacto" icon="pi pi-plus" size="small" onClick={() => setShowVincular(true)} />
       </div>
 
-      {showForm && (
-        <form onSubmit={submit} style={S.card}>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={S.fieldLabel}>Contact ID</label>
-              <InputText value={toId} onChange={(e) => setToId(e.target.value)} placeholder="Contact UUID" required style={{ width: '100%' }} />
-            </div>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={S.fieldLabel}>Relationship</label>
-              <select value={relType} onChange={(e) => setRelType(e.target.value)} style={S.select}>
-                {REL_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
+      {/* Vincular contacto dialog */}
+      <Dialog
+        visible={showVincular}
+        onHide={() => { setShowVincular(false); setVincSearch(''); setVincSuggestions([]); }}
+        header="Vincular contacto"
+        style={{ width: '32rem' }}
+        modal
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <label style={S.fieldLabel}>Tipo de relación</label>
+            <select value={vincType} onChange={(e) => setVincType(e.target.value)} style={S.select}>
+              {REL_TYPES.map((t) => <option key={t} value={t}>{REL_TYPE_LABELS[t] ?? t}</option>)}
+            </select>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <label style={S.fieldLabel}>Buscar contacto</label>
+            <InputText
+              value={vincSearch}
+              onChange={(e) => setVincSearch(e.target.value)}
+              placeholder="Nombre del contacto…"
+              autoFocus
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div style={{ border: '1px solid var(--color-border)', borderRadius: 6, overflow: 'hidden', minHeight: '3rem' }}>
+            {vincBusy && (
+              <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--color-muted)', fontSize: 13 }}>Buscando…</div>
+            )}
+            {!vincBusy && vincSuggestions.length === 0 && (
+              <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--color-muted)', fontSize: 13 }}>
+                {vincSearch.trim() ? 'Sin coincidencias' : 'Escribe para buscar…'}
+              </div>
+            )}
+            {!vincBusy && vincSuggestions.map((s) => {
+              const sName = `${s.firstName} ${s.lastName}`.trim();
+              const sInitials = sName.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+              return (
+                <div
+                  key={s.id}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid var(--color-border)' }}
+                  onClick={() => void addRelationshipFromSuggestion(s)}
+                >
+                  <div style={{
+                    width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+                    background: getAvatarColor(sName), color: '#fff',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontWeight: 700, fontSize: 13,
+                  }}>
+                    {sInitials}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{sName}</div>
+                    <div style={{ fontSize: 11, color: 'var(--color-muted)' }}>{s.organization ?? ''}</div>
+                  </div>
+                  <Button
+                    icon="pi pi-plus"
+                    text size="small" rounded
+                    loading={busy}
+                    onClick={(e) => { e.stopPropagation(); void addRelationshipFromSuggestion(s); }}
+                  />
+                </div>
+              );
+            })}
           </div>
           {error && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{error}</p>}
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button type="submit" label={busy ? 'Saving…' : 'Link'} loading={busy} size="small" />
-          </div>
-        </form>
-      )}
+        </div>
+      </Dialog>
 
       {view === 'graph' && (
         <div style={S.card}>
@@ -482,36 +594,44 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
 
       {view === 'list' && (
         <>
-          {!items && <p style={S.muted}>Loading…</p>}
-          {items?.length === 0 && <p style={S.muted}>No linked contacts.</p>}
+          {!items && <p style={S.muted}>Cargando…</p>}
+          {items?.length === 0 && <p style={S.muted}>Sin relaciones vinculadas.</p>}
           {items && items.length > 0 && (
-            <table style={S.table}>
-              <thead><tr>
-                <th style={S.th}>Contact</th>
-                <th style={S.th}>Relationship</th>
-                <th style={S.th}>Direction</th>
-                <th style={S.th} />
-              </tr></thead>
-              <tbody>
-                {items.map((r) => {
-                  const isFrom = r.fromId === contactId;
-                  return (
-                    <tr key={r.id} style={S.tr}>
-                      <td style={S.td}>
-                        <Link href={`/address-book/${isFrom ? r.toId : r.fromId}`} style={{ color: 'var(--color-primary)', fontSize: 13 }}>
-                          {isFrom ? r.toId : r.fromId}
-                        </Link>
-                      </td>
-                      <td style={S.td}><Tag value={r.relationshipType} style={{ fontSize: 11 }} /></td>
-                      <td style={S.td}><span style={{ fontSize: 12 }}>{isFrom ? '→ To' : '← From'}</span></td>
-                      <td style={S.td}>
-                        <Button icon="pi pi-trash" size="small" text severity="danger" onClick={() => remove(r)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
+              {items.map((r) => {
+                const otherId = r.fromId === contactId ? r.toId : r.fromId;
+                const other = relatedContacts[otherId];
+                const nameStr = other ? `${other.firstName} ${other.lastName}`.trim() : otherId.slice(0, 8) + '…';
+                const initials = nameStr.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+                return (
+                  <div key={r.id} className="p-card p-component" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{
+                        width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
+                        background: getAvatarColor(nameStr), color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontWeight: 700, fontSize: 14,
+                      }}>
+                        {initials}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameStr}</div>
+                        {other?.organization && (
+                          <div style={{ fontSize: 11, color: 'var(--color-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{other.organization}</div>
+                        )}
+                      </div>
+                    </div>
+                    <Tag value={REL_TYPE_LABELS[r.relationshipType] ?? r.relationshipType} style={{ fontSize: 11, alignSelf: 'flex-start' }} />
+                    <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                      <Link href={`/address-book/${otherId}`}>
+                        <Button icon="pi pi-arrow-right" size="small" outlined severity="secondary" tooltip="Ver contacto" />
+                      </Link>
+                      <Button icon="pi pi-trash" size="small" text severity="danger" onClick={() => void remove(r)} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </>
       )}
@@ -551,32 +671,37 @@ function ComposeTab({ contact }: { contact: Contact }) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 760 }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        <Button label="Email" icon="pi pi-envelope" size="small" severity={mode === 'email' ? 'info' : 'secondary'} outlined={mode !== 'email'} onClick={() => { setMode('email'); setTo(contact.email ?? ''); setSent(false); }} />
-        <Button label="SMS" icon="pi pi-comment" size="small" severity={mode === 'sms' ? 'info' : 'secondary'} outlined={mode !== 'sms'} onClick={() => { setMode('sms'); setTo(contact.phone ?? ''); setSent(false); }} />
+        <Button label="Email" icon="pi pi-envelope" size="small" severity={mode === 'email' ? undefined : 'secondary'} outlined={mode !== 'email'} onClick={() => { setMode('email'); setTo(contact.email ?? ''); setSent(false); }} />
+        <Button label="SMS" icon="pi pi-comment" size="small" severity={mode === 'sms' ? undefined : 'secondary'} outlined={mode !== 'sms'} onClick={() => { setMode('sms'); setTo(contact.phone ?? ''); setSent(false); }} />
       </div>
 
-      {sent && <p style={{ color: '#16a34a', fontSize: 13, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 6, padding: '8px 12px', margin: 0 }}>Message sent successfully.</p>}
+      {sent && (
+        <div className="p-message p-component p-message-success" style={{ padding: '10px 14px', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="p-message-icon pi pi-check" />
+          <span className="p-message-text">Mensaje enviado correctamente</span>
+        </div>
+      )}
 
       <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={S.fieldLabel}>{mode === 'email' ? 'To (email)' : 'To (phone)'}</label>
+          <label style={S.fieldLabel}>{mode === 'email' ? 'Para (email)' : 'Para (teléfono)'}</label>
           <InputText value={to} onChange={(e) => setTo(e.target.value)} required type={mode === 'email' ? 'email' : 'tel'} style={{ width: '100%' }} />
         </div>
         {mode === 'email' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <label style={S.fieldLabel}>Subject</label>
+            <label style={S.fieldLabel}>Asunto</label>
             <InputText value={subject} onChange={(e) => setSubject(e.target.value)} required style={{ width: '100%' }} />
           </div>
         )}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={S.fieldLabel}>Message</label>
+          <label style={S.fieldLabel}>Mensaje</label>
           <InputTextarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} required style={{ width: '100%', resize: 'vertical' }} />
         </div>
         {error && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Button type="submit" label={busy ? 'Sending…' : 'Send'} icon="pi pi-send" loading={busy} size="small" />
+          <Button type="submit" label={busy ? 'Enviando…' : mode === 'email' ? 'Enviar email' : 'Enviar SMS'} icon="pi pi-send" loading={busy} size="small" />
         </div>
       </form>
     </div>
@@ -596,22 +721,34 @@ function DuplicatesTab({ contactId }: { contactId: string }) {
       .finally(() => setLoading(false));
   }, [contactId]);
 
-  if (loading) return <p style={S.muted}>Scanning for duplicates…</p>;
-  if (!dupes?.length) return <p style={S.muted}>No potential duplicates found.</p>;
+  if (loading) return <p style={S.muted}>Escaneando duplicados…</p>;
+
+  if (!dupes?.length) return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '32px 0' }}>
+      <div className="p-avatar p-component p-avatar-circle" style={{ width: '4rem', height: '4rem', background: '#d1fae5', color: '#059669', fontSize: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <i className="pi pi-check" />
+      </div>
+      <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--color-fg)' }}>Sin duplicados detectados</div>
+      <div style={{ fontSize: 13, color: 'var(--color-muted)' }}>No se encontraron contactos potencialmente duplicados.</div>
+    </div>
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>
-        {dupes.length} potential duplicate(s) found. Go to <Link href="/address-book/quality" style={{ color: 'var(--color-primary)' }}>Data Quality</Link> to merge.
+        {dupes.length} posible(s) duplicado(s) encontrado(s). Ve a{' '}
+        <Link href="/address-book/quality" style={{ color: 'var(--color-primary)' }}>Calidad de datos</Link> para unificar.
       </p>
       {dupes.map((d) => (
-        <div key={d.id} style={S.card}>
+        <div key={d.id} className="p-card p-component" style={{ padding: 14, background: '#fffbeb', border: '1px solid #fcd34d' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontWeight: 500 }}>{d.firstName} {d.lastName}</div>
               <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{d.email ?? '—'} · {d.organization ?? '—'}</div>
             </div>
-            <Link href={`/address-book/${d.id}`} style={{ fontSize: 12, color: 'var(--color-primary)' }}>View →</Link>
+            <Link href={`/address-book/${d.id}`}>
+              <Button label="Ver →" size="small" outlined severity="secondary" />
+            </Link>
           </div>
         </div>
       ))}
@@ -800,7 +937,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
 
         {/* Tabs nav — PrimeReact tabview structure */}
         <div className="p-tabview p-component">
-          <ul className="p-tabview-nav" role="tablist" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)', flexWrap: 'nowrap', overflowX: 'auto' }}>
+          <ul className="p-tabview-nav" role="tablist" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)' }}>
             {TABS.map((tab_item) => (
               <li key={tab_item.key} className={`p-tabview-header${tab === tab_item.key ? ' p-highlight' : ''}`} role="presentation">
                 <a
