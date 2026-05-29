@@ -57,6 +57,7 @@
   /* Accent — bound to the project primary so theme presets keep working */
   --lib-accent: var(--color-primary);
   --lib-accent-surf: color-mix(in srgb, var(--color-primary) 8%, var(--lib-surface));
+  --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 3%, var(--lib-surface));
   --lib-accent-border: color-mix(in srgb, var(--color-primary) 35%, var(--lib-border));
 
   /* Shadow */
@@ -136,8 +137,9 @@
   --lib-fg: oklch(96% 0.012 265);
   --lib-fg-muted: oklch(72% 0.018 265);
   --lib-fg-subtle: oklch(58% 0.016 265);
-  --lib-accent-surf: color-mix(in srgb, var(--color-primary) 16%, var(--lib-surface));
-  --lib-accent-border: color-mix(in srgb, var(--color-primary) 45%, var(--lib-border));
+   --lib-accent-surf: color-mix(in srgb, var(--color-primary) 16%, var(--lib-surface));
+   --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 6%, var(--lib-surface));
+   --lib-accent-border: color-mix(in srgb, var(--color-primary) 45%, var(--lib-border));
   --lib-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 

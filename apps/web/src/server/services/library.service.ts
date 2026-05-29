@@ -895,6 +895,28 @@ export async function archiveItem(
   await setStatus(ctx.prisma, id, 'archived', ctx.user?.id ?? '');
 }
 
+export async function unarchiveItem(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+): Promise<void> {
+  await requireAdmin(roles);
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+  await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
+}
+
+export async function unpublishItem(
+  ctx: RequestContext,
+  roles: string[],
+  id: string,
+): Promise<void> {
+  await requireWrite(roles);
+  const row = await findItemById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('library_not_found');
+  await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
+}
+
 export async function deleteItemService(
   ctx: RequestContext,
   roles: string[],

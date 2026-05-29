@@ -202,6 +202,9 @@ export function DataBrowser<R extends Row>({
   const [editValue, setEditValue] = useState('');
   const [isMobile, setIsMobile] = useState(false);
   const [isRtl, setIsRtl] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [scrollMode, setScrollMode] = useState<'paginate' | 'infinite'>('infinite');
+  const [currentPage, setCurrentPage] = useState(0);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
@@ -302,7 +305,13 @@ export function DataBrowser<R extends Row>({
   // Reset row selection whenever the result set changes (sort/filter/search).
   useEffect(() => {
     setSelected(new Set());
+    setCurrentPage(0);
   }, [dataQueryKey]);
+
+  // Reset page when scroll mode changes.
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [scrollMode]);
 
   // ── Close menus on Escape ──
   useEffect(() => {
@@ -432,7 +441,16 @@ export function DataBrowser<R extends Row>({
   }
 
   // ── Derived state ──
-  const displayedRows = applyFilterGroups(rows, filterGroups);
+  const pageRows = scrollMode === 'paginate'
+    ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
+    : rows;
+  const displayedRows = applyFilterGroups(pageRows, filterGroups);
+
+  // Pagination helpers
+  const loadedPagesCount = dataQuery.data?.pages.length ?? 0;
+  const totalPages = total !== undefined ? Math.ceil(total / pageSize) : undefined;
+  const canGoPrev = currentPage > 0;
+  const canGoNext = currentPage < loadedPagesCount - 1 || !!dataQuery.hasNextPage;
 
   // Notify parent when selection changes (used by external bulk toolbars).
   // Must come after displayedRows so the ref is always current.
@@ -457,7 +475,7 @@ export function DataBrowser<R extends Row>({
     visibleCols.length + (hasCheckboxCol ? 1 : 0) + (rowActions ? 1 : 0);
 
   // ── Virtual scroll ──
-  const { containerRef, virtualRows, paddingTop, paddingBottom, containerHeight } =
+  const { containerRef, virtualRows, paddingTop, paddingBottom } =
     useVirtualRows(displayedRows, enableVirtual);
 
   const isEmpty = !loading && displayedRows.length === 0;
@@ -722,14 +740,68 @@ export function DataBrowser<R extends Row>({
               </div>
             )}
           </div>
+
+          {/* Refresh button */}
+          <button
+            type="button"
+            onClick={refreshList}
+            className={cl.iconBtn}
+            title={t('refresh')}
+            aria-label={t('refresh')}
+          >
+            ↺
+          </button>
+
+          {/* Settings button */}
+          <div className={cl.popoverWrap}>
+            <button
+              type="button"
+              onClick={() => { setShowSettings((v) => !v); setShowColumnPanel(false); setShowFilterBuilder(false); setShowViewsPanel(false); }}
+              className={[cl.iconBtn, showSettings ? cl.iconBtnActive : ''].join(' ')}
+              title={t('settings.title')}
+              aria-label={t('settings.title')}
+            >
+              ⚙
+            </button>
+            {showSettings && (
+              <div className={cl.popover} style={{ minWidth: 220, zIndex: 49 }}>
+                <div className={cl.panelTitle}>{t('settings.title')}</div>
+                <div className={cl.settingsSection}>
+                  <div className={cl.settingsSectionTitle}>{t('settings.scrollMode')}</div>
+                  <div className={cl.settingsOptions}>
+                    <label className={cl.settingsOption}>
+                      <input
+                        type="radio"
+                        name="scrollMode"
+                        value="infinite"
+                        checked={scrollMode === 'infinite'}
+                        onChange={() => setScrollMode('infinite')}
+                      />
+                      <span>{t('settings.infinite')}</span>
+                    </label>
+                    <label className={cl.settingsOption}>
+                      <input
+                        type="radio"
+                        name="scrollMode"
+                        value="paginate"
+                        checked={scrollMode === 'paginate'}
+                        onChange={() => setScrollMode('paginate')}
+                      />
+                      <span>{t('settings.paginate')}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* ── Popover backdrop — closes any open panel on outside click ── */}
-      {(showColumnPanel || showFilterBuilder || showViewsPanel) && (
+      {(showColumnPanel || showFilterBuilder || showViewsPanel || showSettings) && (
         <div
           className="fixed inset-0 z-40"
-          onClick={() => { setShowColumnPanel(false); setShowFilterBuilder(false); setShowViewsPanel(false); }}
+          onClick={() => { setShowColumnPanel(false); setShowFilterBuilder(false); setShowViewsPanel(false); setShowSettings(false); }}
         />
       )}
 
@@ -843,8 +915,7 @@ export function DataBrowser<R extends Row>({
       ) : (
         <div
           ref={enableVirtual ? containerRef : undefined}
-          className={[cl.tableWrap, enableVirtual ? 'overflow-y-auto overflow-x-auto' : ''].join(' ')}
-          style={enableVirtual ? { height: containerHeight } : undefined}
+          className={cl.tableWrap}
         >
           <table className={cl.table}>
             <thead>
@@ -1028,16 +1099,50 @@ export function DataBrowser<R extends Row>({
             {t('footer.afterFilters', { shown: displayedRows.length, total: rows.length })}
           </span>
         )}
-        {dataQuery.hasNextPage && effectiveViewMode !== 'kanban' && (
-          <button
-            type="button"
-            onClick={() => void dataQuery.fetchNextPage()}
-            disabled={loading}
-            className={cl.loadMore}
-          >
-            {dataQuery.isFetchingNextPage ? t('loadingEllipsis') : t('loadMore')}
-          </button>
+
+        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' ? (
+          <div className={cl.paginControls}>
+            <button
+              type="button"
+              disabled={!canGoPrev || loading}
+              onClick={() => setCurrentPage((p) => p - 1)}
+              className={cl.paginBtn}
+              aria-label={t('footer.prevPage')}
+            >
+              ‹
+            </button>
+            <span className={cl.paginInfo}>
+              {currentPage + 1}{totalPages !== undefined ? ` / ${totalPages}` : ''}
+            </span>
+            <button
+              type="button"
+              disabled={!canGoNext || loading}
+              onClick={() => {
+                if (currentPage >= loadedPagesCount - 1 && dataQuery.hasNextPage) {
+                  void dataQuery.fetchNextPage().then(() => setCurrentPage((p) => p + 1));
+                } else {
+                  setCurrentPage((p) => p + 1);
+                }
+              }}
+              className={cl.paginBtn}
+              aria-label={t('footer.nextPage')}
+            >
+              ›
+            </button>
+          </div>
+        ) : (
+          dataQuery.hasNextPage && effectiveViewMode !== 'kanban' && (
+            <button
+              type="button"
+              onClick={() => void dataQuery.fetchNextPage()}
+              disabled={loading}
+              className={cl.loadMore}
+            >
+              {dataQuery.isFetchingNextPage ? t('loadingEllipsis') : t('loadMore')}
+            </button>
+          )
         )}
+
         {loading && rows.length === 0 && (
           <span className={cl.footerLoading}>{t('loadingEllipsis')}</span>
         )}
@@ -1250,27 +1355,34 @@ function UndoToasts() {
 // ─── Styles (Tailwind class strings) ─────────────────────────────────────────
 
 const cl: Record<string, string> = {
-  root: 'flex flex-col',
+  root: 'flex flex-col h-full min-h-0',
 
-  offlineBanner: 'bg-amber-100 text-amber-900 border border-amber-300 rounded-[var(--radius)] px-[14px] py-2 text-[13px] mb-2',
+  offlineBanner: 'bg-amber-100 text-amber-900 border border-amber-300 rounded-[var(--radius)] px-[14px] py-2 text-[13px] mb-2 shrink-0',
 
-  toolbar: 'flex items-center gap-2 py-[10px] flex-wrap',
-  searchInput: 'border border-[var(--color-border)] rounded-[var(--radius)] px-[10px] py-[6px] text-sm min-w-[200px] flex-[0_1_240px]',
+  toolbar: 'flex items-center gap-2 py-[10px] flex-wrap shrink-0',
+  searchInput: 'border border-[var(--color-border)] rounded-[var(--radius)] px-[10px] py-[7px] text-sm min-w-[200px] flex-[0_1_240px] bg-[var(--color-bg)]',
   filterChips: 'flex gap-1.5 flex-wrap items-center',
   chip: 'flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full px-2 py-0.5 text-xs',
   chipRemove: 'bg-transparent border-0 cursor-pointer p-0 leading-none text-[var(--color-muted)] text-sm',
   clearFilters: 'bg-transparent border-0 cursor-pointer text-xs text-[var(--color-muted)] underline p-0',
   toolbarRight: 'ml-auto flex gap-1.5 items-center flex-wrap',
-  pageSizeSelect: 'border border-[var(--color-border)] rounded-[var(--radius)] px-2 py-[5px] text-xs bg-[var(--color-bg)] cursor-pointer',
-  viewToggleGroup: 'flex border-0 rounded-[var(--radius)] overflow-hidden p-0 m-0',
+  pageSizeSelect: 'border border-[var(--color-border)] rounded-[var(--radius)] px-2 py-[7px] text-xs bg-[var(--color-bg)] cursor-pointer',
+  viewToggleGroup: 'flex border border-[var(--color-border)] rounded-[var(--radius)] overflow-hidden p-0 m-0',
   viewToggleBtn: 'bg-[var(--color-bg)] border-0 border-r border-[var(--color-border)] px-[9px] py-[5px] text-sm cursor-pointer leading-none',
   viewToggleBtnActive: 'bg-[var(--color-primary)] text-[var(--color-primary-fg)]',
-  toolbarBtn: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-3 py-[5px] text-[13px] cursor-pointer whitespace-nowrap',
+  toolbarBtn: 'bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] px-3 py-[7px] text-[13px] cursor-pointer whitespace-nowrap text-[var(--color-fg)] hover:bg-[var(--color-surface)]',
+  iconBtn: 'inline-flex items-center justify-center w-[34px] h-[34px] border border-[var(--color-border)] rounded-[var(--radius)] bg-[var(--color-bg)] cursor-pointer text-[16px] text-[var(--color-muted)] hover:bg-[var(--color-surface)]',
+  iconBtnActive: 'bg-[var(--color-surface)] text-[var(--color-fg)]',
 
-  panel: 'border border-[var(--color-border)] rounded-[var(--radius)] p-3 mb-2 bg-[var(--color-bg)] flex flex-col gap-2',
+  settingsSection: 'flex flex-col gap-1.5',
+  settingsSectionTitle: 'text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-[0.05em]',
+  settingsOptions: 'flex flex-col gap-1',
+  settingsOption: 'flex items-center gap-2 text-[13px] cursor-pointer',
+
+  panel: 'border border-[var(--color-border)] rounded-[var(--radius)] p-3 mb-2 bg-[var(--color-bg)] flex flex-col gap-2 shrink-0',
   panelTitle: 'text-[13px] font-semibold mb-1',
   popoverWrap: 'relative',
-  popover: 'absolute right-0 top-full mt-1.5 z-50 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] p-3 flex flex-col gap-2',
+  popover: 'absolute right-0 top-full mt-1.5 z-[49] bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] p-3 flex flex-col gap-2',
   columnList: 'flex flex-col gap-1',
   columnItem: 'flex items-center gap-2 cursor-pointer text-[13px]',
   columnItemLabel: 'flex-1',
@@ -1283,18 +1395,18 @@ const cl: Record<string, string> = {
   viewNameBtn: 'bg-transparent border-0 cursor-pointer text-[13px] text-[var(--color-primary)] underline p-0 flex-1 text-left',
   viewDeleteBtn: 'bg-transparent border-0 cursor-pointer text-[var(--color-muted)] text-sm p-0',
 
-  filterBar: 'flex gap-3 flex-wrap py-2 border-t border-[var(--color-border)]',
+  filterBar: 'flex gap-3 flex-wrap py-2 border-t border-[var(--color-border)] shrink-0',
   filterField: 'flex flex-col gap-0.5',
   filterLabel: 'text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-[0.05em]',
   filterInput: 'border border-[var(--color-border)] rounded-[var(--radius)] px-2 py-1 text-[13px] min-w-[120px]',
 
-  bulkBar: 'flex items-center gap-2.5 px-3 py-2 bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] rounded-[var(--radius)] mb-1',
+  bulkBar: 'flex items-center gap-2.5 px-3 py-2 bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] rounded-[var(--radius)] mb-1 shrink-0',
   bulkCount: 'text-[13px] font-semibold',
   bulkBtn: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-3 py-1 text-[13px] cursor-pointer',
   bulkBtnDanger: 'bg-[var(--color-danger)] text-white border-0 rounded-[var(--radius)] px-3 py-1 text-[13px] cursor-pointer',
   bulkClear: 'bg-transparent border-0 cursor-pointer text-[13px] text-[var(--color-muted)] ml-auto p-0',
 
-  tableWrap: 'overflow-x-auto border border-[var(--color-border)] rounded-[var(--radius)]',
+  tableWrap: 'flex-1 min-h-0 overflow-auto border border-[var(--color-border)] rounded-[var(--radius)]',
   table: 'w-full border-collapse text-sm',
   thCheck: 'p-[10px_12px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] w-10 sticky top-0 z-[3]',
   th: 'text-left px-[14px] py-[10px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] font-semibold whitespace-nowrap select-none sticky top-0 z-[2]',
@@ -1326,10 +1438,13 @@ const cl: Record<string, string> = {
   editSelect: 'w-full border border-[var(--color-primary)] rounded-[var(--radius)] px-1.5 py-[3px] text-[13px] bg-[var(--color-bg)]',
   editableCell: 'cursor-text block min-h-[20px] border-b border-dashed border-[var(--color-border)]',
 
-  footer: 'flex items-center gap-3 py-[10px] flex-wrap',
+  footer: 'flex items-center gap-3 py-[10px] flex-wrap shrink-0',
   footerCount: 'text-[13px] text-[var(--color-muted)]',
   footerLoading: 'text-[13px] text-[var(--color-muted)]',
   loadMore: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-[14px] py-[5px] text-[13px] cursor-pointer',
+  paginControls: 'flex items-center gap-0.5',
+  paginBtn: 'inline-flex items-center justify-center w-7 h-7 border border-[var(--color-border)] rounded-[var(--radius)] bg-[var(--color-bg)] cursor-pointer text-[16px] text-[var(--color-muted)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--color-surface)]',
+  paginInfo: 'px-2.5 text-[12px] text-[var(--color-muted)] min-w-[3.5rem] text-center tabular-nums',
 
   toastStack: 'fixed bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-[9999] pointer-events-none',
   toast: 'flex items-center gap-3 bg-[var(--color-fg)] text-[var(--color-bg)] rounded-[var(--radius)] px-4 py-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.3)] min-w-[280px] pointer-events-auto',

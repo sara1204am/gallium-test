@@ -23,6 +23,7 @@ const ICON_MAP = {
   link: 'link',
   externalLink: 'external-link',
   filter: 'filter',
+  sliders: 'sliders-h',
   grid: 'th-large',
   list: 'list',
   file: 'file',

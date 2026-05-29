@@ -169,7 +169,9 @@
     },
     "footer": {
       "total": "{count} إجمالاً",
-      "afterFilters": "{shown} / {total} بعد الفلاتر"
+      "afterFilters": "{shown} / {total} بعد الفلاتر",
+      "prevPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية"
     },
     "toast": {
       "notificationsAriaLabel": "الإشعارات",
@@ -204,6 +206,13 @@
       "defaultSummaryIntent": "ملخص الفلتر المطبّق",
       "qualityBadgeTitle": "تغطية {pct}% لـ {col}",
       "anomalyBadgeTitle": "{n} قيم >3σ في {col}"
+    },
+    "refresh": "تحديث",
+    "settings": {
+      "title": "الإعدادات",
+      "scrollMode": "وضع التمرير",
+      "infinite": "تمرير لا نهائي",
+      "paginate": "تقسيم الصفحات"
     }
   },
   "contactForm": {
@@ -1138,7 +1147,8 @@
         "view": {
           "table": "عرض القائمة",
           "grid": "عرض الشبكة"
-        }
+        },
+        "toggleFilterPanel": "تبديل لوحة الفلترة"
       },
       "preview": {
         "downloadToView": "نزّل لعرض هذا الملف",

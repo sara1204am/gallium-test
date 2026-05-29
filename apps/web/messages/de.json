@@ -169,7 +169,9 @@
     },
     "footer": {
       "total": "{count} gesamt",
-      "afterFilters": "{shown} / {total} nach Filtern"
+      "afterFilters": "{shown} / {total} nach Filtern",
+      "prevPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite"
     },
     "toast": {
       "notificationsAriaLabel": "Benachrichtigungen",
@@ -204,6 +206,13 @@
       "defaultSummaryIntent": "Zusammenfassung des angewendeten Filters",
       "qualityBadgeTitle": "Abdeckung {pct}% für {col}",
       "anomalyBadgeTitle": "{n} Werte >3σ in {col}"
+    },
+    "refresh": "Aktualisieren",
+    "settings": {
+      "title": "Einstellungen",
+      "scrollMode": "Scroll-Modus",
+      "infinite": "Unendliches Scrollen",
+      "paginate": "Paginierung"
     }
   },
   "contactForm": {
@@ -1138,7 +1147,8 @@
         "view": {
           "table": "Listenansicht",
           "grid": "Rasteransicht"
-        }
+        },
+        "toggleFilterPanel": "Filterpanel umschalten"
       },
       "preview": {
         "downloadToView": "Zum Ansehen dieser Datei herunterladen",

@@ -1253,6 +1253,97 @@ const CATALOG_TRANSLATIONS = {
   },
 };
 
+async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
+  await prisma.beneficiary.deleteMany({
+    where: { id: { startsWith: 'seed-beneficiary-' } },
+  });
+
+  const firstNames = [
+    'Sofia', 'Maria', 'Juan', 'Carlos', 'Angela', 'Luis', 'Rosa', 'Miguel', 'Isabel', 'Diego',
+    'Ana', 'Pedro', 'Carmen', 'Rafael', 'Elena', 'Jorge', 'Lucia', 'David', 'Patricia', 'Francisco',
+    'Gabriela', 'Alberto', 'Magdalena', 'Ricardo', 'Veronica',
+  ];
+  const lastNames = [
+    'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Sanchez',
+    'Ramirez', 'Torres', 'Rivera', 'Cruz', 'Morales', 'Gutierrez', 'Ortiz', 'Jimenez',
+  ];
+  const cities = ['Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante'];
+  const genders = ['male', 'female', 'prefer_not_to_say'];
+  const gradeLevels = [
+    '1st', '2nd', '3rd', '4th', '5th', '6th',
+    '7th', '8th', '9th', '10th', '11th', '12th', 'University',
+  ];
+  const teachers = [
+    'Prof. Lourdes Vega', 'Prof. Enrique Solis', 'Prof. Claudia Rojas',
+    'Prof. Andres Paredes', 'Prof. Beatriz Luna', 'Prof. Hugo Miranda',
+    'Prof. Diana Fuentes', 'Prof. Raul Santana', 'Prof. Monica Delgado',
+    'Prof. Oscar Leiva', 'Prof. Ximena Navarro', 'Prof. Fernando Rios',
+    'Prof. Patricia Araya', 'Prof. Gustavo Mendez', 'Prof. Rosa Villegas',
+  ];
+  const hobbies = [
+    'reading', 'soccer', 'drawing', 'chess', 'basketball', 'music',
+    'swimming', 'dance', 'coding', 'gardening', 'photography', 'cycling',
+  ];
+
+  const randomDayOffset = (maxDays: number) => Math.floor(Math.random() * maxDays);
+  const randomPick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+  const randomSlice = <T>(arr: T[], min: number, max: number): T[] => {
+    const count = min + Math.floor(Math.random() * (max - min + 1));
+    const shuffled = [...arr].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count);
+  };
+  const DEMO_PASSWORD_HASH = bcrypt.hashSync('Demo123!', 10);
+
+  for (let i = 0; i < 100; i++) {
+    const firstName = randomPick(firstNames);
+    const lastName = randomPick(lastNames);
+    const city = randomPick(cities);
+    const officeId = i % 2 === 0 ? northOfficeId : southOfficeId;
+    const username = `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
+    const genderCt = randomPick(genders);
+    const gradeLevel = randomPick(gradeLevels);
+    const teacherCt = randomPick(teachers);
+    const birthDate = new Date(1990, 0, 1 + Math.floor(Math.random() * 28 * 365));
+    const createdAt = new Date(Date.now() - randomDayOffset(730) * 86400000);
+    const lastSyncedAt = Math.random() < 0.3
+      ? new Date(Date.now() - randomDayOffset(30) * 86400000)
+      : null;
+    const userHobbies = randomSlice(hobbies, 1, 4);
+    const objectField = {
+      hobbies: userHobbies,
+      score: Math.floor(Math.random() * 100),
+      notes: `Demo notes for ${firstName} ${lastName}`,
+    };
+    const softDelete = Math.random() < 0.05;
+
+    await prisma.beneficiary.create({
+      data: {
+        id: `seed-beneficiary-${String(i).padStart(3, '0')}-00000000000000`,
+        firstName,
+        lastName,
+        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@demo.local`,
+        username,
+        password: DEMO_PASSWORD_HASH,
+        genderCt,
+        gradeLevel,
+        cityCt: city,
+        teacherCt,
+        birthDate,
+        photo: `https://i.pravatar.cc/150?u=seed-${String(i).padStart(3, '0')}`,
+        objectField,
+        status: Math.random() < 0.08 ? 'inactive' : 'active',
+        softDelete,
+        officeId,
+        createdAt,
+        lastSyncedAt,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  console.log('  ✓ Seeded 100 demo beneficiaries');
+}
+
 async function seedDemoData() {
   // Nested offices: create 2 regional branches under HQ
   const regionaNorth = await prisma.office.upsert({
@@ -2451,6 +2542,36 @@ async function seedLibrary() {
 }
 
 async function main() {
+  if (process.argv.includes('--beneficiary-only')) {
+    await seedHQOffice();
+    const north = await prisma.office.upsert({
+      where: { id: 'seed-office-north-00000000000000' },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: 'seed-office-north-00000000000000',
+        name: 'Regional Office - North',
+        code: 'NORTH',
+        officeDependencyId: HQ_OFFICE_ID,
+        status: true,
+        updatedAt: Date.now(),
+      },
+    });
+    const south = await prisma.office.upsert({
+      where: { id: 'seed-office-south-00000000000000' },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: 'seed-office-south-00000000000000',
+        name: 'Regional Office - South',
+        code: 'SOUTH',
+        officeDependencyId: HQ_OFFICE_ID,
+        status: true,
+        updatedAt: Date.now(),
+      },
+    });
+    await seedBeneficiaries(north.id, south.id);
+    return;
+  }
+
   await seedAdminUser();
   await seedAdminRoleAndMapping();
   await seedHQOffice();

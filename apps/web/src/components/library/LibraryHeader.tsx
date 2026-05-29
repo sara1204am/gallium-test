@@ -205,29 +205,30 @@ export function LibraryHeader({
             )}
           </div>
 
-          {/* Filters toggle */}
-          <button
-            type="button"
-            onClick={onToggleFilters}
-            aria-pressed={hasFilters}
-            className="relative inline-flex items-center gap-1.5 rounded-lg border px-[13px] py-[7px] text-[13px] font-semibold"
-            style={{
-              borderColor: hasFilters ? 'var(--lib-accent-border)' : 'var(--lib-border)',
-              background: hasFilters ? 'var(--lib-accent-surf)' : 'var(--lib-surface)',
-              color: hasFilters ? 'var(--lib-accent)' : 'var(--lib-fg-muted)',
-            }}
-          >
-            <Icon name="filter" size={13} color={hasFilters ? 'var(--lib-accent)' : 'var(--lib-fg-muted)'} />
-            {t('library.header.filters')}
-            {filterCount > 0 && (
-              <span
-                className="absolute -right-[5px] -top-[5px] flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-extrabold text-white"
-                style={{ background: 'var(--lib-accent)', border: '2px solid var(--lib-surface)' }}
-              >
-                {filterCount}
-              </span>
-            )}
-          </button>
+           {/* Filters toggle */}
+           <button
+             type="button"
+             onClick={onToggleFilters}
+             aria-pressed={hasFilters}
+             aria-label={t('library.header.toggleFilterPanel')}
+             className="relative inline-flex items-center gap-1.5 rounded-lg border px-[13px] py-[7px] text-[13px] font-semibold"
+             style={{
+               borderColor: hasFilters ? 'var(--lib-accent-border)' : 'var(--lib-border)',
+               background: hasFilters ? 'var(--lib-accent-surf-subtle)' : 'var(--lib-surface)',
+               color: hasFilters ? 'var(--lib-accent)' : 'var(--lib-fg-muted)',
+             }}
+           >
+             <Icon name="sliders" size={13} color={hasFilters ? 'var(--lib-accent)' : 'var(--lib-fg-muted)'} />
+             {t('library.header.filters')}
+             {filterCount > 0 && (
+               <span
+                 className="absolute -right-[5px] -top-[5px] flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-extrabold text-white"
+                 style={{ background: 'var(--lib-accent)', border: '2px solid var(--lib-surface)' }}
+               >
+                 {filterCount}
+               </span>
+             )}
+           </button>
 
           {/* Sort */}
           <SortDropdown field={sortField} dir={sortDir} onChange={onSortChange} />
