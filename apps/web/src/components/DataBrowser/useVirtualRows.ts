@@ -6,7 +6,7 @@ export const VIRTUAL_ROW_HEIGHT = 48;
 const VIRTUAL_CONTAINER_HEIGHT = 560; // px, fixed height when virtual scroll is active
 const OVERSCAN = 5;
 
-export function useVirtualRows<R>(rows: R[], enabled: boolean) {
+export function useVirtualRows<R>(rows: R[], enabled: boolean, rowHeight: number = VIRTUAL_ROW_HEIGHT) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [containerHeight, setContainerHeight] = useState(VIRTUAL_CONTAINER_HEIGHT);
@@ -39,15 +39,15 @@ export function useVirtualRows<R>(rows: R[], enabled: boolean) {
     };
   }
 
-  const startIdx = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - OVERSCAN);
-  const visibleCount = Math.ceil(containerHeight / VIRTUAL_ROW_HEIGHT);
+  const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - OVERSCAN);
+  const visibleCount = Math.ceil(containerHeight / rowHeight);
   const endIdx = Math.min(rows.length, startIdx + visibleCount + OVERSCAN * 2);
 
   return {
     containerRef,
     virtualRows: rows.slice(startIdx, endIdx),
-    paddingTop: startIdx * VIRTUAL_ROW_HEIGHT,
-    paddingBottom: (rows.length - endIdx) * VIRTUAL_ROW_HEIGHT,
+    paddingTop: startIdx * rowHeight,
+    paddingBottom: (rows.length - endIdx) * rowHeight,
     containerHeight: VIRTUAL_CONTAINER_HEIGHT,
   };
 }

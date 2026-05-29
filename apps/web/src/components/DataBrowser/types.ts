@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 export type ViewMode = 'table' | 'card' | 'kanban';
-export type RowDensity = 'compact' | 'comfortable' | 'spacious';
+export type RowDensity = 'compact' | 'normal' | 'comfortable';
 export type FilterOp = 'eq' | 'neq' | 'contains' | 'not_contains' | 'gt' | 'gte' | 'lt' | 'lte';
 
 export interface ColumnDef<R = Row> {

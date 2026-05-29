@@ -179,7 +179,7 @@ export function DataBrowser<R extends Row>({
   renderCard,
   subToolbar,
   quickFilterPresets = [],
-  defaultRowDensity = 'comfortable',
+  defaultRowDensity = 'normal',
   rowDensity,
   renderExpandedRow,
   enableGrouping = false,
@@ -642,7 +642,7 @@ export function DataBrowser<R extends Row>({
           : group.rows.map((row) => ({ kind: 'row' as const, row }))),
       ])
     : tableRows.map((row) => ({ kind: 'row' as const, row }));
-  const rowHeight = density === 'compact' ? 40 : density === 'spacious' ? 64 : VIRTUAL_ROW_HEIGHT;
+  const rowHeight = density === 'compact' ? 32 : density === 'comfortable' ? 64 : 48;
   const enableVirtual = effectiveViewMode === 'table' && !effectiveGroupBy && !hasExpandableRows && displayedRows.length > 100;
   const hasCheckboxCol = !!(bulkActions || showCheckboxes || enableBulkEdit);
   const editableColumns = visibleCols.filter((c) => c.editable && onUpdate);
@@ -668,7 +668,7 @@ export function DataBrowser<R extends Row>({
 
   // ── Virtual scroll ──
   const { containerRef, virtualRows, paddingTop, paddingBottom } =
-    useVirtualRows(tableRows, enableVirtual);
+    useVirtualRows(tableRows, enableVirtual, rowHeight);
 
   const isEmpty = !loading && displayedRows.length === 0;
   const filterCount = filterGroups.reduce((n, g) => n + g.conditions.length, 0);
@@ -868,7 +868,7 @@ export function DataBrowser<R extends Row>({
 
             {/* Density toggle */}
             <div className={cl.toggleGroup}>
-              {([['compact', 'pi-minus'], ['comfortable', 'pi-bars'], ['spacious', 'pi-align-justify']] as [RowDensity, string][]).map(([d, icon], i) => (
+              {([['compact', 'pi-minus'], ['normal', 'pi-bars'], ['comfortable', 'pi-align-justify']] as [RowDensity, string][]).map(([d, icon], i) => (
                 <button key={d} type="button" title={d} onClick={() => setInternalDensity(d)}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 8px', border: 'none', borderRight: i < 2 ? '1px solid var(--color-border)' : 'none', background: density === d ? 'rgba(37,99,235,0.08)' : 'var(--color-surface)', cursor: 'pointer', color: density === d ? 'var(--color-primary)' : 'var(--color-muted)' }}>
                   <span className={`pi ${icon}`} style={{ fontSize: 12 }} />
@@ -1924,9 +1924,9 @@ const cl: Record<string, string> = {
 
   tableWrap: 'flex-1 min-h-0 overflow-auto border border-[var(--color-border)] rounded-[var(--radius)] relative',
   table: 'w-full border-collapse text-sm',
-  table_compact: '[&_td]:py-[7px] [&_th]:py-[8px]',
-  table_comfortable: '',
-  table_spacious: '[&_td]:py-[14px] [&_th]:py-[12px]',
+  table_compact: '[&_td]:py-[4px] [&_th]:py-[6px]',
+  table_normal: '[&_td]:py-[9px] [&_th]:py-[9px]',
+  table_comfortable: '[&_td]:py-[14px] [&_th]:py-[12px]',
   thCheck: 'p-[10px_12px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] w-10 sticky top-0 z-[3]',
   th: 'relative text-left px-[14px] py-[10px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] font-semibold whitespace-nowrap select-none sticky top-0 z-[2]',
   thInner: 'inline-flex items-center gap-1 pr-2',
