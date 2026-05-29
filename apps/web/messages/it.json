@@ -928,7 +928,19 @@
         "archive": "Archivia",
         "archiveConfirm": "Archiviare questo elemento",
         "delete": "Elimina",
-        "deleteConfirm": "Eliminare definitivamente questo elemento"
+        "deleteConfirm": "Eliminare definitivamente questo elemento",
+        "back": "Indietro",
+        "cancel": "Annulla",
+        "close": "Chiudi",
+        "copy": "Copia",
+        "edit": "Modifica",
+        "openLink": "Apri link",
+        "removeFile": "Rimuovi file",
+        "removeStar": "Rimuovi dai preferiti",
+        "saveChanges": "Salva modifiche",
+        "select": "Seleziona {name}",
+        "star": "Aggiungi ai preferiti",
+        "view": "Visualizza"
       },
       "detail": {
         "fieldType": "Tipo",
@@ -938,7 +950,31 @@
         "fieldDownloads": "Download",
         "fieldCreated": "Creato",
         "fieldExpires": "Scade",
-        "fieldScan": "Scansione"
+        "fieldScan": "Scansione",
+        "aiSummary": "Riepilogo IA",
+        "counter": "{index} di {total}",
+        "next": "Successivo",
+        "openFullView": "Apri vista completa",
+        "previous": "Precedente",
+        "quickStats": "Statistiche rapide",
+        "related": "Risorse correlate",
+        "shortLink": {
+          "error": "Impossibile generare il link",
+          "expiresIn": "Scade tra",
+          "expiresInHours": "Scade tra {hours} h",
+          "generate": "Genera",
+          "generateLink": "Genera link",
+          "generating": "Generazione…",
+          "hours": "{hours} h",
+          "regenerate": "Rigenera",
+          "reset": "Reimposta",
+          "title": "Link di condivisione"
+        },
+        "tabs": {
+          "details": "Dettagli",
+          "preview": "Anteprima",
+          "statistics": "Statistiche"
+        }
       },
       "createPanel": {
         "title": "Aggiungi link / incorporamento",
@@ -973,7 +1009,10 @@
         "allOffices": "Tutti gli uffici",
         "clearAll": "Cancella filtri",
         "categoryPlaceholder": "Filtra per categoria",
-        "tagsPlaceholder": "Aggiungi tag…"
+        "tagsPlaceholder": "Aggiungi tag…",
+        "removeTag": "Rimuovi tag {tag}",
+        "starredOnly": "Solo preferiti",
+        "title": "Filtri"
       },
       "bulk": {
         "selected": "{count, plural, one {# elemento selezionato} other {# elementi selezionati}}",
@@ -995,7 +1034,9 @@
           "skipped": "{count, plural, one {# elemento saltato} other {# elementi saltati}}",
           "failed": "{count, plural, one {# elemento fallito} other {# elementi falliti}}",
           "close": "Chiudi"
-        }
+        },
+        "delete": "Elimina",
+        "export": "Esporta"
       },
       "offline": {
         "pin": "Salva offline",
@@ -1010,7 +1051,158 @@
         "cancel": "Annulla",
         "unavailable": "Non disponibile offline"
       },
-      "offlineBanner": "[TODO] You're offline — showing pinned items only"
+      "offlineBanner": "[TODO] You're offline — showing pinned items only",
+      "add": {
+        "adding": "Aggiunta in corso…",
+        "addLink": "Aggiungi link",
+        "addResource": "Aggiungi risorsa",
+        "aiSuggestions": "Suggerimenti IA",
+        "analyzing": "Analisi in corso…",
+        "chooseType": "Scegli un tipo di risorsa",
+        "dropFile": "Trascina un file qui",
+        "dropHint": "o clicca per sfogliare",
+        "fetchingMetadata": "Recupero metadati…",
+        "fillDetails": "Compila i dettagli",
+        "title": "Aggiungi risorsa",
+        "typeFile": "File",
+        "typeFileHint": "Carica un documento, un video, un’immagine o un audio",
+        "typeLink": "Link",
+        "typeLinkHint": "Aggiungi un link a una risorsa esterna",
+        "uploadFile": "Carica file"
+      },
+      "badges": {
+        "new": "Nuovo"
+      },
+      "chips": {
+        "clearAll": "Cancella tutto",
+        "remove": "Rimuovi {label}",
+        "starredOnly": "Solo preferiti"
+      },
+      "columns": {
+        "actions": "Azioni",
+        "category": "Categoria",
+        "dateAdded": "Data di aggiunta",
+        "format": "Formato",
+        "lastAccess": "Ultimo accesso",
+        "name": "Nome",
+        "never": "Mai",
+        "popularity": "Popolarità",
+        "select": "Seleziona",
+        "size": "Dimensione",
+        "tags": "Tag"
+      },
+      "delete": {
+        "body": "Questa risorsa verrà eliminata definitivamente. Questa azione non può essere annullata.",
+        "subtitle": "Questa azione non può essere annullata",
+        "title": "Elimina risorsa"
+      },
+      "edit": {
+        "title": "Modifica risorsa"
+      },
+      "empty": {
+        "description": "Prova a modificare i filtri o aggiungi una nuova risorsa.",
+        "title": "Nessuna risorsa trovata"
+      },
+      "fields": {
+        "category": "Categoria",
+        "categoryPlaceholder": "Seleziona una categoria",
+        "dateAdded": "Data di aggiunta",
+        "description": "Descrizione",
+        "descriptionPlaceholder": "Aggiungi una descrizione",
+        "format": "Formato",
+        "lastAccessed": "Ultimo accesso",
+        "name": "Nome",
+        "namePlaceholder": "Nome della risorsa",
+        "never": "Mai",
+        "noTags": "Nessun tag",
+        "size": "Dimensione",
+        "tags": "Tag",
+        "tagsPlaceholder": "Aggiungi tag",
+        "type": "Tipo",
+        "url": "URL",
+        "viewsDownloads": "Visualizzazioni / Download",
+        "visibility": "Visibilità"
+      },
+      "grid": {
+        "new": "Nuovo"
+      },
+      "header": {
+        "addResource": "Aggiungi risorsa",
+        "clearSearch": "Cancella ricerca",
+        "filters": "Filtri",
+        "resourceCount": "{count, plural, =0 {Nessuna risorsa} one {# risorsa} other {# risorse}}",
+        "searchPlaceholder": "Cerca risorse…",
+        "subtitle": "Esplora e gestisci le tue risorse condivise",
+        "title": "Libreria",
+        "viewToggle": "Cambia vista",
+        "view": {
+          "table": "Vista elenco",
+          "grid": "Vista griglia"
+        }
+      },
+      "preview": {
+        "downloadToView": "Scarica per visualizzare questo file",
+        "notAvailable": "Anteprima non disponibile",
+        "openNewTab": "Apri in una nuova scheda"
+      },
+      "sort": {
+        "dirAsc": "Crescente",
+        "dirDesc": "Decrescente",
+        "label": "Ordina per",
+        "name": "Nome",
+        "dateAdded": "Data di aggiunta",
+        "lastAccessed": "Ultimo accesso",
+        "size": "Dimensione file",
+        "viewCount": "Più visti",
+        "downloadCount": "Più scaricati"
+      },
+      "stats": {
+        "daysAgo": "30 giorni fa",
+        "downloads": "Download",
+        "popularity": "Popolarità",
+        "today": "Oggi",
+        "totalViews": "Visualizzazioni totali",
+        "views": "Visualizzazioni",
+        "views30d": "Visualizzazioni (30 giorni)"
+      },
+      "toast": {
+        "bulkDeleted": "{count, plural, one {# risorsa eliminata} other {# risorse eliminate}}",
+        "bulkDeleteFailed": "Impossibile eliminare le risorse",
+        "copied": "Copiato negli appunti",
+        "created": "Risorsa creata",
+        "createFailed": "Impossibile creare la risorsa",
+        "deleted": "«{name}» eliminata",
+        "deleteFailed": "Impossibile eliminare la risorsa",
+        "downloadFailed": "Download non riuscito",
+        "favoriteFailed": "Impossibile aggiornare i preferiti",
+        "undo": "Annulla",
+        "undoFailed": "Impossibile annullare",
+        "updated": "Risorsa aggiornata",
+        "updateFailed": "Impossibile aggiornare la risorsa"
+      },
+      "visibility": {
+        "private": "Privato",
+        "public": "Pubblico",
+        "team": "Team"
+      },
+      "types": {
+        "document": "Documento",
+        "link": "Link",
+        "video": "Video",
+        "image": "Immagine",
+        "audio": "Audio",
+        "embed": "Incorporato"
+      },
+      "statuses": {
+        "published": "Pubblicato",
+        "draft": "Bozza",
+        "archived": "Archiviato"
+      },
+      "status": {
+        "published": "Pubblicato",
+        "draft": "Bozza",
+        "archived": "Archiviato"
+      }
     },
     "notifications": {
       "title": "Notifiche",

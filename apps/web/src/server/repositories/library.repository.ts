@@ -63,6 +63,10 @@ export type LibraryListRow = {
   createdBy: string;
   expiresAt: Date | null;
   scanStatus: string | null;
+  /** MAX(library_log.createdAt) for this item, or null when never accessed. */
+  lastAccessed?: Date | null;
+  /** True when the current user has starred this item. */
+  favorited?: boolean;
 };
 
 export type LibraryFullRow = LibraryListRow & {
@@ -92,6 +96,8 @@ export async function findAllItems(
     categoryCt?: string;
     officeId?: string;
     tags?: string[];
+    /** Viewer id — used to compute the per-item `favorited` flag. */
+    userId?: string;
   },
 ): Promise<{ items: LibraryListRow[]; nextCursor: string | null; total: number }> {
   const limit = Math.min(opts.limit ?? 50, 100);
@@ -124,11 +130,51 @@ export async function findAllItems(
 
   const hasMore = items.length > limit;
   const page = hasMore ? items.slice(0, limit) : items;
+  const enriched = await enrichListRows(prisma, page as LibraryListRow[], opts.userId);
   return {
-    items: page as LibraryListRow[],
+    items: enriched,
     nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
     total,
   };
+}
+
+/**
+ * Attach `lastAccessed` (MAX(library_log.createdAt) per item) and `favorited`
+ * (scoped to `userId`) to a page of list rows. Two grouped lookups keyed on the
+ * page's ids — keeps the main cursor query untouched and avoids N+1.
+ */
+async function enrichListRows(
+  prisma: PrismaClient,
+  rows: LibraryListRow[],
+  userId?: string,
+): Promise<LibraryListRow[]> {
+  if (rows.length === 0) return rows;
+  const ids = rows.map((r) => r.id);
+
+  const [accessGroups, favorites] = await Promise.all([
+    prisma.library_log.groupBy({
+      by: ['libraryId'],
+      where: { libraryId: { in: ids } },
+      _max: { createdAt: true },
+    }),
+    userId
+      ? prisma.library_favorite.findMany({
+          where: { userId, libraryId: { in: ids } },
+          select: { libraryId: true },
+        })
+      : Promise.resolve([] as Array<{ libraryId: string }>),
+  ]);
+
+  const lastAccessedById = new Map<string, Date | null>(
+    accessGroups.map((g) => [g.libraryId, g._max.createdAt ?? null]),
+  );
+  const favoritedIds = new Set(favorites.map((f) => f.libraryId));
+
+  return rows.map((row) => ({
+    ...row,
+    lastAccessed: lastAccessedById.get(row.id) ?? null,
+    favorited: favoritedIds.has(row.id),
+  }));
 }
 
 export async function findItemById(
@@ -139,6 +185,112 @@ export async function findItemById(
     where: { id, softDelete: false },
     select: FULL_SELECT,
   }) as Promise<LibraryFullRow | null>;
+}
+
+/** MAX(library_log.createdAt) for a single item, or null when never accessed. */
+export async function lastAccessedAt(
+  prisma: PrismaClient,
+  libraryId: string,
+): Promise<Date | null> {
+  const agg = await prisma.library_log.aggregate({
+    where: { libraryId },
+    _max: { createdAt: true },
+  });
+  return agg._max.createdAt ?? null;
+}
+
+// ─── Favorites ─────────────────────────────────────────────────────────────────
+
+/** Idempotently star an item for a user (no-op if already favorited). */
+export async function addFavorite(
+  prisma: PrismaClient,
+  userId: string,
+  libraryId: string,
+): Promise<void> {
+  await prisma.library_favorite.upsert({
+    where: { libraryId_userId: { libraryId, userId } },
+    create: { libraryId, userId },
+    update: {},
+  });
+}
+
+/** Idempotently un-star an item for a user (no-op if not favorited). */
+export async function removeFavorite(
+  prisma: PrismaClient,
+  userId: string,
+  libraryId: string,
+): Promise<void> {
+  await prisma.library_favorite.deleteMany({ where: { libraryId, userId } });
+}
+
+/** Whether a single item is favorited by the given user. */
+export async function isFavorited(
+  prisma: PrismaClient,
+  userId: string,
+  libraryId: string,
+): Promise<boolean> {
+  const row = await prisma.library_favorite.findUnique({
+    where: { libraryId_userId: { libraryId, userId } },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
+/** All library ids the user has starred. */
+export async function listFavoriteIds(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<string[]> {
+  const rows = await prisma.library_favorite.findMany({
+    where: { userId },
+    select: { libraryId: true },
+  });
+  return rows.map((r) => r.libraryId);
+}
+
+// ─── Access statistics ──────────────────────────────────────────────────────────
+
+export interface DailyAccessCount {
+  /** ISO date (YYYY-MM-DD, UTC) of the bucket. */
+  date: string;
+  views: number;
+  downloads: number;
+}
+
+/**
+ * Daily counts of `view` and `download` log entries for an item over the last
+ * `days` days (UTC day buckets). Returns one row per day that has activity,
+ * ascending by date; the service pads missing days to a continuous series.
+ */
+export async function dailyAccessCounts(
+  prisma: PrismaClient,
+  libraryId: string,
+  days = 30,
+): Promise<DailyAccessCount[]> {
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  type Row = { date: Date; action_type: string; count: bigint };
+  const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
+    SELECT date_trunc('day', created_at) AS date,
+           action_type,
+           COUNT(*)::bigint AS count
+    FROM   library_log
+    WHERE  library_id = ${libraryId}
+      AND  created_at >= ${since}
+      AND  action_type IN ('view', 'download', 'quick_link')
+    GROUP  BY 1, 2
+    ORDER  BY 1 ASC
+  `);
+
+  const byDate = new Map<string, DailyAccessCount>();
+  for (const row of rows) {
+    const key = row.date.toISOString().slice(0, 10);
+    const bucket = byDate.get(key) ?? { date: key, views: 0, downloads: 0 };
+    const n = Number(row.count);
+    if (row.action_type === 'download') bucket.downloads += n;
+    else bucket.views += n; // 'view' and public 'quick_link' both count as a view
+    byDate.set(key, bucket);
+  }
+  return Array.from(byDate.values());
 }
 
 export async function findItemByQuickLink(

@@ -90,6 +90,30 @@ export const libraryAskSchema = z
   })
   .strict();
 
+// ─── Favorites / AI suggest / link metadata ──────────────────────────────────
+
+/** Body for `POST /api/library/link-metadata` — fetch OG/title/favicon. */
+export const libraryLinkMetadataSchema = z
+  .object({
+    url: z.string().url().max(2000),
+  })
+  .strict();
+
+/**
+ * Body for `POST /api/library/suggest` — AI metadata suggestions. Either a file
+ * descriptor (`filename` + optional `mime`) or a `url` must be supplied.
+ */
+export const librarySuggestSchema = z
+  .object({
+    filename: z.string().min(1).max(255).optional(),
+    mime: z.string().max(150).optional(),
+    url: z.string().url().max(2000).optional(),
+  })
+  .strict()
+  .refine((v) => Boolean(v.filename) || Boolean(v.url), {
+    message: 'either filename or url is required',
+  });
+
 // ─── Direct file upload — multipart / resumable + replace ─────────────────────
 // LU-0 Wave-0 contract.
 
@@ -152,3 +176,5 @@ export type MultipartInitBody = z.infer<typeof multipartInitSchema>;
 export type MultipartPartBody = z.infer<typeof multipartPartSchema>;
 export type MultipartCompleteBody = z.infer<typeof multipartCompleteSchema>;
 export type LibraryReplaceInitBody = z.infer<typeof libraryReplaceInitSchema>;
+export type LibraryLinkMetadataInput = z.infer<typeof libraryLinkMetadataSchema>;
+export type LibrarySuggestInput = z.infer<typeof librarySuggestSchema>;

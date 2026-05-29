@@ -30,20 +30,20 @@ export function LibraryCollapsible({ title, icon, badge, defaultOpen = false, ch
   }, [isOpen]);
 
   return (
-    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden shadow-sm transition-all duration-200 group">
+    <div className="bg-[var(--lib-surface)] border border-[var(--lib-border)] rounded-[var(--lib-radius-xl)] overflow-hidden shadow-[var(--lib-shadow)] transition-all duration-200 group">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-5 py-4 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        className="w-full flex items-center justify-between px-5 py-4 bg-[var(--lib-surface)] hover:bg-[var(--lib-surface-2)] transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lib-accent)]"
       >
         <div className="flex items-center gap-3">
-          {icon && <i className={`pi ${icon} text-xl text-gray-400 dark:text-gray-500 group-hover:text-indigo-500 transition-colors`} />}
-          <span className="font-semibold text-gray-900 dark:text-gray-100">{title}</span>
+          {icon && <i className={`pi ${icon} text-xl text-[var(--lib-fg-subtle)] group-hover:text-[var(--lib-accent)] transition-colors`} />}
+          <span className="font-semibold text-[var(--lib-fg)]">{title}</span>
           {badge && <div className="ml-2">{badge}</div>}
         </div>
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-50 dark:bg-gray-800 group-hover:bg-gray-200 dark:group-hover:bg-gray-700 transition-colors">
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--lib-surface-2)] group-hover:bg-[var(--lib-accent-surf)] transition-colors">
           <i
-            className={`pi pi-chevron-down text-sm text-gray-500 transition-transform duration-300 ${
+            className={`pi pi-chevron-down text-sm text-[var(--lib-fg-muted)] transition-transform duration-300 ${
               isOpen ? '-rotate-180' : ''
             }`}
           />
@@ -53,7 +53,7 @@ export function LibraryCollapsible({ title, icon, badge, defaultOpen = false, ch
         className="transition-all duration-300 ease-in-out overflow-hidden"
         style={{ height: contentHeight === undefined ? 'auto' : `${contentHeight}px` }}
       >
-        <div ref={contentRef} className="px-5 pb-5 pt-1 border-t border-gray-100 dark:border-gray-800">
+        <div ref={contentRef} className="px-5 pb-5 pt-1 border-t border-[var(--lib-border)]">
           {children}
         </div>
       </div>

@@ -928,7 +928,19 @@
         "archive": "أرشفة",
         "archiveConfirm": "أرشفة هذا العنصر",
         "delete": "حذف",
-        "deleteConfirm": "حذف هذا العنصر نهائياً"
+        "deleteConfirm": "حذف هذا العنصر نهائياً",
+        "back": "رجوع",
+        "cancel": "إلغاء",
+        "close": "إغلاق",
+        "copy": "نسخ",
+        "edit": "تعديل",
+        "openLink": "فتح الرابط",
+        "removeFile": "إزالة الملف",
+        "removeStar": "إزالة من المفضلة",
+        "saveChanges": "حفظ التغييرات",
+        "select": "تحديد {name}",
+        "star": "إضافة إلى المفضلة",
+        "view": "عرض"
       },
       "detail": {
         "fieldType": "النوع",
@@ -938,7 +950,31 @@
         "fieldDownloads": "التنزيلات",
         "fieldCreated": "تاريخ الإنشاء",
         "fieldExpires": "تاريخ الانتهاء",
-        "fieldScan": "الفحص"
+        "fieldScan": "الفحص",
+        "aiSummary": "ملخص الذكاء الاصطناعي",
+        "counter": "{index} من {total}",
+        "next": "التالي",
+        "openFullView": "فتح العرض الكامل",
+        "previous": "السابق",
+        "quickStats": "إحصائيات سريعة",
+        "related": "موارد ذات صلة",
+        "shortLink": {
+          "error": "تعذّر إنشاء الرابط",
+          "expiresIn": "ينتهي خلال",
+          "expiresInHours": "ينتهي خلال {hours} ساعة",
+          "generate": "إنشاء",
+          "generateLink": "إنشاء رابط",
+          "generating": "جارٍ الإنشاء…",
+          "hours": "{hours} ساعة",
+          "regenerate": "إعادة الإنشاء",
+          "reset": "إعادة تعيين",
+          "title": "رابط المشاركة"
+        },
+        "tabs": {
+          "details": "التفاصيل",
+          "preview": "معاينة",
+          "statistics": "الإحصائيات"
+        }
       },
       "createPanel": {
         "title": "إضافة رابط / تضمين",
@@ -973,7 +1009,10 @@
         "allOffices": "جميع المكاتب",
         "clearAll": "مسح الفلاتر",
         "categoryPlaceholder": "تصفية حسب الفئة",
-        "tagsPlaceholder": "إضافة علامة…"
+        "tagsPlaceholder": "إضافة علامة…",
+        "removeTag": "إزالة الوسم {tag}",
+        "starredOnly": "المفضلة فقط",
+        "title": "عوامل التصفية"
       },
       "bulk": {
         "selected": "{count, plural, one {# عنصر محدد} other {# عناصر محددة}}",
@@ -995,7 +1034,9 @@
           "skipped": "{count, plural, one {# عنصر تخطّاه} other {# عناصر تخطّتها}}",
           "failed": "{count, plural, one {# عنصر فشل} other {# عناصر فشلت}}",
           "close": "إغلاق"
-        }
+        },
+        "delete": "حذف",
+        "export": "تصدير"
       },
       "offline": {
         "pin": "تثبيت للاستخدام دون اتصال",
@@ -1010,7 +1051,158 @@
         "cancel": "إلغاء",
         "unavailable": "غير متاح دون اتصال"
       },
-      "offlineBanner": "[TODO] You're offline — showing pinned items only"
+      "offlineBanner": "[TODO] You're offline — showing pinned items only",
+      "add": {
+        "adding": "جارٍ الإضافة…",
+        "addLink": "إضافة رابط",
+        "addResource": "إضافة مورد",
+        "aiSuggestions": "اقتراحات الذكاء الاصطناعي",
+        "analyzing": "جارٍ التحليل…",
+        "chooseType": "اختر نوع المورد",
+        "dropFile": "أفلِت ملفًا هنا",
+        "dropHint": "أو انقر للتصفح",
+        "fetchingMetadata": "جارٍ جلب البيانات الوصفية…",
+        "fillDetails": "املأ التفاصيل",
+        "title": "إضافة مورد",
+        "typeFile": "ملف",
+        "typeFileHint": "حمّل مستندًا أو فيديو أو صورة أو ملفًا صوتيًا",
+        "typeLink": "رابط",
+        "typeLinkHint": "أضف رابطًا إلى مورد خارجي",
+        "uploadFile": "تحميل ملف"
+      },
+      "badges": {
+        "new": "جديد"
+      },
+      "chips": {
+        "clearAll": "مسح الكل",
+        "remove": "إزالة {label}",
+        "starredOnly": "المفضلة فقط"
+      },
+      "columns": {
+        "actions": "إجراءات",
+        "category": "الفئة",
+        "dateAdded": "تاريخ الإضافة",
+        "format": "الصيغة",
+        "lastAccess": "آخر وصول",
+        "name": "الاسم",
+        "never": "أبدًا",
+        "popularity": "الشعبية",
+        "select": "تحديد",
+        "size": "الحجم",
+        "tags": "الوسوم"
+      },
+      "delete": {
+        "body": "سيؤدي هذا إلى حذف هذا المورد نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+        "subtitle": "لا يمكن التراجع عن هذا الإجراء",
+        "title": "حذف المورد"
+      },
+      "edit": {
+        "title": "تعديل المورد"
+      },
+      "empty": {
+        "description": "حاول تعديل عوامل التصفية أو أضف موردًا جديدًا.",
+        "title": "لم يتم العثور على موارد"
+      },
+      "fields": {
+        "category": "الفئة",
+        "categoryPlaceholder": "اختر فئة",
+        "dateAdded": "تاريخ الإضافة",
+        "description": "الوصف",
+        "descriptionPlaceholder": "أضف وصفًا",
+        "format": "الصيغة",
+        "lastAccessed": "آخر وصول",
+        "name": "الاسم",
+        "namePlaceholder": "اسم المورد",
+        "never": "أبدًا",
+        "noTags": "لا توجد وسوم",
+        "size": "الحجم",
+        "tags": "الوسوم",
+        "tagsPlaceholder": "أضف وسومًا",
+        "type": "النوع",
+        "url": "الرابط",
+        "viewsDownloads": "المشاهدات / التنزيلات",
+        "visibility": "الظهور"
+      },
+      "grid": {
+        "new": "جديد"
+      },
+      "header": {
+        "addResource": "إضافة مورد",
+        "clearSearch": "مسح البحث",
+        "filters": "عوامل التصفية",
+        "resourceCount": "{count, plural, zero {لا توجد موارد} one {مورد واحد} two {موردان} few {# موارد} many {# موردًا} other {# مورد}}",
+        "searchPlaceholder": "ابحث عن الموارد…",
+        "subtitle": "تصفّح مواردك المشتركة وأدِرها",
+        "title": "المكتبة",
+        "viewToggle": "تبديل العرض",
+        "view": {
+          "table": "عرض القائمة",
+          "grid": "عرض الشبكة"
+        }
+      },
+      "preview": {
+        "downloadToView": "نزّل لعرض هذا الملف",
+        "notAvailable": "المعاينة غير متاحة",
+        "openNewTab": "فتح في علامة تبويب جديدة"
+      },
+      "sort": {
+        "dirAsc": "تصاعدي",
+        "dirDesc": "تنازلي",
+        "label": "ترتيب حسب",
+        "name": "الاسم",
+        "dateAdded": "تاريخ الإضافة",
+        "lastAccessed": "آخر وصول",
+        "size": "حجم الملف",
+        "viewCount": "الأكثر مشاهدة",
+        "downloadCount": "الأكثر تنزيلًا"
+      },
+      "stats": {
+        "daysAgo": "قبل 30 يومًا",
+        "downloads": "التنزيلات",
+        "popularity": "الشعبية",
+        "today": "اليوم",
+        "totalViews": "إجمالي المشاهدات",
+        "views": "المشاهدات",
+        "views30d": "المشاهدات (30 يومًا)"
+      },
+      "toast": {
+        "bulkDeleted": "{count, plural, zero {تم حذف الموارد} one {تم حذف مورد واحد} two {تم حذف موردين} few {تم حذف # موارد} many {تم حذف # موردًا} other {تم حذف # مورد}}",
+        "bulkDeleteFailed": "تعذّر حذف الموارد",
+        "copied": "تم النسخ إلى الحافظة",
+        "created": "تم إنشاء المورد",
+        "createFailed": "تعذّر إنشاء المورد",
+        "deleted": "تم حذف «{name}»",
+        "deleteFailed": "تعذّر حذف المورد",
+        "downloadFailed": "فشل التنزيل",
+        "favoriteFailed": "تعذّر تحديث المفضلة",
+        "undo": "تراجع",
+        "undoFailed": "تعذّر التراجع",
+        "updated": "تم تحديث المورد",
+        "updateFailed": "تعذّر تحديث المورد"
+      },
+      "visibility": {
+        "private": "خاص",
+        "public": "عام",
+        "team": "الفريق"
+      },
+      "types": {
+        "document": "مستند",
+        "link": "رابط",
+        "video": "فيديو",
+        "image": "صورة",
+        "audio": "صوت",
+        "embed": "تضمين"
+      },
+      "statuses": {
+        "published": "منشور",
+        "draft": "مسودة",
+        "archived": "مؤرشف"
+      },
+      "status": {
+        "published": "منشور",
+        "draft": "مسودة",
+        "archived": "مؤرشف"
+      }
     },
     "notifications": {
       "title": "الإشعارات",

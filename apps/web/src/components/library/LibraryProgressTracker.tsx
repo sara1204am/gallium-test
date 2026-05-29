@@ -39,17 +39,17 @@ export function LibraryProgressTracker({ item }: { item: LibraryItem }) {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-5 shadow-sm space-y-4">
+    <div className="bg-[var(--lib-surface)] border border-[var(--lib-border)] rounded-[var(--lib-radius-xl)] p-5 shadow-[var(--lib-shadow)] space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-          <i className="pi pi-chart-line text-indigo-500" /> Your Progress
+        <h3 className="text-sm font-semibold text-[var(--lib-fg)] flex items-center gap-2">
+          <i className="pi pi-chart-line text-[var(--lib-accent)]" /> Your Progress
         </h3>
-        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{progress}%</span>
+        <span className="text-sm font-medium text-[var(--lib-fg-muted)]">{progress}%</span>
       </div>
 
-      <div className="w-full h-2.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+      <div className="w-full h-2.5 bg-[var(--lib-surface-2)] rounded-full overflow-hidden">
         <div
-          className="h-full bg-indigo-500 rounded-full transition-all duration-1000 ease-out"
+          className="h-full bg-[var(--lib-accent)] rounded-full transition-all duration-1000 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -58,10 +58,10 @@ export function LibraryProgressTracker({ item }: { item: LibraryItem }) {
         {progress === 100 ? (
           <div className="flex items-center gap-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">
             <i className="pi pi-check-circle" /> Completed
-            {saved && <span className="text-xs text-gray-400 dark:text-gray-500 font-normal ml-2">(Saved)</span>}
+            {saved && <span className="text-xs text-[var(--lib-fg-subtle)] font-normal ml-2">(Saved)</span>}
           </div>
         ) : (
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-[var(--lib-fg-muted)]">
             {progress > 0 ? "You're making great progress." : 'Start exploring this item to track progress.'}
           </p>
         )}
@@ -69,7 +69,7 @@ export function LibraryProgressTracker({ item }: { item: LibraryItem }) {
         {progress < 100 && (
           <button
             onClick={() => handleSaveProgress(100)}
-            className="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 rounded-lg"
+            className="text-sm font-medium text-[var(--lib-accent)] hover:opacity-90 transition-colors bg-[var(--lib-accent-surf)] px-3 py-1.5 rounded-[var(--lib-radius-lg)]"
           >
             Mark as Complete
           </button>

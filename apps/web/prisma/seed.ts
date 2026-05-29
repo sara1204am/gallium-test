@@ -2326,6 +2326,130 @@ async function seedCompleteDemoData() {
   }
 }
 
+// ── Library demo data — 100 visible resources for the redesigned /library ──
+// 50 "complete" rows (every applicable field populated) + 50 "random" rows (a
+// deterministic subset of fields populated, the rest left null), all scoped to
+// the HQ office + admin user so they appear in the default list. Idempotent:
+// re-runs delete the `seed-lib-` rows (and their cascade children) first.
+async function seedLibrary() {
+  // Deterministic PRNG so re-runs produce identical data.
+  let _s = 0x9e3779b9;
+  const rand = () => {
+    _s = (_s * 1664525 + 1013904223) >>> 0;
+    return _s / 0xffffffff;
+  };
+  const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rand() * arr.length)] as T;
+  const chance = (p: number) => rand() < p;
+
+  const TYPES = ['document', 'image', 'video', 'audio', 'link', 'embed'] as const;
+  const CATEGORIES = ['Finance', 'Design', 'HR', 'Product', 'Marketing', 'Engineering', 'Legal', 'Research', 'IT', 'Company', 'Facilities'] as const;
+  const STATUSES = ['published', 'draft', 'archived'] as const;
+  const SCAN = ['CLEAN', 'PENDING', 'INFECTED'] as const;
+  const TAG_POOL = ['q3', 'report', 'onboarding', 'design-system', 'budget', 'roadmap', 'policy', 'research', 'launch', 'retro', 'spec', 'guide', 'template', 'review', '2025', 'final', 'confidential', 'public', 'internal', 'draft'];
+  const NOUNS = ['Financial Report', 'Brand Guidelines', 'Onboarding Guide', 'Product Roadmap', 'Marketing Plan', 'Architecture Spec', 'Privacy Policy', 'Research Notes', 'Launch Checklist', 'Team Retro', 'Budget Forecast', 'Design Tokens', 'Release Notes', 'Style Guide', 'Incident Report'];
+  const FILE_META: Record<string, { ext: string; mime: string }[]> = {
+    document: [{ ext: 'pdf', mime: 'application/pdf' }, { ext: 'docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }, { ext: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }],
+    image: [{ ext: 'png', mime: 'image/png' }, { ext: 'jpg', mime: 'image/jpeg' }, { ext: 'svg', mime: 'image/svg+xml' }],
+    video: [{ ext: 'mp4', mime: 'video/mp4' }, { ext: 'mov', mime: 'video/quicktime' }],
+    audio: [{ ext: 'mp3', mime: 'audio/mpeg' }],
+  };
+
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const slug = (s: string) => s.replace(/\s+/g, '-').toLowerCase();
+  const tagsFor = () => {
+    const target = 1 + Math.floor(rand() * 4);
+    const out = new Set<string>();
+    while (out.size < target) out.add(pick(TAG_POOL));
+    return [...out];
+  };
+
+  const rows: Prisma.libraryCreateManyInput[] = [];
+  for (let i = 0; i < 100; i++) {
+    const complete = i < 50;
+    const type = TYPES[i % TYPES.length] as string;
+    const isFile = type === 'document' || type === 'image' || type === 'video' || type === 'audio';
+    const metas = FILE_META[type];
+    const fm = isFile && metas ? metas[i % metas.length] : undefined;
+    const baseName = `${pick(NOUNS)} ${i + 1}`;
+    const createdAt = new Date(now - Math.floor(rand() * 120) * DAY - Math.floor(rand() * DAY));
+    const id = `seed-lib-${String(i).padStart(3, '0')}`;
+    const displayName = isFile && fm ? `${baseName}.${fm.ext}` : baseName;
+
+    if (complete) {
+      rows.push({
+        id,
+        name: displayName,
+        description: `Complete demo resource #${i + 1}: ${baseName}. Fully populated for UI and E2E coverage.`,
+        type,
+        fileName: isFile && fm ? `${slug(baseName)}.${fm.ext}` : `resource-${i}.bin`,
+        fileSize: 50_000 + Math.floor(rand() * 50_000_000),
+        fileKey: `library/seed/${id}.${fm?.ext ?? 'bin'}`,
+        fileMime: fm?.mime ?? 'application/octet-stream',
+        url: type === 'link' || type === 'embed' ? `https://example.com/resource/${i}` : `https://cdn.example.com/${id}`,
+        embedCode: `<iframe src="https://example.com/embed/${i}" title="${baseName}"></iframe>`,
+        categoryCt: pick(CATEGORIES),
+        tags: tagsFor(),
+        quickLink: `seedqlc${String(i).padStart(3, '0')}`,
+        status: 'published',
+        sortOrder: i,
+        viewCount: Math.floor(rand() * 5000),
+        downloadCount: Math.floor(rand() * 1200),
+        officeId: HQ_OFFICE_ID,
+        createdAt,
+        updatedAt: createdAt.getTime(),
+        createdBy: ADMIN_USER_ID,
+        updatedBy: ADMIN_USER_ID,
+        expiresAt: new Date(now + (30 + Math.floor(rand() * 300)) * DAY),
+        scanStatus: 'CLEAN',
+        softDelete: false,
+        fileVersion: 1 + Math.floor(rand() * 3),
+        aiSummary: `AI summary for ${baseName}: a concise overview generated for demo purposes covering the key points of this resource.`,
+        aiTranscript: type === 'audio' || type === 'video' ? `Transcript for ${baseName}: [00:00] Intro. [00:30] Main content. [02:00] Wrap-up.` : null,
+      });
+    } else {
+      rows.push({
+        id,
+        name: displayName,
+        description: chance(0.6) ? `Demo resource #${i + 1}.` : null,
+        type,
+        fileName: isFile && fm && chance(0.8) ? `${slug(baseName)}.${fm.ext}` : null,
+        fileSize: isFile && chance(0.8) ? 10_000 + Math.floor(rand() * 80_000_000) : null,
+        fileKey: isFile && chance(0.5) ? `library/seed/${id}.${fm?.ext ?? 'bin'}` : null,
+        fileMime: isFile && fm && chance(0.8) ? fm.mime : null,
+        url: type === 'link' || type === 'embed' ? `https://example.org/r/${i}` : chance(0.2) ? `https://example.org/r/${i}` : null,
+        embedCode: type === 'embed' && chance(0.7) ? `<iframe src="https://example.org/embed/${i}"></iframe>` : null,
+        categoryCt: chance(0.7) ? pick(CATEGORIES) : null,
+        tags: chance(0.7) ? tagsFor() : [],
+        quickLink: chance(0.3) ? `seedqlr${String(i).padStart(3, '0')}` : null,
+        status: pick(STATUSES),
+        sortOrder: i,
+        viewCount: chance(0.7) ? Math.floor(rand() * 800) : 0,
+        downloadCount: chance(0.5) ? Math.floor(rand() * 200) : 0,
+        officeId: HQ_OFFICE_ID,
+        createdAt,
+        updatedAt: chance(0.5) ? createdAt.getTime() : 0,
+        createdBy: ADMIN_USER_ID,
+        updatedBy: chance(0.3) ? ADMIN_USER_ID : null,
+        expiresAt: chance(0.25) ? new Date(now + (10 + Math.floor(rand() * 200)) * DAY) : null,
+        scanStatus: isFile ? pick(SCAN) : null,
+        softDelete: false,
+        fileVersion: 1,
+        aiSummary: chance(0.4) ? `Short AI summary for ${baseName}.` : null,
+        aiTranscript: null,
+      });
+    }
+  }
+
+  // Idempotent reset: remove prior seed-lib rows + their cascade children first.
+  const ids = rows.map((r) => r.id as string);
+  await prisma.library_favorite.deleteMany({ where: { libraryId: { in: ids } } });
+  await prisma.library_log.deleteMany({ where: { libraryId: { in: ids } } });
+  await prisma.library.deleteMany({ where: { id: { in: ids } } });
+  await prisma.library.createMany({ data: rows });
+  console.log(`  ✓ Seeded ${rows.length} library resources (50 complete + 50 random) for HQ office`);
+}
+
 async function main() {
   await seedAdminUser();
   await seedAdminRoleAndMapping();
@@ -2337,6 +2461,7 @@ async function main() {
   await seedCompleteDemoData();
   await seedAiCapabilities();
   await seedFormEngine();
+  await seedLibrary();
 }
 
 main()

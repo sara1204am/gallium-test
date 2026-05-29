@@ -61,19 +61,19 @@ export function LibraryEditForm({
       <style>{`
         .library-edit-form .p-inputtext:enabled:hover,
         .library-edit-form .p-chips:not(.p-disabled):hover > .p-chips-multiple-container {
-          border-color: var(--color-border) !important;
+          border-color: var(--lib-accent-border) !important;
         }
 
         .library-edit-form .p-inputtext:enabled:focus,
         .library-edit-form .p-chips.p-focus > .p-chips-multiple-container {
-          box-shadow: 0 0 0 1px var(--color-fg) !important;
-          border-color: var(--color-fg) !important;
+          box-shadow: 0 0 0 1px var(--lib-accent) !important;
+          border-color: var(--lib-accent) !important;
         }
       `}</style>
       {error && <div className="text-red-500 text-sm">{error}</div>}
       
       <div className="flex flex-col gap-2">
-        <label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
+        <label htmlFor="name" className="text-sm font-medium text-[var(--lib-fg)]">Name</label>
         <Controller
           name="name"
           control={control}
@@ -89,7 +89,7 @@ export function LibraryEditForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="description" className="text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
+        <label htmlFor="description" className="text-sm font-medium text-[var(--lib-fg)]">Description</label>
         <Controller
           name="description"
           control={control}
@@ -107,7 +107,7 @@ export function LibraryEditForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="categoryCt" className="text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
+        <label htmlFor="categoryCt" className="text-sm font-medium text-[var(--lib-fg)]">Category</label>
         <Controller
           name="categoryCt"
           control={control}
@@ -123,7 +123,7 @@ export function LibraryEditForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="tags" className="text-sm font-medium text-gray-700 dark:text-gray-300">Tags</label>
+        <label htmlFor="tags" className="text-sm font-medium text-[var(--lib-fg)]">Tags</label>
         <Controller
           name="tags"
           control={control}
@@ -145,7 +145,7 @@ export function LibraryEditForm({
 
       {item.type === 'link' && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="url" className="text-sm font-medium text-gray-700 dark:text-gray-300">URL</label>
+          <label htmlFor="url" className="text-sm font-medium text-[var(--lib-fg)]">URL</label>
           <Controller
             name="url"
             control={control}
@@ -164,7 +164,7 @@ export function LibraryEditForm({
       )}
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="expiresAt" className="text-sm font-medium text-gray-700 dark:text-gray-300">Expires At</label>
+        <label htmlFor="expiresAt" className="text-sm font-medium text-[var(--lib-fg)]">Expires At</label>
         <Controller
           name="expiresAt"
           control={control}
@@ -189,7 +189,7 @@ export function LibraryEditForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex justify-center rounded-md border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50"
+          className="inline-flex justify-center rounded-[var(--lib-radius-md)] border border-transparent bg-[var(--lib-accent)] py-2 px-4 text-sm font-medium text-[var(--color-primary-fg)] shadow-[var(--lib-shadow)] hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[var(--lib-accent)] focus:ring-offset-2 disabled:opacity-50 transition-all"
         >
           {busy ? 'Saving...' : 'Save Changes'}
         </button>
