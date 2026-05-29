@@ -141,8 +141,20 @@ export function ThemesTabClient() {
           marginTop: 20,
           overflow: 'hidden',
         }}>
-          <h4 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600 }}>{t('customTitle')}</h4>
-          <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--color-muted)' }}>{t('customHelper')}</p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+            <div>
+              <h4 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 600 }}>{t('customTitle')}</h4>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted)' }}>{t('customHelper')}</p>
+            </div>
+            <button
+              type="button"
+              className="ss-btn-secondary"
+              onClick={() => setCustomColors(DEFAULT_CUSTOM_COLORS)}
+              style={{ flexShrink: 0 }}
+            >
+              {t('resetCustom')}
+            </button>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
             {(['primary', 'primaryFg', 'bg', 'fg', 'border', 'muted', 'danger'] as const).map((k) => (
               <ColorField

@@ -1892,6 +1892,7 @@
         "saved": "Tema guardado",
         "customTitle": "Colores personalizados",
         "customHelper": "El modo oscuro se deriva automáticamente del color principal.",
+        "resetCustom": "Restablecer al Default",
         "names": {
           "default": "Predeterminado",
           "ocean": "Océano",

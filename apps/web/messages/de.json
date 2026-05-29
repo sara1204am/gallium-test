@@ -1892,6 +1892,7 @@
         "saved": "Theme saved",
         "customTitle": "Custom colors",
         "customHelper": "Dark mode is automatically derived from the primary color.",
+        "resetCustom": "Reset to Default",
         "names": {
           "default": "Default",
           "ocean": "Ocean",
