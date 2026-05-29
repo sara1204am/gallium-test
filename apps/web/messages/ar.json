@@ -312,7 +312,8 @@
     "viewMode": {
       "card": "Cards",
       "table": "Table"
-    }
+    },
+    "filterCancel": "Cancel"
   },
   "contactForm": {
     "fields": {

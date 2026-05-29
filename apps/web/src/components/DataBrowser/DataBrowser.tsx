@@ -953,11 +953,19 @@ export function DataBrowser<R extends Row>({
               groups={filterGroups}
               onChange={setFilterGroups}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              {filterGroups.length > 0 && (
-                <button type="button" onClick={() => setFilterGroups([])} className={cl.clearFilters}>{t('clearFilters')}</button>
-              )}
-              <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.bulkBtn}>{t('filterApply')}</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
+              <button
+                type="button"
+                onClick={() => setFilterGroups([])}
+                className={cl.clearFilters}
+                disabled={filterGroups.length === 0}
+                style={filterGroups.length === 0 ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
+              >
+                {t('clearAll')}
+              </button>
+              <div style={{ flex: 1 }} />
+              <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.bulkBtn}>{t('filterCancel')}</button>
+              <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.primaryBtn}>{t('filterApply')}</button>
             </div>
           </div>
         </div>,

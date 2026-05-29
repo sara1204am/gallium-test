@@ -8,8 +8,10 @@
 // current visible rows — never the rows themselves. Row payloads stay
 // inside the client.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import type { BrowserColumn, FilterGroup, Row } from '../types';
+import { cl } from '../styles';
 
 export interface AiFieldDescriptor {
   name: string;
@@ -243,8 +245,17 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
   const hasQuality = Object.keys(qualityByCol).length > 0;
   const hasAnomaly = Object.keys(anomalyByCol).length > 0;
 
-  return (
-    <div style={styles.panel} role="dialog" aria-label={t('ai.panelAriaLabel')}>
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className={cl.modalBackdrop} role="presentation" onClick={onClose}>
+      <div
+        style={{ ...styles.panel, marginBottom: 0, width: 500, maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto' }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('ai.panelAriaLabel')}
+        onClick={(e) => e.stopPropagation()}
+      >
       <div style={styles.header}>
         <div style={styles.sectionTitle}>{t('ai.queryHeading')}</div>
         <button type="button" onClick={onClose} style={styles.close} aria-label={t('ai.closeAriaLabel')}>×</button>
@@ -316,7 +327,9 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
           <p style={styles.emptyHint}>{t('ai.noQuality')}</p>
         )}
       </div>
-    </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
