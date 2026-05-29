@@ -23,7 +23,7 @@ export default async function SystemSettingsLayout({ children }: { children: Rea
   if (!(await isSuperadmin())) notFound();
   const t = await getTranslations('adminPages.systemSettings');
   return (
-    <main style={{ maxWidth: 1024, margin: '0 auto', padding: '28px 32px 72px' }}>
+    <main style={{ padding: '28px 20px 72px' }}>
       <p style={{ margin: '0 0 6px', color: 'var(--color-muted)', fontSize: 13 }}>
         <Link href="/">Gallium</Link>{' / '}
         <Link href="/admin">Admin</Link>{' / '}
