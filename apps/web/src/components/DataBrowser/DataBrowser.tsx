@@ -509,6 +509,7 @@ export function DataBrowser<R extends Row>({
       setShowSettings(false);
       setShowOverflow(false);
       setShowAi(false);
+      setShowBulkEdit(false);
     },
     onCopySelected: copyRowsToClipboard,
     hasSelection: selected.size > 0,
