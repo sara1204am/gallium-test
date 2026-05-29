@@ -7,7 +7,7 @@
 // receives ONLY aggregates (count + top-value breakdowns) computed from the
 // current visible rows — never the rows themselves. Row payloads stay
 // inside the client.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { BrowserColumn, FilterGroup, Row } from '../types';
 
@@ -100,6 +100,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
   const [error, setError] = useState<string | null>(null);
   const [quality, setQuality] = useState<QualityRow[] | null>(null);
   const [anomaly, setAnomaly] = useState<AnomalyRow[] | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -122,6 +123,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
     if (!open || quality !== null) return;
     const candidates = aiFields.slice(0, 6).map((f) => f.name);
     if (candidates.length === 0) return;
+    setStatsLoading(true);
     void (async () => {
       const [q, a] = await Promise.all([
         postJson<{ items: QualityRow[] }>('/api/ai/databrowser/quality', { model: aiModule, columns: candidates }),
@@ -129,6 +131,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
       ]);
       setQuality(q?.items ?? []);
       setAnomaly(a?.items ?? []);
+      setStatsLoading(false);
     })();
   }, [open, quality, aiFields, aiModule]);
 
@@ -191,7 +194,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
       '/api/ai/databrowser/sort',
       { module: aiModule, intent, sortableColumns: sortable },
     );
-    if (!res || !res.field || !res.dir) {
+    if (!res?.field || !res.dir) {
       setBusy(null);
       return;
     }
@@ -243,55 +246,101 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
     );
   }
 
+  // Severity tint for a data-quality coverage percentage (info ≥95, warning ≥85, danger <85).
+  const qualityTagStyle = (pct: number): React.CSSProperties => {
+    if (pct >= 95) return styles.tagInfo;
+    if (pct >= 85) return styles.tagWarning;
+    return styles.tagDanger;
+  };
+
+  const actions: Array<{ key: typeof busy; label: string; icon: string; fn: () => void; show: boolean }> = [
+    { key: 'filter', label: t('ai.filterBtn'), icon: '⛁', fn: () => void runFilter(), show: true },
+    { key: 'summary', label: t('ai.summaryBtn'), icon: '∑', fn: () => void runSummary(), show: true },
+    { key: 'columns', label: t('ai.columnsBtn'), icon: '▦', fn: () => void runColumns(), show: !!onApplyColumns },
+    { key: 'sort', label: t('ai.sortBtn'), icon: '⇅', fn: () => void runSort(), show: !!onApplySort },
+  ];
+
+  const hasQuality = Object.keys(qualityByCol).length > 0;
+  const hasAnomaly = Object.keys(anomalyByCol).length > 0;
+
   return (
     <div style={styles.panel} role="dialog" aria-label={t('ai.panelAriaLabel')}>
-      <div style={styles.row}>
-        <input
-          ref={inputRef}
-          value={intent}
-          onChange={(e) => setIntent(e.target.value)}
-          placeholder={t('ai.intentPlaceholder')}
-          style={styles.input}
-        />
-        <button type="button" onClick={runFilter} disabled={busy !== null || intent.length < 3} style={styles.primary}>
-          {busy === 'filter' ? t('ai.busy') : t('ai.filterBtn')}
-        </button>
-        {onApplyColumns && (
-          <button type="button" onClick={runColumns} disabled={busy !== null || intent.length < 3} style={styles.secondary}>
-            {busy === 'columns' ? t('ai.busy') : t('ai.columnsBtn')}
-          </button>
-        )}
-        {onApplySort && (
-          <button type="button" onClick={runSort} disabled={busy !== null || intent.length < 3} style={styles.secondary}>
-            {busy === 'sort' ? t('ai.busy') : t('ai.sortBtn')}
-          </button>
-        )}
-        <button type="button" onClick={runSummary} disabled={busy !== null} style={styles.secondary}>
-          {busy === 'summary' ? t('ai.busy') : t('ai.summaryBtn')}
-        </button>
+      <div style={styles.header}>
+        <div style={styles.sectionTitle}>{t('ai.queryHeading')}</div>
         <button type="button" onClick={() => setOpen(false)} style={styles.close} aria-label={t('ai.closeAriaLabel')}>×</button>
       </div>
+
+      <input
+        ref={inputRef}
+        value={intent}
+        onChange={(e) => setIntent(e.target.value)}
+        placeholder={t('ai.intentPlaceholder')}
+        onKeyDown={(e) => { if (e.key === 'Enter' && intent.length >= 3) void runFilter(); }}
+        style={styles.input}
+      />
+
+      <div style={styles.actionsRow}>
+        {actions.filter((a) => a.show).map((a) => {
+          const isBusy = busy === a.key;
+          const disabled = busy !== null || (a.key !== 'summary' && intent.length < 3);
+          return (
+            <button
+              key={a.key}
+              type="button"
+              onClick={a.fn}
+              disabled={disabled}
+              aria-busy={isBusy}
+              style={{ ...styles.action, ...(disabled ? styles.actionDisabled : null) }}
+            >
+              <span aria-hidden="true" className={isBusy ? 'inline-block animate-spin' : undefined}>{isBusy ? '◴' : a.icon}</span>
+              {isBusy ? t('ai.thinking') : a.label}
+            </button>
+          );
+        })}
+      </div>
+
       {error && <div role="alert" style={styles.error}>{error}</div>}
-      {summary && <div style={styles.summary}>{summary}</div>}
-      {(Object.keys(qualityByCol).length > 0 || Object.keys(anomalyByCol).length > 0) && (
-        <div style={styles.badges}>
-          {Object.entries(qualityByCol).map(([col, pct]) => (
-            <span key={`q-${col}`} style={styles.badgeQuality} title={t('ai.qualityBadgeTitle', { pct, col })}>
-              {col}: {pct}%
-            </span>
-          ))}
-          {Object.entries(anomalyByCol).map(([col, n]) => (
-            <span key={`a-${col}`} style={styles.badgeAnomaly} title={t('ai.anomalyBadgeTitle', { n, col })}>
-              ⚠ {col}: {n}
-            </span>
-          ))}
+
+      {summary && (
+        <div>
+          <div style={styles.sectionTitle}>{t('ai.summaryHeading')}</div>
+          <div style={styles.summary}>
+            {summary}
+            <button type="button" onClick={() => setSummary(null)} style={styles.dismiss}>
+              {t('ai.dismiss')}
+            </button>
+          </div>
         </div>
       )}
+
+      <div>
+        <div style={styles.sectionTitle}>{t('ai.dataQualityHeading')}</div>
+        {statsLoading ? (
+          <div style={styles.badges}>
+            {[0, 1, 2].map((i) => <span key={i} className="animate-pulse" style={styles.skeletonTag} />)}
+          </div>
+        ) : hasQuality || hasAnomaly ? (
+          <div style={styles.badges}>
+            {Object.entries(qualityByCol).map(([col, pct]) => (
+              <span key={`q-${col}`} style={{ ...styles.tagBase, ...qualityTagStyle(pct) }} title={t('ai.qualityBadgeTitle', { pct, col })}>
+                {col}: {pct}%
+              </span>
+            ))}
+            {Object.entries(anomalyByCol).map(([col, n]) => (
+              <span key={`a-${col}`} style={{ ...styles.tagBase, ...styles.tagWarning }} title={t('ai.anomalyBadgeTitle', { n, col })}>
+                ⚠ {col}: {n}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p style={styles.emptyHint}>{t('ai.noQuality')}</p>
+        )}
+      </div>
     </div>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
+const styles = {
   openBtn: {
     background: 'var(--color-bg)',
     color: 'var(--color-fg)',
@@ -305,51 +354,74 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--color-bg)',
     border: '1px solid var(--color-border)',
     borderRadius: 'var(--radius)',
-    padding: 10,
+    padding: 12,
     marginBottom: 10,
     display: 'flex',
     flexDirection: 'column',
     gap: 8,
   },
-  row: { display: 'flex', gap: 6, alignItems: 'center' },
+  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    color: 'var(--color-muted)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    marginBottom: 6,
+  },
   input: {
-    flex: 1,
+    width: '100%',
     border: '1px solid var(--color-border)',
     borderRadius: 'var(--radius)',
-    padding: '6px 10px',
+    padding: '7px 10px',
     fontSize: 13,
+    background: 'var(--color-bg)',
+    color: 'var(--color-fg)',
+    boxSizing: 'border-box',
   },
-  primary: {
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    padding: '6px 10px',
-    fontSize: 13,
-  },
-  secondary: {
-    background: 'transparent',
+  actionsRow: { display: 'flex', gap: 6, flexWrap: 'wrap' },
+  action: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    background: 'var(--color-bg)',
     color: 'var(--color-fg)',
     border: '1px solid var(--color-border)',
     borderRadius: 'var(--radius)',
-    padding: '6px 10px',
-    fontSize: 13,
+    padding: '5px 10px',
+    fontSize: 12,
+    cursor: 'pointer',
   },
+  actionDisabled: { opacity: 0.5, cursor: 'not-allowed' },
   close: {
     background: 'transparent',
     color: 'var(--color-muted)',
     border: 'none',
     fontSize: 18,
     cursor: 'pointer',
-    padding: '0 6px',
+    padding: '0 4px',
+    lineHeight: 1,
   },
   summary: {
     background: '#ecfdf5',
     border: '1px solid #a7f3d0',
     color: '#065f46',
     borderRadius: 'var(--radius)',
-    padding: '8px 10px',
+    padding: '10px 14px',
     fontSize: 13,
+    lineHeight: 1.6,
+  },
+  dismiss: {
+    display: 'block',
+    marginTop: 6,
+    padding: 0,
+    background: 'transparent',
+    border: 'none',
+    color: '#065f46',
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: 'pointer',
+    textDecoration: 'underline',
   },
   error: {
     background: '#fef2f2',
@@ -360,20 +432,22 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 12,
   },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  badgeQuality: {
-    background: '#eff6ff',
-    color: '#1e3a8a',
-    border: '1px solid #bfdbfe',
+  tagBase: {
     borderRadius: 99,
     padding: '2px 8px',
     fontSize: 11,
+    border: '1px solid transparent',
+    whiteSpace: 'nowrap',
   },
-  badgeAnomaly: {
-    background: '#fef3c7',
-    color: '#92400e',
-    border: '1px solid #fde68a',
+  tagInfo: { background: '#eff6ff', color: '#1e3a8a', borderColor: '#bfdbfe' },
+  tagWarning: { background: '#fef3c7', color: '#92400e', borderColor: '#fde68a' },
+  tagDanger: { background: '#fef2f2', color: '#991b1b', borderColor: '#fecaca' },
+  skeletonTag: {
+    display: 'inline-block',
+    width: 78,
+    height: 18,
     borderRadius: 99,
-    padding: '2px 8px',
-    fontSize: 11,
+    background: 'var(--color-surface-raised)',
   },
-};
+  emptyHint: { fontSize: 12, color: 'var(--color-muted)', margin: 0 },
+} satisfies Record<string, React.CSSProperties>;

@@ -32,7 +32,9 @@ export function GroupByMenu({
         onClick={() => { setOpen((v) => !v); closeOthers(); }}
         className={[cl.toolbarBtnOutlined, activeGroupBy ? cl.toolbarBtnActive : ''].join(' ')}>
         <span className="pi pi-sitemap" style={{ fontSize: 12 }} />
-        {activeGroupBy ? `Group by: ${groupByOptions.find((o) => o.value === activeGroupBy)?.label ?? activeGroupBy}` : t('group.none')}
+        {activeGroupBy
+          ? t('group.activeLabel', { field: groupByOptions.find((o) => o.value === activeGroupBy)?.label ?? activeGroupBy })
+          : t('group.by')}
       </button>
       {open && (
         <>

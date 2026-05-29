@@ -1,7 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { BrowserColumn, Row } from '../types';
 
 interface Props<R extends Row> {
@@ -14,6 +15,28 @@ interface Props<R extends Row> {
   emptyNode?: ReactNode;
 }
 
+/** Prototype lane palette keyed by lowercased lane value; neutral fallback for others. */
+interface LanePalette {
+  bg: string;
+  border: string;
+  color: string;
+}
+const LANE_PALETTE: Record<string, LanePalette> = {
+  active: { bg: '#f0fdf4', border: '#bbf7d0', color: '#16a34a' },
+  inactive: { bg: '#f9fafb', border: '#e5e7eb', color: '#6b7280' },
+  pending: { bg: '#fffbeb', border: '#fde68a', color: '#d97706' },
+  suspended: { bg: '#fef2f2', border: '#fecaca', color: '#dc2626' },
+};
+const NEUTRAL_PALETTE: LanePalette = {
+  bg: 'var(--color-surface)',
+  border: 'var(--color-border)',
+  color: 'var(--color-muted)',
+};
+
+function palette(laneVal: string): LanePalette {
+  return LANE_PALETTE[laneVal.toLowerCase()] ?? NEUTRAL_PALETTE;
+}
+
 export function KanbanView<R extends Row>({
   rows,
   columns,
@@ -23,6 +46,7 @@ export function KanbanView<R extends Row>({
   onRowClick,
   emptyNode,
 }: Props<R>) {
+  const t = useTranslations('dataBrowser');
   // Track optimistic overrides so drag updates render instantly
   const [overrides, setOverrides] = useState<Map<string, Partial<R>>>(new Map());
   const dragIdRef = useRef<string | null>(null);
@@ -42,13 +66,20 @@ export function KanbanView<R extends Row>({
     const vals: string[] = [];
     for (const r of displayRows) {
       const v = String(r[groupBy] ?? 'Unknown');
-      if (!seen.has(v)) { seen.add(v); vals.push(v); }
+      if (!seen.has(v)) {
+        seen.add(v);
+        vals.push(v);
+      }
     }
     return vals.length ? vals : ['Unknown'];
   }, [displayRows, groupBy]);
 
-  const titleCol = columns[0];
-  const metaCols = columns.slice(1, 3);
+  // Generic field mapping: title = first column (skip the lane/groupBy column);
+  // subtitle = next column; chip columns = the two after that.
+  const dataCols = columns.filter((c) => c.key !== groupBy);
+  const titleCol = dataCols[0];
+  const subtitleCol = dataCols[1];
+  const chipCols = dataCols.slice(2, 4);
 
   function onDragStart(id: string) {
     dragIdRef.current = id;
@@ -71,12 +102,13 @@ export function KanbanView<R extends Row>({
   }
 
   if (rows.length === 0) {
-    return <div style={s.emptyWrap}>{emptyNode ?? <p style={s.emptyText}>No results.</p>}</div>;
+    return <div style={s.emptyWrap}>{emptyNode ?? <p style={s.emptyText}>{t('noResults')}</p>}</div>;
   }
 
   return (
     <div style={s.board}>
       {laneValues.map((laneVal) => {
+        const pal = palette(laneVal);
         const laneRows = displayRows.filter((r) => String(r[groupBy] ?? 'Unknown') === laneVal);
         return (
           <div
@@ -85,39 +117,67 @@ export function KanbanView<R extends Row>({
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => void onDrop(laneVal)}
           >
-            <div style={s.laneHeader}>
-              <span style={s.laneTitle}>{laneVal}</span>
-              <span style={s.laneCount}>{laneRows.length}</span>
+            <div
+              style={{ ...s.laneHeader, background: pal.bg, border: `1px solid ${pal.border}`, borderBottom: 'none' }}
+            >
+              <span style={{ ...s.laneDot, background: pal.color }} />
+              <span style={{ ...s.laneTitle, color: pal.color }}>{laneVal}</span>
+              <span style={{ ...s.laneCount, background: pal.color }}>{laneRows.length}</span>
             </div>
-            <div style={s.cards}>
+
+            <ul style={{ ...s.cards, border: `1px solid ${pal.border}`, borderTop: 'none' }}>
               {laneRows.map((row) => {
                 const id = String(row[rowKey]);
+                const titleNode: ReactNode = titleCol
+                  ? titleCol.render
+                    ? titleCol.render(row[titleCol.key], row)
+                    : String(row[titleCol.key] ?? id)
+                  : id;
+                const subtitleNode: ReactNode | null = subtitleCol
+                  ? subtitleCol.render
+                    ? subtitleCol.render(row[subtitleCol.key], row)
+                    : String(row[subtitleCol.key] ?? '')
+                  : null;
                 return (
-                  <div
+                  <li
                     key={id}
                     draggable={!!onUpdate}
                     onDragStart={() => onDragStart(id)}
-                    style={s.card}
+                    style={{ ...s.card, borderBottom: `1px solid ${pal.border}`, cursor: onUpdate ? 'grab' : onRowClick ? 'pointer' : 'default' }}
                     onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = pal.bg;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'var(--color-bg)';
+                    }}
                   >
-                    <span style={s.cardTitle}>
-                      {titleCol?.render
-                        ? titleCol.render(row[titleCol.key], row)
-                        : String(row[titleCol?.key ?? 'id'] ?? id)}
-                    </span>
-                    {metaCols.map((col) => (
-                      <span key={col.key} style={s.cardMeta}>
-                        {col.header}:{' '}
-                        {col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '—')}
-                      </span>
-                    ))}
-                  </div>
+                    <div style={s.cardTitle} title={typeof titleNode === 'string' ? titleNode : undefined}>
+                      {titleNode}
+                    </div>
+                    {subtitleNode != null && subtitleNode !== '' && (
+                      <div style={s.cardSubtitle}>{subtitleNode}</div>
+                    )}
+                    {chipCols.length > 0 && (
+                      <div style={s.chipRow}>
+                        {chipCols.map((col) => {
+                          const val = col.render
+                            ? col.render(row[col.key], row)
+                            : String(row[col.key] ?? '');
+                          if (val == null || val === '') return null;
+                          return (
+                            <span key={col.key} style={s.chip}>
+                              {val}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </li>
                 );
               })}
-              {laneRows.length === 0 && (
-                <div style={s.emptyLane}>Drop here</div>
-              )}
-            </div>
+              {laneRows.length === 0 && <li style={s.emptyLane}>{t('noResults')}</li>}
+            </ul>
           </div>
         );
       })}
@@ -125,66 +185,84 @@ export function KanbanView<R extends Row>({
   );
 }
 
-const s: Record<string, React.CSSProperties> = {
+const s: Record<string, CSSProperties> = {
   board: {
     display: 'flex',
-    gap: 16,
+    gap: 12,
     overflowX: 'auto',
+    minWidth: 640,
     minHeight: 400,
-    padding: '4px 0 16px',
+    padding: '12px 0',
     alignItems: 'flex-start',
   },
-  lane: { flex: '0 0 240px', display: 'flex', flexDirection: 'column' },
+  lane: { flex: '1 1 0', minWidth: 180, display: 'flex', flexDirection: 'column' },
   laneHeader: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
     padding: '8px 12px',
-    background: 'var(--color-surface)',
     borderRadius: 'var(--radius) var(--radius) 0 0',
-    border: '1px solid var(--color-border)',
-    borderBottom: 'none',
   },
-  laneTitle: { fontSize: 13, fontWeight: 600, textTransform: 'capitalize' },
+  laneDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
+  laneTitle: { fontWeight: 600, fontSize: 13, flex: 1, textTransform: 'capitalize' },
   laneCount: {
-    fontSize: 12,
-    background: 'var(--color-border)',
-    borderRadius: 10,
-    padding: '1px 7px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 18,
+    height: 18,
+    padding: '0 6px',
+    borderRadius: 999,
+    fontSize: 11,
+    fontWeight: 700,
+    color: '#fff',
   },
   cards: {
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
     flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    padding: 10,
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-border)',
-    borderTop: '2px solid var(--color-primary)',
+    background: 'var(--color-bg)',
     borderRadius: '0 0 var(--radius) var(--radius)',
     minHeight: 80,
   },
   card: {
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
     padding: '10px 12px',
-    cursor: 'grab',
     display: 'flex',
     flexDirection: 'column',
-    gap: 4,
-    boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+    gap: 5,
+    transition: 'background 0.1s',
     userSelect: 'none',
   },
-  cardTitle: { fontSize: 13, fontWeight: 500 },
-  cardMeta: { fontSize: 12, color: 'var(--color-muted)' },
+  cardTitle: {
+    fontWeight: 500,
+    fontSize: 13,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  cardSubtitle: {
+    fontSize: 11,
+    color: 'var(--color-muted)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  chipRow: { display: 'flex', gap: 4, flexWrap: 'wrap' },
+  chip: {
+    fontSize: 11,
+    background: 'var(--color-surface)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 20,
+    padding: '1px 7px',
+    color: 'var(--color-muted)',
+  },
   emptyLane: {
+    listStyle: 'none',
     fontSize: 12,
     color: 'var(--color-muted)',
     textAlign: 'center',
-    padding: '20px 8px',
-    border: '2px dashed var(--color-border)',
-    borderRadius: 'var(--radius)',
+    padding: '20px 12px',
   },
   emptyWrap: { display: 'flex', justifyContent: 'center', padding: '48px 0' },
   emptyText: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },

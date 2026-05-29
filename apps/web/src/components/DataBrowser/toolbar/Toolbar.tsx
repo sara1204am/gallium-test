@@ -174,12 +174,12 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
               <div className={cl.popover} style={{ minWidth: 200, right: 0, zIndex: 199 }}>
                 {[
                   { label: t('columnsBtn'), icon: 'pi-table', fn: () => { onOpenColumnPanelMobile(); setShowOverflow(() => false); } },
-                  { label: 'AI Assistant ⌘K', icon: 'pi-sparkles', fn: () => { onShowAiMobile(); setShowOverflow(() => false); } },
+                  { label: t('aiAssistantShortcut'), icon: 'pi-sparkles', fn: () => { onShowAiMobile(); setShowOverflow(() => false); } },
                   { label: t('exportCsv'), icon: 'pi-file', fn: () => { if (exportFilename) exportToCsv(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
                   { label: t('exportXlsx'), icon: 'pi-file-excel', fn: () => { if (exportFilename) void exportToXlsx(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
                   { label: t('exportPdf'), icon: 'pi-file-pdf', fn: () => { if (exportFilename && enablePdfExport) void exportToPdf(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
                   { label: t('refresh'), icon: 'pi-refresh', fn: () => { refreshList(); setShowOverflow(() => false); } },
-                  { label: 'Toggle theme', icon: theme === 'dark' ? 'pi-sun' : 'pi-moon', fn: () => { setTheme((v) => v === 'dark' ? 'light' : 'dark'); setShowOverflow(() => false); } },
+                  { label: t('toggleTheme'), icon: theme === 'dark' ? 'pi-sun' : 'pi-moon', fn: () => { setTheme((v) => v === 'dark' ? 'light' : 'dark'); setShowOverflow(() => false); } },
                 ].map((item) => (
                   <button key={item.label} type="button" onClick={item.fn} className={cl.menuItem}>
                     <span className={`pi ${item.icon}`} style={{ fontSize: 13, color: 'var(--color-muted)', width: 16, marginRight: 8 }} />
@@ -323,7 +323,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
           <button type="button"
             onClick={() => setShowAi((v) => !v)}
             className={[cl.toolbarBtnOutlined, showAi ? cl.toolbarBtnActive : ''].join(' ')}
-            title="AI Assistant (⌘K)">
+            title={t('aiAssistantShortcut')}>
             <span className="pi pi-sparkles" style={{ fontSize: 12 }} />
             AI
             <kbd style={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', borderRadius: 3, padding: '0px 4px', fontSize: 9, marginLeft: 4 }}>⌘K</kbd>
@@ -336,14 +336,16 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
         {/* Footer toggle */}
         <button type="button" onClick={() => setShowFooter((v) => !v)}
           className={cl.iconBtn}
-          title={showFooter ? 'Hide footer' : 'Show footer'}>
+          title={showFooter ? t('hideFooter') : t('showFooter')}
+          aria-label={showFooter ? t('hideFooter') : t('showFooter')}>
           <span className={`pi ${showFooter ? 'pi-chevron-down' : 'pi-chevron-up'}`} style={{ fontSize: 12 }} />
         </button>
 
         {/* Theme toggle */}
         <button type="button" onClick={() => setTheme((v) => v === 'dark' ? 'light' : 'dark')}
           className={cl.iconBtn}
-          title="Toggle theme">
+          title={t('toggleTheme')}
+          aria-label={t('toggleTheme')}>
           <span className={`pi ${theme === 'dark' ? 'pi-sun' : 'pi-moon'}`} style={{ fontSize: 12 }} />
         </button>
       </div>

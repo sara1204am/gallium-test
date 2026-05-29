@@ -81,28 +81,40 @@ export function CellContent<R extends Row>({
     );
   }
 
-  const content = col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '—');
+  const rawValue = row[col.key];
+  const content = col.render ? col.render(rawValue, row) : String(rawValue ?? '—');
+  // Plain-string cells get a native tooltip so ellipsis-truncated text stays readable.
+  const overflowTitle = col.render ? undefined : String(rawValue ?? '');
 
   if (col.editable && hasOnUpdate) {
     return (
       <button
         type="button"
+        tabIndex={0}
         className={cl.editableCell}
         title={tCell('clickToEdit')}
         onClick={(e) => {
           e.stopPropagation();
-          onStartEdit(rowId, col.key, row[col.key]);
+          onStartEdit(rowId, col.key, rawValue);
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === 'F2') {
             e.preventDefault();
             e.stopPropagation();
-            onStartEdit(rowId, col.key, row[col.key]);
+            onStartEdit(rowId, col.key, rawValue);
           }
         }}
       >
         {content}
       </button>
+    );
+  }
+
+  if (overflowTitle) {
+    return (
+      <span className="block overflow-hidden text-ellipsis whitespace-nowrap" title={overflowTitle}>
+        {content}
+      </span>
     );
   }
 

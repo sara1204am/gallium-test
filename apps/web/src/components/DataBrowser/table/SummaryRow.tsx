@@ -31,9 +31,14 @@ export function SummaryRow<R extends Row>({
       {hasExpandableRows && <td className={cl.summaryCell} />}
       {visibleCols.map((col, index) => (
         <td key={col.key} className={cl.summaryCell}>
-          {index === 0 && !summaryCells.get(col.key)
-            ? (typeof summaryRow === 'object' ? summaryRow.label : undefined) ?? t('summary.label')
-            : summaryCells.get(col.key)}
+          {index === 0 && !summaryCells.get(col.key) ? (
+            <span style={{ color: 'var(--color-muted)' }}>
+              {'Σ '}
+              {(typeof summaryRow === 'object' ? summaryRow.label : undefined) ?? t('summary.label')}
+            </span>
+          ) : (
+            summaryCells.get(col.key)
+          )}
         </td>
       ))}
       {hasRowActions && <td className={cl.summaryCell} />}

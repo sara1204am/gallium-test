@@ -168,12 +168,20 @@
       "moveRightAriaLabel": "نقل العمود إلى اليمين",
       "resizeAriaLabel": "تغيير حجم {column}",
       "resetDefaults": "إعادة الضبط",
-      "done": "تم"
+      "done": "تم",
+      "dragSoon": "Drag to reorder (coming soon)",
+      "hidden": "Hidden",
+      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "pinnedTag": "pinned",
+      "visible": "Visible"
     },
     "view": {
       "namePlaceholder": "اسم العرض…",
       "saveCurrent": "حفظ الحالي",
-      "deleteAriaLabel": "حذف العرض"
+      "deleteAriaLabel": "حذف العرض",
+      "empty": "No saved views yet.",
+      "filterCount": "{count, plural, one {# filter} other {# filters}}",
+      "savedViews": "Saved Views"
     },
     "bulk": {
       "selectAllAriaLabel": "تحديد جميع الصفوف",
@@ -187,13 +195,19 @@
       "field": "الحقل",
       "value": "القيمة",
       "cancel": "إلغاء",
-      "apply": "تطبيق"
+      "apply": "تطبيق",
+      "applying": "Applying…",
+      "choosePlaceholder": "Choose…",
+      "done": "Done!",
+      "preview": "Will set <field>field</field> = <value>value</value>",
+      "valuePlaceholder": "New value…"
     },
     "group": {
       "byAriaLabel": "تجميع الصفوف حسب",
       "none": "بدون تجميع",
       "unknown": "غير معروف",
-      "by": "تجميع حسب"
+      "by": "تجميع حسب",
+      "activeLabel": "Group: {field}"
     },
     "expand": {
       "columnAriaLabel": "عناصر تحكم الصف الموسع",
@@ -226,7 +240,11 @@
       "operatorAriaLabel": "عامل الفلتر",
       "valueAriaLabel": "قيمة الفلتر",
       "removeConditionAriaLabel": "إزالة الشرط",
-      "addCondition": "+ شرط"
+      "addCondition": "+ شرط",
+      "chipGroupLabel": "Group {number} ({count})",
+      "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
+      "matchAll": "match all conditions",
+      "matchAny": "match any conditions"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -244,7 +262,13 @@
       "errorSummary": "تعذّر إنشاء الملخص.",
       "defaultSummaryIntent": "ملخص الفلتر المطبّق",
       "qualityBadgeTitle": "تغطية {pct}% لـ {col}",
-      "anomalyBadgeTitle": "{n} قيم >3σ في {col}"
+      "anomalyBadgeTitle": "{n} قيم >3σ في {col}",
+      "thinking": "Thinking…",
+      "dismiss": "Dismiss",
+      "queryHeading": "Natural language query",
+      "summaryHeading": "Summary",
+      "dataQualityHeading": "Data quality",
+      "noQuality": "No quality metrics available."
     },
     "refresh": "تحديث",
     "settings": {
@@ -266,6 +290,27 @@
       "total": "إجمالي",
       "filtersActive": "فلتر نشط",
       "filtersActive_plural": "فلاتر نشطة"
+    },
+    "aiAssistantShortcut": "AI Assistant ⌘K",
+    "toggleTheme": "Toggle theme",
+    "hideFooter": "Hide footer",
+    "showFooter": "Show footer",
+    "loadingAriaLabel": "Loading data",
+    "densityLabel": {
+      "comfortable": "Comfortable",
+      "compact": "Compact",
+      "normal": "Normal"
+    },
+    "export": {
+      "csvLabel": "Export CSV",
+      "filtersSub": "Current filters & visible columns",
+      "pdfLabel": "Export PDF",
+      "pdfSub": "Table layout, current filters",
+      "xlsxLabel": "Export Excel (.xlsx)"
+    },
+    "viewMode": {
+      "card": "Cards",
+      "table": "Table"
     }
   },
   "contactForm": {

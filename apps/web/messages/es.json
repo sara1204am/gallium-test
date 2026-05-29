@@ -168,12 +168,20 @@
       "moveRightAriaLabel": "Mover columna a la derecha",
       "resizeAriaLabel": "Redimensionar {column}",
       "resetDefaults": "Restaurar valores",
-      "done": "Hecho"
+      "done": "Hecho",
+      "dragSoon": "Drag to reorder (coming soon)",
+      "hidden": "Hidden",
+      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "pinnedTag": "pinned",
+      "visible": "Visible"
     },
     "view": {
       "namePlaceholder": "Nombre de la vista…",
       "saveCurrent": "Guardar actual",
-      "deleteAriaLabel": "Eliminar vista"
+      "deleteAriaLabel": "Eliminar vista",
+      "empty": "No saved views yet.",
+      "filterCount": "{count, plural, one {# filter} other {# filters}}",
+      "savedViews": "Saved Views"
     },
     "bulk": {
       "selectAllAriaLabel": "Seleccionar todas las filas",
@@ -187,13 +195,19 @@
       "field": "Campo",
       "value": "Valor",
       "cancel": "Cancelar",
-      "apply": "Aplicar"
+      "apply": "Aplicar",
+      "applying": "Applying…",
+      "choosePlaceholder": "Choose…",
+      "done": "Done!",
+      "preview": "Will set <field>field</field> = <value>value</value>",
+      "valuePlaceholder": "New value…"
     },
     "group": {
       "byAriaLabel": "Agrupar filas por",
       "none": "Sin agrupación",
       "unknown": "Desconocido",
-      "by": "Agrupar por"
+      "by": "Agrupar por",
+      "activeLabel": "Group: {field}"
     },
     "expand": {
       "columnAriaLabel": "Controles de fila expandida",
@@ -226,7 +240,11 @@
       "operatorAriaLabel": "Operador de filtro",
       "valueAriaLabel": "Valor de filtro",
       "removeConditionAriaLabel": "Eliminar condición",
-      "addCondition": "+ condición"
+      "addCondition": "+ condición",
+      "chipGroupLabel": "Group {number} ({count})",
+      "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
+      "matchAll": "match all conditions",
+      "matchAny": "match any conditions"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -244,7 +262,13 @@
       "errorSummary": "No se pudo generar el resumen.",
       "defaultSummaryIntent": "Resumen del filtro aplicado",
       "qualityBadgeTitle": "Cobertura {pct}% en {col}",
-      "anomalyBadgeTitle": "{n} valores >3σ en {col}"
+      "anomalyBadgeTitle": "{n} valores >3σ en {col}",
+      "thinking": "Thinking…",
+      "dismiss": "Dismiss",
+      "queryHeading": "Natural language query",
+      "summaryHeading": "Summary",
+      "dataQualityHeading": "Data quality",
+      "noQuality": "No quality metrics available."
     },
     "refresh": "Actualizar",
     "settings": {
@@ -266,6 +290,27 @@
       "total": "en total",
       "filtersActive": "filtro activo",
       "filtersActive_plural": "filtros activos"
+    },
+    "aiAssistantShortcut": "AI Assistant ⌘K",
+    "toggleTheme": "Toggle theme",
+    "hideFooter": "Hide footer",
+    "showFooter": "Show footer",
+    "loadingAriaLabel": "Loading data",
+    "densityLabel": {
+      "comfortable": "Comfortable",
+      "compact": "Compact",
+      "normal": "Normal"
+    },
+    "export": {
+      "csvLabel": "Export CSV",
+      "filtersSub": "Current filters & visible columns",
+      "pdfLabel": "Export PDF",
+      "pdfSub": "Table layout, current filters",
+      "xlsxLabel": "Export Excel (.xlsx)"
+    },
+    "viewMode": {
+      "card": "Cards",
+      "table": "Table"
     }
   },
   "contactForm": {

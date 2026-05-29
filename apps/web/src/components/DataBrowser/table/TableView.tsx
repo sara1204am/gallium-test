@@ -133,13 +133,22 @@ export function TableView<R extends Row>({
 }: TableViewProps<R>) {
   const t = useTranslations('dataBrowser');
 
+  // Sticky-left offset for pinned columns: checkbox (42px) + expand chevron (30px).
+  const pinnedLeftOffset = (hasCheckboxCol ? 42 : 0) + (hasExpandableRows ? 30 : 0);
+
   const renderHeaderCol = (col: BrowserColumn<R>, pinned: boolean) => (
     <th
       key={col.key}
-      className={pinned ? `${cl.th} left-0` : cl.th}
-      style={{ width: col.width, minWidth: col.minWidth, maxWidth: col.maxWidth, cursor: col.sortable ? 'pointer' : 'default' }}
+      className={pinned ? `${cl.th} sticky z-[4]` : cl.th}
+      style={{
+        width: col.width,
+        minWidth: col.minWidth,
+        maxWidth: col.maxWidth,
+        cursor: col.sortable ? 'pointer' : 'default',
+        ...(pinned ? { left: pinnedLeftOffset, background: 'var(--color-surface)' } : null),
+      }}
       onClick={col.sortable ? () => toggleSort(col.key) : undefined}
-      aria-sort={sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      aria-sort={col.sortable ? (sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
     >
       <span className={cl.thInner}>
         {col.header}
@@ -165,7 +174,11 @@ export function TableView<R extends Row>({
       style={{ position: 'relative' }}
     >
       {loading && (
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--color-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}>
+        <div
+          role="status"
+          aria-label={t('loadingAriaLabel')}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--color-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}
+        >
           <div style={{ height: '100%', width: '60%', background: 'var(--color-primary)', borderRadius: 2, animation: 'databrowser-progress 1.2s ease-in-out infinite' }} />
         </div>
       )}
@@ -204,8 +217,8 @@ export function TableView<R extends Row>({
             if (item.kind === 'group') {
               const { group } = item;
               return (
-                <tr key={`group-${group.value}`} className={cl.groupRow}>
-                  <td colSpan={colSpan} className={cl.groupCell}>
+                <tr key={`group-${group.value}`} className={cl.groupRow} style={{ background: 'var(--color-surface-raised)' }}>
+                  <td colSpan={colSpan} className={cl.groupCell} style={{ background: 'var(--color-surface-raised)' }}>
                     <button
                       type="button"
                       className={cl.groupToggle}
@@ -234,7 +247,13 @@ export function TableView<R extends Row>({
             return (
               <Fragment key={id}>
                 <tr
-                  className={[cl.tr, isSelected ? cl.trSelected : '', highlight?.className ?? '', onRowClick ? 'cursor-pointer' : 'cursor-default'].join(' ')}
+                  className={[
+                    cl.tr,
+                    isSelected ? cl.trSelected : '',
+                    highlight?.className ?? '',
+                    !isSelected && !highlight ? 'hover:bg-[var(--color-surface)]' : '',
+                    onRowClick ? 'cursor-pointer' : 'cursor-default',
+                  ].join(' ')}
                   style={{ ...(enableVirtual ? { height: rowHeight } : undefined), ...highlight?.style }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   onContextMenu={rowActions ? (e) => {
@@ -278,8 +297,12 @@ export function TableView<R extends Row>({
                   {pinnedCols.map((col) => (
                     <td
                       key={col.key}
-                      className={[cl.td, 'sticky left-0 z-[1]', enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
-                      style={{ background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)' }}
+                      className={[cl.td, 'sticky z-[1] overflow-hidden whitespace-nowrap text-ellipsis'].join(' ')}
+                      style={{
+                        left: pinnedLeftOffset,
+                        maxWidth: col.maxWidth ?? col.width ?? 200,
+                        background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)',
+                      }}
                       onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
                     >
                       <CellContent
@@ -299,7 +322,8 @@ export function TableView<R extends Row>({
                   {unpinnedCols.map((col) => (
                     <td
                       key={col.key}
-                      className={[cl.td, enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
+                      className={[cl.td, 'overflow-hidden whitespace-nowrap text-ellipsis'].join(' ')}
+                      style={{ maxWidth: col.maxWidth ?? col.width ?? 200 }}
                       onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
                     >
                       <CellContent
@@ -340,7 +364,7 @@ export function TableView<R extends Row>({
                   )}
                 </tr>
                 {hasExpandableRows && isExpanded && (
-                  <ExpandedDetail row={row} colSpan={colSpan} renderExpandedRow={renderExpandedRow} />
+                  <ExpandedDetail row={row} colSpan={colSpan} columns={visibleCols} renderExpandedRow={renderExpandedRow} />
                 )}
               </Fragment>
             );
@@ -373,7 +397,7 @@ export function TableView<R extends Row>({
 
           {!loading && !isEmpty && error && (
             <tr>
-              <td colSpan={colSpan} className={cl.errorCell}>
+              <td colSpan={colSpan} className={cl.errorCell} role="alert">
                 {error}
                 <button
                   type="button"

@@ -42,21 +42,27 @@ export function SavedViewsMenu({
       {open && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setOpen(() => false)} />
-          <div className={cl.popover} style={{ minWidth: 260, right: 0, zIndex: 199 }}>
-            <div className={cl.viewsPanelRow}>
-              <input type="text" placeholder={t('view.namePlaceholder')} value={viewName} onChange={(e) => setViewName(e.target.value)} className={cl.viewNameInput} />
-              <button type="button" onClick={onSaveView} disabled={!viewName.trim()} className={cl.toolbarBtn}>{t('view.saveCurrent')}</button>
-            </div>
+          <div className={cl.popover} style={{ minWidth: 270, right: 0, zIndex: 199 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{t('view.savedViews')}</div>
+            {views.length === 0 && (
+              <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: '0 0 4px' }}>{t('view.empty')}</p>
+            )}
             {views.length > 0 && (
               <div className={cl.viewsList}>
                 {views.map((v) => (
                   <div key={v.id} className={cl.viewItem}>
                     <button type="button" onClick={() => onApplyView(v.id)} className={cl.viewNameBtn}>{v.name}</button>
+                    <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('view.filterCount', { count: Object.keys(v.filters ?? {}).length })}</span>
                     <button type="button" onClick={() => onDeleteView(v.id)} className={cl.viewDeleteBtn} aria-label={t('view.deleteAriaLabel')}>×</button>
                   </div>
                 ))}
               </div>
             )}
+            <div className={cl.viewsPanelRow} style={{ marginTop: 8 }}>
+              <input type="text" placeholder={t('view.namePlaceholder')} value={viewName} onChange={(e) => setViewName(e.target.value)} className={cl.viewNameInput}
+                onKeyDown={(e) => { if (e.key === 'Enter' && viewName.trim()) onSaveView(); }} />
+              <button type="button" onClick={onSaveView} disabled={!viewName.trim()} className={cl.toolbarBtn}>{t('view.saveCurrent')}</button>
+            </div>
           </div>
         </>
       )}
