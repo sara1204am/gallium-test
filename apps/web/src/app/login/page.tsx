@@ -34,6 +34,7 @@ export default async function LoginPage() {
     overlayText: login?.overlayText ?? '',
     solidColor: login?.solidColor ?? '#2563eb',
     brandingLogoH: branding?.logoH ?? null,
+    platformName,
   };
 
   const languageSelector = (
@@ -163,7 +164,16 @@ export default async function LoginPage() {
 
       <div className="w-full max-w-[400px] relative z-10">
         <div className="text-center mb-8">
-           <h1 className="text-4xl font-extrabold bg-gradient-to-r from-[var(--color-primary)] to-[#bfdbfe] bg-clip-text text-transparent drop-shadow-[0_2px_3px_rgba(0,0,0,0.08)]" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}>{platformName}</h1>
+          {branding?.logoH ? (
+            <img
+              src={branding.logoH}
+              alt={platformName}
+              className="mx-auto"
+              style={{ maxHeight: 56, marginBottom: 0 }}
+            />
+          ) : (
+            <h1 className="text-4xl font-extrabold bg-gradient-to-r from-[var(--color-primary)] to-[#bfdbfe] bg-clip-text text-transparent drop-shadow-[0_2px_3px_rgba(0,0,0,0.08)]" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.15)' }}>{platformName}</h1>
+          )}
           <p className="mt-3 text-sm text-[var(--color-muted)]">
             {t('login.subtitle')}
           </p>

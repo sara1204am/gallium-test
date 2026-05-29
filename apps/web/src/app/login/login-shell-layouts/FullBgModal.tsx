@@ -6,10 +6,11 @@ interface LayoutProps {
   overlayText: string;
   solidColor: string;
   brandingLogoH: string | null;
+  platformName: string;
   children: ReactNode;
 }
 
-export function FullBgModal({ imageUrls, overlayText, brandingLogoH, children }: LayoutProps) {
+export function FullBgModal({ imageUrls, overlayText, brandingLogoH, platformName, children }: LayoutProps) {
   return (
     <div
       style={{
@@ -83,8 +84,12 @@ export function FullBgModal({ imageUrls, overlayText, brandingLogoH, children }:
           boxShadow: '0 8px 40px rgba(0,0,0,0.3)',
         }}
       >
-        {brandingLogoH && (
-          <img src={brandingLogoH} alt="" style={{ maxHeight: 40, marginBottom: 24 }} />
+        {brandingLogoH ? (
+          <img src={brandingLogoH} alt={platformName} style={{ maxHeight: 40, marginBottom: 24 }} />
+        ) : (
+          <h2 style={{ margin: '0 0 24px', fontSize: 28, fontWeight: 700, color: 'var(--color-fg)' }}>
+            {platformName}
+          </h2>
         )}
         {children}
       </div>

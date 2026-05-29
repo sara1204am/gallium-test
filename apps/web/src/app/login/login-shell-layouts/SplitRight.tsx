@@ -6,10 +6,11 @@ interface LayoutProps {
   overlayText: string;
   solidColor: string;
   brandingLogoH: string | null;
+  platformName: string;
   children: ReactNode;
 }
 
-export function SplitRight({ imageUrls, overlayText, brandingLogoH, children }: LayoutProps) {
+export function SplitRight({ imageUrls, overlayText, brandingLogoH, platformName, children }: LayoutProps) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex' }}>
       {/* Form panel — left side */}
@@ -25,8 +26,12 @@ export function SplitRight({ imageUrls, overlayText, brandingLogoH, children }: 
         }}
       >
         <div style={{ width: '100%', maxWidth: 400 }}>
-          {brandingLogoH && (
-            <img src={brandingLogoH} alt="" style={{ maxHeight: 40, marginBottom: 24 }} />
+          {brandingLogoH ? (
+            <img src={brandingLogoH} alt={platformName} style={{ maxHeight: 40, marginBottom: 24 }} />
+          ) : (
+            <h2 style={{ margin: '0 0 24px', fontSize: 28, fontWeight: 700, color: 'var(--color-fg)' }}>
+              {platformName}
+            </h2>
           )}
           {children}
         </div>
