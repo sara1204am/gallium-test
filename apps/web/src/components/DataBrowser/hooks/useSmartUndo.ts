@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import type { UndoEntry } from './types';
+import type { UndoEntry } from '../types';
 
 const UNDO_TTL_MS = 5_000;
 

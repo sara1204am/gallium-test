@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { DataBrowserCard } from './DataBrowserCard';
-import { DataBrowserKanban } from './DataBrowserKanban';
-import { DataBrowserAiPanel, type AiFieldDescriptor } from './DataBrowserAiPanel';
-import { FilterBuilder } from './FilterBuilder';
+import { CardView } from './views/CardView';
+import { KanbanView } from './views/KanbanView';
+import { AiPanel, type AiFieldDescriptor } from './panels/AiPanel';
+import { FilterBuilder } from './filters/FilterBuilder';
 import { exportToCsv } from './exportCsv';
 import { exportToPdf } from './exportPdf';
 import { exportToXlsx } from './exportXlsx';
@@ -28,10 +28,10 @@ import type {
   SummaryConfig,
   ViewMode,
 } from './types';
-import { useSavedViews } from './useSavedViews';
-import { useOnlineStatus } from './useOnlineStatus';
-import { useSmartUndo } from './useSmartUndo';
-import { VIRTUAL_ROW_HEIGHT, useVirtualRows } from './useVirtualRows';
+import { useSavedViews } from './hooks/useSavedViews';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { useSmartUndo } from './hooks/useSmartUndo';
+import { useVirtualRows } from './hooks/useVirtualRows';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 
@@ -120,7 +120,7 @@ interface Props<R extends Row> {
   /** Content rendered between the toolbar row and the table (e.g. active filter chips). */
   subToolbar?: React.ReactNode;
   /**
-   * Override the generic `DataBrowserCard` rendering when `viewMode === 'card'`.
+   * Override the generic `CardView` rendering when `viewMode === 'card'`.
    * Receives the row plus a context with `selected` + handlers so the custom
    * card can wire selection and clicks consistently with the table view.
    */
@@ -732,7 +732,7 @@ export function DataBrowser<R extends Row>({
 
       {/* ── AI panel (opt-in via `ai` prop, shown on demand) ── */}
       {ai && showAi && (
-        <DataBrowserAiPanel
+        <AiPanel
           aiModule={ai.module}
           aiFields={ai.fields}
           columns={columns}
@@ -1138,7 +1138,7 @@ export function DataBrowser<R extends Row>({
 
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
-        <DataBrowserKanban
+        <KanbanView
           rows={displayedRows}
           columns={visibleCols}
           rowKey={rowKey}
@@ -1166,7 +1166,7 @@ export function DataBrowser<R extends Row>({
                 })}
           </div>
         ) : (
-          <DataBrowserCard
+          <CardView
             rows={displayedRows}
             columns={visibleCols}
             rowKey={rowKey}

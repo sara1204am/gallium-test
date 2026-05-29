@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import type { BrowserColumn, Row, RowAction } from './types';
+import type { BrowserColumn, Row, RowAction } from '../types';
 
 interface Props<R extends Row> {
   rows: R[];
@@ -15,7 +15,7 @@ interface Props<R extends Row> {
   emptyNode?: ReactNode;
 }
 
-export function DataBrowserCard<R extends Row>({
+export function CardView<R extends Row>({
   rows,
   columns,
   rowKey,

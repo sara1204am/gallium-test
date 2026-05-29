@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { SavedView } from './types';
+import type { SavedView } from '../types';
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;

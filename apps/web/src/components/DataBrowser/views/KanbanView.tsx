@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useMemo, useRef, useState } from 'react';
-import type { BrowserColumn, Row } from './types';
+import type { BrowserColumn, Row } from '../types';
 
 interface Props<R extends Row> {
   rows: R[];
@@ -14,7 +14,7 @@ interface Props<R extends Row> {
   emptyNode?: ReactNode;
 }
 
-export function DataBrowserKanban<R extends Row>({
+export function KanbanView<R extends Row>({
   rows,
   columns,
   rowKey,

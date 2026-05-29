@@ -174,7 +174,7 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   });
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <CompletionDashboard
         onFilterClick={(filter) => {
           const params = new URLSearchParams(sp.toString());
@@ -264,6 +264,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         }}
       />
       <UndoDeleteToast />
-    </>
+    </div>
   );
 }

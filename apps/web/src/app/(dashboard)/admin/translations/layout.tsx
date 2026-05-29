@@ -43,6 +43,7 @@ export default async function TranslationManagerLayout({
   return (
     <div
       className={`tm-root ${dmSans.variable} ${jetBrainsMono.variable}`}
+      style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <TranslationsToastProvider>
         <SpotlightProvider>

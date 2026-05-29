@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { BrowserColumn, FilterCondition, FilterGroup, Row } from './types';
+import type { BrowserColumn, FilterCondition, FilterGroup, Row } from '../types';
 
 interface Props<R extends Row> {
   columns: BrowserColumn<R>[];

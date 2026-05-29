@@ -9,7 +9,7 @@
 // inside the client.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { BrowserColumn, FilterGroup, Row } from './types';
+import type { BrowserColumn, FilterGroup, Row } from '../types';
 
 export interface AiFieldDescriptor {
   name: string;
@@ -32,7 +32,7 @@ interface AnomalyRow {
   outliers: number | null;
 }
 
-export interface DataBrowserAiPanelProps<R extends Row> {
+export interface AiPanelProps<R extends Row> {
   /** Maps to the server-side stats whitelist + capability key. */
   aiModule: 'beneficiary';
   /** Field descriptors for NL → filter parsing. */
@@ -89,7 +89,7 @@ function buildBreakdowns<R extends Row>(
   });
 }
 
-export function DataBrowserAiPanel<R extends Row>(props: DataBrowserAiPanelProps<R>) {
+export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
   const { aiModule, aiFields, columns, visibleRows, onApplyFilters, onApplyColumns, onApplySort } = props;
   const t = useTranslations('dataBrowser');
 

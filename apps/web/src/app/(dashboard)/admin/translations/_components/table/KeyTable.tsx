@@ -89,7 +89,7 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
   };
 
   return (
-    <div style={{ flex: 1, overflow: 'auto', padding: '0 0 80px' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
       {/* Mobile (≤767px): compact card list instead of the wide table (P1-2).
           `tm-mobile-only` supplies the desktop `display:none` base that the
           `tm-table-mobile-cards` media rule flips on at ≤767px. */}
@@ -105,8 +105,11 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
         />
       </div>
 
-      {/* Desktop/tablet: the DataTable inside a horizontal-scroll guard (P1-1). */}
-      <div className="tm-table-desktop tm-hscroll">
+      {/* Desktop/tablet: scrollable DataTable — PrimeReact scrollable mode handles
+          both horizontal scroll (thead+tbody in sync) and vertical scroll (tbody only),
+          with the thead rendered sticky. tm-hscroll is intentionally omitted here
+          because it would create a nested scroll context that breaks sticky. */}
+      <div className="tm-table-desktop" style={{ flex: 1, minHeight: 0 }}>
       <DataTable
         value={rows}
         lazy
@@ -122,6 +125,8 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
         onSelectionChange={onSelChange}
         dataKey="id"
         emptyMessage={t('emptyMessage')}
+        scrollable
+        scrollHeight="flex"
         style={{ fontFamily: 'var(--tm-font)' }}
         rowClassName={() => 'tm-keyrow'}
       >

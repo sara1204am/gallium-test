@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Tooltip } from 'primereact/tooltip';
-import { useOnlineStatus } from '@/components/DataBrowser/useOnlineStatus';
+import { useOnlineStatus } from '@/components/DataBrowser/hooks/useOnlineStatus';
 import { ExportDialog } from './ExportDialog';
 
 export interface ExportButtonProps {

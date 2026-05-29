@@ -31,7 +31,7 @@ export default async function TranslationsPage() {
   });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <TabsBar />
       <TranslationsClient languages={langs} />
     </div>
