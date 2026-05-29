@@ -231,7 +231,8 @@
       "tag": "Aggiungi un tag e premi Invio"
     },
     "consent": {
-      "label": "Consenso fornito (GDPR / comunicazioni)"
+      "label": "Consenso fornito (GDPR / comunicazioni)",
+      "gdprTitle": "Consenso dati (GDPR)"
     },
     "errors": {
       "firstNameRequired": "Il nome è obbligatorio"
@@ -240,8 +241,18 @@
       "cancel": "Annulla",
       "saving": "Salvataggio…",
       "saveChanges": "Salva modifiche",
-      "createContact": "Crea contatto"
-    }
+      "createContact": "Crea contatto",
+      "previousStep": "Precedente",
+      "nextStep": "Avanti"
+    },
+    "steps": {
+      "basicData": "Dati base",
+      "contact": "Contatto",
+      "tags": "Etichette",
+      "notes": "Note",
+      "preferences": "Preferenze"
+    },
+    "completeness": "Completezza"
   },
   "annotationCanvas": {
     "title": "Annota screenshot",
@@ -305,6 +316,10 @@
     "addressBook": {
       "title": "Rubrica",
       "caption": "Gestisci i contatti. Cerca, aggiungi, modifica o rimuovi voci.",
+      "importAction": "Importa",
+      "qualityAction": "Qualità",
+      "contacts": "contatti",
+      "active": "attivi",
       "newContact": "Nuovo contatto",
       "editContact": "Modifica contatto",
       "editContactName": "Modifica {name}",
@@ -372,6 +387,8 @@
       "colTags": "Etichette",
       "colFollowUp": "Follow-up",
       "colScore": "Punteggio",
+      "savedContact": "Modifiche salvate",
+      "createdContact": "Contatto creato",
       "colQuality": "Qualità",
       "detail": {
         "deleteConfirm": "Spostare \"{name}\" nel cestino?",
@@ -383,12 +400,19 @@
         "tabActivity": "Attività",
         "tabRelationships": "Relazioni",
         "tabCompose": "Componi",
+        "overdueLabel": "Follow-up scaduto",
         "tabDuplicates": "Duplicati",
         "vcard": "vCard",
         "qrCode": "Codice QR",
         "qrDialogTitle": "Codice QR del contatto",
         "qrScanHint": "Scansiona per aprire la vCard di questo contatto",
-        "deleteHeader": "Elimina contatto"
+        "deleteHeader": "Elimina contatto",
+        "statCompleteness": "Completezza",
+        "statAiScore": "Punteggio IA",
+        "statLastContact": "Ultimo contatto",
+        "statStatus": "Stato",
+        "statStatusActive": "Attivo",
+        "statStatusInactive": "Inattivo"
       },
       "filter": {
         "title": "Filtra contatti",
@@ -449,8 +473,22 @@
           "noData": "Nessun dato è stato estratto automaticamente. Compila i campi.",
           "back": "Indietro",
           "saveContact": "Salva contatto"
-        }
-      }
+        },
+        "statAvgCompleteness": "Completezza media",
+        "statAvgCompletenessHint": "media su tutti i contatti",
+        "healthBarTitle": "Salute della rubrica",
+        "healthLow": "Basso (<40%)",
+        "healthAcceptable": "Accettabile (40-70%)",
+        "healthOptimal": "Ottimale (>70%)"
+      },
+      "quickFilterAll": "Tutti",
+      "quickFilterActive": "Attivi",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Scaduti",
+      "quickFilterNoEmail": "Senza email",
+      "resultsCount": "risultati",
+      "paginatorShowing": "Mostrando",
+      "paginatorOf": "di"
     },
     "beneficiaries": {
       "title": "Beneficiari",
@@ -1827,6 +1865,127 @@
           "unknown": "Errore sconosciuto."
         }
       }
+    },
+    "systemSettings": {
+      "metaTitle": "System settings",
+      "breadcrumb": "System settings",
+      "title": "System settings",
+      "subtitle": "Platform-wide settings (superadmin only).",
+      "superadminBadge": "Superadmin only",
+      "tabs": {
+        "themes": "Themes",
+        "language": "Language",
+        "branding": "Branding",
+        "login": "Login",
+        "consent": "Consent"
+      },
+      "themes": {
+        "title": "Default theme",
+        "loading": "Loading…",
+        "light": "Light",
+        "dark": "Dark",
+        "setDefault": "Set default",
+        "default": "Active",
+        "saving": "Saving…",
+        "save": "Save changes",
+        "reset": "Reset",
+        "saved": "Theme saved",
+        "customTitle": "Custom colors",
+        "customHelper": "Dark mode is automatically derived from the primary color.",
+        "resetCustom": "Reset to Default",
+        "names": {
+          "default": "Default",
+          "ocean": "Ocean",
+          "forest": "Forest",
+          "sunset": "Sunset",
+          "custom": "Custom"
+        },
+        "tokens": {
+          "primary": "Primary",
+          "primaryFg": "Primary text",
+          "bg": "Background",
+          "fg": "Text",
+          "border": "Border",
+          "muted": "Muted",
+          "danger": "Danger",
+          "radius": "Radius"
+        }
+      },
+      "language": {
+        "description": "Default system language. Users can override this in their preferences.",
+        "selectLabel": "Default language",
+        "cacheInfo": "Changes apply within 60 s (Redis cache TTL in i18n/request.ts).",
+        "saving": "Saving…",
+        "save": "Save language",
+        "saved": "Language saved",
+        "names": {
+          "en": "English",
+          "es": "Spanish",
+          "fr": "French",
+          "pt": "Portuguese",
+          "de": "German",
+          "it": "Italian",
+          "ar": "Arabic"
+        }
+      },
+      "branding": {
+        "platformNameTitle": "Platform name",
+        "platformNameLabel": "Name",
+        "platformNameHint": "Appears in the sidebar and on the login screen.",
+        "logosTitle": "Logos",
+        "uploadHorizontal": "Upload horizontal logo",
+        "uploadHorizontalHint": "PNG/SVG, max 2 MB",
+        "uploadVertical": "Upload vertical/square logo",
+        "uploadVerticalHint": "PNG/SVG, max 2 MB",
+        "presetsTitle": "Preset logos",
+        "presetsDisabledWarning": "Remove the custom logo to use presets.",
+        "presets": {
+          "filled": "Filled",
+          "outline": "Outline",
+          "gradient": "Gradient",
+          "mono": "Monochrome",
+          "rounded": "Rounded",
+          "sharp": "Sharp"
+        },
+        "faviconTitle": "Favicon",
+        "faviconUpload": "Upload favicon (512×512)",
+        "faviconHint": "Square PNG/JPG",
+        "discard": "Discard changes",
+        "save": "Save branding",
+        "saving": "Saving…",
+        "saved": "Branding saved"
+      },
+      "login": {
+        "layoutLabel": "Layout",
+        "layouts": {
+          "split-left": "Image left",
+          "split-right": "Image right",
+          "fullbg-modal": "Full background",
+          "solid-color-modal": "Solid color"
+        },
+        "solidColor": "Background color",
+        "imagesLabel": "Background images (max 6)",
+        "overlayLabel": "Overlay text",
+        "overlayPlaceholder": "E.g. Empowering communities with data",
+        "previewLabel": "Preview",
+        "save": "Save login",
+        "saving": "Saving…",
+        "saved": "Settings saved"
+      },
+      "consent": {
+        "cardBg": "Card background",
+        "cardFg": "Text",
+        "accentColor": "Accent color",
+        "borderColor": "Border color",
+        "fontFamily": "Font",
+        "showLogo": "Show logo",
+        "bannerLabel": "Top banner",
+        "bannerUpload": "Upload banner",
+        "previewLabel": "Preview",
+        "save": "Save consent",
+        "saving": "Saving…",
+        "saved": "Style saved"
+      }
     }
   },
   "accessPages": {
@@ -2471,7 +2630,8 @@
       "settings": "[TODO] Settings",
       "reportDesigner": "Report Designer",
       "formEngine": "Form Engine",
-      "bugReports": "[TODO] Bug reports"
+      "bugReports": "[TODO] Bug reports",
+      "systemSettings": "[TODO] System settings"
     },
     "search": {
       "open": "[TODO] Open search",

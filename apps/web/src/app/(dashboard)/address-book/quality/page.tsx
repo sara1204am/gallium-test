@@ -367,8 +367,56 @@ export default function DataQualityPage() {
           <StatCard label={t('addressBook.quality.statNoOrg')} value={quality.noOrganization} total={quality.total} color="#d97706" icon="pi-building" />
           <StatCard label={t('addressBook.quality.statOverdue')} value={quality.overdue} total={quality.total} color="#dc2626" icon="pi-clock" />
           <StatCard label={t('addressBook.quality.statNoConsent')} value={quality.noConsent} total={quality.total} color="#dc2626" icon="pi-shield" />
+          {quality.avgCompleteness !== undefined && (
+            <div style={{
+              border: '1px solid var(--color-border)', borderRadius: 10, padding: '16px 20px',
+              display: 'flex', flexDirection: 'column', gap: 8, flex: '1 1 160px', minWidth: 140,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#22a06b' }}>
+                <i className="pi pi-chart-pie" />
+                <span style={{ fontSize: 12, fontWeight: 500 }}>{t('addressBook.quality.statAvgCompleteness')}</span>
+              </div>
+              <div style={{ fontSize: 28, fontWeight: 700, color: quality.avgCompleteness >= 80 ? '#22a06b' : quality.avgCompleteness >= 40 ? '#d68800' : '#e24c4c' }}>
+                {quality.avgCompleteness}%
+              </div>
+              <ProgressBar value={quality.avgCompleteness} showValue={false} style={{ height: 4 }} color={quality.avgCompleteness >= 80 ? '#22a06b' : quality.avgCompleteness >= 40 ? '#d68800' : '#e24c4c'} />
+              <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('addressBook.quality.statAvgCompletenessHint')}</span>
+            </div>
+          )}
         </div>
       ) : null}
+
+      {/* ── Health bar ── */}
+      {quality && (
+        <div style={{
+          border: '1px solid var(--color-border)', borderRadius: 10, padding: '16px 20px',
+          marginBottom: 24,
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontWeight: 600, fontSize: 14 }}>
+              <i className="pi pi-heart-fill" style={{ marginRight: 8, color: '#e24c4c' }} />
+              {t('addressBook.quality.healthBarTitle')}
+            </span>
+            <span style={{
+              fontWeight: 700, fontSize: 22,
+              color: (quality.avgCompleteness ?? 0) >= 70 ? '#22a06b' : (quality.avgCompleteness ?? 0) >= 40 ? '#d68800' : '#e24c4c',
+            }}>
+              {quality.avgCompleteness ?? 0}%
+            </span>
+          </div>
+          <ProgressBar
+            value={quality.avgCompleteness ?? 0}
+            showValue={false}
+            style={{ height: 12, borderRadius: 6 }}
+            color={(quality.avgCompleteness ?? 0) >= 70 ? '#22a06b' : (quality.avgCompleteness ?? 0) >= 40 ? '#d68800' : '#e24c4c'}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+            <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('addressBook.quality.healthLow')}</span>
+            <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('addressBook.quality.healthAcceptable')}</span>
+            <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('addressBook.quality.healthOptimal')}</span>
+          </div>
+        </div>
+      )}
 
       {/* ── Duplicate pairs ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>

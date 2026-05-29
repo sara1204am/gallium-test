@@ -231,7 +231,8 @@
       "tag": "Añade etiqueta y pulsa Intro"
     },
     "consent": {
-      "label": "Consentimiento otorgado (RGPD / comunicaciones)"
+      "label": "Consentimiento otorgado (RGPD / comunicaciones)",
+      "gdprTitle": "Consentimiento de datos (RGPD)"
     },
     "errors": {
       "firstNameRequired": "El nombre es obligatorio"
@@ -240,8 +241,18 @@
       "cancel": "Cancelar",
       "saving": "Guardando…",
       "saveChanges": "Guardar cambios",
-      "createContact": "Crear contacto"
-    }
+      "createContact": "Crear contacto",
+      "previousStep": "Anterior",
+      "nextStep": "Siguiente"
+    },
+    "steps": {
+      "basicData": "Datos básicos",
+      "contact": "Contacto",
+      "tags": "Etiquetas",
+      "notes": "Notas",
+      "preferences": "Preferencias"
+    },
+    "completeness": "Completitud"
   },
   "annotationCanvas": {
     "title": "Anotar captura de pantalla",
@@ -305,6 +316,10 @@
     "addressBook": {
       "title": "Agenda",
       "caption": "Gestiona contactos. Busca, añade, edita o elimina entradas.",
+      "importAction": "Importar",
+      "qualityAction": "Calidad",
+      "contacts": "contactos",
+      "active": "activos",
       "newContact": "Nuevo contacto",
       "editContact": "Editar contacto",
       "editContactName": "Editar {name}",
@@ -372,6 +387,8 @@
       "colTags": "Etiquetas",
       "colFollowUp": "Seguimiento",
       "colScore": "Puntuación",
+      "savedContact": "Cambios guardados",
+      "createdContact": "Contacto creado",
       "colQuality": "Calidad",
       "detail": {
         "deleteConfirm": "¿Mover \"{name}\" a la papelera?",
@@ -383,12 +400,19 @@
         "tabActivity": "Actividad",
         "tabRelationships": "Relaciones",
         "tabCompose": "Redactar",
+        "overdueLabel": "Seguimiento vencido",
         "tabDuplicates": "Duplicados",
         "vcard": "vCard",
         "qrCode": "Código QR",
         "qrDialogTitle": "Código QR del contacto",
         "qrScanHint": "Escanea para abrir la vCard de este contacto",
-        "deleteHeader": "Eliminar contacto"
+        "deleteHeader": "Eliminar contacto",
+        "statCompleteness": "Completitud",
+        "statAiScore": "Puntuación IA",
+        "statLastContact": "Último contacto",
+        "statStatus": "Estado",
+        "statStatusActive": "Activo",
+        "statStatusInactive": "Inactivo"
       },
       "filter": {
         "title": "Filtrar contactos",
@@ -449,8 +473,22 @@
           "noData": "No se pudo extraer ningún dato automáticamente. Por favor, completa los campos.",
           "back": "Atrás",
           "saveContact": "Guardar contacto"
-        }
-      }
+        },
+        "statAvgCompleteness": "Completitud media",
+        "statAvgCompletenessHint": "promedio de todos los contactos",
+        "healthBarTitle": "Salud del directorio",
+        "healthLow": "Bajo (<40%)",
+        "healthAcceptable": "Aceptable (40-70%)",
+        "healthOptimal": "Óptimo (>70%)"
+      },
+      "quickFilterAll": "Todos",
+      "quickFilterActive": "Activos",
+      "quickFilterVIP": "VIP",
+      "quickFilterOverdue": "Vencidos",
+      "quickFilterNoEmail": "Sin email",
+      "resultsCount": "resultados",
+      "paginatorShowing": "Mostrando",
+      "paginatorOf": "de"
     },
     "beneficiaries": {
       "title": "Beneficiarios",
@@ -1827,6 +1865,127 @@
           "unknown": "Error desconocido."
         }
       }
+    },
+    "systemSettings": {
+      "metaTitle": "Configuración del sistema",
+      "breadcrumb": "Configuración del sistema",
+      "title": "Configuración del sistema",
+      "subtitle": "Ajustes globales de la plataforma (solo superadmin).",
+      "superadminBadge": "Solo superadmin",
+      "tabs": {
+        "themes": "Temas",
+        "language": "Idioma",
+        "branding": "Marca",
+        "login": "Inicio de sesión",
+        "consent": "Consentimiento"
+      },
+      "themes": {
+        "title": "Tema predeterminado",
+        "loading": "Cargando…",
+        "light": "Claro",
+        "dark": "Oscuro",
+        "setDefault": "Establecer",
+        "default": "Activo",
+        "saving": "Guardando…",
+        "save": "Guardar cambios",
+        "reset": "Restablecer",
+        "saved": "Tema guardado",
+        "customTitle": "Colores personalizados",
+        "customHelper": "El modo oscuro se deriva automáticamente del color principal.",
+        "resetCustom": "Restablecer al Default",
+        "names": {
+          "default": "Predeterminado",
+          "ocean": "Océano",
+          "forest": "Bosque",
+          "sunset": "Atardecer",
+          "custom": "Personalizado"
+        },
+        "tokens": {
+          "primary": "Primario",
+          "primaryFg": "Texto primario",
+          "bg": "Fondo",
+          "fg": "Texto",
+          "border": "Borde",
+          "muted": "Apagado",
+          "danger": "Peligro",
+          "radius": "Radio"
+        }
+      },
+      "language": {
+        "description": "Idioma predeterminado del sistema. Los usuarios pueden anular esto en sus preferencias.",
+        "selectLabel": "Idioma predeterminado",
+        "cacheInfo": "Los cambios se aplican en menos de 60 s (TTL de caché Redis en i18n/request.ts).",
+        "saving": "Guardando…",
+        "save": "Guardar idioma",
+        "saved": "Idioma guardado",
+        "names": {
+          "en": "Inglés",
+          "es": "Español",
+          "fr": "Francés",
+          "pt": "Portugués",
+          "de": "Alemán",
+          "it": "Italiano",
+          "ar": "Árabe"
+        }
+      },
+      "branding": {
+        "platformNameTitle": "Nombre de la plataforma",
+        "platformNameLabel": "Nombre",
+        "platformNameHint": "Aparece en el sidebar y en la pantalla de inicio de sesión.",
+        "logosTitle": "Logotipos",
+        "uploadHorizontal": "Subir logotipo horizontal",
+        "uploadHorizontalHint": "PNG/SVG, máx 2 MB",
+        "uploadVertical": "Subir logotipo vertical/cuadrado",
+        "uploadVerticalHint": "PNG/SVG, máx 2 MB",
+        "presetsTitle": "Logotipos preconfigurados",
+        "presetsDisabledWarning": "Elimina el logotipo personalizado para usar los preconfigurados.",
+        "presets": {
+          "filled": "Sólido",
+          "outline": "Contorno",
+          "gradient": "Degradado",
+          "mono": "Monocromo",
+          "rounded": "Redondeado",
+          "sharp": "Marcado"
+        },
+        "faviconTitle": "Favicon",
+        "faviconUpload": "Subir favicon (512×512)",
+        "faviconHint": "PNG/JPG cuadrado",
+        "discard": "Descartar cambios",
+        "save": "Guardar marca",
+        "saving": "Guardando…",
+        "saved": "Marca guardada"
+      },
+      "login": {
+        "layoutLabel": "Diseño",
+        "layouts": {
+          "split-left": "Imagen izquierda",
+          "split-right": "Imagen derecha",
+          "fullbg-modal": "Fondo completo",
+          "solid-color-modal": "Color sólido"
+        },
+        "solidColor": "Color de fondo",
+        "imagesLabel": "Imágenes de fondo (máx 6)",
+        "overlayLabel": "Texto superpuesto",
+        "overlayPlaceholder": "Ej. Empoderando comunidades con datos",
+        "previewLabel": "Vista previa",
+        "save": "Guardar inicio de sesión",
+        "saving": "Guardando…",
+        "saved": "Configuración guardada"
+      },
+      "consent": {
+        "cardBg": "Fondo de tarjeta",
+        "cardFg": "Texto",
+        "accentColor": "Color de acento",
+        "borderColor": "Color de borde",
+        "fontFamily": "Fuente",
+        "showLogo": "Mostrar logotipo",
+        "bannerLabel": "Banner superior",
+        "bannerUpload": "Subir banner",
+        "previewLabel": "Vista previa",
+        "save": "Guardar consentimiento",
+        "saving": "Guardando…",
+        "saved": "Estilo guardado"
+      }
     }
   },
   "accessPages": {
@@ -2175,6 +2334,7 @@
       "retention": "Retención",
       "queues": "Colas de Jobs",
       "bugReports": "Reportes de bugs",
+      "systemSettings": "Configuración del sistema",
       "aiAgent": "AI Agent",
       "notifications": "Notificaciones",
       "settings": "Configuración",

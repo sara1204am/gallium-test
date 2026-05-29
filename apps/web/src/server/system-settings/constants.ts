@@ -1,0 +1,106 @@
+// Canonical key list for system_setting rows. Used by repository for bulk reads
+// and by Zod schemas to constrain the upload `field` enum.
+
+export const SYSTEM_SETTING_KEYS = [
+  'theme_default',
+  'theme_mode',
+  'theme_custom',
+  'default_locale',
+  'branding_logo_h',
+  'branding_logo_v',
+  'branding_favicon',
+  'branding_favicon_sizes',
+  'branding_preset',
+  'platform_name',
+  'login_layout',
+  'login_solid_color',
+  'login_overlay_text',
+  'login_images',
+  'consent_style',
+] as const;
+
+export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
+
+export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
+
+export const THEME_IDS = ['default', 'ocean', 'forest', 'sunset', 'custom'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
+
+export const THEME_MODES = ['light', 'dark'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
+
+export const LOCALES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'ar'] as const;
+export type LocaleCode = (typeof LOCALES)[number];
+
+export const LOGIN_LAYOUTS = [
+  'split-left',
+  'split-right',
+  'fullbg-modal',
+  'solid-color-modal',
+] as const;
+export type LoginLayout = (typeof LOGIN_LAYOUTS)[number];
+
+export const BRANDING_PRESETS = [
+  'filled',
+  'outline',
+  'gradient',
+  'mono',
+  'rounded',
+  'sharp',
+] as const;
+export type BrandingPreset = (typeof BRANDING_PRESETS)[number];
+
+export const UPLOAD_FIELDS = [
+  'logoH',
+  'logoV',
+  'favicon',
+  'loginImage',
+  'consentBanner',
+] as const;
+export type UploadField = (typeof UPLOAD_FIELDS)[number];
+
+export const FONT_FAMILIES = [
+  { id: 'system', label: 'System UI', css: 'system-ui, -apple-system, sans-serif' },
+  { id: 'inter', label: 'Inter', css: '"Inter", sans-serif' },
+  { id: 'lato', label: 'Lato', css: '"Lato", sans-serif' },
+  { id: 'roboto', label: 'Roboto', css: '"Roboto", sans-serif' },
+  { id: 'poppins', label: 'Poppins', css: '"Poppins", sans-serif' },
+  { id: 'noto', label: 'Noto Sans', css: '"Noto Sans", sans-serif' },
+] as const;
+
+export const REDIS_CACHE_KEY = 'system:settings:v1';
+export const REDIS_CACHE_TTL_SECONDS = 60;
+export const PUBSUB_CHANNEL_UPDATED = 'system_settings:updated';
+export const PUBSUB_CHANNEL_THEME = 'theme:updated:global';
+
+export const UPLOAD_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+export const UPLOAD_ALLOWED_MIMES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+] as const;
+
+export const FAVICON_SIZES = [512, 192, 180, 32, 16] as const;
+export type FaviconSize = (typeof FAVICON_SIZES)[number];
+
+export const DEFAULT_THEME_CUSTOM = {
+  primary: '#2563eb',
+  primaryFg: '#ffffff',
+  bg: '#ffffff',
+  fg: '#0f172a',
+  border: '#e2e8f0',
+  muted: '#64748b',
+  danger: '#ef4444',
+  radius: '6px',
+} as const;
+
+export const DEFAULT_CONSENT_STYLE = {
+  cardBg: '#ffffff',
+  cardFg: '#0f172a',
+  accentColor: '#2563eb',
+  borderColor: '#e2e8f0',
+  fontFamily: 'system-ui, -apple-system, sans-serif',
+  showLogo: true,
+  bannerUrl: null as string | null,
+} as const;

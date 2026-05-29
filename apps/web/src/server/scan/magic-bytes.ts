@@ -9,9 +9,8 @@
 // `MagicByteResult` ({ ok, detectedMime?, reason? }). LU-INT (Wave 2) wired the
 // `runConfirmPipeline` call site to key off `magicOk.ok`.
 
-// `file-type` v16 (the last CommonJS-compatible major; v17+ is ESM-only).
-// v16's API is `fromBuffer` — v17 renamed it to `fileTypeFromBuffer`.
-import { fromBuffer as fileTypeFromBuffer } from 'file-type';
+// `file-type` v19 — ESM-only. API: `fileTypeFromBuffer`.
+import { fileTypeFromBuffer } from 'file-type';
 
 /** Library item kind, as stored in `library.type`. */
 export type LibraryFileType = 'document' | 'image' | 'audio' | 'video';

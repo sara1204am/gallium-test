@@ -8,7 +8,23 @@ import { ApiError } from '@/lib/api/client';
 import { acceptStaffConsent } from '@/lib/api/user';
 import { logout } from '@/lib/api/auth';
 
-export function ConsentClient({ next }: { next: string }) {
+interface ConsentStyle {
+  cardBg: string;
+  cardFg: string;
+  accentColor: string;
+  borderColor: string;
+  fontFamily: string;
+  showLogo: boolean;
+  bannerUrl: string | null;
+}
+
+interface ConsentClientProps {
+  next: string;
+  style?: ConsentStyle | null;
+  brandingLogoV?: string | null;
+}
+
+export function ConsentClient({ next, style, brandingLogoV }: ConsentClientProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations('dashboardPages');
@@ -42,8 +58,37 @@ export function ConsentClient({ next }: { next: string }) {
     router.replace('/login?reason=consent');
   }
 
+  const cardStyle: React.CSSProperties = {
+    ...styles.card,
+    ...(style ? {
+      background: style.cardBg,
+      color: style.cardFg,
+      borderColor: style.borderColor,
+      fontFamily: style.fontFamily,
+    } : {}),
+  };
+
+  const acceptStyle: React.CSSProperties = {
+    ...styles.accept,
+    ...(style ? { background: style.accentColor } : {}),
+  };
+
   return (
-    <div style={styles.card}>
+    <div style={cardStyle}>
+      {/* Optional banner image */}
+      {style?.bannerUrl && (
+        <img
+          src={style.bannerUrl}
+          alt=""
+          style={{ width: '100%', borderRadius: 'var(--radius)', objectFit: 'cover', maxHeight: 120, marginBottom: -8 }}
+        />
+      )}
+      {/* Optional branding logo */}
+      {style?.showLogo && brandingLogoV && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
+          <img src={brandingLogoV} alt="" style={{ maxHeight: 48, objectFit: 'contain' }} />
+        </div>
+      )}
       <h1 style={styles.title}>{t('consent.title')}</h1>
       <p style={styles.version}>{t('consent.version')}</p>
 
@@ -64,7 +109,7 @@ export function ConsentClient({ next }: { next: string }) {
         <button type="button" onClick={onDecline} style={styles.decline} disabled={busy}>
           {t('consent.decline')}
         </button>
-        <button type="button" onClick={onAccept} style={styles.accept} disabled={busy}>
+        <button type="button" onClick={onAccept} style={acceptStyle} disabled={busy}>
           {busy ? t('consent.saving') : t('consent.accept')}
         </button>
       </div>
