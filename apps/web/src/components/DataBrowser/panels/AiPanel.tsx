@@ -47,6 +47,8 @@ export interface AiPanelProps<R extends Row> {
   onApplyColumns?: (visibleKeys: string[]) => void;
   /** Apply the smart-sort recommendation. */
   onApplySort?: (sort: { field: string; dir: 'asc' | 'desc' }) => void;
+  /** Close the panel. The parent owns visibility (mounted = open). */
+  onClose: () => void;
 }
 
 function readCsrf(): string {
@@ -90,10 +92,9 @@ function buildBreakdowns<R extends Row>(
 }
 
 export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
-  const { aiModule, aiFields, columns, visibleRows, onApplyFilters, onApplyColumns, onApplySort } = props;
+  const { aiModule, aiFields, columns, visibleRows, onApplyFilters, onApplyColumns, onApplySort, onClose } = props;
   const t = useTranslations('dataBrowser');
 
-  const [open, setOpen] = useState(false);
   const [intent, setIntent] = useState('');
   const [busy, setBusy] = useState<'filter' | 'columns' | 'sort' | 'summary' | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
@@ -104,23 +105,15 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Cmd-K toggle.
+  // Mounted == open (the parent owns visibility); focus the intent input on open.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setOpen((v) => !v);
-        setTimeout(() => inputRef.current?.focus(), 0);
-      }
-      if (e.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const id = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(id);
   }, []);
 
   // Stats fetch — fire once when the panel opens for the first time.
   useEffect(() => {
-    if (!open || quality !== null) return;
+    if (quality !== null) return;
     const candidates = aiFields.slice(0, 6).map((f) => f.name);
     if (candidates.length === 0) return;
     setStatsLoading(true);
@@ -133,7 +126,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
       setAnomaly(a?.items ?? []);
       setStatsLoading(false);
     })();
-  }, [open, quality, aiFields, aiModule]);
+  }, [quality, aiFields, aiModule]);
 
   const allowedColumns = useMemo(
     () => columns.map((c) => ({ key: c.key, header: c.header, type: c.editType })),
@@ -233,19 +226,6 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
     return map;
   }, [quality]);
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 0); }}
-        style={styles.openBtn}
-        title={t('ai.openBtnTitle')}
-      >
-        {t('ai.openBtnLabel')}
-      </button>
-    );
-  }
-
   // Severity tint for a data-quality coverage percentage (info ≥95, warning ≥85, danger <85).
   const qualityTagStyle = (pct: number): React.CSSProperties => {
     if (pct >= 95) return styles.tagInfo;
@@ -267,7 +247,7 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
     <div style={styles.panel} role="dialog" aria-label={t('ai.panelAriaLabel')}>
       <div style={styles.header}>
         <div style={styles.sectionTitle}>{t('ai.queryHeading')}</div>
-        <button type="button" onClick={() => setOpen(false)} style={styles.close} aria-label={t('ai.closeAriaLabel')}>×</button>
+        <button type="button" onClick={onClose} style={styles.close} aria-label={t('ai.closeAriaLabel')}>×</button>
       </div>
 
       <input

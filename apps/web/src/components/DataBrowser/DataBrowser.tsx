@@ -508,6 +508,7 @@ export function DataBrowser<R extends Row>({
       setShowViewsPanel(false);
       setShowSettings(false);
       setShowOverflow(false);
+      setShowAi(false);
     },
     onCopySelected: copyRowsToClipboard,
     hasSelection: selected.size > 0,
@@ -656,6 +657,7 @@ export function DataBrowser<R extends Row>({
             setColumns((prev) => prev.map((c) => ({ ...c, hidden: !visibleSet.has(c.key) })));
           }}
           onApplySort={setSort}
+          onClose={() => setShowAi(false)}
         />
       )}
 
