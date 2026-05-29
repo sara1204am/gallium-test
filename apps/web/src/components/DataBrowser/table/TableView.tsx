@@ -1,0 +1,392 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Fragment, type ReactNode, type RefObject } from 'react';
+import { formatCount } from '@/lib/format/datetime';
+import type { BrowserColumn, Row, RowAction, RowHighlightRule, SummaryConfig } from '../types';
+import { cl } from '../styles';
+import { CellContent } from './CellContent';
+import { ExpandedDetail } from './ExpandedDetail';
+import { SummaryRow } from './SummaryRow';
+
+// ─── Table view (header, body, grouping, summary, states) ──────────────────────
+
+type TableItem<R extends Row> =
+  | { kind: 'group'; group: { value: string; rows: R[] } }
+  | { kind: 'row'; row: R };
+
+interface TableViewProps<R extends Row> {
+  title?: string;
+  moduleId: string;
+  density: 'compact' | 'normal' | 'comfortable';
+  rowKey: keyof R;
+  // columns
+  pinnedCols: BrowserColumn<R>[];
+  unpinnedCols: BrowserColumn<R>[];
+  visibleCols: BrowserColumn<R>[];
+  colSpan: number;
+  // rows
+  displayedRows: R[];
+  tableItems: TableItem<R>[];
+  virtualRows: R[];
+  // selection / sort
+  sort?: { field: string; dir: 'asc' | 'desc' };
+  toggleSort: (field: string) => void;
+  selected: Set<string>;
+  allSelected: boolean;
+  toggleRow: (id: string) => void;
+  toggleAll: () => void;
+  // flags
+  hasCheckboxCol: boolean;
+  hasExpandableRows: boolean;
+  rowActions?: RowAction<R>[];
+  highlightRules: RowHighlightRule<R>[];
+  loading: boolean;
+  isEmpty: boolean;
+  error: string | null;
+  // virtual
+  enableVirtual: boolean;
+  containerRef: RefObject<HTMLDivElement | null>;
+  paddingTop: number;
+  paddingBottom: number;
+  rowHeight: number;
+  // grouping
+  collapsedGroups: Set<string>;
+  setCollapsedGroups: (updater: (prev: Set<string>) => Set<string>) => void;
+  // expansion
+  expandedRows: Set<string>;
+  setExpandedRows: (updater: (prev: Set<string>) => Set<string>) => void;
+  renderExpandedRow?: (row: R) => ReactNode;
+  // summary
+  summaryRow?: SummaryConfig<R> | boolean;
+  summaryRowVisible: boolean;
+  summaryCells: Map<string, ReactNode>;
+  // inline editing
+  editingCell: { rowId: string; field: string } | null;
+  editValue: string;
+  setEditValue: (v: string) => void;
+  startEdit: (rowId: string, field: string, value: unknown) => void;
+  commitEdit: (rowId: string, field: string) => Promise<void>;
+  cancelEdit: () => void;
+  hasOnUpdate: boolean;
+  // interactions
+  onRowClick?: (row: R) => void;
+  startColumnResize: (e: React.MouseEvent, key: string) => void;
+  setContextMenu: (v: { x: number; y: number; row: R } | null) => void;
+  setOpenMenu: (updater: (prev: { id: string; x: number; y: number } | null) => { id: string; x: number; y: number } | null) => void;
+  // states
+  emptyState: ReactNode;
+  onRetry: () => void;
+}
+
+export function TableView<R extends Row>({
+  title,
+  moduleId,
+  density,
+  rowKey,
+  pinnedCols,
+  unpinnedCols,
+  visibleCols,
+  colSpan,
+  displayedRows,
+  tableItems,
+  virtualRows,
+  sort,
+  toggleSort,
+  selected,
+  allSelected,
+  toggleRow,
+  toggleAll,
+  hasCheckboxCol,
+  hasExpandableRows,
+  rowActions,
+  highlightRules,
+  loading,
+  isEmpty,
+  error,
+  enableVirtual,
+  containerRef,
+  paddingTop,
+  paddingBottom,
+  rowHeight,
+  collapsedGroups,
+  setCollapsedGroups,
+  expandedRows,
+  setExpandedRows,
+  renderExpandedRow,
+  summaryRow,
+  summaryRowVisible,
+  summaryCells,
+  editingCell,
+  editValue,
+  setEditValue,
+  startEdit,
+  commitEdit,
+  cancelEdit,
+  hasOnUpdate,
+  onRowClick,
+  startColumnResize,
+  setContextMenu,
+  setOpenMenu,
+  emptyState,
+  onRetry,
+}: TableViewProps<R>) {
+  const t = useTranslations('dataBrowser');
+
+  const renderHeaderCol = (col: BrowserColumn<R>, pinned: boolean) => (
+    <th
+      key={col.key}
+      className={pinned ? `${cl.th} left-0` : cl.th}
+      style={{ width: col.width, minWidth: col.minWidth, maxWidth: col.maxWidth, cursor: col.sortable ? 'pointer' : 'default' }}
+      onClick={col.sortable ? () => toggleSort(col.key) : undefined}
+      aria-sort={sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <span className={cl.thInner}>
+        {col.header}
+        {sort?.field === col.key && (
+          <span className={cl.sortArrow}>{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
+        )}
+      </span>
+      {col.resizable !== false && (
+        <button
+          type="button"
+          className={cl.resizeHandle}
+          onMouseDown={(e) => startColumnResize(e, col.key)}
+          aria-label={t('column.resizeAriaLabel', { column: col.header })}
+        />
+      )}
+    </th>
+  );
+
+  return (
+    <div
+      ref={enableVirtual ? containerRef : undefined}
+      className={cl.tableWrap}
+      style={{ position: 'relative' }}
+    >
+      {loading && (
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--color-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}>
+          <div style={{ height: '100%', width: '60%', background: 'var(--color-primary)', borderRadius: 2, animation: 'databrowser-progress 1.2s ease-in-out infinite' }} />
+        </div>
+      )}
+      <table className={[cl.table, cl[`table_${density}`]].join(' ')} aria-busy={loading}>
+        <caption className="sr-only">
+          {title ?? moduleId} — {t('tableCaption', { count: displayedRows.length })}
+        </caption>
+        <thead>
+          <tr>
+            {hasCheckboxCol && (
+              <th className={cl.thCheck}>
+                {displayedRows.length > 0 && (
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    aria-label={t('bulk.selectAllAriaLabel')}
+                  />
+                )}
+              </th>
+            )}
+            {hasExpandableRows && <th className={cl.thCheck} aria-label={t('expand.columnAriaLabel')} />}
+            {pinnedCols.map((col) => renderHeaderCol(col, true))}
+            {unpinnedCols.map((col) => renderHeaderCol(col, false))}
+            {rowActions && <th className={cl.th} />}
+          </tr>
+        </thead>
+        <tbody>
+          {enableVirtual && paddingTop > 0 && (
+            <tr>
+              <td style={{ height: paddingTop, padding: 0 }} colSpan={colSpan} />
+            </tr>
+          )}
+
+          {(enableVirtual ? virtualRows.map((row) => ({ kind: 'row' as const, row })) : tableItems).map((item) => {
+            if (item.kind === 'group') {
+              const { group } = item;
+              return (
+                <tr key={`group-${group.value}`} className={cl.groupRow}>
+                  <td colSpan={colSpan} className={cl.groupCell}>
+                    <button
+                      type="button"
+                      className={cl.groupToggle}
+                      onClick={() => {
+                        setCollapsedGroups((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(group.value)) next.delete(group.value);
+                          else next.add(group.value);
+                          return next;
+                        });
+                      }}
+                      aria-expanded={!collapsedGroups.has(group.value)}
+                    >
+                      {collapsedGroups.has(group.value) ? '▸' : '▾'} {group.value}
+                    </button>
+                    <span className={cl.groupCount}>{formatCount(group.rows.length)}</span>
+                  </td>
+                </tr>
+              );
+            }
+            const { row } = item;
+            const id = String(row[rowKey]);
+            const isSelected = selected.has(id);
+            const isExpanded = expandedRows.has(id);
+            const highlight = highlightRules.find((rule) => rule.predicate(row));
+            return (
+              <Fragment key={id}>
+                <tr
+                  className={[cl.tr, isSelected ? cl.trSelected : '', highlight?.className ?? '', onRowClick ? 'cursor-pointer' : 'cursor-default'].join(' ')}
+                  style={{ ...(enableVirtual ? { height: rowHeight } : undefined), ...highlight?.style }}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onContextMenu={rowActions ? (e) => {
+                    e.preventDefault();
+                    setContextMenu({ x: e.clientX, y: e.clientY, row });
+                  } : undefined}
+                >
+                  {hasCheckboxCol && (
+                    <td
+                      className={cl.tdCheck}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleRow(id)}
+                        aria-label={t('bulk.selectRowAriaLabel')}
+                      />
+                    </td>
+                  )}
+                  {hasExpandableRows && (
+                    <td className={cl.tdCheck} onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className={cl.expandBtn}
+                        onClick={() => {
+                          setExpandedRows((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(id)) next.delete(id);
+                            else next.add(id);
+                            return next;
+                          });
+                        }}
+                        aria-expanded={isExpanded}
+                        aria-label={isExpanded ? t('expand.collapseAriaLabel') : t('expand.expandAriaLabel')}
+                      >
+                        {isExpanded ? '▾' : '▸'}
+                      </button>
+                    </td>
+                  )}
+                  {pinnedCols.map((col) => (
+                    <td
+                      key={col.key}
+                      className={[cl.td, 'sticky left-0 z-[1]', enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
+                      style={{ background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)' }}
+                      onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
+                    >
+                      <CellContent
+                        row={row}
+                        col={col}
+                        rowId={id}
+                        editingCell={editingCell}
+                        editValue={editValue}
+                        setEditValue={setEditValue}
+                        onStartEdit={startEdit}
+                        onCommitEdit={commitEdit}
+                        onCancelEdit={cancelEdit}
+                        hasOnUpdate={hasOnUpdate}
+                      />
+                    </td>
+                  ))}
+                  {unpinnedCols.map((col) => (
+                    <td
+                      key={col.key}
+                      className={[cl.td, enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
+                      onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
+                    >
+                      <CellContent
+                        row={row}
+                        col={col}
+                        rowId={id}
+                        editingCell={editingCell}
+                        editValue={editValue}
+                        setEditValue={setEditValue}
+                        onStartEdit={startEdit}
+                        onCommitEdit={commitEdit}
+                        onCancelEdit={cancelEdit}
+                        hasOnUpdate={hasOnUpdate}
+                      />
+                    </td>
+                  ))}
+                  {rowActions && (
+                    <td
+                      className={cl.tdAction}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        className={cl.menuBtn}
+                        aria-label={t('rowActionsAriaLabel')}
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setOpenMenu((prev) =>
+                            prev?.id === id
+                              ? null
+                              : { id, x: rect.right - 140, y: rect.bottom + 4 }
+                          );
+                        }}
+                      >
+                        ⋮
+                      </button>
+                    </td>
+                  )}
+                </tr>
+                {hasExpandableRows && isExpanded && (
+                  <ExpandedDetail row={row} colSpan={colSpan} renderExpandedRow={renderExpandedRow} />
+                )}
+              </Fragment>
+            );
+          })}
+
+          {enableVirtual && paddingBottom > 0 && (
+            <tr>
+              <td style={{ height: paddingBottom, padding: 0 }} colSpan={colSpan} />
+            </tr>
+          )}
+
+          {summaryRow && summaryRowVisible && displayedRows.length > 0 && (
+            <SummaryRow
+              summaryRow={summaryRow}
+              visibleCols={visibleCols}
+              summaryCells={summaryCells}
+              hasCheckboxCol={hasCheckboxCol}
+              hasExpandableRows={hasExpandableRows}
+              hasRowActions={!!rowActions}
+            />
+          )}
+
+          {isEmpty && (
+            <tr>
+              <td colSpan={colSpan} className={cl.emptyCell}>
+                {emptyState}
+              </td>
+            </tr>
+          )}
+
+          {!loading && !isEmpty && error && (
+            <tr>
+              <td colSpan={colSpan} className={cl.errorCell}>
+                {error}
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className={cl.retryInlineBtn}
+                >
+                  {t('retry')}
+                </button>
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
