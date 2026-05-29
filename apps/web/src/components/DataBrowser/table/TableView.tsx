@@ -44,6 +44,10 @@ interface TableViewProps<R extends Row> {
   loading: boolean;
   isEmpty: boolean;
   error: string | null;
+  // infinite scroll
+  loadingMore?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
   // virtual
   enableVirtual: boolean;
   containerRef: RefObject<HTMLDivElement | null>;
@@ -104,6 +108,9 @@ export function TableView<R extends Row>({
   loading,
   isEmpty,
   error,
+  loadingMore,
+  hasMore,
+  onLoadMore,
   enableVirtual,
   containerRef,
   paddingTop,
@@ -172,6 +179,16 @@ export function TableView<R extends Row>({
       ref={enableVirtual ? containerRef : undefined}
       className={cl.tableWrap}
       style={{ position: 'relative' }}
+      onScroll={
+        hasMore && onLoadMore
+          ? (e) => {
+              const el = e.currentTarget;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight < 120 && !loadingMore) {
+                onLoadMore();
+              }
+            }
+          : undefined
+      }
     >
       {loading && (
         <div
@@ -375,6 +392,27 @@ export function TableView<R extends Row>({
               <td style={{ height: paddingBottom, padding: 0 }} colSpan={colSpan} />
             </tr>
           )}
+
+          {loadingMore &&
+            [0, 1, 2].map((i) => (
+              <tr key={`skeleton-${i}`} aria-hidden>
+                {hasCheckboxCol && (
+                  <td className={cl.tdCheck}>
+                    <div className="animate-pulse" style={{ width: 16, height: 16, borderRadius: 3, background: 'var(--color-border)' }} />
+                  </td>
+                )}
+                {hasExpandableRows && <td className={cl.tdCheck} />}
+                {[...pinnedCols, ...unpinnedCols].map((col, ci) => (
+                  <td key={col.key} className={cl.td}>
+                    <div
+                      className="animate-pulse"
+                      style={{ height: 12, borderRadius: 4, background: 'var(--color-border)', width: `${[70, 55, 45, 60, 40][(i + ci) % 5]}%` }}
+                    />
+                  </td>
+                ))}
+                {rowActions && <td className={cl.tdAction} />}
+              </tr>
+            ))}
 
           {summaryRow && summaryRowVisible && displayedRows.length > 0 && (
             <SummaryRow

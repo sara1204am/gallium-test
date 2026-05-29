@@ -17,6 +17,8 @@ interface BulkEditDialogProps<R extends Row> {
   setBulkEditField: (v: string) => void;
   bulkEditValue: string;
   setBulkEditValue: (v: string) => void;
+  /** Number of selected rows the edit will apply to. */
+  selectedCount: number;
   onClose: () => void;
   /** Runs the per-row update. May be async so the dialog can show progress. */
   onApply: () => void | Promise<void>;
@@ -28,6 +30,7 @@ export function BulkEditDialog<R extends Row>({
   setBulkEditField,
   bulkEditValue,
   setBulkEditValue,
+  selectedCount,
   onClose,
   onApply,
 }: BulkEditDialogProps<R>) {
@@ -130,6 +133,7 @@ export function BulkEditDialog<R extends Row>({
             }}
           >
             {t.rich('bulk.preview', {
+              count: selectedCount,
               field: () => <strong style={{ color: 'var(--color-fg)' }}>{fieldLabel}</strong>,
               value: () => <strong style={{ color: 'var(--color-primary)' }}>&quot;{bulkEditValue}&quot;</strong>,
             })}
@@ -147,7 +151,11 @@ export function BulkEditDialog<R extends Row>({
             className={cl.primaryBtn}
             style={done ? { background: '#059669' } : undefined}
           >
-            {done ? t('bulk.done') : busy ? t('bulk.applying') : t('bulk.apply')}
+            {done
+              ? t('bulk.done')
+              : busy
+                ? t('bulk.applying')
+                : t('bulk.applyCount', { count: selectedCount })}
           </button>
         </div>
       </div>

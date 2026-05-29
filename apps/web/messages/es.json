@@ -199,8 +199,9 @@
       "applying": "Applying…",
       "choosePlaceholder": "Choose…",
       "done": "Done!",
-      "preview": "Will set <field>field</field> = <value>value</value>",
-      "valuePlaceholder": "New value…"
+      "preview": "Will set <field>field</field> = <value>value</value> on {count, plural, one {# row} other {# rows}}",
+      "valuePlaceholder": "New value…",
+      "applyCount": "Apply to {count, plural, one {# row} other {# rows}}"
     },
     "group": {
       "byAriaLabel": "Agrupar filas por",

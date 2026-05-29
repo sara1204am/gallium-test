@@ -829,6 +829,9 @@ export function DataBrowser<R extends Row>({
           loading={loading}
           isEmpty={isEmpty}
           error={error}
+          loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
+          hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
           enableVirtual={enableVirtual}
           containerRef={containerRef}
           paddingTop={paddingTop}
@@ -978,6 +981,7 @@ export function DataBrowser<R extends Row>({
           setBulkEditField={setBulkEditField}
           bulkEditValue={bulkEditValue}
           setBulkEditValue={setBulkEditValue}
+          selectedCount={selected.size}
           onClose={() => setShowBulkEdit(false)}
           onApply={() => void applyBulkEdit()}
         />
