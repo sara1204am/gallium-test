@@ -6,6 +6,14 @@ import { THEMES, applyTheme, readStoredTheme } from '@/lib/theme';
 import type { ThemeColors, ThemeId, ThemeMode } from '@/lib/theme';
 import { setPreference } from '@/lib/api/user';
 
+/** Shape returned by /api/system/theme for runtime custom colours. */
+interface SystemThemeResponse {
+  defaultId: string;
+  mode: string;
+  customLight: ThemeColors;
+  customDark: ThemeColors;
+}
+
 // ── Mini UI preview ──────────────────────────────────────────────────────────
 
 /**
@@ -139,6 +147,7 @@ export function ThemeSelector() {
   const [current, setCurrent] = useState<ThemeId>('default');
   const [mode, setMode] = useState<ThemeMode>('light');
   const [open, setOpen] = useState(false);
+  const [customColors, setCustomColors] = useState<{ light: ThemeColors; dark: ThemeColors } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const t = useTranslations('themeSelector');
 
@@ -147,6 +156,21 @@ export function ThemeSelector() {
     const { id, mode: m } = readStoredTheme();
     setCurrent(id);
     setMode(m);
+  }, []);
+
+  // Fetch runtime custom colours from server on mount
+  useEffect(() => {
+    fetch('/api/system/theme')
+      .then((r) => r.ok ? r.json() as Promise<SystemThemeResponse> : null)
+      .then((d) => {
+        if (!d) return;
+        const colors = { light: d.customLight, dark: d.customDark };
+        setCustomColors(colors);
+        try {
+          localStorage.setItem('ga10-theme-custom', JSON.stringify(colors));
+        } catch { /* storage may be unavailable */ }
+      })
+      .catch(() => null);
   }, []);
 
   // Close on click-outside
@@ -173,20 +197,31 @@ export function ThemeSelector() {
 
   async function selectTheme(id: ThemeId) {
     setCurrent(id);
-    applyTheme(id, mode);
+    if (id === 'custom') {
+      applyTheme(id, mode, customColors ?? undefined);
+    } else {
+      applyTheme(id, mode);
+    }
     try { await setPreference('theme', id); } catch { /* best-effort */ }
   }
 
   async function handleMode(newMode: ThemeMode) {
     if (newMode === mode) return;
     setMode(newMode);
-    applyTheme(current, newMode);
+    if (current === 'custom') {
+      applyTheme(current, newMode, customColors ?? undefined);
+    } else {
+      applyTheme(current, newMode);
+    }
     // mode is stored in localStorage by applyTheme; server preference not updated
     // (theme-mode is not in the current setPreference type union)
   }
 
+  // Resolve the active primary colour — for custom use runtime colours if available.
   const activeTheme = THEMES.find((t) => t.id === current) ?? THEMES[0];
-  const activePrimary = activeTheme[mode].primary;
+  const activePrimary = current === 'custom' && customColors
+    ? (mode === 'dark' ? customColors.dark.primary : customColors.light.primary)
+    : activeTheme[mode].primary;
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
@@ -302,24 +337,33 @@ export function ThemeSelector() {
             </div>
           </div>
 
-          {/* 2 × 2 theme cards */}
+          {/* 2 × 3 theme cards (5 themes, last cell empty) */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {THEMES.map((theme) => {
-              const colors = theme[mode];
+              // For the custom card, use runtime colours if available; otherwise
+              // show placeholder disabled until fetch returns.
+              const isCustom = theme.id === 'custom';
+              const isLoading = isCustom && customColors === null;
+              const colors = isCustom && customColors
+                ? (mode === 'dark' ? customColors.dark : customColors.light)
+                : theme[mode];
               const isActive = current === theme.id;
               return (
                 <button
                   key={theme.id}
                   type="button"
-                  onClick={() => selectTheme(theme.id)}
+                  onClick={() => !isLoading && selectTheme(theme.id)}
                   aria-pressed={isActive}
                   aria-label={t('themeOptionLabel', { name: theme.label })}
+                  disabled={isLoading}
+                  title={isLoading ? 'Loading…' : undefined}
                   style={{
                     border: `2px solid ${isActive ? colors.primary : 'var(--color-border)'}`,
                     borderRadius: 8,
                     padding: 3,
                     background: 'transparent',
-                    cursor: 'pointer',
+                    cursor: isLoading ? 'default' : 'pointer',
+                    opacity: isLoading ? 0.5 : 1,
                     transition: 'border-color 0.15s, box-shadow 0.15s',
                     boxShadow: isActive ? `0 0 0 3px ${colors.primary}33` : 'none',
                     outline: 'none',
