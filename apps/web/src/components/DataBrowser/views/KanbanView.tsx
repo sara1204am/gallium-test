@@ -3,13 +3,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { BrowserColumn, Row } from '../types';
+import type { BrowserColumn, Row, RowAction } from '../types';
 
 interface Props<R extends Row> {
   rows: R[];
   columns: BrowserColumn<R>[];
   rowKey: keyof R;
   groupBy: string;
+  rowActions?: RowAction<R>[];
   onUpdate?: (id: string, updates: Partial<R>) => Promise<void>;
   onRowClick?: (row: R) => void;
   emptyNode?: ReactNode;
@@ -42,6 +43,7 @@ export function KanbanView<R extends Row>({
   columns,
   rowKey,
   groupBy,
+  rowActions,
   onUpdate,
   onRowClick,
   emptyNode,
@@ -49,6 +51,7 @@ export function KanbanView<R extends Row>({
   const t = useTranslations('dataBrowser');
   // Track optimistic overrides so drag updates render instantly
   const [overrides, setOverrides] = useState<Map<string, Partial<R>>>(new Map());
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const dragIdRef = useRef<string | null>(null);
 
   const displayRows = useMemo(
@@ -138,6 +141,7 @@ export function KanbanView<R extends Row>({
                     ? subtitleCol.render(row[subtitleCol.key], row)
                     : String(row[subtitleCol.key] ?? '')
                   : null;
+                const actions = rowActions?.filter((a) => !a.hidden?.(row)) ?? [];
                 return (
                   <li
                     key={id}
@@ -152,27 +156,79 @@ export function KanbanView<R extends Row>({
                       e.currentTarget.style.background = 'var(--color-bg)';
                     }}
                   >
-                    <div style={s.cardTitle} title={typeof titleNode === 'string' ? titleNode : undefined}>
-                      {titleNode}
-                    </div>
-                    {subtitleNode != null && subtitleNode !== '' && (
-                      <div style={s.cardSubtitle}>{subtitleNode}</div>
-                    )}
-                    {chipCols.length > 0 && (
-                      <div style={s.chipRow}>
-                        {chipCols.map((col) => {
-                          const val = col.render
-                            ? col.render(row[col.key], row)
-                            : String(row[col.key] ?? '');
-                          if (val == null || val === '') return null;
-                          return (
-                            <span key={col.key} style={s.chip}>
-                              {val}
-                            </span>
-                          );
-                        })}
+                    <div style={s.cardRow}>
+                      <div style={s.cardMain}>
+                        <div style={s.cardTitle} title={typeof titleNode === 'string' ? titleNode : undefined}>
+                          {titleNode}
+                        </div>
+                        {subtitleNode != null && subtitleNode !== '' && (
+                          <div style={s.cardSubtitle}>{subtitleNode}</div>
+                        )}
+                        {chipCols.length > 0 && (
+                          <div style={s.chipRow}>
+                            {chipCols.map((col) => {
+                              const val = col.render
+                                ? col.render(row[col.key], row)
+                                : String(row[col.key] ?? '');
+                              if (val == null || val === '') return null;
+                              return (
+                                <span key={col.key} style={s.chip}>
+                                  {val}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    )}
+                      {actions.length > 0 && (
+                        <div style={s.menuWrap} onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            style={s.actionsBtn}
+                            aria-label={t('rowActionsAriaLabel')}
+                            aria-haspopup="menu"
+                            aria-expanded={openMenu === id}
+                            onClick={() => setOpenMenu(openMenu === id ? null : id)}
+                          >
+                            <span aria-hidden>⋮</span>
+                          </button>
+                          {openMenu === id && (
+                            <>
+                              <div style={s.menuBackdrop} onClick={() => setOpenMenu(null)} />
+                              <div style={s.menu} role="menu">
+                                {actions.map((a) => (
+                                  <button
+                                    key={a.label}
+                                    type="button"
+                                    role="menuitem"
+                                    disabled={a.disabled?.(row)}
+                                    onClick={() => {
+                                      void a.onClick(row);
+                                      setOpenMenu(null);
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Escape') setOpenMenu(null);
+                                    }}
+                                    style={{
+                                      ...s.menuItem,
+                                      color: a.danger ? 'var(--color-danger)' : 'var(--color-fg)',
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.background = 'var(--color-surface)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.background = 'none';
+                                    }}
+                                  >
+                                    {a.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </li>
                 );
               })}
@@ -233,6 +289,49 @@ const s: Record<string, CSSProperties> = {
     gap: 5,
     transition: 'background 0.1s',
     userSelect: 'none',
+  },
+  cardRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 },
+  cardMain: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, flex: 1 },
+  menuWrap: { position: 'relative', flexShrink: 0 },
+  actionsBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'transparent',
+    border: 0,
+    borderRadius: 'var(--radius)',
+    padding: '2px 6px',
+    fontSize: 16,
+    lineHeight: 1,
+    cursor: 'pointer',
+    color: 'var(--color-muted)',
+  },
+  menuBackdrop: { position: 'fixed', inset: 0, zIndex: 50 },
+  menu: {
+    position: 'absolute',
+    right: 0,
+    top: '100%',
+    zIndex: 51,
+    background: 'var(--color-bg)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 8,
+    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+    minWidth: 150,
+    overflow: 'hidden',
+    paddingTop: 4,
+    paddingBottom: 4,
+  },
+  menuItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    width: '100%',
+    padding: '7px 12px',
+    background: 'none',
+    border: 0,
+    textAlign: 'left',
+    cursor: 'pointer',
+    fontSize: 12,
   },
   cardTitle: {
     fontWeight: 500,

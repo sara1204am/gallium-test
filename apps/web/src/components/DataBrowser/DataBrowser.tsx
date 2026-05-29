@@ -768,6 +768,7 @@ export function DataBrowser<R extends Row>({
           columns={visibleCols}
           rowKey={rowKey}
           groupBy={kanbanGroupBy}
+          rowActions={rowActions}
           onUpdate={onUpdate}
           onRowClick={onRowClick}
           emptyNode={isEmpty ? EmptyState : undefined}
