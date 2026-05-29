@@ -32,59 +32,9 @@ import { useSavedViews } from './hooks/useSavedViews';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { useSmartUndo } from './hooks/useSmartUndo';
 import { useVirtualRows } from './hooks/useVirtualRows';
+import { useDerivedRows } from './hooks/useDerivedRows';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-
-// ─── Filter group evaluation (client-side post-filter) ────────────────────────
-
-/**
- * Ordering comparison for range filter conditions.
- *
- * Returns >0 when `raw` sorts after `value`, <0 when before, 0 when equal.
- * Numeric when both operands parse as finite numbers; otherwise a locale
- * string compare so the operators still behave on dates and text instead of
- * silently coercing to `NaN` and dropping every row.
- */
-function ordinalCompare(raw: unknown, value: string): number {
-  const rawNum = typeof raw === 'number' ? raw : Number(raw);
-  const valNum = Number(value);
-  const bothNumeric =
-    raw !== null &&
-    raw !== undefined &&
-    raw !== '' &&
-    Number.isFinite(rawNum) &&
-    Number.isFinite(valNum);
-  if (bothNumeric) return rawNum - valNum;
-  return String(raw ?? '').localeCompare(value, undefined, { numeric: true });
-}
-
-function applyFilterGroups<R extends Row>(rows: R[], groups: FilterGroup[]): R[] {
-  if (groups.length === 0) return rows;
-  return rows.filter((row) =>
-    groups.every((group) => {
-      if (group.conditions.length === 0) return true;
-      const test = (cond: FilterGroup['conditions'][0]) => {
-        const raw = row[cond.field];
-        const val = String(raw ?? '').toLowerCase();
-        const v = cond.value.toLowerCase();
-        switch (cond.op) {
-          case 'eq': return val === v;
-          case 'neq': return val !== v;
-          case 'contains': return val.includes(v);
-          case 'not_contains': return !val.includes(v);
-          case 'gt': return ordinalCompare(raw, cond.value) > 0;
-          case 'gte': return ordinalCompare(raw, cond.value) >= 0;
-          case 'lt': return ordinalCompare(raw, cond.value) < 0;
-          case 'lte': return ordinalCompare(raw, cond.value) <= 0;
-          default: return true;
-        }
-      };
-      return group.operator === 'AND'
-        ? group.conditions.every(test)
-        : group.conditions.some(test);
-    }),
-  );
-}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -578,7 +528,7 @@ export function DataBrowser<R extends Row>({
   const pageRows = scrollMode === 'paginate'
     ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
     : rows;
-  const displayedRows = applyFilterGroups(pageRows, filterGroups);
+  const displayedRows = useDerivedRows(pageRows, filterGroups);
 
   // ── Keyboard shortcuts ──
   useEffect(() => {
