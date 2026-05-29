@@ -20,6 +20,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, 'src'),
       '@ga10/shared': path.resolve(__dirname, '../../packages/shared/src'),
+      // `server-only` is a Next.js compile-time guard with no Node runtime.
+      // Aliasing it to a no-op lets `'use server'`-style modules load in tests.
+      'server-only': path.resolve(__dirname, 'vitest-server-only-shim.ts'),
     },
   },
 });

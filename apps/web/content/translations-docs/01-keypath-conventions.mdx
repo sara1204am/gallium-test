@@ -1,0 +1,45 @@
+# KeyPath conventions
+
+Translation keys form a hierarchy through dot notation. Following these conventions keeps the **Tree view** browsable and makes shared-string detection more accurate.
+
+## Format
+
+Keys use dot notation, with each segment naming a slice of the UI:
+
+- `auth.login.title`
+- `common.actions.save`
+- `beneficiaries.list.emptyState`
+
+Allowed characters match the regex `/^[a-zA-Z0-9._-]+$/` — letters, digits, dots, underscores, and hyphens. Spaces, slashes, and unicode are rejected by the editor.
+
+## Namespace (first segment)
+
+The first segment is the **namespace**. It groups related keys together in the table filter and in the **Tree view**. Use semantic, lowercase identifiers:
+
+- `auth`, `home`, `common`, `settings`, `beneficiaries`, `dms`, `reports`, `translationManager`
+- Avoid abbreviations: `notif` is worse than `notifications`.
+- Avoid feature-internal scratch names like `tmp` or `wip`.
+
+When a key is referenced by code from a single component, the namespace should match the route segment (`beneficiaries.detail.title` for `/beneficiaries/[id]`).
+
+## Best practices
+
+- **Be descriptive.** `auth.login.submitButton` reads better than `auth.login.btn`.
+- **Keep nesting between 2 and 4 levels.** Anything beyond 4 segments is a smell — consider splitting into a sub-namespace.
+- **Use `common.*` for truly shared strings only.** If a string is used in three or more keys with the same meaning, convert it to a **Shared translation** instead of duplicating it under `common`.
+- **Match the visible UI label.** A button labelled "Save changes" should be `someFeature.actions.saveChanges`, not `someFeature.actions.saveBtn`.
+- **Group plural variants.** Use ICU message format: `{count, plural, one {# item} other {# items}}` in the value rather than `singular` / `plural` sibling keys.
+
+## When to refactor a key path
+
+If you rename a key, the editor offers **bulk rename** in the **Quick search** dialog (Cmd+K). The renamer:
+
+1. Updates every reference in code (`apps/web/src/**`) via a project-wide search.
+2. Migrates the database row, preserving history.
+3. Marks the old path as **orphaned** for one publish cycle so other branches can rebase cleanly.
+
+## See also
+
+- [Recommended workflow](02-workflow.mdx)
+- [Shared translations](05-shared-translations.mdx)
+- [FAQ](08-faq.mdx)

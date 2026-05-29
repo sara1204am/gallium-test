@@ -44,7 +44,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
 {
   "$schema": "orchestration-config/v1",
   "project": "gallium-10",
-  "generated_at": "2026-05-21",
+  "generated_at": "2026-05-28",
   "defaults": {
     "model": "claude-sonnet-4-6",
     "max_parallel": 4,
@@ -57,19 +57,19 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
   },
   "snapshot": {
     "sloc": {
-      "web": 120969,
-      "worker": 6258,
-      "packages": 5827
+      "web": 159762,
+      "worker": 9029,
+      "packages": 6152
     },
-    "prisma_schema_lines": 2012,
-    "prisma_migrations": 54,
-    "services": 50,
-    "repositories": 32,
-    "jobs": 28,
-    "api_trees": 23,
-    "page_trees": 17,
-    "component_groups": 24,
-    "modules_total": 97
+    "prisma_schema_lines": 2477,
+    "prisma_migrations": 70,
+    "services": 52,
+    "repositories": 31,
+    "jobs": 34,
+    "api_trees": 25,
+    "page_trees": 15,
+    "component_groups": 25,
+    "modules_total": 101
   },
   "modules": [
     {
@@ -86,8 +86,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "server-services-form-engine",
       "path": "apps/web/src/server/services/form-engine",
-      "sloc": 3232,
-      "files": 7,
+      "sloc": 4968,
+      "files": 22,
       "tier": "opus",
       "complexity": "very-high",
       "fan_out": "high",
@@ -95,10 +95,32 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "forms-engine"
     },
     {
+      "id": "server-services-notifications",
+      "path": "apps/web/src/server/services/notifications",
+      "sloc": 68,
+      "files": 1,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "medium",
+      "agent_id": "agent.services-domain",
+      "rule": "default"
+    },
+    {
+      "id": "server-services-translations",
+      "path": "apps/web/src/server/services/translations",
+      "sloc": 4514,
+      "files": 37,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "medium",
+      "agent_id": "agent.services-domain",
+      "rule": "default"
+    },
+    {
       "id": "server-repositories",
       "path": "apps/web/src/server/repositories",
-      "sloc": 8993,
-      "files": 47,
+      "sloc": 9974,
+      "files": 54,
       "tier": "opus",
       "complexity": "high",
       "fan_out": "very-high",
@@ -119,8 +141,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "server-http",
       "path": "apps/web/src/server/http",
-      "sloc": 2797,
-      "files": 37,
+      "sloc": 3460,
+      "files": 40,
       "tier": "opus",
       "complexity": "high",
       "fan_out": "very-high",
@@ -130,8 +152,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "server-ai",
       "path": "apps/web/src/server/ai",
-      "sloc": 3294,
-      "files": 62,
+      "sloc": 3363,
+      "files": 61,
       "tier": "opus",
       "complexity": "high",
       "fan_out": "medium",
@@ -141,8 +163,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "server-queues",
       "path": "apps/web/src/server/queues",
-      "sloc": 592,
-      "files": 27,
+      "sloc": 842,
+      "files": 31,
       "tier": "sonnet",
       "complexity": "medium-high",
       "fan_out": "medium",
@@ -174,7 +196,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "server-reports",
       "path": "apps/web/src/server/reports",
-      "sloc": 3559,
+      "sloc": 3591,
       "files": 13,
       "tier": "sonnet",
       "complexity": "medium",
@@ -207,7 +229,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-AppShell",
       "path": "apps/web/src/components/AppShell",
-      "sloc": 323,
+      "sloc": 326,
       "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
@@ -227,10 +249,10 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "components-feature"
     },
     {
-      "id": "components-catalog",
-      "path": "apps/web/src/components/catalog",
-      "sloc": 882,
-      "files": 4,
+      "id": "components-bug-reporter",
+      "path": "apps/web/src/components/bug-reporter",
+      "sloc": 1822,
+      "files": 14,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -238,10 +260,10 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "components-feature"
     },
     {
-      "id": "components-catalogs",
-      "path": "apps/web/src/components/catalogs",
-      "sloc": 330,
-      "files": 2,
+      "id": "components-catalog",
+      "path": "apps/web/src/components/catalog",
+      "sloc": 1103,
+      "files": 4,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -251,7 +273,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-CommandPalette",
       "path": "apps/web/src/components/CommandPalette",
-      "sloc": 26,
+      "sloc": 25,
       "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
@@ -273,7 +295,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-DataBrowser",
       "path": "apps/web/src/components/DataBrowser",
-      "sloc": 2678,
+      "sloc": 2755,
       "files": 13,
       "tier": "sonnet",
       "complexity": "medium",
@@ -284,8 +306,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-dms",
       "path": "apps/web/src/components/dms",
-      "sloc": 112,
-      "files": 1,
+      "sloc": 885,
+      "files": 3,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -306,8 +328,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-form-engine",
       "path": "apps/web/src/components/form-engine",
-      "sloc": 12575,
-      "files": 62,
+      "sloc": 16494,
+      "files": 88,
       "tier": "opus",
       "complexity": "very-high",
       "fan_out": "high",
@@ -317,8 +339,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-forms",
       "path": "apps/web/src/components/forms",
-      "sloc": 1331,
-      "files": 23,
+      "sloc": 2989,
+      "files": 39,
       "tier": "opus",
       "complexity": "very-high",
       "fan_out": "high",
@@ -328,7 +350,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-Ga10Upload",
       "path": "apps/web/src/components/Ga10Upload",
-      "sloc": 251,
+      "sloc": 290,
       "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
@@ -339,7 +361,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-LanguageSelector",
       "path": "apps/web/src/components/LanguageSelector",
-      "sloc": 157,
+      "sloc": 158,
       "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
@@ -350,8 +372,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-library",
       "path": "apps/web/src/components/library",
-      "sloc": 687,
-      "files": 2,
+      "sloc": 2885,
+      "files": 16,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -405,7 +427,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "components-report-designer",
       "path": "apps/web/src/components/report-designer",
-      "sloc": 9951,
+      "sloc": 10110,
       "files": 89,
       "tier": "opus",
       "complexity": "medium",
@@ -415,10 +437,21 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "sloc_adjusted": "sloc>8000"
     },
     {
-      "id": "components-SupportBot",
-      "path": "apps/web/src/components/SupportBot",
-      "sloc": 692,
-      "files": 3,
+      "id": "components-reports",
+      "path": "apps/web/src/components/reports",
+      "sloc": 331,
+      "files": 1,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "high",
+      "agent_id": "agent.components-feature",
+      "rule": "components-feature"
+    },
+    {
+      "id": "components-tracking",
+      "path": "apps/web/src/components/tracking",
+      "sloc": 22,
+      "files": 2,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -461,8 +494,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "lib-api",
       "path": "apps/web/src/lib/api",
-      "sloc": 4026,
-      "files": 28,
+      "sloc": 5667,
+      "files": 29,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -483,7 +516,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "lib-db",
       "path": "apps/web/src/lib/db",
-      "sloc": 461,
+      "sloc": 474,
       "files": 3,
       "tier": "opus",
       "complexity": "very-high",
@@ -505,8 +538,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "lib-sync",
       "path": "apps/web/src/lib/sync",
-      "sloc": 642,
-      "files": 5,
+      "sloc": 495,
+      "files": 4,
       "tier": "opus",
       "complexity": "very-high",
       "fan_out": "medium",
@@ -514,9 +547,20 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "offline-sync"
     },
     {
+      "id": "lib-utils",
+      "path": "apps/web/src/lib/utils",
+      "sloc": 440,
+      "files": 8,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "high",
+      "agent_id": "agent.client-lib",
+      "rule": "client-lib"
+    },
+    {
       "id": "hooks",
       "path": "apps/web/src/hooks",
-      "sloc": 3204,
+      "sloc": 3261,
       "files": 23,
       "tier": "sonnet",
       "complexity": "medium",
@@ -549,8 +593,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-modal",
       "path": "apps/web/src/app/(dashboard)/@modal",
-      "sloc": 289,
-      "files": 12,
+      "sloc": 267,
+      "files": 11,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -560,7 +604,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-address-book",
       "path": "apps/web/src/app/(dashboard)/address-book",
-      "sloc": 2529,
+      "sloc": 2540,
       "files": 13,
       "tier": "sonnet",
       "complexity": "medium",
@@ -571,13 +615,14 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-admin",
       "path": "apps/web/src/app/(dashboard)/admin",
-      "sloc": 6033,
-      "files": 60,
-      "tier": "sonnet",
+      "sloc": 24056,
+      "files": 163,
+      "tier": "opus",
       "complexity": "medium",
       "fan_out": "medium",
       "agent_id": "agent.pages",
-      "rule": "pages"
+      "rule": "pages",
+      "sloc_adjusted": "sloc>8000"
     },
     {
       "id": "app-dashboard-ai",
@@ -593,19 +638,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-beneficiaries",
       "path": "apps/web/src/app/(dashboard)/beneficiaries",
-      "sloc": 780,
-      "files": 6,
-      "tier": "sonnet",
-      "complexity": "medium",
-      "fan_out": "medium",
-      "agent_id": "agent.pages",
-      "rule": "pages"
-    },
-    {
-      "id": "app-dashboard-catalogs",
-      "path": "apps/web/src/app/(dashboard)/catalogs",
-      "sloc": 984,
-      "files": 4,
+      "sloc": 1044,
+      "files": 7,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -615,7 +649,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-consent",
       "path": "apps/web/src/app/(dashboard)/consent",
-      "sloc": 98,
+      "sloc": 107,
       "files": 2,
       "tier": "sonnet",
       "complexity": "medium",
@@ -626,19 +660,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-dms",
       "path": "apps/web/src/app/(dashboard)/dms",
-      "sloc": 516,
+      "sloc": 527,
       "files": 5,
-      "tier": "sonnet",
-      "complexity": "medium",
-      "fan_out": "medium",
-      "agent_id": "agent.pages",
-      "rule": "pages"
-    },
-    {
-      "id": "app-dashboard-forms",
-      "path": "apps/web/src/app/(dashboard)/forms",
-      "sloc": 329,
-      "files": 7,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -648,7 +671,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-library",
       "path": "apps/web/src/app/(dashboard)/library",
-      "sloc": 663,
+      "sloc": 838,
       "files": 4,
       "tier": "sonnet",
       "complexity": "medium",
@@ -670,7 +693,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-offices",
       "path": "apps/web/src/app/(dashboard)/offices",
-      "sloc": 930,
+      "sloc": 931,
       "files": 8,
       "tier": "sonnet",
       "complexity": "medium",
@@ -681,7 +704,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-reports",
       "path": "apps/web/src/app/(dashboard)/reports",
-      "sloc": 605,
+      "sloc": 801,
       "files": 3,
       "tier": "sonnet",
       "complexity": "medium",
@@ -703,8 +726,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-settings",
       "path": "apps/web/src/app/(dashboard)/settings",
-      "sloc": 985,
-      "files": 8,
+      "sloc": 1241,
+      "files": 10,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -714,7 +737,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-sync",
       "path": "apps/web/src/app/(dashboard)/sync",
-      "sloc": 226,
+      "sloc": 227,
       "files": 2,
       "tier": "sonnet",
       "complexity": "medium",
@@ -725,7 +748,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-dashboard-welcome",
       "path": "apps/web/src/app/(dashboard)/welcome",
-      "sloc": 264,
+      "sloc": 269,
       "files": 2,
       "tier": "sonnet",
       "complexity": "medium",
@@ -758,8 +781,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-admin",
       "path": "apps/web/src/app/api/admin",
-      "sloc": 1611,
-      "files": 61,
+      "sloc": 1886,
+      "files": 66,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -769,8 +792,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-ai",
       "path": "apps/web/src/app/api/ai",
-      "sloc": 430,
-      "files": 17,
+      "sloc": 493,
+      "files": 19,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -791,8 +814,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-beneficiaries",
       "path": "apps/web/src/app/api/beneficiaries",
-      "sloc": 140,
-      "files": 5,
+      "sloc": 271,
+      "files": 8,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -811,10 +834,21 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "route-handlers"
     },
     {
+      "id": "app-api-bug-reports",
+      "path": "apps/web/src/app/api/bug-reports",
+      "sloc": 104,
+      "files": 2,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "high",
+      "agent_id": "agent.api-routes",
+      "rule": "route-handlers"
+    },
+    {
       "id": "app-api-catalogs",
       "path": "apps/web/src/app/api/catalogs",
-      "sloc": 299,
-      "files": 10,
+      "sloc": 329,
+      "files": 12,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -824,7 +858,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-dms",
       "path": "apps/web/src/app/api/dms",
-      "sloc": 203,
+      "sloc": 209,
       "files": 8,
       "tier": "sonnet",
       "complexity": "medium",
@@ -846,8 +880,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-form-engine",
       "path": "apps/web/src/app/api/form-engine",
-      "sloc": 3536,
-      "files": 41,
+      "sloc": 1957,
+      "files": 43,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -857,8 +891,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-forms",
       "path": "apps/web/src/app/api/forms",
-      "sloc": 286,
-      "files": 6,
+      "sloc": 255,
+      "files": 3,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -879,7 +913,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-i18n",
       "path": "apps/web/src/app/api/i18n",
-      "sloc": 31,
+      "sloc": 96,
       "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
@@ -890,8 +924,19 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-library",
       "path": "apps/web/src/app/api/library",
-      "sloc": 444,
-      "files": 21,
+      "sloc": 546,
+      "files": 23,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "high",
+      "agent_id": "agent.api-routes",
+      "rule": "route-handlers"
+    },
+    {
+      "id": "app-api-log",
+      "path": "apps/web/src/app/api/log",
+      "sloc": 31,
+      "files": 1,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -934,7 +979,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-reports",
       "path": "apps/web/src/app/api/reports",
-      "sloc": 2939,
+      "sloc": 2906,
       "files": 31,
       "tier": "sonnet",
       "complexity": "medium",
@@ -945,19 +990,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "app-api-search",
       "path": "apps/web/src/app/api/search",
-      "sloc": 153,
+      "sloc": 155,
       "files": 1,
-      "tier": "sonnet",
-      "complexity": "medium",
-      "fan_out": "high",
-      "agent_id": "agent.api-routes",
-      "rule": "route-handlers"
-    },
-    {
-      "id": "app-api-support-bot",
-      "path": "apps/web/src/app/api/support-bot",
-      "sloc": 147,
-      "files": 2,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -987,10 +1021,21 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       "rule": "route-handlers"
     },
     {
+      "id": "app-api-translations",
+      "path": "apps/web/src/app/api/translations",
+      "sloc": 1461,
+      "files": 52,
+      "tier": "sonnet",
+      "complexity": "medium",
+      "fan_out": "high",
+      "agent_id": "agent.api-routes",
+      "rule": "route-handlers"
+    },
+    {
       "id": "app-api-user",
       "path": "apps/web/src/app/api/user",
-      "sloc": 92,
-      "files": 5,
+      "sloc": 129,
+      "files": 7,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "high",
@@ -1000,7 +1045,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "apps-web-prisma",
       "path": "apps/web/prisma",
-      "sloc": 905,
+      "sloc": 2293,
       "files": 1,
       "tier": "opus",
       "complexity": "high",
@@ -1011,7 +1056,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "apps-web-messages",
       "path": "apps/web/messages",
-      "sloc": 23374,
+      "sloc": 36574,
       "files": 7,
       "tier": "haiku",
       "complexity": "low",
@@ -1022,8 +1067,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "worker-jobs",
       "path": "apps/worker/src/jobs",
-      "sloc": 4489,
-      "files": 31,
+      "sloc": 6311,
+      "files": 39,
       "tier": "sonnet",
       "complexity": "medium-high",
       "fan_out": "medium",
@@ -1044,8 +1089,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "worker-scheduler",
       "path": "apps/worker/src/scheduler",
-      "sloc": 395,
-      "files": 7,
+      "sloc": 456,
+      "files": 9,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "low",
@@ -1055,8 +1100,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "worker-ai",
       "path": "apps/worker/src/ai",
-      "sloc": 87,
-      "files": 2,
+      "sloc": 210,
+      "files": 5,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -1066,8 +1111,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "worker-reports",
       "path": "apps/worker/src/reports",
-      "sloc": 167,
-      "files": 4,
+      "sloc": 773,
+      "files": 6,
       "tier": "sonnet",
       "complexity": "medium",
       "fan_out": "medium",
@@ -1077,8 +1122,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "pkg-shared-src-schemas",
       "path": "packages/shared/src/schemas",
-      "sloc": 1305,
-      "files": 8,
+      "sloc": 1475,
+      "files": 11,
       "tier": "opus",
       "complexity": "medium",
       "fan_out": "very-high",
@@ -1088,8 +1133,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
     {
       "id": "pkg-shared-src-types",
       "path": "packages/shared/src/types",
-      "sloc": 1954,
-      "files": 12,
+      "sloc": 2106,
+      "files": 11,
       "tier": "opus",
       "complexity": "medium",
       "fan_out": "very-high",
@@ -1231,6 +1276,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
       ],
       "rationale": "Sonnet — typical domain code, well-trodden patterns, plenty of tests.",
       "scope": [
+        "server-services-notifications",
+        "server-services-translations",
         "server-storage",
         "server-scan",
         "server-reports",
@@ -1407,6 +1454,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "app-api-auth",
         "app-api-beneficiaries",
         "app-api-browser-presets",
+        "app-api-bug-reports",
         "app-api-catalogs",
         "app-api-dms",
         "app-api-docs",
@@ -1415,14 +1463,15 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "app-api-health",
         "app-api-i18n",
         "app-api-library",
+        "app-api-log",
         "app-api-notifications",
         "app-api-offices",
         "app-api-portal",
         "app-api-reports",
         "app-api-search",
-        "app-api-support-bot",
         "app-api-sync",
         "app-api-theme",
+        "app-api-translations",
         "app-api-user"
       ]
     },
@@ -1451,10 +1500,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "app-dashboard-admin",
         "app-dashboard-ai",
         "app-dashboard-beneficiaries",
-        "app-dashboard-catalogs",
         "app-dashboard-consent",
         "app-dashboard-dms",
-        "app-dashboard-forms",
         "app-dashboard-library",
         "app-dashboard-notifications",
         "app-dashboard-offices",
@@ -1488,8 +1535,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "components-alerts",
         "components-AppShell",
         "components-beneficiaries",
+        "components-bug-reporter",
         "components-catalog",
-        "components-catalogs",
         "components-CommandPalette",
         "components-consent",
         "components-DataBrowser",
@@ -1503,7 +1550,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "components-offices",
         "components-RecentItems",
         "components-report-designer",
-        "components-SupportBot",
+        "components-reports",
+        "components-tracking",
         "components-UserAvatar",
         "components-users"
       ]
@@ -1528,7 +1576,8 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "lib-actions",
         "lib-api",
         "lib-catalog",
-        "lib-format"
+        "lib-format",
+        "lib-utils"
       ]
     },
     {

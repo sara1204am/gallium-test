@@ -1,0 +1,34 @@
+# Quick start
+
+The Translation Manager is the central authoring tool for every user-visible string in Gallium-10. It replaces the legacy flat-table editor with a draft/publish workflow, version history, and AI-assisted authoring.
+
+## First run
+
+On the first visit to **/admin/translations**, the module bootstraps itself from `apps/web/messages/*.json`. A full-page spinner is shown while:
+
+1. Each locale file is read and parsed.
+2. Every key is inserted into the database (status `PUBLISHED`).
+3. A version `v1` is created as the baseline snapshot.
+4. The currently-active languages (English, Spanish, French by default) are flagged `isActive`.
+
+The spinner clears the moment the bootstrap finishes; you land directly on the **Dashboard** screen.
+
+## What to expect
+
+- All previously translated strings appear as **Published**.
+- Newly created keys start as **Draft** — they are invisible to end users until a publish runs.
+- The header shows **Coverage** per language and a **Publish version** button.
+- The left-rail toolbar groups your day-to-day actions: **Quick search**, **AI checks**, **Filters**, **Export**, **Import**, and **Docs** (this very dialog).
+
+## Key concepts
+
+- **Draft / Published** — every value carries one of these two statuses. The published value is what end users see.
+- **Version** — a numbered snapshot of all published values, created every time you click **Publish version**.
+- **Sync** — after a publish, a BullMQ worker writes the snapshot back to `apps/web/messages/*.json` so the running app picks it up via `next-intl`.
+- **Shared translation** — a value reused by many keys (e.g. `Save`, `Cancel`). Defined once, referenced everywhere.
+
+## See also
+
+- [KeyPath conventions](01-keypath-conventions.mdx)
+- [Recommended workflow](02-workflow.mdx)
+- [Version system](04-version-system.mdx)

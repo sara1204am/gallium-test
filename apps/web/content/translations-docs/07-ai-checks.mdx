@@ -1,0 +1,62 @@
+# AI checks
+
+The **AI checks** menu in the toolbar bundles every batch validation in the module. Each check runs as a background BullMQ job and surfaces its findings in a dedicated **AI Reports** entry.
+
+## Placeholders
+
+Validates that every language version of a key uses the same set of ICU placeholders. The model reports:
+
+- **Missing placeholders** — `{count}` appears in English but not in Spanish.
+- **Extra placeholders** — Spanish introduces `{name}` that English never had.
+- **Typos** — `{cont}` instead of `{count}`.
+
+Findings are returned as a list of `{ keyPath, langCode, kind, expected, actual }`. The report screen offers a one-click **Fix** for typos that re-runs Generate with AI with explicit placeholder instructions.
+
+## Lengths
+
+Compares the character length of each translation against the English base and flags outliers. By default a translation that is **>180%** or **<50%** of the base length is suspicious. Thresholds are configurable per language in **Settings → Length tolerance**.
+
+Two failure modes:
+
+- **Truncation** — a translation is much shorter than the base; meaning may be lost.
+- **Bloat** — a translation is much longer; may break tight UI containers (table cells, button labels).
+
+## Glossary
+
+Re-runs the per-save glossary check across all drafts. Returns one finding per `(key, language, term)` that violates a strict or preferred entry.
+
+Use this before a publish to catch glossary drift introduced by older AI generations that ran before the current glossary entries existed.
+
+## Tone consistency
+
+The **Tone consistency** check answers *"Is the voice of this language consistent across the app?"*. The model samples a representative subset (default 40 keys) and reports:
+
+- Detected dominant tone (formal / neutral / colloquial).
+- Outlier keys whose tone differs from the dominant.
+- Suggested rewrites for outliers in the dominant tone.
+
+This catches situations where one feature was written in colloquial Spanish and another in formal Spanish — bad for end-user experience.
+
+## Semantic alignment
+
+`Semantic validate` (also available per-key in the Edit panel) is a full-coverage version: it checks that every multi-language key aligns in meaning. Findings include a `severity` and a `suggested fix`.
+
+This is the most expensive check; run it before a publish, not on every save.
+
+## Reports
+
+Every AI check produces a report row in `translation_ai_report`. The **AI Reports** screen lists them with:
+
+- The check kind.
+- Total keys scanned.
+- Findings count (with a sparkline for trend).
+- Status (queued / running / completed / failed).
+- Author + timestamp.
+
+Click any report to see findings, group by language or by namespace, and apply fixes.
+
+## See also
+
+- [Using AI](03-using-ai.mdx)
+- [Glossary](06-glossary.mdx)
+- [Recommended workflow](02-workflow.mdx)

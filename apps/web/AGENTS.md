@@ -37,6 +37,12 @@ Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI.
 - Matching `.claude/rules/*.md`
 - Matching `.claude/skills/*/SKILL.md`
 
+## Admin modules
+
+- `/admin/translations` — Translation Manager. Draft/publish workflow, AI-assisted authoring, version history, glossary, shared groups, post-publish sync to `messages/*.json`. See `src/app/(dashboard)/admin/translations/AGENTS.md`. New BullMQ queue: `translation-ai`.
+- `/admin/bug-reports` — User-submitted bug reports with admin triage.
+- `/admin/i18n` — **Deprecated** flat-table editor. Superseded by `/admin/translations`. Underlying `translation` table has been renamed to `form_engine_translation` and is reserved for form-engine runtime chrome.
+
 ## Status
 
 Phase 0 — scaffolded. Phase 1 work begins with auth + user + office + catalog + beneficiary.

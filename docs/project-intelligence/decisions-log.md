@@ -6,6 +6,29 @@
 
 ---
 
+## ADR-015: Translation Manager rebuild
+
+**Date:** 2026-05-28
+**Status:** accepted (implemented)
+**Context:** The legacy `/admin/i18n` module was a flat-table editor with no draft/publish workflow, no versioning, no history, no AI features, no design polish. Editing translations meant either modifying `apps/web/messages/*.json` by hand (slow, error-prone, no audit) or using the bare-bones existing UI (no diff, no validation, no rollback). It also blocked product features that depend on richer i18n semantics (per-key descriptions, glossary enforcement, tone consistency).
+**Decision:** Replace the flat `translation` table + `/admin/i18n` UI with a normalized 9-table data model and a new `/admin/translations` module backed by a full draft → publish workflow, change history, BullMQ post-publish sync to `messages/*.json`, full Anthropic AI integration (generate, suggest, validate, detect-shared, smart merge, placeholder/length/glossary/tone checks), 6 prototype-anchored screens plus Glossary, AI Reports, Settings, and Flashcard, with onboarding/spotlight/tree-view enhancements. Design is faithful to the prototype at `tmp/translation_editor/`.
+**Migration:** The legacy `translation` table is **renamed to `form_engine_translation`** (not dropped) because form-engine still uses it for runtime form chrome translations. The next-intl data is re-bootstrapped from `apps/web/messages/*.json` via the new idempotent bootstrap script. Old `/admin/i18n` files are deleted along with their API routes. The public `/api/i18n` GET route is adapted internally to read the latest PUBLISHED version snapshot, preserving its contract so the next-intl runtime fallback keeps working.
+**Alternatives considered:**
+- (Rejected) Extend the existing flat `translation` table with status + version columns — too much legacy baggage; the new domain needed proper normalization.
+- (Rejected) Drop the legacy `translation` table outright — would break form-engine; renamed instead.
+- (Rejected) Use the OpenAI-compatible client at `apps/web/src/server/ai/` — the design specified Anthropic SDK with `claude-sonnet-4-20250514` and per-response confidence scoring. A new singleton lives at `services/translations/ai/anthropic-client.ts`.
+**Consequences:** Authors gain rollback, audit, AI assistance, and consistency enforcement (glossary, tone, placeholders, lengths). Sync surface area grows: a new BullMQ queue (`translation-ai`), a new scheduler job (snapshot pruning), and a new admin API surface (~43 endpoints). Operational cost: Anthropic spend per AI feature usage (rate-limited via the existing AI cost-tracking middleware).
+**Implementation phases (single-pass subagent rebuild):**
+- Phase 1 (commit 63afe6c): schema + bootstrap + module shell + UI primitives + Casbin.
+- Phase 2 (commit ac86c72): editor core, 6 screens, 26 admin endpoints, post-publish-sync worker.
+- Phase 3 (commit 5f31bf0): AI integration core, 17 AI endpoints, 6 worker handlers, bulk-review flow.
+- Phase 4 (commit 9b278a1): Settings, Flashcard, Translate&Review, Glossary, AI Reports, Onboarding, Spotlight, Tree view, Tone, Preview iframe.
+- Phase 5 (commit b587cc5): i18n migration (370+ keys, ES/FR fully translated), a11y, responsive, 66 tests, perf.
+- Phase 6 (commit e62fe20): MDX docs sidebar, AGENTS.md, decisions log, env vars, residual i18n cleanup, Playwright fixture.
+**References:** `apps/web/src/app/(dashboard)/admin/translations/AGENTS.md`; `apps/web/prisma/migrations/20260527183757_translation_manager_rebuild`; `tmp/translation_editor/ORCHESTRATION.md`; commits `63afe6c`, `ac86c72`, `5f31bf0`, `9b278a1`, `b587cc5`, `e62fe20`.
+
+---
+
 ## ADR-014: Zinc-pattern CI/CD pipeline with GitHub Actions
 
 **Date:** 2026-05-28

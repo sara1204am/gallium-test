@@ -1159,9 +1159,14 @@ model unified_application_log {
   @@index([level])
 }
 
-// ─── i18n ────────────────────────────────────────────────────────────────────
+// ─── Form Engine i18n (runtime form chrome translations) ─────────────────
+//
+// Independent of the Translation Manager rebuild — this table backs
+// form-engine published forms (`module = <namespace>.<scope>`, e.g.
+// `casper.formFields`). Renamed from the old top-level `translation` model
+// when that name was reclaimed by the new Translation Manager schema.
 
-model translation {
+model form_engine_translation {
   id        String @id @default(uuid()) @db.VarChar(50)
   module    String @db.VarChar(100)
   key       String @db.VarChar(255)
@@ -1171,6 +1176,209 @@ model translation {
 
   @@unique([module, key, lang])
   @@index([lang, module])
+}
+
+// ─── Translation Manager ──────────────────────────────────────────────────
+
+model translation_language {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  code      String   @unique @db.VarChar(5) // ISO 639-1
+  name      String   @db.VarChar(100)
+  flag      String?  @db.VarChar(10) // emoji, optional UI hint
+  isBase    Boolean  @default(false) @map("is_base")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  values               translation_value[]
+  glossaryTranslations glossary_translation[]
+  changeHistory        translation_change[]
+
+  @@index([isActive])
+}
+
+model translation_key {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  keyPath     String   @unique @map("key_path") @db.VarChar(500)
+  code        String   @unique @db.VarChar(255)
+  description String?  @db.Text
+  isShared    Boolean  @default(false) @map("is_shared")
+  groupId     String?  @map("group_id") @db.VarChar(50)
+  isOrphaned  Boolean  @default(false) @map("is_orphaned")
+  metadata    Json? // FR-AI-04 inferred UI type cache, FR-AI-01 dismissed warnings, etc.
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  group   translation_shared_group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  values  translation_value[]
+  history translation_change[]
+
+  @@index([groupId])
+  @@index([isOrphaned])
+  @@index([isShared])
+}
+
+model translation_value {
+  id            String                 @id @default(uuid()) @db.VarChar(50)
+  keyId         String                 @map("key_id") @db.VarChar(50)
+  languageId    String                 @map("language_id") @db.VarChar(50)
+  value         String                 @db.Text
+  status        TranslationValueStatus @default(DRAFT)
+  isAiGenerated Boolean                @default(false) @map("is_ai_generated")
+  aiConfidence  Float?                 @map("ai_confidence") // FR-UX-14 0–1, null if not AI
+  aiModel       String?                @map("ai_model") @db.VarChar(64)
+  needsReview   Boolean                @default(false) @map("needs_review") // FR-UX-15 flag
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  key      translation_key      @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  language translation_language @relation(fields: [languageId], references: [id], onDelete: Restrict)
+
+  @@unique([keyId, languageId])
+  @@index([languageId, status])
+  @@index([needsReview])
+}
+
+enum TranslationValueStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model translation_version {
+  id            String            @id @default(uuid()) @db.VarChar(50)
+  versionNumber Int               @unique @default(autoincrement()) @map("version_number")
+  label         String?           @db.VarChar(255)
+  status        VersionStatus     @default(DRAFT)
+  publishedAt   DateTime?         @map("published_at") @db.Timestamp(0)
+  publishedBy   String?           @map("published_by") @db.VarChar(50)
+  snapshotData  Json              @map("snapshot_data") // full { lang: { keyPath: value, ... } }
+  diffSummary   Json?             @map("diff_summary") // { newKeys, modifiedKeys, deletedKeys } counts + sample
+  syncStatus    VersionSyncStatus @default(PENDING) @map("sync_status")
+  syncError     String?           @map("sync_error") @db.Text
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([status])
+  @@index([publishedAt])
+}
+
+enum VersionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum VersionSyncStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+model translation_change {
+  id            String     @id @default(uuid()) @db.VarChar(50)
+  keyId         String     @map("key_id") @db.VarChar(50)
+  languageId    String?    @map("language_id") @db.VarChar(50)
+  previousValue String?    @map("previous_value") @db.Text
+  newValue      String?    @map("new_value") @db.Text
+  changedBy     String     @map("changed_by") @db.VarChar(50)
+  changeType    ChangeType @map("change_type")
+  versionId     String?    @map("version_id") @db.VarChar(50)
+  metadata      Json?
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamp(0)
+
+  key      translation_key       @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  language translation_language? @relation(fields: [languageId], references: [id], onDelete: SetNull)
+
+  @@index([keyId, createdAt])
+  @@index([changeType])
+  @@index([createdAt])
+}
+
+enum ChangeType {
+  CREATE
+  UPDATE
+  DELETE
+  IMPORT
+  AI_GENERATED
+  REVERT
+  PUBLISH
+  RESTORE
+}
+
+model translation_shared_group {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  name        String   @unique @db.VarChar(255)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  keys translation_key[]
+}
+
+model translation_notification {
+  id        String                      @id @default(uuid()) @db.VarChar(50)
+  type      TranslationNotificationType
+  message   String                      @db.Text
+  isRead    Boolean                     @default(false) @map("is_read")
+  metadata  Json?
+  createdAt DateTime                    @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([isRead, createdAt])
+}
+
+enum TranslationNotificationType {
+  VERSION_PUBLISHED
+  SYNC_FAILED
+  IMPORT_COMPLETE
+  AI_JOB_DONE
+  VALIDATION_ERROR
+  SHARED_SUGGESTION
+  KEY_ORPHANED
+  AI_CHECK_DONE
+}
+
+model translation_module_settings {
+  id                 String   @id @default("singleton") @db.VarChar(20)
+  appContext         String?  @map("app_context") @db.Text
+  aiModel            String   @default("claude-sonnet-4-20250514") @map("ai_model") @db.VarChar(64)
+  appPreviewUrl      String?  @map("app_preview_url") @db.VarChar(500) // FR-UX-04
+  previewQueryParam  String   @default("?locale=") @map("preview_query_param") @db.VarChar(50)
+  bootstrapCompleted Boolean  @default(false) @map("bootstrap_completed")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+}
+
+model translation_glossary_entry {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  term        String   @unique @db.VarChar(255)
+  description String?  @db.Text
+  isMandatory Boolean  @default(false) @map("is_mandatory")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  translations glossary_translation[]
+}
+
+model glossary_translation {
+  id         String @id @default(uuid()) @db.VarChar(50)
+  entryId    String @map("entry_id") @db.VarChar(50)
+  languageId String @map("language_id") @db.VarChar(50)
+  value      String @db.VarChar(500)
+
+  entry    translation_glossary_entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  language translation_language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, languageId])
+}
+
+model translation_ai_report {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  checkType String   @map("check_type") @db.VarChar(50) // "placeholders" | "tone:es" | "lengths" | ...
+  results   Json
+  summary   Json? // { totalIssues, byCategory, ... }
+  ranAt     DateTime @default(now()) @map("ran_at") @db.Timestamp(0)
+  ranBy     String?  @map("ran_by") @db.VarChar(50)
+
+  @@index([checkType, ranAt])
 }
 
 // ─── Theme ────────────────────────────────────────────────────────────────────

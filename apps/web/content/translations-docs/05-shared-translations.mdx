@@ -1,0 +1,61 @@
+# Shared translations
+
+Some strings appear in dozens of places: **Save**, **Cancel**, **An error occurred**. Shared translations let you write each of these once and reference them from anywhere.
+
+## What is a shared translation?
+
+A shared translation is a value held by a **SharedGroup** row in the database. Each group has:
+
+- A **lead key path** (e.g. `common.actions.save`).
+- A **canonical value per language**.
+- A list of **member key paths** that link to the group.
+
+When the runtime app asks for any member key, the value comes from the group — guaranteeing consistency.
+
+## When to convert a key to shared
+
+A good rule: if the same English string appears in **three or more keys with the same intended meaning**, convert it.
+
+- "Save" in a form button, a dialog confirmation, and a tooltip → shared.
+- "Loading" in a spinner label, an aria-busy announcement, and a placeholder → shared.
+- "Beneficiary" used as both a label (proper noun) and a verb form → **not** shared; the meanings differ.
+
+## How to convert
+
+From the **Edit panel** of any key:
+
+1. Click the **Convert to shared** action in the overflow menu.
+2. The dialog offers two paths:
+   - **Create new group** — give it a lead path and pick the languages to seed.
+   - **Join an existing group** — search by lead path or canonical value.
+3. Confirm. The member key now points at the group; its previous value becomes the group's seed value (you can edit the canonical value after merging).
+
+## AI-assisted detection
+
+The **AI checks → Detect shared** action scans every English value and clusters near-duplicates with the same intended meaning. Each cluster is reviewed in the **Bulk review** dialog: accept clusters one-by-one or accept all above a confidence threshold.
+
+The model uses semantic similarity, not exact string matching — so "Save changes" and "Save" cluster together when their context (key path + description) implies the same intent.
+
+## Editing shared keys
+
+Editing the canonical value of a SharedGroup changes the value seen by **every member key** at once. The **Edit panel** shows a yellow banner whenever you open a shared key:
+
+> *This is a shared translation used by N keys. Changes will affect all of them.*
+
+Always click **Show usages** before saving — the panel expands a list of every member key with the surrounding screen name (when available).
+
+## Drag-and-drop reorganization
+
+The **Shared** screen (top-level tab) lists every group with its members. Use the drag handle to:
+
+- Move a member from one group to another.
+- Promote a member to be the new lead key.
+- Split a group when two members' meanings have drifted apart.
+
+Reorganization is also stored as a draft. It becomes live only after the next publish.
+
+## See also
+
+- [Recommended workflow](02-workflow.mdx)
+- [Using AI](03-using-ai.mdx)
+- [Glossary](06-glossary.mdx)
