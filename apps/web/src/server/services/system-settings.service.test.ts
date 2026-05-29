@@ -136,7 +136,7 @@ describe('putBranding', () => {
       (c) => c[0].where.key === 'platform_name',
     );
     expect(platformCall).toBeDefined();
-    expect(platformCall[0]).toMatchObject({
+    expect(platformCall![0]).toMatchObject({
       where: { key: 'platform_name' },
       create: { key: 'platform_name', value: 'Custom Name', updatedBy: 'u1' },
       update: { value: 'Custom Name', updatedBy: 'u1' },

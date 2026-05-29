@@ -9,7 +9,7 @@ import { ThemeCard } from './theme-card';
 import { ColorField } from '../_components/ColorField';
 import { ActionBar } from '../_components/ActionBar';
 import { FieldLabel } from '../_components/FieldLabel';
-import { autoDarkColors } from './auto-dark-colors';
+import { autoDarkColors } from '@/lib/theme-utils';
 
 interface ThemeTokens {
   primary: string;
