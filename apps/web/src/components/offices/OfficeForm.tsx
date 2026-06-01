@@ -124,7 +124,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
       gpsCoordinates: row.gpsCoordinates ?? '',
       address: row.address ?? '',
       phone: row.phone ?? '',
-      hours: row.hours ?? '',
+      hours: '', // TODO(phase4): replace with enum dropdown + HoursEditor
       notes: row.notes ?? '',
     });
   }, [detailQuery.data, reset]);
@@ -136,7 +136,8 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
           code: data.code,
           name: data.name || undefined,
           parentId: data.parentId || undefined,
-          typeId: data.typeId || undefined,
+          // TODO(phase4): replace with enum dropdown + HoursEditor
+          typeId: (data.typeId || undefined) as OfficeCreateInput['typeId'],
           icon: data.icon || undefined,
           countryCt: data.countryCt || undefined,
           regionCt: data.regionCt || undefined,
@@ -144,7 +145,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
           gpsCoordinates: data.gpsCoordinates || undefined,
           address: data.address || undefined,
           phone: data.phone || undefined,
-          hours: data.hours || undefined,
+          // hours omitted until HoursEditor is built (phase4)
           notes: data.notes || undefined,
         };
         return createOffice(payload);
@@ -153,7 +154,8 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
         code: data.code,
         name: data.name || undefined,
         status: data.status === 'active',
-        typeId: data.typeId || undefined,
+        // TODO(phase4): replace with enum dropdown + HoursEditor
+        typeId: (data.typeId || undefined) as OfficeUpdateInput['typeId'],
         icon: data.icon || undefined,
         countryCt: data.countryCt || undefined,
         regionCt: data.regionCt || undefined,
@@ -161,7 +163,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
         gpsCoordinates: data.gpsCoordinates || undefined,
         address: data.address || undefined,
         phone: data.phone || undefined,
-        hours: data.hours || undefined,
+        // hours omitted until HoursEditor is built (phase4)
         notes: data.notes || undefined,
       };
       return updateOffice(id as string, payload);

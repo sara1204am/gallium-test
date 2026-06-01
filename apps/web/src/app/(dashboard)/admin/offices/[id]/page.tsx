@@ -107,7 +107,8 @@ export default function OfficeDetailPage() {
           <DetailRow label={t('offices.detail.fieldCity')} value={row.cityCt} />
           <DetailRow label={t('offices.detail.fieldGps')} value={row.gpsCoordinates} />
           <DetailRow label={t('offices.detail.fieldPhone')} value={row.phone} />
-          <DetailRow label={t('offices.detail.fieldHours')} value={row.hours} />
+          {/* TODO(phase4): replace with HoursEditor display */}
+          <DetailRow label={t('offices.detail.fieldHours')} value={row.hours ? JSON.stringify(row.hours) : null} />
           <DetailRow label={t('offices.detail.fieldAddress')} value={row.address} wide />
           <DetailRow label={t('offices.detail.fieldNotes')} value={row.notes} wide />
         </dl>
