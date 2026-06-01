@@ -3253,7 +3253,14 @@
     "wizard": {
       "title": "[TODO] Create report",
       "subtitle": "[TODO] Set up your data source and we'll do the rest.",
-      "steps": { "name": "[TODO] Name", "dsType": "[TODO] Data source", "configure": "[TODO] Configure", "columns": "[TODO] Columns", "preview": "[TODO] Preview", "layout": "[TODO] Layout" },
+      "steps": {
+        "name": "[TODO] Name",
+        "dsType": "[TODO] Data source",
+        "configure": "[TODO] Configure",
+        "columns": "[TODO] Columns",
+        "preview": "[TODO] Preview",
+        "layout": "[TODO] Layout"
+      },
       "nameLabel": "[TODO] Report name",
       "namePlaceholder": "[TODO] e.g. Monthly beneficiary list",
       "nameErrorMin": "[TODO] The name must be at least 3 characters.",
@@ -3263,13 +3270,26 @@
       "optional": "[TODO] optional",
       "dsTypeSubtitle": "[TODO] Where does the data for this report come from?",
       "dsTypes": {
-        "static": "[TODO] Static data", "staticDesc": "[TODO] JSON or CSV — fixed data", "staticTooltip": "[TODO] Upload a CSV/Excel file or paste a JSON array.",
-        "internal": "[TODO] Internal query", "internalDesc": "[TODO] Pre-approved system queries", "internalTooltip": "[TODO] Use one of the whitelisted system queries.",
-        "prisma": "[TODO] Database query", "prismaDesc": "[TODO] Direct database query", "prismaTooltip": "[TODO] Build a query against any allowed database model.",
-        "rest": "[TODO] REST API", "restDesc": "[TODO] External API via HTTP", "restTooltip": "[TODO] Fetch data from any external HTTP endpoint."
+        "static": "[TODO] Static data",
+        "staticDesc": "[TODO] JSON or CSV — fixed data",
+        "staticTooltip": "[TODO] Upload a CSV/Excel file or paste a JSON array.",
+        "internal": "[TODO] Internal query",
+        "internalDesc": "[TODO] Pre-approved system queries",
+        "internalTooltip": "[TODO] Use one of the whitelisted system queries.",
+        "prisma": "[TODO] Database query",
+        "prismaDesc": "[TODO] Direct database query",
+        "prismaTooltip": "[TODO] Build a query against any allowed database model.",
+        "rest": "[TODO] REST API",
+        "restDesc": "[TODO] External API via HTTP",
+        "restTooltip": "[TODO] Fetch data from any external HTTP endpoint."
       },
       "columnsEmpty": "[TODO] No columns defined. Go back and load some data.",
-      "nav": { "back": "[TODO] Back", "next": "[TODO] Next", "finish": "[TODO] Create report", "skip": "[TODO] Cancel" }
+      "nav": {
+        "back": "[TODO] Back",
+        "next": "[TODO] Next",
+        "finish": "[TODO] Create report",
+        "skip": "[TODO] Cancel"
+      }
     },
     "viewer": {
       "title": "[TODO] Report preview",
@@ -3329,7 +3349,14 @@
         "back": "[TODO] Back",
         "next": "[TODO] Next",
         "create": "[TODO] Create subscription",
-        "creating": "[TODO] Creating…"
+        "creating": "[TODO] Creating…",
+        "noParamsHint": "[TODO] This report needs no parameters.",
+        "testIncomplete": "[TODO] Complete the required fields to test.",
+        "testRunning": "[TODO] Testing the report…",
+        "testOk": "[TODO] Data found ({count}).",
+        "testEmpty": "[TODO] No data found with these parameters.",
+        "testError": "[TODO] Could not run the test. Check the parameters.",
+        "testRetry": "[TODO] Test again"
       },
       "createDesc": "[TODO] Configure a recurring schedule to generate and deliver reports automatically."
     },

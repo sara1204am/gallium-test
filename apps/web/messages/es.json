@@ -3350,7 +3350,14 @@
         "back": "[TODO] Back",
         "next": "[TODO] Next",
         "create": "[TODO] Create subscription",
-        "creating": "[TODO] Creating…"
+        "creating": "[TODO] Creating…",
+        "noParamsHint": "Este reporte no requiere parámetros.",
+        "testIncomplete": "Completá los campos requeridos para probar.",
+        "testRunning": "Probando el reporte…",
+        "testOk": "Datos encontrados ({count}).",
+        "testEmpty": "No se encontraron datos con estos parámetros.",
+        "testError": "No se pudo ejecutar la prueba. Revisá los parámetros.",
+        "testRetry": "Probar de nuevo"
       }
     },
     "broadcasting": {
