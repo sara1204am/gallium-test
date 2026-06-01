@@ -172,10 +172,13 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           versions: { orderBy: { createdAt: 'desc' }, take: 1 },
         },
       });
-      const version = template.versions[0];
-      if (!version) throw new Error(`Template ${templateId} has no versions`);
+      // Prefer the template's live canvasJson (the designer's last saved state) —
+      // same source the web /api/reports/generate route uses. Fall back to the
+      // latest version snapshot only if canvasJson is absent.
+      const canvasSource = (template.canvasJson as unknown) ?? template.versions[0]?.canvasJson;
+      if (!canvasSource) throw new Error(`Template ${templateId} has no canvas`);
 
-      const canvas = version.canvasJson as unknown as CanvasState;
+      const canvas = canvasSource as unknown as CanvasState;
       await job.updateProgress(15);
 
       let fileBuffer: Buffer;
