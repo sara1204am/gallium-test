@@ -3197,7 +3197,12 @@
                                                        "customExpr":  "Custom expression",
                                                        "apply":  "Apply",
                                                        "formatHint":  "Format: min hour day month weekday",
-                                                       "nextRuns":  "Next runs (approx.)"
+                                                       "nextRuns":  "Next runs (approx.)",
+                                                       "aiLabel":  "Describe the schedule and let AI build it",
+                                                       "aiPlaceholder":  "e.g. every Monday at 2pm",
+                                                       "aiButton":  "Generate with AI",
+                                                       "aiGenerating":  "Generating…",
+                                                       "aiError":  "Could not interpret that. Try rephrasing, e.g. 'Mondays at 2pm'."
                                                    },
                                           "wizard":  {
                                                          "step1":  "Template",

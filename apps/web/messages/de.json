@@ -3323,7 +3323,12 @@
         "customExpr": "[TODO] Custom expression",
         "apply": "[TODO] Apply",
         "formatHint": "[TODO] Format: min hour day month weekday",
-        "nextRuns": "[TODO] Next runs (approx.)"
+        "nextRuns": "[TODO] Next runs (approx.)",
+        "aiLabel": "[TODO] Describe the schedule and let AI build it",
+        "aiPlaceholder": "[TODO] e.g. every Monday at 2pm",
+        "aiButton": "[TODO] Generate with AI",
+        "aiGenerating": "[TODO] Generating…",
+        "aiError": "[TODO] Could not interpret that. Try rephrasing, e.g. 'Mondays at 2pm'."
       },
       "wizard": {
         "step1": "[TODO] Template",

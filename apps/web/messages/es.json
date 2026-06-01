@@ -3324,7 +3324,12 @@
         "customExpr": "[TODO] Custom expression",
         "apply": "[TODO] Apply",
         "formatHint": "[TODO] Format: min hour day month weekday",
-        "nextRuns": "[TODO] Next runs (approx.)"
+        "nextRuns": "[TODO] Next runs (approx.)",
+        "aiLabel": "Describí el horario y la IA lo arma",
+        "aiPlaceholder": "ej: cada lunes a las 2 de la tarde",
+        "aiButton": "Generar con IA",
+        "aiGenerating": "Generando…",
+        "aiError": "No se pudo interpretar. Probá reformular, ej: 'los lunes a las 2 de la tarde'."
       },
       "wizard": {
         "step1": "[TODO] Template",
