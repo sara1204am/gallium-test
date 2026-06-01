@@ -231,7 +231,7 @@ export default function SubscriptionWizard() {
 
       {step === 2 && (
         <div className="space-y-4">
-          <CronBuilder value={cronExpr} onChange={setCronExpr} />
+          <CronBuilder value={cronExpr} onChange={setCronExpr} timezone={timezone} />
           <div className="flex flex-col gap-1">
             <label className="text-sm font-medium">{t('timezoneLabel')}</label>
             <Dropdown
