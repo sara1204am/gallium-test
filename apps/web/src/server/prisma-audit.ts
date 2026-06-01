@@ -3,7 +3,7 @@
 // Uses AsyncLocalStorage to propagate the per-request userId into the global
 // Prisma extension without polluting call sites.
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { entityAuditQueue } from './queues/entity-audit.queue';
 import { logger } from './logger';
 
@@ -56,16 +56,32 @@ export function withAuditExtension(prismaClient: PrismaClient): PrismaClient {
           }
 
           const userId = auditContext.getStore()?.userId ?? null;
+          const entityId = extractEntityId(args, result) ?? 'batch';
+          const auditOp = operation as 'create' | 'update' | 'delete';
+          const diffJson = buildDiff(operation, args);
 
-          // Fire-and-forget — never block the response.
+          // office: write the audit log synchronously within the request
+          // (DESIGN §6). entity_audit_log is not audited, so no recursion.
+          if (model === 'office') {
+            try {
+              await prismaClient.entity_audit_log.create({
+                data: {
+                  model,
+                  entityId,
+                  operation: auditOp,
+                  userId,
+                  diffJson: diffJson !== null ? (diffJson as Prisma.InputJsonValue) : Prisma.JsonNull,
+                },
+              });
+            } catch (err: unknown) {
+              logger.warn({ err }, 'audit-extension: sync office audit write failed');
+            }
+            return result;
+          }
+
+          // all other models: fire-and-forget via BullMQ
           entityAuditQueue
-            .add('audit', {
-              model,
-              entityId: extractEntityId(args, result) ?? 'batch',
-              operation: operation as 'create' | 'update' | 'delete',
-              userId,
-              diffJson: buildDiff(operation, args),
-            })
+            .add('audit', { model, entityId, operation: auditOp, userId, diffJson })
             .catch((err: unknown) => logger.warn({ err }, 'audit-extension: enqueue failed'));
 
           return result;
