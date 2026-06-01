@@ -1,0 +1,116 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from 'primereact/button';
+import { useTranslations } from 'next-intl';
+import type { Datasource, ParameterDef } from '@ga10/shared';
+import { ParamControl } from './controls/ParamControl';
+import { allParamsValid } from './param-controls';
+import { buildPreviewRequest } from './preview-request';
+
+type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error';
+
+function PreviewRows({ rows }: { rows: unknown[] }) {
+  const sample = rows.slice(0, 5).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  if (sample.length === 0) return null;
+  const cols = Object.keys(sample[0]!).slice(0, 6);
+  return (
+    <div className="overflow-x-auto">
+      <table className="text-xs border-collapse">
+        <thead>
+          <tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-gray-500">{c}</th>)}</tr>
+        </thead>
+        <tbody>
+          {sample.map((row, i) => (
+            <tr key={String(row['id'] ?? i)}>
+              {cols.map((c) => <td key={c} className="border px-2 py-1">{String(row[c] ?? '')}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function ParamsStep({
+  datasource,
+  params,
+  values,
+  onChange,
+  onValidChange,
+}: {
+  datasource?: Datasource;
+  params: ParameterDef[];
+  values: Record<string, string>;
+  onChange: (name: string, value: string) => void;
+  onValidChange: (valid: boolean) => void; // pass a stable setState updater
+}) {
+  const t = useTranslations('reports.subscriptions.wizard');
+  const [status, setStatus] = useState<TestStatus>('incomplete');
+  const [rows, setRows] = useState<unknown[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const complete = allParamsValid(params, values);
+
+  const runTest = useCallback(async () => {
+    if (!datasource) { setStatus('error'); return; }
+    setStatus('testing');
+    try {
+      const res = await fetch('/api/reports/datasources/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPreviewRequest(datasource, values)),
+      });
+      if (!res.ok) { setStatus('error'); return; }
+      const data = (await res.json()) as { rows?: unknown[] };
+      const r = data.rows ?? [];
+      setRows(r);
+      setStatus(r.length > 0 ? 'ok' : 'empty');
+    } catch {
+      setStatus('error');
+    }
+  }, [datasource, values]);
+
+  // Auto-test (debounced) when params are complete; invalidate on edit.
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    if (!complete) { setStatus('incomplete'); return; }
+    setStatus('testing');
+    timer.current = setTimeout(() => { void runTest(); }, 500);
+    return () => { if (timer.current) clearTimeout(timer.current); };
+  }, [complete, runTest]);
+
+  // Continue is only allowed after a fresh, successful test.
+  useEffect(() => { onValidChange(status === 'ok'); }, [status, onValidChange]);
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3">
+        {params.length === 0 && <p className="text-xs text-gray-400">{t('noParamsHint')}</p>}
+        {params.map((p) => (
+          <div key={p.name} className="flex flex-col gap-1">
+            <label className="text-xs text-gray-500">
+              {p.label ?? p.name}{p.required && <span className="text-red-500"> *</span>}
+            </label>
+            <ParamControl param={p} value={values[p.name] ?? ''} onChange={(v) => onChange(p.name, v)} />
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-md border border-gray-200 p-3 text-sm">
+        {status === 'incomplete' && <p className="text-gray-400">{t('testIncomplete')}</p>}
+        {status === 'testing' && (
+          <p className="text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('testRunning')}</p>
+        )}
+        {status === 'ok' && (
+          <div className="space-y-2">
+            <p className="text-green-600"><i className="pi pi-check-circle mr-1" />{t('testOk', { count: rows.length })}</p>
+            <PreviewRows rows={rows} />
+            <Button label={t('testRetry')} text size="small" onClick={() => void runTest()} />
+          </div>
+        )}
+        {status === 'empty' && <p className="text-amber-600">{t('testEmpty')}</p>}
+        {status === 'error' && <p className="text-red-600">{t('testError')}</p>}
+      </div>
+    </div>
+  );
+}
