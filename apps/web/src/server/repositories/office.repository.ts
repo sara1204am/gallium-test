@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient, type OfficeType } from '@prisma/client';
 
 const DEFAULT_SELECT = {
   id: true,
@@ -8,6 +8,10 @@ const DEFAULT_SELECT = {
   icon: true,
   countryCt: true,
   address: true,
+  addressStreet: true,
+  addressPostalCode: true,
+  addressCity: true,
+  addressCountry: true,
   regionCt: true,
   cityCt: true,
   gpsCoordinates: true,
@@ -17,6 +21,7 @@ const DEFAULT_SELECT = {
   officeDependencyId: true,
   softDelete: true,
   status: true,
+  aiMonthlyLimitUsd: true,
   createdAt: true,
 } as const;
 
@@ -24,19 +29,24 @@ export type OfficeRow = {
   id: string;
   name: string | null;
   code: string;
-  typeId: string | null;
+  typeId: OfficeType | null;
   icon: string | null;
   countryCt: string | null;
   address: string | null;
+  addressStreet: string | null;
+  addressPostalCode: string | null;
+  addressCity: string | null;
+  addressCountry: string | null;
   regionCt: string | null;
   cityCt: string | null;
   gpsCoordinates: string | null;
-  hours: string | null;
+  hours: Prisma.JsonValue;
   phone: string | null;
   notes: string | null;
   officeDependencyId: string | null;
-  softDelete: boolean | null;
-  status: boolean | null;
+  softDelete: boolean;
+  status: boolean;
+  aiMonthlyLimitUsd: number;
   createdAt: Date | null;
 };
 
@@ -150,17 +160,22 @@ export async function createOffice(
   data: {
     name?: string;
     code: string;
-    typeId?: string;
+    typeId?: OfficeType | null;
     icon?: string;
     countryCt?: string;
     address?: string;
+    addressStreet?: string | null;
+    addressPostalCode?: string | null;
+    addressCity?: string | null;
+    addressCountry?: string | null;
     regionCt?: string;
     cityCt?: string;
     gpsCoordinates?: string;
-    hours?: string;
+    hours?: Prisma.InputJsonValue | typeof Prisma.JsonNull;
     phone?: string;
     notes?: string;
     officeDependencyId?: string;
+    aiMonthlyLimitUsd?: number;
   },
 ): Promise<OfficeRow> {
   return prisma.office.create({
@@ -171,6 +186,10 @@ export async function createOffice(
       icon: data.icon,
       countryCt: data.countryCt,
       address: data.address,
+      addressStreet: data.addressStreet,
+      addressPostalCode: data.addressPostalCode,
+      addressCity: data.addressCity,
+      addressCountry: data.addressCountry,
       regionCt: data.regionCt,
       cityCt: data.cityCt,
       gpsCoordinates: data.gpsCoordinates,
@@ -178,6 +197,7 @@ export async function createOffice(
       phone: data.phone,
       notes: data.notes,
       officeDependencyId: data.officeDependencyId,
+      ...(data.aiMonthlyLimitUsd !== undefined && { aiMonthlyLimitUsd: data.aiMonthlyLimitUsd }),
       status: true,
       updatedAt: Date.now(),
     },
@@ -191,18 +211,23 @@ export async function updateOffice(
   data: Partial<{
     name: string;
     code: string;
-    typeId: string;
+    typeId: OfficeType | null;
     icon: string;
     countryCt: string;
     address: string;
+    addressStreet: string | null;
+    addressPostalCode: string | null;
+    addressCity: string | null;
+    addressCountry: string | null;
     regionCt: string;
     cityCt: string;
     gpsCoordinates: string;
-    hours: string;
+    hours: Prisma.InputJsonValue | typeof Prisma.JsonNull;
     phone: string;
     notes: string;
     officeDependencyId: string | null;
     status: boolean;
+    aiMonthlyLimitUsd: number;
   }>,
 ): Promise<OfficeRow> {
   return prisma.office.update({
@@ -214,6 +239,10 @@ export async function updateOffice(
       ...(data.icon !== undefined && { icon: data.icon }),
       ...(data.countryCt !== undefined && { countryCt: data.countryCt }),
       ...(data.address !== undefined && { address: data.address }),
+      ...('addressStreet' in data && { addressStreet: data.addressStreet }),
+      ...('addressPostalCode' in data && { addressPostalCode: data.addressPostalCode }),
+      ...('addressCity' in data && { addressCity: data.addressCity }),
+      ...('addressCountry' in data && { addressCountry: data.addressCountry }),
       ...(data.regionCt !== undefined && { regionCt: data.regionCt }),
       ...(data.cityCt !== undefined && { cityCt: data.cityCt }),
       ...(data.gpsCoordinates !== undefined && { gpsCoordinates: data.gpsCoordinates }),
@@ -222,6 +251,7 @@ export async function updateOffice(
       ...(data.notes !== undefined && { notes: data.notes }),
       ...('officeDependencyId' in data && { officeDependencyId: data.officeDependencyId }),
       ...(data.status !== undefined && { status: data.status }),
+      ...(data.aiMonthlyLimitUsd !== undefined && { aiMonthlyLimitUsd: data.aiMonthlyLimitUsd }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,
