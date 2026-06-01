@@ -3374,7 +3374,8 @@
         "dateExprInicioMesAnterior": "Primer día del mes anterior",
         "dateExprFinMesAnterior": "Último día del mes anterior",
         "dateExprHace7Dias": "Hace 7 días",
-        "dateExprHace30Dias": "Hace 30 días"
+        "dateExprHace30Dias": "Hace 30 días",
+        "loading": "Cargando…"
       }
     },
     "broadcasting": {
@@ -3483,7 +3484,8 @@
         "previewOk": "Un destinatario de muestra devuelve datos.",
         "previewRetry": "Probar de nuevo",
         "previewEmpty": "El destinatario de muestra no devolvió datos.",
-        "previewError": "No se pudo ejecutar la prueba de muestra."
+        "previewError": "No se pudo ejecutar la prueba de muestra.",
+        "loading": "Cargando…"
       }
     },
     "verify": {
