@@ -1588,10 +1588,6 @@
           "label": "Ruoli e permessi",
           "description": "Controllo degli accessi basato sui ruoli (RBAC)"
         },
-        "aiSettings": {
-          "label": "Impostazioni IA",
-          "description": "Budget e configurazione dei modelli"
-        },
         "i18n": {
           "label": "Traduzioni",
           "description": "Gestione dell'internazionalizzazione"
@@ -2017,33 +2013,6 @@
       "migrationSql": "migration.sql:"
     },
     "settings": {
-      "ai": {
-        "metaTitle": "Funzionalità IA — Gallium Admin",
-        "breadcrumb": "Impostazioni / IA",
-        "title": "Funzionalità IA",
-        "subtitle": "Abilita o disabilita le funzionalità IA per ufficio. Le impostazioni globali (solo super-admin) sovrascrivono tutti gli interruttori a livello di ufficio.",
-        "loading": "Caricamento impostazioni…",
-        "settingsLoadError": "Impossibile caricare le impostazioni IA",
-        "saveError": "Impossibile salvare l'impostazione",
-        "resetError": "Impossibile ripristinare l'impostazione",
-        "monthlySpend": "Spesa mensile",
-        "approachingLimit": "Si avvicina al limite ({pct}%)",
-        "budgetExceeded": "Budget superato",
-        "spendLoadError": "Impossibile caricare i dati di spesa",
-        "callsAndTokens": "{calls} chiamate · {tokens} token",
-        "globallyDisabled": "disabilitato globalmente",
-        "reset": "Ripristina",
-        "tiers": {
-          "1": "Livello 1 — Base",
-          "2": "Livello 2 — Standard",
-          "3": "Livello 3 — Avanzato"
-        },
-        "columns": {
-          "capability": "Funzionalità",
-          "description": "Descrizione",
-          "enabled": "Abilitato"
-        }
-      },
       "theme": {
         "metaTitle": "Editor tema — Gallium Admin",
         "breadcrumb": "Impostazioni / Tema",

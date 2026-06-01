@@ -1588,10 +1588,6 @@
           "label": "Rôles et permissions",
           "description": "Contrôle d'accès basé sur les rôles (RBAC)"
         },
-        "aiSettings": {
-          "label": "Paramètres IA",
-          "description": "Budget et configuration des modèles"
-        },
         "i18n": {
           "label": "Traductions",
           "description": "Gestion de l'internationalisation"
@@ -2017,33 +2013,6 @@
       "migrationSql": "migration.sql :"
     },
     "settings": {
-      "ai": {
-        "metaTitle": "Capacités IA — Gallium Admin",
-        "breadcrumb": "Paramètres / IA",
-        "title": "Capacités IA",
-        "subtitle": "Activez ou désactivez les fonctionnalités IA par bureau. Les paramètres globaux (super-admin uniquement) remplacent tous les interrupteurs au niveau du bureau.",
-        "loading": "Chargement des paramètres…",
-        "settingsLoadError": "Échec du chargement des paramètres IA",
-        "saveError": "Échec de l'enregistrement du paramètre",
-        "resetError": "Échec de la réinitialisation du paramètre",
-        "monthlySpend": "Dépenses mensuelles",
-        "approachingLimit": "Approche de la limite ({pct}%)",
-        "budgetExceeded": "Budget dépassé",
-        "spendLoadError": "Impossible de charger les données de dépenses",
-        "callsAndTokens": "{calls} appels · {tokens} tokens",
-        "globallyDisabled": "désactivé globalement",
-        "reset": "Réinitialiser",
-        "tiers": {
-          "1": "Niveau 1 — Essentiel",
-          "2": "Niveau 2 — Standard",
-          "3": "Niveau 3 — Avancé"
-        },
-        "columns": {
-          "capability": "Capacité",
-          "description": "Description",
-          "enabled": "Activé"
-        }
-      },
       "theme": {
         "metaTitle": "Éditeur de thème — Gallium Admin",
         "breadcrumb": "Paramètres / Thème",

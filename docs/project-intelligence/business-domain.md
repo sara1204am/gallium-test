@@ -18,7 +18,7 @@ Staff users and how they authenticate. Sessions, passkeys (WebAuthn), password f
 ### 2. Organization
 Offices arranged in a hierarchy with their own settings, AI budgets, theme overrides, and geographic data. Roles map staff to permission scopes. Multi-tenancy is *office-scoped*, not strictly isolated.
 
-**Entities:** `office`, `user_office`, `office_ai_settings`, `app_theme`.
+**Entities:** `office`, `user_office`, `app_theme`.
 
 ### 3. Beneficiaries
 The central domain. A beneficiary is the *subject* of data collection. Entities support **versioning** (for offline sync reconciliation) and **embeddings** (for semantic search). A separate "person account" allows a beneficiary to log into a public portal with magic links or OTP.
@@ -58,9 +58,9 @@ SQL templates with a hardcoded whitelist, Zod-validated parameters, Handlebars r
 **Entities:** `report_template`, `report_execution`, `report_subreport`, `custom_query_definition`, `report_definition`, `report_definition_h`.
 
 ### 10. AI & Semantic Search
-A registry of AI capabilities (`ai_capability`) with per-office overrides (`office_ai_settings`) scoped through Casbin. Semantic search uses pgvector embeddings on beneficiaries and library chunks. A nightly eval harness (`ai_eval`) regression-tests prompt quality. Every LLM call is logged to `ai_prompt_log` with a `surface` field (`web` / `mcp-runtime` / `portal`) for cost attribution and per-office budget enforcement.
+A registry of AI capabilities (`ai_capability`) scoped through Casbin. Semantic search uses pgvector embeddings on beneficiaries and library chunks. A nightly eval harness (`ai_eval`) regression-tests prompt quality. Every LLM call is logged to `ai_prompt_log` with a `surface` field (`web` / `mcp-runtime` / `portal`) for cost attribution.
 
-**Entities:** `ai_capability`, `office_ai_settings`, `ai_eval`, `ai_prompt_log`.
+**Entities:** `ai_capability`, `ai_eval`, `ai_prompt_log`.
 
 ### 11. Consent & Compliance
 Staff consent agreements, subject (beneficiary) consent agreements with i18n translations and acceptance tracking, GDPR-style anonymization with audit trail. `retention_policy` rows drive automated retention/deletion jobs per model, with their outcomes recorded in `retention_audit_log`.
@@ -97,7 +97,7 @@ HTTP middleware writes to `system_log` (read-only from UI). Domain events (form 
 | **Address book** | A directory of *non-staff* contacts the organization interacts with. Enriched, dedup'd via embeddings, with a relationship graph. |
 | **Standalone form** | A form exposed publicly without login. Reached via a shareable link, a portal landing page (`form_page`), or an embedded widget (`form_placement`). Access controlled by `form_access_token`. |
 | **Offline-first / Sync** | Local Dexie cache + OPFS for files. Operations queued in `sync_op_log` while offline. On reconnect, the worker reconciles via `entity_version_log` and resolves conflicts in `sync_conflict`. |
-| **AI capability** | A registered, scoped AI feature (e.g. `ai:form-suggest`, `ai:autofill`). Centrally managed in `ai_capability`, optionally overridden per office in `office_ai_settings`, and gated by Casbin. |
+| **AI capability** | A registered, scoped AI feature (e.g. `ai:form-suggest`, `ai:autofill`). Centrally managed in `ai_capability` and gated by Casbin. |
 | **Tier / Phase** | The build tracks features by maturity. **Phase 1** is the MVP scope: auth + user + office + catalog + beneficiary. Later phases extend into forms, DMS, reporting, and AI. |
 
 ## Phase / scope boundaries

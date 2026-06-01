@@ -9,7 +9,7 @@ Use this when a feature request says "do something with X" and you need to know 
 | Business concept | Prisma model(s) | Server-side code | Client-side / UI | Background work |
 |---|---|---|---|---|
 | **Staff user** | `user`, `passkey_credential`, `passkey_challenge`, `passkey_recovery_request`, `user_invitation`, `user_login_log` | `src/server/auth/`, `src/server/repositories/user.ts` | `src/app/(dashboard)/users/`, `src/components/users/`, `src/context/AuthContext` | — |
-| **Office** | `office`, `user_office`, `office_ai_settings` | `src/server/repositories/office.ts`, `src/server/auth/casbin` | `src/app/(dashboard)/offices/`, `src/components/offices/` | — |
+| **Office** | `office`, `user_office` | `src/server/repositories/office.ts`, `src/server/auth/casbin` | `src/app/(dashboard)/offices/`, `src/components/offices/` | — |
 | **Role / ACL** | `role`, `role_mapping`, `casbin_rule` | `src/server/auth/casbin/*` (loaded into memory at boot) | gated checks via context | Redis pub/sub `acl:reload` → in-process reload |
 | **Beneficiary** | `beneficiary`, `entity_version_log`, `search_index` | `src/server/repositories/beneficiary.ts`, embeddings via `src/server/ai/` | `src/app/(dashboard)/beneficiaries/`, `src/lib/db/` (Dexie cache), `dataRepository.getMany('beneficiary', ...)` | Embedding generation + sync conflict resolution |
 | **Person account** | `person_account`, `person_account_magic_link`, `person_account_otp` | `src/server/auth/person/*` | `src/app/(portal)/*` (portal pages) | Magic-link mailer job |
@@ -20,7 +20,7 @@ Use this when a feature request says "do something with X" and you need to know 
 | **Catalog** | `catalog`, `catalog_item`, `catalog_dependency` | `src/server/repositories/catalog.ts` | `src/app/(dashboard)/catalogs/`, `src/lib/catalog/` (client cache) | — |
 | **Address book** | `address_book`, `address_book_relationship`, `address_book_saved_search`, `comms_log` | `src/server/repositories/address-book.ts`, enrichment via `src/server/ai/` | `src/app/(dashboard)/address-book/`, `src/components/address-book/` | Enrichment, dedup via embeddings |
 | **Report** | `report_template`, `report_execution`, `report_subreport`, `custom_query_definition` | `src/server/reports/` (whitelist + Zod params + Handlebars) | `src/app/(dashboard)/reports/`, `src/app/(dashboard)/reports-builder/`, `src/components/report-designer/` | Async report execution → file → AI summary |
-| **AI capability** | `ai_capability`, `office_ai_settings`, `ai_eval` | `src/server/ai/capabilities/`, gated by Casbin scope `ai:*` | `src/hooks/useAI*`, `LocalSuggestionEngine` (Dexie) before LLM call | Nightly eval harness (toad-scheduler) |
+| **AI capability** | `ai_capability`, `ai_eval` | `src/server/ai/capabilities/`, gated by Casbin scope `ai:*` | `src/hooks/useAI*`, `LocalSuggestionEngine` (Dexie) before LLM call | Nightly eval harness (toad-scheduler) |
 | **Library (RAG)** | `library_chunk` | `src/server/ai/library/`, retrieval via pgvector | `src/app/(dashboard)/library/` | Document chunking + embedding, orphan sweep |
 | **Alert / notification** | `alert`, `alert_recipient`, `alert_user`, `notification` | `src/server/repositories/alert.ts` | `src/app/(dashboard)/notifications/`, real-time via WS | Fan-out, WS push (with polling fallback) |
 | **Consent** | `staff_consent_agreement`, `subject_consent_agreement`, `subject_consent_translation`, `subject_consent_acceptance` | `src/server/repositories/consent.ts` | `src/app/(dashboard)/consent/` | — |

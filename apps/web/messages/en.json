@@ -2579,10 +2579,6 @@
           "label": "Roles & Permissions",
           "description": "Role-based access control (RBAC)"
         },
-        "aiSettings": {
-          "label": "AI Settings",
-          "description": "Budget and model configuration"
-        },
         "i18n": {
           "label": "Translations",
           "description": "Internationalization management"
@@ -3008,33 +3004,6 @@
       "migrationSql": "migration.sql:"
     },
     "settings": {
-      "ai": {
-        "metaTitle": "AI Capabilities — Gallium Admin",
-        "breadcrumb": "Settings / AI",
-        "title": "AI Capabilities",
-        "subtitle": "Enable or disable AI features per office. Global settings (super-admin only) override all office-level toggles.",
-        "loading": "Loading settings…",
-        "settingsLoadError": "Failed to load AI settings",
-        "saveError": "Failed to save setting",
-        "resetError": "Failed to reset setting",
-        "monthlySpend": "Monthly spend",
-        "approachingLimit": "Approaching limit ({pct}%)",
-        "budgetExceeded": "Budget exceeded",
-        "spendLoadError": "Could not load spend data",
-        "callsAndTokens": "{calls} calls · {tokens} tokens",
-        "globallyDisabled": "globally disabled",
-        "reset": "Reset",
-        "tiers": {
-          "1": "Tier 1 — Core",
-          "2": "Tier 2 — Standard",
-          "3": "Tier 3 — Advanced"
-        },
-        "columns": {
-          "capability": "Capability",
-          "description": "Description",
-          "enabled": "Enabled"
-        }
-      },
       "theme": {
         "metaTitle": "Theme Editor — Gallium Admin",
         "breadcrumb": "Settings / Theme",

@@ -1588,10 +1588,6 @@
           "label": "Funções e Permissões",
           "description": "Controlo de acesso baseado em funções (RBAC)"
         },
-        "aiSettings": {
-          "label": "Config. de IA",
-          "description": "Orçamento e configuração de modelos"
-        },
         "i18n": {
           "label": "Traduções",
           "description": "Gestão de internacionalização"
@@ -2017,33 +2013,6 @@
       "migrationSql": "migration.sql:"
     },
     "settings": {
-      "ai": {
-        "metaTitle": "Capacidades de IA — Gallium Admin",
-        "breadcrumb": "Definições / IA",
-        "title": "Capacidades de IA",
-        "subtitle": "Ative ou desative funcionalidades de IA por escritório. As definições globais (apenas super-admin) substituem todos os interruptores ao nível do escritório.",
-        "loading": "A carregar definições…",
-        "settingsLoadError": "Falha ao carregar as definições de IA",
-        "saveError": "Falha ao guardar a definição",
-        "resetError": "Falha ao repor a definição",
-        "monthlySpend": "Despesa mensal",
-        "approachingLimit": "A aproximar-se do limite ({pct}%)",
-        "budgetExceeded": "Orçamento excedido",
-        "spendLoadError": "Não foi possível carregar os dados de despesa",
-        "callsAndTokens": "{calls} chamadas · {tokens} tokens",
-        "globallyDisabled": "desativado globalmente",
-        "reset": "Repor",
-        "tiers": {
-          "1": "Nível 1 — Essencial",
-          "2": "Nível 2 — Standard",
-          "3": "Nível 3 — Avançado"
-        },
-        "columns": {
-          "capability": "Capacidade",
-          "description": "Descrição",
-          "enabled": "Ativado"
-        }
-      },
       "theme": {
         "metaTitle": "Editor de Tema — Gallium Admin",
         "breadcrumb": "Definições / Tema",

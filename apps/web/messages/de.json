@@ -1588,10 +1588,6 @@
           "label": "Rollen & Berechtigungen",
           "description": "Rollenbasierte Zugriffskontrolle (RBAC)"
         },
-        "aiSettings": {
-          "label": "KI-Einstellungen",
-          "description": "Budget und Modellkonfiguration"
-        },
         "i18n": {
           "label": "Übersetzungen",
           "description": "Internationalisierungsverwaltung"
@@ -2017,33 +2013,6 @@
       "migrationSql": "migration.sql:"
     },
     "settings": {
-      "ai": {
-        "metaTitle": "KI-Funktionen — Gallium Admin",
-        "breadcrumb": "Einstellungen / KI",
-        "title": "KI-Funktionen",
-        "subtitle": "Aktivieren oder deaktivieren Sie KI-Funktionen pro Büro. Globale Einstellungen (nur Super-Admin) überschreiben alle Schalter auf Büroebene.",
-        "loading": "Einstellungen werden geladen…",
-        "settingsLoadError": "KI-Einstellungen konnten nicht geladen werden",
-        "saveError": "Einstellung konnte nicht gespeichert werden",
-        "resetError": "Einstellung konnte nicht zurückgesetzt werden",
-        "monthlySpend": "Monatliche Ausgaben",
-        "approachingLimit": "Limit wird erreicht ({pct}%)",
-        "budgetExceeded": "Budget überschritten",
-        "spendLoadError": "Ausgabendaten konnten nicht geladen werden",
-        "callsAndTokens": "{calls} Aufrufe · {tokens} Token",
-        "globallyDisabled": "global deaktiviert",
-        "reset": "Zurücksetzen",
-        "tiers": {
-          "1": "Stufe 1 — Grundlegend",
-          "2": "Stufe 2 — Standard",
-          "3": "Stufe 3 — Erweitert"
-        },
-        "columns": {
-          "capability": "Funktion",
-          "description": "Beschreibung",
-          "enabled": "Aktiviert"
-        }
-      },
       "theme": {
         "metaTitle": "Theme-Editor — Gallium Admin",
         "breadcrumb": "Einstellungen / Theme",
