@@ -91,27 +91,44 @@ model user {
   @@index([status], map: "user_status_idx")
 }
 
+enum OfficeType {
+  HQ
+  REGIONAL_OFFICE
+  HOSPITAL
+  CLINIC
+  PHARMACY
+  LABORATORY
+  ADMINISTRATIVE
+  WAREHOUSE
+  FIELD_OFFICE
+  OTHER
+}
+
 model office {
-  id                 String    @id @default(uuid()) @db.VarChar(50)
-  createdAt          DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt          Float     @default(10) @map("updated_at")
-  name               String?   @db.VarChar(100)
-  typeId             String?   @map("type_id") @db.VarChar(50)
-  code               String    @db.VarChar(50)
-  icon               String?   @db.VarChar(50)
-  countryCt          String?   @map("country_ct") @db.VarChar(50)
-  address            String?   @db.Text
-  regionCt           String?   @map("region_ct") @db.VarChar(50)
-  cityCt             String?   @map("city_ct") @db.VarChar(50)
-  gpsCoordinates     String?   @map("gps_coordinates") @db.VarChar(50)
-  hours              String?   @db.VarChar(50)
-  phone              String?   @db.VarChar(100)
-  notes              String?   @db.Text
-  officeDependencyId String?   @map("office_dependency_id") @db.VarChar(100)
-  softDelete         Boolean?  @default(false) @map("soft_delete")
-  status             Boolean?  @default(true)
+  id                 String      @id @default(uuid()) @db.VarChar(50)
+  createdAt          DateTime?   @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt          Float       @default(10) @map("updated_at")
+  name               String?     @db.VarChar(100)
+  typeId             OfficeType? @map("type_id")
+  code               String      @db.VarChar(50)
+  icon               String?     @db.VarChar(50)
+  countryCt          String?     @map("country_ct") @db.VarChar(50)
+  address            String?     @db.Text
+  addressStreet      String?     @map("address_street") @db.VarChar(200)
+  addressPostalCode  String?     @map("address_postal_code") @db.VarChar(20)
+  addressCity        String?     @map("address_city") @db.VarChar(100)
+  addressCountry     String?     @map("address_country") @db.VarChar(100)
+  regionCt           String?     @map("region_ct") @db.VarChar(50)
+  cityCt             String?     @map("city_ct") @db.VarChar(50)
+  gpsCoordinates     String?     @map("gps_coordinates") @db.VarChar(50)
+  hours              Json?
+  phone              String?     @db.VarChar(100)
+  notes              String?     @db.Text
+  officeDependencyId String?     @map("office_dependency_id") @db.VarChar(100)
+  softDelete         Boolean     @default(false) @map("soft_delete")
+  status             Boolean     @default(true)
   // AI cost budget (COST_BUDGETS.md §Caps). Default $50/month; super-admin can raise.
-  aiMonthlyLimitUsd  Float     @default(50.0) @map("ai_monthly_limit_usd")
+  aiMonthlyLimitUsd  Float       @default(50.0) @map("ai_monthly_limit_usd")
 
   userOffice    user_office[]
   children      office[]      @relation("offices")
