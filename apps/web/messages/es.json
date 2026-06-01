@@ -3357,7 +3357,19 @@
         "testOk": "Datos encontrados ({count}).",
         "testEmpty": "No se encontraron datos con estos parámetros.",
         "testError": "No se pudo ejecutar la prueba. Revisá los parámetros.",
-        "testRetry": "Probar de nuevo"
+        "testRetry": "Probar de nuevo",
+        "dateModeDynamic": "Dinámica",
+        "dateModeFixed": "Fija",
+        "datePlaceholder": "Elegí un periodo",
+        "entitySearchPlaceholder": "Buscar…",
+        "dateExprHoy": "Hoy",
+        "dateExprAyer": "Ayer",
+        "dateExprInicioMesActual": "Primer día del mes actual",
+        "dateExprFinMesActual": "Último día del mes actual",
+        "dateExprInicioMesAnterior": "Primer día del mes anterior",
+        "dateExprFinMesAnterior": "Último día del mes anterior",
+        "dateExprHace7Dias": "Hace 7 días",
+        "dateExprHace30Dias": "Hace 30 días"
       }
     },
     "broadcasting": {

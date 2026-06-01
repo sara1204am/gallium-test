@@ -3356,7 +3356,19 @@
         "testOk": "[TODO] Data found ({count}).",
         "testEmpty": "[TODO] No data found with these parameters.",
         "testError": "[TODO] Could not run the test. Check the parameters.",
-        "testRetry": "[TODO] Test again"
+        "testRetry": "[TODO] Test again",
+        "dateModeDynamic": "[TODO] Dynamic",
+        "dateModeFixed": "[TODO] Fixed",
+        "datePlaceholder": "[TODO] Choose a period",
+        "entitySearchPlaceholder": "[TODO] Search…",
+        "dateExprHoy": "[TODO] Today",
+        "dateExprAyer": "[TODO] Yesterday",
+        "dateExprInicioMesActual": "[TODO] First day of current month",
+        "dateExprFinMesActual": "[TODO] Last day of current month",
+        "dateExprInicioMesAnterior": "[TODO] First day of previous month",
+        "dateExprFinMesAnterior": "[TODO] Last day of previous month",
+        "dateExprHace7Dias": "[TODO] 7 days ago",
+        "dateExprHace30Dias": "[TODO] 30 days ago"
       },
       "createDesc": "[TODO] Configure a recurring schedule to generate and deliver reports automatically."
     },
