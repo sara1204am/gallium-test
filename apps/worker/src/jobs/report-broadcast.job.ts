@@ -95,7 +95,12 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
         throw new Error(completed.errorMessage ?? 'Report generation failed');
       }
 
-      const downloadUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}/api/reports/download/${completed.id}`;
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+      // Public, token-based link (works without an app session — the recipient
+      // is not the requester). Falls back to the authed id route if no hash.
+      const downloadUrl = completed.hash
+        ? `${appUrl}/api/reports/download/public/${completed.hash}`
+        : `${appUrl}/api/reports/download/${completed.id}`;
       const subject = delivery.subject ?? `Reporte para ${recipient.name}`;
 
       // Email delivery

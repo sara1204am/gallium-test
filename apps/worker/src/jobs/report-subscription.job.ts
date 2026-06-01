@@ -132,7 +132,12 @@ export const reportSubscriptionWorker = new Worker<SubscriptionJobData>(
       const delivery = sub.delivery as { channel: string; email?: string; webhookUrl?: string };
 
       if ((delivery.channel === 'email' || delivery.channel === 'both') && delivery.email) {
-        const downloadUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}/api/reports/download/${completed.id}`;
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+        // Public, token-based link (works without an app session — the recipient
+        // is not the requester). Falls back to the authed id route if no hash.
+        const downloadUrl = completed.hash
+          ? `${appUrl}/api/reports/download/public/${completed.hash}`
+          : `${appUrl}/api/reports/download/${completed.id}`;
         await transporter.sendMail({
           from: env.SMTP_FROM,
           to: delivery.email,
