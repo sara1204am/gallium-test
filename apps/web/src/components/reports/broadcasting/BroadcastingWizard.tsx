@@ -72,8 +72,8 @@ export default function BroadcastingWizard() {
 
   const setParamValue = useCallback((n: string, v: string) => setParamValues((p) => ({ ...p, [n]: v })), []);
 
-  const { data: templates = [] } = useQuery({ queryKey: ['report-templates-list'], queryFn: fetchTemplates });
-  const { data: templateDetail } = useQuery({
+  const { data: templates = [], isLoading: templatesLoading } = useQuery({ queryKey: ['report-templates-list'], queryFn: fetchTemplates });
+  const { data: templateDetail, isLoading: detailLoading } = useQuery({
     queryKey: ['report-template-detail', templateId],
     queryFn: () => fetchTemplateDetail(templateId),
     enabled: !!templateId,
@@ -159,6 +159,8 @@ export default function BroadcastingWizard() {
               onChange={(e) => { setTemplateId(e.value as string); setSelection(null); setParamValues({}); setParamsValid(false); }}
               options={templates.map((tpl) => ({ label: tpl.name, value: tpl.id }))}
               placeholder={t('selectTemplate')}
+              loading={templatesLoading}
+              emptyMessage={t('loading')}
               className="w-full"
             />
           </div>
@@ -172,7 +174,11 @@ export default function BroadcastingWizard() {
       {step === 1 && (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('recipientsLabel')}</p>
-          <RecipientStep bindingParam={bindingParam} onChange={setSelection} />
+          {detailLoading ? (
+            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+          ) : (
+            <RecipientStep bindingParam={bindingParam} onChange={setSelection} />
+          )}
           {count > 0 && <p className="text-xs text-gray-500">{t('selectionSummary', { count })}</p>}
         </div>
       )}
@@ -181,15 +187,19 @@ export default function BroadcastingWizard() {
       {step === 2 && (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('paramsLabel')}</p>
-          <BroadcastParamsStep
-            datasource={datasource}
-            params={declaredParams}
-            bindingParamName={bindingParam?.name}
-            sampleId={selectionSampleId(selection, bindingParam?.name)}
-            values={paramValues}
-            onChange={setParamValue}
-            onValidChange={setParamsValid}
-          />
+          {detailLoading ? (
+            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+          ) : (
+            <BroadcastParamsStep
+              datasource={datasource}
+              params={declaredParams}
+              bindingParamName={bindingParam?.name}
+              sampleId={selectionSampleId(selection, bindingParam?.name)}
+              values={paramValues}
+              onChange={setParamValue}
+              onValidChange={setParamsValid}
+            />
+          )}
         </div>
       )}
 

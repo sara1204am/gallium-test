@@ -100,9 +100,9 @@ export default function SubscriptionWizard() {
   // Step 4 — Review
   const [name, setName] = useState('');
 
-  const { data: templates = [] } = useQuery({ queryKey: ['report-templates-list'], queryFn: fetchTemplates });
+  const { data: templates = [], isLoading: templatesLoading } = useQuery({ queryKey: ['report-templates-list'], queryFn: fetchTemplates });
 
-  const { data: templateDetail } = useQuery({
+  const { data: templateDetail, isLoading: detailLoading } = useQuery({
     queryKey: ['report-template-detail', templateId],
     queryFn: () => fetchTemplateDetail(templateId),
     enabled: !!templateId,
@@ -211,6 +211,8 @@ export default function SubscriptionWizard() {
             }}
             options={templates.map((tpl) => ({ label: tpl.name, value: tpl.id }))}
             placeholder={t('selectTemplatePlaceholder')}
+            loading={templatesLoading}
+            emptyMessage={t('loading')}
             className="w-full"
           />
         </div>
@@ -219,13 +221,17 @@ export default function SubscriptionWizard() {
       {step === 1 && (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('paramsLabel')}</p>
-          <ParamsStep
-            datasource={datasource}
-            params={declaredParams}
-            values={paramValues}
-            onChange={setParamValue}
-            onValidChange={setParamsValid}
-          />
+          {detailLoading ? (
+            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+          ) : (
+            <ParamsStep
+              datasource={datasource}
+              params={declaredParams}
+              values={paramValues}
+              onChange={setParamValue}
+              onValidChange={setParamsValid}
+            />
+          )}
         </div>
       )}
 
