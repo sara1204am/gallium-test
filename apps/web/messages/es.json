@@ -3376,7 +3376,13 @@
         "dateExprHace7Dias": "Hace 7 días",
         "dateExprHace30Dias": "Hace 30 días",
         "loading": "Cargando…"
-      }
+      },
+      "toastPaused": "Suscripción pausada",
+      "toastResumed": "Suscripción reanudada",
+      "toastDeleted": "Suscripción eliminada",
+      "toastError": "La acción falló. Intentá de nuevo.",
+      "confirmDeleteTitle": "¿Eliminar suscripción?",
+      "confirmDeleteMessage": "Esto detiene y elimina \"{name}\". Esta acción no se puede deshacer."
     },
     "broadcasting": {
       "title": "[TODO] Broadcasting",

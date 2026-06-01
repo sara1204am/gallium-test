@@ -3193,6 +3193,12 @@
                                                           "delete":  "Delete",
                                                           "history":  "History"
                                                       },
+                                          "toastPaused":  "Subscription paused",
+                                          "toastResumed":  "Subscription resumed",
+                                          "toastDeleted":  "Subscription deleted",
+                                          "toastError":  "Action failed. Please try again.",
+                                          "confirmDeleteTitle":  "Delete subscription?",
+                                          "confirmDeleteMessage":  "This will stop and remove \"{name}\". This action cannot be undone.",
                                           "cron":  {
                                                        "customExpr":  "Custom expression",
                                                        "apply":  "Apply",

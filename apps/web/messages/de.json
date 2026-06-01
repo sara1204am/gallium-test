@@ -3376,7 +3376,13 @@
         "dateExprHace30Dias": "[TODO] 30 days ago",
         "loading": "[TODO] Loading…"
       },
-      "createDesc": "[TODO] Configure a recurring schedule to generate and deliver reports automatically."
+      "createDesc": "[TODO] Configure a recurring schedule to generate and deliver reports automatically.",
+      "toastPaused": "[TODO] Subscription paused",
+      "toastResumed": "[TODO] Subscription resumed",
+      "toastDeleted": "[TODO] Subscription deleted",
+      "toastError": "[TODO] Action failed. Please try again.",
+      "confirmDeleteTitle": "[TODO] Delete subscription?",
+      "confirmDeleteMessage": "[TODO] This will stop and remove \"{name}\". This action cannot be undone."
     },
     "broadcasting": {
       "title": "[TODO] Broadcasting",
