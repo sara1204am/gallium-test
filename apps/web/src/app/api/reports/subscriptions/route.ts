@@ -23,7 +23,8 @@ const createSchema = z.object({
 
 export const GET = withAuth(async ({ claims }) => {
   const subs = await prisma.reportSubscription.findMany({
-    where: { userId: claims.sub },
+    // Hide soft-deleted (EXPIRED) subscriptions from the list.
+    where: { userId: claims.sub, status: { not: 'EXPIRED' } },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,

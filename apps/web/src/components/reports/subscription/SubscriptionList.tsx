@@ -24,17 +24,29 @@ async function fetchSubscriptions(): Promise<Subscription[]> {
   return res.json() as Promise<Subscription[]>;
 }
 
+// The PATCH/DELETE routes are CSRF-protected (double-submit cookie). Read the
+// zn45_csrf cookie and echo it back, same as the create flow does.
+function csrfHeader(): Record<string, string> {
+  const csrf = typeof document !== 'undefined'
+    ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1]
+    : undefined;
+  return csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {};
+}
+
 async function patchSubscription(id: string, status: 'ACTIVE' | 'PAUSED'): Promise<void> {
   const res = await fetch(`/api/reports/subscriptions/${id}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...csrfHeader() },
     body: JSON.stringify({ status }),
   });
   if (!res.ok) throw new Error('Failed to update subscription');
 }
 
 async function deleteSubscription(id: string): Promise<void> {
-  const res = await fetch(`/api/reports/subscriptions/${id}`, { method: 'DELETE' });
+  const res = await fetch(`/api/reports/subscriptions/${id}`, {
+    method: 'DELETE',
+    headers: csrfHeader(),
+  });
   if (!res.ok) throw new Error('Failed to delete subscription');
 }
 
