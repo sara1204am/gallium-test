@@ -3282,6 +3282,12 @@
                                                          "pause":  "Pause",
                                                          "cancel":  "Cancel"
                                                      },
+                                         "toastStarted":  "Broadcast started",
+                                         "toastCancelled":  "Broadcast cancelled",
+                                         "toastError":  "Action failed. Please try again.",
+                                         "confirmCancelTitle":  "Cancel broadcast?",
+                                         "confirmCancelMessage":  "This stops generating and sending the remaining reports.",
+                                         "confirmCancelAction":  "Stop broadcast",
                                          "progress":  {
                                                           "title":  "Progress",
                                                           "sent":  "{count} sent",

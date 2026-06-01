@@ -3492,7 +3492,13 @@
         "previewEmpty": "El destinatario de muestra no devolvió datos.",
         "previewError": "No se pudo ejecutar la prueba de muestra.",
         "loading": "Cargando…"
-      }
+      },
+      "toastStarted": "Envío iniciado",
+      "toastCancelled": "Envío cancelado",
+      "toastError": "La acción falló. Intentá de nuevo.",
+      "confirmCancelTitle": "¿Cancelar el envío?",
+      "confirmCancelMessage": "Esto detiene la generación y el envío de los reportes restantes.",
+      "confirmCancelAction": "Detener envío"
     },
     "verify": {
       "title": "[TODO] Document verification",

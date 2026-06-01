@@ -3492,7 +3492,13 @@
         "previewEmpty": "[TODO] The sample recipient returned no data.",
         "previewError": "[TODO] Could not run the sample test.",
         "loading": "[TODO] Loading…"
-      }
+      },
+      "toastStarted": "[TODO] Broadcast started",
+      "toastCancelled": "[TODO] Broadcast cancelled",
+      "toastError": "[TODO] Action failed. Please try again.",
+      "confirmCancelTitle": "[TODO] Cancel broadcast?",
+      "confirmCancelMessage": "[TODO] This stops generating and sending the remaining reports.",
+      "confirmCancelAction": "[TODO] Stop broadcast"
     },
     "verify": {
       "title": "[TODO] Document verification",
