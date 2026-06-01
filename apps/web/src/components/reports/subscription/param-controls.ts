@@ -10,7 +10,7 @@ export function resolveControlKind(param: ParameterDef): ControlKind {
     case 'enum':    return 'enum';
     case 'boolean': return 'boolean';
     case 'number':  return 'number';
-    case 'text':    return 'text';
+    case 'text':    return 'text'; // explicit text widget overrides the type-derived control
     default: break; // 'auto' or undefined
   }
   switch (param.type) {
@@ -31,7 +31,7 @@ export function validateParam(param: ParameterDef, value: string): 'required' | 
   return null;
 }
 
-/** True when every declared param passes validation. */
-export function allRequiredValid(params: ParameterDef[], values: Record<string, string>): boolean {
-  return params.every((p) => validateParam(p, values[p.name] ?? '') === null);
+/** True when every declared param passes validation (required or filled-optional). */
+export function allParamsValid(params: ParameterDef[], values: Record<string, string>): boolean {
+  return params.every((def) => validateParam(def, values[def.name] ?? '') === null);
 }
