@@ -1,6 +1,8 @@
+import type { OfficeType } from '@prisma/client';
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import type { OperatingHours } from '../http/schemas/office';
 import {
   findAllOffices,
   findOfficeById,
@@ -23,14 +25,18 @@ export interface OfficeNode extends OfficeRow {
 export interface OfficeCreateInput {
   name?: string;
   code: string;
-  typeId?: string;
+  typeId?: OfficeType | null;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string | null;
+  addressPostalCode?: string | null;
+  addressCity?: string | null;
+  addressCountry?: string | null;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[] | null;
   phone?: string;
   notes?: string;
   parentId?: string;
@@ -39,14 +45,18 @@ export interface OfficeCreateInput {
 export interface OfficeUpdateInput {
   name?: string;
   code?: string;
-  typeId?: string;
+  typeId?: OfficeType | null;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string | null;
+  addressPostalCode?: string | null;
+  addressCity?: string | null;
+  addressCountry?: string | null;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[] | null;
   phone?: string;
   notes?: string;
   status?: boolean;
@@ -131,10 +141,14 @@ export async function createOfficeService(
     icon: input.icon,
     countryCt: input.countryCt,
     address: input.address,
+    addressStreet: input.addressStreet,
+    addressPostalCode: input.addressPostalCode,
+    addressCity: input.addressCity,
+    addressCountry: input.addressCountry,
     regionCt: input.regionCt,
     cityCt: input.cityCt,
     gpsCoordinates: input.gpsCoordinates,
-    hours: input.hours,
+    hours: input.hours ?? undefined,
     phone: input.phone,
     notes: input.notes,
     officeDependencyId: input.parentId,
@@ -163,10 +177,14 @@ export async function updateOfficeService(
     icon: input.icon,
     countryCt: input.countryCt,
     address: input.address,
+    addressStreet: input.addressStreet,
+    addressPostalCode: input.addressPostalCode,
+    addressCity: input.addressCity,
+    addressCountry: input.addressCountry,
     regionCt: input.regionCt,
     cityCt: input.cityCt,
     gpsCoordinates: input.gpsCoordinates,
-    hours: input.hours,
+    hours: input.hours ?? undefined,
     phone: input.phone,
     notes: input.notes,
     status: input.status,
