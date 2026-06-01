@@ -110,7 +110,6 @@ model office {
   officeDependencyId String?   @map("office_dependency_id") @db.VarChar(100)
   softDelete         Boolean?  @default(false) @map("soft_delete")
   status             Boolean?  @default(true)
-  objectField        Json?     @map("object_field")
   // AI cost budget (COST_BUDGETS.md §Caps). Default $50/month; super-admin can raise.
   aiMonthlyLimitUsd  Float     @default(50.0) @map("ai_monthly_limit_usd")
 
@@ -827,8 +826,7 @@ model dms_chunk {
 }
 
 // ─── AI capabilities ─────────────────────────────────────────────────────────
-// Static registry; rows inserted once at seed time. Office-level overrides live
-// in office_ai_settings (Tier 2). ADR-048.
+// Static registry; rows inserted once at seed time.
 
 model ai_capability {
   key            String  @id @db.VarChar(64)
@@ -837,27 +835,9 @@ model ai_capability {
   visibility     String  @db.VarChar(32)
   description    String  @db.Text
 
-  overrides office_ai_settings[]
-
   @@map("ai_capability")
 }
 
-// Per-office (or global, officeId=null) toggle for each AI capability.
-// enabled=false at global level blocks office overrides. ADR-048.
-model office_ai_settings {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  officeId  String?  @map("office_id") @db.VarChar(50)
-  capKey    String   @map("cap_key") @db.VarChar(64)
-  enabled   Boolean
-  updatedBy String   @map("updated_by") @db.VarChar(50)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamp(0)
-
-  capability ai_capability @relation(fields: [capKey], references: [key], onDelete: Cascade)
-
-  @@unique([officeId, capKey])
-  @@index([capKey])
-  @@map("office_ai_settings")
-}
 
 // ─── AI eval harness (Tier 3) ────────────────────────────────────────────────
 // One row per test case. The nightly BullMQ job upserts results here.
