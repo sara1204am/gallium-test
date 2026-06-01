@@ -3,6 +3,7 @@ export interface EntitySource {
   searchParam: string;  // query-string key for the search term
   valueField: string;   // row field stored as the param value (canonical id)
   labelTemplate: string; // human label, e.g. '{firstName} {lastName}'
+  emailField?: string;   // row field holding the recipient email (broadcasting delivery)
   responseKey?: string;  // key in the JSON response that holds the rows array (default 'rows')
 }
 
@@ -13,6 +14,7 @@ export const entitySources: Record<string, EntitySource> = {
     searchParam: 'search',
     valueField: 'id',
     labelTemplate: '{firstName} {lastName}',
+    emailField: 'email',
     // GET /api/beneficiaries returns { rows: BeneficiaryRow[]; nextCursor?: string; total: number }
     // 'rows' is the default so responseKey is omitted.
   },

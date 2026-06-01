@@ -6,6 +6,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 describe('getEntitySource', () => {
   it('returns the beneficiary source', () => {
     expect(getEntitySource('beneficiary')?.url).toBe('/api/beneficiaries');
+    expect(getEntitySource('beneficiary')?.emailField).toBe('email');
   });
   it('returns null for unknown/missing keys', () => {
     expect(getEntitySource('nope')).toBeNull();
