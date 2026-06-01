@@ -1,5 +1,6 @@
-// I1: Prisma audit extension — captures every write to audited models and
-// enqueues a fire-and-forget job to entity_audit_log.
+// I1: Prisma audit extension — captures every write to audited models.
+// `office` writes its entity_audit_log row synchronously within the request;
+// all other audited models enqueue a fire-and-forget job (BullMQ) to entity_audit_log.
 // Uses AsyncLocalStorage to propagate the per-request userId into the global
 // Prisma extension without polluting call sites.
 import { AsyncLocalStorage } from 'node:async_hooks';

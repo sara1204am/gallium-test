@@ -7,6 +7,7 @@ vi.mock('./queues/entity-audit.queue', () => ({
 vi.mock('./logger', () => ({ logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
 import { withAuditExtension, auditContext } from './prisma-audit';
+import { logger } from './logger';
 
 function makeFakeClient(createImpl: (args: unknown) => Promise<unknown>) {
   const auditCreate = vi.fn().mockResolvedValue({ id: 'log-1' });
@@ -37,7 +38,7 @@ describe('prisma-audit: office synchronous audit', () => {
 
     expect(auditCreate).toHaveBeenCalledTimes(1);
     expect(auditCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({ model: 'office', entityId: 'office-1', operation: 'create', userId: 'user-9' }),
+      data: expect.objectContaining({ model: 'office', entityId: 'office-1', operation: 'create', userId: 'user-9', diffJson: { data: { code: 'HQ' } } }),
     });
     expect(addMock).not.toHaveBeenCalled();
   });
@@ -52,5 +53,20 @@ describe('prisma-audit: office synchronous audit', () => {
 
     expect(addMock).toHaveBeenCalledTimes(1);
     expect(auditCreate).not.toHaveBeenCalled();
+  });
+
+  it('does not throw and still returns the office result when the audit write fails', async () => {
+    const { client, auditCreate } = makeFakeClient(async () => ({ id: 'office-1' }));
+    auditCreate.mockRejectedValueOnce(new Error('DB down'));
+    const extended = withAuditExtension(client as never) as any;
+
+    let res: unknown;
+    await auditContext.run({ userId: 'user-9' }, async () => {
+      res = await extended.office.create({ data: { code: 'HQ' } });
+    });
+
+    expect(res).toEqual({ id: 'office-1' });
+    expect(addMock).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalled();
   });
 });
