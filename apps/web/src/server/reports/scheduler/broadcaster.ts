@@ -1,6 +1,8 @@
 import { reportBroadcastQueue } from '@/server/queues/report-broadcast.queue';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
+import { resolveTemplateData } from '@/server/reports/resolve-template-data';
+import type { Datasource } from '@ga10/shared';
 
 export async function startBroadcast(broadcastId: string): Promise<void> {
   await prisma.broadcasting.update({
@@ -13,20 +15,25 @@ export async function startBroadcast(broadcastId: string): Promise<void> {
     include: { recipients: { where: { status: 'pending' } } },
   });
 
+  const template = await prisma.reportTemplate.findUnique({
+    where: { id: broadcasting.templateId },
+    select: { datasources: true },
+  });
+  const datasources = (template?.datasources as unknown as Datasource[]) ?? [];
+  const sharedParams = broadcasting.sharedParams as Record<string, Record<string, unknown>>;
+
   for (const recipient of broadcasting.recipients) {
-    // Build per-datasource resolvedData: shared params + recipient overrides as a single-row slice
-    const sharedParams = broadcasting.sharedParams as Record<string, Record<string, unknown>>;
-    const extra: Record<string, unknown> = {
+    // Per-recipient ParamsMap: shared params + this recipient's binding value.
+    const binding: Record<string, unknown> = {
       ...(recipient.extraParams as Record<string, unknown> ?? {}),
       externalId: recipient.externalId,
     };
-    const resolvedData: Record<string, unknown[]> = {};
-    for (const [dsId, dsParams] of Object.entries(sharedParams)) {
-      resolvedData[dsId] = [{ ...dsParams, ...extra }];
-    }
-    if (Object.keys(resolvedData).length === 0) {
-      resolvedData['__params'] = [extra];
-    }
+    const params: Record<string, Record<string, unknown>> = {};
+    for (const ds of datasources) params[ds.id] = { ...(sharedParams[ds.id] ?? {}), ...binding };
+
+    // Resolve REAL rows (not param echoes) with row-level security scoped to the
+    // broadcast creator. Same resolver the on-demand/subscription paths use.
+    const resolvedData = await resolveTemplateData(datasources, params, broadcasting.requestedBy);
 
     await reportBroadcastQueue.add('generate-for-recipient', {
       broadcastId,

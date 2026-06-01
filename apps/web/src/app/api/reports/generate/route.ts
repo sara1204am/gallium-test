@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { withAuth } from '@/server/http/with-auth';
-import { json } from '@/server/http/response';
+import { json, error as httpError } from '@/server/http/response';
 import { NotFoundError, ValidationError } from '@/server/http/errors';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { prisma } from '@/server/prisma';
@@ -8,7 +8,7 @@ import { redis } from '@/server/redis';
 import { selectEngine } from '@/server/reports/engine/engine-selector';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { generateDocx } from '@/server/reports/engine/docx-engine';
-import { resolveDatasource } from '@/server/reports/datasource-resolver';
+import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
 import { createHash } from 'node:crypto';
@@ -18,24 +18,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const bodySchema = z.object({
-  templateId: z.string().uuid(),
+  templateId: z.string().min(1),
   params:     z.record(z.unknown()).default({}),
   output:     z.enum(['pdf', 'docx', 'preview']).default('pdf'),
   engine:     z.enum(['auto', 'frontend', 'backend']).default('auto'),
 }).strict();
-
-/** True when every value in `params` is a non-null plain object — i.e. it's a ParamsMap keyed by datasource ID. */
-function isParamsMap(params: Record<string, unknown>): boolean {
-  const values = Object.values(params);
-  return values.length > 0 && values.every((v) => v !== null && typeof v === 'object' && !Array.isArray(v));
-}
-
-function getParamsForDs(params: Record<string, unknown>, dsId: string): Record<string, unknown> {
-  if (isParamsMap(params)) {
-    return (params[dsId] as Record<string, unknown>) ?? {};
-  }
-  return params;
-}
 
 export const POST = withAuth(async ({ req, claims }) => {
   await consumeRateLimit(redis, { name: 'report-generate', points: 60, duration: 3600 }, claims.sub);
@@ -52,21 +39,34 @@ export const POST = withAuth(async ({ req, claims }) => {
 
   const template = await prisma.reportTemplate.findUnique({
     where: { id: templateId, isPublished: true },
-    include: { versions: { orderBy: { createdAt: 'desc' }, take: 1 } },
   });
   if (!template) throw new NotFoundError(`Template ${templateId}`);
 
-  // Use latest snapshot version if one exists, otherwise fall back to template's own canvasJson
-  const versionCanvas = template.versions[0]?.canvasJson;
-  const canvas = (versionCanvas ?? template.canvasJson) as unknown as CanvasState;
+  // Always use the template's current canvasJson (the designer's last saved state).
+  // Version snapshots are audit history only; using them would serve stale data when
+  // the user has saved field config changes after the last publish.
+  const rawCanvas = template.canvasJson as unknown as CanvasState;
+
+  // Normalise __ds__ → real datasource ID in stored canvas (AI placeholder never overwritten in DB)
+  const firstDsId = ((template.datasources as unknown as Datasource[]) ?? [])[0]?.id;
+  function patchEl<T extends CanvasState['pages'][0]['elements'][0]>(el: T): T {
+    if (firstDsId && (el.props?.datasourceId as string | undefined) === '__ds__') {
+      return { ...el, props: { ...el.props, datasourceId: firstDsId } };
+    }
+    return el;
+  }
+  const canvas: CanvasState = firstDsId ? {
+    ...rawCanvas,
+    pages: rawCanvas.pages.map((p) => ({ ...p, elements: p.elements.map(patchEl) })),
+    header: rawCanvas.header ? { ...rawCanvas.header, elements: rawCanvas.header.elements.map(patchEl) } : rawCanvas.header,
+    footer: rawCanvas.footer ? { ...rawCanvas.footer, elements: rawCanvas.footer.elements.map(patchEl) } : rawCanvas.footer,
+  } : rawCanvas;
   const pageCount = canvas.pages.length;
 
-  // Resolve each datasource. Accepts both flat params { key: val } and ParamsMap { dsId: { key: val } }.
+  // Resolve each datasource into real rows (RLS via the caller). Accepts both
+  // flat params { key: val } and a ParamsMap { dsId: { key: val } }.
   const datasources = (template.datasources as unknown as Datasource[]) ?? [];
-  const resolvedData: Record<string, unknown[]> = {};
-  for (const ds of datasources) {
-    resolvedData[ds.id] = await resolveDatasource(ds, getParamsForDs(body.params, ds.id), claims.sub);
-  }
+  const resolvedData = await resolveTemplateData(datasources, body.params, claims.sub);
 
   const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
@@ -92,30 +92,39 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
 
   if (selectedEngine === 'frontend') {
-    let buffer: Buffer;
-    let contentType: string;
-    let ext: string;
+    try {
+      let buffer: Buffer;
+      let contentType: string;
+      let ext: string;
 
-    if (output === 'docx') {
-      buffer = await generateDocx(canvas, resolvedData);
-      contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-      ext = 'docx';
-    } else {
-      buffer = await generatePdfBuffer(canvas, resolvedData);
-      contentType = 'application/pdf';
-      ext = 'pdf';
+      if (output === 'docx') {
+        buffer = await generateDocx(canvas, resolvedData);
+        contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        ext = 'docx';
+      } else {
+        buffer = await generatePdfBuffer(canvas, resolvedData);
+        contentType = 'application/pdf';
+        ext = 'pdf';
+      }
+
+      const hash = createHash('sha256').update(buffer).digest('hex');
+      const s3Key = `reports/${generatedReport.id}.${ext}`;
+      await storage.put(s3Key, buffer, contentType);
+
+      await prisma.generatedReport.update({
+        where: { id: generatedReport.id },
+        data: { status: 'done', filePath: s3Key, fileSize: buffer.length, pageCount, hash },
+      });
+
+      return json({ generatedReportId: generatedReport.id, hash, engine: 'frontend' });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      await prisma.generatedReport.update({
+        where: { id: generatedReport.id },
+        data: { status: 'failed' },
+      }).catch(() => undefined);
+      return httpError(500, 'generation_failed', msg);
     }
-
-    const hash = createHash('sha256').update(buffer).digest('hex');
-    const s3Key = `reports/${generatedReport.id}.${ext}`;
-    await storage.put(s3Key, buffer, contentType);
-
-    await prisma.generatedReport.update({
-      where: { id: generatedReport.id },
-      data: { status: 'done', filePath: s3Key, fileSize: buffer.length, pageCount, hash },
-    });
-
-    return json({ generatedReportId: generatedReport.id, hash, engine: 'frontend' });
   }
 
   const job = await reportGenerateQueue.add('generate', {

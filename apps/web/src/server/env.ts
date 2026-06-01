@@ -75,6 +75,10 @@ const schema = z.object({
   VONAGE_API_SECRET: z.string().optional(),
   VONAGE_FROM: z.string().default('Gallium'),
 
+  // Shared secret for trusted worker→web internal calls (the report worker
+  // resolves datasource data with a given userId). Must match the worker's value.
+  INTERNAL_API_SECRET: z.string().optional(),
+
   // Form Builder v3a kill-switch. When "true", the renderer skips block
   // evaluation entirely (no calc, no dependencyRule, no DSL validation,
   // no format/mask) and falls back to the static Tier 1 schema. Use this

@@ -36,24 +36,45 @@ function resolveDynamicParam(expr: string, executionDate: Date, timezone: string
   }
 }
 
-function resolveSubscriptionParams(
+// Resolve dynamic date tokens (hoy, inicio_mes_anterior, …) into concrete dates
+// within the subscription's timezone, keeping the ParamsMap shape. The actual
+// datasource data is resolved server-side (RLS) via the web internal endpoint.
+function resolveDateParams(
   params: Record<string, Record<string, unknown>>,
   executionDate: Date,
   timezone: string,
-): Record<string, unknown[]> {
-  const resolvedData: Record<string, unknown[]> = {};
+): Record<string, Record<string, unknown>> {
+  const out: Record<string, Record<string, unknown>> = {};
   for (const [dsId, dsParams] of Object.entries(params)) {
     const row: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(dsParams)) {
-      if (typeof val === 'string' && (DYNAMIC_EXPRS as readonly string[]).includes(val)) {
-        row[key] = resolveDynamicParam(val, executionDate, timezone);
-      } else {
-        row[key] = val;
-      }
+      row[key] = typeof val === 'string' && (DYNAMIC_EXPRS as readonly string[]).includes(val)
+        ? resolveDynamicParam(val, executionDate, timezone)
+        : val;
     }
-    resolvedData[dsId] = [row];
+    out[dsId] = row;
   }
-  return resolvedData;
+  return out;
+}
+
+// Resolve the template's datasources into REAL rows via the trusted web endpoint
+// (the resolver is web-only and applies row-level security for `userId`).
+async function resolveReportData(
+  templateId: string,
+  params: Record<string, Record<string, unknown>>,
+  userId: string,
+): Promise<Record<string, unknown[]>> {
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+  const res = await fetch(`${base}/api/reports/internal/resolve`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-internal-secret': process.env.INTERNAL_API_SECRET ?? '' },
+    body: JSON.stringify({ templateId, params, userId }),
+  });
+  if (!res.ok) {
+    throw new Error(`internal resolve failed: ${res.status} ${await res.text().catch(() => '')}`);
+  }
+  const data = (await res.json()) as { resolvedData: Record<string, unknown[]> };
+  return data.resolvedData;
 }
 
 const reportGenerateQueue = new Queue('report-generate', {
@@ -91,11 +112,12 @@ export const reportSubscriptionWorker = new Worker<SubscriptionJobData>(
     });
 
     try {
-      const resolvedData = resolveSubscriptionParams(
+      const resolvedParams = resolveDateParams(
         sub.params as Record<string, Record<string, unknown>>,
         executionDate,
         sub.timezone,
       );
+      const resolvedData = await resolveReportData(sub.templateId, resolvedParams, sub.userId);
 
       const generatedReport = await prisma.generatedReport.create({
         data: {

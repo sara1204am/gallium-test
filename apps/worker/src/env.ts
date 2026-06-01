@@ -19,6 +19,9 @@ const schema = z.object({
   MINIO_SECRET_KEY: z.string().min(1),
   MINIO_BUCKET: z.string().min(1).default('ga10-dms'),
   MINIO_REGION: z.string().default('us-east-1'),
+  // Worker→web internal calls (resolve report data). Must match web's value.
+  INTERNAL_API_SECRET: z.string().optional(),
+  NEXT_PUBLIC_APP_URL: z.string().optional(),
   // Virus scanner — `library-scan` job. `stub` (default) needs nothing and
   // flags the EICAR test pattern; `clamav` connects to the ClamAV daemon.
   FILE_SCANNER: z.enum(['clamav', 'stub']).default('stub'),
