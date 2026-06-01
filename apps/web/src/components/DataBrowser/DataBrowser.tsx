@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardView } from './views/CardView';
 import { KanbanView } from './views/KanbanView';
 import { AiPanel, type AiFieldDescriptor } from './panels/AiPanel';
@@ -21,6 +21,7 @@ import type {
   DataPage,
   DataParams,
   EmptyStateCta,
+  FilterGroup,
   QuickFilterPreset,
   Row,
   RowAction,
@@ -41,6 +42,16 @@ import { cl } from './styles';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
+
+// Reads the double-submit CSRF cookie for authenticated POSTs to AI endpoints.
+function readCsrfToken(): string {
+  if (typeof document === 'undefined') return '';
+  for (const part of document.cookie.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === 'zn45_csrf') return decodeURIComponent(rest.join('='));
+  }
+  return '';
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -483,6 +494,49 @@ export function DataBrowser<R extends Row>({
     setSelected(new Set());
     refreshList();
   }
+
+  // ── AI-assisted FilterBuilder ("Suggest with AI") ──
+  // Only wired when the opt-in `ai` prop is set (beneficiary scope). Asks the
+  // filter-extend endpoint for complementary conditions and appends them.
+  const [suggestingFilters, setSuggestingFilters] = useState(false);
+  const handleSuggestFilters = useCallback(async () => {
+    if (!ai) return;
+    setSuggestingFilters(true);
+    try {
+      const res = await fetch('/api/ai/databrowser/filter-extend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrfToken() },
+        body: JSON.stringify({
+          module: ai.module,
+          allowedFields: ai.fields,
+          currentGroups: filterGroups.map((g) => ({
+            operator: g.operator,
+            conditions: g.conditions.map((c) => ({ field: c.field, op: c.op, value: c.value })),
+          })),
+        }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        filterGroups?: Array<{ operator: 'AND' | 'OR'; conditions: Array<{ field: string; op: string; value: string }> }>;
+      };
+      const stamp = Date.now();
+      const suggested = (data.filterGroups ?? [])
+        .filter((g) => g.conditions.length > 0)
+        .map((g, gi) => ({
+          id: `ai-${stamp}-${gi}`,
+          operator: g.operator,
+          conditions: g.conditions.map((c, ci) => ({
+            id: `ai-${stamp}-${gi}-${ci}`,
+            field: c.field,
+            op: c.op as FilterGroup['conditions'][number]['op'],
+            value: c.value,
+          })),
+        }));
+      if (suggested.length > 0) setFilterGroups((prev) => [...prev, ...suggested]);
+    } finally {
+      setSuggestingFilters(false);
+    }
+  }, [ai, filterGroups, setFilterGroups]);
 
   const copyRowsToClipboard = useCallback(() => {
     const selectedRows = displayedRows.filter((row) => selected.has(String(row[rowKey])));
@@ -953,6 +1007,8 @@ export function DataBrowser<R extends Row>({
               columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
               groups={filterGroups}
               onChange={setFilterGroups}
+              onSuggest={ai ? handleSuggestFilters : undefined}
+              suggesting={suggestingFilters}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
               <button

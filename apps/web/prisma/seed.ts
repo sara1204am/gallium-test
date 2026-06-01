@@ -1261,13 +1261,18 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   const firstNames = [
     'Sofia', 'Maria', 'Juan', 'Carlos', 'Angela', 'Luis', 'Rosa', 'Miguel', 'Isabel', 'Diego',
     'Ana', 'Pedro', 'Carmen', 'Rafael', 'Elena', 'Jorge', 'Lucia', 'David', 'Patricia', 'Francisco',
-    'Gabriela', 'Alberto', 'Magdalena', 'Ricardo', 'Veronica',
+    'Gabriela', 'Alberto', 'Magdalena', 'Ricardo', 'Veronica', 'Claudia', 'Fernando', 'Beatriz',
+    'Alejandro', 'Monica', 'Raul', 'Natalia', 'Sergio', 'Cristina', 'Hugo',
   ];
   const lastNames = [
     'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Sanchez',
     'Ramirez', 'Torres', 'Rivera', 'Cruz', 'Morales', 'Gutierrez', 'Ortiz', 'Jimenez',
+    'Vargas', 'Castro', 'Reyes', 'Vega', 'Romero', 'Diaz', 'Ruiz', 'Flores', 'Herrera',
   ];
-  const cities = ['Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante'];
+  const cities = [
+    'Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante',
+    'Zaragoza', 'Valladolid', 'Murcia', 'Cordoba', 'Granada', 'Las Palmas', 'Santander',
+  ];
   const genders = ['male', 'female', 'prefer_not_to_say'];
   const gradeLevels = [
     '1st', '2nd', '3rd', '4th', '5th', '6th',
@@ -1283,12 +1288,17 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   const hobbies = [
     'reading', 'soccer', 'drawing', 'chess', 'basketball', 'music',
     'swimming', 'dance', 'coding', 'gardening', 'photography', 'cycling',
+    'cooking', 'hiking', 'painting', 'theater', 'robotics', 'languages',
   ];
+  const languages = ['Spanish', 'English', 'French', 'Portuguese', 'Italian', 'German', 'Catalan'];
+  const riskLevels = ['low', 'medium', 'high'];
+  const programs = ['tutoring', 'mentorship', 'scholarship', 'vocational', 'sports', 'arts'];
 
   const randomDayOffset = (maxDays: number) => Math.floor(Math.random() * maxDays);
   const randomPick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
+  const randomInt = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
   const randomSlice = <T>(arr: T[], min: number, max: number): T[] => {
-    const count = min + Math.floor(Math.random() * (max - min + 1));
+    const count = randomInt(min, max);
     const shuffled = [...arr].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, count);
   };
@@ -1298,21 +1308,35 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     const firstName = randomPick(firstNames);
     const lastName = randomPick(lastNames);
     const city = randomPick(cities);
-    const officeId = i % 2 === 0 ? northOfficeId : southOfficeId;
-    const username = `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
+    // Distribute across both offices; last 10% get HQ for variety.
+    const officeId = i < 90 ? (i % 2 === 0 ? northOfficeId : southOfficeId) : northOfficeId;
+    // Unique slug: append zero-padded index to avoid collisions from the small name pool.
+    const slug = `${firstName.toLowerCase()}.${lastName.toLowerCase()}${String(i).padStart(3, '0')}`;
     const genderCt = randomPick(genders);
     const gradeLevel = randomPick(gradeLevels);
     const teacherCt = randomPick(teachers);
-    const birthDate = new Date(1990, 0, 1 + Math.floor(Math.random() * 28 * 365));
+    // Birth dates spanning 1980–2010 for realistic age distribution.
+    const birthDate = new Date(1980 + randomInt(0, 30), randomInt(0, 11), randomInt(1, 28));
     const createdAt = new Date(Date.now() - randomDayOffset(730) * 86400000);
-    const lastSyncedAt = Math.random() < 0.3
+    const lastSyncedAt = Math.random() < 0.4
       ? new Date(Date.now() - randomDayOffset(30) * 86400000)
       : null;
-    const userHobbies = randomSlice(hobbies, 1, 4);
     const objectField = {
-      hobbies: userHobbies,
-      score: Math.floor(Math.random() * 100),
-      notes: `Demo notes for ${firstName} ${lastName}`,
+      hobbies: randomSlice(hobbies, 1, 4),
+      languages: randomSlice(languages, 1, 3),
+      program: randomPick(programs),
+      riskLevel: randomPick(riskLevels),
+      score: randomInt(0, 100),
+      attendanceRate: randomInt(50, 100),
+      sessionsCompleted: randomInt(0, 48),
+      notes: Math.random() < 0.7
+        ? `Case notes for ${firstName} ${lastName}: follow-up required.`
+        : null,
+      emergencyContact: {
+        name: `${randomPick(firstNames)} ${randomPick(lastNames)}`,
+        phone: `+34 6${randomInt(10, 99)} ${randomInt(100, 999)} ${randomInt(100, 999)}`,
+        relation: randomPick(['parent', 'sibling', 'guardian', 'spouse']),
+      },
     };
     const softDelete = Math.random() < 0.05;
 
@@ -1321,8 +1345,8 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         id: `seed-beneficiary-${String(i).padStart(3, '0')}-00000000000000`,
         firstName,
         lastName,
-        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@demo.local`,
-        username,
+        email: `${slug}@demo.local`,
+        username: slug,
         password: DEMO_PASSWORD_HASH,
         genderCt,
         gradeLevel,
@@ -1331,7 +1355,7 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         birthDate,
         photo: `https://i.pravatar.cc/150?u=seed-${String(i).padStart(3, '0')}`,
         objectField,
-        status: Math.random() < 0.08 ? 'inactive' : 'active',
+        status: Math.random() < 0.1 ? 'inactive' : 'active',
         softDelete,
         officeId,
         createdAt,
@@ -1341,7 +1365,7 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     });
   }
 
-  console.log('  ✓ Seeded 100 demo beneficiaries');
+  console.log('  ✓ Seeded 100 demo beneficiaries (all fields populated)');
 }
 
 async function seedDemoData() {

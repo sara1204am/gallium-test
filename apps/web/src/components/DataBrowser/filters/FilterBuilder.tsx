@@ -8,6 +8,14 @@ interface Props<R extends Row> {
   columns: BrowserColumn<R>[];
   groups: FilterGroup[];
   onChange: (groups: FilterGroup[]) => void;
+  /**
+   * Optional AI assist. When provided and there are at least two conditions,
+   * a "Suggest with AI" button appears that asks the model for complementary
+   * conditions (wired to the filter-extend endpoint by the orchestrator).
+   */
+  onSuggest?: () => void | Promise<void>;
+  /** Busy flag for the in-flight suggestion request. */
+  suggesting?: boolean;
 }
 
 // Operator list + labels per the design source of truth (db-filter-builder.jsx §7).
@@ -22,8 +30,10 @@ const OPS: { value: FilterCondition['op']; label: string }[] = [
   { value: 'lte', label: '≤' },
 ];
 
-export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Props<R>) {
+export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSuggest, suggesting }: Props<R>) {
   const t = useTranslations('dataBrowser');
+  const totalConditions = groups.reduce((n, g) => n + g.conditions.length, 0);
+  const canSuggest = !!onSuggest && totalConditions >= 2;
 
   function addGroup() {
     onChange([
@@ -203,11 +213,27 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
                 );
               })}
 
-              {/* Add condition */}
+              {/* Add condition + AI suggest */}
               <div style={s.condActions}>
                 <button type="button" onClick={() => addCondition(group.id)} style={s.linkBtn}>
                   {t('filter.addCondition')}
                 </button>
+                {canSuggest && (
+                  <button
+                    type="button"
+                    onClick={() => void onSuggest?.()}
+                    disabled={suggesting}
+                    style={{ ...s.suggestBtn, ...(suggesting ? s.suggestBtnBusy : null) }}
+                    aria-busy={suggesting}
+                  >
+                    <span
+                      className={suggesting ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
+                      style={{ fontSize: 11, marginRight: 5 }}
+                      aria-hidden="true"
+                    />
+                    {suggesting ? t('ai.thinking') : t('filter.suggestWithAi')}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -317,6 +343,19 @@ const s: Record<string, CSSProperties> = {
     fontWeight: 600,
     padding: 0,
   },
+  suggestBtn: {
+    marginLeft: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    color: 'var(--color-primary)',
+    fontSize: 12,
+    fontWeight: 600,
+    padding: 0,
+  },
+  suggestBtnBusy: { opacity: 0.6, cursor: 'wait' },
 
   addGroupWrap: { marginTop: 0 },
   addGroupBtn: {

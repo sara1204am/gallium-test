@@ -242,6 +242,7 @@
       "valueAriaLabel": "قيمة الفلتر",
       "removeConditionAriaLabel": "إزالة الشرط",
       "addCondition": "+ شرط",
+      "suggestWithAi": "اقتراح بالذكاء الاصطناعي",
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",

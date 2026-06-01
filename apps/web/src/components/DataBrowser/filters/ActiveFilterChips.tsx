@@ -25,7 +25,11 @@ export function ActiveFilterChips<R extends Row>({
   const totalConds = filterGroups.reduce((n, g) => n + g.conditions.length, 0);
 
   return (
-    <div role="status" style={s.row}>
+    // Plain container — NOT a live region. The earlier `role="status"` would
+    // re-announce the whole control set (chips + Edit + Clear all) on every
+    // filter change and mislabel the buttons as a status message. The visible
+    // "N filters" lead gives sighted context; each chip/button is self-labeled.
+    <div style={s.row}>
       <span style={s.lead}>
         <span className="pi pi-filter-fill" style={s.leadIcon} aria-hidden="true" />
         {t('filter.chipsLabel', { count: totalConds })}

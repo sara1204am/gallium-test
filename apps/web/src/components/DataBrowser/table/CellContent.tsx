@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 import type { BrowserColumn, Row } from '../types';
 import { cl } from '../styles';
 
@@ -34,13 +35,24 @@ export function CellContent<R extends Row>({
   const tCell = useTranslations('dataBrowser');
   const isEditing = editingCell?.rowId === rowId && editingCell?.field === col.key;
 
+  // Guards the redundant blur that fires when the editor unmounts after the
+  // user already resolved the edit with Enter (commit) or Escape (cancel).
+  // Without it, Enter would commit twice and Escape would still commit on
+  // unmount. Reset on focus so every fresh edit session starts clean, leaving
+  // blur as the genuine "click-away commits" path.
+  const resolvedRef = useRef(false);
+
   if (isEditing) {
     if (col.editType === 'select' && col.editOptions) {
       return (
         <select
           value={editValue}
           onChange={(e) => setEditValue(e.target.value)}
-          onBlur={() => void onCommitEdit(rowId, col.key)}
+          onFocus={() => { resolvedRef.current = false; }}
+          onBlur={() => {
+            if (resolvedRef.current) return;
+            void onCommitEdit(rowId, col.key);
+          }}
           // biome-ignore lint/a11y/noAutofocus: needed for inline editing UX
           autoFocus
           className={cl.editSelect}
@@ -48,7 +60,12 @@ export function CellContent<R extends Row>({
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation();
+              resolvedRef.current = true;
               onCancelEdit();
+            } else if (e.key === 'Enter') {
+              e.stopPropagation();
+              resolvedRef.current = true;
+              void onCommitEdit(rowId, col.key);
             }
           }}
         >
@@ -65,10 +82,17 @@ export function CellContent<R extends Row>({
         type={col.editType === 'number' ? 'number' : 'text'}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
-        onBlur={() => void onCommitEdit(rowId, col.key)}
+        onFocus={() => { resolvedRef.current = false; }}
+        onBlur={() => {
+          if (resolvedRef.current) return;
+          void onCommitEdit(rowId, col.key);
+        }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') void onCommitEdit(rowId, col.key);
-          if (e.key === 'Escape') {
+          if (e.key === 'Enter') {
+            resolvedRef.current = true;
+            void onCommitEdit(rowId, col.key);
+          } else if (e.key === 'Escape') {
+            resolvedRef.current = true;
             onCancelEdit();
           }
           e.stopPropagation();

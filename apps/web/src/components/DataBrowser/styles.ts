@@ -42,7 +42,11 @@ export const cl: Record<string, string> = {
   settingsSectionTitle: 'text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-[0.05em]',
   settingsOptions: 'flex flex-col gap-1',
   settingsOption: 'flex items-center gap-2 text-[13px] cursor-pointer',
-  settingsDropdown: 'absolute right-0 top-full mt-1 z-50 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.14)] py-1 min-w-[200px]',
+  // z-[199] sits above the fixed click-outside backdrop (zIndex 198) so the
+  // dropdown items stay clickable — the sibling popovers do the same via an
+  // inline zIndex:199 override; this one had no override and the backdrop
+  // intercepted every click.
+  settingsDropdown: 'absolute right-0 top-full mt-1 z-[199] bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.14)] py-1 min-w-[200px]',
   settingsDivider: 'h-px bg-[var(--color-border)] my-1',
   settingsMenuItem: 'flex items-center justify-between gap-3 px-[14px] py-[8px] text-[13px] cursor-pointer hover:bg-[var(--color-surface)] text-[var(--color-fg)]',
 

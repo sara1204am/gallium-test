@@ -27,7 +27,7 @@ export default function OfficeDetailPage() {
 
   const loadHistory = useCallback(() => {
     setHistoryLoading(true);
-    fetch(`/api/offices/${id}/history?limit=20`, { credentials: 'include' })
+    fetch(`/api/admin/offices/${id}/history?limit=20`, { credentials: 'include' })
       .then((r) => r.json() as Promise<{ rows: EntityAuditEntry[] }>)
       .then((d) => setHistory(d.rows ?? []))
       .catch(() => {})
@@ -40,7 +40,7 @@ export default function OfficeDetailPage() {
       .then((r) => {
         if (cancelled) return;
         setRow(r);
-        trackRecentItem({ href: `/offices/${id}`, label: r.name ?? r.code, module: 'office' });
+        trackRecentItem({ href: `/admin/offices/${id}`, label: r.name ?? r.code, module: 'office' });
       })
       .catch((e) => {
         if (!cancelled) {
@@ -89,7 +89,7 @@ export default function OfficeDetailPage() {
             {row.status !== false ? t('offices.statusActive') : t('offices.statusInactive')}
           </span>
           <div style={{ flex: 1 }} />
-          <Link href={`/offices/${id}/edit`} style={styles.editLink}>{t('offices.detail.editLink')}</Link>
+          <Link href={`/admin/offices/${id}/edit`} style={styles.editLink}>{t('offices.detail.editLink')}</Link>
         </div>
         {row.officeDependencyId && (
           <p style={styles.sub}>{t('offices.detail.parentLabel')}: {row.officeDependencyId}</p>

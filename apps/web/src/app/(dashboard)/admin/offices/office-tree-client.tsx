@@ -77,7 +77,7 @@ export function OfficeTreeClient() {
 
   if (isLoading) return <p style={styles.muted}>{t('offices.tree.loading')}</p>;
   if (error) return <div style={styles.error}>{resolveError(error, t)}</div>;
-  if (tree.length === 0) return <p style={styles.muted}>{t('offices.tree.empty')} <a href="/offices/new" style={styles.link}>{t('offices.tree.emptyLink')}</a></p>;
+  if (tree.length === 0) return <p style={styles.muted}>{t('offices.tree.empty')} <a href="/admin/offices/new" style={styles.link}>{t('offices.tree.emptyLink')}</a></p>;
 
   return (
     <div>
@@ -115,8 +115,8 @@ export function OfficeTreeClient() {
             onDragOver={(id) => setDropTarget(id)}
             onDragLeave={() => setDropTarget(null)}
             onDrop={onDrop}
-            onEdit={(id) => router.push(`/offices/${id}`)}
-            onAddChild={(id) => router.push(`/offices/new?parentId=${id}`)}
+            onEdit={(id) => router.push(`/admin/offices/${id}`)}
+            onAddChild={(id) => router.push(`/admin/offices/new?parentId=${id}`)}
             onDelete={onDelete}
           />
         ))}

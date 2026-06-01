@@ -35,7 +35,7 @@ export function OfficeListClient() {
 
   const rowActions: RowAction<OfficeRow>[] = [
     // Soft-nav to `[id]/edit` opens the edit form as an intercepted modal.
-    { label: t('offices.actions.edit'), onClick: (row) => router.push(`/offices/${row.id}/edit`) },
+    { label: t('offices.actions.edit'), onClick: (row) => router.push(`/admin/offices/${row.id}/edit`) },
     {
       label: t('offices.actions.delete'),
       danger: true,
@@ -51,12 +51,12 @@ export function OfficeListClient() {
       columns={OFFICE_COLUMNS}
       fetchData={fetchData}
       onUpdate={onUpdate}
-      onRowClick={(row) => router.push(`/offices/${row.id}`)}
+      onRowClick={(row) => router.push(`/admin/offices/${row.id}`)}
       rowActions={rowActions}
       exportFilename="offices"
       viewModes={['table', 'card']}
       syncUrl
-      emptyStateCta={{ label: t('offices.addBtn'), href: '/offices/new' }}
+      emptyStateCta={{ label: t('offices.addBtn'), href: '/admin/offices/new' }}
     />
   );
 }

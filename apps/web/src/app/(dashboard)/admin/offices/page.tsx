@@ -15,7 +15,7 @@ export default async function OfficesPage() {
         </p>
         <div style={styles.titleRow}>
           <h1 style={styles.title}>{t('offices.title')}</h1>
-          <Link href="/offices/new" style={styles.addBtn}>
+          <Link href="/admin/offices/new" style={styles.addBtn}>
             {t('offices.addBtn')}
           </Link>
         </div>

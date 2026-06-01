@@ -23,7 +23,7 @@ export default function EditOfficePage({
     <FormPageShell
       rootLabel={t('breadcrumbRoot')}
       listLabel={t('breadcrumbList')}
-      listHref={`/offices/${id}`}
+      listHref={`/admin/offices/${id}`}
       title={t('form.editTitle')}
     >
       {({ onDone, onDirtyChange }) => (

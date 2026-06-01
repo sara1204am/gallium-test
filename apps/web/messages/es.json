@@ -242,6 +242,7 @@
       "valueAriaLabel": "Valor de filtro",
       "removeConditionAriaLabel": "Eliminar condición",
       "addCondition": "+ condición",
+      "suggestWithAi": "Sugerir con IA",
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
