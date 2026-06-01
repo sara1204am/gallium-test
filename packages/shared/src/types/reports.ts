@@ -107,6 +107,11 @@ export interface ParameterDef {
   default?: unknown;
   dynamicExpr?: string;
   options?: string[]; // for type 'enum'
+  // UX hint for the subscription wizard. Optional & backward-compatible:
+  // when absent the control is derived from `type`.
+  widget?: 'auto' | 'text' | 'number' | 'boolean' | 'enum' | 'date' | 'entity';
+  // Entity-source registry key — only meaningful when widget === 'entity'.
+  source?: string;
 }
 
 // Column metadata stored on the datasource (label, type, visibility, calculated).
