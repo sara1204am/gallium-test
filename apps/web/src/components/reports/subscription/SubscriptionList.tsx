@@ -5,6 +5,9 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
 import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 
 interface Subscription {
   id: string;
@@ -59,6 +62,8 @@ const STATUS_SEVERITY: Record<string, 'success' | 'warning' | 'danger' | 'second
 export default function SubscriptionList() {
   const t = useTranslations('reports.subscriptions');
   const qc = useQueryClient();
+  const toast = useToast();
+  const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
   const { data: subs = [], isLoading } = useQuery({
     queryKey: ['report-subscriptions'],
     queryFn: fetchSubscriptions,
@@ -67,15 +72,24 @@ export default function SubscriptionList() {
   const patchMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'ACTIVE' | 'PAUSED' }) =>
       patchSubscription(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['report-subscriptions'] }),
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['report-subscriptions'] });
+      toast.success(vars.status === 'ACTIVE' ? t('toastResumed') : t('toastPaused'));
+    },
+    onError: () => toast.error(t('toastError')),
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteSubscription,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['report-subscriptions'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['report-subscriptions'] });
+      toast.success(t('toastDeleted'));
+    },
+    onError: () => toast.error(t('toastError')),
   });
 
   return (
+    <>
     <DataTable
       value={subs}
       loading={isLoading}
@@ -134,12 +148,24 @@ export default function SubscriptionList() {
               severity="danger"
               text
               size="small"
-              loading={deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate(row.id)}
+              onClick={() => showConfirm(
+                t('confirmDeleteTitle'),
+                t('confirmDeleteMessage', { name: row.name }),
+                () => deleteMutation.mutateAsync(row.id),
+                t('actions.delete'),
+                'danger',
+              )}
             />
           </div>
         )}
       />
     </DataTable>
+    <DeleteConfirmDialog
+      confirmation={confirmation}
+      onConfirm={handleConfirm}
+      onCancel={handleCancel}
+      loading={confirmation?.loading ?? false}
+    />
+    </>
   );
 }
