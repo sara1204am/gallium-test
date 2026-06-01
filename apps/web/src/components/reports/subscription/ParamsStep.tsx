@@ -11,8 +11,9 @@ type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error';
 
 function PreviewRows({ rows }: { rows: unknown[] }) {
   const sample = rows.slice(0, 5).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
-  if (sample.length === 0) return null;
-  const cols = Object.keys(sample[0]!).slice(0, 6);
+  const first = sample[0];
+  if (!first) return null;
+  const cols = Object.keys(first).slice(0, 6);
   return (
     <div className="overflow-x-auto">
       <table className="text-xs border-collapse">
@@ -21,7 +22,7 @@ function PreviewRows({ rows }: { rows: unknown[] }) {
         </thead>
         <tbody>
           {sample.map((row, i) => (
-            <tr key={String(row['id'] ?? i)}>
+            <tr key={String(row.id ?? i)}>
               {cols.map((c) => <td key={c} className="border px-2 py-1">{String(row[c] ?? '')}</td>)}
             </tr>
           ))}

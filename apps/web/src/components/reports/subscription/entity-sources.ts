@@ -42,7 +42,7 @@ export function formatEntityLabel(template: string, row: Record<string, unknown>
 
 export async function searchEntity(source: EntitySource, query: string): Promise<Record<string, unknown>[]> {
   const url = `${source.url}?${source.searchParam}=${encodeURIComponent(query)}`;
-  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' } });
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!res.ok) return [];
   const data = (await res.json()) as Record<string, unknown> | unknown[];
   const key = source.responseKey ?? 'rows';

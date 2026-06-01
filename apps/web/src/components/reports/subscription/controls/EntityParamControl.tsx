@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { AutoComplete, type AutoCompleteCompleteEvent } from 'primereact/autocomplete';
 import { getEntitySource, formatEntityLabel, searchEntity } from '../entity-sources';
 
@@ -16,6 +17,7 @@ export function EntityParamControl({
   selectedLabel?: string;        // label to show for an already-selected value
   onChange: (value: string) => void;
 }) {
+  const t = useTranslations('reports.subscriptions.wizard');
   const src = getEntitySource(source);
   // AutoComplete holds either a typed string or a selected row object.
   const [selection, setSelection] = useState<EntityRow | string>(
@@ -37,7 +39,7 @@ export function EntityParamControl({
       field="__label"
       delay={300}
       dropdown={!!src}
-      placeholder="Buscar…"
+      placeholder={t('entitySearchPlaceholder')}
       className="w-full text-sm"
       inputClassName="w-full text-sm"
       onChange={(e) => {

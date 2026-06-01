@@ -202,7 +202,13 @@ export default function SubscriptionWizard() {
           <label className="text-sm font-medium">{t('selectTemplateLabel')}</label>
           <Dropdown
             value={templateId}
-            onChange={(e) => setTemplateId(e.value as string)}
+            onChange={(e) => {
+              // Reset param state when switching templates so the step-1 gate
+              // can't carry a previous template's validity.
+              setTemplateId(e.value as string);
+              setParamValues({});
+              setParamsValid(false);
+            }}
             options={templates.map((tpl) => ({ label: tpl.name, value: tpl.id }))}
             placeholder={t('selectTemplatePlaceholder')}
             className="w-full"

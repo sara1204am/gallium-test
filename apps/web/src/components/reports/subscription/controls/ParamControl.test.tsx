@@ -2,25 +2,32 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactElement } from 'react';
 import type { ParameterDef } from '@ga10/shared';
+import enMessages from '../../../../../messages/en.json';
 import { ParamControl } from './ParamControl';
 
 afterEach(() => { cleanup(); });
 const p = (over: Partial<ParameterDef>): ParameterDef => ({ name: 'x', type: 'string', ...over });
 
+function renderCtl(ui: ReactElement) {
+  return render(<NextIntlClientProvider locale="en" messages={enMessages}>{ui}</NextIntlClientProvider>);
+}
+
 describe('ParamControl', () => {
   it('renders a text input for a plain string param', () => {
-    render(<ParamControl param={p({ type: 'string', default: 'hint' })} value="" onChange={vi.fn()} />);
+    renderCtl(<ParamControl param={p({ type: 'string', default: 'hint' })} value="" onChange={vi.fn()} />);
     expect(screen.getByPlaceholderText('hint')).toBeInTheDocument();
   });
 
-  it('renders the date control (Dinámica/Fija toggle) for a date param', () => {
-    render(<ParamControl param={p({ type: 'date' })} value="" onChange={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /din[aá]mica/i })).toBeInTheDocument();
+  it('renders the date control (mode toggle) for a date param', () => {
+    renderCtl(<ParamControl param={p({ type: 'date' })} value="" onChange={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /dynamic/i })).toBeInTheDocument();
   });
 
   it('renders the entity search for widget=entity', () => {
-    render(<ParamControl param={p({ widget: 'entity', source: 'beneficiary' })} value="" onChange={vi.fn()} />);
-    expect(screen.getByPlaceholderText(/buscar/i)).toBeInTheDocument();
+    renderCtl(<ParamControl param={p({ widget: 'entity', source: 'beneficiary' })} value="" onChange={vi.fn()} />);
+    expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
   });
 });
