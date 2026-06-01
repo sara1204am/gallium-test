@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { Tooltip } from 'primereact/tooltip';
 import type { Datasource, ParameterDef } from '@ga10/shared';
 import CronBuilder from './CronBuilder';
+import { ParamsStep } from './ParamsStep';
 
 interface TemplateOption {
   id: string;
@@ -19,6 +20,7 @@ interface TemplateDetail {
   id: string;
   name: string;
   datasources: Datasource[];
+  parameters?: ParameterDef[];
 }
 
 const TIMEZONES = [
@@ -68,122 +70,6 @@ async function createSubscription(body: unknown) {
   return res.json() as Promise<{ id: string }>;
 }
 
-// ─── Per-datasource param section ────────────────────────────────────────────
-
-function DsParamSection({
-  ds,
-  values,
-  onChange,
-}: {
-  ds: Datasource;
-  values: Record<string, string>;
-  onChange: (dsId: string, params: Record<string, string>) => void;
-}) {
-  const [open, setOpen] = useState(true);
-  const label = ds.name ?? ds.queryKey ?? ds.id;
-  const paramDefs: ParameterDef[] = ds.params ?? [];
-
-  return (
-    <div className="border border-gray-200 rounded-md">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-gray-500 bg-gray-50 rounded-t-md hover:bg-gray-100 transition-colors"
-      >
-        <i className={`pi ${open ? 'pi-chevron-down' : 'pi-chevron-right'} text-[10px]`} />
-        {label}
-      </button>
-
-      {open && (
-        <div className="px-3 py-2 space-y-2">
-          {paramDefs.length > 0 ? (
-            paramDefs.map((p) => (
-              <div key={p.name} className="flex flex-col gap-1">
-                <label className="text-xs text-gray-500">
-                  {p.label ?? p.name}
-                  {p.required && <span className="text-red-500"> *</span>}
-                </label>
-                <InputText
-                  value={values[p.name] ?? ''}
-                  onChange={(e) => onChange(ds.id, { ...values, [p.name]: e.target.value })}
-                  placeholder={p.default != null ? String(p.default) : ''}
-                  className="w-full text-sm"
-                />
-              </div>
-            ))
-          ) : (
-            // No declared params — free key/value pairs
-            <FreeKvRows dsId={ds.id} values={values} onChange={onChange} />
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FreeKvRows({
-  dsId,
-  values,
-  onChange,
-}: {
-  dsId: string;
-  values: Record<string, string>;
-  onChange: (dsId: string, params: Record<string, string>) => void;
-}) {
-  const entries = Object.entries(values);
-
-  function set(oldKey: string, newKey: string, val: string) {
-    const next: Record<string, string> = {};
-    for (const [k, v] of Object.entries(values)) {
-      if (k === oldKey) { if (newKey) next[newKey] = val; }
-      else next[k] = v;
-    }
-    if (!oldKey && newKey) next[newKey] = val;
-    onChange(dsId, next);
-  }
-
-  const rows = entries.length > 0 ? entries : [['', ''] as [string, string]];
-
-  return (
-    <div className="space-y-1">
-      {rows.map(([k, v], i) => (
-        <div key={i} className="flex gap-2">
-          <InputText
-            value={k}
-            onChange={(e) => set(k, e.target.value, v)}
-            placeholder="clave"
-            className="flex-1 text-sm"
-          />
-          <InputText
-            value={v}
-            onChange={(e) => set(k, k, e.target.value)}
-            placeholder="valor o 'hoy'"
-            className="flex-1 text-sm"
-          />
-          {k && (
-            <Button
-              icon="pi pi-times"
-              severity="danger"
-              text
-              size="small"
-              onClick={() => { const n = { ...values }; delete n[k]; onChange(dsId, n); }}
-            />
-          )}
-        </div>
-      ))}
-      {entries.length > 0 && (
-        <Button
-          label="+ agregar"
-          text
-          size="small"
-          className="text-xs"
-          onClick={() => onChange(dsId, { ...values, '': '' })}
-        />
-      )}
-    </div>
-  );
-}
-
 // ─── Wizard ───────────────────────────────────────────────────────────────────
 
 export default function SubscriptionWizard() {
@@ -194,8 +80,13 @@ export default function SubscriptionWizard() {
   // Step 0 — Template
   const [templateId, setTemplateId] = useState('');
 
-  // Step 1 — Per-datasource Params: Record<dsId, Record<paramName, value>>
-  const [params, setParams] = useState<Record<string, Record<string, string>>>({});
+  // Step 1 — flat param values (single datasource per report).
+  const [paramValues, setParamValues] = useState<Record<string, string>>({});
+  const [paramsValid, setParamsValid] = useState(false);
+
+  const setParamValue = useCallback((name: string, value: string) => {
+    setParamValues((prev) => ({ ...prev, [name]: value }));
+  }, []);
 
   // Step 2 — CRON
   const [cronExpr, setCronExpr] = useState('0 9 * * MON');
@@ -221,6 +112,11 @@ export default function SubscriptionWizard() {
     ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api'
   ) ?? [];
 
+  // Params are declared at the report level (the inputs the report requires).
+  // One datasource per report, so all param values live in its single slice.
+  const declaredParams: ParameterDef[] = templateDetail?.parameters ?? [];
+  const datasource = datasources[0];
+
   const createMutation = useMutation({
     mutationFn: createSubscription,
     onSuccess: () => {
@@ -234,14 +130,14 @@ export default function SubscriptionWizard() {
       templateId,
       cronExpr,
       timezone,
-      params,
+      params: datasource ? { [datasource.id]: paramValues } : {},
       delivery: {
         channel: deliveryChannel,
         email: deliveryEmail || undefined,
         webhookUrl: webhookUrl || undefined,
       },
     });
-  }, [name, templateId, cronExpr, timezone, params, deliveryChannel, deliveryEmail, webhookUrl, createMutation]);
+  }, [name, templateId, cronExpr, timezone, paramValues, datasource, deliveryChannel, deliveryEmail, webhookUrl, createMutation]);
 
   const stepItems = [
     { label: t('step1') },
@@ -253,6 +149,7 @@ export default function SubscriptionWizard() {
 
   const canAdvance = () => {
     if (step === 0) return !!templateId;
+    if (step === 1) return paramsValid;
     if (step === 3) return !!deliveryEmail || !!webhookUrl;
     return true;
   };
@@ -266,7 +163,7 @@ export default function SubscriptionWizard() {
           const isCurrent = index === step;
           const isCompleted = index < step;
           return (
-            <div key={index} className="flex-1 flex flex-col items-center relative group">
+            <div key={item.label} className="flex-1 flex flex-col items-center relative group">
               {index < stepItems.length - 1 && (
                 <div className="absolute left-[50%] top-4 w-full h-[2px] bg-gray-200 z-0" />
               )}
@@ -306,7 +203,7 @@ export default function SubscriptionWizard() {
           <Dropdown
             value={templateId}
             onChange={(e) => setTemplateId(e.value as string)}
-            options={templates.map((t) => ({ label: t.name, value: t.id }))}
+            options={templates.map((tpl) => ({ label: tpl.name, value: tpl.id }))}
             placeholder={t('selectTemplatePlaceholder')}
             className="w-full"
           />
@@ -315,29 +212,14 @@ export default function SubscriptionWizard() {
 
       {step === 1 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-medium">{t('paramsLabel')}</p>
-            <i
-              className="pi pi-info-circle text-gray-400 cursor-help text-xs"
-              data-pr-tooltip="Dynamic date expressions:&#10;• hoy — today&#10;• ayer — yesterday&#10;• inicio_mes_actual — first day of month&#10;• fin_mes_actual — last day of month&#10;• inicio_mes_anterior / fin_mes_anterior"
-              data-pr-position="right"
-            />
-          </div>
-
-          {datasources.length > 0 ? (
-            <div className="space-y-3">
-              {datasources.map((ds) => (
-                <DsParamSection
-                  key={ds.id}
-                  ds={ds}
-                  values={params[ds.id] ?? {}}
-                  onChange={(dsId, vals) => setParams((p) => ({ ...p, [dsId]: vals }))}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-400">{t('dynamicParamsHint')}</p>
-          )}
+          <p className="text-sm font-medium">{t('paramsLabel')}</p>
+          <ParamsStep
+            datasource={datasource}
+            params={declaredParams}
+            values={paramValues}
+            onChange={setParamValue}
+            onValidChange={setParamsValid}
+          />
         </div>
       )}
 
@@ -404,7 +286,7 @@ export default function SubscriptionWizard() {
             />
           </div>
           <div className="rounded-lg border border-gray-200 p-4 text-sm space-y-1">
-            <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((t) => t.id === templateId)?.name ?? templateId}</p>
+            <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((tpl) => tpl.id === templateId)?.name ?? templateId}</p>
             <p><span className="font-medium">{t('summaryCron')}:</span> <span className="font-mono">{cronExpr}</span> ({timezone})</p>
             <p><span className="font-medium">{t('summaryDelivery')}:</span> {deliveryChannel}</p>
           </div>
