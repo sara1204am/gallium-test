@@ -3,6 +3,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
+import { useConfirmDelete } from '@/hooks/useConfirmDelete';
+import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
 import BroadcastProgress from '@/components/reports/broadcasting/BroadcastProgress';
 
 interface RecipientStatus {
@@ -24,6 +27,8 @@ interface Props {
 export default function BroadcastDetailClient({ broadcastId, totalCount, initialStatus, recipients }: Props) {
   const t = useTranslations('reports.broadcasting');
   const router = useRouter();
+  const toast = useToast();
+  const { confirmation, showConfirm, handleConfirm, handleCancel: closeConfirm } = useConfirmDelete();
   const [starting, setStarting] = useState(false);
 
   function getCsrf() {
@@ -38,27 +43,47 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
     setStarting(true);
     const csrf = getCsrf();
     try {
-      await fetch(`/api/reports/broadcasting/${broadcastId}/start`, {
+      const res = await fetch(`/api/reports/broadcasting/${broadcastId}/start`, {
         method: 'POST',
         headers: csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {},
       });
+      if (!res.ok) throw new Error('start_failed');
+      toast.success(t('toastStarted'));
       router.refresh();
+    } catch {
+      toast.error(t('toastError'));
     } finally {
       setStarting(false);
     }
   }
 
-  async function handleCancel() {
+  async function doCancel() {
     const csrf = getCsrf();
-    await fetch(`/api/reports/broadcasting/${broadcastId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
-      },
-      body: JSON.stringify({ status: 'cancelled' }),
-    });
-    router.refresh();
+    try {
+      const res = await fetch(`/api/reports/broadcasting/${broadcastId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify({ status: 'cancelled' }),
+      });
+      if (!res.ok) throw new Error('cancel_failed');
+      toast.success(t('toastCancelled'));
+      router.refresh();
+    } catch {
+      toast.error(t('toastError'));
+    }
+  }
+
+  function confirmCancel() {
+    showConfirm(
+      t('confirmCancelTitle'),
+      t('confirmCancelMessage'),
+      () => doCancel(),
+      t('confirmCancelAction'),
+      'danger',
+    );
   }
 
   return (
@@ -77,7 +102,14 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
         totalCount={totalCount}
         initialStatus={initialStatus}
         recipients={recipients}
-        onCancel={initialStatus === 'running' ? () => void handleCancel() : undefined}
+        onCancel={initialStatus === 'running' ? confirmCancel : undefined}
+      />
+
+      <DeleteConfirmDialog
+        confirmation={confirmation}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+        loading={confirmation?.loading ?? false}
       />
     </div>
   );
