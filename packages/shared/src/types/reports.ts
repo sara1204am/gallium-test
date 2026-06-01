@@ -112,6 +112,9 @@ export interface ParameterDef {
   widget?: 'auto' | 'text' | 'number' | 'boolean' | 'enum' | 'date' | 'entity';
   // Entity-source registry key — only meaningful when widget === 'entity'.
   source?: string;
+  // Broadcasting: this param's value is supplied by each recipient (not a single
+  // shared value). The template declares which param is the per-recipient binding.
+  perRecipient?: boolean;
 }
 
 // Column metadata stored on the datasource (label, type, visibility, calculated).
