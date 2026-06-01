@@ -105,7 +105,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: null,
       status: true,
-      objectField: null,
       createdAt: new Date().toISOString(),
     };
     vi.mocked(api.createOffice).mockResolvedValue(fakeOffice);
@@ -157,7 +156,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: null,
       status: true,
-      objectField: null,
       createdAt: new Date().toISOString(),
     };
     vi.mocked(api.getOffice).mockResolvedValue(officeData);
@@ -187,7 +185,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: null,
       status: true,
-      objectField: null,
       createdAt: new Date().toISOString(),
     };
     vi.mocked(api.getOffice).mockResolvedValue(officeData);

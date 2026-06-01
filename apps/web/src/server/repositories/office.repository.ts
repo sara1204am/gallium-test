@@ -17,7 +17,6 @@ const DEFAULT_SELECT = {
   officeDependencyId: true,
   softDelete: true,
   status: true,
-  objectField: true,
   createdAt: true,
 } as const;
 
@@ -38,7 +37,6 @@ export type OfficeRow = {
   officeDependencyId: string | null;
   softDelete: boolean | null;
   status: boolean | null;
-  objectField: unknown;
   createdAt: Date | null;
 };
 

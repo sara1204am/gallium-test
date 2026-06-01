@@ -48,7 +48,6 @@ export interface OfficeRow {
   officeDependencyId: string | null;
   softDelete: boolean | null;
   status: boolean | null;
-  objectField: unknown;
   createdAt: string | null;
 }
 
