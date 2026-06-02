@@ -6,9 +6,10 @@ interface ImageElementProps {
   element: CanvasElement;
   mode: 'design' | 'preview';
   mockData?: Record<string, unknown>;
+  onUpdate?: (patch: Partial<CanvasElement>) => void;
 }
 
-export const ImageElement = React.memo(function ImageElement({ element, mode, mockData = {} }: ImageElementProps) {
+export const ImageElement = React.memo(function ImageElement({ element, mode, mockData = {}, onUpdate }: ImageElementProps) {
   const props = element.props as { src?: string; fit?: 'contain' | 'cover' | 'fill' | 'none'; alt?: string };
   const dropRef = useRef<HTMLDivElement>(null);
 
@@ -27,12 +28,10 @@ export const ImageElement = React.memo(function ImageElement({ element, mode, mo
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      // This would normally dispatch UPDATE_ELEMENT; component would need dispatch prop
-      // For now, update local state visually
-      if (dropRef.current) {
-        const img = dropRef.current.querySelector('img');
-        if (img) img.src = String(ev.target?.result ?? '');
-      }
+      // Persist the dropped image into canvas state (C-11) so it survives
+      // re-render, undo/redo and save — instead of only mutating the DOM <img>.
+      const dataUrl = String(ev.target?.result ?? '');
+      if (dataUrl) onUpdate?.({ props: { ...element.props, src: dataUrl } });
     };
     reader.readAsDataURL(file);
   };

@@ -38,7 +38,7 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'qr':          return <QrElement {...commonProps} />;
     case 'signature':   return <SignatureElement {...commonProps} />;
     case 'page-number': return <PageNumberElement element={element} mode={mode} pageIndex={pageIndex} totalPages={totalPages} />;
-    case 'image':       return <ImageElement {...commonProps} />;
+    case 'image':       return <ImageElement {...commonProps} onUpdate={onUpdate} />;
     case 'barcode':     return <BarcodeElement {...commonProps} />;
     case 'subreport':   return <SubreportElement {...commonProps} />;
     case 'conditional': return <ConditionalElement element={element} mode={mode} mockData={mockData} pageIndex={pageIndex} totalPages={totalPages} />;

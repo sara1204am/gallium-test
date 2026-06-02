@@ -27,6 +27,34 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
     expect([...result.current.canvasState.selectedElementIds].sort()).toEqual(['a', 'b']);
   });
 
+  it('aligns elements inside the header zone (not a no-op) — C-11 rest', () => {
+    const initial = {
+      schemaVersion: 1 as const,
+      pages: [{ id: 'p1', size: 'A4' as const, orientation: 'portrait' as const, margins: { top: 0, right: 0, bottom: 0, left: 0 }, elements: [] }],
+      selectedPageId: 'p1',
+      selectedElementIds: [],
+      header: { enabled: true, height: 40, elements: [el('a'), { ...el('b'), x: 100 }] },
+    };
+    const { result } = renderHook(() => useReportCanvas(initial));
+    act(() => result.current.dispatch({ type: 'ALIGN_ELEMENTS', pageId: '__header__', elementIds: ['a', 'b'], alignment: 'left' }));
+    const zoneEls = result.current.canvasState.header!.elements;
+    // Both align to the selection's left edge (x = 0) — proving the op reached the zone.
+    expect(zoneEls.find((e) => e.id === 'a')!.x).toBe(0);
+    expect(zoneEls.find((e) => e.id === 'b')!.x).toBe(0);
+  });
+
+  it('REORDER_ELEMENT moves an element to a target z-order index (C-11 layers drag)', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('a') }));
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('b') }));
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('c') }));
+    // Move 'a' (index 0) to the top (index 2) → order becomes b, c, a.
+    act(() => result.current.dispatch({ type: 'REORDER_ELEMENT', pageId, elementId: 'a', toIndex: 2 }));
+    const ids = result.current.canvasState.pages.find((p) => p.id === pageId)!.elements.map((e) => e.id);
+    expect(ids).toEqual(['b', 'c', 'a']);
+  });
+
   it('undo reverts the last EDIT, not a selection change', () => {
     const { result } = renderHook(() => useReportCanvas());
     const pageId = result.current.canvasState.pages[0]!.id;

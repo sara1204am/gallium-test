@@ -30,9 +30,11 @@ interface LayerItemProps {
   dispatch: React.Dispatch<CanvasAction>;
   onSelect: (id: string, multi: boolean) => void;
   onHover: (id: string | null) => void;
+  onReorderStart: (id: string) => void;
+  onReorderDrop: (toArrayIndex: number) => void;
 }
 
-function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, onSelect, onHover }: LayerItemProps) {
+function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, onSelect, onHover, onReorderStart, onReorderDrop }: LayerItemProps) {
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
 
@@ -54,6 +56,10 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
 
   return (
     <div
+      draggable={!editing}
+      onDragStart={(e) => { e.stopPropagation(); onReorderStart(element.id); }}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); onReorderDrop(index); }}
       onMouseEnter={() => onHover(element.id)}
       onMouseLeave={() => onHover(null)}
       onClick={(e) => onSelect(element.id, e.ctrlKey || e.metaKey || e.shiftKey)}
@@ -135,6 +141,16 @@ export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem('rpt-layers-collapsed') === 'true'; } catch { return false; }
   });
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  // Drag-to-reorder (C-11): drop a layer onto another → move it to that array
+  // index (z-order). Dropping a layer onto itself is a no-op.
+  function handleReorderDrop(toArrayIndex: number) {
+    if (draggingId) {
+      dispatch({ type: 'REORDER_ELEMENT', pageId, elementId: draggingId, toIndex: toArrayIndex });
+    }
+    setDraggingId(null);
+  }
 
   function toggleCollapsed() {
     const next = !collapsed;
@@ -210,6 +226,8 @@ export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch
               dispatch={dispatch}
               onSelect={onSelectElement}
               onHover={onHoverElement}
+              onReorderStart={setDraggingId}
+              onReorderDrop={handleReorderDrop}
             />
           ))}
         </div>

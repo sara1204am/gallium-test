@@ -54,6 +54,7 @@ export type CanvasAction =
   | { type: 'LOCK_ELEMENT'; pageId: string; elementId: string }
   | { type: 'UNLOCK_ELEMENT'; pageId: string; elementId: string }
   | { type: 'CHANGE_Z_ORDER'; pageId: string; elementId: string; direction: 'bring-forward' | 'send-backward' | 'bring-to-front' | 'send-to-back' }
+  | { type: 'REORDER_ELEMENT'; pageId: string; elementId: string; toIndex: number }
   | { type: 'ALIGN_ELEMENTS'; pageId: string; elementIds: string[]; alignment: 'left' | 'right' | 'top' | 'bottom' | 'center-h' | 'center-v' }
   | { type: 'DISTRIBUTE_ELEMENTS'; pageId: string; elementIds: string[]; direction: 'horizontal' | 'vertical' }
   | { type: 'PASTE_ELEMENTS'; pageId: string }
@@ -122,6 +123,24 @@ function mapZoneElements(
 ): CanvasState {
   const current: CanvasZone = state[zone] ?? { enabled: true, height: 40, elements: [] };
   return { ...state, [zone]: { ...current, elements: fn(current.elements) } };
+}
+
+// Read the element list a (virtual) pageId denotes — a real page OR a
+// header/footer zone — so multi-element editor ops work in zones too (C-11).
+function elementsForPageId(state: CanvasState, pageId: string): CanvasElement[] | null {
+  const zone = zoneFromPageId(pageId);
+  if (zone) return state[zone]?.elements ?? null;
+  return state.pages.find((p) => p.id === pageId)?.elements ?? null;
+}
+
+// Write an element-list transform to the page OR zone the pageId denotes (C-11).
+function mapElementsAny(
+  state: CanvasState,
+  pageId: string,
+  fn: (elements: CanvasElement[]) => CanvasElement[],
+): CanvasState {
+  const zone = zoneFromPageId(pageId);
+  return zone ? mapZoneElements(state, zone, fn) : mapElements(state, pageId, fn);
 }
 
 const PAGE_SIZES_PT: Record<string, [number, number]> = {
@@ -237,9 +256,9 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     case 'GROUP_ELEMENTS': {
       const { pageId, elementIds } = action;
       if (elementIds.length < 2) return state;
-      const page = present.pages.find((p) => p.id === pageId);
-      if (!page) return state;
-      const members = page.elements.filter((e) => elementIds.includes(e.id));
+      const elements = elementsForPageId(present, pageId);
+      if (!elements) return state;
+      const members = elements.filter((e) => elementIds.includes(e.id));
       const bb = getBoundingBox(members);
       if (!bb) return state;
       const groupId = uuid();
@@ -258,7 +277,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       return pushHistory(
         state,
         {
-          ...mapElements(present, pageId, (els) => [
+          ...mapElementsAny(present, pageId, (els) => [
             ...els.filter((e) => !memberSet.has(e.id)),
             groupEl,
           ]),
@@ -269,8 +288,8 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
 
     case 'UNGROUP_ELEMENTS': {
       const { pageId, groupId } = action;
-      const page = present.pages.find((p) => p.id === pageId);
-      const group = page?.elements.find((e) => e.id === groupId);
+      const elements = elementsForPageId(present, pageId);
+      const group = elements?.find((e) => e.id === groupId);
       if (!group?.props['isGroup']) return state;
       const children = (group.props['children'] as CanvasElement[]) ?? [];
       const restored = children.map((c) => ({
@@ -282,7 +301,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       return pushHistory(
         state,
         {
-          ...mapElements(present, pageId, (els) => [
+          ...mapElementsAny(present, pageId, (els) => [
             ...els.filter((e) => e.id !== groupId),
             ...restored,
           ]),
@@ -294,7 +313,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     case 'LOCK_ELEMENT':
       return pushHistory(
         state,
-        mapElements(present, action.pageId, (els) =>
+        mapElementsAny(present, action.pageId, (els) =>
           els.map((e) => (e.id === action.elementId ? { ...e, locked: true } : e)),
         ),
       );
@@ -302,7 +321,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     case 'UNLOCK_ELEMENT':
       return pushHistory(
         state,
-        mapElements(present, action.pageId, (els) =>
+        mapElementsAny(present, action.pageId, (els) =>
           els.map((e) => (e.id === action.elementId ? { ...e, locked: false } : e)),
         ),
       );
@@ -311,7 +330,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       const { pageId, elementId, direction } = action;
       return pushHistory(
         state,
-        mapElements(present, pageId, (els) => {
+        mapElementsAny(present, pageId, (els) => {
           const idx = els.findIndex((e) => e.id === elementId);
           if (idx === -1) return els;
           const arr = [...els];
@@ -327,18 +346,38 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       );
     }
 
+    // Move an element to an explicit array index (z-order), e.g. from a
+    // LayersPanel drag-to-reorder (C-11). Zone-aware.
+    case 'REORDER_ELEMENT': {
+      const { pageId, elementId, toIndex } = action;
+      return pushHistory(
+        state,
+        mapElementsAny(present, pageId, (els) => {
+          const from = els.findIndex((e) => e.id === elementId);
+          if (from === -1) return els;
+          const arr = [...els];
+          const [moved] = arr.splice(from, 1) as [CanvasElement];
+          const clamped = Math.max(0, Math.min(toIndex, arr.length));
+          arr.splice(clamped, 0, moved);
+          return arr;
+        }),
+      );
+    }
+
     case 'ALIGN_ELEMENTS': {
       const { pageId, elementIds, alignment } = action;
-      const page = present.pages.find((p) => p.id === pageId);
-      if (!page) return state;
-      const targets = page.elements.filter((e) => elementIds.includes(e.id));
+      const elements = elementsForPageId(present, pageId);
+      if (!elements) return state;
+      const targets = elements.filter((e) => elementIds.includes(e.id));
       if (!targets.length) return state;
-      // 1 element → align to page print area; 2+ → align to selection bounding box
-      const bb = elementIds.length === 1 ? getPagePrintArea(page) : getBoundingBox(targets);
+      // On a real page, a single element aligns to the print area; in a zone (or
+      // with 2+ elements) align to the selection bounding box.
+      const page = present.pages.find((p) => p.id === pageId);
+      const bb = elementIds.length === 1 && page ? getPagePrintArea(page) : getBoundingBox(targets);
       if (!bb) return state;
       return pushHistory(
         state,
-        mapElements(present, pageId, (els) =>
+        mapElementsAny(present, pageId, (els) =>
           els.map((e) => {
             if (!elementIds.includes(e.id)) return e;
             switch (alignment) {
@@ -358,9 +397,9 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     case 'DISTRIBUTE_ELEMENTS': {
       const { pageId, elementIds, direction } = action;
       if (elementIds.length < 3) return state;
-      const page = present.pages.find((p) => p.id === pageId);
-      if (!page) return state;
-      const targets = page.elements
+      const elements = elementsForPageId(present, pageId);
+      if (!elements) return state;
+      const targets = elements
         .filter((e) => elementIds.includes(e.id))
         .sort((a, b) => (direction === 'horizontal' ? a.x - b.x : a.y - b.y));
       if (targets.length < 3) return state;
@@ -379,7 +418,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       }
       return pushHistory(
         state,
-        mapElements(present, pageId, (els) =>
+        mapElementsAny(present, pageId, (els) =>
           els.map((e) => {
             const pos = positions.get(e.id);
             if (pos === undefined) return e;
