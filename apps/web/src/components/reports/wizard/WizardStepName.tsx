@@ -13,6 +13,9 @@ interface Props {
   nameError?: string;
 }
 
+const NAME_MAX = 50;
+const DESCRIPTION_MAX = 200;
+
 export function WizardStepName({ name, description, onChangeName, onChangeDescription, nameError }: Props) {
   const t = useTranslations('reports.wizard');
 
@@ -30,12 +33,16 @@ export function WizardStepName({ name, description, onChangeName, onChangeDescri
         <InputText
           id="wiz-name"
           value={name}
-          onChange={(e) => onChangeName(e.target.value)}
+          onChange={(e) => onChangeName(e.target.value.slice(0, NAME_MAX))}
           placeholder={t('namePlaceholder')}
           className={`w-full ${nameError ? 'p-invalid' : ''}`}
+          maxLength={NAME_MAX}
           autoFocus
         />
-        {nameError && <p className="text-xs text-red-500">{nameError}</p>}
+        <div className="flex items-center justify-between">
+          {nameError ? <p className="text-xs text-red-500">{nameError}</p> : <span />}
+          <span className="text-xs text-gray-400">{name.length}/{NAME_MAX}</span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -45,12 +52,14 @@ export function WizardStepName({ name, description, onChangeName, onChangeDescri
         <InputTextarea
           id="wiz-desc"
           value={description}
-          onChange={(e) => onChangeDescription(e.target.value)}
+          onChange={(e) => onChangeDescription(e.target.value.slice(0, DESCRIPTION_MAX))}
           placeholder={t('descriptionPlaceholder')}
           rows={3}
           className="w-full"
+          maxLength={DESCRIPTION_MAX}
           autoResize
         />
+        <span className="text-xs text-gray-400 self-end">{description.length}/{DESCRIPTION_MAX}</span>
       </div>
     </div>
   );

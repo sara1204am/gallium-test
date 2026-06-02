@@ -9,8 +9,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const schema = z.object({
-  name: z.string().min(1).max(120),
-  description: z.string().max(500).optional(),
+  name: z.string().min(1).max(50),
+  description: z.string().max(200).optional(),
   canvasJson: z.record(z.unknown()).optional(),
   datasource: z.record(z.unknown()).optional(),
 });

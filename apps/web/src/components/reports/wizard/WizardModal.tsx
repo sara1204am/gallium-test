@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
+import { getCsrfToken } from '@/lib/api/client';
 import type { WizardData, DsType } from './wizard.types';
 import { WizardStepName } from './WizardStepName';
 import { WizardStepDsType } from './WizardStepDsType';
@@ -167,10 +168,11 @@ export default function WizardModal({ open, onClose }: Props) {
 
   async function handleFinish(canvasJson: unknown | null) {
     setFinishError(null);
+    const csrf = getCsrfToken();
     const res = await fetch('/api/reports/wizard/finish', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
       body: JSON.stringify({
         name: data.name.trim() || 'Nueva plantilla',
         description: data.description,

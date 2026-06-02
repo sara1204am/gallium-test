@@ -798,7 +798,7 @@ function AssistedTab({
                 onChange={(e) => updateOp(op.id, { fieldA: e.value as string })}
                 placeholder="Campo"
                 style={{ flex: '1 1 110px', minWidth: 90, height: 32, fontSize: 12 }}
-                pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12 } } }}
+                pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12, textAlign: 'center' } } }}
               />
 
               {/* Operación */}
@@ -807,7 +807,7 @@ function AssistedTab({
                 options={operatorOptions}
                 onChange={(e) => updateOp(op.id, { operator: e.value as string })}
                 style={{ flex: '0 0 170px', height: 32, fontSize: 12 }}
-                pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12 } } }}
+                pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12, textAlign: 'center' } } }}
               />
 
               {/* Campo B — sólo operaciones binarias */}
@@ -818,7 +818,7 @@ function AssistedTab({
                   onChange={(e) => updateOp(op.id, { fieldB: e.value as string })}
                   placeholder="Campo B"
                   style={{ flex: '1 1 110px', minWidth: 90, height: 32, fontSize: 12 }}
-                  pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12 } } }}
+                  pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12, textAlign: 'center' } } }}
                 />
               )}
 
@@ -1093,7 +1093,7 @@ export function CalcColumnDialog({
                 options={TYPE_OPTIONS}
                 onChange={(e) => setType(e.value as WizardColumn['type'])}
                 style={{ width: 136, height: 38, fontSize: 12 }}
-                pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center' } } }}
+                pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' } } }}
               />
               {type === 'currency' && (
                 <Dropdown
@@ -1101,7 +1101,7 @@ export function CalcColumnDialog({
                   options={CURRENCY_OPTIONS}
                   onChange={(e) => setCurrency(e.value as string)}
                   style={{ width: 154, height: 38, fontSize: 12 }}
-                  pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center' } } }}
+                  pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' } } }}
                 />
               )}
             </div>
