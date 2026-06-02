@@ -2332,7 +2332,12 @@
         "quickAdd": "Quick-add",
         "viewDetail": "View detail",
         "deleteConfirm": "Move \"{name}\" to trash?",
-        "deleteHeader": "Delete office"
+        "deleteHeader": "Delete office",
+        "noResults": "No results for \"{query}\"",
+        "clearSearch": "Clear search",
+        "resultCount": "{count} result(s) for \"{query}\"",
+        "createSuccess": "\"{name}\" created.",
+        "deleteSuccess": "\"{name}\" moved to trash."
       },
       "preview": {
         "parent": "Parent",

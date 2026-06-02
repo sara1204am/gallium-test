@@ -1,294 +1,439 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import './offices.css';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import {
+  createOffice,
+  deleteOffice,
   getOfficeTree,
   moveOffice,
-  deleteOffice,
   type OfficeNode,
+  type OfficeRow,
 } from '@/lib/api/office';
 import { ApiError } from '@/lib/api/client';
+import { useToast } from '@/context/ToastContext';
+import { SkeletonRows } from '@/components/offices/SkeletonRows';
+
+import { useTreeState } from './hooks/useTreeState';
+import { TreeSearch } from './components/TreeSearch';
+import { TreeNode, type TreeDnd } from './components/TreeNode';
+import {
+  TreeNodeActions,
+  type TreeNodeActionsHandle,
+} from './components/TreeNodeActions';
+import { NodePreviewDialog } from './components/NodePreviewDialog';
+import { QuickAddDialog } from './components/QuickAddDialog';
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Recursively flatten a nested OfficeNode tree into a flat OfficeRow array. */
+function flattenTree(nodes: OfficeNode[]): OfficeRow[] {
+  const result: OfficeRow[] = [];
+  function walk(list: OfficeNode[]) {
+    for (const { children, ...row } of list) {
+      result.push(row as OfficeRow);
+      if (children.length) walk(children);
+    }
+  }
+  walk(nodes);
+  return result;
+}
+
+type TFn = ReturnType<typeof useTranslations>;
+
+function resolveError(e: unknown, t: TFn): string {
+  if (e instanceof ApiError) {
+    if (e.status === 403) return t('errors.forbidden');
+    if (e.code === 'cycle_detected') return t('errors.cycleDetected');
+    if (e.code === 'parent_not_found') return t('errors.parentNotFound');
+    if (e.code === 'not_found') return t('errors.notFound');
+    return t('errors.generic');
+  }
+  return e instanceof Error ? e.message : t('errors.unknown');
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export function OfficeTreeClient() {
   const router = useRouter();
-  const t = useTranslations('dashboardPages');
+  const t = useTranslations('dashboardPages.offices');
   const queryClient = useQueryClient();
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<string | 'root' | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const toast = useToast();
+
+  // ── Data fetching ──────────────────────────────────────────────────────────
 
   const { data: tree = [], isLoading, error } = useQuery<OfficeNode[], Error>({
     queryKey: ['office-tree'],
     queryFn: getOfficeTree,
   });
 
-  // Auto-expand top-level nodes when tree loads
+  const flatOffices = useMemo(() => flattenTree(tree), [tree]);
+
+  // ── Tree state (search + expand) ───────────────────────────────────────────
+
+  const {
+    expandedKeys,
+    toggleExpand,
+    expandAll,
+    collapseAll,
+    filter,
+    setFilter,
+    filteredIds,
+    visibleRoots,
+  } = useTreeState(flatOffices);
+
+  // ── DnD state ─────────────────────────────────────────────────────────────
+
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | 'root' | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  // ── Dialog state ──────────────────────────────────────────────────────────
+
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [quickAddParentId, setQuickAddParentId] = useState<string | null>(null);
+
+  // ── Refs ───────────────────────────────────────────────────────────────────
+
+  const actionsRef = useRef<TreeNodeActionsHandle>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // ── Keyboard shortcut: / focuses search ────────────────────────────────────
+
   useEffect(() => {
-    if (tree.length > 0) {
-      setExpanded((prev) => {
-        const next = new Set(prev);
-        for (const n of tree) next.add(n.id);
-        return next;
-      });
+    function handleKeyDown(e: KeyboardEvent) {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '/') {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
     }
-  }, [tree]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
-  function toggleExpand(id: string) {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  // ── Mutations ──────────────────────────────────────────────────────────────
 
-  async function onDrop(targetId: string | null) {
-    if (!dragging || dragging === targetId) {
-      setDragging(null);
-      setDropTarget(null);
+  const moveMutation = useMutation({
+    mutationFn: ({ id, parentId }: { id: string; parentId: string | null }) =>
+      moveOffice(id, parentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['office-tree'] });
+    },
+    onError: (e: unknown) => {
+      setMoveError(resolveError(e, t));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteOffice(id),
+    onSuccess: (_data, id) => {
+      const office = flatOffices.find((o) => o.id === id);
+      queryClient.invalidateQueries({ queryKey: ['office-tree'] });
+      toast.success(t('tree.deleteSuccess', { name: office?.name ?? office?.code ?? id }));
+    },
+    onError: (e: unknown) => {
+      setMoveError(resolveError(e, t));
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createOffice,
+    onSuccess: (newOffice, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['office-tree'] });
+      if (vars.parentId) {
+        toggleExpand(vars.parentId);
+      }
+      toast.success(t('tree.createSuccess', { name: newOffice.name ?? newOffice.code }));
+      setQuickAddParentId(null);
+    },
+    onError: (e: unknown) => {
+      toast.error(resolveError(e, t));
+    },
+  });
+
+  // ── DnD handlers ──────────────────────────────────────────────────────────
+
+  const handleDragStart = useCallback((id: string) => {
+    setDraggingId(id);
+    setMoveError(null);
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    setDropTargetId(id);
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggingId(null);
+    setDropTargetId(null);
+  }, []);
+
+  async function handleDrop(targetId: string | null) {
+    if (!draggingId || draggingId === targetId) {
+      setDraggingId(null);
+      setDropTargetId(null);
       return;
     }
     setMoveError(null);
-    try {
-      await moveOffice(dragging, targetId);
-      await queryClient.invalidateQueries({ queryKey: ['office-tree'] });
-    } catch (e) {
-      setMoveError(resolveError(e, t));
-    } finally {
-      setDragging(null);
-      setDropTarget(null);
-    }
+    moveMutation.mutate({ id: draggingId, parentId: targetId });
+    setDraggingId(null);
+    setDropTargetId(null);
   }
 
-  async function onDelete(id: string, name: string | null) {
-    if (!window.confirm(t('offices.tree.deleteConfirm', { name: name ?? id }))) return;
-    setMoveError(null);
-    try {
-      await deleteOffice(id);
-      await queryClient.invalidateQueries({ queryKey: ['office-tree'] });
-    } catch (e) {
-      setMoveError(resolveError(e, t));
-    }
-  }
+  const dnd: TreeDnd = useMemo(
+    () => ({
+      draggingId,
+      dropTargetId,
+      onDragStart: handleDragStart,
+      onDragOver: handleDragOver,
+      onDrop: handleDrop,
+      onDragEnd: handleDragEnd,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [draggingId, dropTargetId, handleDragStart, handleDragOver, handleDragEnd],
+  );
 
-  if (isLoading) return <p style={styles.muted}>{t('offices.tree.loading')}</p>;
-  if (error) return <div style={styles.error}>{resolveError(error, t)}</div>;
-  if (tree.length === 0) return <p style={styles.muted}>{t('offices.tree.empty')} <a href="/admin/offices/new" style={styles.link}>{t('offices.tree.emptyLink')}</a></p>;
+  // ── Action handlers ────────────────────────────────────────────────────────
+
+  const handleEdit = useCallback(
+    (id: string) => router.push(`/admin/offices/${id}`),
+    [router],
+  );
+
+  const handleAddChild = useCallback(
+    (id: string) => router.push(`/admin/offices/new?parentId=${id}`),
+    [router],
+  );
+
+  const handleViewDetail = useCallback(
+    (id: string) => router.push(`/admin/offices/${id}`),
+    [router],
+  );
+
+  const handleQuickAdd = useCallback((id: string) => {
+    setQuickAddParentId(id);
+  }, []);
+
+  const handleDelete = useCallback(
+    (office: OfficeRow) => {
+      deleteMutation.mutate(office.id);
+    },
+    [deleteMutation],
+  );
+
+  const handleMenu = useCallback(
+    (e: React.MouseEvent, office: OfficeRow) => {
+      actionsRef.current?.toggle(e, office);
+    },
+    [],
+  );
+
+  // ── Derived values for render ──────────────────────────────────────────────
+
+  const activeCount = useMemo(
+    () => flatOffices.filter((o) => !o.softDelete && o.status).length,
+    [flatOffices],
+  );
+
+  // When filtering, restrict children lookups to the matched set; otherwise use all non-deleted.
+  const treeNodesForRender = useMemo<OfficeRow[]>(() => {
+    if (filteredIds) {
+      return flatOffices.filter((o) => !o.softDelete && filteredIds.has(o.id));
+    }
+    return flatOffices.filter((o) => !o.softDelete);
+  }, [flatOffices, filteredIds]);
+
+  const previewOffice = useMemo(
+    () => (previewId ? (flatOffices.find((o) => o.id === previewId) ?? null) : null),
+    [previewId, flatOffices],
+  );
+
+  const quickAddParent = useMemo(
+    () =>
+      quickAddParentId
+        ? (flatOffices.find((o) => o.id === quickAddParentId) ?? null)
+        : null,
+    [quickAddParentId, flatOffices],
+  );
+
+  const existingCodes = useMemo(
+    () => flatOffices.filter((o) => !o.softDelete).map((o) => o.code),
+    [flatOffices],
+  );
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
+  if (error) {
+    return (
+      <div style={styles.errorBanner}>
+        {resolveError(error, t)}
+      </div>
+    );
+  }
 
   return (
-    <div>
-      {moveError && <div style={{ ...styles.error, marginBottom: 12 }}>{moveError}</div>}
+    <div style={styles.container}>
+      {/* ── Toolbar ───────────────────────────────────────────────────── */}
+      <TreeSearch
+        filter={filter}
+        onFilter={setFilter}
+        count={activeCount}
+        onExpandAll={expandAll}
+        onCollapseAll={collapseAll}
+        searchRef={searchRef}
+      />
 
-      <div style={styles.hint}>
-        {t('offices.tree.hint')}
-      </div>
+      {/* ── Move/cycle error banner ────────────────────────────────────── */}
+      {moveError && (
+        <div style={{ ...styles.errorBanner, margin: '8px 12px 0' }}>
+          {moveError}
+        </div>
+      )}
 
-      {/* Root drop zone — make top-level */}
+      {/* ── Root drop zone ────────────────────────────────────────────── */}
       <div
         style={{
           ...styles.rootZone,
-          ...(dropTarget === 'root' ? styles.rootZoneActive : {}),
+          ...(dropTargetId === 'root' ? styles.rootZoneActive : {}),
         }}
-        onDragOver={(e) => { e.preventDefault(); setDropTarget('root'); }}
-        onDragLeave={() => setDropTarget(null)}
-        onDrop={(e) => { e.preventDefault(); onDrop(null); }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDropTargetId('root');
+        }}
+        onDragLeave={() => setDropTargetId(null)}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleDrop(null);
+        }}
       >
-        {t('offices.tree.dropToTopLevel')}
+        {t('tree.dropToTopLevel')}
       </div>
 
-      <ul style={styles.tree} >
-        {tree.map((node) => (
-          <TreeNode
-            key={node.id}
-            node={node}
-            depth={0}
-            expanded={expanded}
-            dragging={dragging}
-            dropTarget={dropTarget}
-            onToggle={toggleExpand}
-            onDragStart={(id) => setDragging(id)}
-            onDragEnd={() => { setDragging(null); setDropTarget(null); }}
-            onDragOver={(id) => setDropTarget(id)}
-            onDragLeave={() => setDropTarget(null)}
-            onDrop={onDrop}
-            onEdit={(id) => router.push(`/admin/offices/${id}`)}
-            onAddChild={(id) => router.push(`/admin/offices/new?parentId=${id}`)}
-            onDelete={onDelete}
-          />
-        ))}
-      </ul>
+      {/* ── Tree body ─────────────────────────────────────────────────── */}
+      <div className="tree-body">
+        {isLoading ? (
+          <SkeletonRows count={10} />
+        ) : visibleRoots.length === 0 ? (
+          filter ? (
+            /* No-results empty state */
+            <div className="tree-empty" style={styles.empty}>
+              <i className="pi pi-search" style={{ fontSize: 32, color: '#94a3b8' }} />
+              <p style={styles.emptyText}>
+                {t('tree.noResults', { query: filter })}
+              </p>
+              <button
+                type="button"
+                style={styles.emptyBtn}
+                onClick={() => setFilter('')}
+              >
+                {t('tree.clearSearch')}
+              </button>
+            </div>
+          ) : (
+            /* Empty tree state */
+            <div className="tree-empty" style={styles.empty}>
+              <i className="pi pi-building" style={{ fontSize: 32, color: '#94a3b8' }} />
+              <p style={styles.emptyText}>{t('tree.empty')}</p>
+              <button
+                type="button"
+                style={styles.emptyBtn}
+                onClick={() => router.push('/admin/offices/new')}
+              >
+                {t('tree.emptyLink')}
+              </button>
+            </div>
+          )
+        ) : (
+          <div className="tree-inner">
+            {/* Filter result banner */}
+            {filteredIds && (
+              <div className="tree-filter-banner">
+                <i className="pi pi-filter" />
+                {t('tree.resultCount', { count: filteredIds.size, query: filter })}
+              </div>
+            )}
+
+            {/* Tree rows */}
+            {visibleRoots.map((root) => (
+              <TreeNode
+                key={root.id}
+                office={root}
+                offices={treeNodesForRender}
+                depth={0}
+                expandedKeys={expandedKeys}
+                onToggle={toggleExpand}
+                onPreview={(id) => setPreviewId(id)}
+                onMenu={handleMenu}
+                dnd={dnd}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Shared context-menu (mounted once) ────────────────────────── */}
+      <TreeNodeActions
+        ref={actionsRef}
+        onEdit={handleEdit}
+        onAddChild={handleAddChild}
+        onQuickAdd={handleQuickAdd}
+        onViewDetail={handleViewDetail}
+        onDelete={handleDelete}
+      />
+
+      {/* ── Node preview dialog ────────────────────────────────────────── */}
+      <NodePreviewDialog
+        office={previewOffice}
+        offices={flatOffices}
+        visible={previewOffice !== null}
+        onHide={() => setPreviewId(null)}
+        onEdit={(id) => {
+          setPreviewId(null);
+          handleEdit(id);
+        }}
+        onViewDetail={(id) => {
+          setPreviewId(null);
+          handleViewDetail(id);
+        }}
+      />
+
+      {/* ── Quick-add dialog ───────────────────────────────────────────── */}
+      <QuickAddDialog
+        visible={quickAddParentId !== null}
+        parentId={quickAddParentId}
+        parentName={quickAddParent?.name ?? quickAddParent?.code ?? null}
+        existingCodes={existingCodes}
+        pending={createMutation.isPending}
+        onHide={() => setQuickAddParentId(null)}
+        onAdd={({ code, name, typeId, parentId }) =>
+          createMutation.mutate({
+            code,
+            name: name ?? undefined,
+            typeId: typeId ?? undefined,
+            parentId: parentId ?? undefined,
+          })
+        }
+      />
     </div>
   );
 }
 
-interface TreeNodeProps {
-  node: OfficeNode;
-  depth: number;
-  expanded: Set<string>;
-  dragging: string | null;
-  dropTarget: string | 'root' | null;
-  onToggle: (id: string) => void;
-  onDragStart: (id: string) => void;
-  onDragEnd: () => void;
-  onDragOver: (id: string) => void;
-  onDragLeave: () => void;
-  onDrop: (targetId: string | null) => void;
-  onEdit: (id: string) => void;
-  onAddChild: (id: string) => void;
-  onDelete: (id: string, name: string | null) => void;
-}
-
-function TreeNode({
-  node, depth, expanded, dragging, dropTarget,
-  onToggle, onDragStart, onDragEnd, onDragOver, onDragLeave, onDrop,
-  onEdit, onAddChild, onDelete,
-}: TreeNodeProps) {
-  const [showActions, setShowActions] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const t = useTranslations('dashboardPages');
-  const isExpanded = expanded.has(node.id);
-  const hasChildren = node.children.length > 0;
-  const isDragging = dragging === node.id;
-  const isDropTarget = dropTarget === node.id;
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setShowActions(false);
-      }
-    }
-    if (showActions) document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [showActions]);
-
-  return (
-    <li style={styles.treeItem} role="treeitem" tabIndex={0} aria-expanded={hasChildren ? isExpanded : undefined}>
-      <div
-        draggable
-        onDragStart={(e) => { e.stopPropagation(); onDragStart(node.id); }}
-        onDragEnd={(e) => { e.stopPropagation(); onDragEnd(); }}
-        onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); onDragOver(node.id); }}
-        onDragLeave={(e) => { e.stopPropagation(); onDragLeave(); }}
-        onDrop={(e) => { e.preventDefault(); e.stopPropagation(); onDrop(node.id); }}
-        style={{
-          ...styles.nodeRow,
-          paddingLeft: 12 + depth * 20,
-          opacity: isDragging ? 0.4 : 1,
-          background: isDropTarget ? 'var(--color-primary-hover, #eff6ff)' : 'transparent',
-          outline: isDropTarget ? '2px dashed var(--color-primary)' : 'none',
-          outlineOffset: -2,
-        }}
-      >
-        {/* Expand toggle */}
-        <button
-          type="button"
-          onClick={() => onToggle(node.id)}
-          style={{
-            ...styles.toggle,
-            visibility: hasChildren ? 'visible' : 'hidden',
-          }}
-          aria-label={isExpanded ? t('offices.tree.collapse') : t('offices.tree.expand')}
-        >
-          {isExpanded ? '▾' : '▸'}
-        </button>
-
-        {/* Icon */}
-        {node.icon && <span style={styles.icon}>{node.icon}</span>}
-
-        {/* Name + code */}
-        <span style={styles.nodeName}>
-          {node.name ?? node.code}
-        </span>
-        <span style={styles.nodeCode}>{node.code}</span>
-
-        {/* Status */}
-        <span style={{
-          ...styles.statusDot,
-          background: node.status === false ? '#d1d5db' : '#22c55e',
-        }} title={node.status === false ? t('offices.statusInactive') : t('offices.statusActive')} />
-
-        {/* Children count */}
-        {hasChildren && (
-          <span style={styles.childCount}>{node.children.length}</span>
-        )}
-
-        {/* Actions menu */}
-        <div ref={menuRef} style={styles.actionsWrap}>
-          <button
-            type="button"
-            style={styles.menuBtn}
-            onClick={() => setShowActions((v) => !v)}
-            aria-label={t('offices.tree.actionsLabel')}
-          >
-            ⋮
-          </button>
-          {showActions && (
-            <div style={styles.menu}>
-              <button type="button" style={styles.menuItem} onClick={() => { setShowActions(false); onEdit(node.id); }}>
-                {t('offices.actions.edit')}
-              </button>
-              <button type="button" style={styles.menuItem} onClick={() => { setShowActions(false); onAddChild(node.id); }}>
-                {t('offices.tree.addChild')}
-              </button>
-              <button type="button" style={{ ...styles.menuItem, color: 'var(--color-danger, #dc2626)' }} onClick={() => { setShowActions(false); onDelete(node.id, node.name); }}>
-                {t('offices.actions.delete')}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {isExpanded && hasChildren && (
-        <>
-          {/* biome-ignore lint/a11y/useSemanticElements: role="group" is required by WAI-ARIA tree widget pattern for nested lists */}
-          <ul style={styles.tree} role="group">
-            {node.children.map((child) => (
-              <TreeNode
-                key={child.id}
-                node={child}
-                depth={depth + 1}
-                expanded={expanded}
-                dragging={dragging}
-                dropTarget={dropTarget}
-                onToggle={onToggle}
-                onDragStart={onDragStart}
-                onDragEnd={onDragEnd}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
-                onEdit={onEdit}
-                onAddChild={onAddChild}
-                onDelete={onDelete}
-              />
-            ))}
-          </ul>
-        </>
-      )}
-    </li>
-  );
-}
-
-type TFn = (key: string) => string;
-
-function resolveError(e: unknown, t: TFn): string {
-  if (e instanceof ApiError) {
-    if (e.status === 403) return t('offices.errors.forbidden');
-    if (e.code === 'cycle_detected') return t('offices.errors.cycleDetected');
-    if (e.code === 'parent_not_found') return t('offices.errors.parentNotFound');
-    if (e.code === 'not_found') return t('offices.errors.notFound');
-    return t('offices.errors.generic');
-  }
-  return e instanceof Error ? e.message : t('offices.errors.unknown');
-}
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles: Record<string, React.CSSProperties> = {
-  muted: { color: 'var(--color-muted)', fontSize: 14 },
-  link: { color: 'var(--color-primary)' },
-  error: {
+  container: {
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+  },
+  errorBanner: {
     color: 'var(--color-danger, #dc2626)',
     fontSize: 13,
     background: '#fef2f2',
@@ -296,128 +441,44 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 'var(--radius)',
     padding: '8px 10px',
   },
-  hint: {
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    marginBottom: 8,
-  },
   rootZone: {
-    border: '2px dashed var(--color-border)',
+    border: '2px dashed var(--color-border, #e2e8f0)',
     borderRadius: 'var(--radius)',
     padding: '8px 14px',
     fontSize: 13,
     color: 'var(--color-muted)',
     textAlign: 'center',
-    marginBottom: 12,
+    margin: '8px 12px',
     transition: 'border-color 0.15s, background 0.15s',
   },
   rootZoneActive: {
-    borderColor: 'var(--color-primary)',
+    borderColor: 'var(--color-primary, #3b82f6)',
     background: 'var(--color-primary-hover, #eff6ff)',
-    color: 'var(--color-primary)',
+    color: 'var(--color-primary, #3b82f6)',
   },
-  tree: {
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-  },
-  treeItem: {
-    margin: 0,
-    padding: 0,
-  },
-  nodeRow: {
+  empty: {
     display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
-    gap: 6,
-    padding: '7px 12px',
-    borderRadius: 'var(--radius)',
-    cursor: 'grab',
-    position: 'relative',
-    userSelect: 'none',
-    transition: 'background 0.1s',
+    justifyContent: 'center',
+    gap: 12,
+    padding: '48px 16px',
+    color: '#94a3b8',
   },
-  toggle: {
-    background: 'none',
-    border: 'none',
-    padding: '0 2px',
-    fontSize: 11,
-    color: 'var(--color-muted)',
-    cursor: 'pointer',
-    lineHeight: 1,
-    flexShrink: 0,
-    width: 16,
-    textAlign: 'center',
-  },
-  icon: {
-    fontSize: 15,
-    flexShrink: 0,
-  },
-  nodeName: {
-    fontWeight: 500,
+  emptyText: {
+    margin: 0,
     fontSize: 14,
-    flex: 1,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+    color: '#64748b',
   },
-  nodeCode: {
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    background: 'var(--color-surface, #f8fafc)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 4,
-    padding: '1px 5px',
-    flexShrink: 0,
-  },
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: '50%',
-    flexShrink: 0,
-  },
-  childCount: {
-    fontSize: 11,
-    color: 'var(--color-muted)',
-    background: 'var(--color-surface, #f1f5f9)',
-    borderRadius: 10,
-    padding: '1px 6px',
-    flexShrink: 0,
-  },
-  actionsWrap: {
-    position: 'relative',
-    flexShrink: 0,
-  },
-  menuBtn: {
-    background: 'none',
+  emptyBtn: {
+    background: 'var(--color-primary, #3b82f6)',
+    color: '#fff',
     border: 'none',
-    cursor: 'pointer',
-    padding: '0 4px',
-    fontSize: 16,
-    color: 'var(--color-muted)',
-    lineHeight: 1,
-    borderRadius: 4,
-  },
-  menu: {
-    position: 'absolute',
-    right: 0,
-    top: '100%',
-    zIndex: 20,
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
     borderRadius: 'var(--radius)',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.10)',
-    minWidth: 130,
-    padding: '4px 0',
-  },
-  menuItem: {
-    display: 'block',
-    width: '100%',
-    textAlign: 'left',
-    background: 'none',
-    border: 'none',
-    padding: '7px 14px',
+    padding: '7px 18px',
     fontSize: 13,
     cursor: 'pointer',
-    color: 'var(--color-fg)',
+    fontFamily: 'inherit',
+    transition: 'background 0.15s',
   },
 };
