@@ -45,6 +45,12 @@ const PUBLIC_PATHS = [
   '/public-reports',
   '/api/reports/generate/public',
   '/api/reports/download/public',
+  // Trusted worker→web server-to-server endpoints (sign, resolve). These are
+  // called by the worker with only an x-internal-secret header (no staff
+  // cookie), so the edge gate must let them through; each route handler runs
+  // its own timing-safe x-internal-secret check as the real auth boundary and
+  // rejects with 401 when the secret is missing or wrong.
+  '/api/reports/internal',
 ];
 
 // Portal-public surface — magic link request and verify must work

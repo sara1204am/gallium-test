@@ -215,11 +215,19 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
 
       await job.updateProgress(75);
 
+      // When the template requires a signature the authoritative hash is the one
+      // the signer computes over the *signed* PDF (returned in x-signature-hash);
+      // we persist that exact value so it matches the SignatureAuditLog row and
+      // the verifier can resolve it. For unsigned reports we hash the PDF here.
+      let signedAt: Date | null = null;
+      let signerUserId: string | null = null;
+      let hash: string;
+
       if (template.requiresSignature) {
         const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
         const signUrl = `${appUrl}/api/reports/internal/sign`;
         logger.info({ jobId: job.id, signUrl }, 'Requesting digital signature from web internal API');
-        
+
         const res = await fetch(signUrl, {
           method: 'POST',
           body: new Uint8Array(fileBuffer),
@@ -239,9 +247,17 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
 
         const signedArrayBuffer = await res.arrayBuffer();
         fileBuffer = Buffer.from(signedArrayBuffer);
+
+        // Use the signer's hash (over the signed bytes) rather than recomputing,
+        // so GeneratedReport.hash === SignatureAuditLog.documentHash.
+        const signatureHash = res.headers.get('x-signature-hash');
+        hash = signatureHash ?? crypto.createHash('sha256').update(fileBuffer).digest('hex');
+        signedAt = new Date();
+        signerUserId = userId;
+      } else {
+        hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
       }
 
-      const hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
       const s3Key = `reports/${generatedReportId}.${extension}`;
       await putFile(s3Key, fileBuffer, contentType);
       await job.updateProgress(90);
@@ -253,6 +269,8 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           filePath: s3Key,
           fileSize: fileBuffer.length,
           hash,
+          signedAt,
+          signerUserId,
         },
       });
 
