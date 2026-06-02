@@ -3710,6 +3710,24 @@
     },
     "designer": {
       "title": "Report designer",
+      "headerFooter": {
+        "button": "Header & footer",
+        "popoverTitle": "Header & footer style",
+        "styleBand": "Corporate band",
+        "styleBandDesc": "Solid color bar with logo",
+        "styleMinimal": "Minimal editorial",
+        "styleMinimalDesc": "Color title with an accent rule",
+        "styleAccent": "Side accent",
+        "styleAccentDesc": "Side bar with a tinted background",
+        "none": "None (blank)",
+        "noneDesc": "Remove the header and footer",
+        "active": "Active",
+        "pageNumberPrefix": "Page ",
+        "replaceTitle": "Replace header & footer?",
+        "replaceMessage": "This replaces the current header and footer, including your manual edits. Continue?",
+        "replaceOk": "Replace",
+        "replaceCancel": "Cancel"
+      },
       "workspace": {
         "saved": "Changes saved",
         "saveError": "Failed to save",

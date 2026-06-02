@@ -4066,6 +4066,24 @@
         "legendNoData": "Sin datos",
         "legendMockData": "Datos de muestra",
         "legendRealData": "Datos reales"
+      },
+      "headerFooter": {
+        "button": "Encabezado y pie",
+        "popoverTitle": "Estilo de encabezado y pie",
+        "styleBand": "Banda corporativa",
+        "styleBandDesc": "Barra de color sólida con logo",
+        "styleMinimal": "Minimalista editorial",
+        "styleMinimalDesc": "Título en color con una regla de acento",
+        "styleAccent": "Acento lateral",
+        "styleAccentDesc": "Barra lateral con fondo tenue",
+        "none": "Ninguno (en blanco)",
+        "noneDesc": "Quita el encabezado y el pie",
+        "active": "Activo",
+        "pageNumberPrefix": "Página ",
+        "replaceTitle": "¿Reemplazar encabezado y pie?",
+        "replaceMessage": "Esto reemplaza el encabezado y el pie actuales, incluidas tus ediciones manuales. ¿Continuar?",
+        "replaceOk": "Reemplazar",
+        "replaceCancel": "Cancelar"
       }
     },
     "generated": {

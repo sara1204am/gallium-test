@@ -4066,6 +4066,24 @@
         "legendNoData": "Sem dados",
         "legendMockData": "Dados de amostra",
         "legendRealData": "Dados reais"
+      },
+      "headerFooter": {
+        "button": "Cabeçalho e rodapé",
+        "popoverTitle": "Estilo de cabeçalho e rodapé",
+        "styleBand": "Faixa corporativa",
+        "styleBandDesc": "Barra de cor sólida com logotipo",
+        "styleMinimal": "Minimalista editorial",
+        "styleMinimalDesc": "Título colorido com uma régua de destaque",
+        "styleAccent": "Acento lateral",
+        "styleAccentDesc": "Barra lateral com fundo suave",
+        "none": "Nenhum (em branco)",
+        "noneDesc": "Remover o cabeçalho e o rodapé",
+        "active": "Ativo",
+        "pageNumberPrefix": "Página ",
+        "replaceTitle": "Substituir cabeçalho e rodapé?",
+        "replaceMessage": "Isso substitui o cabeçalho e o rodapé atuais, incluindo suas edições manuais. Continuar?",
+        "replaceOk": "Substituir",
+        "replaceCancel": "Cancelar"
       }
     },
     "generated": {

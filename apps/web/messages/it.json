@@ -4066,6 +4066,24 @@
         "legendNoData": "Nessun dato",
         "legendMockData": "Dati di esempio",
         "legendRealData": "Dati reali"
+      },
+      "headerFooter": {
+        "button": "Intestazione e piè di pagina",
+        "popoverTitle": "Stile di intestazione e piè di pagina",
+        "styleBand": "Banda aziendale",
+        "styleBandDesc": "Barra a tinta unita con logo",
+        "styleMinimal": "Minimalista editoriale",
+        "styleMinimalDesc": "Titolo a colori con una linea d'accento",
+        "styleAccent": "Accento laterale",
+        "styleAccentDesc": "Barra laterale con sfondo tenue",
+        "none": "Nessuno (vuoto)",
+        "noneDesc": "Rimuovi intestazione e piè di pagina",
+        "active": "Attivo",
+        "pageNumberPrefix": "Pagina ",
+        "replaceTitle": "Sostituire intestazione e piè di pagina?",
+        "replaceMessage": "Questo sostituisce l'intestazione e il piè di pagina attuali, comprese le modifiche manuali. Continuare?",
+        "replaceOk": "Sostituisci",
+        "replaceCancel": "Annulla"
       }
     },
     "generated": {

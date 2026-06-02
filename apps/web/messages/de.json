@@ -4066,6 +4066,24 @@
         "legendNoData": "Keine Daten",
         "legendMockData": "Beispieldaten",
         "legendRealData": "Echte Daten"
+      },
+      "headerFooter": {
+        "button": "Kopf- und Fußzeile",
+        "popoverTitle": "Stil für Kopf- und Fußzeile",
+        "styleBand": "Farbband (Unternehmen)",
+        "styleBandDesc": "Einfarbiger Balken mit Logo",
+        "styleMinimal": "Minimalistisch redaktionell",
+        "styleMinimalDesc": "Farbiger Titel mit Akzentlinie",
+        "styleAccent": "Seitlicher Akzent",
+        "styleAccentDesc": "Seitenbalken mit getöntem Hintergrund",
+        "none": "Keine (leer)",
+        "noneDesc": "Kopf- und Fußzeile entfernen",
+        "active": "Aktiv",
+        "pageNumberPrefix": "Seite ",
+        "replaceTitle": "Kopf- und Fußzeile ersetzen?",
+        "replaceMessage": "Dies ersetzt die aktuelle Kopf- und Fußzeile einschließlich Ihrer manuellen Änderungen. Fortfahren?",
+        "replaceOk": "Ersetzen",
+        "replaceCancel": "Abbrechen"
       }
     },
     "generated": {

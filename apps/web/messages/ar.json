@@ -4066,6 +4066,24 @@
         "legendNoData": "لا توجد بيانات",
         "legendMockData": "بيانات نموذجية",
         "legendRealData": "بيانات حقيقية"
+      },
+      "headerFooter": {
+        "button": "الترويسة والتذييل",
+        "popoverTitle": "نمط الترويسة والتذييل",
+        "styleBand": "شريط مؤسسي",
+        "styleBandDesc": "شريط لون موحّد مع شعار",
+        "styleMinimal": "بسيط تحريري",
+        "styleMinimalDesc": "عنوان ملوّن مع خط تمييز",
+        "styleAccent": "تمييز جانبي",
+        "styleAccentDesc": "شريط جانبي بخلفية فاتحة",
+        "none": "بلا (فارغ)",
+        "noneDesc": "إزالة الترويسة والتذييل",
+        "active": "نشط",
+        "pageNumberPrefix": "صفحة ",
+        "replaceTitle": "استبدال الترويسة والتذييل؟",
+        "replaceMessage": "سيؤدي هذا إلى استبدال الترويسة والتذييل الحاليين، بما في ذلك تعديلاتك اليدوية. هل تريد المتابعة؟",
+        "replaceOk": "استبدال",
+        "replaceCancel": "إلغاء"
       }
     },
     "generated": {

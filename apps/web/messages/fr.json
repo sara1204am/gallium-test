@@ -4066,6 +4066,24 @@
         "legendNoData": "Aucune donnée",
         "legendMockData": "Données d'exemple",
         "legendRealData": "Données réelles"
+      },
+      "headerFooter": {
+        "button": "En-tête et pied",
+        "popoverTitle": "Style d'en-tête et de pied",
+        "styleBand": "Bandeau corporatif",
+        "styleBandDesc": "Barre de couleur unie avec logo",
+        "styleMinimal": "Minimaliste éditorial",
+        "styleMinimalDesc": "Titre en couleur avec un filet d'accent",
+        "styleAccent": "Accent latéral",
+        "styleAccentDesc": "Barre latérale avec fond teinté",
+        "none": "Aucun (vierge)",
+        "noneDesc": "Supprimer l'en-tête et le pied de page",
+        "active": "Actif",
+        "pageNumberPrefix": "Page ",
+        "replaceTitle": "Remplacer l'en-tête et le pied ?",
+        "replaceMessage": "Cela remplace l'en-tête et le pied de page actuels, y compris vos modifications manuelles. Continuer ?",
+        "replaceOk": "Remplacer",
+        "replaceCancel": "Annuler"
       }
     },
     "generated": {
