@@ -24,6 +24,14 @@ export * from './schemas/library';
 export * from './dsl/index';
 export { renderCanvasHtml } from './reports/backend-html-renderer';
 export type { RenderCanvasHtmlOptions } from './reports/backend-html-renderer';
+export {
+  resolvePath,
+  interpolateTokens,
+  evaluateConditional,
+  formatPageNumber,
+  computeBarcodeGeometry,
+} from './reports/render-utils';
+export type { BarcodeBar, BarcodeGeometry } from './reports/render-utils';
 export type {
   ReportOutput,
   ReportEngine,

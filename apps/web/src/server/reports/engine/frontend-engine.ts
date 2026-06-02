@@ -1,4 +1,10 @@
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
+import {
+  interpolateTokens,
+  evaluateConditional,
+  formatPageNumber,
+  computeBarcodeGeometry,
+} from '@ga10/shared';
 import React from 'react';
 import {
   Document,
@@ -47,11 +53,15 @@ function toReactPdfPageSize(size: string): string {
   return PAGE_SIZE_MAP[size] ?? 'A4';
 }
 
+/** First row of the element's bound datasource (or {} when none). */
+function sourceRow(el: CanvasElement, data: Record<string, unknown[]>): Record<string, unknown> {
+  const dsId = el.props['datasourceId'] as string | undefined;
+  return (dsId ? (data[dsId]?.[0] as Record<string, unknown> | undefined) : undefined) ?? {};
+}
+
 function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string {
+  const source = sourceRow(el, data);
   if (el.binding) {
-    const dsId = el.props['datasourceId'] as string | undefined;
-    const firstRow = dsId ? (data[dsId]?.[0] as Record<string, unknown> | undefined) : undefined;
-    const source = firstRow ?? {};
     const val = el.binding
       .split('.')
       .reduce<unknown>(
@@ -63,7 +73,10 @@ function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string
       );
     if (val != null) return String(val);
   }
-  return String(el.props['text'] ?? el.props['content'] ?? '');
+  // Resolve any {{token}} placeholders in the text against the datasource row so
+  // dynamic text matches the backend renderer (finding C-1). System tokens were
+  // already baked in by the render pre-pass (P1-5); this fills per-row data tokens.
+  return interpolateTokens(String(el.props['text'] ?? el.props['content'] ?? ''), source);
 }
 
 function elementStyle(el: CanvasElement): PDFStyle {
@@ -189,28 +202,38 @@ async function renderElement(
     }
 
     case 'image': {
-      const url = String(el.props['url'] ?? el.props['src'] ?? '');
+      // Resolve {{token}} placeholders in the URL against the datasource row (C-1).
+      const url = interpolateTokens(String(el.props['url'] ?? el.props['src'] ?? ''), sourceRow(el, data));
       if (!url) return null;
       return React.createElement(Image, { key: el.id, src: url, style: s });
     }
 
     case 'page-number': {
+      // Honor prefix/suffix/format props instead of a hardcoded "n / total" (C-1).
       return React.createElement(PDFText, {
         key: el.id,
         style: s,
         render: ({ pageNumber, totalPages }: { pageNumber: number; totalPages: number }) =>
-          `${pageNumber} / ${totalPages}`,
+          formatPageNumber(el.props, pageNumber, totalPages),
       });
     }
 
     case 'signature': {
+      // Honor signature props (signer name / label / date) instead of a hardcoded
+      // caption (C-1). Falls back to "Firma digital" when no label is set.
+      const source = sourceRow(el, data);
+      const label = interpolateTokens(String(el.props['label'] ?? el.props['caption'] ?? 'Firma digital'), source);
+      const signerName = interpolateTokens(String(el.props['signerName'] ?? el.props['signer'] ?? ''), source);
       return React.createElement(
         View,
         { key: el.id, style: { ...s, borderWidth: 1, borderColor: '#000000' } as PDFStyle },
+        ...(signerName
+          ? [React.createElement(PDFText, { key: 'name', style: { fontSize: 9, color: '#111827', position: 'absolute', top: 4, left: 4 } as PDFStyle }, signerName)]
+          : []),
         React.createElement(
           PDFText,
-          { style: { fontSize: 8, color: '#666666', position: 'absolute', bottom: 2, left: 2 } as PDFStyle },
-          'Firma digital',
+          { key: 'label', style: { fontSize: 8, color: '#666666', position: 'absolute', bottom: 2, left: 2 } as PDFStyle },
+          label,
         ),
       );
     }
@@ -220,13 +243,17 @@ async function renderElement(
     }
 
     case 'qr': {
-      const qrValue = String(el.props['value'] ?? el.props['url'] ?? '');
+      // Resolve {{token}} placeholders in the QR value against the datasource row (C-1).
+      const qrValue = interpolateTokens(String(el.props['value'] ?? el.props['url'] ?? ''), sourceRow(el, data));
       if (!qrValue) return null;
       const dataUrl = await QRCode.toDataURL(qrValue, { width: el.w, margin: 1 });
       return React.createElement(Image, { key: el.id, src: dataUrl, style: s });
     }
 
     case 'conditional': {
+      // Evaluate the condition against the datasource row; render children only
+      // when it passes (C-1 — previously children were always rendered).
+      if (!evaluateConditional(el.conditionalExpr, sourceRow(el, data))) return null;
       const children = (el.props['children'] as CanvasElement[] | undefined) ?? [];
       const rendered = await Promise.all(children.map((c) => renderElement(c, data)));
       const valid = rendered.filter((c): c is React.ReactElement => c !== null);
@@ -486,10 +513,20 @@ async function renderElement(
     }
 
     case 'barcode': {
-      const val = String(el.props['value'] ?? '');
+      // Render a real (deterministic) barcode as SVG bars, matching the backend
+      // renderer, instead of the value as plain text in a box (C-1).
+      const val = interpolateTokens(String(el.props['value'] ?? ''), sourceRow(el, data));
+      const { bars, barHeight, text } = computeBarcodeGeometry(val, el.h);
       return React.createElement(
-        View, { key: el.id, style: { ...s, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' } as PDFStyle },
-        React.createElement(PDFText, { style: { fontSize: 9, color: '#374151', fontFamily: 'Courier' } as PDFStyle }, val),
+        View, { key: el.id, style: s as PDFStyle },
+        React.createElement(
+          Svg, { width: el.w, height: el.h },
+          React.createElement(SvgRect, { x: 0, y: 0, width: el.w, height: el.h, fill: '#ffffff' }),
+          ...bars.map((b, i) =>
+            React.createElement(SvgRect, { key: i, x: b.x, y: 2, width: b.width, height: barHeight, fill: '#000000' }),
+          ),
+          React.createElement(SvgText, { x: el.w / 2, y: el.h - 3, fontSize: 9, fill: '#000000', textAnchor: 'middle' as string, fontFamily: 'Courier' }, text),
+        ),
       );
     }
 

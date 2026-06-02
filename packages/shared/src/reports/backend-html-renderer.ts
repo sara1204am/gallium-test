@@ -14,6 +14,13 @@
 
 import QRCode from 'qrcode';
 import type { CanvasElement, CanvasPage, CanvasState } from '../types/reports';
+import {
+  resolvePath,
+  interpolateTokens,
+  evaluateConditional,
+  formatPageNumber,
+  computeBarcodeGeometry,
+} from './render-utils';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
 const PAGE_SIZES: Record<string, [number, number]> = {
@@ -44,17 +51,9 @@ function escapeHtml(value: unknown): string {
 }
 
 // ─── Binding / token resolution ─────────────────────────────────────────────────
-
-/** Resolve a dotted field path against the first row of a datasource. */
-function resolvePath(path: string, source: Record<string, unknown>): unknown {
-  return path
-    .split('.')
-    .reduce<unknown>(
-      (obj, key) =>
-        obj != null && typeof obj === 'object' ? (obj as Record<string, unknown>)[key] : undefined,
-      source,
-    );
-}
+// resolvePath / interpolateTokens / evaluateConditional / formatPageNumber /
+// computeBarcodeGeometry are shared with the frontend engine via ./render-utils
+// (finding C-1) so both renderers resolve tokens and conditions identically.
 
 function firstRow(
   dsId: string | undefined,
@@ -79,15 +78,7 @@ function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string
   }
 
   const raw = String(el.props['text'] ?? el.props['content'] ?? '');
-  return interpolate(raw, source);
-}
-
-/** Replace `{{token}}` occurrences using the provided row. Unknown tokens → ''. */
-function interpolate(template: string, source: Record<string, unknown>): string {
-  return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, token: string) => {
-    const val = resolvePath(token, source);
-    return val != null ? String(val) : '';
-  });
+  return interpolateTokens(raw, source);
 }
 
 // ─── Element CSS ────────────────────────────────────────────────────────────────
@@ -245,24 +236,11 @@ function renderQrDataUri(value: string): string {
 // ─── Barcode (Code 39-style SVG, good enough for non-empty visual) ──────────────
 
 function renderBarcodeSvg(value: string, w: number, h: number): string {
-  // Deterministic bar pattern derived from the value's char codes. Not a
-  // scan-perfect Code 39, but a stable, non-empty visual barcode representation.
-  const chars = value.length > 0 ? value : ' ';
-  let x = 2;
-  let bars = '';
-  for (let i = 0; i < chars.length; i++) {
-    const code = chars.charCodeAt(i);
-    // 4 bars per char with widths from the low bits of the char code.
-    for (let b = 0; b < 4; b++) {
-      const wide = (code >> b) & 1;
-      const bw = wide ? 3 : 1;
-      if (b % 2 === 0) {
-        bars += `<rect x="${x}" y="2" width="${bw}" height="${h - 16}" fill="#000"/>`;
-      }
-      x += bw + 1;
-    }
-  }
-  return `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="${w}" height="${h}" fill="#fff"/>${bars}<text x="${w / 2}" y="${h - 3}" font-size="9" font-family="monospace" fill="#000" text-anchor="middle">${escapeHtml(value)}</text></svg>`;
+  // Bar geometry is shared with the frontend engine (computeBarcodeGeometry) so
+  // both renderers produce the same barcode for a given value (C-1).
+  const { bars, barHeight, text } = computeBarcodeGeometry(value, h);
+  const rects = bars.map((b) => `<rect x="${b.x}" y="2" width="${b.width}" height="${barHeight}" fill="#000"/>`).join('');
+  return `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="${w}" height="${h}" fill="#fff"/>${rects}<text x="${w / 2}" y="${h - 3}" font-size="9" font-family="monospace" fill="#000" text-anchor="middle">${escapeHtml(text)}</text></svg>`;
 }
 
 // ─── Table ───────────────────────────────────────────────────────────────────────
@@ -357,44 +335,13 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
   return `<div style="${elementCss(el)}"><table style="border-collapse:collapse;width:100%;font-size:${el.style?.fontSize ?? 9}px">${headerHtml}<tbody>${bodyRows}${totalsHtml}</tbody></table></div>`;
 }
 
-// ─── Conditional evaluation ──────────────────────────────────────────────────────
-
-/**
- * Evaluate a conditional expression like "{{activo}} === true". We resolve the
- * tokens then do a *safe* comparison without eval. Supported forms:
- *   <value> === <value> | !== | == | != | truthy single token.
- * Anything we cannot parse defaults to TRUE (render children) — the frontend
- * engine always renders conditional children, so this is no stricter on failure.
- */
-function evaluateConditional(expr: string | undefined, source: Record<string, unknown>): boolean {
-  if (!expr || expr.trim() === '') return true;
-  const resolved = interpolate(expr, source).trim();
-
-  const m = resolved.match(/^(.*?)\s*(===|!==|==|!=)\s*(.*)$/);
-  if (m) {
-    const left = unquote(m[1]!.trim());
-    const op = m[2]!;
-    const right = unquote(m[3]!.trim());
-    const eq = left === right;
-    return op === '===' || op === '==' ? eq : !eq;
-  }
-  // Single value: truthy if non-empty and not a falsey literal.
-  return resolved !== '' && resolved !== 'false' && resolved !== '0' && resolved !== 'null' && resolved !== 'undefined';
-}
-
-function unquote(v: string): string {
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-    return v.slice(1, -1);
-  }
-  return v;
-}
-
 // ─── Element → HTML ──────────────────────────────────────────────────────────────
 
 function elementToHtml(
   el: CanvasElement,
   data: Record<string, unknown[]>,
   pageIndex: number,
+  totalPages: number,
 ): string {
   if (!el.visible) return '';
   const css = elementCss(el);
@@ -404,12 +351,12 @@ function elementToHtml(
       return `<div style="${css}">${escapeHtml(resolveText(el, data))}</div>`;
 
     case 'page-number':
-      // Real page numbers require print-time substitution. We emit the current
-      // page index (1-based) as a stable, non-empty value.
-      return `<div style="${css}">${pageIndex + 1}</div>`;
+      // Honor prefix/suffix/format props (C-1). pageIndex is 0-based.
+      return `<div style="${css}">${escapeHtml(formatPageNumber(el.props, pageIndex + 1, totalPages))}</div>`;
 
     case 'image': {
-      const url = String(el.props['url'] ?? el.props['src'] ?? '');
+      // Resolve {{token}} placeholders in the URL against the datasource row (C-1).
+      const url = interpolateTokens(String(el.props['url'] ?? el.props['src'] ?? ''), firstRow(el.props['datasourceId'] as string | undefined, data));
       if (!url) return '';
       return `<img style="${css}" src="${escapeHtml(url)}" alt="" />`;
     }
@@ -427,7 +374,7 @@ function elementToHtml(
       const dsId = el.props['datasourceId'] as string | undefined;
       const source = firstRow(dsId, data);
       const raw = String(el.props['value'] ?? el.props['url'] ?? '');
-      const value = interpolate(raw, source);
+      const value = interpolateTokens(raw, source);
       if (!value) return `<div style="${css}"></div>`;
       const uri = renderQrDataUri(value);
       return `<img style="${css}" src="${uri}" alt="QR" />`;
@@ -436,19 +383,27 @@ function elementToHtml(
     case 'barcode': {
       const dsId = el.props['datasourceId'] as string | undefined;
       const source = firstRow(dsId, data);
-      const value = interpolate(String(el.props['value'] ?? ''), source);
+      const value = interpolateTokens(String(el.props['value'] ?? ''), source);
       return `<div style="${css}">${renderBarcodeSvg(value, el.w, el.h)}</div>`;
     }
 
-    case 'signature':
-      return `<div style="${css};border:1px solid #000000"><span style="position:absolute;bottom:2px;left:2px;font-size:8px;color:#666666">${escapeHtml('Firma digital')}</span></div>`;
+    case 'signature': {
+      // Honor signer name / label props (C-1), matching the frontend engine.
+      const source = firstRow(el.props['datasourceId'] as string | undefined, data);
+      const label = interpolateTokens(String(el.props['label'] ?? el.props['caption'] ?? 'Firma digital'), source);
+      const signerName = interpolateTokens(String(el.props['signerName'] ?? el.props['signer'] ?? ''), source);
+      const nameHtml = signerName
+        ? `<span style="position:absolute;top:4px;left:4px;font-size:9px;color:#111827">${escapeHtml(signerName)}</span>`
+        : '';
+      return `<div style="${css};border:1px solid #000000">${nameHtml}<span style="position:absolute;bottom:2px;left:2px;font-size:8px;color:#666666">${escapeHtml(label)}</span></div>`;
+    }
 
     case 'conditional': {
       const dsId = el.props['datasourceId'] as string | undefined;
       const source = firstRow(dsId, data);
       if (!evaluateConditional(el.conditionalExpr, source)) return '';
       const children = (el.props['children'] as CanvasElement[] | undefined) ?? [];
-      const inner = children.map((c) => elementToHtml(c, data, pageIndex)).join('\n');
+      const inner = children.map((c) => elementToHtml(c, data, pageIndex, totalPages)).join('\n');
       return `<div style="${css}">${inner}</div>`;
     }
 
@@ -471,6 +426,7 @@ function pageToHtml(
   page: CanvasPage,
   data: Record<string, unknown[]>,
   index: number,
+  totalPages: number,
   font: string,
   watermark?: string,
 ): string {
@@ -478,7 +434,7 @@ function pageToHtml(
   if (page.orientation === 'landscape') [pw, ph] = [ph, pw];
   const { top = 40, right = 40, bottom = 40, left = 40 } = page.margins;
 
-  const elementsHtml = page.elements.map((el) => elementToHtml(el, data, index)).join('\n');
+  const elementsHtml = page.elements.map((el) => elementToHtml(el, data, index, totalPages)).join('\n');
 
   const watermarkHtml = watermark
     ? `<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:72px;color:rgba(150,150,150,0.18);font-weight:bold;pointer-events:none;white-space:nowrap">${escapeHtml(watermark)}</div>`
@@ -508,8 +464,9 @@ export function renderCanvasHtml(
   options: RenderCanvasHtmlOptions = {},
 ): string {
   const font = canvas.theme?.fontFamily ?? 'Arial, sans-serif';
-  const pages = (canvas.pages ?? [])
-    .map((page, i) => pageToHtml(page, data, i, font, options.watermark))
+  const allPages = canvas.pages ?? [];
+  const pages = allPages
+    .map((page, i) => pageToHtml(page, data, i, allPages.length, font, options.watermark))
     .join('\n');
 
   return `<!DOCTYPE html>
