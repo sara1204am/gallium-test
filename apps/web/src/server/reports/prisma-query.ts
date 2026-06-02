@@ -14,6 +14,15 @@ export interface PrismaModelMeta {
 
 // Models exposed for prisma-query. Keys match Prisma client property names.
 // Sensitive models (user, role_mapping, passkey_*, audit_*, etc.) are intentionally excluded.
+//
+// SECURITY (P0-1): Only list models that carry a DIRECT `officeId` column. RLS in
+// executePrismaQuery scopes non-admin callers via `meta.fields.includes('officeId')`,
+// so a model WITHOUT an `officeId` field is NOT office-scoped and would leak every
+// tenant's rows to any non-admin caller. Relation-only-scoped models — where tenancy
+// is reachable only by JOINing a parent (e.g. form_response→formDefinition,
+// comms_log→contact) — and per-user PII models lacking `officeId` (e.g. notification,
+// alert) MUST NOT be added here until relation-based office scoping is implemented.
+// catalog_item has no officeId but carries only non-PII reference data, so it is safe.
 export const ALLOWED_MODELS: Record<string, PrismaModelMeta> = {
   beneficiary: {
     label: 'Beneficiario',
@@ -27,25 +36,9 @@ export const ALLOWED_MODELS: Record<string, PrismaModelMeta> = {
     label: 'Ítem de catálogo',
     fields: ['id', 'catalogId', 'code', 'label', 'sortOrder', 'active', 'parentItemId', 'softDelete'],
   },
-  form_response: {
-    label: 'Respuesta de formulario',
-    fields: ['id', 'formDefinitionId', 'userId', 'values', 'submittedAt'],
-  },
   address_book: {
     label: 'Directorio',
     fields: ['id', 'firstName', 'lastName', 'email', 'phone', 'officeId', 'organization', 'jobCt', 'contactTypeCt', 'createdAt'],
-  },
-  comms_log: {
-    label: 'Registro de comunicaciones',
-    fields: ['id', 'contactId', 'userId', 'actionType', 'direction', 'subject', 'body', 'createdAt'],
-  },
-  notification: {
-    label: 'Notificación',
-    fields: ['id', 'userId', 'type', 'title', 'body', 'read', 'readAt', 'createdAt'],
-  },
-  alert: {
-    label: 'Alerta',
-    fields: ['id', 'userId', 'title', 'content', 'priority', 'type', 'scheduledAt', 'sent', 'softDelete', 'createdAt'],
   },
   data_import_batch: {
     label: 'Lote de importación',

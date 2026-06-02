@@ -69,4 +69,16 @@ describe('executePrismaQuery RLS', () => {
     expect(arg.where.active).toBe(true);
     expect(resolveReportOfficeScope).not.toHaveBeenCalled();
   });
+
+  it('rejects models removed from the whitelist for lacking office scoping (PII leak guard)', async () => {
+    // form_response exposes submission `values` (PII) but has no officeId column,
+    // so RLS cannot scope it — it must be rejected fail-closed (P0-1 follow-up).
+    await expect(
+      executePrismaQuery(
+        { model: 'form_response', where: {} },
+        {},
+        { userId: 'user-1' },
+      ),
+    ).rejects.toThrow('model_not_allowed:form_response');
+  });
 });
