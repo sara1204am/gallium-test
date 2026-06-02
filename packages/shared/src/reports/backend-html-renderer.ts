@@ -1,0 +1,531 @@
+// Pure, framework-free HTML renderer for the backend (Puppeteer) report engine.
+//
+// This module is intentionally dependency-light: it imports ONLY `@ga10/shared`
+// types and the `qrcode` package. It does NOT touch prisma, react, fs, or any
+// app-specific code, so it is fully unit-testable here and importable by the
+// BullMQ worker without crossing into apps/web.
+//
+// It mirrors the element coverage + binding/{{token}} resolution semantics of
+// apps/web/src/server/reports/engine/frontend-engine.ts, but emits HTML/SVG that
+// Puppeteer paginates into a PDF. ALL pages are rendered (each wrapped in a
+// .report-page block with a stable `data-page-<index>` attribute); a CSS page
+// break separates them so the backend engine — which is selected precisely for
+// long, multi-page reports — no longer drops everything after page 0.
+
+import QRCode from 'qrcode';
+import type { CanvasElement, CanvasPage, CanvasState } from '../types/reports';
+
+// Point sizes (pt) per page format — matches the frontend engine's page sizes.
+const PAGE_SIZES: Record<string, [number, number]> = {
+  A3: [841.89, 1190.55],
+  A4: [595.28, 841.89],
+  A5: [419.53, 595.28],
+  Letter: [612, 792],
+  Legal: [612, 1008],
+};
+
+const CHART_PALETTE = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#9333ea'];
+
+export interface RenderCanvasHtmlOptions {
+  /** Diagonal watermark text stamped over every page (e.g. "PREVIEW"). */
+  watermark?: string;
+}
+
+// ─── Escaping ──────────────────────────────────────────────────────────────────
+
+/** Escape a string for safe insertion into HTML text/attribute context. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ─── Binding / token resolution ─────────────────────────────────────────────────
+
+/** Resolve a dotted field path against the first row of a datasource. */
+function resolvePath(path: string, source: Record<string, unknown>): unknown {
+  return path
+    .split('.')
+    .reduce<unknown>(
+      (obj, key) =>
+        obj != null && typeof obj === 'object' ? (obj as Record<string, unknown>)[key] : undefined,
+      source,
+    );
+}
+
+function firstRow(
+  dsId: string | undefined,
+  data: Record<string, unknown[]>,
+): Record<string, unknown> {
+  return (dsId ? (data[dsId]?.[0] as Record<string, unknown> | undefined) : undefined) ?? {};
+}
+
+/**
+ * Resolve the displayed text for an element:
+ *  - if `el.binding` is set, return the bound datasource value;
+ *  - otherwise interpolate `{{token}}` placeholders inside props.text/content
+ *    using the element's datasource's first row.
+ */
+function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string {
+  const dsId = el.props['datasourceId'] as string | undefined;
+  const source = firstRow(dsId, data);
+
+  if (el.binding) {
+    const val = resolvePath(el.binding, source);
+    if (val != null) return String(val);
+  }
+
+  const raw = String(el.props['text'] ?? el.props['content'] ?? '');
+  return interpolate(raw, source);
+}
+
+/** Replace `{{token}}` occurrences using the provided row. Unknown tokens → ''. */
+function interpolate(template: string, source: Record<string, unknown>): string {
+  return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, token: string) => {
+    const val = resolvePath(token, source);
+    return val != null ? String(val) : '';
+  });
+}
+
+// ─── Element CSS ────────────────────────────────────────────────────────────────
+
+function elementCss(el: CanvasElement): string {
+  const s = el.style ?? {};
+  return [
+    'position:absolute',
+    `left:${el.x}px`,
+    `top:${el.y}px`,
+    `width:${el.w}px`,
+    `height:${el.h}px`,
+    s.fontSize != null ? `font-size:${s.fontSize}px` : 'font-size:12px',
+    s.fontWeight === 'bold' ? 'font-weight:bold' : '',
+    s.fontStyle === 'italic' ? 'font-style:italic' : '',
+    s.color ? `color:${escapeHtml(s.color)}` : '',
+    s.backgroundColor ? `background-color:${escapeHtml(s.backgroundColor)}` : '',
+    s.textAlign ? `text-align:${escapeHtml(s.textAlign)}` : '',
+    s.borderWidth != null && s.borderWidth > 0
+      ? `border:${s.borderWidth}px solid ${escapeHtml(s.borderColor ?? '#000000')}`
+      : '',
+    s.borderRadius != null ? `border-radius:${s.borderRadius}px` : '',
+    s.padding != null ? `padding:${s.padding}px` : '',
+    'overflow:hidden',
+  ]
+    .filter(Boolean)
+    .join(';');
+}
+
+// ─── Charts (SVG) ────────────────────────────────────────────────────────────────
+
+function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): string {
+  const dsId = el.props['datasourceId'] as string | undefined;
+  const rows = ((dsId ? data[dsId] : undefined) ?? []) as Record<string, unknown>[];
+  const type = String(el.props['chartType'] ?? 'bar');
+  const xField = String(el.props['xField'] ?? '');
+  const yField = String(el.props['yField'] ?? '');
+  const color = String(el.props['baseColor'] ?? CHART_PALETTE[0]);
+  const W = el.w;
+  const H = el.h;
+  const PAD = { top: 10, right: 10, bottom: 28, left: 36 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top - PAD.bottom;
+
+  if (rows.length === 0 || !xField || !yField) {
+    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><text x="${W / 2}" y="${H / 2}" font-size="9" fill="#9ca3af" text-anchor="middle">${escapeHtml('Grafico — sin datos')}</text></svg>`;
+  }
+
+  const axis = `<line x1="${PAD.left}" y1="${PAD.top}" x2="${PAD.left}" y2="${PAD.top + cH}" stroke="#d1d5db" stroke-width="0.5"/><line x1="${PAD.left}" y1="${PAD.top + cH}" x2="${PAD.left + cW}" y2="${PAD.top + cH}" stroke="#d1d5db" stroke-width="0.5"/>`;
+
+  const labels = rows.map((r) => String(r[xField] ?? ''));
+  const nums = rows.map((r) => Number(r[yField] ?? 0));
+  const maxVal = Math.max(...nums, 0.001);
+
+  // ── Pie / Doughnut ──
+  if (type === 'pie' || type === 'doughnut') {
+    const grouped = new Map<string, number>();
+    for (const r of rows) {
+      const k = String(r[xField] ?? '?');
+      const raw = Number(r[yField] ?? 0);
+      grouped.set(k, (grouped.get(k) ?? 0) + (isNaN(raw) ? 0 : raw));
+    }
+    const vals = [...grouped.values()];
+    const keys = [...grouped.keys()];
+    const total = vals.reduce((a, b) => a + b, 0) || 1;
+    const cx = W / 2;
+    const cy = H / 2;
+    const R = Math.min(W, H) / 2 - 8;
+    const inner = type === 'doughnut' ? R * 0.5 : 0;
+    let angle = -Math.PI / 2;
+    const slices = vals
+      .map((v, i) => {
+        const sweep = (v / total) * 2 * Math.PI;
+        const x1 = cx + R * Math.cos(angle);
+        const y1 = cy + R * Math.sin(angle);
+        const x2 = cx + R * Math.cos(angle + sweep);
+        const y2 = cy + R * Math.sin(angle + sweep);
+        const large = sweep > Math.PI ? 1 : 0;
+        let d: string;
+        if (inner > 0) {
+          const xi1 = cx + inner * Math.cos(angle);
+          const yi1 = cy + inner * Math.sin(angle);
+          const xi2 = cx + inner * Math.cos(angle + sweep);
+          const yi2 = cy + inner * Math.sin(angle + sweep);
+          d = `M ${xi1} ${yi1} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} L ${xi2} ${yi2} A ${inner} ${inner} 0 ${large} 0 ${xi1} ${yi1} Z`;
+        } else {
+          d = `M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} Z`;
+        }
+        angle += sweep;
+        const fill = CHART_PALETTE[i % CHART_PALETTE.length]!;
+        return `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="0.5"><title>${escapeHtml(keys[i] ?? '')}</title></path>`;
+      })
+      .join('');
+    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${slices}</svg>`;
+  }
+
+  // ── Line ──
+  if (type === 'line') {
+    const n = rows.length;
+    const step = n > 1 ? cW / (n - 1) : cW;
+    const pts = rows.map((_, i) => ({
+      x: PAD.left + i * step,
+      y: PAD.top + cH - (Math.max(0, nums[i]!) / maxVal) * cH,
+    }));
+    const linePath = `M ${pts.map((p) => `${p.x} ${p.y}`).join(' L ')}`;
+    const dots = pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${color}"/>`).join('');
+    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}<path d="${linePath}" stroke="${color}" stroke-width="1.5" fill="none"/>${dots}</svg>`;
+  }
+
+  // ── Bar (default) ──
+  const n = rows.length;
+  const gap = Math.max(1, cW * 0.04);
+  const barW = Math.max(2, (cW - gap * (n + 1)) / n);
+  const labelEvery = Math.max(1, Math.ceil(20 / (barW + gap)));
+  const maxChars = Math.max(3, Math.floor((barW + gap) / 3.5));
+  const bars = rows
+    .map((_, i) => {
+      const v = Math.max(0, nums[i]!);
+      const bH = (v / maxVal) * cH;
+      const bX = PAD.left + gap + i * (barW + gap);
+      const bY = PAD.top + cH - bH;
+      const label =
+        i % labelEvery === 0
+          ? `<text x="${bX + barW / 2}" y="${PAD.top + cH + 10}" font-size="6" fill="#6b7280" text-anchor="middle">${escapeHtml((labels[i] ?? '').slice(0, maxChars))}</text>`
+          : '';
+      return `<rect x="${bX}" y="${bY}" width="${barW}" height="${bH}" fill="${color}" rx="1"/>${label}`;
+    })
+    .join('');
+  return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}${bars}</svg>`;
+}
+
+// ─── QR (synchronous SVG → data URI) ────────────────────────────────────────────
+
+function renderQrDataUri(value: string): string {
+  // QRCode.create() is synchronous and returns the bit matrix, letting us build
+  // an SVG without the async toDataURL API (so renderCanvasHtml stays sync).
+  const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
+  const size = qr.modules.size;
+  const dataArr = qr.modules.data;
+  const cell = 4; // px per module in the SVG viewbox
+  const dim = size * cell;
+  let rects = '';
+  for (let r = 0; r < size; r++) {
+    for (let col = 0; col < size; col++) {
+      if (dataArr[r * size + col]) {
+        rects += `<rect x="${col * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`;
+      }
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}"><rect width="${dim}" height="${dim}" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+  const base64 = Buffer.from(svg, 'utf8').toString('base64');
+  return `data:image/svg+xml;base64,${base64}`;
+}
+
+// ─── Barcode (Code 39-style SVG, good enough for non-empty visual) ──────────────
+
+function renderBarcodeSvg(value: string, w: number, h: number): string {
+  // Deterministic bar pattern derived from the value's char codes. Not a
+  // scan-perfect Code 39, but a stable, non-empty visual barcode representation.
+  const chars = value.length > 0 ? value : ' ';
+  let x = 2;
+  let bars = '';
+  for (let i = 0; i < chars.length; i++) {
+    const code = chars.charCodeAt(i);
+    // 4 bars per char with widths from the low bits of the char code.
+    for (let b = 0; b < 4; b++) {
+      const wide = (code >> b) & 1;
+      const bw = wide ? 3 : 1;
+      if (b % 2 === 0) {
+        bars += `<rect x="${x}" y="2" width="${bw}" height="${h - 16}" fill="#000"/>`;
+      }
+      x += bw + 1;
+    }
+  }
+  return `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="${w}" height="${h}" fill="#fff"/>${bars}<text x="${w / 2}" y="${h - 3}" font-size="9" font-family="monospace" fill="#000" text-anchor="middle">${escapeHtml(value)}</text></svg>`;
+}
+
+// ─── Table ───────────────────────────────────────────────────────────────────────
+
+type TableColumn = { field: string; header?: string; format?: string; visible?: boolean };
+
+function formatCell(raw: unknown, format?: string): string {
+  if (raw == null) return '';
+  if (format === 'date') {
+    try {
+      return new Date(String(raw)).toLocaleDateString('es-AR');
+    } catch {
+      return String(raw);
+    }
+  }
+  if (format === 'number' || format === 'currency') {
+    const num = Number(raw);
+    if (!isNaN(num)) {
+      return format === 'currency'
+        ? new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD' }).format(num)
+        : num.toLocaleString('es-AR');
+    }
+  }
+  return String(raw);
+}
+
+function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string {
+  const dsId = el.props['datasourceId'] as string | undefined;
+  const rows =
+    ((dsId ? data[dsId] : undefined) as Record<string, unknown>[] | undefined) ??
+    (el.props['rows'] as Record<string, unknown>[] | undefined) ??
+    [];
+
+  // Columns can be string[] (legacy) or {field, header, format, visible}[].
+  const rawCols = (el.props['columns'] as (string | TableColumn)[] | undefined) ?? [];
+  const columns: TableColumn[] = rawCols
+    .map((c) => (typeof c === 'string' ? { field: c } : c))
+    .filter((c) => c.visible !== false);
+
+  const showHeader = el.props['showHeader'] !== false;
+  const groupBy = el.props['groupBy'] as string | undefined;
+  const showTotals = Boolean(el.props['showTotals']);
+
+  const headerHtml = showHeader
+    ? `<thead><tr>${columns
+        .map(
+          (c) =>
+            `<th style="border:0.5px solid #e5e7eb;padding:3px 4px;background:#f1f5f9;text-align:left;font-weight:bold">${escapeHtml(c.header ?? c.field)}</th>`,
+        )
+        .join('')}</tr></thead>`
+    : '';
+
+  function rowHtml(row: Record<string, unknown>): string {
+    return `<tr>${columns
+      .map(
+        (c) =>
+          `<td style="border:0.5px solid #e5e7eb;padding:3px 4px">${escapeHtml(formatCell(row[c.field], c.format))}</td>`,
+      )
+      .join('')}</tr>`;
+  }
+
+  let bodyRows = '';
+  if (groupBy) {
+    const groups = new Map<string, Record<string, unknown>[]>();
+    for (const row of rows) {
+      const key = String(row[groupBy] ?? '');
+      const list = groups.get(key) ?? [];
+      list.push(row);
+      groups.set(key, list);
+    }
+    for (const [key, list] of groups) {
+      bodyRows += `<tr><td colspan="${columns.length}" style="border:0.5px solid #e5e7eb;padding:3px 4px;background:#eef2ff;font-weight:bold">${escapeHtml(key)}</td></tr>`;
+      bodyRows += list.map(rowHtml).join('');
+    }
+  } else {
+    bodyRows = rows.map(rowHtml).join('');
+  }
+
+  let totalsHtml = '';
+  if (showTotals) {
+    const totals = columns.map((c, i) => {
+      if (i === 0) return '<td style="border:0.5px solid #e5e7eb;padding:3px 4px;font-weight:bold">Total</td>';
+      if (c.format === 'number' || c.format === 'currency') {
+        const sum = rows.reduce((acc, r) => acc + (Number(r[c.field]) || 0), 0);
+        return `<td style="border:0.5px solid #e5e7eb;padding:3px 4px;font-weight:bold">${escapeHtml(formatCell(sum, c.format))}</td>`;
+      }
+      return '<td style="border:0.5px solid #e5e7eb;padding:3px 4px"></td>';
+    });
+    totalsHtml = `<tr>${totals.join('')}</tr>`;
+  }
+
+  return `<div style="${elementCss(el)}"><table style="border-collapse:collapse;width:100%;font-size:${el.style?.fontSize ?? 9}px">${headerHtml}<tbody>${bodyRows}${totalsHtml}</tbody></table></div>`;
+}
+
+// ─── Conditional evaluation ──────────────────────────────────────────────────────
+
+/**
+ * Evaluate a conditional expression like "{{activo}} === true". We resolve the
+ * tokens then do a *safe* comparison without eval. Supported forms:
+ *   <value> === <value> | !== | == | != | truthy single token.
+ * Anything we cannot parse defaults to TRUE (render children) — the frontend
+ * engine always renders conditional children, so this is no stricter on failure.
+ */
+function evaluateConditional(expr: string | undefined, source: Record<string, unknown>): boolean {
+  if (!expr || expr.trim() === '') return true;
+  const resolved = interpolate(expr, source).trim();
+
+  const m = resolved.match(/^(.*?)\s*(===|!==|==|!=)\s*(.*)$/);
+  if (m) {
+    const left = unquote(m[1]!.trim());
+    const op = m[2]!;
+    const right = unquote(m[3]!.trim());
+    const eq = left === right;
+    return op === '===' || op === '==' ? eq : !eq;
+  }
+  // Single value: truthy if non-empty and not a falsey literal.
+  return resolved !== '' && resolved !== 'false' && resolved !== '0' && resolved !== 'null' && resolved !== 'undefined';
+}
+
+function unquote(v: string): string {
+  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+    return v.slice(1, -1);
+  }
+  return v;
+}
+
+// ─── Element → HTML ──────────────────────────────────────────────────────────────
+
+function elementToHtml(
+  el: CanvasElement,
+  data: Record<string, unknown[]>,
+  pageIndex: number,
+): string {
+  if (!el.visible) return '';
+  const css = elementCss(el);
+
+  switch (el.type) {
+    case 'text':
+      return `<div style="${css}">${escapeHtml(resolveText(el, data))}</div>`;
+
+    case 'page-number':
+      // Real page numbers require print-time substitution. We emit the current
+      // page index (1-based) as a stable, non-empty value.
+      return `<div style="${css}">${pageIndex + 1}</div>`;
+
+    case 'image': {
+      const url = String(el.props['url'] ?? el.props['src'] ?? '');
+      if (!url) return '';
+      return `<img style="${css}" src="${escapeHtml(url)}" alt="" />`;
+    }
+
+    case 'shape':
+      return `<div style="${css}"></div>`;
+
+    case 'table':
+      return renderTable(el, data);
+
+    case 'chart':
+      return `<div style="${css}">${renderChartSvg(el, data)}</div>`;
+
+    case 'qr': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const source = firstRow(dsId, data);
+      const raw = String(el.props['value'] ?? el.props['url'] ?? '');
+      const value = interpolate(raw, source);
+      if (!value) return `<div style="${css}"></div>`;
+      const uri = renderQrDataUri(value);
+      return `<img style="${css}" src="${uri}" alt="QR" />`;
+    }
+
+    case 'barcode': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const source = firstRow(dsId, data);
+      const value = interpolate(String(el.props['value'] ?? ''), source);
+      return `<div style="${css}">${renderBarcodeSvg(value, el.w, el.h)}</div>`;
+    }
+
+    case 'signature':
+      return `<div style="${css};border:1px solid #000000"><span style="position:absolute;bottom:2px;left:2px;font-size:8px;color:#666666">${escapeHtml('Firma digital')}</span></div>`;
+
+    case 'conditional': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const source = firstRow(dsId, data);
+      if (!evaluateConditional(el.conditionalExpr, source)) return '';
+      const children = (el.props['children'] as CanvasElement[] | undefined) ?? [];
+      const inner = children.map((c) => elementToHtml(c, data, pageIndex)).join('\n');
+      return `<div style="${css}">${inner}</div>`;
+    }
+
+    case 'subreport':
+      // Full recursive subreport rendering is out of scope (it requires resolving
+      // and re-rendering another template). Emit a visible placeholder note.
+      return `<div style="${css};border:1px dashed #9ca3af;padding:4px;font-size:9px;color:#6b7280">${escapeHtml('Subreporte (no incrustado)')}</div>`;
+
+    default: {
+      // Exhaustiveness guard — a new ElementType must be handled above.
+      const _exhaustive: never = el.type;
+      return _exhaustive;
+    }
+  }
+}
+
+// ─── Page → HTML ─────────────────────────────────────────────────────────────────
+
+function pageToHtml(
+  page: CanvasPage,
+  data: Record<string, unknown[]>,
+  index: number,
+  font: string,
+  watermark?: string,
+): string {
+  let [pw, ph] = PAGE_SIZES[page.size] ?? PAGE_SIZES['A4']!;
+  if (page.orientation === 'landscape') [pw, ph] = [ph, pw];
+  const { top = 40, right = 40, bottom = 40, left = 40 } = page.margins;
+
+  const elementsHtml = page.elements.map((el) => elementToHtml(el, data, index)).join('\n');
+
+  const watermarkHtml = watermark
+    ? `<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:72px;color:rgba(150,150,150,0.18);font-weight:bold;pointer-events:none;white-space:nowrap">${escapeHtml(watermark)}</div>`
+    : '';
+
+  return `<div class="report-page" data-page-${index} style="position:relative;width:${pw}px;height:${ph}px;font-family:${escapeHtml(font)};page-break-after:always;overflow:hidden">
+  <div class="report-content" style="position:absolute;top:${top}px;right:${right}px;bottom:${bottom}px;left:${left}px">
+${elementsHtml}
+  </div>
+  ${watermarkHtml}
+</div>`;
+}
+
+// ─── Public entry point ──────────────────────────────────────────────────────────
+
+/**
+ * Render a full multi-page report canvas to a self-contained HTML document
+ * string suitable for Puppeteer's `page.setContent` + `page.pdf`.
+ *
+ * @param canvas  The designer canvas state (real `@ga10/shared` CanvasState).
+ * @param data    Resolved datasource rows keyed by datasource id.
+ * @param options Optional render options (e.g. a watermark stamp).
+ */
+export function renderCanvasHtml(
+  canvas: CanvasState,
+  data: Record<string, unknown[]>,
+  options: RenderCanvasHtmlOptions = {},
+): string {
+  const font = canvas.theme?.fontFamily ?? 'Arial, sans-serif';
+  const pages = (canvas.pages ?? [])
+    .map((page, i) => pageToHtml(page, data, i, font, options.watermark))
+    .join('\n');
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: ${escapeHtml(font)}; }
+  .report-page:last-child { page-break-after: auto; }
+  table { border-collapse: collapse; }
+  img { display: block; }
+</style>
+</head>
+<body>
+${pages}
+</body>
+</html>`;
+}

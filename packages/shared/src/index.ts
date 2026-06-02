@@ -22,6 +22,8 @@ export * from './types/route-modal';
 export * from './types/library-upload';
 export * from './schemas/library';
 export * from './dsl/index';
+export { renderCanvasHtml } from './reports/backend-html-renderer';
+export type { RenderCanvasHtmlOptions } from './reports/backend-html-renderer';
 export type {
   ReportOutput,
   ReportEngine,
