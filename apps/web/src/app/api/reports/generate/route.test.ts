@@ -75,6 +75,7 @@ import { POST } from './route';
 import { prisma } from '@/server/prisma';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
+import { storage } from '@/server/storage/storage';
 
 const pt = prisma.reportTemplate as unknown as { findUnique: ReturnType<typeof vi.fn> };
 const gr = prisma.generatedReport as unknown as {
@@ -170,5 +171,40 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
     );
     expect(res.status).toBe(400);
     expect(resolve).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/reports/generate — P1-7 local (isLocal) generation', () => {
+  const put = storage.put as unknown as ReturnType<typeof vi.fn>;
+
+  it('records an isLocal report, skips storage, and returns the bytes inline', async () => {
+    pt.findUnique.mockResolvedValue(buildTemplate([]));
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: {}, local: true }), ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json() as { local?: boolean; contentBase64?: string };
+    expect(body.local).toBe(true);
+    expect(typeof body.contentBase64).toBe('string');
+
+    // The created row is flagged isLocal and no object is uploaded to storage.
+    expect(gr.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ isLocal: true }),
+    }));
+    expect(put).not.toHaveBeenCalled();
+    // The history row carries the hash but NO filePath.
+    expect(gr.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ filePath: null, status: 'done' }),
+    }));
+  });
+
+  it('persists to storage (not local) for a normal frontend generation', async () => {
+    pt.findUnique.mockResolvedValue(buildTemplate([]));
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: {} }), ctx);
+    expect(res.status).toBe(200);
+    expect(put).toHaveBeenCalledOnce();
+    expect(gr.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ isLocal: false }),
+    }));
   });
 });

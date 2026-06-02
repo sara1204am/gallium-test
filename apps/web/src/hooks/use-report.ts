@@ -8,6 +8,10 @@ export interface UseReportOptions {
   params?: Record<string, unknown>;
   output?: ReportOutput;
   engine?: ReportEngine;
+  // Local mode: render with the frontend engine but don't persist to storage —
+  // the server returns the bytes inline and we expose them as a blob URL. Recorded
+  // in history as an `isLocal` report (brief §16.2, finding P1-7).
+  local?: boolean;
 }
 
 export interface UseReportResult {
@@ -27,6 +31,7 @@ export function useReport({
   params = {},
   output = 'pdf',
   engine = 'auto',
+  local = false,
 }: UseReportOptions): UseReportResult {
   const [status, setStatus] = useState<'idle' | 'generating' | 'done' | 'error'>('idle');
   const [progress, setProgress] = useState<number | null>(null);
@@ -63,7 +68,7 @@ export function useReport({
           'Content-Type': 'application/json',
           ...(csrf ? { 'x-csrf-token': csrf } : {})
         },
-        body: JSON.stringify({ templateId, params, output, engine }),
+        body: JSON.stringify({ templateId, params, output, engine, local }),
       });
 
       if (!genRes.ok) {
@@ -78,7 +83,19 @@ export function useReport({
         jobId?: string;
         hash?: string;
         engine: 'frontend' | 'backend';
+        local?: boolean;
+        contentType?: string;
+        contentBase64?: string;
       };
+
+      // Local mode: bytes returned inline — expose them as a blob URL (no storage).
+      if (genData.local && genData.contentBase64) {
+        const bytes = Uint8Array.from(atob(genData.contentBase64), (c) => c.charCodeAt(0));
+        const blob = new Blob([bytes], { type: genData.contentType ?? 'application/pdf' });
+        setDownloadUrl(URL.createObjectURL(blob));
+        setStatus('done');
+        return;
+      }
 
       // Frontend engine: synchronously done
       if (genData.engine === 'frontend' && genData.generatedReportId) {
@@ -131,7 +148,7 @@ export function useReport({
       setError(err instanceof Error ? err.message : 'Unknown error');
       setStatus('error');
     }
-  }, [templateIdProp, reportSlug, params, output, engine]);
+  }, [templateIdProp, reportSlug, params, output, engine, local]);
 
   return { generate, status, progress, downloadUrl, error };
 }

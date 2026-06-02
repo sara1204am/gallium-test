@@ -3146,12 +3146,21 @@
         "status": "[TODO] Status",
         "engine": "[TODO] Engine",
         "size": "[TODO] Size",
-        "date": "[TODO] Date"
+        "date": "[TODO] Date",
+        "hash": "البصمة",
+        "signature": "التوقيع"
       },
       "actions": {
         "download": "[TODO] Download",
-        "verify": "[TODO] Verify document"
-      }
+        "verify": "[TODO] Verify document",
+        "share": "نسخ رابط التحقق",
+        "duplicate": "تكرار المعلمات"
+      },
+      "signature": {
+        "signed": "موقّع",
+        "unsigned": "غير موقّع"
+      },
+      "linkCopied": "تم نسخ رابط التحقق"
     },
     "marketplace": {
       "title": "السوق",

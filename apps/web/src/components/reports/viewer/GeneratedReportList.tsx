@@ -34,7 +34,12 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-export function GeneratedReportList() {
+interface GeneratedReportListProps {
+  /** Prefill a new generation with this report's params (§16.1 duplicate). */
+  onDuplicateParams?: (row: GeneratedReportRow) => void;
+}
+
+export function GeneratedReportList({ onDuplicateParams }: GeneratedReportListProps = {}) {
   const t = useTranslations('reports.generated');
   const [rows, setRows] = useState<GeneratedReportRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +76,20 @@ export function GeneratedReportList() {
     window.open(`/verify/${row.hash}`, '_blank');
   };
 
+  // Copy a stable verification link to the clipboard. Prefer the content hash;
+  // fall back to the report id (used by local/unhashed reports). §16.1 share.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const handleShare = async (row: GeneratedReportRow) => {
+    const link = `${window.location.origin}/verify/${row.hash ?? row.id}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(row.id);
+      setTimeout(() => setCopiedId((cur) => (cur === row.id ? null : cur)), 2000);
+    } catch {
+      /* clipboard unavailable — no-op */
+    }
+  };
+
   const statusOptions = [
     { label: t('allStatuses'), value: '' },
     { label: t('status.done'), value: 'done' },
@@ -101,6 +120,8 @@ export function GeneratedReportList() {
               <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.template')}</th>
               <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.status')}</th>
               <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.engine')}</th>
+              <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.hash')}</th>
+              <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.signature')}</th>
               <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.size')}</th>
               <th className="text-left px-4 py-3 font-semibold border-b border-[var(--color-border)]">{t('columns.date')}</th>
               <th className="px-4 py-3 border-b border-[var(--color-border)]" />
@@ -109,13 +130,13 @@ export function GeneratedReportList() {
           <tbody>
             {loading && rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-12 text-[var(--color-muted)]">
+                <td colSpan={8} className="text-center py-12 text-[var(--color-muted)]">
                   <i className="pi pi-spin pi-spinner mr-2" />{t('loading')}
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-12 text-[var(--color-muted)]">
+                <td colSpan={8} className="text-center py-12 text-[var(--color-muted)]">
                   <i className="pi pi-inbox text-3xl block mb-2" />
                   {t('empty')}
                 </td>
@@ -132,6 +153,20 @@ export function GeneratedReportList() {
                   <Tag value={t(`status.${row.status}`)} severity={STATUS_SEVERITY[row.status] ?? 'secondary'} />
                 </td>
                 <td className="px-4 py-3 text-[var(--color-muted)]">{row.engine}</td>
+                <td className="px-4 py-3">
+                  {row.hash ? (
+                    <code className="font-mono text-xs" title={row.hash}>{row.hash.slice(0, 10)}…</code>
+                  ) : (
+                    <span className="text-[var(--color-muted)]">—</span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <Tag
+                    value={row.signedAt ? t('signature.signed') : t('signature.unsigned')}
+                    severity={row.signedAt ? 'success' : 'secondary'}
+                    icon={row.signedAt ? 'pi pi-verified' : undefined}
+                  />
+                </td>
                 <td className="px-4 py-3 text-[var(--color-muted)]">
                   {row.fileSize ? formatBytes(row.fileSize) : '—'}
                 </td>
@@ -158,6 +193,24 @@ export function GeneratedReportList() {
                         tooltip={t('actions.verify')}
                         tooltipOptions={{ position: 'left' }}
                         onClick={() => handleVerify(row)}
+                      />
+                    )}
+                    <Button
+                      icon={copiedId === row.id ? 'pi pi-check' : 'pi pi-share-alt'}
+                      size="small"
+                      text
+                      tooltip={copiedId === row.id ? t('linkCopied') : t('actions.share')}
+                      tooltipOptions={{ position: 'left' }}
+                      onClick={() => void handleShare(row)}
+                    />
+                    {onDuplicateParams && (
+                      <Button
+                        icon="pi pi-copy"
+                        size="small"
+                        text
+                        tooltip={t('actions.duplicate')}
+                        tooltipOptions={{ position: 'left' }}
+                        onClick={() => onDuplicateParams(row)}
                       />
                     )}
                   </div>

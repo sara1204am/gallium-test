@@ -3146,12 +3146,21 @@
         "status": "[TODO] Status",
         "engine": "[TODO] Engine",
         "size": "[TODO] Size",
-        "date": "[TODO] Date"
+        "date": "[TODO] Date",
+        "hash": "Hash",
+        "signature": "Signature"
       },
       "actions": {
         "download": "[TODO] Download",
-        "verify": "[TODO] Verify document"
-      }
+        "verify": "[TODO] Verify document",
+        "share": "Copier le lien de vérification",
+        "duplicate": "Dupliquer les paramètres"
+      },
+      "signature": {
+        "signed": "Signé",
+        "unsigned": "Non signé"
+      },
+      "linkCopied": "Lien de vérification copié"
     },
     "marketplace": {
       "title": "Marketplace",

@@ -25,6 +25,11 @@ const bodySchema = z.object({
   params:     z.record(z.unknown()).default({}),
   output:     z.enum(['pdf', 'docx', 'preview']).default('pdf'),
   engine:     z.enum(['auto', 'frontend', 'backend']).default('auto'),
+  // Local (client-facing) generation: render with the frontend engine but DON'T
+  // persist to storage — record an `isLocal` history row (no filePath) and return
+  // the bytes inline (brief §16.2, finding P1-7). Ignored for signed reports,
+  // which must go through the backend signer.
+  local:      z.boolean().default(false),
 }).strict();
 
 /** True when every value in `params` is a non-null plain object — i.e. a ParamsMap keyed by datasource ID. */
@@ -128,14 +133,20 @@ export const POST = withAuth(async ({ req, claims }) => {
     dataRowCount,
   });
 
+  // Local mode renders synchronously with the frontend engine but never persists
+  // to storage. Signed reports must go through the backend signer, so `local` is
+  // ignored for them (P1-7).
+  const localMode = body.local && !requiresSignature;
+
   const generatedReport = await prisma.generatedReport.create({
     data: {
       templateId,
       status: 'pending',
       params: body.params as never,
       output,
-      engine: selectedEngine,
+      engine: localMode ? 'frontend' : selectedEngine,
       requestedBy: claims.sub,
+      isLocal: localMode,
     },
   });
 
@@ -151,7 +162,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   };
   const renderCanvas = await resolveCanvasForRender(canvas, { system: sys, data: resolvedData });
 
-  if (selectedEngine === 'frontend') {
+  if (selectedEngine === 'frontend' || localMode) {
     try {
       let buffer: Buffer;
       let contentType: string;
@@ -168,6 +179,24 @@ export const POST = withAuth(async ({ req, claims }) => {
       }
 
       const hash = createHash('sha256').update(buffer).digest('hex');
+
+      // Local: record an isLocal history row (no filePath) and return the bytes
+      // inline so the client can show/download without server-side storage.
+      if (localMode) {
+        await prisma.generatedReport.update({
+          where: { id: generatedReport.id },
+          data: { status: 'done', filePath: null, fileSize: buffer.length, pageCount, hash },
+        });
+        return json({
+          generatedReportId: generatedReport.id,
+          hash,
+          engine: 'frontend',
+          local: true,
+          contentType,
+          contentBase64: buffer.toString('base64'),
+        });
+      }
+
       const s3Key = `reports/${generatedReport.id}.${ext}`;
       await storage.put(s3Key, buffer, contentType);
 
