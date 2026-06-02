@@ -2358,6 +2358,20 @@
         "errRequired": "Code is required",
         "errFormat": "Letters, numbers, - and _ only",
         "errTaken": "Code already in use"
+      },
+      "hours": {
+        "none": "No hours configured.",
+        "add": "+ Add hours",
+        "days": "Days",
+        "open": "Open",
+        "close": "Close",
+        "to": "to",
+        "remove": "Remove"
+      },
+      "iconPicker": {
+        "pick": "Pick an icon",
+        "change": "Click to change",
+        "clear": "Clear icon"
       }
     },
     "reports": {
