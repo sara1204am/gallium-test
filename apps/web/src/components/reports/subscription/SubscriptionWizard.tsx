@@ -39,6 +39,8 @@ const DELIVERY_CHANNELS = [
   { label: 'Webhook', value: 'webhook' },
 ];
 
+const NAME_MAX = 50;
+
 async function fetchTemplates(): Promise<TemplateOption[]> {
   const res = await fetch('/api/reports/templates');
   if (!res.ok) return [];
@@ -126,7 +128,7 @@ export default function SubscriptionWizard() {
 
   const handleCreate = useCallback(() => {
     createMutation.mutate({
-      name: name.trim() || `Subscription ${new Date().toLocaleDateString()}`,
+      name: name.trim(),
       templateId,
       cronExpr,
       timezone,
@@ -280,13 +282,15 @@ export default function SubscriptionWizard() {
       {step === 4 && (
         <div className="space-y-4">
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">{t('nameLabel')}</label>
+            <label className="text-sm font-medium">{t('nameLabel')} <span className="text-red-500">*</span></label>
             <InputText
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
               placeholder={t('namePlaceholder')}
               className="w-full"
+              maxLength={NAME_MAX}
             />
+            <span className="text-xs text-gray-400 self-end">{name.length}/{NAME_MAX}</span>
           </div>
           <div className="rounded-lg border border-gray-200 p-4 text-sm space-y-1">
             <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((tpl) => tpl.id === templateId)?.name ?? templateId}</p>
@@ -323,6 +327,7 @@ export default function SubscriptionWizard() {
             icon="pi pi-check"
             loading={createMutation.isPending}
             onClick={handleCreate}
+            disabled={!name.trim() || createMutation.isPending}
           />
         )}
       </div>

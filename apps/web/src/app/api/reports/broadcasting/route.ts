@@ -28,7 +28,9 @@ const recipientSourceSchema = z.object({
 
 const createSchema = z.object({
   name: z.string().min(1).max(200),
-  templateId: z.string().uuid(),
+  // Template ids may be semantic (seeded), not UUIDs — validate existence in the
+  // service, not the shape here (else seeded templates 400 on broadcast create).
+  templateId: z.string().min(1).max(50),
   params: z.record(z.record(z.unknown())).default({}),
   delivery: z.object({
     channel: z.enum(['email', 'webhook', 'both']),

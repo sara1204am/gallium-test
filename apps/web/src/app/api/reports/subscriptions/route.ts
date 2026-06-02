@@ -10,8 +10,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const createSchema = z.object({
-  name: z.string().min(1).max(200),
-  templateId: z.string().uuid(),
+  name: z.string().min(1).max(50),
+  // Template ids are not always UUIDs (seeded templates use semantic ids like
+  // `seed-rpt-roster-...`). Existence + published state is checked below.
+  templateId: z.string().min(1).max(50),
   cronExpr: z.string().min(9).max(100),
   timezone: z.string().min(1).max(50).default('America/La_Paz'),
   params: z.record(z.record(z.unknown())).default({}),

@@ -83,4 +83,22 @@ describe('POST subscriptions — report:schedule enforcement', () => {
     expect(requireScheduleMock).toHaveBeenCalledWith({ userId: 'u-1', roles: ['editor'] });
     expect(sub.create).toHaveBeenCalledOnce();
   });
+
+  it('accepts a seeded (non-UUID) templateId — the dropdown lists these', async () => {
+    requireScheduleMock.mockResolvedValue(undefined);
+    pt.findFirst.mockResolvedValue({ id: 'seed-rpt-roster-beneficiarios-000' });
+    sub.create.mockResolvedValue({ id: 's-2', status: 'ACTIVE' });
+    const r = new NextRequest('http://localhost/api/reports/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Nomina semanal',
+        templateId: 'seed-rpt-roster-beneficiarios-000',
+        cronExpr: '0 9 * * 1',
+        delivery: { channel: 'email', email: 'x@y.com' },
+      }),
+    });
+    const res = await POST(r, { params: Promise.resolve({}) });
+    expect(res.status).toBe(201);   // would 400 (invalid_body) under the old .uuid() rule
+    expect(sub.create).toHaveBeenCalledOnce();
+  });
 });
