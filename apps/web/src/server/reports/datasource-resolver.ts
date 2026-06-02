@@ -3,20 +3,127 @@ import type { Datasource } from '@ga10/shared';
 import { whitelistedQueries } from './queries/index';
 import { executePrismaQuery } from './prisma-query';
 
-// Anti-SSRF: block private network ranges and link-local
-const BLOCKED_PATTERNS = [
-  /^https?:\/\/localhost/i,
-  /^https?:\/\/127\./,
-  /^https?:\/\/169\.254\./,
-  /^https?:\/\/10\./,
-  /^https?:\/\/172\.(1[6-9]|2\d|3[0-1])\./,
-  /^https?:\/\/192\.168\./,
-];
+// Anti-SSRF: validate by PARSED HOST (not the raw URL string), covering
+// loopback/link-local/private ranges, IPv6 loopback/ULA/link-local, and IPv4
+// numeric encodings (decimal/octal/hex single-number hosts). The host is
+// normalized (lowercased, brackets stripped) before checking.
+//
+// Residual risk: DNS-rebinding via a PUBLIC hostname that resolves to a private
+// IP is NOT closed here — this is a synchronous validator and does not resolve
+// DNS. The gold-standard fix is DNS-resolution pinning (resolve hostname →
+// reject if the resolved IP is private → connect to that pinned IP). Harden
+// later if untrusted datasource URLs become a higher-value target.
 
-function validateDatasourceUrl(url: string): void {
-  if (BLOCKED_PATTERNS.some((p) => p.test(url))) {
+/** Normalize a parsed URL hostname: lowercase and strip IPv6 brackets. */
+function normalizeHost(hostname: string): string {
+  let h = hostname.toLowerCase();
+  if (h.startsWith('[') && h.endsWith(']')) h = h.slice(1, -1);
+  return h;
+}
+
+/** True if an IPv4 dotted-quad (e.g. "127.5.5.5") is in a blocked range. */
+function isBlockedIPv4(host: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  const c = Number(m[3]);
+  const d = Number(m[4]);
+  if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+  if (a === 0) return true; // 0.0.0.0/8 (incl. 0.0.0.0)
+  if (a === 127) return true; // loopback 127.0.0.0/8
+  if (a === 10) return true; // private 10.0.0.0/8
+  if (a === 169 && b === 254) return true; // link-local/metadata 169.254.0.0/16
+  if (a === 192 && b === 168) return true; // private 192.168.0.0/16
+  if (a === 172 && b >= 16 && b <= 31) return true; // private 172.16.0.0/12
+  return false;
+}
+
+/**
+ * Resolve an IPv4 "numeric" host (a single decimal/octal/hex integer with no
+ * dots, e.g. 2130706433, 0x7f000001, 017700000001) to dotted-quad. Returns null
+ * if `host` is not such an encoding.
+ */
+function numericHostToIPv4(host: string): string | null {
+  let n: number;
+  if (/^0x[0-9a-f]+$/.test(host)) n = parseInt(host, 16);
+  else if (/^0[0-7]+$/.test(host)) n = parseInt(host, 8);
+  else if (/^\d+$/.test(host)) n = Number(host);
+  else return null;
+  if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) return null;
+  return [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff].join('.');
+}
+
+/** True if a (normalized, bracket-stripped) IPv6 host is in a blocked range. */
+function isBlockedIPv6(host: string): boolean {
+  if (!host.includes(':')) return false;
+  // Loopback ::1 (also matches 0:0:0:0:0:0:0:1).
+  if (host === '::1' || /^(0+:){7}0*1$/.test(host)) return true;
+  // Unspecified ::
+  if (host === '::') return true;
+  const first = host.split(':')[0] ?? '';
+  const head = parseInt(first, 16);
+  if (!Number.isNaN(head)) {
+    // ULA fc00::/7 → first hextet 0xfc00..0xfdff (top 7 bits = 1111 110).
+    if ((head & 0xfe00) === 0xfc00) return true;
+    // Link-local fe80::/10 → top 10 bits = 1111 1110 10.
+    if ((head & 0xffc0) === 0xfe80) return true;
+  }
+  return false;
+}
+
+/** True if a normalized host string is on a blocked network. */
+function isBlockedHost(rawHost: string): boolean {
+  const host = normalizeHost(rawHost);
+  if (host === 'localhost' || host.endsWith('.localhost')) return true;
+  if (isBlockedIPv6(host)) return true;
+  const numeric = numericHostToIPv4(host);
+  if (numeric) return isBlockedIPv4(numeric);
+  return isBlockedIPv4(host);
+}
+
+/**
+ * Validate a datasource/redirect URL against SSRF. Parses the URL, enforces an
+ * http(s) protocol, and rejects blocked hosts (see module note for coverage).
+ * Throws ForbiddenError on any violation.
+ */
+export function validateDatasourceUrl(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new ForbiddenError('datasource_url_invalid');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new ForbiddenError('datasource_url_protocol');
+  }
+  if (isBlockedHost(parsed.hostname)) {
     throw new ForbiddenError('datasource_url_private_network');
   }
+}
+
+/**
+ * fetch() with manual redirect handling that re-validates each redirect target
+ * against SSRF before following it (closes the "public URL 302s to 127.0.0.1"
+ * bypass). Mirrors the standard fetch contract for the cases used here.
+ */
+async function safeFetch(url: string, init: RequestInit): Promise<Response> {
+  let currentUrl = url;
+  const MAX_REDIRECTS = 5;
+  for (let i = 0; i <= MAX_REDIRECTS; i++) {
+    validateDatasourceUrl(currentUrl);
+    const res = await fetch(currentUrl, { ...init, redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location');
+      if (!location) return res;
+      const next = new URL(location, currentUrl).toString();
+      validateDatasourceUrl(next); // re-validate before following
+      currentUrl = next;
+      continue;
+    }
+    return res;
+  }
+  throw new ForbiddenError('datasource_url_too_many_redirects');
 }
 
 export interface SystemVars {
@@ -86,9 +193,9 @@ export async function resolveDatasource(
       const rawUrl = datasource.url;
       if (!rawUrl) throw new ForbiddenError('missing_datasource_url');
       const url = interpolate(rawUrl, enriched);
-      validateDatasourceUrl(url);
 
-      const res = await fetch(url, {
+      // safeFetch validates the URL (and every redirect target) against SSRF.
+      const res = await safeFetch(url, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
       });
@@ -103,7 +210,6 @@ export async function resolveDatasource(
       const rawUrl = datasource.url;
       if (!rawUrl) throw new ForbiddenError('missing_datasource_url');
       const url = interpolate(rawUrl, enriched);
-      validateDatasourceUrl(url);
 
       const query = datasource.graphqlQuery;
       if (!query) throw new ForbiddenError('missing_graphql_query');
@@ -114,7 +220,8 @@ export async function resolveDatasource(
         Object.entries(enriched).filter(([k]) => !SYSTEM_KEYS.has(k)),
       );
 
-      const res = await fetch(url, {
+      // safeFetch validates the URL (and every redirect target) against SSRF.
+      const res = await safeFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, variables }),

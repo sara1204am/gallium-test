@@ -2,6 +2,7 @@
 import { withAuth } from '@/server/http/with-auth';
 import type { AuthedHandlerContext } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
+import { validateDatasourceUrl } from '@/server/reports/datasource-resolver';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -15,28 +16,15 @@ const schema = z.object({
   body: z.string().optional(),
 });
 
+// SSRF protection runs in EVERY environment (no NODE_ENV gate). Delegates to the
+// hardened, host-parsing validator in datasource-resolver (IPv6/numeric/private
+// ranges). Returns true when the URL must be blocked.
 function isPrivateUrl(urlStr: string): boolean {
   try {
-    const parsed = new URL(urlStr);
-    const host = parsed.hostname.toLowerCase();
-    
-    // Strict SSRF protection in production environment
-    if (process.env.NODE_ENV === 'production') {
-      if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1') {
-        return true;
-      }
-      if (
-        /^10\./.test(host) ||
-        /^192\.168\./.test(host) ||
-        /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host) ||
-        /^127\./.test(host)
-      ) {
-        return true;
-      }
-    }
+    validateDatasourceUrl(urlStr);
     return false;
   } catch {
-    return true; // invalid URLs are blocked
+    return true; // blocked host / bad protocol / invalid URL
   }
 }
 
