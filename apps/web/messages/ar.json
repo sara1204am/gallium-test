@@ -3197,8 +3197,18 @@
           "status": "[TODO] Status",
           "revokedAt": "[TODO] Revoked at",
           "reason": "[TODO] Reason",
-          "signedAt": "[TODO] Signed at"
-        }
+          "signedAt": "[TODO] Signed at",
+          "actions": "إجراءات"
+        },
+        "issueTitle": "إصدار شهادة",
+        "issueUserId": "معرّف المستخدم",
+        "issueCommonName": "الاسم الشائع",
+        "issueBtn": "إصدار",
+        "issueSuccess": "تم إصدار الشهادة",
+        "revokeBtn": "إبطال",
+        "revokeConfirm": "إبطال هذه الشهادة؟ لا يمكن التراجع.",
+        "crlDownload": "تنزيل قائمة الإبطال",
+        "actionError": "فشلت العملية"
       },
       "apiKeys": {
         "title": "[TODO] API Keys",

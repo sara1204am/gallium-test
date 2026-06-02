@@ -16,8 +16,12 @@ export default async function PkiPage() {
     prisma.signatureAuditLog.findMany({ orderBy: { signedAt: 'desc' }, take: 50 }),
   ]);
 
-  const pkiInitialized = process.env.PKI_INITIALIZED === 'true';
-  const rootCa = pkiCerts.find((c) => c.type === 'ROOT_CA');
+  // Derive init status from the DB, not an env flag (C-5). The stored type is
+  // 'root-ca' / 'intermediate-ca' (lowercase-hyphen) — the previous 'ROOT_CA'
+  // comparison never matched, so the panel always showed "not initialized".
+  const rootCa = pkiCerts.find((c) => c.type === 'root-ca');
+  const intermediateCa = pkiCerts.find((c) => c.type === 'intermediate-ca');
+  const pkiInitialized = rootCa?.status === 'ACTIVE' && intermediateCa?.status === 'ACTIVE';
 
   return (
     <div className="p-6 space-y-6">

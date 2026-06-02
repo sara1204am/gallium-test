@@ -3489,8 +3489,18 @@
           "status": "Status",
           "revokedAt": "Revoked at",
           "reason": "Reason",
-          "signedAt": "Signed at"
-        }
+          "signedAt": "Signed at",
+          "actions": "Actions"
+        },
+        "issueTitle": "Issue certificate",
+        "issueUserId": "User ID",
+        "issueCommonName": "Common name",
+        "issueBtn": "Issue",
+        "issueSuccess": "Certificate issued",
+        "revokeBtn": "Revoke",
+        "revokeConfirm": "Revoke this certificate? This cannot be undone.",
+        "crlDownload": "Download CRL",
+        "actionError": "Operation failed"
       },
       "apiKeys": {
         "title": "API Keys",

@@ -3197,8 +3197,18 @@
           "status": "[TODO] Status",
           "revokedAt": "[TODO] Revoked at",
           "reason": "[TODO] Reason",
-          "signedAt": "[TODO] Signed at"
-        }
+          "signedAt": "[TODO] Signed at",
+          "actions": "Ações"
+        },
+        "issueTitle": "Emitir certificado",
+        "issueUserId": "ID do usuário",
+        "issueCommonName": "Nome comum",
+        "issueBtn": "Emitir",
+        "issueSuccess": "Certificado emitido",
+        "revokeBtn": "Revogar",
+        "revokeConfirm": "Revogar este certificado? Não pode ser desfeito.",
+        "crlDownload": "Baixar CRL",
+        "actionError": "A operação falhou"
       },
       "apiKeys": {
         "title": "[TODO] API Keys",

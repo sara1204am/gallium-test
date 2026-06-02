@@ -3197,8 +3197,18 @@
           "status": "[TODO] Status",
           "revokedAt": "[TODO] Revoked at",
           "reason": "[TODO] Reason",
-          "signedAt": "[TODO] Signed at"
-        }
+          "signedAt": "[TODO] Signed at",
+          "actions": "Aktionen"
+        },
+        "issueTitle": "Zertifikat ausstellen",
+        "issueUserId": "Benutzer-ID",
+        "issueCommonName": "Common Name",
+        "issueBtn": "Ausstellen",
+        "issueSuccess": "Zertifikat ausgestellt",
+        "revokeBtn": "Widerrufen",
+        "revokeConfirm": "Dieses Zertifikat widerrufen? Nicht umkehrbar.",
+        "crlDownload": "CRL herunterladen",
+        "actionError": "Vorgang fehlgeschlagen"
       },
       "apiKeys": {
         "title": "[TODO] API Keys",
