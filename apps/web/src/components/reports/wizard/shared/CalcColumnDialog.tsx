@@ -6,6 +6,7 @@ import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import type { WizardColumn } from '../wizard.types';
+import { evaluateCalc } from './calc-eval';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -162,49 +163,6 @@ interface ColumnInfo {
   key: string;
   label: string;
   type: string;
-}
-
-// ── Expression evaluator (safe, no eval) ──────────────────────────────────────
-
-function evaluateExpression(
-  expression: string,
-  row: Record<string, unknown>,
-): { ok: true; value: unknown } | { ok: false; error: string } {
-  try {
-    // Replace {{key}} with actual values
-    let expr = expression;
-    const refRe = /\{\{([^}]+)\}\}/g;
-    let match: RegExpExecArray | null;
-    const refs: string[] = [];
-
-    while ((match = refRe.exec(expression)) !== null) {
-      if (match[1]) refs.push(match[1]);
-    }
-
-    for (const ref of refs) {
-      const val = row[ref];
-      if (val === undefined) return { ok: false, error: `Campo "${ref}" no encontrado` };
-      // Replace all occurrences of this ref
-      expr = expr.replaceAll(`{{${ref}}}`, typeof val === 'string' ? `"${val}"` : String(val));
-    }
-
-    // Simple math parser — supports +, -, *, /, parentheses, numbers
-    // Remove whitespace for parsing
-    const sanitized = expr.trim();
-    if (!sanitized) return { ok: false, error: 'Expresión vacía' };
-
-    // Security: only allow numbers, operators, parens, dots, spaces, quotes, strings
-    if (!/^[\d\s+\-*/().,'"[\]?:=<>!\w]+$/.test(sanitized)) {
-      return { ok: false, error: 'Caracteres no permitidos en la expresión' };
-    }
-
-    // Use Function constructor for safe math evaluation (no access to scope)
-    const fn = new Function(`"use strict"; return (${sanitized});`);
-    const result = fn();
-    return { ok: true, value: result };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Error de evaluación' };
-  }
 }
 
 // ── Autocomplete popup ────────────────────────────────────────────────────────
@@ -957,7 +915,7 @@ function ExpressionPreview({
   if (!expression.trim() || sampleData.length === 0) return null;
 
   const previewRows = sampleData.slice(0, 3);
-  const results = previewRows.map((row) => evaluateExpression(expression, row));
+  const results = previewRows.map((row) => evaluateCalc(expression, row));
   const allOk = results.every((r) => r.ok);
 
   return (
