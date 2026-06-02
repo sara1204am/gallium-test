@@ -14,7 +14,9 @@ interface ReportViewerProps {
   params?: Record<string, unknown>;
   output?: ReportOutput;
   engine?: ReportEngine;
-  mode?: 'modal' | 'panel';
+  /** `inline` renders the report directly in the page flow (no trigger/overlay)
+   * and generates on mount — §9.3. `modal`/`panel` open on a trigger click. */
+  mode?: 'modal' | 'panel' | 'inline';
   height?: string;
   trigger?: React.ReactNode;
 }
@@ -39,12 +41,15 @@ export function ReportViewer({
     engine,
   });
 
+  const isInline = mode === 'inline';
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: generate/status are intentionally excluded — this fires on open (visible) or on mount (inline), not on every status change.
   useEffect(() => {
-    if (visible && status === 'idle') {
+    // Inline mode generates on mount; modal/panel generate when opened.
+    if ((isInline || visible) && status === 'idle') {
       void generate();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [visible, isInline]);
 
   const content = (
     <div className="flex h-full flex-col items-center justify-center gap-4">
@@ -77,6 +82,14 @@ export function ReportViewer({
       onClick={() => setVisible(true)}
     />
   );
+
+  if (isInline) {
+    return (
+      <div className="w-full" style={{ height }}>
+        {content}
+      </div>
+    );
+  }
 
   if (mode === 'panel') {
     return (
