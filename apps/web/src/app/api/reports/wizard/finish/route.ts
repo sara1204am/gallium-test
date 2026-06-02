@@ -1,5 +1,5 @@
 // [WIZ-EPIC] Wizard finish — creates the ReportTemplate from wizard data.
-// csrf: false is intentional (consistent with all other wizard API endpoints).
+// This is a genuine mutation (creates a DB record), so CSRF is enforced (P1-8).
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { prisma } from '@/server/prisma';
@@ -51,4 +51,4 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
 
   return json(template, 201);
-}, { csrf: false, roles: [] });
+}, { csrf: true, roles: [] });

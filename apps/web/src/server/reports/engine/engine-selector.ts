@@ -19,7 +19,8 @@ export function selectEngine(factors: ComplexityFactors): Engine {
     factors.requiresSignature ||
     (factors.pageCount ?? 0) > 5 ||
     (factors.dataRowCount ?? 0) > 500 ||
-    factors.hasSubreports
+    factors.hasSubreports ||
+    factors.hasComplexCharts
   ) {
     return 'backend';
   }

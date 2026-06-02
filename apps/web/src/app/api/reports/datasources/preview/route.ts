@@ -59,4 +59,6 @@ export const POST = withAuth(async (c) => {
     const message = err instanceof Error ? err.message : 'query_failed';
     return error(400, 'query_failed', message);
   }
-}, { csrf: false });
+  // CSRF enforced (P1-8): this POST triggers server-side REST/GraphQL fetches
+  // (SSRF-relevant side effects), so it must not be callable cross-site.
+}, { csrf: true });

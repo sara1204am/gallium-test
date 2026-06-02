@@ -83,8 +83,10 @@ export async function POST(req: NextRequest, routeCtx: { params: Promise<{ slug:
     const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
     const hasSubreports = canvas.pages.some((p) => p.elements.some((el) => el.type === 'subreport'));
     const hasComplexCharts = canvas.pages.some((p) => p.elements.some((el) => el.type === 'chart'));
+    // Total resolved rows across all datasets — drives the >500 backend-routing rule.
+    const dataRowCount = Object.values(resolvedData).reduce((sum, rows) => sum + rows.length, 0);
 
-    const engine = selectEngine({ requiresSignature, hasSubreports, hasComplexCharts, pageCount });
+    const engine = selectEngine({ requiresSignature, hasSubreports, hasComplexCharts, pageCount, dataRowCount });
 
     const generatedReport = await prisma.generatedReport.create({
       data: {

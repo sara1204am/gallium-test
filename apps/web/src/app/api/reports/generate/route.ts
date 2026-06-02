@@ -105,6 +105,12 @@ export const POST = withAuth(async ({ req, claims }) => {
   const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
+  // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
+  // resolveTemplateData (it duplicates the first datasource's rows) to avoid double-counting.
+  const dataRowCount = Object.entries(resolvedData).reduce(
+    (sum, [dsId, rows]) => (dsId === '__ds__' ? sum : sum + rows.length),
+    0,
+  );
 
   const selectedEngine = selectEngine({
     requestedEngine,
@@ -112,6 +118,7 @@ export const POST = withAuth(async ({ req, claims }) => {
     hasSubreports,
     hasComplexCharts,
     pageCount,
+    dataRowCount,
   });
 
   const generatedReport = await prisma.generatedReport.create({
