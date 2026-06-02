@@ -39,11 +39,45 @@ export const GET = withAuth(async () => {
   ]);
   const errorRate = totalLast24h > 0 ? (failedLast24h / totalLast24h) * 100 : 0;
 
+  // Average generation time, derived from BullMQ completed-job timestamps
+  // (processedOn → finishedOn). GeneratedReport has no completion timestamp, so
+  // the queue is the source of truth for real durations. Grouped by output type
+  // (pdf/docx) plus an overall average (finding C-7).
+  const completedJobs = await reportGenerateQueue.getCompleted(0, 200);
+  const durations: number[] = [];
+  const byType = new Map<string, number[]>();
+  for (const job of completedJobs) {
+    if (typeof job.processedOn !== 'number' || typeof job.finishedOn !== 'number') continue;
+    const ms = job.finishedOn - job.processedOn;
+    if (ms < 0) continue;
+    durations.push(ms);
+    const type = String((job.data as { output?: string } | undefined)?.output ?? 'pdf');
+    const list = byType.get(type) ?? [];
+    list.push(ms);
+    byType.set(type, list);
+  }
+  const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
+  const avgGenerationMs = avg(durations);
+  const avgGenerationMsByType = Object.fromEntries([...byType].map(([t, xs]) => [t, avg(xs)]));
+
+  // Active workers + current job progress: each active job is being processed by
+  // a worker, so its progress is the live job progress (finding C-7).
+  const activeJobs = await reportGenerateQueue.getActive(0, 50);
+  const activeWorkers = activeJobs.map((job) => ({
+    jobId: job.id ?? null,
+    progress: typeof job.progress === 'number' ? job.progress : 0,
+    templateId: (job.data as { templateId?: string } | undefined)?.templateId ?? null,
+    output: (job.data as { output?: string } | undefined)?.output ?? null,
+  }));
+
   return json({
     jobsByStatus: { waiting, active, completed, failed, delayed },
     throughputLast24h,
     errorRate: Math.round(errorRate * 10) / 10,
     totalLast24h,
     failedLast24h,
+    avgGenerationMs,
+    avgGenerationMsByType,
+    activeWorkers,
   });
 }, { csrf: false, roles: ['admin', 'superadmin'] });

@@ -3238,12 +3238,19 @@
           "waiting": "[TODO] Waiting",
           "active": "[TODO] Active",
           "completedToday": "[TODO] Completed today",
-          "failedToday": "[TODO] Failed today"
+          "failedToday": "[TODO] Failed today",
+          "avgTime": "متوسط وقت الإنشاء"
         },
         "chart": {
           "title": "[TODO] Throughput — last 24 hours",
           "label": "[TODO] Reports generated",
           "noData": "[TODO] No data in the last 24 hours."
+        },
+        "activeWorkers": {
+          "title": "العاملون النشطون",
+          "empty": "لا توجد مهام قيد التشغيل.",
+          "job": "مهمة",
+          "progress": "التقدم"
         }
       }
     },

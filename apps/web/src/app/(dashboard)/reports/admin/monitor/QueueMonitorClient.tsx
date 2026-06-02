@@ -3,12 +3,27 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Chart } from 'chart.js/auto';
 
+interface ActiveWorker {
+  jobId: string | null;
+  progress: number;
+  templateId: string | null;
+  output: string | null;
+}
+
 interface Metrics {
   jobsByStatus: { waiting: number; active: number; completed: number; failed: number; delayed: number };
   throughputLast24h: Array<{ hour: string; count: number }>;
   errorRate: number;
   totalLast24h: number;
   failedLast24h: number;
+  avgGenerationMs: number;
+  avgGenerationMsByType: Record<string, number>;
+  activeWorkers: ActiveWorker[];
+}
+
+function formatDuration(ms: number): string {
+  if (!ms) return '—';
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
 }
 
 function KpiCard({ label, value, icon, color }: { label: string; value: number | string; icon: string; color: string }) {
@@ -86,6 +101,29 @@ export function QueueMonitorClient() {
         <KpiCard label={t('kpi.active')} value={jobsByStatus.active} icon="pi-spin pi-spinner" color="bg-blue-500" />
         <KpiCard label={t('kpi.completedToday')} value={metrics.totalLast24h - metrics.failedLast24h} icon="pi-check-circle" color="bg-green-500" />
         <KpiCard label={t('kpi.failedToday')} value={metrics.failedLast24h} icon="pi-times-circle" color="bg-red-500" />
+        <KpiCard label={t('kpi.avgTime')} value={formatDuration(metrics.avgGenerationMs)} icon="pi-stopwatch" color="bg-indigo-500" />
+      </div>
+
+      {/* Active workers + live progress */}
+      <div className="p-5 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+        <h2 className="text-sm font-semibold mb-3">{t('activeWorkers.title')}</h2>
+        {metrics.activeWorkers.length === 0 ? (
+          <p className="text-sm text-[var(--color-muted)]">{t('activeWorkers.empty')}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {metrics.activeWorkers.map((w, i) => (
+              <li key={w.jobId ?? `worker-${i}`} className="flex items-center gap-3">
+                <span className="font-mono text-xs text-[var(--color-muted)] w-28 truncate" title={w.jobId ?? ''}>
+                  {t('activeWorkers.job')} {w.jobId ?? '—'}
+                </span>
+                <div className="flex-1 h-2 rounded bg-[var(--color-surface)] overflow-hidden">
+                  <div className="h-full bg-[var(--color-primary)]" style={{ width: `${w.progress}%` }} />
+                </div>
+                <span className="text-xs text-[var(--color-muted)] w-12 text-right">{w.progress}%</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Error rate */}

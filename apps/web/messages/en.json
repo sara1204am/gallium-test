@@ -3451,12 +3451,19 @@
           "waiting": "Waiting",
           "active": "Active",
           "completedToday": "Completed today",
-          "failedToday": "Failed today"
+          "failedToday": "Failed today",
+          "avgTime": "Avg. generation time"
         },
         "chart": {
           "title": "Throughput — last 24 hours",
           "label": "Reports generated",
           "noData": "No data in the last 24 hours."
+        },
+        "activeWorkers": {
+          "title": "Active workers",
+          "empty": "No jobs running.",
+          "job": "Job",
+          "progress": "progress"
         }
       },
       "pki": {
