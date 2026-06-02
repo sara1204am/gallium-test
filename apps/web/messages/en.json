@@ -2317,7 +2317,25 @@
         "historyTitle": "History",
         "historyLoading": "Loading…",
         "historyLoad": "Load history",
-        "historyRefresh": "Refresh"
+        "historyRefresh": "Refresh",
+        "generalInfo": "General Information",
+        "statisticsTitle": "Statistics",
+        "operatingHours": "Operating Hours",
+        "subOffices": "Sub-offices",
+        "subOfficesMore": "+{count} more",
+        "parent": "Parent",
+        "fieldType": "Type",
+        "restore": "Restore",
+        "restoring": "Restoring…",
+        "restored": "Office restored successfully.",
+        "restoredTitle": "Restored",
+        "deleted": "Deleted",
+        "backBtn": "Back"
+      },
+      "stats": {
+        "beneficiaries": "Beneficiaries",
+        "documents": "Documents",
+        "aiBudget": "AI Budget"
       },
       "tree": {
         "loading": "Loading offices…",
