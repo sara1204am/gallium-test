@@ -171,7 +171,15 @@ async function seedAdminRoleAndMapping() {
 async function seedHQOffice() {
   await prisma.office.upsert({
     where: { id: HQ_OFFICE_ID },
-    update: { updatedAt: Date.now() },
+    update: {
+      typeId: 'HQ',
+      icon: '🏢',
+      countryCt: 'United States',
+      cityCt: 'New York',
+      gpsCoordinates: '40.7128,-74.0060',
+      hours: [{ days: 'Mon-Fri', openTime: '09:00', closeTime: '17:00' }],
+      updatedAt: Date.now(),
+    },
     create: {
       id: HQ_OFFICE_ID,
       name: 'Headquarters',
@@ -1378,7 +1386,14 @@ async function seedDemoData() {
   // Nested offices: create 2 regional branches under HQ
   const regionaNorth = await prisma.office.upsert({
     where: { id: 'seed-office-north-00000000000000' },
-    update: { updatedAt: Date.now() },
+    update: {
+      typeId: 'REGIONAL_OFFICE',
+      icon: '🌎',
+      countryCt: 'United States',
+      cityCt: 'Boston',
+      gpsCoordinates: '42.3601,-71.0589',
+      updatedAt: Date.now(),
+    },
     create: {
       id: 'seed-office-north-00000000000000',
       name: 'Regional Office - North',
@@ -1396,7 +1411,14 @@ async function seedDemoData() {
 
   const regionaSouth = await prisma.office.upsert({
     where: { id: 'seed-office-south-00000000000000' },
-    update: { updatedAt: Date.now() },
+    update: {
+      typeId: 'REGIONAL_OFFICE',
+      icon: '🌏',
+      countryCt: 'United States',
+      cityCt: 'Miami',
+      gpsCoordinates: '25.7617,-80.1918',
+      updatedAt: Date.now(),
+    },
     create: {
       id: 'seed-office-south-00000000000000',
       name: 'Regional Office - South',
