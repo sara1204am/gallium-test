@@ -14,11 +14,13 @@ export const PATCH = withAuth(async ({ req, claims, params }) => {
   const id = (params as { id: string }).id;
   const body = actionSchema.parse(await req.json());
 
+  const auth = { userId: claims.sub, roles: claims.roles };
+
   if (body.action === 'import') {
-    const result = await importReportTemplate(id, claims.sub);
+    const result = await importReportTemplate(id, auth);
     return json(result, 201);
   }
 
-  const result = await unpublishReportTemplate(id, claims.sub);
+  const result = await unpublishReportTemplate(id, auth);
   return json(result);
 }, { csrf: true, roles: [] });

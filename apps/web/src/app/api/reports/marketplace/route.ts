@@ -20,15 +20,18 @@ export const GET = withAuth(async ({ req, claims }) => {
   const url = new URL(req.url);
   const params = listSchema.parse(Object.fromEntries(url.searchParams));
   const [data, categories] = await Promise.all([
-    listPublishedTemplates({
-      category: params.category,
-      engine: params.engine,
-      search: params.search,
-      tags: params.tags ? params.tags.split(',').filter(Boolean) : undefined,
-      cursor: params.cursor,
-      limit: params.limit,
-      excludeOwnerId: params.excludeOwn ? claims.sub : undefined,
-    }),
+    listPublishedTemplates(
+      {
+        category: params.category,
+        engine: params.engine,
+        search: params.search,
+        tags: params.tags ? params.tags.split(',').filter(Boolean) : undefined,
+        cursor: params.cursor,
+        limit: params.limit,
+        excludeOwnerId: params.excludeOwn ? claims.sub : undefined,
+      },
+      { userId: claims.sub, roles: claims.roles },
+    ),
     getReportTemplateCategories(),
   ]);
   return json({ ...data, categories });
@@ -40,6 +43,6 @@ const publishSchema = z.object({
 
 export const POST = withAuth(async ({ req, claims }) => {
   const body = publishSchema.parse(await req.json());
-  const result = await publishReportTemplate(body.templateId, claims.sub);
+  const result = await publishReportTemplate(body.templateId, { userId: claims.sub, roles: claims.roles });
   return json(result, 200);
 }, { csrf: true, roles: [] });

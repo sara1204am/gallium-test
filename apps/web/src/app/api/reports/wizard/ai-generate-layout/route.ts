@@ -53,7 +53,20 @@ export const POST = withAuth(async ({ req, claims }) => {
     const parsedJson = JSON.parse(raw);
     const validated = outputSchema.parse(parsedJson);
 
-    return json(validated);
+    // Replace AI-generated page IDs (often non-unique strings like "page_1") with
+    // proper UUIDs so React list keys are stable and unique across re-renders.
+    const idMap = new Map<string, string>();
+    const normalizedPages = validated.pages.map((page) => {
+      const newId = crypto.randomUUID();
+      idMap.set(page.id, newId);
+      return { ...page, id: newId };
+    });
+    const selectedPageId =
+      validated.selectedPageId != null
+        ? (idMap.get(validated.selectedPageId) ?? normalizedPages[0]?.id ?? null)
+        : null;
+
+    return json({ ...validated, pages: normalizedPages, selectedPageId });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'AI layout generation failed';
     return error(500, 'ai_layout_generation_failed', msg);

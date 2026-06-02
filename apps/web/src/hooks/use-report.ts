@@ -67,8 +67,9 @@ export function useReport({
       });
 
       if (!genRes.ok) {
-        const body = await genRes.json().catch(() => ({})) as Record<string, unknown>;
-        const message = typeof body['error'] === 'string' ? body['error'] : 'Report generation failed';
+        const body = await genRes.json().catch(() => ({})) as { error?: { code?: string; details?: unknown } };
+        const d = body.error?.details;
+        const message = typeof d === 'string' ? d : body.error?.code ?? 'Report generation failed';
         throw new Error(message);
       }
 

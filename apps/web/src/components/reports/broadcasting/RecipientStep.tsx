@@ -108,6 +108,25 @@ export function RecipientStep({
     onChange(next.length ? { mode: 'explicit', recipients: next } : null);
   }
 
+  // ── Manual Tabs State ─────────────────────────────────────────────────────
+  const [manualTab, setManualTab] = useState<'form' | 'file'>('form');
+  const [manualForm, setManualForm] = useState<Partial<ExplicitRecipient>>({});
+
+  function handleAddManual() {
+    if (!manualForm.externalId?.trim() || !manualForm.name?.trim()) return;
+    const r: ExplicitRecipient = {
+      externalId: manualForm.externalId.trim(),
+      name: manualForm.name.trim(),
+      email: manualForm.email?.trim() || undefined,
+    };
+    const next = picked.some((p) => p.externalId === r.externalId)
+      ? picked
+      : [...picked, r];
+    setPicked(next);
+    onChange({ mode: 'explicit', recipients: next });
+    setManualForm({});
+  }
+
   // ── Manual / CSV ──────────────────────────────────────────────────────────
   function onCsv(rows: RecipientRow[]) {
     const recipients: ExplicitRecipient[] = rows.map((r) => ({
@@ -206,8 +225,78 @@ export function RecipientStep({
       )}
 
       {(!entityMode || mode === 'manual') && (
-        <div className="space-y-2">
-          <RecipientImport onImport={onCsv} />
+        <div className="space-y-4">
+          <div style={{ display: 'flex', borderBottom: '1px solid #e5e7eb', gap: 0 }}>
+            {(['form', 'file'] as const).map((tType) => (
+              <button
+                key={tType}
+                type="button"
+                onClick={() => setManualTab(tType)}
+                style={{
+                  padding: '8px 18px',
+                  fontSize: 13,
+                  fontWeight: manualTab === tType ? 600 : 400,
+                  color: manualTab === tType ? 'var(--color-primary, #2563eb)' : '#6b7280',
+                  borderBottom: `2px solid ${manualTab === tType ? 'var(--color-primary, #2563eb)' : 'transparent'}`,
+                  background: 'none',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  marginBottom: -1,
+                }}
+              >
+                <i className={`pi ${tType === 'form' ? 'pi-pencil' : 'pi-file-import'}`} style={{ marginRight: 6 }} />
+                {tType === 'form' ? 'Ingresar manualmente' : 'Importar archivo'}
+              </button>
+            ))}
+          </div>
+          
+          {manualTab === 'form' && (
+            <div className="border border-gray-200 rounded-xl p-5 bg-white shadow-sm space-y-4">
+               <div className="flex flex-col gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                       <label className="text-xs font-semibold text-gray-700">externalId <span className="text-red-500">*</span></label>
+                       <InputText value={manualForm.externalId || ''} onChange={(e) => setManualForm({...manualForm, externalId: e.target.value})} className="p-2.5 text-sm" placeholder="Identificador único" />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                       <label className="text-xs font-semibold text-gray-700">name <span className="text-red-500">*</span></label>
+                       <InputText value={manualForm.name || ''} onChange={(e) => setManualForm({...manualForm, name: e.target.value})} className="p-2.5 text-sm" placeholder="Nombre completo" />
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                     <label className="text-xs font-semibold text-gray-700">email <span className="text-gray-400 font-normal">(Opcional)</span></label>
+                     <InputText value={manualForm.email || ''} onChange={(e) => setManualForm({...manualForm, email: e.target.value})} className="p-2.5 text-sm" placeholder="correo@ejemplo.com" />
+                  </div>
+                  <Button 
+                    label="Agregar a la lista" 
+                    icon="pi pi-plus" 
+                    size="small" 
+                    className="w-full mt-2 font-semibold" 
+                    onClick={handleAddManual} 
+                    disabled={!manualForm.externalId?.trim() || !manualForm.name?.trim()} 
+                  />
+               </div>
+            </div>
+          )}
+
+          {manualTab === 'file' && (
+             <RecipientImport onImport={onCsv} />
+          )}
+
+          {picked.length > 0 && manualTab === 'form' && (
+             <div className="space-y-2 mt-2">
+                <p className="text-sm font-semibold text-gray-700">{t('selectedCount', { count: picked.length, withEmail })}</p>
+                <ul className="max-h-60 overflow-auto text-sm border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white shadow-sm">
+                  {picked.map((p) => (
+                    <li key={p.externalId} className="flex items-center justify-between py-2.5 px-4 hover:bg-gray-50 transition-colors">
+                      <span className="font-medium text-gray-800">{p.name} <span className="font-normal text-xs font-mono ml-2 text-gray-400">({p.externalId})</span> {p.email ? <span className="text-gray-500 font-normal ml-2">· {p.email}</span> : <span className="text-amber-600 font-normal ml-2">· {t('noEmail')}</span>}</span>
+                      <Button icon="pi pi-times" text size="small" severity="danger" onClick={() => removeIndividual(p.externalId)} className="w-8 h-8 p-0" />
+                    </li>
+                  ))}
+                </ul>
+             </div>
+          )}
+
           {bindingParam && <p className="text-xs text-amber-600">{t('manualEntityWarning')}</p>}
         </div>
       )}

@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { verifyAccessToken, type AccessClaims } from '@/server/auth/jwt';
 import { COOKIE_NAMES } from '@/server/auth/cookies';
@@ -23,8 +24,13 @@ const DEFAULT_CANVAS: CanvasState = {
   selectedElementIds: [],
 };
 
-export default async function DesignerPage(props: { params: Promise<{ id: string }> }) {
+export default async function DesignerPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ setup?: string }>;
+}) {
   const { id } = await props.params;
+  const { setup } = (await props.searchParams) ?? {};
+  const showDatasourceSetup = setup === 'datasources';
 
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAMES.access)?.value ?? '';
@@ -67,7 +73,7 @@ export default async function DesignerPage(props: { params: Promise<{ id: string
   // ── Existing template ─────────────────────────────────────────────────────
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true },
+    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true },
   });
 
   if (!template) notFound();
@@ -88,23 +94,15 @@ export default async function DesignerPage(props: { params: Promise<{ id: string
     'use server';
     const t = await prisma.reportTemplate.findUnique({
       where: { id },
-      select: {
-        version: true, canvasJson: true, name: true, slug: true,
-        category: true, tags: true, datasources: true, parameters: true,
-        engine: true, ownerId: true,
-      },
+      select: { version: true, canvasJson: true },
     });
     if (!t) return;
-
-    const draftId = crypto.randomUUID();
-
     await prisma.$transaction([
-      // 1. Mark the current template as published
       prisma.reportTemplate.update({
         where: { id },
-        data: { isPublished: true, updatedAt: Date.now() / 1000 },
+        // Keep lifecycleStatus in sync with isPublished (BL-03).
+        data: { isPublished: true, lifecycleStatus: 'published', updatedAt: Date.now() / 1000 },
       }),
-      // 2. Snapshot the published canvas as a version
       prisma.reportTemplateVersion.create({
         data: {
           id: crypto.randomUUID(),
@@ -115,38 +113,50 @@ export default async function DesignerPage(props: { params: Promise<{ id: string
           createdBy: claims?.sub ?? 'system',
         },
       }),
-      // 3. Create a fresh draft copy for continued editing
-      prisma.reportTemplate.create({
-        data: {
-          id: draftId,
-          name: t.name,
-          slug: `${t.slug}-draft-${draftId.slice(0, 8)}`,
-          category: t.category ?? 'general',
-          tags: t.tags as string[],
-          version: t.version,
-          engine: t.engine as 'auto' | 'frontend' | 'backend',
-          canvasJson: t.canvasJson as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['canvasJson'],
-          datasources: t.datasources as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['datasources'],
-          parameters: t.parameters as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['parameters'],
-          ownerId: t.ownerId,
-          isPublished: false,
-          updatedAt: Date.now() / 1000,
-        },
-      }),
     ]);
   }
 
+  async function unpublishTemplate(): Promise<void> {
+    'use server';
+    await prisma.reportTemplate.update({
+      where: { id },
+      data: { isPublished: false, lifecycleStatus: 'draft', updatedAt: Date.now() / 1000 },
+    });
+  }
+
+  const tMarket = await getTranslations('reports.marketplace');
+
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {showDatasourceSetup && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '10px 16px',
+            background: 'var(--color-warning-bg, #fff7ed)',
+            borderBottom: '1px solid var(--color-border)',
+            color: 'var(--color-warning-fg, #9a3412)',
+            fontSize: 13,
+          }}
+        >
+          <i className="pi pi-exclamation-triangle" />
+          <span>{tMarket('datasourceSetupNotice')}</span>
+        </div>
+      )}
       <DesignerWorkspace
         templateId={template.id}
         templateName={template.name}
         templateVersion={template.version}
+        isPublished={template.isPublished}
         initialCanvasState={(template.canvasJson as unknown as CanvasState) ?? DEFAULT_CANVAS}
         initialDatasources={(template.datasources as unknown as import('@ga10/shared').Datasource[]) ?? []}
         canPublish={canPublish}
         onSaveCanvas={saveCanvas}
         onPublish={publishTemplate}
+        onUnpublish={unpublishTemplate}
       />
     </div>
   );

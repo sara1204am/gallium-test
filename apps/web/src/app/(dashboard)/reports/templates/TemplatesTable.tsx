@@ -8,24 +8,127 @@ import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { ReportButton } from '@/components/reports/viewer/ReportButton';
 
+type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
+type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
+
 interface TemplateRow {
   id: string;
   name: string;
   slug: string;
   category: string | null;
   isPublished: boolean;
+  lifecycleStatus: string;
   createdAt: Date;
   versions: { id: string }[];
+  // BL-05: true when this imported copy's marketplace source has changed.
+  updateAvailable?: boolean;
 }
 
 interface Props {
   templates: TemplateRow[];
 }
 
+// Status → PrimeReact Tag severity + i18n label key.
+const STATUS_META: Record<LifecycleStatus, { severity: 'warning' | 'info' | 'success' | 'danger'; key: string; icon?: string }> = {
+  draft: { severity: 'warning', key: 'draft' },
+  in_review: { severity: 'info', key: 'inReview', icon: 'pi pi-clock' },
+  published: { severity: 'success', key: 'published', icon: 'pi pi-check-circle' },
+  deprecated: { severity: 'danger', key: 'deprecated', icon: 'pi pi-ban' },
+};
+
+function readCsrf(): string | undefined {
+  return document.cookie
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('zn45_csrf='))
+    ?.split('=')[1];
+}
+
 export default function TemplatesTable({ templates }: Props) {
   const t = useTranslations('reports.templates');
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [transitioningId, setTransitioningId] = useState<string | null>(null);
+
+  async function handleTogglePublish(tmpl: TemplateRow) {
+    setTogglingId(tmpl.id);
+    try {
+      const csrf = readCsrf();
+      const res = await fetch(`/api/reports/templates/${tmpl.id}/publish`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify({ isPublished: !tmpl.isPublished }),
+      });
+      if (!res.ok) throw new Error('Error');
+      router.refresh();
+    } catch {
+      alert(`No se pudo ${tmpl.isPublished ? 'despublicar' : 'publicar'} la plantilla.`);
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
+  async function handleLifecycle(tmpl: TemplateRow, action: LifecycleAction) {
+    setTransitioningId(tmpl.id);
+    try {
+      const csrf = readCsrf();
+      const res = await fetch(`/api/reports/templates/${tmpl.id}/lifecycle`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) throw new Error('Error');
+      router.refresh();
+    } catch {
+      alert(t('transitionError'));
+    } finally {
+      setTransitioningId(null);
+    }
+  }
+
+  async function runSourceSync(tmpl: TemplateRow, action: 'sync' | 'ignore') {
+    setTransitioningId(tmpl.id);
+    try {
+      const csrf = readCsrf();
+      const res = await fetch(`/api/reports/templates/${tmpl.id}/source-sync`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
+        },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) throw new Error('Error');
+      router.refresh();
+    } catch {
+      alert(t('transitionError'));
+    } finally {
+      setTransitioningId(null);
+    }
+  }
+
+  function handleSourceSync(tmpl: TemplateRow, action: 'sync' | 'ignore') {
+    if (action === 'ignore') {
+      runSourceSync(tmpl, 'ignore');
+      return;
+    }
+    // Sync is destructive to local edits → confirm first (D6).
+    confirmDialog({
+      message: t('syncConfirm'),
+      header: t('sync'),
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: t('sync'),
+      rejectLabel: t('reject'),
+      accept: () => runSourceSync(tmpl, 'sync'),
+    });
+  }
 
   function handleDelete(tmpl: TemplateRow) {
     confirmDialog({
@@ -38,11 +141,7 @@ export default function TemplatesTable({ templates }: Props) {
       accept: async () => {
         setDeletingId(tmpl.id);
         try {
-          const csrf = document.cookie
-            .split(';')
-            .map((c) => c.trim())
-            .find((c) => c.startsWith('zn45_csrf='))
-            ?.split('=')[1];
+          const csrf = readCsrf();
 
           const res = await fetch(`/api/reports/templates/${tmpl.id}`, {
             method: 'DELETE',
@@ -75,54 +174,154 @@ export default function TemplatesTable({ templates }: Props) {
           </tr>
         </thead>
         <tbody>
-          {templates.map((tmpl) => (
-            <tr key={tmpl.id} className="border-b hover:bg-gray-50">
-              <td className="py-2 pr-4 font-medium">{tmpl.name}</td>
-              <td className="py-2 pr-4 font-mono text-xs text-gray-500">{tmpl.slug}</td>
-              <td className="py-2 pr-4 text-xs">{tmpl.category ?? '—'}</td>
-              <td className="py-2 pr-4">
-                <Tag
-                  value={tmpl.isPublished ? t('published') : t('draft')}
-                  severity={tmpl.isPublished ? 'success' : 'warning'}
-                  rounded
-                  icon={tmpl.isPublished ? 'pi pi-check-circle' : undefined}
-                  className="px-2"
-                />
-              </td>
-              <td className="py-2 pr-4 text-xs text-gray-500">
-                {new Date(tmpl.createdAt).toLocaleDateString()}
-              </td>
-              <td className="py-2">
-                <div className="flex items-center gap-2">
-                  <Link href={`/reports/designer/${tmpl.id}`}>
-                    <Button
-                      label={t('edit')}
-                      icon="pi pi-file-edit"
-                      size="small"
-                    />
-                  </Link>
-                  {tmpl.isPublished && (
-                    <div className="scale-90 origin-left">
-                      <ReportButton
-                        templateId={tmpl.id}
-                        label={t('generate')}
-                        onGenerated={(url) => window.open(url, '_blank')}
+          {templates.map((tmpl) => {
+            const status = (STATUS_META[tmpl.lifecycleStatus as LifecycleStatus] ?? STATUS_META.draft);
+            const busy = transitioningId === tmpl.id;
+            return (
+              <tr key={tmpl.id} className="border-b hover:bg-gray-50">
+                <td className="py-2 pr-4 font-medium">{tmpl.name}</td>
+                <td className="py-2 pr-4 font-mono text-xs text-gray-500">{tmpl.slug}</td>
+                <td className="py-2 pr-4 text-xs">{tmpl.category ?? '—'}</td>
+                <td className="py-2 pr-4">
+                  <div className="flex items-center gap-1">
+                    <Tag value={t(status.key)} severity={status.severity} rounded icon={status.icon} className="px-2" />
+                    {tmpl.updateAvailable && (
+                      <Tag value={t('updateAvailable')} severity="info" rounded icon="pi pi-arrow-circle-down" className="px-2" />
+                    )}
+                  </div>
+                </td>
+                <td className="py-2 pr-4 text-xs text-gray-500">
+                  {new Date(tmpl.createdAt).toLocaleDateString()}
+                </td>
+                <td className="py-2">
+                  <div className="flex items-center gap-2">
+                    <Link href={`/reports/designer/${tmpl.id}`}>
+                      <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined />
+                    </Link>
+
+                    {tmpl.isPublished && (
+                      <div className="scale-90 origin-left">
+                        <ReportButton
+                          templateId={tmpl.id}
+                          label={t('generate')}
+                          onGenerated={(url) => window.open(url, '_blank')}
+                        />
+                      </div>
+                    )}
+
+                    {/* draft → send to review (author) or direct publish (report:publish) */}
+                    {tmpl.lifecycleStatus === 'draft' && (
+                      <>
+                        <Button
+                          icon="pi pi-send"
+                          size="small"
+                          severity="info"
+                          text
+                          loading={busy}
+                          onClick={() => handleLifecycle(tmpl, 'submit_review')}
+                          tooltip={t('submitReview')}
+                        />
+                        <Button
+                          icon="pi pi-cloud-upload"
+                          size="small"
+                          severity="success"
+                          text
+                          loading={togglingId === tmpl.id}
+                          onClick={() => handleTogglePublish(tmpl)}
+                          tooltip={t('publish')}
+                        />
+                      </>
+                    )}
+
+                    {/* in_review → approve / reject (report:publish) */}
+                    {tmpl.lifecycleStatus === 'in_review' && (
+                      <>
+                        <Button
+                          icon="pi pi-check"
+                          size="small"
+                          severity="success"
+                          text
+                          loading={busy}
+                          onClick={() => handleLifecycle(tmpl, 'approve')}
+                          tooltip={t('approve')}
+                        />
+                        <Button
+                          icon="pi pi-times"
+                          size="small"
+                          severity="warning"
+                          text
+                          loading={busy}
+                          onClick={() => handleLifecycle(tmpl, 'reject')}
+                          tooltip={t('reject')}
+                        />
+                      </>
+                    )}
+
+                    {/* published → deprecate (D3: retiro correcto; sin 'despublicar'
+                        para no romper consumidores por accidente) */}
+                    {tmpl.lifecycleStatus === 'published' && (
+                      <Button
+                        icon="pi pi-ban"
+                        size="small"
+                        severity="danger"
+                        text
+                        loading={busy}
+                        onClick={() => handleLifecycle(tmpl, 'deprecate')}
+                        tooltip={t('deprecate')}
                       />
-                    </div>
-                  )}
-                  <Button
-                    icon="pi pi-trash"
-                    size="small"
-                    severity="danger"
-                    text
-                    loading={deletingId === tmpl.id}
-                    onClick={() => handleDelete(tmpl)}
-                    title="Eliminar plantilla"
-                  />
-                </div>
-              </td>
-            </tr>
-          ))}
+                    )}
+
+                    {/* deprecated → restore (report:publish) */}
+                    {tmpl.lifecycleStatus === 'deprecated' && (
+                      <Button
+                        icon="pi pi-refresh"
+                        size="small"
+                        severity="success"
+                        text
+                        loading={busy}
+                        onClick={() => handleLifecycle(tmpl, 'restore')}
+                        tooltip={t('restore')}
+                      />
+                    )}
+
+                    {/* BL-05: source updated → sync (pull) or ignore */}
+                    {tmpl.updateAvailable && (
+                      <>
+                        <Button
+                          icon="pi pi-arrow-circle-down"
+                          size="small"
+                          severity="info"
+                          text
+                          loading={busy}
+                          onClick={() => handleSourceSync(tmpl, 'sync')}
+                          tooltip={t('sync')}
+                        />
+                        <Button
+                          icon="pi pi-bell-slash"
+                          size="small"
+                          severity="secondary"
+                          text
+                          loading={busy}
+                          onClick={() => handleSourceSync(tmpl, 'ignore')}
+                          tooltip={t('ignoreUpdate')}
+                        />
+                      </>
+                    )}
+
+                    <Button
+                      icon="pi pi-trash"
+                      size="small"
+                      severity="danger"
+                      text
+                      loading={deletingId === tmpl.id}
+                      onClick={() => handleDelete(tmpl)}
+                      title="Eliminar plantilla"
+                    />
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
           {templates.length === 0 && (
             <tr>
               <td colSpan={6} className="text-muted-foreground py-8 text-center text-sm">

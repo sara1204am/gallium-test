@@ -447,6 +447,8 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     case 'DELETE_PAGE': {
       if (present.pages.length <= 1) return state;
       const remaining = present.pages.filter((p) => p.id !== action.pageId);
+      // Safety: never allow filter to wipe all pages (e.g. duplicate IDs)
+      if (remaining.length === 0) return state;
       const newSelectedId = present.selectedPageId === action.pageId
         ? (remaining[0]?.id ?? null)
         : present.selectedPageId;
@@ -525,6 +527,25 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
 
 // ─── Initial state factory ────────────────────────────────────────────────────
 
+// Assign fresh UUIDs to any duplicate page IDs (can happen with AI-generated canvases).
+function normalizePageIds(canvas: CanvasState): CanvasState {
+  const seen = new Set<string>();
+  let dirty = false;
+  const pages = canvas.pages.map((p) => {
+    if (seen.has(p.id)) {
+      dirty = true;
+      return { ...p, id: uuid() };
+    }
+    seen.add(p.id);
+    return p;
+  });
+  if (!dirty) return canvas;
+  const selectedPageId = pages.some((p) => p.id === canvas.selectedPageId)
+    ? canvas.selectedPageId
+    : (pages[0]?.id ?? null);
+  return { ...canvas, pages, selectedPageId };
+}
+
 export function makeInitialCanvasState(overrides?: Partial<CanvasState>): CanvasState {
   const firstPage = defaultPage();
   return {
@@ -555,7 +576,7 @@ export interface UseReportCanvasReturn {
 export function useReportCanvas(initialState?: CanvasState): UseReportCanvasReturn {
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     past: [],
-    present: initialState ?? makeInitialCanvasState(),
+    present: normalizePageIds(initialState ?? makeInitialCanvasState()),
     future: [],
     clipboard: null,
     gridConfig: { size: 16, visible: true, snap: true },

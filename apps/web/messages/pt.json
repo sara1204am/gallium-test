@@ -3105,7 +3105,24 @@
         "create": "[TODO] Create and open editor",
         "creating": "[TODO] Creating…",
         "nameRequired": "[TODO] Template name is required."
-      }
+      },
+      "inReview": "[TODO] In review",
+      "deprecated": "[TODO] Deprecated",
+      "submitReview": "[TODO] Send to review",
+      "approve": "[TODO] Approve & publish",
+      "reject": "[TODO] Reject",
+      "deprecate": "[TODO] Deprecate",
+      "restore": "[TODO] Restore",
+      "publish": "[TODO] Publish",
+      "unpublish": "[TODO] Unpublish",
+      "transitionError": "[TODO] Could not change the template status. Please try again.",
+      "reviewQueue": "Fila de revisão",
+      "reviewQueueLink": "Fila de revisão",
+      "reviewEmpty": "Nenhum modelo em revisão.",
+      "updateAvailable": "Atualização disponível",
+      "sync": "Sincronizar",
+      "ignoreUpdate": "Ignorar atualização",
+      "syncConfirm": "Sincronizar trará o conteúdo atual do modelo original e substituirá suas alterações locais. Continuar?"
     },
     "designer": {
       "title": "Editor de relatórios"
@@ -3138,14 +3155,15 @@
     },
     "marketplace": {
       "title": "Marketplace",
-      "subtitle": "[TODO] Browse and import shared report templates from your organization.",
-      "searchPlaceholder": "[TODO] Search templates…",
-      "allCategories": "[TODO] All categories",
-      "empty": "[TODO] No published templates found.",
-      "import": "[TODO] Import",
-      "importing": "[TODO] Importing…",
-      "imported": "[TODO] Imported",
-      "importedCount": "[TODO] {count} template(s) imported to your library"
+      "subtitle": "Explore e importe modelos de relatório compartilhados pela sua organização.",
+      "searchPlaceholder": "Buscar modelos…",
+      "allCategories": "Todas as categorias",
+      "empty": "Nenhum modelo publicado encontrado.",
+      "import": "Importar",
+      "importing": "Importando…",
+      "imported": "Importado",
+      "importedCount": "{count} modelo(s) importado(s) para sua biblioteca",
+      "datasourceSetupNotice": "Este modelo usa fontes de dados que precisam ser configuradas antes de gerar relatórios."
     },
     "admin": {
       "pki": {

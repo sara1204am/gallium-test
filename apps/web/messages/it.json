@@ -3105,7 +3105,24 @@
         "create": "[TODO] Create and open editor",
         "creating": "[TODO] Creating…",
         "nameRequired": "[TODO] Template name is required."
-      }
+      },
+      "inReview": "[TODO] In review",
+      "deprecated": "[TODO] Deprecated",
+      "submitReview": "[TODO] Send to review",
+      "approve": "[TODO] Approve & publish",
+      "reject": "[TODO] Reject",
+      "deprecate": "[TODO] Deprecate",
+      "restore": "[TODO] Restore",
+      "publish": "[TODO] Publish",
+      "unpublish": "[TODO] Unpublish",
+      "transitionError": "[TODO] Could not change the template status. Please try again.",
+      "reviewQueue": "Coda di revisione",
+      "reviewQueueLink": "Coda di revisione",
+      "reviewEmpty": "Nessun modello in revisione.",
+      "updateAvailable": "Aggiornamento disponibile",
+      "sync": "Sincronizza",
+      "ignoreUpdate": "Ignora aggiornamento",
+      "syncConfirm": "La sincronizzazione importerà il contenuto attuale del modello originale e sostituirà le tue modifiche locali. Continuare?"
     },
     "designer": {
       "title": "Editor di rapporti"
@@ -3138,14 +3155,15 @@
     },
     "marketplace": {
       "title": "Marketplace",
-      "subtitle": "[TODO] Browse and import shared report templates from your organization.",
-      "searchPlaceholder": "[TODO] Search templates…",
-      "allCategories": "[TODO] All categories",
-      "empty": "[TODO] No published templates found.",
-      "import": "[TODO] Import",
-      "importing": "[TODO] Importing…",
-      "imported": "[TODO] Imported",
-      "importedCount": "[TODO] {count} template(s) imported to your library"
+      "subtitle": "Esplora e importa i modelli di report condivisi dalla tua organizzazione.",
+      "searchPlaceholder": "Cerca modelli…",
+      "allCategories": "Tutte le categorie",
+      "empty": "Nessun modello pubblicato trovato.",
+      "import": "Importa",
+      "importing": "Importazione…",
+      "imported": "Importato",
+      "importedCount": "{count} modello/i importato/i nella tua libreria",
+      "datasourceSetupNotice": "Questo modello usa origini dati da configurare prima di generare report."
     },
     "admin": {
       "pki": {

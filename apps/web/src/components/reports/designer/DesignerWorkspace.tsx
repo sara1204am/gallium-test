@@ -21,22 +21,26 @@ interface DesignerWorkspaceProps {
   templateId: string;
   templateName: string;
   templateVersion?: string;
+  isPublished?: boolean;
   initialCanvasState?: CanvasState;
   initialDatasources?: Datasource[];
   canPublish?: boolean;
   onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
   onPublish?: () => Promise<void>;
+  onUnpublish?: () => Promise<void>;
 }
 
 export function DesignerWorkspace({
   templateId,
   templateName,
   templateVersion,
+  isPublished: isPublishedProp = false,
   initialCanvasState,
   initialDatasources = [],
   canPublish,
   onSaveCanvas,
   onPublish,
+  onUnpublish,
 }: DesignerWorkspaceProps) {
   const canvas = useReportCanvas(initialCanvasState);
   const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone, clipboard } = canvas;
@@ -56,6 +60,7 @@ export function DesignerWorkspace({
   const [zoom, setZoom] = useState(1.0);
   const [hoveredElementId, setHoveredElementId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | 'saving'>('saved');
+  const [isPublished, setIsPublished] = useState(isPublishedProp);
   const [showPreview, setShowPreview] = useState(false);
   const [showLineage, setShowLineage] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -127,6 +132,7 @@ export function DesignerWorkspace({
     if (!onPublish) return;
     try {
       await onPublish();
+      setIsPublished(true);
       toastRef.current?.show({ severity: 'success', detail: 'Plantilla publicada', life: 3000 });
     } catch (err) {
       toastRef.current?.show({
@@ -136,6 +142,21 @@ export function DesignerWorkspace({
       });
     }
   }, [onPublish]);
+
+  const handleUnpublish = useCallback(async () => {
+    if (!onUnpublish) return;
+    try {
+      await onUnpublish();
+      setIsPublished(false);
+      toastRef.current?.show({ severity: 'info', detail: 'Plantilla despublicada', life: 3000 });
+    } catch (err) {
+      toastRef.current?.show({
+        severity: 'error',
+        detail: err instanceof Error ? err.message : 'Error al despublicar',
+        sticky: true,
+      });
+    }
+  }, [onUnpublish]);
 
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
@@ -185,7 +206,9 @@ export function DesignerWorkspace({
         onZoomChange={setZoom}
         onSave={handleSave}
         onPreview={() => setShowPreview((v) => !v)}
+        isPublished={isPublished}
         onPublish={canPublish ? handlePublish : undefined}
+        onUnpublish={canPublish ? handleUnpublish : undefined}
         onOpenData={() => setShowDataSidebar(true)}
         saveStatus={saveStatus}
         templateName={templateName}
@@ -225,6 +248,7 @@ export function DesignerWorkspace({
                     dispatch({ type: 'ADD_ELEMENT', pageId, element })
                   }
                   clipboard={clipboard}
+                  datasources={datasources}
                 />
 
                 {/* Preview panel (collapsible right) */}

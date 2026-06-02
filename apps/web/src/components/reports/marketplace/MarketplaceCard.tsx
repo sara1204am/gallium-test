@@ -4,6 +4,7 @@ import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
+import type { ImportResult } from './MarketplaceGrid';
 
 const CATEGORY_ICONS: Record<string, string> = {
   general: 'pi-file',
@@ -26,7 +27,7 @@ interface MarketplaceItem {
 
 interface Props {
   item: MarketplaceItem;
-  onImport: (id: string) => Promise<void>;
+  onImport: (id: string) => Promise<ImportResult>;
 }
 
 export function MarketplaceCard({ item, onImport }: Props) {
@@ -37,8 +38,15 @@ export function MarketplaceCard({ item, onImport }: Props) {
   const handleImport = async () => {
     setImporting(true);
     try {
-      await onImport(item.id);
-      router.push('/reports/templates');
+      const result = await onImport(item.id);
+      // BL-06: templates with internal/SQL/relative datasources need
+      // reconfiguration — drop the user into the designer to set them up
+      // instead of the templates list.
+      if (result?.requiresDatasourceSetup) {
+        router.push(`/reports/designer/${result.id}?setup=datasources`);
+      } else {
+        router.push('/reports/templates');
+      }
     } finally {
       setImporting(false);
     }

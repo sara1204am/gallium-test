@@ -9,7 +9,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
 } from '@dnd-kit/core';
-import type { CanvasState, CanvasElement } from '@ga10/shared';
+import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
 import type { CanvasAction, GridConfig, RulerConfig } from '@/hooks/useReportCanvas';
 import { CanvasElementHost } from './CanvasElementHost';
 import { CanvasContextMenu, type ContextMenuState } from './CanvasContextMenu';
@@ -51,6 +51,7 @@ interface ReportCanvasProps {
   activeZone: 'page' | 'header' | 'footer';
   onDropNewElement?: (element: CanvasElement, pageId: string) => void;
   clipboard?: CanvasElement[] | null;
+  datasources?: Datasource[];
 }
 
 export function ReportCanvas({
@@ -65,6 +66,7 @@ export function ReportCanvas({
   activeZone,
   onDropNewElement,
   clipboard,
+  datasources = [],
 }: ReportCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 40, y: 40 });
@@ -292,6 +294,13 @@ export function ReportCanvas({
   const headerZone = canvasState.header?.enabled ? canvasState.header : null;
   const footerZone = canvasState.footer?.enabled ? canvasState.footer : null;
 
+  // Build mockData: keyed by datasource id → sampleData rows (or static data)
+  const mockData: Record<string, unknown> = {};
+  for (const ds of datasources) {
+    const rows = ds.sampleData ?? (ds.type === 'static' ? ds.data : undefined);
+    if (rows !== undefined) mockData[ds.id] = rows;
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative' }}>
       {/* Ruler corner + H ruler */}
@@ -395,7 +404,7 @@ export function ReportCanvas({
                           snapSize={gridConfig.snap ? gridConfig.size : 1}
                           pageDimensions={{ w: pageDim.w, h: headerZone.height }}
                         >
-                          <ElementRenderer element={el} mode="design"
+                          <ElementRenderer element={el} mode="design" mockData={mockData}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__header__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>
@@ -495,7 +504,7 @@ export function ReportCanvas({
                       snapSize={gridConfig.snap ? gridConfig.size : 1}
                       pageDimensions={pageDim}
                     >
-                      <ElementRenderer element={el} mode="design"
+                      <ElementRenderer element={el} mode="design" mockData={mockData}
                         onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: currentPage.id, elementId: el.id, patch })}
                       />
                     </CanvasElementHost>
@@ -572,7 +581,7 @@ export function ReportCanvas({
                           snapSize={gridConfig.snap ? gridConfig.size : 1}
                           pageDimensions={{ w: pageDim.w, h: footerZone.height }}
                         >
-                          <ElementRenderer element={el} mode="design"
+                          <ElementRenderer element={el} mode="design" mockData={mockData}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__footer__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>

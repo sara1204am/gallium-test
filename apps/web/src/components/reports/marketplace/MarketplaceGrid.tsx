@@ -21,6 +21,13 @@ interface Props {
   categories: Array<{ category: string; count: number }>;
 }
 
+export interface ImportResult {
+  id: string;
+  name: string;
+  requiresDatasourceSetup?: boolean;
+  datasourcesToReconfigure?: string[];
+}
+
 export function MarketplaceGrid({ initialItems, categories }: Props) {
   const t = useTranslations('reports.marketplace');
   const [search, setSearch] = useState('');
@@ -39,7 +46,7 @@ export function MarketplaceGrid({ initialItems, categories }: Props) {
     return matchSearch && matchCategory;
   });
 
-  const handleImport = useCallback(async (id: string) => {
+  const handleImport = useCallback(async (id: string): Promise<ImportResult> => {
     const csrf = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1];
     const res = await fetch(`/api/reports/marketplace/${id}`, {
       method: 'PATCH',
@@ -51,8 +58,10 @@ export function MarketplaceGrid({ initialItems, categories }: Props) {
       body: JSON.stringify({ action: 'import' }),
     });
     if (!res.ok) throw new Error('Import failed');
+    const result = (await res.json()) as ImportResult;
     setImported((prev) => new Set([...prev, id]));
     setItems((prev) => prev.filter((i) => i.id !== id));
+    return result;
   }, []);
 
   return (

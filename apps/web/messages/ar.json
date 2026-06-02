@@ -3105,7 +3105,24 @@
         "create": "[TODO] Create and open editor",
         "creating": "[TODO] Creating…",
         "nameRequired": "[TODO] Template name is required."
-      }
+      },
+      "inReview": "[TODO] In review",
+      "deprecated": "[TODO] Deprecated",
+      "submitReview": "[TODO] Send to review",
+      "approve": "[TODO] Approve & publish",
+      "reject": "[TODO] Reject",
+      "deprecate": "[TODO] Deprecate",
+      "restore": "[TODO] Restore",
+      "publish": "[TODO] Publish",
+      "unpublish": "[TODO] Unpublish",
+      "transitionError": "[TODO] Could not change the template status. Please try again.",
+      "reviewQueue": "[TODO] Review queue",
+      "reviewQueueLink": "[TODO] Review queue",
+      "reviewEmpty": "[TODO] No templates in review.",
+      "updateAvailable": "[TODO] Update available",
+      "sync": "[TODO] Sync",
+      "ignoreUpdate": "[TODO] Ignore update",
+      "syncConfirm": "[TODO] Syncing will pull the source template current content and replace your local changes. Continue?"
     },
     "designer": {
       "title": "محرر التقارير"
@@ -3145,7 +3162,8 @@
       "import": "[TODO] Import",
       "importing": "[TODO] Importing…",
       "imported": "[TODO] Imported",
-      "importedCount": "[TODO] {count} template(s) imported to your library"
+      "importedCount": "[TODO] {count} template(s) imported to your library",
+      "datasourceSetupNotice": "[TODO] This template uses data sources that must be configured before generating reports."
     },
     "admin": {
       "pki": {

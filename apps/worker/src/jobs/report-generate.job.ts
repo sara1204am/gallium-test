@@ -215,6 +215,32 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
 
       await job.updateProgress(75);
 
+      if (template.requiresSignature) {
+        const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
+        const signUrl = `${appUrl}/api/reports/internal/sign`;
+        logger.info({ jobId: job.id, signUrl }, 'Requesting digital signature from web internal API');
+        
+        const res = await fetch(signUrl, {
+          method: 'POST',
+          body: new Uint8Array(fileBuffer),
+          headers: {
+            'x-internal-secret': env.INTERNAL_API_SECRET || '',
+            'x-user-id': userId,
+            'x-generated-report-id': generatedReportId,
+            'x-reason': template.signatureReason || 'Report certification',
+            'Content-Type': 'application/pdf',
+          },
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Failed to sign PDF (status ${res.status}): ${errText}`);
+        }
+
+        const signedArrayBuffer = await res.arrayBuffer();
+        fileBuffer = Buffer.from(signedArrayBuffer);
+      }
+
       const hash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
       const s3Key = `reports/${generatedReportId}.${extension}`;
       await putFile(s3Key, fileBuffer, contentType);

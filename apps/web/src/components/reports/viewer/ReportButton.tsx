@@ -35,7 +35,11 @@ export function ReportButton({
 
   useEffect(() => {
     if (status === 'done' && downloadUrl) {
-      onGenerated?.(downloadUrl);
+      if (onGenerated) {
+        onGenerated(downloadUrl);
+      } else {
+        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      }
     }
   }, [status, downloadUrl, onGenerated]);
 

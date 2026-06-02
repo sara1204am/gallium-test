@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
+import { verifyAccessToken, type AccessClaims } from '@/server/auth/jwt';
+import { COOKIE_NAMES } from '@/server/auth/cookies';
 import { listPublishedTemplates, getReportTemplateCategories } from '@/server/services/report-marketplace.service';
 import { MarketplaceGrid } from '@/components/reports/marketplace/MarketplaceGrid';
 
@@ -7,8 +10,19 @@ export default async function MarketplacePage() {
   const t = await getTranslations('reports.marketplace');
   const tRoot = await getTranslations('reports');
 
+  // Same RSC auth pattern as the designer page: read claims for the
+  // service-layer ACL check (`report:marketplace` read).
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAMES.access)?.value ?? '';
+  let claims: AccessClaims;
+  try {
+    claims = await verifyAccessToken(token);
+  } catch {
+    throw new Error('unauthorized');
+  }
+
   const [{ items }, categories] = await Promise.all([
-    listPublishedTemplates({ limit: 48 }),
+    listPublishedTemplates({ limit: 48 }, { userId: claims.sub, roles: claims.roles }),
     getReportTemplateCategories(),
   ]);
 

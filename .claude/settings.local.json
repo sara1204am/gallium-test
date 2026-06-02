@@ -3,5 +3,8 @@
     "allow": [
       "Bash(set DOTENV_CONFIG_PATH=.env.local)"
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@superpowers-dev": true
   }
 }

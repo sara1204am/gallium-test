@@ -1,0 +1,76 @@
+/**
+ * Tests for PATCH /api/reports/templates/[id]/publish — focus on the D4 guard:
+ * a template in `in_review` cannot be published directly (must go through the
+ * approval flow). Mocks withAuth (passthrough) + the prisma singleton.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+vi.mock('@/server/http/context', () => ({
+  buildContext: vi.fn(() => ({ requestId: 'r1', logger: { error: vi.fn() } })),
+  extractIp: vi.fn(() => '127.0.0.1'),
+}));
+
+vi.mock('@/server/http/with-auth', () => {
+  const requireAuth = vi.fn().mockResolvedValue({ sub: 'admin-1', email: 'a@b.com', roles: ['admin'], officeIds: [] });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const withAuth = (handler: any) => async (req: any, routeCtx?: any) => {
+    const { fromHttpError } = await import('@/server/http/response');
+    const { HttpError, ValidationError } = await import('@/server/http/errors');
+    const { ZodError } = await import('zod');
+    try {
+      const claims = await requireAuth(req);
+      const params = routeCtx?.params ? await routeCtx.params : {};
+      return await handler({ req, ctx: {}, claims, params });
+    } catch (e) {
+      if (e instanceof ZodError) return fromHttpError(new ValidationError(e.flatten()));
+      if (e instanceof HttpError) return fromHttpError(e);
+      return Response.json({ error: { code: 'internal' } }, { status: 500 });
+    }
+  };
+  return { requireAuth, withAuth };
+});
+
+vi.mock('@/server/prisma', () => ({
+  prisma: {
+    reportTemplate: { findFirst: vi.fn(), update: vi.fn() },
+    reportTemplateVersion: { create: vi.fn() },
+  },
+}));
+
+import { PATCH } from './route';
+import { prisma } from '@/server/prisma';
+
+const pt = prisma.reportTemplate as unknown as { findFirst: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+const ptv = prisma.reportTemplateVersion as unknown as { create: ReturnType<typeof vi.fn> };
+
+function req(body: unknown): NextRequest {
+  return new NextRequest('http://localhost/api/reports/templates/t1/publish', {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+const ctx = { params: Promise.resolve({ id: 't1' }) };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('PATCH publish — D4 in_review guard', () => {
+  it('returns 409 when publishing a template that is in_review', async () => {
+    pt.findFirst.mockResolvedValue({ id: 't1', ownerId: 'admin-1', canvasJson: {}, version: '1.0', lifecycleStatus: 'in_review' });
+    const res = await PATCH(req({ isPublished: true }), ctx);
+    expect(res.status).toBe(409);
+    expect(pt.update).not.toHaveBeenCalled();
+  });
+
+  it('publishes normally from draft (happy path) + snapshots a version', async () => {
+    pt.findFirst.mockResolvedValue({ id: 't1', ownerId: 'admin-1', canvasJson: {}, version: '1.0', lifecycleStatus: 'draft' });
+    pt.update.mockResolvedValue({});
+    ptv.create.mockResolvedValue({});
+    const res = await PATCH(req({ isPublished: true }), ctx);
+    expect(res.status).toBe(200);
+    expect(pt.update).toHaveBeenCalledOnce();
+    expect(ptv.create).toHaveBeenCalledOnce();
+  });
+});

@@ -3105,7 +3105,24 @@
         "cancel": "Cancelar",
         "create": "Crear y abrir editor",
         "creating": "Creando…"
-      }
+      },
+      "inReview": "[TODO] In review",
+      "deprecated": "[TODO] Deprecated",
+      "submitReview": "[TODO] Send to review",
+      "approve": "[TODO] Approve & publish",
+      "reject": "[TODO] Reject",
+      "deprecate": "[TODO] Deprecate",
+      "restore": "[TODO] Restore",
+      "publish": "[TODO] Publish",
+      "unpublish": "[TODO] Unpublish",
+      "transitionError": "[TODO] Could not change the template status. Please try again.",
+      "reviewQueue": "Cola de revisión",
+      "reviewQueueLink": "Cola de revisión",
+      "reviewEmpty": "No hay plantillas en revisión.",
+      "updateAvailable": "Actualización disponible",
+      "sync": "Sincronizar",
+      "ignoreUpdate": "Ignorar actualización",
+      "syncConfirm": "Sincronizar traerá el contenido actual de la plantilla original y reemplazará tus cambios locales. ¿Continuar?"
     },
     "designer": {
       "title": "Editor de reportes"
@@ -3138,14 +3155,15 @@
     },
     "marketplace": {
       "title": "Marketplace",
-      "subtitle": "[TODO] Browse and import shared report templates from your organization.",
-      "searchPlaceholder": "[TODO] Search templates…",
-      "allCategories": "[TODO] All categories",
-      "empty": "[TODO] No published templates found.",
-      "import": "[TODO] Import",
-      "importing": "[TODO] Importing…",
-      "imported": "[TODO] Imported",
-      "importedCount": "[TODO] {count} template(s) imported to your library"
+      "subtitle": "Explorá e importá plantillas de reportes compartidas por tu organización.",
+      "searchPlaceholder": "Buscar plantillas…",
+      "allCategories": "Todas las categorías",
+      "empty": "No se encontraron plantillas publicadas.",
+      "import": "Importar",
+      "importing": "Importando…",
+      "imported": "Importada",
+      "importedCount": "{count} plantilla(s) importada(s) a tu biblioteca",
+      "datasourceSetupNotice": "Esta plantilla usa orígenes de datos que debés configurar antes de generar reportes."
     },
     "admin": {
       "pki": {

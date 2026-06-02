@@ -1213,7 +1213,8 @@ function ElementTab({
       const fieldOptions = dsFields.map((f) => ({ label: f, value: f }));
 
       const chartType = String(el.props['chartType'] ?? 'bar');
-      const isPie = chartType === 'pie' || chartType === 'doughnut';
+      const isPie     = chartType === 'pie' || chartType === 'doughnut';
+      const isScatter = chartType === 'scatter';
       const chartNeedsDs = !selectedDs && !singleDs;
 
       return (
@@ -1265,8 +1266,15 @@ function ElementTab({
                 style={dropStyle} pt={dropPt}
               />
             </label>
+            {isPie && (
+              <div style={{ fontSize: 10, color: '#6b7280', background: '#f0fdf4', borderRadius: 5, padding: '4px 8px', lineHeight: 1.5 }}>
+                Agrupa las filas por el campo elegido y suma (o cuenta) los valores.
+              </div>
+            )}
             <label style={labelStyle}>
-              <span>{isPie ? 'Campo categoría (Etiquetas)' : 'Campo etiqueta (Eje X)'}</span>
+              <span>
+                {isPie ? 'Agrupar por' : isScatter ? 'Campo X (numérico)' : 'Campo etiqueta (Eje X)'}
+              </span>
               {fieldOptions.length > 0 ? (
                 <Dropdown
                   value={String(el.props['xField'] ?? '')}
@@ -1280,13 +1288,15 @@ function ElementTab({
                 <InputText
                   value={String(el.props['xField'] ?? '')}
                   onChange={(e) => updateProps({ xField: e.target.value })}
-                  placeholder="categoria"
+                  placeholder={isScatter ? 'campo_x' : 'categoria'}
                   style={txtStyle}
                 />
               )}
             </label>
             <label style={labelStyle}>
-              <span>{isPie ? 'Campo valores' : 'Campo valor (Eje Y)'}</span>
+              <span>
+                {isPie ? 'Campo a sumar (vacío = contar)' : isScatter ? 'Campo Y (numérico)' : 'Campo valor (Eje Y)'}
+              </span>
               {fieldOptions.length > 0 ? (
                 <Dropdown
                   value={String(el.props['yField'] ?? '')}
@@ -1300,11 +1310,16 @@ function ElementTab({
                 <InputText
                   value={String(el.props['yField'] ?? '')}
                   onChange={(e) => updateProps({ yField: e.target.value })}
-                  placeholder="monto"
+                  placeholder={isScatter ? 'campo_y' : 'monto'}
                   style={txtStyle}
                 />
               )}
             </label>
+            {isScatter && (
+              <div style={{ fontSize: 10, color: '#6b7280', background: '#eff6ff', borderRadius: 5, padding: '4px 8px', lineHeight: 1.5 }}>
+                Scatter requiere dos campos numéricos. Cada fila genera un punto (X, Y).
+              </div>
+            )}
             <label style={labelStyle}>
               <span>Color principal</span>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

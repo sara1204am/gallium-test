@@ -877,78 +877,265 @@ async function seedCompleteDemoData() {
 }
 
 async function seedReportTemplates() {
+  // ── Shared palette ──────────────────────────────────────────────────────────
+  const PRIMARY = '#4f46e5';
+  const PRIMARY_LIGHT = '#c7d2fe';
+  const PRIMARY_BG = '#f5f3ff';
+  const GRAY = '#6b7280';
+  const DARK = '#1e1b4b';
+  const TEXT = '#111827';
+  const BORDER = '#e5e7eb';
+
+  // ── Helper: base element fields ─────────────────────────────────────────────
+  const el = (
+    id: string,
+    type: string,
+    x: number, y: number, w: number, h: number,
+    props: Record<string, unknown>,
+    style: Record<string, unknown> = {},
+    binding?: string,
+  ) => ({ id, type, x, y, w, h, locked: false, visible: true, props, style, ...(binding ? { binding } : {}) });
+
+  // ── Datasource objects (new format) ─────────────────────────────────────────
+  const fichaDs = {
+    id: 'ds-ficha-01',
+    name: 'Beneficiario',
+    type: 'internal',
+    queryKey: 'beneficiary-detail',
+    columns: [
+      { key: 'firstName',  label: 'Nombre',      type: 'text', visible: true },
+      { key: 'lastName',   label: 'Apellido',     type: 'text', visible: true },
+      { key: 'email',      label: 'Email',        type: 'text', visible: true },
+      { key: 'status',     label: 'Estado',       type: 'text', visible: true },
+      { key: 'genderCt',   label: 'Género',       type: 'text', visible: true },
+      { key: 'gradeLevel', label: 'Nivel',        type: 'text', visible: true },
+      { key: 'cityCt',     label: 'Ciudad',       type: 'text', visible: true },
+      { key: 'teacherCt',  label: 'Docente',      type: 'text', visible: true },
+      { key: 'birthDate',  label: 'Nacimiento',   type: 'date', visible: true },
+    ],
+    sampleData: [{ firstName: 'Juan', lastName: 'Pérez', email: 'juan@ejemplo.com', status: 'active', genderCt: 'M', gradeLevel: '5to', cityCt: 'La Paz', teacherCt: 'Prof. García', birthDate: '2010-03-15' }],
+  };
+
+  const rosterDs = {
+    id: 'ds-roster-01',
+    name: 'Beneficiarios',
+    type: 'internal',
+    queryKey: 'beneficiary-list',
+    columns: [
+      { key: 'firstName',  label: 'Nombre',   type: 'text', visible: true },
+      { key: 'lastName',   label: 'Apellido', type: 'text', visible: true },
+      { key: 'email',      label: 'Email',    type: 'text', visible: true },
+      { key: 'status',     label: 'Estado',   type: 'text', visible: true },
+      { key: 'genderCt',   label: 'Género',   type: 'text', visible: true },
+      { key: 'gradeLevel', label: 'Nivel',    type: 'text', visible: true },
+      { key: 'cityCt',     label: 'Ciudad',   type: 'text', visible: true },
+    ],
+    sampleData: [
+      { firstName: 'Ana',    lastName: 'García', email: 'ana@ejemplo.com',    status: 'active',   genderCt: 'F', gradeLevel: '4to', cityCt: 'Santa Cruz' },
+      { firstName: 'Carlos', lastName: 'López',  email: 'carlos@ejemplo.com', status: 'active',   genderCt: 'M', gradeLevel: '6to', cityCt: 'Cochabamba' },
+      { firstName: 'María',  lastName: 'Torres', email: 'maria@ejemplo.com',  status: 'inactive', genderCt: 'F', gradeLevel: '3ro', cityCt: 'La Paz'     },
+    ],
+  };
+
+  const constanciaDs = { ...fichaDs, id: 'ds-constancia-01', name: 'Beneficiario' };
+
+  // ── Canvas: ficha-beneficiario ───────────────────────────────────────────────
+  // Individual fact sheet: header strip, 2-column field layout, footer with page number.
+  const fichaCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        // Header strip
+        el('hdr-bg',    'shape', 0,   0,   595, 72,  {}, { backgroundColor: PRIMARY }),
+        el('hdr-title', 'text',  40,  18,  400, 28,  { content: 'Ficha del Beneficiario' }, { fontSize: 20, fontWeight: 'bold', color: '#ffffff' }),
+        el('hdr-org',   'text',  440, 22,  115, 18,  { content: 'Gallium-10' },             { fontSize: 11, color: PRIMARY_LIGHT, textAlign: 'right' }),
+        // Full name row
+        el('name-first', 'text', 40,  92,  240, 30, { content: 'Nombre', datasourceId: fichaDs.id }, { fontSize: 22, fontWeight: 'bold', color: DARK }, 'firstName'),
+        el('name-last',  'text', 290, 92,  265, 30, { content: 'Apellido', datasourceId: fichaDs.id }, { fontSize: 22, fontWeight: 'bold', color: DARK }, 'lastName'),
+        el('name-sep',   'shape', 40, 126, 515, 1,  {}, { backgroundColor: BORDER }),
+        // Status
+        el('status-lbl', 'text', 40,  136, 80,  16, { content: 'Estado:' },                                    { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('status-val', 'text', 125, 136, 200, 16, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: PRIMARY }, 'status'),
+        // Row 1: Email / Género
+        el('email-lbl',  'text', 40,  170, 100, 14, { content: 'Email' },           { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('email-val',  'text', 40,  186, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'email'),
+        el('gender-lbl', 'text', 310, 170, 80,  14, { content: 'Género' },          { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('gender-val', 'text', 310, 186, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'genderCt'),
+        // Row 2: Nivel / Ciudad
+        el('grade-lbl',  'text', 40,  218, 100, 14, { content: 'Nivel / Grado' },   { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('grade-val',  'text', 40,  234, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'gradeLevel'),
+        el('city-lbl',   'text', 310, 218, 80,  14, { content: 'Ciudad' },          { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('city-val',   'text', 310, 234, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'cityCt'),
+        // Row 3: Nacimiento / Docente
+        el('birth-lbl',   'text', 40,  266, 120, 14, { content: 'Fecha de Nacimiento' }, { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('birth-val',   'text', 40,  282, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'birthDate'),
+        el('teacher-lbl', 'text', 310, 266, 80,  14, { content: 'Docente' },            { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('teacher-val', 'text', 310, 282, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'teacherCt'),
+        // Footer
+        el('foot-sep',  'shape', 40,  790, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  798, 300, 14, { content: 'Documento generado por Gallium-10' }, { fontSize: 9, color: GRAY }),
+        el('foot-page', 'page-number', 460, 798, 95, 14, { prefix: 'Pág. ', suffix: '' }, { fontSize: 9, color: GRAY, textAlign: 'right' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Canvas: roster-beneficiarios-oficina ────────────────────────────────────
+  // Table with all beneficiaries for the authenticated user's office(s).
+  const rosterCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        el('hdr-bg',    'shape', 0,  0,  595, 60, {}, { backgroundColor: PRIMARY }),
+        el('hdr-title', 'text',  40, 16, 400, 28, { content: 'Nómina de Beneficiarios' }, { fontSize: 18, fontWeight: 'bold', color: '#ffffff' }),
+        el('hdr-org',   'text',  440, 20, 115, 18, { content: 'Gallium-10' },             { fontSize: 11, color: PRIMARY_LIGHT, textAlign: 'right' }),
+        el('table', 'table', 40, 76, 515, 694, {
+          datasourceId: rosterDs.id,
+          showHeader: true,
+          striped: true,
+          columns: [
+            { field: 'firstName',  header: 'Nombre',   width: 90,  format: 'text', visible: true },
+            { field: 'lastName',   header: 'Apellido', width: 90,  format: 'text', visible: true },
+            { field: 'email',      header: 'Email',    width: 150, format: 'text', visible: true },
+            { field: 'status',     header: 'Estado',   width: 55,  format: 'text', visible: true },
+            { field: 'cityCt',     header: 'Ciudad',   width: 75,  format: 'text', visible: true },
+            { field: 'gradeLevel', header: 'Nivel',    width: 55,  format: 'text', visible: true },
+          ],
+        }, { fontSize: 10 }),
+        el('foot-sep',  'shape', 40,  790, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  798, 300, 14, { content: 'Documento generado por Gallium-10' }, { fontSize: 9, color: GRAY }),
+        el('foot-page', 'page-number', 460, 798, 95, 14, { prefix: 'Pág. ', suffix: '' }, { fontSize: 9, color: GRAY, textAlign: 'right' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Canvas: constancia-beneficiario ─────────────────────────────────────────
+  // Formal certificate with decorative border strips, centered name, QR and signature line.
+  const constanciaCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        // Decorative border strips
+        el('top-bar',    'shape', 0, 0,   595, 14, {}, { backgroundColor: PRIMARY }),
+        el('bottom-bar', 'shape', 0, 828, 595, 14, {}, { backgroundColor: PRIMARY }),
+        // Org header
+        el('org-name', 'text', 40, 30, 515, 22, { content: 'GALLIUM-10' }, { fontSize: 13, fontWeight: 'bold', color: PRIMARY, textAlign: 'center' }),
+        // Certificate title
+        el('cert-title', 'text', 40, 75, 515, 50, { content: 'CONSTANCIA DE INSCRIPCIÓN' }, { fontSize: 26, fontWeight: 'bold', color: DARK, textAlign: 'center' }),
+        // Decorative underline
+        el('title-line', 'shape', 160, 128, 275, 2, {}, { backgroundColor: PRIMARY }),
+        // Intro text
+        el('intro', 'text', 80, 150, 435, 30, { content: 'Por medio de la presente se hace constar que:' }, { fontSize: 13, color: '#374151', textAlign: 'center' }),
+        // Full name (large, centered)
+        el('name-first', 'text', 80,  205, 195, 34, { content: 'Nombre',   datasourceId: constanciaDs.id }, { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'right'  }, 'firstName'),
+        el('name-space', 'text', 278, 205, 40,  34, { content: ' '  },                                     { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'center' }),
+        el('name-last',  'text', 320, 205, 195, 34, { content: 'Apellido', datasourceId: constanciaDs.id }, { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'left'   }, 'lastName'),
+        el('name-line',  'shape', 80, 242, 435, 2,  {}, { backgroundColor: PRIMARY }),
+        // Body text
+        el('body', 'text', 80, 260, 435, 55, { content: 'se encuentra debidamente inscrito/a y activo/a en nuestro programa educativo, habiendo cumplido con todos los requisitos establecidos.' }, { fontSize: 13, color: '#374151', textAlign: 'center' }),
+        // Details box
+        el('details-bg', 'shape', 80, 335, 355, 90, {}, { backgroundColor: PRIMARY_BG, borderWidth: 1, borderColor: '#c4b5fd', borderRadius: 6 }),
+        el('grade-lbl',  'text', 100, 350, 110, 14, { content: 'Nivel / Grado:' }, { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('grade-val',  'text', 215, 350, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'gradeLevel'),
+        el('city-lbl',   'text', 100, 374, 110, 14, { content: 'Ciudad:' },        { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('city-val',   'text', 215, 374, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'cityCt'),
+        el('status-lbl', 'text', 100, 398, 110, 14, { content: 'Estado:' },        { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('status-val', 'text', 215, 398, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'status'),
+        // QR (right of details box)
+        el('qr', 'qr', 452, 340, 65, 65, { value: 'https://gallium-10.app/verify' }, {}),
+        // Signature line
+        el('sig-line',  'shape', 80,  670, 195, 1,  {}, { backgroundColor: '#374151' }),
+        el('sig-label', 'text',  80,  676, 195, 14, { content: 'Autorizado por' }, { fontSize: 9,  color: GRAY,     textAlign: 'center' }),
+        el('sig-org',   'text',  80,  690, 195, 16, { content: 'Gallium-10' },     { fontSize: 10, color: '#374151', fontWeight: 'bold', textAlign: 'center' }),
+        // Footer
+        el('foot-sep',  'shape', 40,  760, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  768, 515, 14, { content: 'Este documento tiene validez oficial. Para verificar su autenticidad, escanee el código QR.' }, { fontSize: 9, color: GRAY, textAlign: 'center' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Parameters (new format — lowercase types) ────────────────────────────────
+  const idParam    = [{ name: 'id', type: 'string', required: true, label: 'Beneficiario', widget: 'entity', source: 'beneficiary', perRecipient: true }] as InputJsonValue;
+  const rosterParams = [
+    { name: 'officeId', type: 'string', required: false, label: 'ID de oficina (vacío = mis oficinas)' },
+    { name: 'status',   type: 'string', required: false, label: 'Estado (active / inactive)' },
+  ] as InputJsonValue;
+
+  // ── Upsert all three templates ───────────────────────────────────────────────
   const templates = [
     {
-      id: 'seed-rpt-ficha-beneficiario-00000',
-      name: 'Beneficiary Fact Sheet',
-      slug: 'ficha-beneficiario',
-      description: 'Individual beneficiary detail report with personal data and enrollment information.',
-      category: 'beneficiary',
-      engine: 'chromium',
-      parameters: [
-        { name: 'id', type: 'String', required: true, description: 'Beneficiary UUID' },
-      ] as InputJsonValue,
-      datasources: [
-        { name: 'beneficiary', type: 'internal', config: { queryName: 'beneficiary-detail' } },
-      ] as InputJsonValue,
-      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:2rem;color:#1a1a1a}h1{font-size:1.5rem;border-bottom:2px solid #4f46e5;padding-bottom:.5rem}.field{display:flex;gap:1rem;padding:.5rem 0;border-bottom:1px solid #e5e7eb}.label{color:#6b7280;width:10rem;flex-shrink:0}</style></head><body><h1>Beneficiary Fact Sheet</h1>{{#with beneficiary.[0]}}<div class="field"><span class="label">Name</span><span>{{firstName}} {{lastName}}</span></div><div class="field"><span class="label">Email</span><span>{{email}}</span></div><div class="field"><span class="label">Status</span><span>{{status}}</span></div><div class="field"><span class="label">Grade</span><span>{{gradeLevel}}</span></div>{{/with}}</body></html>` } as InputJsonValue,
-      ownerId: ADMIN_USER_ID,
-      isPublished: false,
+      id:          'seed-rpt-ficha-beneficiario-00000',
+      name:        'Ficha del Beneficiario',
+      slug:        'ficha-beneficiario',
+      description: 'Ficha individual con datos personales e información de inscripción.',
+      category:    'beneficiary',
+      engine:      'auto',
+      parameters:  idParam,
+      datasources: [fichaDs] as InputJsonValue,
+      canvasJson:  fichaCanvas as unknown as InputJsonValue,
     },
     {
-      id: 'seed-rpt-roster-beneficiarios-000',
-      name: 'Beneficiary Roster',
-      slug: 'roster-beneficiarios-oficina',
-      description: 'Full list of beneficiaries for a given office, suitable for roster printing.',
-      category: 'beneficiary',
-      engine: 'chromium',
-      parameters: [
-        { name: 'officeId', type: 'String', required: false, description: 'Office ID (defaults to user office)' },
-        { name: 'status', type: 'String', required: false, description: 'Filter by status (active/inactive)' },
-      ] as InputJsonValue,
-      datasources: [
-        { name: 'beneficiaries', type: 'internal', config: { queryName: 'beneficiary-list' } },
-      ] as InputJsonValue,
-      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:sans-serif;padding:2rem;color:#1a1a1a}h1{font-size:1.5rem;border-bottom:2px solid #4f46e5;padding-bottom:.5rem;margin-bottom:1rem}table{width:100%;border-collapse:collapse}th{text-align:left;padding:.5rem;background:#f3f4f6;font-size:.85rem;color:#6b7280}td{padding:.5rem;border-bottom:1px solid #e5e7eb;font-size:.9rem}</style></head><body><h1>Beneficiary Roster</h1><table><thead><tr><th>#</th><th>Name</th><th>Email</th><th>Status</th></tr></thead><tbody>{{#each beneficiaries}}<tr><td>{{@index}}</td><td>{{firstName}} {{lastName}}</td><td>{{email}}</td><td>{{status}}</td></tr>{{/each}}</tbody></table></body></html>` } as InputJsonValue,
-      ownerId: ADMIN_USER_ID,
-      isPublished: false,
+      id:          'seed-rpt-roster-beneficiarios-000',
+      name:        'Nómina de Beneficiarios',
+      slug:        'roster-beneficiarios-oficina',
+      description: 'Listado completo de beneficiarios de la oficina del usuario.',
+      category:    'beneficiary',
+      engine:      'auto',
+      parameters:  rosterParams,
+      datasources: [rosterDs] as InputJsonValue,
+      canvasJson:  rosterCanvas as unknown as InputJsonValue,
     },
     {
-      id: 'seed-rpt-constancia-beneficiario0',
-      name: 'Enrollment Certificate',
-      slug: 'constancia-beneficiario',
-      description: 'Formal enrollment certificate for a beneficiary, suitable for official use.',
-      category: 'certificate',
-      engine: 'chromium',
-      parameters: [
-        { name: 'id', type: 'String', required: true, description: 'Beneficiary UUID' },
-      ] as InputJsonValue,
-      datasources: [
-        { name: 'beneficiary', type: 'internal', config: { queryName: 'beneficiary-detail' } },
-      ] as InputJsonValue,
-      canvasJson: { type: 'html', html: `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Georgia,serif;padding:3rem;color:#1a1a1a;text-align:center}.border{border:4px solid #4f46e5;padding:2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem}h1{font-size:2rem;color:#4f46e5;margin:0}p{font-size:1.1rem;line-height:1.8;max-width:32rem}.name{font-size:1.5rem;font-weight:bold;border-bottom:2px solid #4f46e5;padding-bottom:.5rem}.footer{font-size:.85rem;color:#6b7280;margin-top:2rem}</style></head><body><div class="border"><h1>Certificate of Enrollment</h1><p>This certifies that</p>{{#with beneficiary.[0]}}<div class="name">{{firstName}} {{lastName}}</div><p>is duly enrolled and active in our program.</p>{{/with}}<div class="footer">Gallium-10</div></div></body></html>` } as InputJsonValue,
-      ownerId: ADMIN_USER_ID,
-      isPublished: false,
+      id:          'seed-rpt-constancia-beneficiario0',
+      name:        'Constancia de Inscripción',
+      slug:        'constancia-beneficiario',
+      description: 'Constancia formal de inscripción con diseño de certificado y código QR.',
+      category:    'certificate',
+      engine:      'auto',
+      parameters:  idParam,
+      datasources: [constanciaDs] as InputJsonValue,
+      canvasJson:  constanciaCanvas as unknown as InputJsonValue,
     },
   ];
 
   for (const t of templates) {
     await prisma.reportTemplate.upsert({
       where: { id: t.id },
-      update: {},
-      create: {
-        id: t.id,
-        name: t.name,
-        slug: t.slug,
-        description: t.description,
-        category: t.category,
-        engine: t.engine,
-        parameters: t.parameters,
+      // update: always sync the canvas/datasources/engine/isPublished so re-running fixes stale seeds
+      update: {
+        canvasJson:  t.canvasJson,
         datasources: t.datasources,
-        canvasJson: t.canvasJson,
-        ownerId: t.ownerId,
-        isPublished: t.isPublished,
-        updatedAt: Date.now() / 1000,
+        parameters:  t.parameters,
+        engine:      t.engine,
+        isPublished: true,
+        lifecycleStatus: 'published',
+        updatedAt:   Date.now() / 1000,
+      },
+      create: {
+        id:          t.id,
+        name:        t.name,
+        slug:        t.slug,
+        description: t.description,
+        category:    t.category,
+        engine:      t.engine,
+        parameters:  t.parameters,
+        datasources: t.datasources,
+        canvasJson:  t.canvasJson,
+        ownerId:     ADMIN_USER_ID,
+        isPublished: true,
+        lifecycleStatus: 'published',
+        updatedAt:   Date.now() / 1000,
       },
     });
   }

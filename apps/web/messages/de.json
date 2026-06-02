@@ -3105,7 +3105,24 @@
         "create": "[TODO] Create and open editor",
         "creating": "[TODO] Creating…",
         "nameRequired": "[TODO] Template name is required."
-      }
+      },
+      "inReview": "[TODO] In review",
+      "deprecated": "[TODO] Deprecated",
+      "submitReview": "[TODO] Send to review",
+      "approve": "[TODO] Approve & publish",
+      "reject": "[TODO] Reject",
+      "deprecate": "[TODO] Deprecate",
+      "restore": "[TODO] Restore",
+      "publish": "[TODO] Publish",
+      "unpublish": "[TODO] Unpublish",
+      "transitionError": "[TODO] Could not change the template status. Please try again.",
+      "reviewQueue": "Prüfungs-Warteschlange",
+      "reviewQueueLink": "Prüfungs-Warteschlange",
+      "reviewEmpty": "Keine Vorlagen in Prüfung.",
+      "updateAvailable": "Update verfügbar",
+      "sync": "Synchronisieren",
+      "ignoreUpdate": "Update ignorieren",
+      "syncConfirm": "Beim Synchronisieren wird der aktuelle Inhalt der Originalvorlage übernommen und Ihre lokalen Änderungen werden überschrieben. Fortfahren?"
     },
     "designer": {
       "title": "Berichtseditor"
@@ -3138,14 +3155,15 @@
     },
     "marketplace": {
       "title": "Marketplace",
-      "subtitle": "[TODO] Browse and import shared report templates from your organization.",
-      "searchPlaceholder": "[TODO] Search templates…",
-      "allCategories": "[TODO] All categories",
-      "empty": "[TODO] No published templates found.",
-      "import": "[TODO] Import",
-      "importing": "[TODO] Importing…",
-      "imported": "[TODO] Imported",
-      "importedCount": "[TODO] {count} template(s) imported to your library"
+      "subtitle": "Durchsuchen und importieren Sie freigegebene Berichtsvorlagen Ihrer Organisation.",
+      "searchPlaceholder": "Vorlagen suchen…",
+      "allCategories": "Alle Kategorien",
+      "empty": "Keine veröffentlichten Vorlagen gefunden.",
+      "import": "Importieren",
+      "importing": "Wird importiert…",
+      "imported": "Importiert",
+      "importedCount": "{count} Vorlage(n) in Ihre Bibliothek importiert",
+      "datasourceSetupNotice": "Diese Vorlage verwendet Datenquellen, die vor dem Erstellen von Berichten konfiguriert werden müssen."
     },
     "admin": {
       "pki": {

@@ -3150,8 +3150,25 @@
                                       "empty":  "No templates found.",
                                       "published":  "Published",
                                       "draft":  "Draft",
+                                      "inReview":  "In review",
+                                      "deprecated":  "Deprecated",
                                       "edit":  "Edit",
                                       "generate":  "Generate",
+                                      "submitReview":  "Send to review",
+                                      "approve":  "Approve & publish",
+                                      "reject":  "Reject",
+                                      "deprecate":  "Deprecate",
+                                      "restore":  "Restore",
+                                      "publish":  "Publish",
+                                      "unpublish":  "Unpublish",
+                                      "transitionError":  "Could not change the template status. Please try again.",
+                                      "reviewQueue":  "Review queue",
+                                      "reviewQueueLink":  "Review queue",
+                                      "reviewEmpty":  "No templates in review.",
+                                      "updateAvailable":  "Update available",
+                                      "sync":  "Sync",
+                                      "ignoreUpdate":  "Ignore update",
+                                      "syncConfirm":  "Syncing will pull the source template's current content and replace your local changes. Continue?",
                                       "columns":  {
                                                       "name":  "Name",
                                                       "slug":  "Slug",
@@ -3411,7 +3428,8 @@
                                         "import":  "Import",
                                         "importing":  "Importing…",
                                         "imported":  "Imported",
-                                        "importedCount":  "{count} template(s) imported to your library"
+                                        "importedCount":  "{count} template(s) imported to your library",
+                                        "datasourceSetupNotice":  "This template uses data sources that must be configured before generating reports."
                                     },
                     "admin":  {
                                   "monitor":  {

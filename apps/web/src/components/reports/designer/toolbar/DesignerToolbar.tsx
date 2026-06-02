@@ -17,7 +17,9 @@ interface DesignerToolbarProps {
   onZoomChange: (z: number) => void;
   onSave: () => void;
   onPreview: () => void;
+  isPublished?: boolean;
   onPublish?: () => void;
+  onUnpublish?: () => void;
   onOpenData?: () => void;
   saveStatus: 'saved' | 'unsaved' | 'saving';
   templateName: string;
@@ -94,7 +96,9 @@ export function DesignerToolbar({
   onZoomChange,
   onSave,
   onPreview,
+  isPublished = false,
   onPublish,
+  onUnpublish,
   onOpenData,
   saveStatus,
   templateName,
@@ -385,15 +389,42 @@ export function DesignerToolbar({
           onClick={onPreview}
         />
         {canPublish && (
-          <Button
-            icon="pi pi-send"
-            size="small"
-            severity="success"
-            style={{ height: 30, width: 30, padding: 0, flexShrink: 0 }}
-            tooltip="Publicar plantilla"
-            tooltipOptions={{ position: 'left' }}
-            onClick={onPublish}
-          />
+          isPublished ? (
+            /* Published state: badge + unpublish option */
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                height: 26, padding: '0 8px', borderRadius: 6,
+                background: '#dcfce7', color: '#16a34a',
+                fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
+              }}>
+                <i className="pi pi-check-circle" style={{ fontSize: 10 }} />
+                Publicada
+              </span>
+              <Button
+                icon="pi pi-times-circle"
+                size="small"
+                severity="secondary"
+                text
+                style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                tooltip="Despublicar (volver a borrador)"
+                tooltipOptions={{ position: 'left' }}
+                onClick={onUnpublish}
+              />
+            </div>
+          ) : (
+            /* Draft state: publish button */
+            <Button
+              label="Publicar"
+              icon="pi pi-send"
+              size="small"
+              severity="success"
+              style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
+              tooltip="Publicar plantilla"
+              tooltipOptions={{ position: 'left' }}
+              onClick={onPublish}
+            />
+          )
         )}
         <Button
           icon="pi pi-save"

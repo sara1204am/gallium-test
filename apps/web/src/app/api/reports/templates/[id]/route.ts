@@ -6,12 +6,13 @@ import { prisma } from '@/server/prisma';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Returns name + datasources so wizards can render per-datasource param inputs.
+// Returns name + datasources + declared parameters so wizards can render the
+// param inputs the report actually requires (params live at the report level).
 export const GET = withAuth<{ id: string }>(async ({ params }) => {
   const { id } = await params;
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, datasources: true },
+    select: { id: true, name: true, datasources: true, parameters: true },
   });
   if (!template) throw new NotFoundError(`Template ${id}`);
   return json(template);
