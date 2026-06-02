@@ -42,13 +42,13 @@ export default function BroadcastProgress({
     sentCount: 0,
     failedCount: 0,
     totalCount,
-    done: initialStatus === 'done',
+    done: initialStatus === 'done' || initialStatus === 'failed' || initialStatus === 'cancelled',
   });
 
   const eventSourceRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
-    if (initialStatus === 'done' || initialStatus === 'cancelled') return;
+    if (initialStatus === 'done' || initialStatus === 'cancelled' || initialStatus === 'failed') return;
 
     const es = new EventSource(`/api/reports/broadcasting/${broadcastId}/progress`);
     eventSourceRef.current = es;

@@ -45,6 +45,7 @@ import { aiSpendRefreshJob } from './scheduler/ai-spend-refresh';
 import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
+import { broadcastReaperJob } from './scheduler/broadcast-reaper';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { mountMcp } from './mcp-runtime';
 
@@ -86,6 +87,7 @@ if (env.SCHEDULER_AI_SPEND_REFRESH_ENABLED)       scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
+if (env.SCHEDULER_BROADCAST_REAPER_ENABLED)       scheduler.addSimpleIntervalJob(broadcastReaperJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);

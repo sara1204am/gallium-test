@@ -36,12 +36,12 @@ export async function GET(
           sentCount: broadcasting.sentCount,
           failedCount: broadcasting.failedCount,
           totalCount: broadcasting.totalCount,
-          done: broadcasting.status === 'done' || broadcasting.status === 'cancelled',
+          done: ['done', 'cancelled', 'failed'].includes(broadcasting.status),
         })}\n\n`;
         controller.enqueue(encoder.encode(event));
       }
 
-      if (!broadcasting || broadcasting.status === 'done' || broadcasting.status === 'cancelled') {
+      if (!broadcasting || ['done', 'cancelled', 'failed'].includes(broadcasting.status)) {
         controller.close();
         return;
       }
