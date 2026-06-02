@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { OFFICE_TYPE_LABELS } from '@/components/offices/office-types';
 import type { OfficeRow } from '@/lib/api/office';
@@ -56,6 +56,8 @@ export interface UseTreeStateReturn {
   expandedKeys: Record<string, boolean>;
   /** Toggle expand/collapse for a single node */
   toggleExpand: (id: string) => void;
+  /** Idempotently expand a single node (never collapses) */
+  forceExpand: (id: string) => void;
   /** Expand every non-deleted node */
   expandAll: () => void;
   /** Collapse every node */
@@ -155,6 +157,10 @@ export function useTreeState(offices: OfficeRow[]): UseTreeStateReturn {
     });
   }
 
+  const forceExpand = useCallback((id: string) => {
+    setExpandedKeys((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
+
   function expandAll() {
     const all: Record<string, boolean> = {};
     offices.filter(o => !o.softDelete).forEach(o => {
@@ -177,6 +183,7 @@ export function useTreeState(offices: OfficeRow[]): UseTreeStateReturn {
   return {
     expandedKeys,
     toggleExpand,
+    forceExpand,
     expandAll,
     collapseAll,
     filter,

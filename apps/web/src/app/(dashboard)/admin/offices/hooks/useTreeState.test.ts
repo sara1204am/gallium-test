@@ -129,6 +129,24 @@ describe('useTreeState', () => {
     });
   });
 
+  // forceExpand
+  describe('forceExpand', () => {
+    it('expands a collapsed node', () => {
+      const { result } = renderHook(() => useTreeState(offices));
+      act(() => { result.current.collapseAll(); });
+      act(() => { result.current.forceExpand('r1'); });
+      expect(result.current.expandedKeys['r1']).toBe(true);
+    });
+
+    it('keeps an already-expanded node expanded (does NOT collapse)', () => {
+      const { result } = renderHook(() => useTreeState(offices));
+      // r1 is expanded by default (has children at depth 0)
+      expect(result.current.expandedKeys['r1']).toBe(true);
+      act(() => { result.current.forceExpand('r1'); });
+      expect(result.current.expandedKeys['r1']).toBe(true);
+    });
+  });
+
   // 3. expandAll / collapseAll
   describe('expandAll / collapseAll', () => {
     it('expandAll: r1 and c1 are both expanded', () => {

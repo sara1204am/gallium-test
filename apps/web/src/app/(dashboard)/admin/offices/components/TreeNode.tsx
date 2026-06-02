@@ -11,6 +11,7 @@
  */
 
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { TypeBadge } from '@/components/offices/badges';
 import { CodeBadge } from '@/components/offices/badges';
 import { StatusDot } from '@/components/offices/badges';
@@ -65,6 +66,7 @@ export function TreeNode({
   onMenu,
   dnd,
 }: TreeNodeProps) {
+  const t = useTranslations('dashboardPages.offices.tree');
   const children = offices.filter(
     (o) => o.officeDependencyId === office.id && !o.softDelete,
   );
@@ -100,7 +102,7 @@ export function TreeNode({
           className="tr-toggle"
           style={{ visibility: hasChildren ? 'visible' : 'hidden' }}
           onClick={(e) => { e.stopPropagation(); onToggle(office.id); }}
-          aria-label={isExpanded ? 'Collapse' : 'Expand'}
+          aria-label={isExpanded ? t('collapse') : t('expand')}
         >
           <i
             className={`pi ${isExpanded ? 'pi-chevron-down' : 'pi-chevron-right'}`}

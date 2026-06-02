@@ -79,6 +79,7 @@ export function OfficeTreeClient() {
   const {
     expandedKeys,
     toggleExpand,
+    forceExpand,
     expandAll,
     collapseAll,
     filter,
@@ -148,7 +149,7 @@ export function OfficeTreeClient() {
     onSuccess: (newOffice, vars) => {
       queryClient.invalidateQueries({ queryKey: ['office-tree'] });
       if (vars.parentId) {
-        toggleExpand(vars.parentId);
+        forceExpand(vars.parentId);
       }
       toast.success(t('tree.createSuccess', { name: newOffice.name ?? newOffice.code }));
       setQuickAddParentId(null);
@@ -203,7 +204,7 @@ export function OfficeTreeClient() {
   // ── Action handlers ────────────────────────────────────────────────────────
 
   const handleEdit = useCallback(
-    (id: string) => router.push(`/admin/offices/${id}`),
+    (id: string) => router.push(`/admin/offices/${id}/edit`),
     [router],
   );
 
