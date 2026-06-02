@@ -36,14 +36,19 @@ vi.mock('@/server/reports/datasource-resolver', () => ({
 }));
 
 vi.mock('@/server/storage/storage', () => ({
-  storage: { presign: vi.fn(async () => 'https://signed') },
+  storage: {
+    presign: vi.fn(async () => 'https://signed'),
+    put: vi.fn(async (key: string) => ({ key, etag: 'etag' })),
+  },
 }));
 
 import { POST } from './route';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { prisma } from '@/server/prisma';
+import { storage } from '@/server/storage/storage';
 
 const engine = generatePdfBuffer as unknown as ReturnType<typeof vi.fn>;
+const storagePut = storage.put as unknown as ReturnType<typeof vi.fn>;
 const pt = prisma.reportTemplate as unknown as { findFirst: ReturnType<typeof vi.fn> };
 const gr = prisma.generatedReport as unknown as {
   create: ReturnType<typeof vi.fn>;
@@ -59,12 +64,16 @@ interface PublicConfigInput {
   hiddenFields?: string[];
 }
 
-function buildTemplate(publicConfig: PublicConfigInput) {
+// AI: any allowed because Prisma's `parameters` is a Json field and the test
+// supplies arbitrary ParameterDef shapes for validation.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildTemplate(publicConfig: PublicConfigInput, parameters: any[] = []) {
   return {
     id: TEMPLATE_ID,
     slug: 'demo-public',
     isPublished: true,
     publicConfig: { isPublic: true, ...publicConfig },
+    parameters,
     datasources: [{ id: 'ds1', type: 'static', config: {} }],
     versions: [
       {
@@ -152,5 +161,74 @@ describe('POST /api/reports/generate/public — P0-3', () => {
     const res = await POST(req({ templateId: TEMPLATE_ID, params: {}, captchaToken: 'tok-123' }));
     expect(res.status).toBe(200);
     expect(engine).toHaveBeenCalledOnce();
+  });
+});
+
+describe('POST /api/reports/generate/public — P0-6 param validation', () => {
+  it('returns 400 when a declared string param is sent as a number', async () => {
+    pt.findFirst.mockResolvedValue(
+      buildTemplate({}, [{ name: 'beneficiaryId', type: 'string', required: true }]),
+    );
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 123 } }));
+    expect(res.status).toBe(400);
+    expect(engine).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when an undeclared extra param is sent (strict reject-unknown)', async () => {
+    pt.findFirst.mockResolvedValue(
+      buildTemplate({}, [{ name: 'beneficiaryId', type: 'string', required: true }]),
+    );
+
+    const res = await POST(
+      req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 'b1', evil: 'x' } }),
+    );
+    expect(res.status).toBe(400);
+    expect(engine).not.toHaveBeenCalled();
+  });
+
+  it('allows a valid payload matching the declared params', async () => {
+    pt.findFirst.mockResolvedValue(
+      buildTemplate({}, [{ name: 'beneficiaryId', type: 'string', required: true }]),
+    );
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 'b1' } }));
+    expect(res.status).toBe(200);
+    expect(engine).toHaveBeenCalledOnce();
+  });
+
+  it('accepts an empty params object when the template declares no parameters', async () => {
+    pt.findFirst.mockResolvedValue(buildTemplate({}, []));
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: {} }));
+    expect(res.status).toBe(200);
+    expect(engine).toHaveBeenCalledOnce();
+  });
+});
+
+describe('POST /api/reports/generate/public — P0-7 upload buffer', () => {
+  it('uploads the generated buffer via storage.put before recording filePath', async () => {
+    pt.findFirst.mockResolvedValue(buildTemplate({}));
+
+    const res = await POST(req({ templateId: TEMPLATE_ID, params: {} }));
+    expect(res.status).toBe(200);
+
+    // The buffer the engine produced must have been uploaded.
+    expect(storagePut).toHaveBeenCalledOnce();
+    const putArgs = storagePut.mock.calls[0]!;
+    const s3Key = putArgs[0] as string;
+    const uploadedBuffer = putArgs[1] as Buffer;
+    expect(s3Key).toBe('reports/gen-1.pdf');
+    expect(Buffer.isBuffer(uploadedBuffer)).toBe(true);
+    expect(uploadedBuffer.toString()).toBe('%PDF-mock');
+
+    // filePath is only written after a successful put.
+    const putOrder = storagePut.mock.invocationCallOrder[0]!;
+    const filePathUpdateCall = gr.update.mock.calls.find(
+      (c) => (c[0] as { data?: { filePath?: string } }).data?.filePath === s3Key,
+    );
+    expect(filePathUpdateCall).toBeTruthy();
+    const updateOrder = gr.update.mock.invocationCallOrder[gr.update.mock.calls.indexOf(filePathUpdateCall!)]!;
+    expect(putOrder).toBeLessThan(updateOrder);
   });
 });

@@ -9,7 +9,8 @@ import { consumeRateLimit } from '@/server/http/rate-limit';
 import { NotFoundError, UnauthorizedError, ValidationError } from '@/server/http/errors';
 import { fromHttpError } from '@/server/http/response';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
-import type { CanvasState, Datasource } from '@ga10/shared';
+import { buildParamsValidator } from '@/server/reports/params-validator';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,16 @@ export async function POST(req: NextRequest, routeCtx: { params: Promise<{ slug:
 
     const version = template.versions[0];
     if (!version) throw new NotFoundError('no_template_version');
+
+    // §22.2: validate incoming params against the template's declared parameters
+    // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
+    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+    try {
+      buildParamsValidator(paramDefs).parse(body.params);
+    } catch (e) {
+      if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
+      throw e;
+    }
 
     const userId = `apikey:${keyRecord.id}`;
     const datasources = (template.datasources as unknown as Datasource[]) ?? [];

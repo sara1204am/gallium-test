@@ -9,8 +9,9 @@ import { TooManyRequestsError, NotFoundError, ValidationError } from '@/server/h
 import { fromHttpError } from '@/server/http/response';
 import { createHash } from 'node:crypto';
 import { storage } from '@/server/storage/storage';
+import { buildParamsValidator } from '@/server/reports/params-validator';
 import { prisma as db } from '@/server/prisma';
-import type { CanvasState, Datasource } from '@ga10/shared';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -139,6 +140,24 @@ export async function POST(req: NextRequest) {
     if (!version) throw new NotFoundError('no_template_version');
 
     const incomingParams = publicConfig.paramsLocked ? {} : body.params;
+
+    // §22.2: validate incoming params against the template's declared parameters
+    // BEFORE resolving any datasource. Accepts both flat `{ key: val }` and a
+    // ParamsMap `{ dsId: { key: val } }` (each slice is validated). `parameters`
+    // is a Prisma Json column.
+    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+    const paramsValidator = buildParamsValidator(paramDefs);
+    try {
+      if (isParamsMap(incomingParams)) {
+        for (const slice of Object.values(incomingParams)) paramsValidator.parse(slice);
+      } else {
+        paramsValidator.parse(incomingParams);
+      }
+    } catch (e) {
+      if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
+      throw e;
+    }
+
     const datasources = (template.datasources as unknown as Datasource[]) ?? [];
     const resolvedData: Record<string, unknown[]> = {};
     // NOTE (A-1 interaction): public generation resolves datasources under a
@@ -173,8 +192,10 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // P0-7: upload the generated buffer to object storage, then record filePath
+    // only after a successful put so later /download resolves a real object.
     const s3Key = `reports/${generatedReport.id}.pdf`;
-    await storage.presign(s3Key, 'put', 300);
+    await storage.put(s3Key, buffer, 'application/pdf');
     await prisma.generatedReport.update({ where: { id: generatedReport.id }, data: { filePath: s3Key } });
 
     return new NextResponse(new Uint8Array(buffer), {

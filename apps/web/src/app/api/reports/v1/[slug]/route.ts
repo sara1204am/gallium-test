@@ -12,7 +12,8 @@ import { fromHttpError } from '@/server/http/response';
 import { createHash } from 'node:crypto';
 import { storage } from '@/server/storage/storage';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
-import type { CanvasState, Datasource } from '@ga10/shared';
+import { buildParamsValidator } from '@/server/reports/params-validator';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,6 +51,16 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     const flatParams: Record<string, unknown> = {};
     req.nextUrl.searchParams.forEach((val, key) => { flatParams[key] = val; });
 
+    // §22.2: validate query params against the template's declared parameters
+    // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
+    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+    try {
+      buildParamsValidator(paramDefs).parse(flatParams);
+    } catch (e) {
+      if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
+      throw e;
+    }
+
     const userId = `apikey:${keyRecord.id}`;
     const datasources = (template.datasources as unknown as Datasource[]) ?? [];
     let resolvedData: Record<string, unknown[]>;
@@ -84,8 +95,10 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     if (engine === 'frontend') {
       const buffer = await generatePdfBuffer(canvas, resolvedData);
       const hash = createHash('sha256').update(buffer).digest('hex');
+      // P0-7: upload the buffer to object storage before recording filePath so
+      // later /download resolves a real object (the PDF is still streamed inline).
       const s3Key = `reports/${generatedReport.id}.pdf`;
-      await storage.presign(s3Key, 'put', 300);
+      await storage.put(s3Key, buffer, 'application/pdf');
 
       await prisma.generatedReport.update({
         where: { id: generatedReport.id },

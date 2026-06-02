@@ -11,8 +11,9 @@ import { generateDocx } from '@/server/reports/engine/docx-engine';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
+import { buildParamsValidator } from '@/server/reports/params-validator';
 import { createHash } from 'node:crypto';
-import type { CanvasState, Datasource } from '@ga10/shared';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,29 @@ const bodySchema = z.object({
   output:     z.enum(['pdf', 'docx', 'preview']).default('pdf'),
   engine:     z.enum(['auto', 'frontend', 'backend']).default('auto'),
 }).strict();
+
+/** True when every value in `params` is a non-null plain object — i.e. a ParamsMap keyed by datasource ID. */
+function isParamsMap(params: Record<string, unknown>): boolean {
+  const values = Object.values(params);
+  return values.length > 0 && values.every((v) => v !== null && typeof v === 'object' && !Array.isArray(v));
+}
+
+/**
+ * Validate the incoming params against the template's declared ParameterDef[].
+ * Accepts both a flat `{ key: val }` payload and a ParamsMap `{ dsId: { key: val } }`
+ * (each slice is validated). Throws a ZodError on mismatch / unknown fields
+ * (the validator is `.strict()`). An empty paramDefs accepts an empty object.
+ */
+function validateParams(paramDefs: ParameterDef[], params: Record<string, unknown>): void {
+  const validator = buildParamsValidator(paramDefs);
+  if (isParamsMap(params)) {
+    for (const slice of Object.values(params)) {
+      validator.parse(slice);
+    }
+  } else {
+    validator.parse(params);
+  }
+}
 
 export const POST = withAuth(async ({ req, claims }) => {
   await consumeRateLimit(redis, { name: 'report-generate', points: 60, duration: 3600 }, claims.sub);
@@ -41,6 +65,16 @@ export const POST = withAuth(async ({ req, claims }) => {
     where: { id: templateId, isPublished: true },
   });
   if (!template) throw new NotFoundError(`Template ${templateId}`);
+
+  // §22.2: validate incoming params against the template's declared parameters
+  // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
+  const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+  try {
+    validateParams(paramDefs, body.params);
+  } catch (e) {
+    if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
+    throw e;
+  }
 
   // Always use the template's current canvasJson (the designer's last saved state).
   // Version snapshots are audit history only; using them would serve stale data when
