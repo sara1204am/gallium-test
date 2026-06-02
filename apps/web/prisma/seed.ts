@@ -207,6 +207,113 @@ async function seedHQOffice() {
   });
 }
 
+// Seeds 15 offices in a hierarchy with every field randomly populated.
+// Idempotent: fixed ids + codes (upsert by id); only the field VALUES are
+// randomized per run, which is fine for demo data. HQ/NORTH/SOUTH keep their
+// existing ids so admin user_office + beneficiary links stay valid.
+async function seedOffices() {
+  const TYPES = [
+    'HQ', 'REGIONAL_OFFICE', 'HOSPITAL', 'CLINIC', 'PHARMACY', 'LABORATORY',
+    'ADMINISTRATIVE', 'WAREHOUSE', 'FIELD_OFFICE', 'OTHER',
+  ] as const;
+  const ICONS = ['🏢', '🏥', '🏨', '💊', '🔬', '📦', '🏕️', '🌎', '🌏', '🗂️', '🏛️', '🏪', '🧪', '🩺', '🚑'];
+  const DAYS = ['Mon-Fri', 'Mon-Sat', 'Mon-Sun', 'Tue-Sat'];
+  const LOCATIONS = [
+    { city: 'New York', region: 'New York', country: 'United States', gps: '40.7128,-74.0060', postal: '10001', street: 'Fifth Avenue' },
+    { city: 'Boston', region: 'Massachusetts', country: 'United States', gps: '42.3601,-71.0589', postal: '02108', street: 'Beacon Street' },
+    { city: 'Miami', region: 'Florida', country: 'United States', gps: '25.7617,-80.1918', postal: '33101', street: 'Ocean Drive' },
+    { city: 'Chicago', region: 'Illinois', country: 'United States', gps: '41.8781,-87.6298', postal: '60601', street: 'Michigan Avenue' },
+    { city: 'San Francisco', region: 'California', country: 'United States', gps: '37.7749,-122.4194', postal: '94103', street: 'Market Street' },
+    { city: 'Seattle', region: 'Washington', country: 'United States', gps: '47.6062,-122.3321', postal: '98101', street: 'Pike Street' },
+    { city: 'Denver', region: 'Colorado', country: 'United States', gps: '39.7392,-104.9903', postal: '80202', street: 'Larimer Street' },
+    { city: 'Austin', region: 'Texas', country: 'United States', gps: '30.2672,-97.7431', postal: '78701', street: 'Congress Avenue' },
+    { city: 'Toronto', region: 'Ontario', country: 'Canada', gps: '43.6532,-79.3832', postal: 'M5H 2N2', street: 'Queen Street West' },
+    { city: 'London', region: 'England', country: 'United Kingdom', gps: '51.5074,-0.1278', postal: 'SW1A 1AA', street: 'Whitehall' },
+    { city: 'Madrid', region: 'Comunidad de Madrid', country: 'Spain', gps: '40.4168,-3.7038', postal: '28013', street: 'Gran Vía' },
+    { city: 'Mexico City', region: 'CDMX', country: 'Mexico', gps: '19.4326,-99.1332', postal: '06000', street: 'Avenida Reforma' },
+    { city: 'Berlin', region: 'Berlin', country: 'Germany', gps: '52.5200,13.4050', postal: '10115', street: 'Unter den Linden' },
+    { city: 'São Paulo', region: 'São Paulo', country: 'Brazil', gps: '-23.5505,-46.6333', postal: '01310-100', street: 'Avenida Paulista' },
+    { city: 'Lagos', region: 'Lagos', country: 'Nigeria', gps: '6.5244,3.3792', postal: '100001', street: 'Broad Street' },
+  ];
+
+  const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)] as T;
+  const randInt = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
+  const time = (h: number) => `${String(h).padStart(2, '0')}:00`;
+  const randHours = () => Array.from({ length: randInt(1, 3) }, () => ({
+    days: pick(DAYS),
+    openTime: time(randInt(6, 9)),
+    closeTime: time(randInt(16, 20)),
+  }));
+  const randPhone = () => `+1 ${randInt(200, 989)} ${randInt(200, 989)} ${String(randInt(0, 9999)).padStart(4, '0')}`;
+
+  // 15 offices: HQ (root) → NORTH/SOUTH → leaves; plus a deeper branch.
+  const specs: Array<{ id: string; code: string; name: string; parent: string | null }> = [
+    { id: HQ_OFFICE_ID, code: 'HQ', name: 'Headquarters', parent: null },
+    { id: 'seed-office-north-00000000000000', code: 'NORTH', name: 'Regional Office - North', parent: HQ_OFFICE_ID },
+    { id: 'seed-office-south-00000000000000', code: 'SOUTH', name: 'Regional Office - South', parent: HQ_OFFICE_ID },
+    { id: 'seed-office-0004-000000000000000', code: 'HOSP-NYC', name: 'NYC General Hospital', parent: 'seed-office-north-00000000000000' },
+    { id: 'seed-office-0005-000000000000000', code: 'CLIN-BOS', name: 'Boston North Clinic', parent: 'seed-office-north-00000000000000' },
+    { id: 'seed-office-0006-000000000000000', code: 'LAB-NYC', name: 'NYC Research Lab', parent: 'seed-office-0004-000000000000000' },
+    { id: 'seed-office-0007-000000000000000', code: 'PHAR-MIA', name: 'Miami Pharmacy', parent: 'seed-office-south-00000000000000' },
+    { id: 'seed-office-0008-000000000000000', code: 'CLIN-AUS', name: 'Austin Clinic', parent: 'seed-office-south-00000000000000' },
+    { id: 'seed-office-0009-000000000000000', code: 'WARE-CHI', name: 'Chicago Warehouse', parent: HQ_OFFICE_ID },
+    { id: 'seed-office-0010-000000000000000', code: 'ADMIN-SF', name: 'San Francisco Admin', parent: HQ_OFFICE_ID },
+    { id: 'seed-office-0011-000000000000000', code: 'FIELD-SEA', name: 'Seattle Field Office', parent: 'seed-office-0010-000000000000000' },
+    { id: 'seed-office-0012-000000000000000', code: 'HOSP-LON', name: 'London Hospital', parent: HQ_OFFICE_ID },
+    { id: 'seed-office-0013-000000000000000', code: 'CLIN-MAD', name: 'Madrid Clinic', parent: 'seed-office-0012-000000000000000' },
+    { id: 'seed-office-0014-000000000000000', code: 'LAB-BER', name: 'Berlin Lab', parent: 'seed-office-0012-000000000000000' },
+    { id: 'seed-office-0015-000000000000000', code: 'FIELD-LAG', name: 'Lagos Field Office', parent: 'seed-office-south-00000000000000' },
+  ];
+
+  for (let i = 0; i < specs.length; i++) {
+    const s = specs[i];
+    const loc = LOCATIONS[i % LOCATIONS.length];
+    if (!s || !loc) continue; // unreachable (arrays are non-empty) — narrows for noUncheckedIndexedAccess
+    const streetNo = randInt(10, 999);
+    const create = {
+      id: s.id,
+      name: s.name,
+      code: s.code,
+      typeId: s.id === HQ_OFFICE_ID ? ('HQ' as const) : pick(TYPES),
+      icon: pick(ICONS),
+      countryCt: loc.country,
+      regionCt: loc.region,
+      cityCt: loc.city,
+      gpsCoordinates: loc.gps,
+      address: `${streetNo} ${loc.street}, ${loc.city}, ${loc.postal}, ${loc.country}`,
+      addressStreet: `${streetNo} ${loc.street}`,
+      addressPostalCode: loc.postal,
+      addressCity: loc.city,
+      addressCountry: loc.country,
+      hours: randHours(),
+      phone: randPhone(),
+      notes: `Auto-seeded ${loc.city} office. Operates across ${randInt(1, 12)} programs with a team of ${randInt(3, 80)}.`,
+      // HQ always active; others ~80% active
+      status: s.id === HQ_OFFICE_ID ? true : Math.random() > 0.2,
+      officeDependencyId: s.parent,
+      updatedAt: Date.now(),
+    };
+    const { id: _id, ...update } = create;
+    await prisma.office.upsert({ where: { id: s.id }, update, create });
+  }
+
+  // Keep the admin's office assignment to HQ (only if the admin user exists).
+  const admin = await prisma.user.findUnique({ where: { id: ADMIN_USER_ID } });
+  if (admin) {
+    await prisma.user_office.upsert({
+      where: { id: ADMIN_USER_OFFICE_ID },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: ADMIN_USER_OFFICE_ID,
+        userId: ADMIN_USER_ID,
+        officeId: HQ_OFFICE_ID,
+        status: true,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+}
+
 async function seedCasbinPolicies() {
   // Clear canonical policy rows (ptype='p') then re-insert. Group bindings
   // (ptype='g') and runtime-added rows are untouched.
@@ -2634,9 +2741,15 @@ async function main() {
     return;
   }
 
+  if (process.argv.includes('--offices-only')) {
+    await seedOffices();
+    return;
+  }
+
   await seedAdminUser();
   await seedAdminRoleAndMapping();
   await seedHQOffice();
+  await seedOffices();
   await seedCasbinPolicies();
   await seedDms();
   await seedForms();
