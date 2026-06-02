@@ -15,6 +15,18 @@ export interface ReportOfficeScope {
   officeIds: string[];
 }
 
+/**
+ * Synthetic identity for `runAsService` subscriptions (finding P1-4). The worker
+ * passes this id to the secret-guarded `/api/reports/internal/resolve` endpoint
+ * when a subscription is flagged `runAsService`, so the scheduled report resolves
+ * org-wide. It is admin-scoped here; the corresponding worker constant is
+ * `SERVICE_ACCOUNT_USER_ID` in `apps/worker/src/jobs/report-subscription.job.ts`
+ * (keep the two literals in sync). Setting `runAsService` is gated to
+ * report-publishers at the subscriptions API, so this cannot be reached by a
+ * non-admin owner.
+ */
+export const REPORTS_SERVICE_ACCOUNT_USER_ID = 'service:reports';
+
 async function getUserOfficeIds(userId: string): Promise<string[]> {
   const rows = await prisma.user_office.findMany({
     where: { userId, softDelete: false },
@@ -43,6 +55,10 @@ async function isAdminUser(userId: string): Promise<boolean> {
  * row-level security.
  */
 export async function resolveReportOfficeScope(userId: string): Promise<ReportOfficeScope> {
+  // The service account (runAsService subscriptions) resolves org-wide. It has no
+  // role_mapping row, so short-circuit before the DB lookups.
+  if (userId === REPORTS_SERVICE_ACCOUNT_USER_ID) return { isAdmin: true, officeIds: [] };
+
   const isAdmin = await isAdminUser(userId);
   if (isAdmin) return { isAdmin: true, officeIds: [] };
   const officeIds = await getUserOfficeIds(userId);

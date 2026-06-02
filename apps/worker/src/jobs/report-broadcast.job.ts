@@ -5,6 +5,7 @@ import { logger } from '../logger';
 import { hub } from '../ws/hub';
 import { prisma } from '../prisma';
 import { env } from '../env';
+import { sendSignedWebhook } from './delivery';
 
 interface BroadcastJobData {
   broadcastId: string;
@@ -30,20 +31,6 @@ const transporter = nodemailer.createTransport({
   secure: false,
   auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
 });
-
-// Anti-SSRF for webhook delivery
-const BLOCKED_PATTERNS = [
-  /^https?:\/\/localhost/i,
-  /^https?:\/\/127\./,
-  /^https?:\/\/169\.254\./,
-  /^https?:\/\/10\./,
-  /^https?:\/\/172\.(1[6-9]|2\d|3[0-1])\./,
-  /^https?:\/\/192\.168\./,
-];
-
-function isSsrfTarget(url: string): boolean {
-  return BLOCKED_PATTERNS.some((p) => p.test(url));
-}
 
 export const reportBroadcastWorker = new Worker<BroadcastJobData>(
   'report-broadcast',
@@ -114,24 +101,16 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
         });
       }
 
-      // Webhook delivery
+      // Webhook delivery — HMAC-signed + SSRF-guarded via the shared helper.
       if ((delivery.channel === 'webhook' || delivery.channel === 'both') && delivery.webhookUrl) {
-        if (isSsrfTarget(delivery.webhookUrl)) {
-          throw new Error('Webhook URL targets a private network (SSRF blocked)');
-        }
-        const body = JSON.stringify({
+        await sendSignedWebhook(delivery.webhookUrl, {
+          event: 'broadcast.report.ready',
           broadcastId,
           recipientId,
           externalId: recipient.externalId,
           reportId: completed.id,
           filePath: completed.filePath,
           hash: completed.hash,
-        });
-        await fetch(delivery.webhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body,
-          signal: AbortSignal.timeout(10000),
         });
       }
 

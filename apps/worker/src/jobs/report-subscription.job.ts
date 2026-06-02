@@ -7,10 +7,19 @@ import { logger } from '../logger';
 import { hub } from '../ws/hub';
 import { prisma } from '../prisma';
 import { env } from '../env';
+import { computeNextRunAt } from './cron-next';
+import { sendSignedWebhook } from './delivery';
 
 interface SubscriptionJobData {
   subscriptionId: string;
 }
+
+// Identity used to resolve datasource rows for a `runAsService` subscription
+// (finding P1-4). Reports scheduled "as a service" run org-wide rather than under
+// the creating user's office scope; `resolveReportOfficeScope` recognises this id
+// as admin. Setting `runAsService` is gated to report-publishers at the API layer,
+// so a non-admin owner cannot escalate to cross-office data through the scheduler.
+export const SERVICE_ACCOUNT_USER_ID = 'service:reports';
 
 const DYNAMIC_EXPRS = [
   'inicio_mes_anterior', 'fin_mes_anterior',
@@ -89,119 +98,209 @@ const transporter = nodemailer.createTransport({
   auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
 });
 
-export const reportSubscriptionWorker = new Worker<SubscriptionJobData>(
-  'report-subscription',
-  async (job) => {
-    const { subscriptionId } = job.data;
-    const executionDate = new Date();
+export interface SubscriptionDelivery {
+  channel: string;
+  email?: string;
+  webhookUrl?: string;
+}
 
-    const sub = await prisma.reportSubscription.findUnique({
-      where: { id: subscriptionId },
+/**
+ * The identity used to resolve report data for a subscription run. A
+ * `runAsService` subscription resolves org-wide via the service account; a normal
+ * subscription resolves under its owner's office scope.
+ */
+export function subscriptionDataUserId(sub: { userId: string; runAsService: boolean }): string {
+  return sub.runAsService ? SERVICE_ACCOUNT_USER_ID : sub.userId;
+}
+
+export interface DeliveryContext {
+  subscriptionId: string;
+  reportName: string;
+  downloadUrl: string;
+  report: { id: string; filePath: string | null; hash: string | null; params: unknown };
+}
+
+/**
+ * Deliver a finished subscription report over the configured channel(s). Email
+ * sends a download link; webhook POSTs an HMAC-signed payload (finding P1-4 —
+ * previously only an email branch existed, so selecting "webhook" silently
+ * delivered nothing).
+ */
+export async function deliverSubscriptionReport(
+  delivery: SubscriptionDelivery,
+  ctx: DeliveryContext,
+): Promise<void> {
+  const wantsEmail = delivery.channel === 'email' || delivery.channel === 'both';
+  const wantsWebhook = delivery.channel === 'webhook' || delivery.channel === 'both';
+
+  if (wantsEmail && delivery.email) {
+    await transporter.sendMail({
+      from: env.SMTP_FROM,
+      to: delivery.email,
+      subject: `Reporte ${ctx.reportName} listo`,
+      text: `Tu reporte está listo. Descárgalo en: ${ctx.downloadUrl}`,
+      html: `<p>Tu reporte <strong>${ctx.reportName}</strong> está listo.</p><p><a href="${ctx.downloadUrl}">Descargar reporte</a></p>`,
     });
+  }
 
-    if (!sub || sub.status !== 'ACTIVE') {
-      logger.info({ subscriptionId, status: sub?.status }, 'report-subscription: skipping inactive sub');
-      return;
-    }
+  if (wantsWebhook && delivery.webhookUrl) {
+    await sendSignedWebhook(delivery.webhookUrl, {
+      event: 'subscription.report.ready',
+      subscriptionId: ctx.subscriptionId,
+      reportName: ctx.reportName,
+      reportId: ctx.report.id,
+      filePath: ctx.report.filePath,
+      hash: ctx.report.hash,
+      downloadUrl: ctx.downloadUrl,
+      params: ctx.report.params,
+    });
+  }
+}
 
-    const execution = await prisma.subscriptionExecution.create({
+/**
+ * Process one subscription firing: resolve params + data, enqueue generation,
+ * wait for it, deliver, and record the execution. Exported so it is unit-testable
+ * without a live BullMQ/Redis (the `Worker` below is a thin wrapper).
+ */
+export async function runSubscriptionJob(subscriptionId: string): Promise<void> {
+  const executionDate = new Date();
+
+  const sub = await prisma.reportSubscription.findUnique({
+    where: { id: subscriptionId },
+  });
+
+  if (!sub) {
+    logger.info({ subscriptionId }, 'report-subscription: subscription not found');
+    return;
+  }
+
+  // Inactive (paused/expired) subscriptions record a `skipped` execution row so
+  // the run is auditable rather than vanishing silently (finding P1-4).
+  if (sub.status !== 'ACTIVE') {
+    await prisma.subscriptionExecution.create({
+      data: { subscriptionId, status: 'skipped' },
+    });
+    logger.info({ subscriptionId, status: sub.status }, 'report-subscription: skipped inactive sub');
+    return;
+  }
+
+  const execution = await prisma.subscriptionExecution.create({
+    data: {
+      subscriptionId,
+      status: 'running',
+    },
+  });
+
+  // Forward the schedule pointer up-front so `nextRunAt` reflects the next fire
+  // regardless of how this run ends (finding P1-4 — the column was never written).
+  const nextRunAt = computeNextRunAt(sub.cronExpr, sub.timezone, executionDate);
+
+  try {
+    const resolvedParams = resolveDateParams(
+      sub.params as Record<string, Record<string, unknown>>,
+      executionDate,
+      sub.timezone,
+    );
+    const dataUserId = subscriptionDataUserId(sub);
+    const resolvedData = await resolveReportData(sub.templateId, resolvedParams, dataUserId);
+
+    const generatedReport = await prisma.generatedReport.create({
       data: {
-        subscriptionId,
-        status: 'running',
+        templateId: sub.templateId,
+        status: 'pending',
+        params: sub.params as never,
+        output: 'pdf',
+        engine: 'backend',
+        requestedBy: `subscription:${subscriptionId}`,
       },
     });
 
-    try {
-      const resolvedParams = resolveDateParams(
-        sub.params as Record<string, Record<string, unknown>>,
-        executionDate,
-        sub.timezone,
-      );
-      const resolvedData = await resolveReportData(sub.templateId, resolvedParams, sub.userId);
+    const generateJob = await reportGenerateQueue.add('generate', {
+      generatedReportId: generatedReport.id,
+      templateId: sub.templateId,
+      resolvedData,
+      output: 'pdf',
+      engine: 'backend',
+      userId: dataUserId,
+    });
 
-      const generatedReport = await prisma.generatedReport.create({
-        data: {
-          templateId: sub.templateId,
-          status: 'pending',
-          params: sub.params as never,
-          output: 'pdf',
-          engine: 'backend',
-          requestedBy: `subscription:${subscriptionId}`,
-        },
-      });
+    // Wait for the generate job to complete (max 5 min)
+    await generateJob.waitUntilFinished(reportGenerateEvents, 300000);
 
-      const generateJob = await reportGenerateQueue.add('generate', {
-        generatedReportId: generatedReport.id,
-        templateId: sub.templateId,
-        resolvedData,
-        output: 'pdf',
-        engine: 'backend',
-        userId: sub.userId,
-      });
+    const completed = await prisma.generatedReport.findUniqueOrThrow({
+      where: { id: generatedReport.id },
+    });
 
-      // Wait for the generate job to complete (max 5 min)
-      await generateJob.waitUntilFinished(reportGenerateEvents, 300000);
-
-      const completed = await prisma.generatedReport.findUniqueOrThrow({
-        where: { id: generatedReport.id },
-      });
-
-      if (completed.status !== 'done' || !completed.filePath) {
-        throw new Error(completed.errorMessage ?? 'Report generation failed');
-      }
-
-      // Deliver
-      const delivery = sub.delivery as { channel: string; email?: string; webhookUrl?: string };
-
-      if ((delivery.channel === 'email' || delivery.channel === 'both') && delivery.email) {
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-        // Public, token-based link (works without an app session — the recipient
-        // is not the requester). Falls back to the authed id route if no hash.
-        const downloadUrl = completed.hash
-          ? `${appUrl}/api/reports/download/public/${completed.hash}`
-          : `${appUrl}/api/reports/download/${completed.id}`;
-        await transporter.sendMail({
-          from: env.SMTP_FROM,
-          to: delivery.email,
-          subject: `Reporte ${sub.name} listo`,
-          text: `Tu reporte está listo. Descárgalo en: ${downloadUrl}`,
-          html: `<p>Tu reporte <strong>${sub.name}</strong> está listo.</p><p><a href="${downloadUrl}">Descargar reporte</a></p>`,
-        });
-      }
-
-      await prisma.subscriptionExecution.update({
-        where: { id: execution.id },
-        data: { status: 'success', generatedId: completed.id },
-      });
-
-      await prisma.reportSubscription.update({
-        where: { id: subscriptionId },
-        data: { lastRunAt: executionDate },
-      });
-
-      hub.emit(`user:${sub.userId}`, 'subscription:executed', {
-        subscriptionId,
-        status: 'success',
-        generatedId: completed.id,
-      });
-
-      logger.info({ subscriptionId, generatedReportId: completed.id }, 'report-subscription: done');
-    } catch (err) {
-      logger.error({ err, subscriptionId, executionId: execution.id }, 'report-subscription: failed');
-
-      await prisma.subscriptionExecution.update({
-        where: { id: execution.id },
-        data: { status: 'failed', errorMessage: err instanceof Error ? err.message : 'Unknown error' },
-      }).catch(() => undefined);
-
-      hub.emit(`user:${sub.userId}`, 'subscription:executed', {
-        subscriptionId,
-        status: 'failed',
-        error: err instanceof Error ? err.message : 'Unknown error',
-      });
-
-      throw err;
+    if (completed.status !== 'done' || !completed.filePath) {
+      throw new Error(completed.errorMessage ?? 'Report generation failed');
     }
+
+    // Deliver over the configured channel(s).
+    const delivery = sub.delivery as unknown as SubscriptionDelivery;
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+    // Public, token-based link (works without an app session — the recipient
+    // is not the requester). Falls back to the authed id route if no hash.
+    const downloadUrl = completed.hash
+      ? `${appUrl}/api/reports/download/public/${completed.hash}`
+      : `${appUrl}/api/reports/download/${completed.id}`;
+
+    await deliverSubscriptionReport(delivery, {
+      subscriptionId,
+      reportName: sub.name,
+      downloadUrl,
+      report: {
+        id: completed.id,
+        filePath: completed.filePath,
+        hash: completed.hash,
+        params: sub.params,
+      },
+    });
+
+    await prisma.subscriptionExecution.update({
+      where: { id: execution.id },
+      data: { status: 'success', generatedId: completed.id },
+    });
+
+    await prisma.reportSubscription.update({
+      where: { id: subscriptionId },
+      data: { lastRunAt: executionDate, nextRunAt },
+    });
+
+    hub.emit(`user:${sub.userId}`, 'subscription:executed', {
+      subscriptionId,
+      status: 'success',
+      generatedId: completed.id,
+    });
+
+    logger.info({ subscriptionId, generatedReportId: completed.id }, 'report-subscription: done');
+  } catch (err) {
+    logger.error({ err, subscriptionId, executionId: execution.id }, 'report-subscription: failed');
+
+    await prisma.subscriptionExecution.update({
+      where: { id: execution.id },
+      data: { status: 'failed', errorMessage: err instanceof Error ? err.message : 'Unknown error' },
+    }).catch(() => undefined);
+
+    // Keep the schedule pointer current even after a failed run.
+    await prisma.reportSubscription.update({
+      where: { id: subscriptionId },
+      data: { nextRunAt },
+    }).catch(() => undefined);
+
+    hub.emit(`user:${sub.userId}`, 'subscription:executed', {
+      subscriptionId,
+      status: 'failed',
+      error: err instanceof Error ? err.message : 'Unknown error',
+    });
+
+    throw err;
+  }
+}
+
+export const reportSubscriptionWorker = new Worker<SubscriptionJobData>(
+  'report-subscription',
+  async (job) => {
+    await runSubscriptionJob(job.data.subscriptionId);
   },
   { connection: redis, concurrency: 2 },
 );

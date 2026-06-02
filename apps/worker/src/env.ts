@@ -22,6 +22,10 @@ const schema = z.object({
   // Worker→web internal calls (resolve report data). Must match web's value.
   INTERNAL_API_SECRET: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().optional(),
+  // HMAC secret for outbound report webhooks (subscriptions + broadcasts).
+  // Recipients verify the `X-Ga10-Signature` header with this. Falls back to
+  // JWT_SECRET if unset so deliveries are always signed.
+  WEBHOOK_SIGNING_SECRET: z.string().optional(),
   // Virus scanner — `library-scan` job. `stub` (default) needs nothing and
   // flags the EICAR test pattern; `clamav` connects to the ClamAV daemon.
   FILE_SCANNER: z.enum(['clamav', 'stub']).default('stub'),
