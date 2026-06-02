@@ -56,12 +56,19 @@ test.describe('Offices — Tree View', () => {
     const count = await toggles.count();
     test.skip(count === 0, 'No expandable nodes in the seeded tree');
 
+    // The tree renders fully expanded on entry, so children are visible. Clicking
+    // the first toggle collapses that subtree (fewer rendered child containers);
+    // clicking again re-expands it (count restored).
+    const childContainers = page.locator('.tree-children');
+    const initial = await childContainers.count();
+    expect(initial).toBeGreaterThan(0);
+
     const toggle = toggles.first();
     await toggle.click();
-    await expect(page.locator('.tree-children').first()).toBeVisible({ timeout: 5_000 });
+    await expect.poll(() => childContainers.count()).toBeLessThan(initial);
 
     await toggle.click();
-    await expect(page.locator('.tree-children').first()).toBeHidden({ timeout: 5_000 });
+    await expect.poll(() => childContainers.count()).toBe(initial);
   });
 
   test('TC-F03: Expand all / Collapse all buttons', async ({ page }) => {

@@ -145,8 +145,10 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
 
   // Parent dropdown options: all active, non-deleted offices (create mode only).
   const parentsQuery = useQuery({
+    // limit is capped at 200 by officeListQuerySchema (the lazy-loading
+    // threshold); 500 returns a 400 "invalid". 200 covers the flat parent picker.
     queryKey: ['offices', 'list', 'for-parent'],
-    queryFn: () => listOffices({ limit: 500 }),
+    queryFn: () => listOffices({ limit: 200 }),
     enabled: mode === 'create',
   });
   const parentOptions = [

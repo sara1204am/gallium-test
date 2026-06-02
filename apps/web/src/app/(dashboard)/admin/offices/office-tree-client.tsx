@@ -88,6 +88,16 @@ export function OfficeTreeClient() {
     visibleRoots,
   } = useTreeState(flatOffices);
 
+  // Show the whole tree expanded on entry (once data first loads). The user can
+  // still collapse/expand afterwards — the ref guard prevents re-expanding on
+  // later refetches (create/delete/move).
+  const didInitialExpand = useRef(false);
+  useEffect(() => {
+    if (didInitialExpand.current || flatOffices.length === 0) return;
+    didInitialExpand.current = true;
+    expandAll();
+  }, [flatOffices.length, expandAll]);
+
   // ── DnD state ─────────────────────────────────────────────────────────────
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
