@@ -1,0 +1,149 @@
+/*
+ * offices.css — Scoped styles for the Offices module tree view.
+ * Design tokens per spec §4 (offices-spec.md).
+ * Imported by the office-tree-client orchestrator (Task 7).
+ */
+
+/* ── Tree Toolbar ───────────────────────────────────────────────────────────── */
+
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+/* ── Search wrap ────────────────────────────────────────────────────────────── */
+
+.tree-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-search-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 13px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.tree-search-input {
+  width: 100%;
+  padding: 6px 32px 6px 32px; /* left: icon, right: clear btn */
+  font-size: 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  background: #f8fafc;
+  color: #1e293b;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.tree-search-input::placeholder {
+  color: #94a3b8;
+}
+
+.tree-search-input:focus {
+  border-color: #93c5fd;
+  background: #fff;
+}
+
+.tree-search-clear {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #94a3b8;
+  padding: 0;
+  border-radius: 4px;
+  transition: color 0.1s;
+}
+
+.tree-search-clear:hover {
+  color: #64748b;
+}
+
+/* ── Right-side controls ────────────────────────────────────────────────────── */
+
+.tree-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tree-count-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.tree-toolbar-sep {
+  width: 1px;
+  height: 16px;
+  background: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.tree-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+  line-height: 1;
+}
+
+.tree-ctrl-btn:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.tree-ctrl-btn:active {
+  background: #cbd5e1;
+}
+
+/* ── Filter banner (used in tree body when search is active) ────────────────── */
+
+.tree-filter-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 4px;
+  padding: 7px 12px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #6366f1;
+}
+
+.tree-filter-banner i {
+  font-size: 12px;
+  flex-shrink: 0;
+}

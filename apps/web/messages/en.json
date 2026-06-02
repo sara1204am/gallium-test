@@ -3592,6 +3592,12 @@
       "createTitle": "Add office",
       "editTitle": "Edit office"
     },
+    "tree": {
+      "searchPlaceholder": "Search offices… (press / to focus)",
+      "officesCount": "offices",
+      "collapseAll": "Collapse",
+      "expandAll": "Expand"
+    },
     "form": {
       "createTitle": "Add office",
       "editTitle": "Edit office",
