@@ -278,6 +278,7 @@ export function DesignerWorkspace({
                   <DataLineagePanel
                     canvasState={canvasState}
                     selectedElementIds={canvasState.selectedElementIds}
+                    datasources={datasources}
                     dispatch={dispatch}
                     onClose={() => setShowLineage(false)}
                   />

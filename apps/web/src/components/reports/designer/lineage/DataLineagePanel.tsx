@@ -1,12 +1,13 @@
 'use client';
 import React, { useMemo } from 'react';
 import { Button } from 'primereact/button';
-import type { CanvasState } from '@ga10/shared';
+import type { CanvasState, Datasource } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 
 interface DataLineagePanelProps {
   canvasState: CanvasState;
   selectedElementIds: string[];
+  datasources?: Datasource[];
   dispatch: React.Dispatch<CanvasAction>;
   onClose: () => void;
 }
@@ -14,34 +15,63 @@ interface DataLineagePanelProps {
 interface DatasourceNode {
   id: string;
   label: string;
+  type?: string;
+  config: string;       // short human summary of the datasource config
   elementIds: string[];
   health: 'ok' | 'empty' | 'error';
 }
 
-export function DataLineagePanel({ canvasState, selectedElementIds, dispatch, onClose }: DataLineagePanelProps) {
+// One-line summary of a datasource's configuration (brief §17 — trace the source).
+function describeDatasource(ds: Datasource | undefined): { type?: string; config: string; health: 'ok' | 'empty' | 'error' } {
+  if (!ds) return { type: undefined, config: 'sin datasource', health: 'error' };
+  switch (ds.type) {
+    case 'prisma-query':
+      return { type: ds.type, config: ds.model ? `model: ${ds.model}` : 'falta model', health: ds.model ? 'ok' : 'error' };
+    case 'rest-api':
+    case 'graphql':
+      return { type: ds.type, config: ds.url ?? 'falta url', health: ds.url ? 'ok' : 'error' };
+    case 'internal':
+      return { type: ds.type, config: ds.queryKey ?? 'falta queryKey', health: ds.queryKey ? 'ok' : 'error' };
+    case 'static': {
+      const rows = Array.isArray(ds.data) ? ds.data.length : ds.data != null ? 1 : 0;
+      return { type: ds.type, config: `${rows} fila(s) estáticas`, health: rows > 0 ? 'ok' : 'empty' };
+    }
+    default:
+      return { type: ds.type, config: '', health: 'ok' };
+  }
+}
+
+export function DataLineagePanel({ canvasState, selectedElementIds, datasources = [], dispatch, onClose }: DataLineagePanelProps) {
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
 
-  // Derive datasource graph from canvasJson bindings
+  // Build the lineage graph keyed by the REAL datasource id (el.props.datasourceId),
+  // falling back to the binding prefix when no datasource is attached. Each node
+  // carries the resolved datasource's type/config and a derived health (§17).
   const nodes = useMemo<DatasourceNode[]>(() => {
+    const dsById = new Map(datasources.map((d) => [d.id, d]));
     const dsMap = new Map<string, DatasourceNode>();
 
     for (const el of (currentPage?.elements ?? [])) {
-      if (!el.binding) continue;
-      const [dsKey] = el.binding.split('.');
-      const key = dsKey ?? el.binding;
-      if (!dsMap.has(key)) {
-        dsMap.set(key, {
-          id: key,
-          label: key,
+      const dsId = (el.props['datasourceId'] as string | undefined)
+        ?? (el.binding ? el.binding.split('.')[0] : undefined);
+      if (!dsId) continue;
+      if (!dsMap.has(dsId)) {
+        const ds = dsById.get(dsId);
+        const meta = describeDatasource(ds);
+        dsMap.set(dsId, {
+          id: dsId,
+          label: ds?.name ?? dsId,
+          type: meta.type,
+          config: meta.config,
           elementIds: [],
-          health: 'ok', // in mock mode always ok
+          health: meta.health,
         });
       }
-      dsMap.get(key)!.elementIds.push(el.id);
+      dsMap.get(dsId)!.elementIds.push(el.id);
     }
 
     return [...dsMap.values()];
-  }, [currentPage]);
+  }, [currentPage, datasources]);
 
   const selectedDsIds = useMemo(() => {
     const result = new Set<string>();
@@ -111,10 +141,19 @@ export function DataLineagePanel({ canvasState, selectedElementIds, dispatch, on
                   </span>
                 </div>
 
-                {/* Linked elements */}
+                {/* Datasource type + config summary (§17) */}
+                <div style={{ fontSize: 9, color: 'var(--color-text-secondary)', marginBottom: 6, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  {node.type && (
+                    <span><i className="pi pi-database" style={{ fontSize: 8, marginRight: 3 }} />{node.type}</span>
+                  )}
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={node.config}>{node.config}</span>
+                </div>
+
+                {/* Linked elements with their binding → formula/transform → format chain */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {linkedElements.map((el) => {
                     const isElSelected = selectedElementIds.includes(el.id);
+                    const fmt = el.props['format'] as string | undefined;
                     return (
                       <div
                         key={el.id}
@@ -125,12 +164,24 @@ export function DataLineagePanel({ canvasState, selectedElementIds, dispatch, on
                           background: isElSelected ? 'rgba(99,102,241,0.12)' : 'var(--color-surface-secondary, #f9fafb)',
                           color: 'var(--color-text-secondary)',
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: 3,
+                          flexDirection: 'column',
+                          gap: 1,
                         }}
                       >
-                        <i className={`pi ${typeIcon(el.type)}`} style={{ fontSize: 9 }} />
-                        {String(el.props['name'] ?? el.binding ?? el.id).slice(0, 20)}
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                          <i className={`pi ${typeIcon(el.type)}`} style={{ fontSize: 9 }} />
+                          {String(el.props['name'] ?? el.binding ?? el.id).slice(0, 20)}
+                        </span>
+                        {/* binding → formula → format chain (only the parts present) */}
+                        {(el.binding || el.formula || fmt) && (
+                          <span style={{ fontSize: 8, color: 'var(--color-text-secondary)', opacity: 0.85, paddingLeft: 12 }}>
+                            {[
+                              el.binding ? `↳ ${el.binding}` : null,
+                              el.formula ? `ƒ ${el.formula.slice(0, 24)}` : null,
+                              fmt ? `fmt: ${fmt}` : null,
+                            ].filter(Boolean).join('  ')}
+                          </span>
+                        )}
                       </div>
                     );
                   })}
