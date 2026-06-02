@@ -941,15 +941,21 @@ async function seedReportTemplates() {
 
   // ── Canvas: ficha-beneficiario ───────────────────────────────────────────────
   // Individual fact sheet: header strip, 2-column field layout, footer with page number.
+  // Self-contained SVG logo as a data URI so the ficha's `image` element always
+  // renders without an external asset (C-12/§27 — ficha must use a real image).
+  const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#ffffff"/><text x="20" y="26" font-size="15" text-anchor="middle" fill="#6d28d9" font-family="Arial" font-weight="bold">G10</text></svg>';
+  const LOGO_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString('base64')}`;
+
   const fichaCanvas = {
     schemaVersion: 1,
     pages: [{
       id: 'page-1', size: 'A4', orientation: 'portrait',
       margins: { top: 40, right: 40, bottom: 40, left: 40 },
       elements: [
-        // Header strip
+        // Header strip + real logo image (C-12/§27)
         el('hdr-bg',    'shape', 0,   0,   595, 72,  {}, { backgroundColor: PRIMARY }),
-        el('hdr-title', 'text',  40,  18,  400, 28,  { content: 'Ficha del Beneficiario' }, { fontSize: 20, fontWeight: 'bold', color: '#ffffff' }),
+        el('hdr-logo',  'image', 40,  16,  40,  40,  { url: LOGO_DATA_URI }, {}),
+        el('hdr-title', 'text',  92,  18,  350, 28,  { content: 'Ficha del Beneficiario' }, { fontSize: 20, fontWeight: 'bold', color: '#ffffff' }),
         el('hdr-org',   'text',  440, 22,  115, 18,  { content: 'Gallium-10' },             { fontSize: 11, color: PRIMARY_LIGHT, textAlign: 'right' }),
         // Full name row
         el('name-first', 'text', 40,  92,  240, 30, { content: 'Nombre', datasourceId: fichaDs.id }, { fontSize: 22, fontWeight: 'bold', color: DARK }, 'firstName'),
@@ -1050,8 +1056,9 @@ async function seedReportTemplates() {
         el('city-val',   'text', 215, 374, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'cityCt'),
         el('status-lbl', 'text', 100, 398, 110, 14, { content: 'Estado:' },        { fontSize: 10, fontWeight: 'bold', color: GRAY }),
         el('status-val', 'text', 215, 398, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'status'),
-        // QR (right of details box)
-        el('qr', 'qr', 452, 340, 65, 65, { value: 'https://gallium-10.app/verify' }, {}),
+        // QR (right of details box) — resolves at render time to this report's
+        // verify URL (/verify/{reportId}) via the system-token pre-pass (C-12/§27).
+        el('qr', 'qr', 452, 340, 65, 65, { value: '{{verifyUrl}}' }, {}),
         // Signature line
         el('sig-line',  'shape', 80,  670, 195, 1,  {}, { backgroundColor: '#374151' }),
         el('sig-label', 'text',  80,  676, 195, 14, { content: 'Autorizado por' }, { fontSize: 9,  color: GRAY,     textAlign: 'center' }),
@@ -1072,7 +1079,45 @@ async function seedReportTemplates() {
     { name: 'status',   type: 'string', required: false, label: 'Estado (active / inactive)' },
   ] as InputJsonValue;
 
-  // ── Upsert all three templates ───────────────────────────────────────────────
+  // ── Public demo report (C-12/§27): no PII, static data, reachable without a
+  //    session at /public-reports/demo-public. Showcases showTotals + currentDate.
+  const demoPublicDs = {
+    id: 'ds-demo-public-01',
+    name: 'Demostración',
+    type: 'static',
+    columns: [
+      { key: 'mes',   label: 'Mes',   type: 'text',   visible: true },
+      { key: 'total', label: 'Total', type: 'number', visible: true },
+    ],
+    data: [
+      { mes: 'Enero',   total: 120 },
+      { mes: 'Febrero', total: 145 },
+      { mes: 'Marzo',   total: 98 },
+    ],
+  };
+  const demoPublicCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        el('hdr', 'text', 40, 30, 515, 28, { content: 'Reporte Público de Demostración' }, { fontSize: 18, fontWeight: 'bold', color: DARK }),
+        el('sub', 'text', 40, 62, 515, 16, { content: 'Generado el {{currentDate}}' }, { fontSize: 10, color: GRAY }),
+        el('tbl', 'table', 40, 100, 515, 300, {
+          datasourceId: demoPublicDs.id,
+          showHeader: true, striped: true, showTotals: true,
+          columns: [
+            { field: 'mes',   header: 'Mes',   width: 250, format: 'text',   visible: true },
+            { field: 'total', header: 'Total', width: 250, format: 'number', visible: true },
+          ],
+        }, { fontSize: 11 }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Upsert all example templates ──────────────────────────────────────────────
   const templates = [
     {
       id:          'seed-rpt-ficha-beneficiario-00000',
@@ -1080,7 +1125,13 @@ async function seedReportTemplates() {
       slug:        'ficha-beneficiario',
       description: 'Ficha individual con datos personales e información de inscripción.',
       category:    'beneficiary',
-      engine:      'auto',
+      // Single-page detail with an image logo — the frontend (@react-pdf) engine
+      // is the right fit (C-12/§27).
+      engine:      'frontend',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
       parameters:  idParam,
       datasources: [fichaDs] as InputJsonValue,
       canvasJson:  fichaCanvas as unknown as InputJsonValue,
@@ -1091,7 +1142,13 @@ async function seedReportTemplates() {
       slug:        'roster-beneficiarios-oficina',
       description: 'Listado completo de beneficiarios de la oficina del usuario.',
       category:    'beneficiary',
+      // Variable row count → 'auto' lets the selector route to the backend engine
+      // for large rosters.
       engine:      'auto',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
       parameters:  rosterParams,
       datasources: [rosterDs] as InputJsonValue,
       canvasJson:  rosterCanvas as unknown as InputJsonValue,
@@ -1102,10 +1159,31 @@ async function seedReportTemplates() {
       slug:        'constancia-beneficiario',
       description: 'Constancia formal de inscripción con diseño de certificado y código QR.',
       category:    'certificate',
+      // Signed certificate → 'auto'; requiresSignature forces the backend engine
+      // + PKI signing, and the QR resolves to /verify/{reportId} (C-12/§27).
       engine:      'auto',
+      requiresSignature: true,
+      signatureReason: 'Constancia oficial de inscripción' as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
       parameters:  idParam,
       datasources: [constanciaDs] as InputJsonValue,
       canvasJson:  constanciaCanvas as unknown as InputJsonValue,
+    },
+    {
+      id:          'seed-rpt-demo-public-0000000000',
+      name:        'Reporte Público de Demostración',
+      slug:        'demo-public',
+      description: 'Reporte público de ejemplo, accesible sin sesión.',
+      category:    'public',
+      engine:      'frontend',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    true,
+      publicConfig: { showWatermark: true, requireCaptcha: false, hiddenFields: [] } as InputJsonValue | null,
+      parameters:  [] as InputJsonValue,
+      datasources: [demoPublicDs] as InputJsonValue,
+      canvasJson:  demoPublicCanvas as unknown as InputJsonValue,
     },
   ];
 
@@ -1118,6 +1196,10 @@ async function seedReportTemplates() {
         datasources: t.datasources,
         parameters:  t.parameters,
         engine:      t.engine,
+        requiresSignature: t.requiresSignature,
+        signatureReason:   t.signatureReason ?? undefined,
+        isPublic:          t.isPublic,
+        publicConfig:      t.publicConfig ?? undefined,
         isPublished: true,
         lifecycleStatus: 'published',
         updatedAt:   Date.now() / 1000,
@@ -1129,6 +1211,10 @@ async function seedReportTemplates() {
         description: t.description,
         category:    t.category,
         engine:      t.engine,
+        requiresSignature: t.requiresSignature,
+        signatureReason:   t.signatureReason ?? undefined,
+        isPublic:          t.isPublic,
+        publicConfig:      t.publicConfig ?? undefined,
         parameters:  t.parameters,
         datasources: t.datasources,
         canvasJson:  t.canvasJson,
