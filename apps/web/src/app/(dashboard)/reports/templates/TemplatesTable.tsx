@@ -66,7 +66,7 @@ export default function TemplatesTable({ templates }: Props) {
       if (!res.ok) throw new Error('Error');
       router.refresh();
     } catch {
-      alert(`No se pudo ${tmpl.isPublished ? 'despublicar' : 'publicar'} la plantilla.`);
+      alert(t('publishError'));
     } finally {
       setTogglingId(null);
     }
@@ -132,12 +132,12 @@ export default function TemplatesTable({ templates }: Props) {
 
   function handleDelete(tmpl: TemplateRow) {
     confirmDialog({
-      message: `¿Eliminár la plantilla "${tmpl.name}"? Esta acción no se puede deshacer.`,
-      header: 'Eliminar plantilla',
+      message: t('deleteConfirm', { name: tmpl.name }),
+      header: t('deleteHeader'),
       icon: 'pi pi-exclamation-triangle',
       acceptClassName: 'p-button-danger',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
+      acceptLabel: t('deleteLabel'),
+      rejectLabel: t('cancel'),
       accept: async () => {
         setDeletingId(tmpl.id);
         try {
@@ -147,11 +147,11 @@ export default function TemplatesTable({ templates }: Props) {
             method: 'DELETE',
             headers: csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {},
           });
-          if (!res.ok) throw new Error('Error al eliminar');
+          if (!res.ok) throw new Error('delete_failed');
           router.refresh();
         } catch {
           // surface error minimally — user can retry
-          alert('No se pudo eliminar la plantilla. Intentá de nuevo.');
+          alert(t('deleteError'));
         } finally {
           setDeletingId(null);
         }
@@ -315,7 +315,7 @@ export default function TemplatesTable({ templates }: Props) {
                       text
                       loading={deletingId === tmpl.id}
                       onClick={() => handleDelete(tmpl)}
-                      title="Eliminar plantilla"
+                      title={t('deleteHeader')}
                     />
                   </div>
                 </td>

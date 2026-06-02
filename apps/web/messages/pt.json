@@ -3122,7 +3122,13 @@
       "updateAvailable": "Atualização disponível",
       "sync": "Sincronizar",
       "ignoreUpdate": "Ignorar atualização",
-      "syncConfirm": "Sincronizar trará o conteúdo atual do modelo original e substituirá suas alterações locais. Continuar?"
+      "syncConfirm": "Sincronizar trará o conteúdo atual do modelo original e substituirá suas alterações locais. Continuar?",
+      "deleteConfirm": "Excluir o modelo \"{name}\"? Esta ação não pode ser desfeita.",
+      "deleteHeader": "Excluir modelo",
+      "deleteLabel": "Excluir",
+      "cancel": "Cancelar",
+      "deleteError": "Não foi possível excluir o modelo. Tente novamente.",
+      "publishError": "Não foi possível alterar o status de publicação do modelo."
     },
     "designer": {
       "title": "Editor de relatórios"

@@ -3122,7 +3122,13 @@
       "updateAvailable": "[TODO] Update available",
       "sync": "[TODO] Sync",
       "ignoreUpdate": "[TODO] Ignore update",
-      "syncConfirm": "[TODO] Syncing will pull the source template current content and replace your local changes. Continue?"
+      "syncConfirm": "[TODO] Syncing will pull the source template current content and replace your local changes. Continue?",
+      "deleteConfirm": "حذف القالب «{name}»؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleteHeader": "حذف القالب",
+      "deleteLabel": "حذف",
+      "cancel": "إلغاء",
+      "deleteError": "تعذّر حذف القالب. حاول مرة أخرى.",
+      "publishError": "تعذّر تغيير حالة نشر القالب."
     },
     "designer": {
       "title": "محرر التقارير"

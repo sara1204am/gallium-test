@@ -3122,7 +3122,13 @@
       "updateAvailable": "Aggiornamento disponibile",
       "sync": "Sincronizza",
       "ignoreUpdate": "Ignora aggiornamento",
-      "syncConfirm": "La sincronizzazione importerà il contenuto attuale del modello originale e sostituirà le tue modifiche locali. Continuare?"
+      "syncConfirm": "La sincronizzazione importerà il contenuto attuale del modello originale e sostituirà le tue modifiche locali. Continuare?",
+      "deleteConfirm": "Eliminare il modello «{name}»? Questa azione non può essere annullata.",
+      "deleteHeader": "Elimina modello",
+      "deleteLabel": "Elimina",
+      "cancel": "Annulla",
+      "deleteError": "Impossibile eliminare il modello. Riprova.",
+      "publishError": "Impossibile cambiare lo stato di pubblicazione del modello."
     },
     "designer": {
       "title": "Editor di rapporti"

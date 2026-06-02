@@ -3122,7 +3122,13 @@
       "updateAvailable": "Actualización disponible",
       "sync": "Sincronizar",
       "ignoreUpdate": "Ignorar actualización",
-      "syncConfirm": "Sincronizar traerá el contenido actual de la plantilla original y reemplazará tus cambios locales. ¿Continuar?"
+      "syncConfirm": "Sincronizar traerá el contenido actual de la plantilla original y reemplazará tus cambios locales. ¿Continuar?",
+      "deleteConfirm": "¿Eliminar la plantilla «{name}»? Esta acción no se puede deshacer.",
+      "deleteHeader": "Eliminar plantilla",
+      "deleteLabel": "Eliminar",
+      "cancel": "Cancelar",
+      "deleteError": "No se pudo eliminar la plantilla. Intentá de nuevo.",
+      "publishError": "No se pudo cambiar el estado de publicación de la plantilla."
     },
     "designer": {
       "title": "Editor de reportes"

@@ -3122,7 +3122,13 @@
       "updateAvailable": "Update verfügbar",
       "sync": "Synchronisieren",
       "ignoreUpdate": "Update ignorieren",
-      "syncConfirm": "Beim Synchronisieren wird der aktuelle Inhalt der Originalvorlage übernommen und Ihre lokalen Änderungen werden überschrieben. Fortfahren?"
+      "syncConfirm": "Beim Synchronisieren wird der aktuelle Inhalt der Originalvorlage übernommen und Ihre lokalen Änderungen werden überschrieben. Fortfahren?",
+      "deleteConfirm": "Vorlage „{name}\" löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+      "deleteHeader": "Vorlage löschen",
+      "deleteLabel": "Löschen",
+      "cancel": "Abbrechen",
+      "deleteError": "Vorlage konnte nicht gelöscht werden. Bitte erneut versuchen.",
+      "publishError": "Veröffentlichungsstatus der Vorlage konnte nicht geändert werden."
     },
     "designer": {
       "title": "Berichtseditor"

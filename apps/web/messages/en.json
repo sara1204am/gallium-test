@@ -3185,7 +3185,13 @@
         "cancel": "Cancel",
         "create": "Create and open editor",
         "creating": "Creating…"
-      }
+      },
+      "deleteConfirm": "Delete the template \"{name}\"? This action cannot be undone.",
+      "deleteHeader": "Delete template",
+      "deleteLabel": "Delete",
+      "cancel": "Cancel",
+      "deleteError": "Could not delete the template. Please try again.",
+      "publishError": "Could not change the template publication status."
     },
     "subscriptions": {
       "title": "Subscriptions",

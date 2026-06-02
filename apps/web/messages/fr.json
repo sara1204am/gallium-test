@@ -3122,7 +3122,13 @@
       "updateAvailable": "Mise à jour disponible",
       "sync": "Synchroniser",
       "ignoreUpdate": "Ignorer la mise à jour",
-      "syncConfirm": "La synchronisation importera le contenu actuel du modèle dorigine et remplacera vos modifications locales. Continuer ?"
+      "syncConfirm": "La synchronisation importera le contenu actuel du modèle dorigine et remplacera vos modifications locales. Continuer ?",
+      "deleteConfirm": "Supprimer le modèle « {name} » ? Cette action est irréversible.",
+      "deleteHeader": "Supprimer le modèle",
+      "deleteLabel": "Supprimer",
+      "cancel": "Annuler",
+      "deleteError": "Impossible de supprimer le modèle. Réessayez.",
+      "publishError": "Impossible de changer le statut de publication du modèle."
     },
     "designer": {
       "title": "Éditeur de rapports"
