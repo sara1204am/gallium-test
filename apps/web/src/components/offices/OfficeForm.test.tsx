@@ -31,6 +31,20 @@ vi.mock('@/lib/api/office', () => ({
   createOffice: vi.fn(),
   updateOffice: vi.fn(),
   getOffice: vi.fn(),
+  listOffices: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
+  fillOfficeGps: vi.fn(),
+  standardizeOfficeAddress: vi.fn(),
+}));
+
+// The form reads office types from this module; keep the real implementation.
+vi.mock('@/context/ToastContext', () => ({
+  useToast: () => ({
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    undo: vi.fn(),
+  }),
 }));
 
 import * as api from '@/lib/api/office';

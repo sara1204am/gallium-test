@@ -1,35 +1,56 @@
 // `<OfficeForm>` — chrome-agnostic office add/edit form body.
 //
-// Owns RHF + Zod + the TanStack Query
-// mutation + validation. Renders ONLY fields + a submit row — no page header,
+// Owns RHF + Zod + the TanStack Query mutation + validation. Renders ONLY a
+// 3-tab body (Identity / Location / Contact) + a submit row — no page header,
 // no dialog header. Hosted by both the `@modal/(.)offices/…` interceptor and
 // the full-page fallbacks.
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Dropdown } from 'primereact/dropdown';
+import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
 import {
   createOffice,
   updateOffice,
   getOffice,
+  listOffices,
+  fillOfficeGps,
+  standardizeOfficeAddress,
+  type OfficeType,
+  type OperatingHours,
   type OfficeCreateInput,
   type OfficeUpdateInput,
 } from '@/lib/api/office';
 import { ApiError } from '@/lib/api/client';
+import { useToast } from '@/context/ToastContext';
+import { IconPicker } from '@/components/offices/IconPicker';
+import { HoursEditor } from '@/components/offices/HoursEditor';
+import { OFFICE_TYPE_OPTIONS } from '@/components/offices/office-types';
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
 const CODE_RE = /^[a-zA-Z0-9_-]+$/;
 
+const OFFICE_TYPE_VALUES = OFFICE_TYPE_OPTIONS.map((o) => o.value) as [OfficeType, ...OfficeType[]];
+
+const hoursSchema = z.object({
+  days: z.string().max(50),
+  openTime: z.string().max(20),
+  closeTime: z.string().max(20),
+});
+
 const officeSchema = z.object({
   code: z.string().trim().min(1).max(50).regex(CODE_RE),
   name: z.string().max(100),
   parentId: z.string().max(50),
-  typeId: z.string().max(50),
+  // '' = "— Select type"; otherwise one of the enum values.
+  typeId: z.union([z.literal(''), z.enum(OFFICE_TYPE_VALUES)]),
   icon: z.string().max(50),
   status: z.enum(['active', 'inactive']),
   countryCt: z.string().max(50),
@@ -37,8 +58,12 @@ const officeSchema = z.object({
   cityCt: z.string().max(50),
   gpsCoordinates: z.string().max(50),
   address: z.string().max(2000),
+  addressStreet: z.string().max(200),
+  addressPostalCode: z.string().max(20),
+  addressCity: z.string().max(100),
+  addressCountry: z.string().max(100),
   phone: z.string().max(100),
-  hours: z.string().max(50),
+  hours: z.array(hoursSchema),
   notes: z.string().max(10000),
 });
 
@@ -57,8 +82,12 @@ function emptyFields(defaultParentId = ''): OfficeFields {
     cityCt: '',
     gpsCoordinates: '',
     address: '',
+    addressStreet: '',
+    addressPostalCode: '',
+    addressCity: '',
+    addressCountry: '',
     phone: '',
-    hours: '',
+    hours: [],
     notes: '',
   };
 }
@@ -78,28 +107,62 @@ export interface OfficeFormProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+type TabKey = 'identity' | 'location' | 'contact';
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 /**
- * Office create/edit form body.
- *
+ * Office create/edit form body — 3 tabs (Identity / Location / Contact) with
+ * IconPicker, HoursEditor and AI-assisted GPS + address-standardization buttons.
  */
 export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChange }: OfficeFormProps) {
   const t = useTranslations('offices.form');
+  const toast = useToast();
 
   const {
     register,
     handleSubmit,
     reset,
+    control,
+    watch,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<OfficeFields>({
     resolver: zodResolver(officeSchema),
     defaultValues: emptyFields(defaultParentId),
   });
 
+  const [activeTab, setActiveTab] = useState<TabKey>('identity');
+  // Reveal the AI-extracted structured-address section after Standardize.
+  const [showStructured, setShowStructured] = useState(false);
+  // Which AI badge is currently shown ('' | 'gps' | 'addr'). Visible for 3s.
+  const [aiBadge, setAiBadge] = useState<'' | 'gps' | 'addr'>('');
+
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
+
+  // Parent dropdown options: all active, non-deleted offices (create mode only).
+  const parentsQuery = useQuery({
+    queryKey: ['offices', 'list', 'for-parent'],
+    queryFn: () => listOffices({ limit: 500 }),
+    enabled: mode === 'create',
+  });
+  const parentOptions = [
+    { label: t('parentNone'), value: '' },
+    ...(parentsQuery.data?.rows ?? [])
+      .filter((o) => !o.softDelete && o.id !== id)
+      .map((o) => ({
+        value: o.id,
+        label: `${o.icon ? `${o.icon} ` : ''}${o.name || o.code} (${o.code})`,
+      })),
+  ];
+
+  const typeOptions = [{ label: t('typeNone'), value: '' }, ...OFFICE_TYPE_OPTIONS];
+  const statusOptions = [
+    { label: t('status.active'), value: 'active' as const },
+    { label: t('status.inactive'), value: 'inactive' as const },
+  ];
 
   // Edit mode: load the record and seed the form.
   const detailQuery = useQuery({
@@ -123,48 +186,52 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
       cityCt: row.cityCt ?? '',
       gpsCoordinates: row.gpsCoordinates ?? '',
       address: row.address ?? '',
+      addressStreet: row.addressStreet ?? '',
+      addressPostalCode: row.addressPostalCode ?? '',
+      addressCity: row.addressCity ?? '',
+      addressCountry: row.addressCountry ?? '',
       phone: row.phone ?? '',
-      hours: '', // TODO(phase4): replace with enum dropdown + HoursEditor
+      hours: row.hours ?? [],
       notes: row.notes ?? '',
     });
+    if (row.addressStreet || row.addressCity || row.addressPostalCode || row.addressCountry) {
+      setShowStructured(true);
+    }
   }, [detailQuery.data, reset]);
+
+  // ─── Save mutation ────────────────────────────────────────────────────────
 
   const mutation = useMutation({
     mutationFn: (data: OfficeFields) => {
-      if (mode === 'create') {
-        const payload: OfficeCreateInput = {
-          code: data.code,
-          name: data.name || undefined,
-          parentId: data.parentId || undefined,
-          // TODO(phase4): replace with enum dropdown + HoursEditor
-          typeId: (data.typeId || undefined) as OfficeCreateInput['typeId'],
-          icon: data.icon || undefined,
-          countryCt: data.countryCt || undefined,
-          regionCt: data.regionCt || undefined,
-          cityCt: data.cityCt || undefined,
-          gpsCoordinates: data.gpsCoordinates || undefined,
-          address: data.address || undefined,
-          phone: data.phone || undefined,
-          // hours omitted until HoursEditor is built (phase4)
-          notes: data.notes || undefined,
-        };
-        return createOffice(payload);
-      }
-      const payload: OfficeUpdateInput = {
-        code: data.code,
+      const common = {
         name: data.name || undefined,
-        status: data.status === 'active',
-        // TODO(phase4): replace with enum dropdown + HoursEditor
-        typeId: (data.typeId || undefined) as OfficeUpdateInput['typeId'],
+        typeId: data.typeId || undefined,
         icon: data.icon || undefined,
         countryCt: data.countryCt || undefined,
         regionCt: data.regionCt || undefined,
         cityCt: data.cityCt || undefined,
         gpsCoordinates: data.gpsCoordinates || undefined,
         address: data.address || undefined,
+        addressStreet: data.addressStreet || undefined,
+        addressPostalCode: data.addressPostalCode || undefined,
+        addressCity: data.addressCity || undefined,
+        addressCountry: data.addressCountry || undefined,
         phone: data.phone || undefined,
-        // hours omitted until HoursEditor is built (phase4)
+        hours: data.hours.length > 0 ? data.hours : undefined,
         notes: data.notes || undefined,
+      };
+      if (mode === 'create') {
+        const payload: OfficeCreateInput = {
+          code: data.code,
+          parentId: data.parentId || undefined,
+          ...common,
+        };
+        return createOffice(payload);
+      }
+      const payload: OfficeUpdateInput = {
+        code: data.code,
+        status: data.status === 'active',
+        ...common,
       };
       return updateOffice(id as string, payload);
     },
@@ -175,73 +242,225 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
     mutation.mutate(data);
   }
 
+  // On invalid submit, jump to the tab holding the error (code lives on Identity).
+  function onInvalid() {
+    if (errors.code) setActiveTab('identity');
+  }
+
+  // ─── AI: Fill GPS ─────────────────────────────────────────────────────────
+
+  // NOTE: server enforces ai/write perms — buttons are always shown; a 403 from
+  // the API surfaces as an error toast.
+  const gpsMutation = useMutation({
+    mutationFn: () =>
+      fillOfficeGps({
+        address: watch('address') || undefined,
+        cityCt: watch('cityCt') || undefined,
+        countryCt: watch('countryCt') || undefined,
+        regionCt: watch('regionCt') || undefined,
+      }),
+    onSuccess: (res) => {
+      setValue('gpsCoordinates', res.gpsCoordinates, { shouldDirty: true });
+      flashBadge('gps');
+      toast.success(t('toasts.gpsFilled'));
+    },
+    onError: () => toast.error(t('toasts.aiError')),
+  });
+
+  function handleFillGps() {
+    if (!watch('address') && !watch('cityCt') && !watch('countryCt')) {
+      toast.warn(t('toasts.gpsMissing'));
+      return;
+    }
+    gpsMutation.mutate();
+  }
+
+  // ─── AI: Standardize address ──────────────────────────────────────────────
+
+  const stdMutation = useMutation({
+    mutationFn: () => standardizeOfficeAddress({ address: watch('address') }),
+    onSuccess: (res) => {
+      setValue('addressStreet', res.addressStreet ?? '', { shouldDirty: true });
+      setValue('addressPostalCode', res.addressPostalCode ?? '', { shouldDirty: true });
+      setValue('addressCity', res.addressCity ?? '', { shouldDirty: true });
+      setValue('addressCountry', res.addressCountry ?? '', { shouldDirty: true });
+      setShowStructured(true);
+      flashBadge('addr');
+      toast.success(t('toasts.addressStandardized'));
+    },
+    onError: () => toast.error(t('toasts.aiError')),
+  });
+
+  function handleStandardize() {
+    if (!watch('address')) {
+      toast.warn(t('toasts.addressEmpty'));
+      return;
+    }
+    stdMutation.mutate();
+  }
+
+  function flashBadge(which: 'gps' | 'addr') {
+    setAiBadge(which);
+    setTimeout(() => setAiBadge(''), 3000);
+  }
+
   const saving = mutation.isPending;
   const apiError = mutation.isError ? formatError(mutation.error, t) : null;
+
+  // ─── Tab error dots ───────────────────────────────────────────────────────
+  // A tab shows a red dot when any field it owns has a validation error.
+  const tabErrors: Record<TabKey, boolean> = {
+    identity: Boolean(errors.code || errors.name || errors.parentId || errors.typeId || errors.icon || errors.status),
+    location: Boolean(
+      errors.countryCt ||
+        errors.regionCt ||
+        errors.cityCt ||
+        errors.gpsCoordinates ||
+        errors.address ||
+        errors.addressStreet ||
+        errors.addressPostalCode ||
+        errors.addressCity ||
+        errors.addressCountry,
+    ),
+    contact: Boolean(errors.phone || errors.hours || errors.notes),
+  };
+
+  const tabs: { key: TabKey; label: string; icon: string }[] = [
+    { key: 'identity', label: t('tabs.identity'), icon: 'pi-info-circle' },
+    { key: 'location', label: t('tabs.location'), icon: 'pi-map-marker' },
+    { key: 'contact', label: t('tabs.contact'), icon: 'pi-users' },
+  ];
 
   if (mode === 'edit' && detailQuery.isLoading) {
     return <p style={S.muted}>{t('actions.saving')}</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} style={S.form} noValidate>
-      <fieldset style={S.fieldset}>
-        <legend style={S.legend}>{t('identityGroup')}</legend>
+    <form onSubmit={handleSubmit(onSubmit, onInvalid)} style={S.form} noValidate>
+      {/* Tab strip */}
+      <div style={S.tabStrip} role="tablist">
+        {tabs.map((tab) => {
+          const active = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.key)}
+              style={{ ...S.tab, ...(active ? S.tabActive : {}) }}
+            >
+              <i className={`pi ${tab.icon}`} style={{ fontSize: 14 }} />
+              {tab.label}
+              {tabErrors[tab.key] && <span style={S.tabErrorDot} />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Tab: Identity ── */}
+      <div style={{ ...S.tabPanel, display: activeTab === 'identity' ? 'flex' : 'none' }} role="tabpanel">
         <div style={S.row}>
           <label style={S.field}>
             <span style={S.label}>{t('fields.code')} *</span>
             <input
-              {...register('code')}
-              style={{ ...S.input, ...(errors.code ? S.inputError : {}) }}
+              {...register('code', {
+                onChange: (e) => {
+                  e.target.value = e.target.value.toUpperCase();
+                },
+              })}
+              style={{ ...S.input, fontFamily: 'monospace', ...(errors.code ? S.inputError : {}) }}
               maxLength={50}
+              placeholder={t('fields.codePlaceholder')}
             />
             <span style={S.hint}>{t('fields.codeHint')}</span>
             {errors.code && <span style={S.errMsg}>{t('errors.code')}</span>}
           </label>
           <label style={S.field}>
             <span style={S.label}>{t('fields.name')}</span>
-            <input {...register('name')} style={S.input} maxLength={100} />
+            <input {...register('name')} style={S.input} maxLength={100} placeholder={t('fields.namePlaceholder')} />
           </label>
         </div>
-        {mode === 'create' && (
-          <div style={S.row}>
+
+        <div style={S.row}>
+          {mode === 'create' ? (
             <label style={S.field}>
               <span style={S.label}>{t('fields.parentId')}</span>
-              <input
-                {...register('parentId')}
-                style={S.input}
-                maxLength={50}
-                placeholder={t('fields.parentIdPlaceholder')}
+              <Controller
+                name="parentId"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    inputId="office-parent"
+                    value={field.value}
+                    options={parentOptions}
+                    optionLabel="label"
+                    optionValue="value"
+                    onChange={(e) => field.onChange(e.value)}
+                    placeholder={t('parentNone')}
+                    filter
+                    filterPlaceholder={t('parentSearch')}
+                    style={{ width: '100%' }}
+                  />
+                )}
               />
             </label>
-            <label style={S.field}>
-              <span style={S.label}>{t('fields.typeId')}</span>
-              <input {...register('typeId')} style={S.input} maxLength={50} />
-            </label>
-          </div>
-        )}
-        {mode === 'edit' && (
-          <div style={S.row}>
-            <label style={S.field}>
-              <span style={S.label}>{t('fields.typeId')}</span>
-              <input {...register('typeId')} style={S.input} maxLength={50} />
-            </label>
+          ) : (
             <label style={S.field}>
               <span style={S.label}>{t('fields.status')}</span>
-              <select {...register('status')} style={S.input}>
-                <option value="active">{t('status.active')}</option>
-                <option value="inactive">{t('status.inactive')}</option>
-              </select>
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    inputId="office-status"
+                    value={field.value}
+                    options={statusOptions}
+                    optionLabel="label"
+                    optionValue="value"
+                    onChange={(e) => field.onChange(e.value)}
+                    style={{ width: '100%' }}
+                  />
+                )}
+              />
             </label>
-          </div>
-        )}
+          )}
+          <label style={S.field}>
+            <span style={S.label}>{t('fields.typeId')}</span>
+            <Controller
+              name="typeId"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  inputId="office-type"
+                  value={field.value}
+                  options={typeOptions}
+                  optionLabel="label"
+                  optionValue="value"
+                  onChange={(e) => field.onChange(e.value ?? '')}
+                  placeholder={t('typeNone')}
+                  style={{ width: '100%' }}
+                />
+              )}
+            />
+          </label>
+        </div>
+
         <label style={S.field}>
           <span style={S.label}>{t('fields.icon')}</span>
-          <input {...register('icon')} style={S.input} maxLength={50} placeholder={t('fields.iconPlaceholder')} />
+          <Controller
+            name="icon"
+            control={control}
+            render={({ field }) => (
+              <IconPicker value={field.value} onChange={(v) => field.onChange(v ?? '')} />
+            )}
+          />
+          <span style={S.hint}>{t('fields.iconHint')}</span>
         </label>
-      </fieldset>
+      </div>
 
-      <fieldset style={S.fieldset}>
-        <legend style={S.legend}>{t('locationGroup')}</legend>
+      {/* ── Tab: Location ── */}
+      <div style={{ ...S.tabPanel, display: activeTab === 'location' ? 'flex' : 'none' }} role="tabpanel">
         <div style={S.row}>
           <label style={S.field}>
             <span style={S.label}>{t('fields.country')}</span>
@@ -252,6 +471,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
             <input {...register('regionCt')} style={S.input} maxLength={50} />
           </label>
         </div>
+
         <div style={S.row}>
           <label style={S.field}>
             <span style={S.label}>{t('fields.city')}</span>
@@ -259,50 +479,121 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
           </label>
           <label style={S.field}>
             <span style={S.label}>{t('fields.gps')}</span>
-            <input
-              {...register('gpsCoordinates')}
-              style={S.input}
-              maxLength={50}
-              placeholder={t('fields.gpsPlaceholder')}
-            />
+            <div style={S.gpsGroup}>
+              <input
+                {...register('gpsCoordinates')}
+                style={{ ...S.input, fontFamily: 'monospace', fontSize: 12, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+                maxLength={50}
+                placeholder={t('fields.gpsPlaceholder')}
+              />
+              <button
+                type="button"
+                onClick={handleFillGps}
+                disabled={gpsMutation.isPending}
+                style={{ ...S.aiBtnSolid, ...(gpsMutation.isPending ? S.btnDisabled : {}) }}
+              >
+                <i className="pi pi-sparkles" style={{ fontSize: 12 }} />
+                {gpsMutation.isPending ? t('ai.loading') : t('ai.fillGps')}
+              </button>
+              {aiBadge === 'gps' && <span style={S.aiBadge}>{t('ai.aiBadge')}</span>}
+            </div>
           </label>
         </div>
+
         <label style={S.field}>
           <span style={S.label}>{t('fields.address')}</span>
-          <textarea
-            {...register('address')}
-            style={{ ...S.input, resize: 'vertical', minHeight: 60 }}
-            maxLength={2000}
+          <Controller
+            name="address"
+            control={control}
+            render={({ field }) => (
+              <InputTextarea
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                autoResize
+                rows={3}
+                maxLength={2000}
+                placeholder={t('fields.addressPlaceholder')}
+                style={{ width: '100%' }}
+              />
+            )}
+          />
+          <div style={S.stdRow}>
+            <button
+              type="button"
+              onClick={handleStandardize}
+              disabled={stdMutation.isPending}
+              style={{ ...S.aiBtnOutline, ...(stdMutation.isPending ? S.btnDisabled : {}) }}
+            >
+              <i className="pi pi-sparkles" style={{ fontSize: 12 }} />
+              {stdMutation.isPending ? t('ai.standardizing') : t('ai.standardize')}
+            </button>
+            <span style={S.hint}>{t('ai.standardizeHint')}</span>
+            {aiBadge === 'addr' && <span style={S.aiBadge}>{t('ai.aiBadge')}</span>}
+          </div>
+        </label>
+
+        {showStructured && (
+          <div style={S.structuredBox}>
+            <div style={S.structuredTitle}>{t('ai.structuredAddress')}</div>
+            <div style={S.row}>
+              <label style={S.field}>
+                <span style={S.label}>{t('fields.addressStreet')}</span>
+                <input {...register('addressStreet')} style={S.input} maxLength={200} />
+              </label>
+              <label style={S.field}>
+                <span style={S.label}>{t('fields.addressPostalCode')}</span>
+                <input {...register('addressPostalCode')} style={S.input} maxLength={20} />
+              </label>
+              <label style={S.field}>
+                <span style={S.label}>{t('fields.addressCity')}</span>
+                <input {...register('addressCity')} style={S.input} maxLength={100} />
+              </label>
+              <label style={S.field}>
+                <span style={S.label}>{t('fields.addressCountry')}</span>
+                <input {...register('addressCountry')} style={S.input} maxLength={100} />
+              </label>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Tab: Contact ── */}
+      <div style={{ ...S.tabPanel, display: activeTab === 'contact' ? 'flex' : 'none' }} role="tabpanel">
+        <label style={S.field}>
+          <span style={S.label}>{t('fields.phone')}</span>
+          <input {...register('phone')} style={S.input} maxLength={100} placeholder={t('fields.phonePlaceholder')} />
+        </label>
+
+        <label style={S.field}>
+          <span style={S.label}>{t('fields.hours')}</span>
+          <Controller
+            name="hours"
+            control={control}
+            render={({ field }) => (
+              <HoursEditor value={field.value as OperatingHours[]} onChange={field.onChange} />
+            )}
           />
         </label>
-      </fieldset>
 
-      <fieldset style={S.fieldset}>
-        <legend style={S.legend}>{t('contactGroup')}</legend>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.phone')}</span>
-            <input {...register('phone')} style={S.input} maxLength={100} />
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.hours')}</span>
-            <input
-              {...register('hours')}
-              style={S.input}
-              maxLength={50}
-              placeholder={t('fields.hoursPlaceholder')}
-            />
-          </label>
-        </div>
         <label style={S.field}>
           <span style={S.label}>{t('fields.notes')}</span>
-          <textarea
-            {...register('notes')}
-            style={{ ...S.input, resize: 'vertical', minHeight: 60 }}
-            maxLength={10000}
+          <Controller
+            name="notes"
+            control={control}
+            render={({ field }) => (
+              <InputTextarea
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                autoResize
+                rows={4}
+                maxLength={10000}
+                placeholder={t('fields.notesPlaceholder')}
+                style={{ width: '100%' }}
+              />
+            )}
           />
         </label>
-      </fieldset>
+      </div>
 
       {apiError && <div style={S.apiError}>{apiError}</div>}
 
@@ -336,16 +627,81 @@ function formatError(e: unknown, t: (k: string) => string): string {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const S: Record<string, React.CSSProperties> = {
-  form: { display: 'flex', flexDirection: 'column', gap: 20 },
-  fieldset: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 },
-  legend: { padding: '0 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-muted)' },
+  form: { display: 'flex', flexDirection: 'column', gap: 16 },
+  tabStrip: { display: 'flex', gap: 4, borderBottom: '1px solid var(--color-border, #e5e7eb)' },
+  tab: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '10px 14px',
+    background: 'none',
+    border: 'none',
+    borderBottom: '2px solid transparent',
+    marginBottom: -1,
+    fontSize: 14,
+    fontWeight: 500,
+    color: '#94a3b8',
+    cursor: 'pointer',
+  },
+  tabActive: { color: '#3b82f6', borderBottomColor: '#3b82f6' },
+  tabErrorDot: { width: 6, height: 6, borderRadius: '50%', background: '#ef4444', display: 'inline-block' },
+  tabPanel: { flexDirection: 'column', gap: 16, paddingTop: 6 },
   row: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
   field: { display: 'flex', flexDirection: 'column', gap: 4 },
   label: { fontSize: 13, color: 'var(--color-muted)' },
-  hint: { fontSize: 12, color: 'var(--color-muted)' },
+  hint: { fontSize: 12, color: '#94a3b8' },
   input: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '8px 10px', fontSize: 14, width: '100%', boxSizing: 'border-box' },
   inputError: { borderColor: 'var(--color-danger, #dc2626)' },
   errMsg: { fontSize: 12, color: 'var(--color-danger, #dc2626)' },
+  gpsGroup: { display: 'flex', alignItems: 'center', gap: 6 },
+  aiBtnSolid: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    background: '#8b5cf6',
+    color: 'white',
+    border: '1px solid #7c3aed',
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
+    borderRadius: 'var(--radius)',
+    padding: '8px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: 'pointer',
+    marginLeft: -1,
+    whiteSpace: 'nowrap',
+  },
+  aiBtnOutline: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    background: 'white',
+    color: '#8b5cf6',
+    border: '1px solid #ddd6fe',
+    borderRadius: 'var(--radius)',
+    padding: '7px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  btnDisabled: { opacity: 0.6, cursor: 'not-allowed' },
+  aiBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 3,
+    background: '#818cf8',
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 700,
+    padding: '3px 7px',
+    borderRadius: 20,
+    animation: 'fadeIn .3s ease',
+    whiteSpace: 'nowrap',
+  },
+  stdRow: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 },
+  structuredBox: { borderLeft: '2px solid #818cf8', paddingLeft: 12, animation: 'fadeIn .3s ease', display: 'flex', flexDirection: 'column', gap: 8 },
+  structuredTitle: { fontSize: 12, color: '#818cf8', fontWeight: 700 },
   apiError: { color: 'var(--color-danger, #dc2626)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px' },
   muted: { color: 'var(--color-muted)', fontSize: 14 },
   actions: { display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 },
