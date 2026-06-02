@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { readCsrf } from '@/lib/csrf';
 
 interface RetentionPolicy {
   id: string;
@@ -18,15 +19,6 @@ const SUPPORTED_MODELS = [
   'comms_log', 'audit_access_log', 'entity_audit_log',
   'ai_prompt_log', 'dms_log', 'retention_audit_log',
 ];
-
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
-  }
-  return '';
-}
 
 export function RetentionClient() {
   const t = useTranslations('adminPages');

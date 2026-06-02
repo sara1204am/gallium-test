@@ -6,6 +6,8 @@ export interface AnonymizerJobData {
   entityType: string;
   entityId: string;
   requestedBy: string;
+  /** Field NAMES the user selected to redact (never values). Empty/absent → worker detects. */
+  fields?: string[];
 }
 
 export const anonymizerQueue = new Queue<AnonymizerJobData>('anonymizer', {

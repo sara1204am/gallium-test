@@ -3,15 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useWebSocket } from '@/hooks/useWebSocket';
-
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
-  }
-  return '';
-}
+import { readCsrf } from '@/lib/csrf';
 
 interface EntityDef {
   entityType: string;
