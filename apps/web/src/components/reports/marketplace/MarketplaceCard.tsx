@@ -47,6 +47,10 @@ export function MarketplaceCard({ item, onImport }: Props) {
       } else {
         router.push('/reports/templates');
       }
+      // Invalidate the Router Cache so the freshly imported "<name> (copy)" draft
+      // is actually listed — without this the destination shows a stale render and
+      // the import looks like it "disappeared".
+      router.refresh();
     } finally {
       setImporting(false);
     }
