@@ -235,37 +235,9 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
   const { paramDatasources, prismaQueryDatasources, externalDatasources } = collectDatasourcesByType(elements, datasources);
   const allPreviewDatasources = [...paramDatasources, ...prismaQueryDatasources, ...externalDatasources];
 
-  // Auto-fetch prisma-query datasources when switching to real mode (no user params needed)
-  useEffect(() => {
-    if (mode !== 'real' || prismaQueryDatasources.length === 0) return;
-    void (async () => {
-      try {
-        const results = await Promise.all(
-          prismaQueryDatasources.map(async (ds) => {
-            const res = await fetch('/api/reports/datasources/preview', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({
-                type: 'prisma-query',
-                model: ds.model,
-                where: ds.where,
-                select: ds.select,
-                orderBy: ds.orderBy,
-              }),
-            });
-            const data = await res.json() as { rows?: unknown[]; error?: { code: string } };
-            if (!res.ok) return null;
-            return { id: ds.id, rows: data.rows ?? [] };
-          }),
-        );
-        const patch: Record<string, unknown[]> = {};
-        for (const r of results) { if (r) patch[r.id] = r.rows as unknown[]; }
-        setResolvedData((prev) => ({ ...prev, ...patch }));
-      } catch { /* ignore preview errors */ }
-    })();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, prismaQueryDatasources.map((d) => d.id).join(',')]);
+  // Real mode is MANUAL (§18): data is fetched only when the user clicks
+  // "Actualizar" (handleFetchAll), never automatically on mode switch. Static
+  // datasources are still seeded above since they need no network call.
 
   const handleFetchAll = useCallback(async () => {
     if (allPreviewDatasources.length === 0) return;
@@ -345,7 +317,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           {prismaQueryDatasources.length > 0 && (
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 4, fontStyle: 'italic' }}>
               <i className="pi pi-database" style={{ marginRight: 4, fontSize: 9 }} />
-              {prismaQueryDatasources.map((d) => d.name ?? d.model ?? d.id).join(', ')} — cargado automáticamente
+              {prismaQueryDatasources.map((d) => d.name ?? d.model ?? d.id).join(', ')} — pulsá «Actualizar» para cargar
             </div>
           )}
           {externalDatasources.length > 0 && (
@@ -394,6 +366,10 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
               const isSelected = selectedElementIds.includes(el.id);
               const dsId = el.props['datasourceId'] as string | undefined;
               const hasMissingData = (el.binding && dsId && !resolvedData[dsId]) || (dsId && !resolvedData[dsId]);
+              // Dimming (§18): when there is a selection, fade non-selected
+              // elements so the selected one stands out.
+              const hasSelection = selectedElementIds.length > 0;
+              const dimmed = hasSelection && !isSelected;
               return (
                 <div
                   key={el.id}
@@ -405,6 +381,8 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                     height: el.h * PT_TO_PX,
                     outline: isSelected ? '2px solid #f59e0b' : hasMissingData ? '2px solid #f97316' : undefined,
                     outlineOffset: isSelected ? 1 : undefined,
+                    opacity: dimmed ? 0.4 : 1,
+                    transition: 'opacity 0.15s ease',
                   }}
                 >
                   <ElementRenderer
