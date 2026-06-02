@@ -27,7 +27,7 @@ export function TreeSearch({
   onCollapseAll,
   searchRef,
 }: TreeSearchProps) {
-  const t = useTranslations('offices.tree');
+  const t = useTranslations('dashboardPages.offices.tree');
 
   return (
     <div className="tree-toolbar">

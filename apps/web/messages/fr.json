@@ -1335,10 +1335,10 @@
       "statusActive": "Actif",
       "statusInactive": "Inactif",
       "viewTree": "Arborescence",
-      "viewList": "Liste",
       "actions": {
         "edit": "Modifier",
-        "delete": "Supprimer"
+        "delete": "Supprimer",
+        "cancel": "[TODO] Cancel"
       },
       "errors": {
         "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
@@ -1370,7 +1370,20 @@
         "historyTitle": "Historique",
         "historyLoading": "Chargement…",
         "historyLoad": "Charger l'historique",
-        "historyRefresh": "Actualiser"
+        "historyRefresh": "Actualiser",
+        "generalInfo": "[TODO] General Information",
+        "statisticsTitle": "[TODO] Statistics",
+        "operatingHours": "[TODO] Operating Hours",
+        "subOffices": "[TODO] Sub-offices",
+        "subOfficesMore": "[TODO] +{count} more",
+        "parent": "[TODO] Parent",
+        "fieldType": "[TODO] Type",
+        "restore": "[TODO] Restore",
+        "restoring": "[TODO] Restoring…",
+        "restored": "[TODO] Office restored successfully.",
+        "restoredTitle": "[TODO] Restored",
+        "deleted": "[TODO] Deleted",
+        "backBtn": "[TODO] Back"
       },
       "tree": {
         "loading": "Chargement des bureaux…",
@@ -1382,7 +1395,79 @@
         "collapse": "Réduire",
         "expand": "Développer",
         "actionsLabel": "Actions",
-        "addChild": "Ajouter un sous-bureau"
+        "addChild": "Ajouter un sous-bureau",
+        "searchPlaceholder": "[TODO] Search offices… (press / to focus)",
+        "officesCount": "[TODO] offices",
+        "collapseAll": "[TODO] Collapse",
+        "expandAll": "[TODO] Expand",
+        "quickAdd": "[TODO] Quick-add",
+        "viewDetail": "[TODO] View detail",
+        "deleteHeader": "[TODO] Delete office",
+        "noResults": "[TODO] No results for \"{query}\"",
+        "clearSearch": "[TODO] Clear search",
+        "resultCount": "[TODO] {count} result(s) for \"{query}\"",
+        "createSuccess": "[TODO] \"{name}\" created.",
+        "deleteSuccess": "[TODO] \"{name}\" moved to trash."
+      },
+      "statusDeleted": "[TODO] Deleted",
+      "viewMap": "[TODO] Map",
+      "map": {
+        "searchPlaceholder": "[TODO] Search…",
+        "withGps": "[TODO] {count} offices with GPS",
+        "viewDetails": "[TODO] View details →",
+        "noGps": "[TODO] No offices with GPS coordinates. Add coordinates in the office form."
+      },
+      "stats": {
+        "beneficiaries": "[TODO] Beneficiaries",
+        "documents": "[TODO] Documents",
+        "aiBudget": "[TODO] AI Budget"
+      },
+      "preview": {
+        "parent": "[TODO] Parent",
+        "fullDetails": "[TODO] Full details",
+        "close": "[TODO] Close"
+      },
+      "quickAddDialog": {
+        "titleUnder": "[TODO] Quick-add under {parentName}",
+        "title": "[TODO] Quick-add",
+        "codeLabel": "[TODO] Code",
+        "nameLabel": "[TODO] Name",
+        "typeLabel": "[TODO] Type",
+        "codePlaceholder": "[TODO] e.g. CLINIC-NYC-04",
+        "namePlaceholder": "[TODO] Display name (optional)",
+        "typePlaceholder": "[TODO] — Select type",
+        "add": "[TODO] Add office",
+        "adding": "[TODO] Adding…",
+        "errRequired": "[TODO] Code is required",
+        "errFormat": "[TODO] Letters, numbers, - and _ only",
+        "errTaken": "[TODO] Code already in use"
+      },
+      "hours": {
+        "none": "[TODO] No hours configured.",
+        "add": "[TODO] + Add hours",
+        "days": "[TODO] Days",
+        "open": "[TODO] Open",
+        "close": "[TODO] Close",
+        "to": "[TODO] to",
+        "remove": "[TODO] Remove"
+      },
+      "iconPicker": {
+        "pick": "[TODO] Pick an icon",
+        "change": "[TODO] Click to change",
+        "clear": "[TODO] Clear icon"
+      },
+      "trash": {
+        "title": "[TODO] Trash",
+        "back": "[TODO] Back to offices",
+        "emptyTitle": "[TODO] Trash is empty",
+        "emptyHint": "[TODO] Deleted offices appear here and can be restored at any time.",
+        "colName": "[TODO] Name",
+        "colCode": "[TODO] Code",
+        "colType": "[TODO] Type",
+        "colDeleted": "[TODO] Deleted",
+        "restore": "[TODO] Restore",
+        "restoring": "[TODO] Restoring…",
+        "restored": "[TODO] \"{name}\" restored."
       }
     },
     "reports": {
@@ -4727,7 +4812,17 @@
         "phone": "[TODO] Phone",
         "hours": "[TODO] Hours",
         "hoursPlaceholder": "[TODO] Mon-Fri 9-18",
-        "notes": "[TODO] Notes"
+        "notes": "[TODO] Notes",
+        "codePlaceholder": "[TODO] e.g. HOSP-NYC-01",
+        "namePlaceholder": "[TODO] Office display name",
+        "iconHint": "[TODO] Pick an emoji to identify this office in the tree",
+        "addressPlaceholder": "[TODO] Full address (street, city, postal code, country)",
+        "addressStreet": "[TODO] Street",
+        "addressPostalCode": "[TODO] Postal code",
+        "addressCity": "[TODO] City",
+        "addressCountry": "[TODO] Country",
+        "phonePlaceholder": "[TODO] +1 212 555 0100",
+        "notesPlaceholder": "[TODO] Internal notes about this office…"
       },
       "status": {
         "active": "[TODO] Active",
@@ -4747,8 +4842,35 @@
         "forbidden": "[TODO] You do not have permission to manage offices.",
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
+      },
+      "tabs": {
+        "identity": "[TODO] Identity",
+        "location": "[TODO] Location",
+        "contact": "[TODO] Contact"
+      },
+      "parentNone": "[TODO] — No parent (root)",
+      "parentSearch": "[TODO] Search…",
+      "typeNone": "[TODO] — Select type",
+      "ai": {
+        "fillGps": "[TODO] Fill GPS",
+        "loading": "[TODO] Loading…",
+        "standardize": "[TODO] Standardize address",
+        "standardizing": "[TODO] Standardizing…",
+        "standardizeHint": "[TODO] Splits into structured fields",
+        "aiBadge": "[TODO] AI",
+        "structuredAddress": "[TODO] 🔮 Structured address (AI-extracted)"
+      },
+      "toasts": {
+        "gpsFilled": "[TODO] Coordinates estimated by AI.",
+        "gpsMissing": "[TODO] Enter an address, city, or country first.",
+        "addressStandardized": "[TODO] Structured fields filled by AI.",
+        "addressEmpty": "[TODO] Enter a full address first.",
+        "aiError": "[TODO] AI request failed. Try again."
       }
-    }
+    },
+    "statusActive": "[TODO] Active",
+    "statusInactive": "[TODO] Inactive",
+    "statusDeleted": "[TODO] Deleted"
   },
   "catalogs": {
     "breadcrumbRoot": "[TODO] Gallium",

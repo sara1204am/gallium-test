@@ -78,10 +78,10 @@ export interface StatusBadgeProps {
 
 /**
  * PrimeReact Tag showing Active / Inactive / Deleted.
- * Uses i18n keys `offices.statusActive`, `offices.statusInactive`, `offices.statusDeleted`.
+ * Uses i18n keys `dashboardPages.offices.statusActive`, `statusInactive`, `statusDeleted`.
  */
 export function StatusBadge({ status, deleted = false }: StatusBadgeProps) {
-  const t = useTranslations('offices');
+  const t = useTranslations('dashboardPages.offices');
   if (deleted) {
     return <Tag value={t('statusDeleted')} severity="danger" style={{ fontSize: '11px' }} />;
   }
@@ -105,7 +105,7 @@ export interface StatusDotProps {
  * Style per spec §12.5.
  */
 export function StatusDot({ status }: StatusDotProps) {
-  const t = useTranslations('offices');
+  const t = useTranslations('dashboardPages.offices');
   return (
     <span
       title={status ? t('statusActive') : t('statusInactive')}

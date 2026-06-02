@@ -2280,8 +2280,8 @@
       "addBtn": "Add office",
       "statusActive": "Active",
       "statusInactive": "Inactive",
+      "statusDeleted": "Deleted",
       "viewTree": "Tree",
-      "viewList": "List",
       "viewMap": "Map",
       "map": {
         "searchPlaceholder": "Search…",
@@ -2345,6 +2345,10 @@
         "aiBudget": "AI Budget"
       },
       "tree": {
+        "searchPlaceholder": "Search offices… (press / to focus)",
+        "officesCount": "offices",
+        "collapseAll": "Collapse",
+        "expandAll": "Expand",
         "loading": "Loading offices…",
         "empty": "No offices found.",
         "emptyLink": "Add the first one.",
@@ -3672,12 +3676,6 @@
     "modal": {
       "createTitle": "Add office",
       "editTitle": "Edit office"
-    },
-    "tree": {
-      "searchPlaceholder": "Search offices… (press / to focus)",
-      "officesCount": "offices",
-      "collapseAll": "Collapse",
-      "expandAll": "Expand"
     },
     "form": {
       "createTitle": "Add office",
