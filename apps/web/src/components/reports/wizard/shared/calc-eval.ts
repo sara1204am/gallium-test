@@ -378,6 +378,7 @@ function evalNode(node: Ast, row: Record<string, unknown>): unknown {
         case '>': return toNum(l) > toNum(r);
         case '>=': return toNum(l) >= toNum(r);
       }
+      throw new CalcError('Operador no soportado');
     }
     case 'ternary':
       return evalNode(node.cond, row) ? evalNode(node.then, row) : evalNode(node.else_, row);

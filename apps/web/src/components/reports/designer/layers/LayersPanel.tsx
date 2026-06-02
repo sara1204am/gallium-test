@@ -80,6 +80,7 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
       <div style={{ flex: 1, minWidth: 0 }}>
         {editing ? (
           <input
+            // biome-ignore lint/a11y/noAutofocus: intentional — focus the inline rename field when edit mode opens on user action
             autoFocus
             value={editValue}
             onChange={(e) => setEditValue(e.target.value)}

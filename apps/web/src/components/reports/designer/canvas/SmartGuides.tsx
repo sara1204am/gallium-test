@@ -20,6 +20,7 @@ export const SmartGuides = React.memo(function SmartGuides({
 }: SmartGuidesProps) {
   return (
     <svg
+      aria-hidden="true"
       style={{
         position: 'absolute',
         inset: 0,

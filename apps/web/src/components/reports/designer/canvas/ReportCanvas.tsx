@@ -446,6 +446,7 @@ export function ReportCanvas({
                 {/* Grid — inside the page surface so position:absolute,inset:0 fills it correctly */}
                 {gridConfig.visible && (
                   <svg
+                    aria-hidden="true"
                     style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible', zIndex: 0 }}
                     width={pageWidthPx}
                     height={pageHeightPx}

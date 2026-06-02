@@ -143,6 +143,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
     currentY + currentH > pageDimensions.h;
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: dnd-kit's {...attributes} sets role="button" at runtime, which supports aria-label
     <div
       ref={setNodeRef}
       className={[
@@ -214,6 +215,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
       {isSelected && !element.locked && (
         <div className="canvas-handles" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
           {HANDLE_POSITIONS.map((h) => (
+            // biome-ignore lint/a11y/useAriaPropsSupportedByRole: decorative resize handle; aria-label aids tooling, no interactive role needed
             <div
               key={h.id}
               aria-label={`Redimensionar desde ${h.label}`}

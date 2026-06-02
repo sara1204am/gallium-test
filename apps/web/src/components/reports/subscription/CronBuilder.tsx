@@ -183,10 +183,10 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
 
         <div className="flex flex-wrap items-center gap-2.5 mt-3 text-sm text-gray-500">
           <span className="font-medium text-gray-400">Try examples:</span>
-          <button className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every weekday at 8 AM")}>Every weekday at 8 AM</button>
-          <button className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every 1st of the month at noon")}>Every 1st of the month at noon</button>
-          <button className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every Friday at 6 PM")}>Every Friday at 6 PM</button>
-          <button className="w-8 h-8 flex items-center justify-center bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors shadow-sm" onClick={() => setAiPrompt("")}><i className="pi pi-refresh text-gray-400 hover:text-gray-600 text-xs transition-colors"></i></button>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every weekday at 8 AM")}>Every weekday at 8 AM</button>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every 1st of the month at noon")}>Every 1st of the month at noon</button>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every Friday at 6 PM")}>Every Friday at 6 PM</button>
+          <button type="button" className="w-8 h-8 flex items-center justify-center bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors shadow-sm" onClick={() => setAiPrompt("")}><i className="pi pi-refresh text-gray-400 hover:text-gray-600 text-xs transition-colors"></i></button>
         </div>
 
         {aiError && <p className="text-sm font-medium text-red-600 bg-red-50 p-3 rounded-xl border border-red-100 flex items-center gap-2 shadow-sm"><i className="pi pi-exclamation-circle"></i>{aiError}</p>}
@@ -232,7 +232,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
           </div>
 
           <div className="flex justify-center mt-8 relative z-10">
-            <button className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
+            <button type="button" className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
               Edit manually <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
             </button>
           </div>
@@ -241,7 +241,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
 
         {!aiDesc && (
           <div className="flex justify-center mt-6">
-            <button className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
+            <button type="button" className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
               Advanced options <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
             </button>
           </div>

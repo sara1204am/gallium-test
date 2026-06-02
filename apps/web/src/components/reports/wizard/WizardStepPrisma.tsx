@@ -245,7 +245,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           <div className="flex flex-col gap-2 p-3 bg-gray-50 border border-gray-200 rounded-md">
             <div className="flex justify-between items-center">
               <label className="text-sm font-medium text-gray-700">Campos seleccionados (SELECT)</label>
-              <button onClick={handleSelectAll} className="text-xs text-primary hover:underline">
+              <button type="button" onClick={handleSelectAll} className="text-xs text-primary hover:underline">
                 {select.length === currentMeta.fields.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
               </button>
             </div>

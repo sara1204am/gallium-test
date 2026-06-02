@@ -85,7 +85,7 @@ export function DesignerWorkspace({
         }
       });
     };
-    canvasState.pages.forEach((p) => resolveInList(p.elements, p.id));
+    canvasState.pages.forEach((p) => { resolveInList(p.elements, p.id); });
     if (canvasState.header?.elements?.length) resolveInList(canvasState.header.elements, '__header__');
     if (canvasState.footer?.elements?.length) resolveInList(canvasState.footer.elements, '__footer__');
   // intentionally runs once when the first datasource becomes available
@@ -256,7 +256,7 @@ export function DesignerWorkspace({
                   <div style={{ width: 320, flexShrink: 0, borderLeft: '1px solid var(--color-border)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
                       VISTA PREVIA
-                      <button onClick={() => setShowPreview(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2 }}>
+                      <button type="button" onClick={() => setShowPreview(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2 }}>
                         <i className="pi pi-times" style={{ fontSize: 10 }} />
                       </button>
                     </div>

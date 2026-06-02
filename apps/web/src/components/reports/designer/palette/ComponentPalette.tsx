@@ -17,7 +17,7 @@ function ElementPreview({ type }: { type: string }) {
   switch (type) {
     case 'text':
       return (
-        <svg viewBox="0 0 64 36" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 36" style={S}>
           <rect x="4" y="7" width="56" height="5" rx="2.5" fill="currentColor" opacity=".65" />
           <rect x="4" y="16" width="48" height="3.5" rx="1.75" fill="currentColor" opacity=".35" />
           <rect x="4" y="23" width="36" height="3.5" rx="1.75" fill="currentColor" opacity=".22" />
@@ -25,7 +25,7 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'table':
       return (
-        <svg viewBox="0 0 64 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
           <rect x="3" y="3" width="58" height="9" rx="1.5" fill="currentColor" opacity=".5" />
           {([14, 22, 30] as number[]).map((y) => (
             <React.Fragment key={y}>
@@ -38,7 +38,7 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'chart':
       return (
-        <svg viewBox="0 0 64 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
           <rect x="5" y="27" width="9" height="9" rx="1" fill="currentColor" opacity=".4" />
           <rect x="18" y="18" width="9" height="18" rx="1" fill="currentColor" opacity=".6" />
           <rect x="31" y="10" width="9" height="26" rx="1" fill="currentColor" opacity=".8" />
@@ -48,7 +48,7 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'image':
       return (
-        <svg viewBox="0 0 64 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
           <rect x="3" y="3" width="58" height="34" rx="3" fill="currentColor" stroke="currentColor" strokeWidth="1" opacity=".3" />
           <circle cx="18" cy="14" r="5" fill="currentColor" opacity=".3" />
           <path d="M 3 30 L 22 16 L 34 24 L 46 14 L 61 28 L 61 37 L 3 37 Z" fill="currentColor" opacity=".28" />
@@ -56,7 +56,7 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'qr':
       return (
-        <svg viewBox="0 0 40 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 40 40" style={S}>
           <rect x="3" y="3" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
           <rect x="6" y="6" width="8" height="8" rx=".5" fill="currentColor" opacity=".6" />
           <rect x="23" y="3" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
@@ -72,14 +72,14 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'signature':
       return (
-        <svg viewBox="0 0 64 36" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 36" style={S}>
           <path d="M 4 26 Q 14 10 22 22 Q 30 34 40 12 Q 48 2 60 16" fill="none" stroke="currentColor" strokeWidth="2.5" opacity=".65" strokeLinecap="round" strokeLinejoin="round" />
           <line x1="4" y1="31" x2="60" y2="31" stroke="currentColor" strokeWidth="1" opacity=".3" strokeDasharray="3 2" />
         </svg>
       );
     case 'barcode':
       return (
-        <svg viewBox="0 0 64 36" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 36" style={S}>
           {([4, 8, 11, 15, 19, 22, 26, 29, 33, 37, 40, 44, 48, 51, 55, 59] as number[]).map((x, i) => (
             <rect key={x} x={x} y="4" width={i % 3 === 0 ? 2.5 : 1.5} height="24" fill="currentColor" opacity=".7" />
           ))}
@@ -87,14 +87,14 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'page-number':
       return (
-        <svg viewBox="0 0 64 36" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 36" style={S}>
           <rect x="20" y="5" width="24" height="26" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".4" />
           <text x="32" y="24" textAnchor="middle" fontSize="14" fontWeight="bold" fill="currentColor" opacity=".65">#</text>
         </svg>
       );
     case 'subreport':
       return (
-        <svg viewBox="0 0 64 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
           <rect x="3" y="3" width="36" height="30" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".35" />
           <rect x="16" y="13" width="36" height="22" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".5" />
           <rect x="20" y="17" width="18" height="3" rx="1.5" fill="currentColor" opacity=".5" />
@@ -103,7 +103,7 @@ function ElementPreview({ type }: { type: string }) {
       );
     case 'conditional':
       return (
-        <svg viewBox="0 0 64 40" style={S}>
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
           <path d="M 32 4 L 58 20 L 32 36 L 6 20 Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".55" />
           <text x="32" y="24" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" opacity=".65">IF</text>
         </svg>
