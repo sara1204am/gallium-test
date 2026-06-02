@@ -154,3 +154,14 @@ export async function getTrash(): Promise<OfficeRow[]> {
 export async function restoreOffice(id: string): Promise<OfficeRow> {
   return call(`/api/admin/offices/${encodeURIComponent(id)}/restore`, { method: 'POST' }, { csrf: true });
 }
+
+export interface OfficeStats {
+  beneficiaryCount: number;
+  documentCount: number;
+  aiUsageCurrentMonthUsd: number;
+  aiMonthlyLimitUsd: number;
+}
+
+export async function getOfficeStats(id: string): Promise<OfficeStats> {
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/stats`, { method: 'GET' });
+}

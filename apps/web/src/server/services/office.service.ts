@@ -244,3 +244,37 @@ export async function restoreOfficeService(ctx: RequestContext, id: string): Pro
   ctx.logger.info({ id }, 'office.restore');
   return row;
 }
+
+export interface OfficeStats {
+  beneficiaryCount: number;
+  documentCount: number;
+  aiUsageCurrentMonthUsd: number;
+  aiMonthlyLimitUsd: number;
+}
+
+export async function getOfficeStatsService(ctx: RequestContext, id: string): Promise<OfficeStats> {
+  if (!ctx.user) throw new ForbiddenError();
+  const canReadAll = await enforce(ctx.user.roles, 'office:*', 'read');
+  if (!canReadAll && !ctx.user.officeIds.includes(id)) throw new ForbiddenError('office_read_denied');
+  const office = await findOfficeById(ctx.prisma, id);
+  if (!office) throw new NotFoundError(`Office ${id} not found`);
+
+  const [beneficiaryCount, documentCount, spendRows] = await Promise.all([
+    ctx.prisma.beneficiary.count({ where: { officeId: id, softDelete: false } }),
+    ctx.prisma.dms.count({ where: { officeId: id, softDelete: false } }),
+    ctx.prisma.$queryRaw<Array<{ usd_estimate: unknown }>>`
+      SELECT usd_estimate FROM ai_spend_monthly
+      WHERE office_id = ${id} AND month = date_trunc('month', now())
+    `,
+  ]);
+
+  const usd = spendRows[0]?.usd_estimate;
+  const aiUsageCurrentMonthUsd = usd == null ? 0 : Number(usd);
+
+  return {
+    beneficiaryCount,
+    documentCount,
+    aiUsageCurrentMonthUsd,
+    aiMonthlyLimitUsd: office.aiMonthlyLimitUsd,
+  };
+}

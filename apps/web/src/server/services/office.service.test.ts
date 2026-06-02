@@ -28,6 +28,7 @@ import {
   deleteOfficeService,
   listTrashService,
   restoreOfficeService,
+  getOfficeStatsService,
 } from './office.service';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 
@@ -274,5 +275,93 @@ describe('office.service — restoreOfficeService', () => {
     const result = await restoreOfficeService(ctx, 'o1');
     expect(result).toMatchObject({ id: 'o1', softDelete: false, status: true });
     expect(repo.restoreOffice).toHaveBeenCalledWith({}, 'o1');
+  });
+});
+
+// ── getOfficeStatsService ──────────────────────────────────────────────────
+
+const beneficiaryCountMock = vi.fn();
+const dmsCountMock = vi.fn();
+const queryRawMock = vi.fn();
+
+const fakeOfficeWithBudget = {
+  ...fakeOffice,
+  aiMonthlyLimitUsd: 50,
+} as import('../repositories/office.repository').OfficeRow;
+
+const ctxStats = {
+  ...ctx,
+  prisma: {
+    beneficiary: { count: beneficiaryCountMock },
+    dms: { count: dmsCountMock },
+    $queryRaw: queryRawMock,
+  } as never,
+};
+
+beforeEach(() => {
+  beneficiaryCountMock.mockReset();
+  dmsCountMock.mockReset();
+  queryRawMock.mockReset();
+});
+
+describe('office.service — getOfficeStatsService', () => {
+  it('throws ForbiddenError when no user', async () => {
+    await expect(
+      getOfficeStatsService({ ...ctxStats, user: undefined }, 'o1'),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('throws ForbiddenError when scoped user lacks access to the office', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(
+      getOfficeStatsService(ctxStats, 'other-office'),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('throws NotFoundError when office not found', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findOfficeById).mockResolvedValue(null);
+    await expect(getOfficeStatsService(ctxStats, 'missing')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('returns correct stats including AI spend from $queryRaw', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findOfficeById).mockResolvedValue(fakeOfficeWithBudget);
+    beneficiaryCountMock.mockResolvedValue(42);
+    dmsCountMock.mockResolvedValue(7);
+    queryRawMock.mockResolvedValue([{ usd_estimate: '12.34' }]);
+
+    const result = await getOfficeStatsService(ctxStats, 'o1');
+
+    expect(result).toEqual({
+      beneficiaryCount: 42,
+      documentCount: 7,
+      aiUsageCurrentMonthUsd: 12.34,
+      aiMonthlyLimitUsd: 50,
+    });
+  });
+
+  it('returns aiUsageCurrentMonthUsd=0 when no spend rows exist', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findOfficeById).mockResolvedValue(fakeOfficeWithBudget);
+    beneficiaryCountMock.mockResolvedValue(0);
+    dmsCountMock.mockResolvedValue(0);
+    queryRawMock.mockResolvedValue([]);
+
+    const result = await getOfficeStatsService(ctxStats, 'o1');
+
+    expect(result.aiUsageCurrentMonthUsd).toBe(0);
+  });
+
+  it('allows access when office is in user officeIds (scoped user)', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    vi.mocked(repo.findOfficeById).mockResolvedValue(fakeOfficeWithBudget);
+    beneficiaryCountMock.mockResolvedValue(5);
+    dmsCountMock.mockResolvedValue(3);
+    queryRawMock.mockResolvedValue([{ usd_estimate: '0.50' }]);
+
+    // 'o1' is in ctx.user.officeIds — should not throw
+    const result = await getOfficeStatsService(ctxStats, 'o1');
+    expect(result.beneficiaryCount).toBe(5);
   });
 });
