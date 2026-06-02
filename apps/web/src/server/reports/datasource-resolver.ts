@@ -78,6 +78,7 @@ export async function resolveDatasource(
           take:    datasource.take,
         },
         enriched,
+        { userId },
       );
     }
 

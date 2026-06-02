@@ -1,5 +1,11 @@
 import { prisma } from '@/server/prisma';
 import { ForbiddenError } from '@/server/http/errors';
+import { resolveReportOfficeScope } from './office-scope';
+
+/** Context carrying the requesting user — used to enforce row-level security. */
+export interface PrismaQueryContext {
+  userId: string;
+}
 
 export interface PrismaModelMeta {
   label: string;
@@ -83,6 +89,7 @@ export interface PrismaQueryConfig {
 export async function executePrismaQuery(
   config: PrismaQueryConfig,
   params: Record<string, unknown>,
+  ctx: PrismaQueryContext,
 ): Promise<unknown[]> {
   const { model, where: whereTpl, select: selectFields, orderBy, take } = config;
 
@@ -92,6 +99,19 @@ export async function executePrismaQuery(
   const where = whereTpl
     ? (interpolateWhere(whereTpl, params) as Record<string, unknown>)
     : {};
+
+  // Row-level security: models that carry an `officeId` column are office-scoped.
+  // For NON-admin callers we FORCE `where.officeId = { in: <userOfficeIds> }`,
+  // overwriting any client-supplied `officeId` so the caller cannot widen scope
+  // (cross-tenant PII leak). Admins keep full access. An empty office list fails
+  // closed — synthetic `public:<ip>` users belong to no office and see nothing.
+  const isOfficeScoped = meta.fields.includes('officeId');
+  if (isOfficeScoped) {
+    const scope = await resolveReportOfficeScope(ctx.userId);
+    if (!scope.isAdmin) {
+      where.officeId = { in: scope.officeIds };
+    }
+  }
 
   // Build select: only allow fields declared in meta.fields (prevents leaking hidden columns)
   const allowedSet = new Set(meta.fields);

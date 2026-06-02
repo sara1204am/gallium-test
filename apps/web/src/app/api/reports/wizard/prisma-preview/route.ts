@@ -38,7 +38,7 @@ export const POST = withAuth(async (c: AuthedHandlerContext) => {
       where,
       orderBy: orderBy as Record<string, 'asc' | 'desc'>, // executePrismaQuery dynamically passes it to prisma
       take
-    }, params)) as Record<string, unknown>[];
+    }, params, { userId: c.ctx.user!.id })) as Record<string, unknown>[];
 
     // Extract columns from the union of all row keys, but usually it matches `select`
     const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];

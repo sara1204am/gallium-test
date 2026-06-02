@@ -1,25 +1,7 @@
 import { prisma } from '@/server/prisma';
 import { ForbiddenError } from '@/server/http/errors';
+import { resolveReportOfficeScope } from '../office-scope';
 import type { QueryFn } from './index';
-
-async function getUserOfficeIds(userId: string): Promise<string[]> {
-  const rows = await prisma.user_office.findMany({
-    where: { userId, softDelete: false },
-    select: { officeId: true },
-  });
-  return rows.map((r) => r.officeId).filter(Boolean) as string[];
-}
-
-async function isAdminUser(userId: string): Promise<boolean> {
-  const mapping = await prisma.role_mapping.findFirst({
-    where: {
-      userId,
-      softDelete: false,
-      role: { name: { in: ['admin', 'superadmin'] }, softDelete: false },
-    },
-  });
-  return mapping !== null;
-}
 
 const SELECT = {
   id: true,
@@ -38,11 +20,10 @@ export const beneficiaryList: QueryFn = async (params, userId) => {
   const status = typeof params['status'] === 'string' ? params['status'] : undefined;
   const baseWhere = { softDelete: false, ...(status ? { status } : {}) };
 
-  const admin = await isAdminUser(userId);
+  const { isAdmin, officeIds: userOfficeIds } = await resolveReportOfficeScope(userId);
 
   if (typeof officeId === 'string' && officeId) {
-    if (!admin) {
-      const userOfficeIds = await getUserOfficeIds(userId);
+    if (!isAdmin) {
       if (userOfficeIds.length > 0 && !userOfficeIds.includes(officeId)) {
         throw new ForbiddenError('office_access_denied');
       }
@@ -56,7 +37,7 @@ export const beneficiaryList: QueryFn = async (params, userId) => {
   }
 
   // No officeId: admins see all, others restricted to their offices
-  if (admin) {
+  if (isAdmin) {
     return prisma.beneficiary.findMany({
       where: baseWhere,
       select: SELECT,
@@ -65,7 +46,6 @@ export const beneficiaryList: QueryFn = async (params, userId) => {
     });
   }
 
-  const userOfficeIds = await getUserOfficeIds(userId);
   if (userOfficeIds.length === 0) return [];
   return prisma.beneficiary.findMany({
     where: { ...baseWhere, officeId: { in: userOfficeIds } },

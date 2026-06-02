@@ -39,7 +39,7 @@ export const POST = withAuth(async (c) => {
   try {
     if (type === 'prisma-query') {
       if (!model) return error(400, 'missing_model');
-      const rows = await executePrismaQuery({ model, where, select, orderBy, take: take ?? 50 }, params);
+      const rows = await executePrismaQuery({ model, where, select, orderBy, take: take ?? 50 }, params, { userId: c.ctx.user!.id });
       return json({ rows: rows.slice(0, 50) });
     }
 
