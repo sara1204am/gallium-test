@@ -1,72 +1,69 @@
+import { z } from 'zod';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
 import { llm } from '@/server/ai/client';
 import { systemPrompt, userPrompt, outputSchema } from '@/server/ai/prompts/wizard-layout-generate';
+import { buildCanvasFromSpec, type AutoLayoutColumn } from '@/server/reports/layout/auto-layout';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const bodySchema = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().max(500).optional(),
+  rowMode: z.enum(['single', 'multiple']),
+  columns: z.array(z.object({
+    key: z.string().min(1),
+    label: z.string().min(1),
+    type: z.enum(['text', 'number', 'date', 'currency', 'boolean']),
+  })).min(1).max(40),
+  // A few real rows: drives chart heuristics + proportional column widths. Capped
+  // server-side to bound prompt size.
+  sampleData: z.array(z.record(z.unknown())).max(50).optional(),
+}).strict();
+
 export const POST = withAuth(async ({ req, claims }) => {
-  // Rate limit: 3 calls per minute
   await consumeRateLimit(redis, { name: 'reports:wizard:ai-generate-layout', points: 3, duration: 60 }, claims.sub);
 
-  let body: unknown;
+  let body: z.infer<typeof bodySchema>;
   try {
-    body = await req.json();
-  } catch {
+    body = bodySchema.parse(await req.json());
+  } catch (e) {
+    if (e instanceof z.ZodError) return error(400, 'invalid_body', { issues: e.issues });
     return error(400, 'invalid_json_body');
   }
 
-  // Expect: { name: string, description?: string, rowMode: 'single' | 'multiple', columns: Array<{ key, label, type }> }
-  const parsedBody = body as {
-    name?: string;
-    description?: string;
-    rowMode?: 'single' | 'multiple';
-    columns?: Array<{ key: string; label: string; type: string }>;
-  };
-
-  if (!parsedBody.name || !parsedBody.rowMode || !parsedBody.columns) {
-    return error(400, 'missing_required_fields', { fields: ['name', 'rowMode', 'columns'] });
-  }
-
   try {
+    const sampleData = (body.sampleData ?? []).slice(0, 30);
     const user = userPrompt({
-      name: parsedBody.name,
-      description: parsedBody.description,
-      rowMode: parsedBody.rowMode,
-      columns: parsedBody.columns,
+      name: body.name,
+      description: body.description,
+      rowMode: body.rowMode,
+      columns: body.columns,
+      sampleData,
     });
 
-    const completion = await llm().complete({
-      system: systemPrompt,
-      user,
-      json: true,
-      maxTokens: 3000,
-    });
+    const completion = await llm().complete({ system: systemPrompt, user, json: true, maxTokens: 2000 });
 
     const raw = completion.text.trim()
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```\s*$/i, '');
 
-    const parsedJson = JSON.parse(raw);
-    const validated = outputSchema.parse(parsedJson);
+    // The AI returns a SEMANTIC spec; validate it, then the deterministic engine
+    // computes non-overlapping geometry + proportional column widths (C-AI-1).
+    const spec = outputSchema.parse(JSON.parse(raw));
 
-    // Replace AI-generated page IDs (often non-unique strings like "page_1") with
-    // proper UUIDs so React list keys are stable and unique across re-renders.
-    const idMap = new Map<string, string>();
-    const normalizedPages = validated.pages.map((page) => {
-      const newId = crypto.randomUUID();
-      idMap.set(page.id, newId);
-      return { ...page, id: newId };
+    const columns: AutoLayoutColumn[] = body.columns.map((c) => ({ key: c.key, label: c.label, type: c.type }));
+    const canvas = buildCanvasFromSpec(spec, {
+      columns,
+      sampleData,
+      datasourceId: '__ds__',
+      rowMode: body.rowMode,
     });
-    const selectedPageId =
-      validated.selectedPageId != null
-        ? (idMap.get(validated.selectedPageId) ?? normalizedPages[0]?.id ?? null)
-        : null;
 
-    return json({ ...validated, pages: normalizedPages, selectedPageId });
+    return json(canvas);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'AI layout generation failed';
     return error(500, 'ai_layout_generation_failed', msg);

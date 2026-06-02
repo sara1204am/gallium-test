@@ -31,6 +31,9 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
           description: data.description,
           rowMode,
           columns: columns.map((c) => ({ key: c.key, label: c.label, type: c.type })),
+          // Real rows → the AI picks the right columns/charts and the engine sizes
+          // table columns proportionally (auto-layout enrichment).
+          sampleData: (data.finalData ?? data.rawData ?? []).slice(0, 30),
         }),
       });
       if (!res.ok) {

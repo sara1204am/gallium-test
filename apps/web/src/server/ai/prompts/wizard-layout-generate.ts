@@ -1,24 +1,36 @@
-import { z } from 'zod';
+import { layoutSpecSchema, type LayoutSpec } from '@/server/reports/layout/layout-spec';
+
+// The AI now emits a SEMANTIC layout spec (ordered blocks, no pixel coordinates).
+// A deterministic engine (server/reports/layout/auto-layout.ts) turns it into a
+// CanvasState with exact, non-overlapping geometry and proportional column widths.
+// This removes the overlap problem at the root: the model never produces geometry.
 
 export const systemPrompt = `
-Report layout AI. Output ONE valid JSON object (CanvasState). A4 portrait: 595×842 pt, margins 40 pt, printable X=40–555 Y=40–802. Header zone Y=0–50, footer zone Y=0–30.
+You design report layouts. Output ONE valid JSON object: a SEMANTIC LAYOUT SPEC.
+Do NOT output coordinates, x/y/w/h, pages, or pixels — a layout engine computes
+geometry. Choose WHAT blocks appear and IN WHAT ORDER (top to bottom).
 
-rowMode:
-- "multiple": MUST include table (datasourceId="__ds__") and/or chart. Columns map dataset fields.
-- "single": MUST use text elements with binding="fieldKey". NO table/chart.
+Spec shape:
+{"title":"str","subtitle":"str?","primaryColor":"#RRGGBB?","blocks":[ <block>, ... ]}
 
-Every element: {"id":"str","type":"...","x":n,"y":n,"w":n,"h":n,"locked":false,"visible":true,"props":{...},"style":{...}}
-Props per type:
-- text: {"content":"str"} + optional binding:"fieldKey"
-- table: {"columns":[{"field":"k","header":"L","width":n,"format":"text|number|currency|date"}],"datasourceId":"__ds__","striped":true,"showHeader":true}
-- chart: {"chartType":"bar|line|pie|doughnut","datasourceId":"__ds__","xField":"k","yField":"k","label":"str"}
-- page-number: {"prefix":"Página ","suffix":""}
-- qr: {"value":"{{id}}"} | signature: {"signerName":"str","signerRole":"str"}
+Block types (discriminated by "type"):
+- {"type":"kpiRow","items":[{"field":"k","label":"L","format":"text|number|currency|date"}]}  // 1-6 metric cards in a row
+- {"type":"table","columns":[{"field":"k","header":"L","format":"..."}],"groupBy":"k?","showTotals":bool?}  // 1-12 cols
+- {"type":"chart","chartType":"bar|line|pie|doughnut|scatter","xField":"k","yField":"k","title":"str?"}
+- {"type":"fields","items":[{"field":"k","label":"L","format":"..."}],"columns":1-4?}  // single-record detail
+- {"type":"text","content":"str","heading":bool?}
+- {"type":"spacer","height":n}
 
-Rules: no overlaps; report title in header; page-number in footer; professional color in theme.primaryColor.
+rowMode rules:
+- "multiple": prefer a "table" with the most relevant columns, optionally a "chart" and a "kpiRow" of aggregates. NEVER use "fields".
+- "single": use "fields" blocks for the record's data. NEVER use "table" or "chart".
 
-Output schema (JSON only, no markdown):
-{"schemaVersion":1,"pages":[{"id":"page_1","size":"A4","orientation":"portrait","margins":{"top":40,"right":40,"bottom":40,"left":40},"elements":[]}],"selectedPageId":"page_1","selectedElementIds":[],"theme":{"primaryColor":"#HEX","fontFamily":"Inter"},"header":{"enabled":true,"height":50,"elements":[]},"footer":{"enabled":true,"height":30,"elements":[]}}
+CHART HEURISTICS (strict - pick chartType from the data; the engine also
+validates): a DATE/time x-axis => "line"; a categorical x-axis with a numeric value
+and few categories => "pie", many categories => "bar"; two numeric axes => "scatter".
+
+Use only fields present in the provided columns. Keep tables to the columns that
+matter (4-8 is ideal). Choose a professional primaryColor. Output JSON only, no markdown.
 `.trim();
 
 export interface LayoutGenerateInput {
@@ -26,82 +38,27 @@ export interface LayoutGenerateInput {
   description?: string;
   rowMode: 'single' | 'multiple';
   columns: Array<{ key: string; label: string; type: string }>;
+  /** A few real rows so the model can pick the right columns/charts. */
+  sampleData?: Record<string, unknown>[];
   language?: string;
 }
 
 export function userPrompt(input: LayoutGenerateInput): string {
+  const sample = (input.sampleData ?? []).slice(0, 5);
   return `Name:${input.name}${input.description ? `\nDesc:${input.description}` : ''}
 Mode:${input.rowMode}
+Lang:${input.language ?? 'es'}
 Cols:${JSON.stringify(input.columns)}
-Lang:${input.language ?? 'es'}`;
+SampleRows:${JSON.stringify(sample)}`;
 }
 
-// Zod schemas matching ga10/shared Report Types
-const elementStyleSchema = z.object({
-  fontSize: z.number().optional(),
-  fontWeight: z.enum(['normal', 'bold']).optional(),
-  fontStyle: z.enum(['normal', 'italic']).optional(),
-  color: z.string().optional(),
-  backgroundColor: z.string().optional(),
-  textAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
-});
-
-const canvasElementSchema = z.object({
-  id: z.string(),
-  type: z.enum(['text', 'table', 'chart', 'qr', 'signature', 'page-number', 'image', 'shape', 'barcode', 'subreport', 'conditional']),
-  x: z.number(),
-  y: z.number(),
-  w: z.number(),
-  h: z.number(),
-  locked: z.boolean(),
-  visible: z.boolean(),
-  conditionalExpr: z.string().optional(),
-  binding: z.string().optional(),
-  formula: z.string().optional(),
-  style: elementStyleSchema.optional(),
-  props: z.record(z.unknown()),
-});
-
-export const outputSchema = z.object({
-  schemaVersion: z.literal(1),
-  pages: z.array(
-    z.object({
-      id: z.string(),
-      size: z.literal('A4'),
-      orientation: z.literal('portrait'),
-      margins: z.object({
-        top: z.number(),
-        right: z.number(),
-        bottom: z.number(),
-        left: z.number(),
-      }),
-      elements: z.array(canvasElementSchema),
-    })
-  ),
-  selectedPageId: z.string().nullable(),
-  selectedElementIds: z.array(z.string()),
-  theme: z.object({
-    primaryColor: z.string(),
-    fontFamily: z.string(),
-    logoUrl: z.string().optional(),
-  }).optional(),
-  header: z.object({
-    enabled: z.boolean(),
-    height: z.number(),
-    elements: z.array(canvasElementSchema),
-  }).optional(),
-  footer: z.object({
-    enabled: z.boolean(),
-    height: z.number(),
-    elements: z.array(canvasElementSchema),
-  }).optional(),
-});
-
-export type LayoutGenerateOutput = z.infer<typeof outputSchema>;
+// The AI's output schema is the semantic spec (geometry is computed by the engine).
+export const outputSchema = layoutSpecSchema;
+export type LayoutGenerateOutput = LayoutSpec;
 
 export const meta = {
   surface: 'wizard-layout-generate',
   model: 'claude-sonnet-4-6',
-  maxInputTokens: 3000,
-  maxOutputTokens: 2500,
+  maxInputTokens: 3500,
+  maxOutputTokens: 2000,
 } as const;
