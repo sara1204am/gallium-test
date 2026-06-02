@@ -332,8 +332,8 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
             <ul className="space-y-3.5">
               {nextRuns.map((run, i) => {
                 const parts = run.split(',');
-                const dateStr = parts.length > 1 ? `${parts[0].trim()}, ${parts[1].trim()}` : run;
-                const timeStr = parts.length > 2 ? parts[2].trim() : '';
+                const dateStr = parts.length > 1 ? `${parts[0]?.trim() ?? ''}, ${parts[1]?.trim() ?? ''}` : run;
+                const timeStr = parts.length > 2 ? (parts[2]?.trim() ?? '') : '';
                 return (
                   <li key={run} className="flex items-center justify-between text-sm group hover:bg-gray-50 -mx-2 px-2 py-1 rounded-lg transition-colors">
                     <div className="flex items-center gap-3.5">

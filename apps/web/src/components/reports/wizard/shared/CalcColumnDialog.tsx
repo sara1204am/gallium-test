@@ -178,7 +178,7 @@ function evaluateExpression(
     const refs: string[] = [];
 
     while ((match = refRe.exec(expression)) !== null) {
-      refs.push(match[1]);
+      if (match[1]) refs.push(match[1]);
     }
 
     for (const ref of refs) {
@@ -417,7 +417,8 @@ function FormulaTab({
         setActiveIndex((i) => Math.max(i - 1, 0));
       } else if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        insertColumn(filteredCols[activeIndex]);
+        const col = filteredCols[activeIndex];
+        if (col) insertColumn(col);
       } else if (e.key === 'Escape') {
         setAutocomplete((prev) => ({ ...prev, open: false }));
       }

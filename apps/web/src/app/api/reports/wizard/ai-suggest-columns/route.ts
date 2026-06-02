@@ -40,10 +40,9 @@ export const POST = withAuth(async ({ req, claims }) => {
       user,
       json: true,
       maxTokens: 1000,
-      temperature: 0.1,
     });
 
-    const parsedJson = JSON.parse(completion);
+    const parsedJson = JSON.parse(completion.text);
     const validated = outputSchema.parse(parsedJson);
 
     return json(validated);
