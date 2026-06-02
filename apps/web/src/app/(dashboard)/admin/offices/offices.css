@@ -148,6 +148,19 @@
   flex-shrink: 0;
 }
 
+/* ── Tree body — the ONLY scroll region; toolbar + drop zone stay sticky ────── */
+
+.tree-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #f8fafc;
+}
+
+.tree-inner {
+  padding: 4px 8px 8px;
+}
+
 /* ── Tree Row (§4.4 / §7.3) ─────────────────────────────────────────────────── */
 
 .tree-row {
@@ -333,8 +346,7 @@
 
 .detail-page {
   padding: 24px 28px 64px;
-  max-width: 1040px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 .detail-crumb {

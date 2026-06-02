@@ -54,28 +54,40 @@ export function OfficePageClient() {
         />
       </div>
 
-      {view === 'tree' ? <OfficeTreeClient /> : <OfficeMapClient />}
+      <div style={styles.view}>
+        {view === 'tree' ? <OfficeTreeClient /> : <OfficeMapClient />}
+      </div>
     </div>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
+    flex: 1,
+    minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    minHeight: 0,
     gap: 12,
+    paddingBottom: 20,
   },
   toolbar: {
     display: 'flex',
     justifyContent: 'flex-end',
     alignItems: 'center',
+    flexShrink: 0,
+  },
+  view: {
+    flex: 1,
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
   },
   mapLoading: {
+    flex: 1,
+    minHeight: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 480,
     border: '1px solid #e5e7eb',
     borderRadius: 10,
     background: '#f8f9fa',

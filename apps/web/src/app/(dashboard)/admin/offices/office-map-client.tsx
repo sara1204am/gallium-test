@@ -345,8 +345,9 @@ export function OfficeMapClient() {
 const styles: Record<string, React.CSSProperties> = {
   layout: {
     display: 'flex',
+    flex: 1,
     height: '100%',
-    minHeight: 480,
+    minHeight: 0,
     border: '1px solid #e5e7eb',
     borderRadius: 10,
     overflow: 'hidden',

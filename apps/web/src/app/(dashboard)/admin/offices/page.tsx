@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { OfficePageClient } from './office-page-client';
-import { fullWidthPage } from '@/components/full-width-page';
 
 export const metadata = { title: 'Offices — Gallium' };
 
@@ -32,8 +31,16 @@ export default async function OfficesPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: fullWidthPage,
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  // Full-height flex column so the tree/map view fills the dashboard content
+  // area and only the tree body (or map) scrolls — header stays sticky.
+  page: {
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    padding: '20px 20px 0',
+    overflow: 'hidden',
+  },
+  header: { paddingBottom: 12, borderBottom: '1px solid var(--color-border)', marginBottom: 12, flexShrink: 0 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },

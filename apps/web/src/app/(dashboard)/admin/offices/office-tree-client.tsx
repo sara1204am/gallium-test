@@ -430,9 +430,14 @@ export function OfficeTreeClient() {
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
+    flex: 1,
     display: 'flex',
     flexDirection: 'column',
     minHeight: 0,
+    border: '1px solid #e5e7eb',
+    borderRadius: 10,
+    overflow: 'hidden',
+    background: '#fff',
   },
   errorBanner: {
     color: 'var(--color-danger, #dc2626)',

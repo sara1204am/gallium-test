@@ -15,10 +15,12 @@
  */
 
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
+import { Chip } from 'primereact/chip';
 import { Divider } from 'primereact/divider';
-import type { OfficeRow } from '@/lib/api/office';
+import { getOfficeStats, type OfficeRow } from '@/lib/api/office';
 import { getOfficePath } from '@/components/offices/office-types';
 import { StatusBadge, TypeBadge, CodeBadge } from '@/components/offices/badges';
 import { HoursDisplay } from '@/components/offices/HoursDisplay';
@@ -64,6 +66,13 @@ export function NodePreviewDialog({
   onViewDetail,
 }: NodePreviewDialogProps) {
   const t = useTranslations('dashboardPages.offices');
+
+  // Beneficiary / document / AI-spend counts for the chips (spec §7.6).
+  const { data: stats } = useQuery({
+    queryKey: ['office-stats', office?.id ?? 'none'],
+    queryFn: () => getOfficeStats(office!.id),
+    enabled: visible && !!office,
+  });
 
   if (!office) return null;
 
@@ -195,8 +204,27 @@ export function NodePreviewDialog({
         </div>
       )}
 
-      {/* ── Divider ─────────────────────────────────────────────────────── */}
+      {/* ── Divider + stats chips (beneficiaries / documents / AI) ──────── */}
       <Divider style={{ margin: '12px 0' }} />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Chip
+          label={`${stats ? stats.beneficiaryCount : '…'} ${t('stats.beneficiaries')}`}
+          icon="pi pi-users"
+          style={{ fontSize: 12 }}
+        />
+        <Chip
+          label={`${stats ? stats.documentCount : '…'} ${t('stats.documents')}`}
+          icon="pi pi-file"
+          style={{ fontSize: 12 }}
+        />
+        {stats && stats.aiUsageCurrentMonthUsd > 0 && (
+          <Chip
+            label={`$${stats.aiUsageCurrentMonthUsd.toFixed(1)} ${t('stats.aiBudget')}`}
+            icon="pi pi-sparkles"
+            style={{ fontSize: 12 }}
+          />
+        )}
+      </div>
     </Dialog>
   );
 }
