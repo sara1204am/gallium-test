@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 export default function AnonymizerBulkPage() {
   return (
-    <main style={fullWidthPage}>
+    <main style={fullWidthPage} className="az-bulk-shell">
       <BulkClient />
     </main>
   );

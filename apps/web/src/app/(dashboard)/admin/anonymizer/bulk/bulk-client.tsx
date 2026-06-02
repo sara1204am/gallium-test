@@ -161,7 +161,7 @@ export function BulkClient(): React.JSX.Element {
   const pending = progress ? progress.total - progress.done - progress.failed - (progress.running ? 1 : 0) : 0;
 
   return (
-    <div className="az">
+    <div className="az az--fill">
       <ConfirmDialog group={BULK_CONFIRM_GROUP} />
       <div className="breadcrumb">
         <Link href="/admin/anonymizer">Gallium</Link>
@@ -212,7 +212,7 @@ export function BulkClient(): React.JSX.Element {
         </div>
       )}
 
-      <div className="card">
+      <div className="card card--fill">
         <div className="card__head">
           <i className="pi pi-users" style={{ color: 'var(--text-muted)', fontSize: 17 }} />
           <div className="grow">
@@ -220,7 +220,7 @@ export function BulkClient(): React.JSX.Element {
             <p className="card__subtitle">{t('bulk.listSubtitle', { count: rows.length })}</p>
           </div>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap table-wrap--scroll">
           <table className="data">
             <thead>
               <tr>
