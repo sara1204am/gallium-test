@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/server/prisma';
 import { verifyApiKey } from '@/server/services/report-api-key.service';
@@ -14,6 +14,19 @@ function extractApiKey(req: NextRequest): string {
   const header = req.headers.get('x-api-key') ?? req.headers.get('authorization');
   if (!header) throw new UnauthorizedError('missing_api_key');
   return header.startsWith('Bearer ') ? header.slice(7) : header;
+}
+
+// Escape data values before interpolating into the preview HTML (finding C-10 /
+// §22). The template name/slug and the caller-supplied param keys+values are
+// DATA, not markup, so a strict HTML-entity escape (not DOMPurify, which would
+// keep "safe" tags) is the correct tool and closes the reflected-XSS hole.
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: string }> }) {
@@ -52,14 +65,14 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     });
 
     const paramRows = Object.entries(parsedParams)
-      .map(([k, v]) => `<tr><td>${k}</td><td>${String(v)}</td></tr>`)
+      .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`)
       .join('');
 
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Preview — ${template.name}</title>
+  <title>Preview — ${escapeHtml(template.name)}</title>
   <style>
     body { font-family: system-ui, sans-serif; padding: 2rem; max-width: 800px; margin: 0 auto; }
     table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
@@ -69,8 +82,8 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
   </style>
 </head>
 <body>
-  <h1>${template.name}</h1>
-  <p>Slug: <code>${template.slug}</code></p>
+  <h1>${escapeHtml(template.name)}</h1>
+  <p>Slug: <code>${escapeHtml(template.slug)}</code></p>
   <h2>Parameters</h2>
   <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>${paramRows}</tbody></table>
   <h2>Pages</h2>
