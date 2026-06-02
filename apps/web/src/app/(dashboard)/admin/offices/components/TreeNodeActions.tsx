@@ -27,6 +27,12 @@ import { Menu } from 'primereact/menu';
 import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
 import type { OfficeRow } from '@/lib/api/office';
 
+// Unique group so confirmDialog() targets ONLY this instance — not the other
+// bare <ConfirmDialog/>s mounted app-wide (e.g. the BugReporter panel in the
+// dashboard layout). Without a group every default-group ConfirmDialog opens,
+// stacking two dialogs and letting a second accept re-delete the trashed office.
+const OFFICE_CONFIRM_GROUP = 'offices-tree-delete';
+
 // ─── Public handle ────────────────────────────────────────────────────────────
 
 export interface TreeNodeActionsHandle {
@@ -109,6 +115,7 @@ export const TreeNodeActions = forwardRef<TreeNodeActionsHandle, TreeNodeActions
             const n = activeNodeRef.current;
             if (!n) return;
             confirmDialog({
+              group: OFFICE_CONFIRM_GROUP,
               message: t('tree.deleteConfirm', { name: n.name ?? n.code }),
               header: t('tree.deleteHeader'),
               icon: 'pi pi-exclamation-triangle',
@@ -126,8 +133,10 @@ export const TreeNodeActions = forwardRef<TreeNodeActionsHandle, TreeNodeActions
 
     return (
       <>
-        {/* ConfirmDialog must be mounted once; it renders a portal. */}
-        <ConfirmDialog />
+        {/* Grouped ConfirmDialog — only responds to confirmDialog({ group })
+            with the matching group, avoiding collisions with the app-wide
+            bare <ConfirmDialog/> (e.g. BugReporter) → no duplicate dialog. */}
+        <ConfirmDialog group={OFFICE_CONFIRM_GROUP} />
         <Menu ref={menuRef} model={items} popup />
       </>
     );

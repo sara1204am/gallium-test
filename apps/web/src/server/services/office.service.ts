@@ -222,8 +222,13 @@ export async function moveOfficeService(
 
 export async function deleteOfficeService(ctx: RequestContext, id: string): Promise<void> {
   await requireOfficeWrite(ctx, id);
-  const existing = await findOfficeById(ctx.prisma, id);
-  if (!existing) throw new NotFoundError(`Office ${id} not found`);
+  // Look up including already-trashed rows so a repeated delete is idempotent
+  // (returns 200) instead of throwing. `findOfficeById` filters out softDelete,
+  // so a second delete would otherwise 404 with a non-standard error code and
+  // surface a confusing generic "An error occurred." to the user.
+  const existing = await findOfficeByIdIncludingDeleted(ctx.prisma, id);
+  if (!existing) throw new NotFoundError('not_found');
+  if (existing.softDelete) return; // already in trash — no-op
   await softDeleteOffice(ctx.prisma, id);
   ctx.logger.info({ id }, 'office.softDelete');
 }
