@@ -49,7 +49,8 @@ export async function createLog(
   data: { entityType: string; entityId: string; requestedBy: string },
 ): Promise<{ id: string }> {
   return prisma.anonymizer_log.create({
-    data: { ...data, status: 'PENDING' },
+    // fields_redacted is NOT NULL with no DB default → set the empty array.
+    data: { ...data, status: 'PENDING', fieldsRedacted: [] },
     select: { id: true },
   });
 }

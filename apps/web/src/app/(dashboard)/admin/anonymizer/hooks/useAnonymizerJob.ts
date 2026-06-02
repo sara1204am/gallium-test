@@ -100,21 +100,22 @@ export function useAnonymizerJob() {
         });
       }, 300);
 
-      // Poll fallback when WebSocket is not configured (no live push).
-      if (!process.env.NEXT_PUBLIC_WS_URL) {
-        let attempts = 0;
-        pollRef.current = setInterval(() => {
-          attempts += 1;
-          void getAnonymizerLogs({ limit: 5 })
-            .then(({ items }) => {
-              const row = items.find((r) => r.jobId === opts.jobId);
-              if (row?.status === 'DONE') finishDone();
-              else if (row?.status === 'FAILED') finishFail(row.error ?? 'redact_error');
-            })
-            .catch(() => {});
-          if (attempts > 20) stopTimers();
-        }, 1000);
-      }
+      // Poll the audit log as a safety net. WebSocket job:done/failed finalizes
+      // immediately when it arrives; this guarantees the UI still resolves if WS
+      // is unavailable or the push is missed (also covers a dropped connection).
+      const intervalMs = process.env.NEXT_PUBLIC_WS_URL ? 2500 : 1000;
+      let attempts = 0;
+      pollRef.current = setInterval(() => {
+        attempts += 1;
+        void getAnonymizerLogs({ limit: 10 })
+          .then(({ items }) => {
+            const row = items.find((r) => r.jobId === opts.jobId);
+            if (row?.status === 'DONE') finishDone();
+            else if (row?.status === 'FAILED') finishFail(row.error ?? 'redact_error');
+          })
+          .catch(() => {});
+        if (attempts > 40) stopTimers();
+      }, intervalMs);
     },
     [finishDone, finishFail, stopTimers],
   );
