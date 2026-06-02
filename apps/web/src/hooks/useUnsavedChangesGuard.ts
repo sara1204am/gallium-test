@@ -137,13 +137,12 @@ export function useUnsavedChangesGuard(
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('popstate', onPopState);
       restoreHistory();
-      // If we are still parked on our sentinel, pop it so we leave history
-      // clean for the caller (e.g. a successful save flips isDirty=false and
-      // then calls router.push — we want the destination to land cleanly on
-      // top of the form entry, not on top of the sentinel duplicate).
-      if (isSentinelState(window.history.state)) {
-        window.history.back();
-      }
+      // NOTE: we intentionally do NOT history.back() the sentinel here. Doing so
+      // fires an async popstate that races a post-save router.push (the caller
+      // flips isDirty=false then navigates), bouncing the user between the
+      // destination and the form. Leaving the sentinel adds one benign extra
+      // back-history entry (a duplicate of the form URL); the redirect lands
+      // cleanly on the destination.
     };
   }, [isDirty]);
 }

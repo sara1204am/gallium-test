@@ -3741,7 +3741,9 @@
         "gpsMissing": "Enter an address, city, or country first.",
         "addressStandardized": "Structured fields filled by AI.",
         "addressEmpty": "Enter a full address first.",
-        "aiError": "AI request failed. Try again."
+        "aiError": "AI request failed. Try again.",
+        "created": "Office created.",
+        "saved": "Changes saved."
       },
       "status": {
         "active": "Active",

@@ -124,9 +124,14 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
             boxShadow: '0 8px 24px rgba(0,0,0,.13)',
             padding: 10,
             display: 'grid',
-            gridTemplateColumns: 'repeat(10, 1fr)',
-            gap: 2,
-            width: 320,
+            // Fixed-width columns so the 10×4 grid sizes to its content and the
+            // emoji buttons (whose intrinsic min-width is ~34px) can't force the
+            // tracks to overflow the popup. width:max-content fits exactly.
+            gridTemplateColumns: 'repeat(10, 30px)',
+            gap: 4,
+            width: 'max-content',
+            maxWidth: '92vw',
+            boxSizing: 'border-box',
           }}
         >
           {OFFICE_ICONS.map((icon) => {
@@ -141,9 +146,12 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
                   border: `1px solid ${isActive ? '#93c5fd' : 'transparent'}`,
                   borderRadius: 6,
                   cursor: 'pointer',
-                  padding: 5,
-                  fontSize: 18,
+                  padding: 0,
+                  width: 30,
+                  height: 30,
+                  fontSize: 17,
                   lineHeight: 1,
+                  boxSizing: 'border-box',
                   transition: 'background .1s',
                   display: 'flex',
                   alignItems: 'center',

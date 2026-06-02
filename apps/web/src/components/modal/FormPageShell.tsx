@@ -59,10 +59,16 @@ export function FormPageShell({
   useUnsavedChangesGuard(isDirty, { confirmMessage: t('modal.discard.message') });
 
   const onDone = useCallback(() => {
-    // Clear dirty before navigating so the guard does not block our own redirect.
+    // Clear dirty FIRST so the unsaved-changes guard disarms, then navigate on a
+    // macrotask. The guard monkey-patches history.pushState while dirty; pushing
+    // in the same tick (before its effect cleanup restores pushState) trips the
+    // guard's "unsaved changes" confirm and cancels our own post-save redirect —
+    // leaving the user on the form, which looks like "changes weren't saved".
     setIsDirty(false);
-    router.push(listHref);
-    router.refresh();
+    setTimeout(() => {
+      router.push(listHref);
+      router.refresh();
+    }, 0);
   }, [router, listHref]);
 
   const onDirtyChange = useCallback((dirty: boolean) => {

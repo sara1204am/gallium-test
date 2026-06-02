@@ -4870,7 +4870,9 @@
         "gpsMissing": "[TODO] Enter an address, city, or country first.",
         "addressStandardized": "[TODO] Structured fields filled by AI.",
         "addressEmpty": "[TODO] Enter a full address first.",
-        "aiError": "[TODO] AI request failed. Try again."
+        "aiError": "[TODO] AI request failed. Try again.",
+        "created": "[TODO] Office created.",
+        "saved": "[TODO] Changes saved."
       }
     },
     "statusActive": "[TODO] Active",

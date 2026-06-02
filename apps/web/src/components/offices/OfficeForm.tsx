@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -118,6 +118,7 @@ type TabKey = 'identity' | 'location' | 'contact';
 export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChange }: OfficeFormProps) {
   const t = useTranslations('offices.form');
   const toast = useToast();
+  const queryClient = useQueryClient();
 
   const {
     register,
@@ -235,7 +236,17 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
       };
       return updateOffice(id as string, payload);
     },
-    onSuccess: () => onDone(),
+    onSuccess: () => {
+      // Refresh the tree + this office's detail so the saved changes show
+      // everywhere (not stale cache), give clear feedback, then let the shell
+      // navigate away.
+      queryClient.invalidateQueries({ queryKey: ['office-tree'] });
+      if (mode === 'edit' && id) {
+        queryClient.invalidateQueries({ queryKey: ['office', id] });
+      }
+      toast.success(t(mode === 'create' ? 'toasts.created' : 'toasts.saved'));
+      onDone();
+    },
   });
 
   function onSubmit(data: OfficeFields) {
