@@ -39,6 +39,9 @@ vi.mock('@/server/prisma', () => ({
   },
 }));
 
+const redisGet = vi.hoisted(() => vi.fn(async (_k?: string) => null as string | null));
+vi.mock('@/server/redis', () => ({ redis: { get: redisGet } }));
+
 import { GET } from './route';
 
 beforeEach(() => {
@@ -50,6 +53,7 @@ beforeEach(() => {
   queue.getDelayedCount.mockResolvedValue(0);
   queue.getCompleted.mockResolvedValue([]);
   queue.getActive.mockResolvedValue([]);
+  redisGet.mockResolvedValue(null);
 });
 
 const req = () => new NextRequest('http://localhost/api/reports/admin/metrics');
@@ -88,5 +92,13 @@ describe('GET /api/reports/admin/metrics - C-7 avg time + active workers', () =>
     expect(body.avgGenerationMs).toBe(0);
     expect(body.avgGenerationMsByType).toEqual({});
     expect(body.activeWorkers).toEqual([]);
+  });
+
+  it('reports the cache hit rate (C-9)', async () => {
+    // 3 hits, 1 miss -> 75%.
+    redisGet.mockImplementation(async (k?: string) => ((k ?? '').includes('hits') ? '3' : (k ?? '').includes('misses') ? '1' : null));
+    const res = await GET(req(), rctx);
+    const body = await res.json();
+    expect(body.cache).toEqual({ hits: 3, misses: 1, hitRate: 75 });
   });
 });

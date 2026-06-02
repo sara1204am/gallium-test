@@ -135,6 +135,10 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('true')
     .transform((v) => v === 'true'),
+
+  // Report output cache TTL (seconds). 0 disables the cache. (finding C-9 — the
+  // var existed only in .env.example and was never read.)
+  REPORT_CACHE_TTL: z.coerce.number().int().min(0).default(300),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the

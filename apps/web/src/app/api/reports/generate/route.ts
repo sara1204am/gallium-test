@@ -10,6 +10,7 @@ import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { generateDocx } from '@/server/reports/engine/docx-engine';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { resolveCanvasForRender } from '@/server/reports/engine/resolve-canvas';
+import { readReportCache, writeReportCache, reportCacheKey } from '@/server/reports/report-cache';
 import type { SystemContext } from '@/server/reports/formula/functions';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
@@ -138,6 +139,21 @@ export const POST = withAuth(async ({ req, claims }) => {
   // ignored for them (P1-7).
   const localMode = body.local && !requiresSignature;
 
+  // Output cache (C-9): a synchronous frontend render with identical
+  // (template, output, params, user) within REPORT_CACHE_TTL returns the existing
+  // report instead of re-rendering. Checked BEFORE creating a row so a hit leaves
+  // no orphan. Local/preview are never cached (ephemeral / not a stored object).
+  const cacheable = selectedEngine === 'frontend' && !localMode && output !== 'preview';
+  const cacheKey = cacheable
+    ? reportCacheKey({ templateId, output, userId: claims.sub, params: body.params })
+    : null;
+  if (cacheKey) {
+    const cached = await readReportCache(redis, cacheKey);
+    if (cached) {
+      return json({ generatedReportId: cached.generatedReportId, hash: cached.hash, engine: 'frontend', cached: true });
+    }
+  }
+
   const generatedReport = await prisma.generatedReport.create({
     data: {
       templateId,
@@ -204,6 +220,9 @@ export const POST = withAuth(async ({ req, claims }) => {
         where: { id: generatedReport.id },
         data: { status: 'done', filePath: s3Key, fileSize: buffer.length, pageCount, hash },
       });
+
+      // Cache the result so an identical request within the TTL skips rendering.
+      if (cacheKey) writeReportCache(redis, cacheKey, { generatedReportId: generatedReport.id, hash });
 
       return json({ generatedReportId: generatedReport.id, hash, engine: 'frontend' });
     } catch (err) {

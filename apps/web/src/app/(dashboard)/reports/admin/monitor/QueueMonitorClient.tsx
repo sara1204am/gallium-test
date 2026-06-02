@@ -19,6 +19,7 @@ interface Metrics {
   avgGenerationMs: number;
   avgGenerationMsByType: Record<string, number>;
   activeWorkers: ActiveWorker[];
+  cache: { hits: number; misses: number; hitRate: number };
 }
 
 function formatDuration(ms: number): string {
@@ -126,10 +127,17 @@ export function QueueMonitorClient() {
         )}
       </div>
 
-      {/* Error rate */}
-      <div className="flex items-center gap-3 p-4 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-bg)]">
-        <i className="pi pi-chart-line text-[var(--color-primary)]" />
-        <span className="text-sm">{t('errorRate')}: <strong>{errorRate}%</strong></span>
+      {/* Error rate + cache hit rate */}
+      <div className="flex flex-wrap items-center gap-6 p-4 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-bg)]">
+        <span className="flex items-center gap-2 text-sm">
+          <i className="pi pi-chart-line text-[var(--color-primary)]" />
+          {t('errorRate')}: <strong>{errorRate}%</strong>
+        </span>
+        <span className="flex items-center gap-2 text-sm">
+          <i className="pi pi-bolt text-[var(--color-primary)]" />
+          {t('cacheHitRate')}: <strong>{metrics.cache.hitRate}%</strong>
+          <span className="text-xs text-[var(--color-muted)]">({metrics.cache.hits}/{metrics.cache.hits + metrics.cache.misses})</span>
+        </span>
       </div>
 
       {/* Throughput chart */}

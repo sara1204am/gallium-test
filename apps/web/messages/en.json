@@ -3464,7 +3464,8 @@
           "empty": "No jobs running.",
           "job": "Job",
           "progress": "progress"
-        }
+        },
+        "cacheHitRate": "Cache hit rate"
       },
       "pki": {
         "title": "PKI panel",

@@ -2,6 +2,8 @@ import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { prisma } from '@/server/prisma';
+import { redis } from '@/server/redis';
+import { getReportCacheStats } from '@/server/reports/report-cache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,6 +72,9 @@ export const GET = withAuth(async () => {
     output: (job.data as { output?: string } | undefined)?.output ?? null,
   }));
 
+  // Cache hit/miss ratio (C-9) — closes the metric C-7 left out.
+  const cache = await getReportCacheStats(redis);
+
   return json({
     jobsByStatus: { waiting, active, completed, failed, delayed },
     throughputLast24h,
@@ -79,5 +84,6 @@ export const GET = withAuth(async () => {
     avgGenerationMs,
     avgGenerationMsByType,
     activeWorkers,
+    cache,
   });
 }, { csrf: false, roles: ['admin', 'superadmin'] });

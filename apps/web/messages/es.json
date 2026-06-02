@@ -3251,7 +3251,8 @@
           "empty": "No hay trabajos en ejecución.",
           "job": "Trabajo",
           "progress": "progreso"
-        }
+        },
+        "cacheHitRate": "Tasa de aciertos de caché"
       }
     },
     "examples": {

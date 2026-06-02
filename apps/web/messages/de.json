@@ -3251,7 +3251,8 @@
           "empty": "Keine laufenden Jobs.",
           "job": "Job",
           "progress": "Fortschritt"
-        }
+        },
+        "cacheHitRate": "Cache-Trefferquote"
       }
     },
     "examples": {

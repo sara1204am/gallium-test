@@ -3251,7 +3251,8 @@
           "empty": "Nessun job in esecuzione.",
           "job": "Job",
           "progress": "avanzamento"
-        }
+        },
+        "cacheHitRate": "Tasso di hit della cache"
       }
     },
     "examples": {
