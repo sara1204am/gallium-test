@@ -6,6 +6,7 @@ import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { resolveRecipients, MAX_BROADCAST_RECIPIENTS } from '@/server/reports/broadcasting/resolve-recipients';
+import { requireBroadcast } from '@/server/services/report-acl.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,11 @@ export const GET = withAuth(async ({ claims }) => {
 }, { csrf: false, roles: ['admin', 'superadmin'] });
 
 export const POST = withAuth(async ({ req, ctx, claims }) => {
+  // P1-3: fine-grained ACL (report:broadcast write). Replaces the coarse
+  // `roles: ['admin','superadmin']` gate with service-layer enforcement of the
+  // seeded tuple (role:admin). enforceForUser also honors user-level grants.
+  await requireBroadcast({ userId: claims.sub, roles: claims.roles });
+
   await consumeRateLimit(redis, { name: 'report-broadcasting-start', points: 5, duration: 3600 }, claims.sub);
 
   let body: z.infer<typeof createSchema>;
@@ -114,4 +120,4 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   });
 
   return json(broadcasting, 201);
-}, { csrf: true, roles: ['admin', 'superadmin'] });
+}, { csrf: true });

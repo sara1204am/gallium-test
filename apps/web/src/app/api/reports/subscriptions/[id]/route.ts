@@ -4,6 +4,7 @@ import { json } from '@/server/http/response';
 import { ForbiddenError, NotFoundError, ValidationError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
 import { scheduleSubscription, unscheduleSubscription } from '@/server/reports/scheduler/cron';
+import { requireSchedule } from '@/server/services/report-acl.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,9 @@ const patchSchema = z.object({
 }).strict();
 
 export const PATCH = withAuth(async ({ req, claims, params }) => {
+  // P1-3: fine-grained ACL (report:schedule write). Seeded for role:editor.
+  await requireSchedule({ userId: claims.sub, roles: claims.roles });
+
   const { id } = await params as { id: string };
 
   const sub = await prisma.reportSubscription.findUnique({ where: { id } });
@@ -42,6 +46,9 @@ export const PATCH = withAuth(async ({ req, claims, params }) => {
 }, { csrf: true });
 
 export const DELETE = withAuth(async ({ claims, params }) => {
+  // P1-3: fine-grained ACL (report:schedule write). Seeded for role:editor.
+  await requireSchedule({ userId: claims.sub, roles: claims.roles });
+
   const { id } = await params as { id: string };
 
   const sub = await prisma.reportSubscription.findUnique({ where: { id } });

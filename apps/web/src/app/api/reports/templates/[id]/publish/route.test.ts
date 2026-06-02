@@ -38,6 +38,14 @@ vi.mock('@/server/prisma', () => ({
   },
 }));
 
+// P1-3: the route now sources its admin-override from Casbin via
+// isReportPublisher. The owner (admin-1) is the template owner in these tests,
+// so isReportPublisher's result is irrelevant to the assertions; mock it false
+// to keep the test off the real ACL/DB path.
+vi.mock('@/server/services/report-acl.service', () => ({
+  isReportPublisher: vi.fn().mockResolvedValue(false),
+}));
+
 import { PATCH } from './route';
 import { prisma } from '@/server/prisma';
 

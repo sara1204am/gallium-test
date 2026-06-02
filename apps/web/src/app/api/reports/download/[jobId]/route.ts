@@ -24,8 +24,11 @@ export const GET = withAuth<{ jobId: string }>(async ({ params, claims }) => {
   }
   if (!report.filePath) throw new NotFoundError(`File for job ${jobId}`);
 
-  // Only the requester (or admins) can download
-  const isAdmin = claims.roles.includes('role:admin');
+  // Only the requester (or admins) can download.
+  // P1-3 role-claim-shape fix: claims.roles are UNPREFIXED (`admin`), populated
+  // from role.name in extractAuthClaims. The previous `'role:admin'` literal was
+  // prefixed and never matched, so admins were silently denied downloads.
+  const isAdmin = claims.roles.includes('admin');
   if (!isAdmin && report.requestedBy !== claims.sub) {
     throw new ForbiddenError('not_your_report');
   }

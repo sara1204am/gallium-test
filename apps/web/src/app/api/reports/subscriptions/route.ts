@@ -4,6 +4,7 @@ import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
 import { scheduleSubscription } from '@/server/reports/scheduler/cron';
+import { requireSchedule } from '@/server/services/report-acl.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,9 @@ export const GET = withAuth(async ({ claims }) => {
 }, { csrf: false });
 
 export const POST = withAuth(async ({ req, claims }) => {
+  // P1-3: fine-grained ACL (report:schedule write). Seeded for role:editor.
+  await requireSchedule({ userId: claims.sub, roles: claims.roles });
+
   let body: z.infer<typeof createSchema>;
   try {
     body = createSchema.parse(await req.json());

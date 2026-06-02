@@ -5,11 +5,15 @@ import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { startBroadcast } from '@/server/reports/scheduler/broadcaster';
+import { requireBroadcast } from '@/server/services/report-acl.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export const POST = withAuth(async ({ claims, params }) => {
+  // P1-3: fine-grained ACL (report:broadcast write). Seeded for role:admin.
+  await requireBroadcast({ userId: claims.sub, roles: claims.roles });
+
   await consumeRateLimit(redis, { name: 'report-broadcasting-start', points: 5, duration: 3600 }, claims.sub);
 
   const { id } = await params as { id: string };
@@ -23,4 +27,4 @@ export const POST = withAuth(async ({ claims, params }) => {
   await startBroadcast(id);
 
   return json({ ok: true, broadcastId: id });
-}, { csrf: true, roles: ['admin', 'superadmin'] });
+}, { csrf: true });
