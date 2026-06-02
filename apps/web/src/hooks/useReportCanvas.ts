@@ -1,5 +1,5 @@
 'use client';
-import { useReducer, useMemo, useCallback } from 'react';
+import { useReducer, useMemo } from 'react';
 const uuid = () => crypto.randomUUID();
 import type {
   CanvasState,
@@ -58,6 +58,7 @@ export type CanvasAction =
   | { type: 'DISTRIBUTE_ELEMENTS'; pageId: string; elementIds: string[]; direction: 'horizontal' | 'vertical' }
   | { type: 'PASTE_ELEMENTS'; pageId: string }
   | { type: 'SET_SELECTION'; elementIds: string[] }
+  | { type: 'SELECT_ALL'; pageId: string }
   | { type: 'SET_BOUNDING_BOX_SELECTION'; pageId: string; x: number; y: number; w: number; h: number }
   | { type: 'SET_PAGE_SIZE'; pageId: string; size: PageSize }
   | { type: 'SET_ORIENTATION'; pageId: string; orientation: PageOrientation }
@@ -270,7 +271,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       const { pageId, groupId } = action;
       const page = present.pages.find((p) => p.id === pageId);
       const group = page?.elements.find((e) => e.id === groupId);
-      if (!group || !group.props['isGroup']) return state;
+      if (!group?.props['isGroup']) return state;
       const children = (group.props['children'] as CanvasElement[]) ?? [];
       const restored = children.map((c) => ({
         ...c,
@@ -405,8 +406,18 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       );
     }
 
+    // Selection is transient UI state, NOT an edit — updating `present` directly
+    // (no pushHistory) keeps it off the undo stack so Ctrl+Z reverts the last
+    // EDIT, not a selection change (finding C-11).
     case 'SET_SELECTION':
-      return pushHistory(state, { ...present, selectedElementIds: action.elementIds });
+      return { ...state, present: { ...present, selectedElementIds: action.elementIds } };
+
+    // Select every element on the page (no history — selection is transient).
+    case 'SELECT_ALL': {
+      const page = present.pages.find((p) => p.id === action.pageId);
+      if (!page) return state;
+      return { ...state, present: { ...present, selectedElementIds: page.elements.map((e) => e.id) } };
+    }
 
     case 'SET_BOUNDING_BOX_SELECTION': {
       const { pageId, x, y, w, h } = action;
@@ -419,7 +430,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
             e.x < x + w && e.x + e.w > x && e.y < y + h && e.y + e.h > y,
         )
         .map((e) => e.id);
-      return pushHistory(state, { ...present, selectedElementIds: hit });
+      return { ...state, present: { ...present, selectedElementIds: hit } };
     }
 
     case 'SET_PAGE_SIZE':

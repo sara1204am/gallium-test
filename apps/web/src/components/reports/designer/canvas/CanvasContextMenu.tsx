@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { CanvasElement } from '@ga10/shared';
 import type { CanvasAction, GridConfig } from '@/hooks/useReportCanvas';
@@ -172,7 +172,7 @@ export function CanvasContextMenu({
         <Divider />
         <Item icon="pi-objects-column" label="Agrupar"    shortcut="Ctrl+G"       onClick={() => run(() => dispatch({ type: 'GROUP_ELEMENTS', pageId, elementIds: selIds }))} />
         {hasGroup && (
-          <Item icon="pi-table" label="Desagrupar" shortcut="Ctrl+Shift+G" onClick={() => run(() => { sel.filter(e => e.props['isGroup']).forEach(e => dispatch({ type: 'UNGROUP_ELEMENTS', pageId, groupId: e.id })); })} />
+          <Item icon="pi-table" label="Desagrupar" shortcut="Ctrl+Shift+G" onClick={() => run(() => { for (const e of sel.filter(el => Boolean(el.props['isGroup']))) dispatch({ type: 'UNGROUP_ELEMENTS', pageId, groupId: e.id }); })} />
         )}
         <Divider />
         <div style={{ padding: '2px 10px 4px', fontSize: 10, fontWeight: 600, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
@@ -197,7 +197,7 @@ export function CanvasContextMenu({
       <>
         <Item icon="pi-clipboard" label="Pegar" shortcut="Ctrl+V" disabled={!hasClipboard} onClick={() => run(() => dispatch({ type: 'PASTE_ELEMENTS', pageId }))} />
         <Divider />
-        <Item icon="pi-check-square" label="Seleccionar todo" shortcut="Ctrl+A" onClick={() => run(() => dispatch({ type: 'SET_SELECTION', elementIds: [] }))} />
+        <Item icon="pi-check-square" label="Seleccionar todo" shortcut="Ctrl+A" onClick={() => run(() => dispatch({ type: 'SELECT_ALL', pageId }))} />
         <Divider />
         <Item
           icon={gridConfig.visible ? 'pi-th-large' : 'pi-th-large'}
