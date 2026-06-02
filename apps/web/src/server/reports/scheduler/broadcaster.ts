@@ -22,29 +22,51 @@ export async function startBroadcast(broadcastId: string): Promise<void> {
   const datasources = (template?.datasources as unknown as Datasource[]) ?? [];
   const sharedParams = broadcasting.sharedParams as Record<string, Record<string, unknown>>;
 
+  let enqueued = 0;
   for (const recipient of broadcasting.recipients) {
-    // Per-recipient ParamsMap: shared params + this recipient's binding value.
-    const binding: Record<string, unknown> = {
-      ...(recipient.extraParams as Record<string, unknown> ?? {}),
-      externalId: recipient.externalId,
-    };
-    const params: Record<string, Record<string, unknown>> = {};
-    for (const ds of datasources) params[ds.id] = { ...(sharedParams[ds.id] ?? {}), ...binding };
+    try {
+      // Per-recipient ParamsMap: shared params + this recipient's binding value.
+      const binding: Record<string, unknown> = {
+        ...(recipient.extraParams as Record<string, unknown> ?? {}),
+        externalId: recipient.externalId,
+      };
+      const params: Record<string, Record<string, unknown>> = {};
+      for (const ds of datasources) params[ds.id] = { ...(sharedParams[ds.id] ?? {}), ...binding };
 
-    // Resolve REAL rows (not param echoes) with row-level security scoped to the
-    // broadcast creator. Same resolver the on-demand/subscription paths use.
-    const resolvedData = await resolveTemplateData(datasources, params, broadcasting.requestedBy);
+      // Resolve REAL rows (not param echoes) with row-level security scoped to the
+      // broadcast creator. Same resolver the on-demand/subscription paths use.
+      const resolvedData = await resolveTemplateData(datasources, params, broadcasting.requestedBy);
 
-    await reportBroadcastQueue.add('generate-for-recipient', {
-      broadcastId,
-      recipientId: recipient.id,
-      templateId: broadcasting.templateId,
-      resolvedData,
-      delivery: {
-        ...(broadcasting.delivery as object),
-        email: recipient.email,
-      },
-    });
+      await reportBroadcastQueue.add('generate-for-recipient', {
+        broadcastId,
+        recipientId: recipient.id,
+        templateId: broadcasting.templateId,
+        resolvedData,
+        delivery: {
+          ...(broadcasting.delivery as object),
+          email: recipient.email,
+        },
+      });
+      enqueued++;
+    } catch (err) {
+      // A single recipient that fails to resolve/enqueue must NOT strand the whole
+      // broadcast at "running · 0 sent" (resolveTemplateData can throw on a bad
+      // datasource/RLS). Mark this recipient failed and record progress so the
+      // batch still advances and finalizes on the remaining recipients.
+      const message = err instanceof Error ? err.message : 'resolve_failed';
+      await prisma.broadcastRecipient
+        .update({ where: { id: recipient.id }, data: { status: 'failed', errorMessage: message, processedAt: new Date() } })
+        .catch(() => undefined);
+      await updateBroadcastProgress(broadcastId, recipient.id, false);
+    }
+  }
+
+  // If not one recipient could be enqueued, no worker will ever run for this
+  // broadcast — finalize it here so it can't hang in "running" forever.
+  if (enqueued === 0) {
+    await prisma.broadcasting
+      .update({ where: { id: broadcastId }, data: { status: 'done', completedAt: new Date() } })
+      .catch(() => undefined);
   }
 }
 
