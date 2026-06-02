@@ -1189,7 +1189,10 @@ async function seedReportTemplates() {
 
   for (const t of templates) {
     await prisma.reportTemplate.upsert({
-      where: { id: t.id },
+      // Match on the unique business key (slug), not id, so re-seeding an existing
+      // DB updates the row in place instead of colliding on the slug unique index
+      // when the stored id differs (C-12 idempotency).
+      where: { slug: t.slug },
       // update: always sync the canvas/datasources/engine/isPublished so re-running fixes stale seeds
       update: {
         canvasJson:  t.canvasJson,
@@ -1242,5 +1245,5 @@ async function main() {
 }
 
 main()
-  .catch((_e) => { process.exit(1); })
+  .catch((_e) => { console.error(_e); process.exit(1); })
   .finally(() => prisma.$disconnect());
