@@ -165,3 +165,29 @@ export interface OfficeStats {
 export async function getOfficeStats(id: string): Promise<OfficeStats> {
   return call(`/api/admin/offices/${encodeURIComponent(id)}/stats`, { method: 'GET' });
 }
+
+// ─── AI: Fill GPS + Standardize Address ────────────────────────────────────────
+
+export async function fillOfficeGps(input: {
+  address?: string;
+  cityCt?: string;
+  countryCt?: string;
+  regionCt?: string;
+}): Promise<{ gpsCoordinates: string }> {
+  return call('/api/ai/office-gps', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
+}
+
+export async function standardizeOfficeAddress(input: {
+  address: string;
+}): Promise<{
+  addressStreet?: string;
+  addressPostalCode?: string;
+  addressCity?: string;
+  addressCountry?: string;
+}> {
+  return call(
+    '/api/ai/office-standardize-address',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
