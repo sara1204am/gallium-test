@@ -1,9 +1,9 @@
-/**
+﻿/**
  * Tests for POST /api/reports/generate.
  *
  * Focus (P0-6): the route MUST validate the incoming `params` against the
  * template's declared `parameters` (ParameterDef[]) via buildParamsValidator
- * BEFORE resolving datasources. A wrong-typed or undeclared param → 400; a
+ * BEFORE resolving datasources. A wrong-typed or undeclared param -> 400; a
  * valid payload passes through to generation.
  *
  * withAuth, prisma, redis, rate-limit, engine, datasource resolution, queue and
@@ -33,7 +33,7 @@ vi.mock('@/server/http/with-auth', () => {
 });
 
 vi.mock('@/server/prisma', () => {
-  const reportTemplate = { findUnique: vi.fn() };
+  const reportTemplate = { findFirst: vi.fn() };
   const generatedReport = { create: vi.fn(), update: vi.fn() };
   return { prisma: { reportTemplate, generatedReport } };
 });
@@ -77,7 +77,7 @@ import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { storage } from '@/server/storage/storage';
 
-const pt = prisma.reportTemplate as unknown as { findUnique: ReturnType<typeof vi.fn> };
+const pt = prisma.reportTemplate as unknown as { findFirst: ReturnType<typeof vi.fn> };
 const gr = prisma.generatedReport as unknown as {
   create: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
@@ -126,9 +126,9 @@ beforeEach(() => {
   gr.update.mockResolvedValue({});
 });
 
-describe('POST /api/reports/generate — P0-6 param validation', () => {
+describe('POST /api/reports/generate - P0-6 param validation', () => {
   it('returns 400 when a declared string param is sent as a number', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
+    pt.findFirst.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 123 } }), ctx);
     expect(res.status).toBe(400);
@@ -137,7 +137,7 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
   });
 
   it('returns 400 when an undeclared extra param is sent (strict reject-unknown)', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
+    pt.findFirst.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 'b1', evil: 'x' } }), ctx);
     expect(res.status).toBe(400);
@@ -145,7 +145,7 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
   });
 
   it('allows a valid payload matching the declared params', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
+    pt.findFirst.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: { beneficiaryId: 'b1' } }), ctx);
     expect(res.status).toBe(200);
@@ -154,7 +154,7 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
   });
 
   it('accepts an empty params object when the template declares no parameters', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([]));
+    pt.findFirst.mockResolvedValue(buildTemplate([]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: {} }), ctx);
     expect(res.status).toBe(200);
@@ -162,7 +162,7 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
   });
 
   it('validates per-datasource params slices when params is a ParamsMap', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
+    pt.findFirst.mockResolvedValue(buildTemplate([{ name: 'beneficiaryId', type: 'string', required: true }]));
 
     // ParamsMap keyed by datasource id, with a wrong-typed inner value.
     const res = await POST(
@@ -174,11 +174,11 @@ describe('POST /api/reports/generate — P0-6 param validation', () => {
   });
 });
 
-describe('POST /api/reports/generate — P1-7 local (isLocal) generation', () => {
+describe('POST /api/reports/generate - P1-7 local (isLocal) generation', () => {
   const put = storage.put as unknown as ReturnType<typeof vi.fn>;
 
   it('records an isLocal report, skips storage, and returns the bytes inline', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([]));
+    pt.findFirst.mockResolvedValue(buildTemplate([]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: {}, local: true }), ctx);
     expect(res.status).toBe(200);
@@ -198,7 +198,7 @@ describe('POST /api/reports/generate — P1-7 local (isLocal) generation', () =>
   });
 
   it('persists to storage (not local) for a normal frontend generation', async () => {
-    pt.findUnique.mockResolvedValue(buildTemplate([]));
+    pt.findFirst.mockResolvedValue(buildTemplate([]));
 
     const res = await POST(req({ templateId: TEMPLATE_ID, params: {} }), ctx);
     expect(res.status).toBe(200);
@@ -208,3 +208,4 @@ describe('POST /api/reports/generate — P1-7 local (isLocal) generation', () =>
     }));
   });
 });
+

@@ -3079,6 +3079,14 @@
     }
   },
   "reports": {
+    "generate": {
+      "title": "Bericht erstellen",
+      "run": "Erstellen",
+      "running": "Wird erstellt",
+      "open": "Bericht öffnen",
+      "failed": "Erstellung fehlgeschlagen",
+      "loading": "Wird geladen…"
+    },
     "title": "Berichte",
     "templates": {
       "title": "Vorlagen",

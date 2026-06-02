@@ -3079,6 +3079,14 @@
     }
   },
   "reports": {
+    "generate": {
+      "title": "Generar reporte",
+      "run": "Generar",
+      "running": "Generando",
+      "open": "Abrir reporte",
+      "failed": "Falló la generación",
+      "loading": "Cargando…"
+    },
     "title": "Reportes",
     "templates": {
       "title": "Plantillas",

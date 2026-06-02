@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { ReportButton } from '@/components/reports/viewer/ReportButton';
+import { GenerateReportDialog } from '@/components/reports/viewer/GenerateReportDialog';
 
 type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
 type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
@@ -50,6 +50,8 @@ export default function TemplatesTable({ templates }: Props) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [transitioningId, setTransitioningId] = useState<string | null>(null);
+  // Template being generated via the on-demand param dialog.
+  const [genFor, setGenFor] = useState<TemplateRow | null>(null);
 
   async function handleTogglePublish(tmpl: TemplateRow) {
     setTogglingId(tmpl.id);
@@ -162,6 +164,14 @@ export default function TemplatesTable({ templates }: Props) {
   return (
     <>
       <ConfirmDialog />
+      {genFor && (
+        <GenerateReportDialog
+          templateId={genFor.id}
+          templateName={genFor.name}
+          visible={!!genFor}
+          onHide={() => setGenFor(null)}
+        />
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left text-xs text-gray-500">
@@ -199,15 +209,17 @@ export default function TemplatesTable({ templates }: Props) {
                       <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined />
                     </Link>
 
-                    {tmpl.isPublished && (
-                      <div className="scale-90 origin-left">
-                        <ReportButton
-                          templateId={tmpl.id}
-                          label={t('generate')}
-                          onGenerated={(url) => window.open(url, '_blank')}
-                        />
-                      </div>
-                    )}
+                    {/* On-demand generation with a parameter prompt — available for
+                        published templates AND the user's own drafts. */}
+                    <div className="scale-90 origin-left">
+                      <Button
+                        type="button"
+                        label={t('generate')}
+                        icon="pi pi-file-pdf"
+                        size="small"
+                        onClick={() => setGenFor(tmpl)}
+                      />
+                    </div>
 
                     {/* draft → send to review (author) or direct publish (report:publish) */}
                     {tmpl.lifecycleStatus === 'draft' && (

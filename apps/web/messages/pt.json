@@ -3079,6 +3079,14 @@
     }
   },
   "reports": {
+    "generate": {
+      "title": "Gerar relatório",
+      "run": "Gerar",
+      "running": "A gerar",
+      "open": "Abrir relatório",
+      "failed": "Falha na geração",
+      "loading": "A carregar…"
+    },
     "title": "Relatórios",
     "templates": {
       "title": "Modelos",

@@ -3079,6 +3079,14 @@
     }
   },
   "reports": {
+    "generate": {
+      "title": "Générer le rapport",
+      "run": "Générer",
+      "running": "Génération",
+      "open": "Ouvrir le rapport",
+      "failed": "Échec de la génération",
+      "loading": "Chargement…"
+    },
     "title": "Rapports",
     "templates": {
       "title": "Modèles",

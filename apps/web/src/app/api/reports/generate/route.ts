@@ -69,8 +69,12 @@ export const POST = withAuth(async ({ req, claims }) => {
 
   const { templateId, output, engine: requestedEngine } = body;
 
-  const template = await prisma.reportTemplate.findUnique({
-    where: { id: templateId, isPublished: true },
+  // Published templates are generatable by anyone; a template's OWNER can also
+  // generate their own drafts (e.g. a just-imported "<name> (copy)") on demand,
+  // without having to publish it first. RLS on the resolved data is still scoped
+  // to the caller below.
+  const template = await prisma.reportTemplate.findFirst({
+    where: { id: templateId, softDelete: false, OR: [{ isPublished: true }, { ownerId: claims.sub }] },
   });
   if (!template) throw new NotFoundError(`Template ${templateId}`);
 

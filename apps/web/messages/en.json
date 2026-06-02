@@ -3079,6 +3079,14 @@
     "loadMore": "Load more"
   },
   "reports": {
+    "generate": {
+      "title": "Generate report",
+      "run": "Generate",
+      "running": "Generating",
+      "open": "Open report",
+      "failed": "Generation failed",
+      "loading": "Loading…"
+    },
     "title": "Reports",
     "hub": {
       "title": "Reports",
