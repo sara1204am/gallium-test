@@ -28,6 +28,10 @@ import { ProgressPanel } from './components/ProgressPanel';
 import { AuditLog } from './components/AuditLog';
 import { StatsDashboard } from './components/StatsDashboard';
 
+// Unique group so confirmDialog() targets ONLY this instance, not the app-wide
+// bare <ConfirmDialog/> (e.g. BugReporter) — avoids a duplicated dialog.
+const ANON_CONFIRM_GROUP = 'anonymizer-confirm';
+
 export function AnonymizerClient(): React.JSX.Element {
   const t = useTranslations('adminPages.anonymizer');
   const toast = useToast();
@@ -169,6 +173,7 @@ export function AnonymizerClient(): React.JSX.Element {
   const anonymize = () => {
     if (!entity) return;
     confirmDialog({
+      group: ANON_CONFIRM_GROUP,
       header: t('confirm.title'),
       message: t('confirm.body', { count: selected.size, type: t(`entityTypes.${entityType}`), id: entity.id }),
       acceptLabel: t('confirm.confirm'),
@@ -188,7 +193,7 @@ export function AnonymizerClient(): React.JSX.Element {
 
   return (
     <div className="az">
-      <ConfirmDialog />
+      <ConfirmDialog group={ANON_CONFIRM_GROUP} />
       <div className="breadcrumb">
         <Link href="/admin">Gallium</Link>
         <i className="pi pi-chevron-right" />

@@ -21,6 +21,7 @@ interface BulkProgress {
   running: boolean;
 }
 
+const BULK_CONFIRM_GROUP = 'anonymizer-bulk-confirm';
 const BENE_FIELDS = ANONYMIZER_FIELDS.beneficiary;
 const DEFAULT_SEL = new Set(BENE_FIELDS.filter((f) => f.pii).map((f) => f.name));
 
@@ -96,6 +97,7 @@ export function BulkClient(): React.JSX.Element {
   const toConfirm = () => {
     setPhase('idle');
     confirmDialog({
+      group: BULK_CONFIRM_GROUP,
       header: t('confirm.bulkTitle'),
       message: t('confirm.bulkBody', { count: eligible.length }),
       acceptLabel: t('confirm.confirmBulk', { count: eligible.length }),
@@ -160,7 +162,7 @@ export function BulkClient(): React.JSX.Element {
 
   return (
     <div className="az">
-      <ConfirmDialog />
+      <ConfirmDialog group={BULK_CONFIRM_GROUP} />
       <div className="breadcrumb">
         <Link href="/admin/anonymizer">Gallium</Link>
         <i className="pi pi-chevron-right" />

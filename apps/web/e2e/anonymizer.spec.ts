@@ -25,10 +25,11 @@ async function gotoAnonymizer(page: Page) {
 /** Drive step 1 → step 2 for the first beneficiary match. Returns false if no data. */
 async function detectFirstBeneficiary(page: Page): Promise<boolean> {
   await page.getByTestId('entity-type-select').selectOption('beneficiary');
-  await page.getByTestId('entity-search-input').fill('a');
+  // Search needs ≥2 chars; "demo" matches the seeded *@demo.local beneficiaries.
+  await page.getByTestId('entity-search-input').fill('demo');
   const firstResult = page.locator('[data-testid^="entity-result-"]').first();
   try {
-    await firstResult.waitFor({ state: 'visible', timeout: 5_000 });
+    await firstResult.waitFor({ state: 'visible', timeout: 12_000 });
   } catch {
     return false; // empty DB — skip data-dependent assertions
   }
@@ -94,6 +95,10 @@ test.describe('Anonymizer · individual', () => {
   });
 
   test('@worker CF-01 · happy path redacts and records an audit row', async ({ page }) => {
+    // Opt-in: needs a super_admin user (execute is super_admin-only) AND the
+    // BullMQ worker + Redis running. Run with E2E_ANONYMIZER_WORKER=1 and a
+    // super_admin storageState. The default seed has no super_admin, so skip.
+    test.skip(process.env.E2E_ANONYMIZER_WORKER !== '1', 'requires super_admin + worker (opt-in)');
     const ok = await detectFirstBeneficiary(page);
     test.skip(!ok, 'no seeded beneficiaries');
     await page.getByTestId('anonymize-btn').click();
@@ -110,6 +115,7 @@ test.describe('Anonymizer · bulk', () => {
     await page.goto('/admin/anonymizer/bulk');
     await expect(page.getByTestId('select-all-checkbox')).toBeVisible({ timeout: 15_000 });
     const firstRow = page.locator('[data-testid^="row-checkbox-"]').first();
+    await firstRow.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
     test.skip((await firstRow.count()) === 0, 'no seeded beneficiaries');
     await firstRow.click();
     await expect(page.getByTestId('bulk-toolbar')).toBeVisible();
@@ -121,6 +127,7 @@ test.describe('Anonymizer · bulk', () => {
     await page.goto('/admin/anonymizer/bulk');
     const firstRow = page.locator('[data-testid^="row-checkbox-"]').first();
     await expect(page.getByTestId('select-all-checkbox')).toBeVisible({ timeout: 15_000 });
+    await firstRow.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
     test.skip((await firstRow.count()) === 0, 'no seeded beneficiaries');
     await firstRow.click();
     await expect(page.getByTestId('bulk-toolbar')).toBeVisible();
