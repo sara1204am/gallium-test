@@ -3556,7 +3556,8 @@
       "signedBy": "Digitally signed",
       "hash": "Document hash",
       "poweredBy": "Verified by Gallium-10 PKI",
-      "rateLimited": "Too many verification requests. Please wait a moment."
+      "rateLimited": "Too many verification requests. Please wait a moment.",
+      "viewDocument": "View document"
     }
   }
 }

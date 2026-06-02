@@ -44,7 +44,8 @@ export default async function VerifyPage({ params }: Props) {
       hash: true,
       createdAt: true,
       signedAt: true,
-      template: { select: { name: true } },
+      filePath: true,
+      template: { select: { name: true, verifyMode: true } },
     },
   });
 
@@ -54,6 +55,9 @@ export default async function VerifyPage({ params }: Props) {
         generatedAt: report.createdAt.toISOString(),
         hash: report.hash ?? hash,
         signedAt: report.signedAt?.toISOString() ?? null,
+        // §8.5: expose the document only when the template opts into preview mode
+        // AND a stored file exists.
+        previewAllowed: report.template.verifyMode === 'preview' && Boolean(report.filePath),
       }
     : null;
 

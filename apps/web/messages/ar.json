@@ -3556,7 +3556,8 @@
       "signedBy": "[TODO] Digitally signed",
       "hash": "[TODO] Document hash",
       "poweredBy": "[TODO] Verified by Gallium-10 PKI",
-      "rateLimited": "[TODO] Too many verification requests. Please wait a moment."
+      "rateLimited": "[TODO] Too many verification requests. Please wait a moment.",
+      "viewDocument": "عرض المستند"
     }
   }
 }

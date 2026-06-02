@@ -47,6 +47,7 @@ describe('verifyDocumentByHash', () => {
       signedAt: new Date('2026-06-01T00:00:00Z'),
       signerUserId: 'user-1',
       status: 'done',
+      template: { verifyMode: 'confirm' },
     });
     prismaMock.signatureAuditLog.findFirst.mockResolvedValue({
       id: 'audit-1',
@@ -68,6 +69,8 @@ describe('verifyDocumentByHash', () => {
       commonName: 'Test Signer',
       serialNumber: 'SERIAL-1',
     });
+    // §8.5 / C-6: the template's verifyMode is surfaced on the result.
+    expect(result.verifyMode).toBe('confirm');
   });
 
   it('returns valid:false when the report is not digitally signed (signedAt null)', async () => {

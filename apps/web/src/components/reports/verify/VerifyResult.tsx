@@ -5,6 +5,8 @@ interface VerifyData {
   generatedAt: string;
   hash: string;
   signedAt: string | null;
+  /** §8.5: when false (verifyMode='confirm') the document is not exposed, only confirmed. */
+  previewAllowed: boolean;
 }
 
 interface Props {
@@ -45,6 +47,15 @@ export async function VerifyResult({ data, rateLimited }: Props) {
         {data.signedAt && <Row label={t('signedBy')} value={new Date(data.signedAt).toLocaleString()} />}
         <Row label={t('hash')} value={data.hash} mono />
       </div>
+      {/* §8.5: only show the document link when the template's verifyMode is 'preview'. */}
+      {data.previewAllowed && (
+        <a
+          href={`/api/reports/download/public/${data.hash}`}
+          className="text-sm text-[var(--color-primary)] hover:underline flex items-center gap-1"
+        >
+          <i className="pi pi-file-pdf" /> {t('viewDocument')}
+        </a>
+      )}
       <p className="text-xs text-[var(--color-muted)] flex items-center gap-1">
         <i className="pi pi-lock" /> {t('poweredBy')}
       </p>

@@ -1961,6 +1961,9 @@ model ReportTemplate {
   lifecycleStatus   String   @default("draft") @map("lifecycle_status") @db.VarChar(20)
   requiresSignature Boolean  @default(false) @map("requires_signature")
   signatureReason   String?  @map("signature_reason") @db.VarChar(200)
+  // Per-template verification UX (brief §8.5): 'preview' shows the document on the
+  // public /verify page; 'confirm' only confirms the signature without exposing it.
+  verifyMode        String   @default("preview") @map("verify_mode") @db.VarChar(20)
   engine            String   @default("auto") @db.VarChar(20)
   canvasJson        Json     @map("canvas_json")
   datasources       Json

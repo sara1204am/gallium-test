@@ -6,6 +6,8 @@ import { isCertificateRevoked } from './revocation';
 export interface VerificationResult {
   valid: boolean;
   reason?: string;
+  /** Per-template verify UX (§8.5): 'preview' allows showing the document, 'confirm' only confirms. */
+  verifyMode?: string;
   signerInfo?: {
     commonName: string;
     serialNumber: string;
@@ -23,6 +25,7 @@ export async function verifyDocumentByHash(hash: string): Promise<VerificationRe
       signedAt: true,
       signerUserId: true,
       status: true,
+      template: { select: { verifyMode: true } },
     },
   });
 
@@ -48,6 +51,7 @@ export async function verifyDocumentByHash(hash: string): Promise<VerificationRe
 
   return {
     valid: true,
+    verifyMode: report.template?.verifyMode ?? 'preview',
     signerInfo: {
       commonName: certObj.subject.getField('CN')?.value as string ?? 'Unknown',
       serialNumber: userCert.serialNumber,
