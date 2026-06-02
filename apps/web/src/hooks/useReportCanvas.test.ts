@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import type { CanvasElement } from '@ga10/shared';
+import type { CanvasElement, CanvasZone } from '@ga10/shared';
 import { useReportCanvas } from './useReportCanvas';
 
 function el(id: string): CanvasElement {
@@ -108,5 +108,54 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
     const page = result.current.canvasState.pages.find((p) => p.id === pageId);
     // The element add was undone — selection changes never entered history.
     expect(page?.elements.find((e) => e.id === 'a')).toBeUndefined();
+  });
+});
+
+function presetZone(presetId: string): CanvasZone {
+  return { enabled: true, height: 60, elements: [
+    { id: 'h1', type: 'text', x: 40, y: 16, w: 300, h: 24, locked: false, visible: true, props: { content: 'T' } },
+  ], presetId };
+}
+
+describe('useReportCanvas — header/footer presets', () => {
+  it('APPLY_HEADER_FOOTER_PRESET sets both zones with presetId and is undoable', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    act(() => result.current.dispatch({
+      type: 'APPLY_HEADER_FOOTER_PRESET',
+      header: presetZone('band'),
+      footer: { enabled: true, height: 30, elements: [], presetId: 'band' },
+    }));
+    expect(result.current.canvasState.header?.presetId).toBe('band');
+    expect(result.current.canvasState.footer?.presetId).toBe('band');
+    expect(result.current.canUndo).toBe(true);
+    act(() => result.current.dispatch({ type: 'UNDO' }));
+    expect(result.current.canvasState.header).toBeUndefined();
+  });
+
+  it('clears presetId when a header element is edited (manual customization)', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    act(() => result.current.dispatch({
+      type: 'APPLY_HEADER_FOOTER_PRESET',
+      header: presetZone('band'),
+      footer: { enabled: true, height: 30, elements: [], presetId: 'band' },
+    }));
+    act(() => result.current.dispatch({
+      type: 'UPDATE_ELEMENT', pageId: '__header__', elementId: 'h1', patch: { props: { content: 'Edited' } },
+    }));
+    expect(result.current.canvasState.header?.presetId).toBeUndefined();
+    expect(result.current.canvasState.header?.elements[0]?.props['content']).toBe('Edited');
+  });
+
+  it('CLEAR_HEADER_FOOTER empties both zones', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    act(() => result.current.dispatch({
+      type: 'APPLY_HEADER_FOOTER_PRESET',
+      header: presetZone('band'),
+      footer: { enabled: true, height: 30, elements: [], presetId: 'band' },
+    }));
+    act(() => result.current.dispatch({ type: 'CLEAR_HEADER_FOOTER' }));
+    expect(result.current.canvasState.header?.enabled).toBe(false);
+    expect(result.current.canvasState.header?.elements).toHaveLength(0);
+    expect(result.current.canvasState.header?.presetId).toBeUndefined();
   });
 });

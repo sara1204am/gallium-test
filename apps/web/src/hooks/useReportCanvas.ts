@@ -68,6 +68,8 @@ export type CanvasAction =
   | { type: 'DUPLICATE_PAGE'; pageId: string }
   | { type: 'SELECT_PAGE'; pageId: string }
   | { type: 'REPLACE_CANVAS'; canvas: CanvasState }
+  | { type: 'APPLY_HEADER_FOOTER_PRESET'; header: CanvasZone; footer: CanvasZone }
+  | { type: 'CLEAR_HEADER_FOOTER' }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   // UI-only (no history)
@@ -123,7 +125,10 @@ function mapZoneElements(
   fn: (elements: CanvasElement[]) => CanvasElement[],
 ): CanvasState {
   const current: CanvasZone = state[zone] ?? { enabled: true, height: 40, elements: [] };
-  return { ...state, [zone]: { ...current, elements: fn(current.elements) } };
+  // Any manual element edit makes the zone "custom" — drop the preset marker so the
+  // UI knows to confirm before a preset overwrites it.
+  const { presetId: _dropped, ...rest } = current;
+  return { ...state, [zone]: { ...rest, elements: fn(current.elements) } };
 }
 
 // Read the element list a (virtual) pageId denotes — a real page OR a
@@ -177,6 +182,16 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     // user can Ctrl+Z the AI edit. Selection is reset.
     case 'REPLACE_CANVAS':
       return pushHistory(state, { ...action.canvas, selectedElementIds: [] });
+
+    case 'APPLY_HEADER_FOOTER_PRESET':
+      return pushHistory(state, { ...present, header: action.header, footer: action.footer });
+
+    case 'CLEAR_HEADER_FOOTER':
+      return pushHistory(state, {
+        ...present,
+        header: { enabled: false, height: 40, elements: [] },
+        footer: { enabled: false, height: 40, elements: [] },
+      });
 
     case 'UNDO': {
       if (!state.past.length) return state;
