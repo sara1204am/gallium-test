@@ -79,6 +79,11 @@ export interface CanvasZone {
   enabled: boolean;
   height: number;       // in pt — default 40pt ≈ 14 mm
   elements: CanvasElement[];
+  // Set to the preset style id ('band' | 'minimal' | 'accent') when this zone
+  // was produced by a header/footer preset and has NOT been hand-edited. The
+  // reducer clears it on any manual element edit so the UI can tell a clean
+  // preset from a customized zone. Absent on blank or user-built zones.
+  presetId?: string;
 }
 
 // ─── Canvas state ─────────────────────────────────────────────────────────────
