@@ -228,6 +228,10 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     }
 
     case 'MOVE_ELEMENT': {
+      // No-op guard: a move to the same coordinates must not pollute history
+      // (it would also clear the redo stack). Keeps Undo/Redo reliable.
+      const current = elementsForPageId(present, action.pageId)?.find((e) => e.id === action.elementId);
+      if (current && current.x === action.x && current.y === action.y) return state;
       const zone = zoneFromPageId(action.pageId);
       if (zone) return pushHistory(state, mapZoneElements(present, zone, (els) =>
         els.map((e) => e.id === action.elementId && !e.locked ? { ...e, x: action.x, y: action.y } : e)));
@@ -236,6 +240,9 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     }
 
     case 'RESIZE_ELEMENT': {
+      // No-op guard: same box → no history entry (see MOVE_ELEMENT above).
+      const cur = elementsForPageId(present, action.pageId)?.find((e) => e.id === action.elementId);
+      if (cur && cur.x === action.x && cur.y === action.y && cur.w === action.w && cur.h === action.h) return state;
       const zone = zoneFromPageId(action.pageId);
       if (zone) return pushHistory(state, mapZoneElements(present, zone, (els) =>
         els.map((e) => e.id === action.elementId && !e.locked
@@ -535,12 +542,10 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       });
     }
 
+    // Switching pages is navigation, not an edit — keep it off the undo stack
+    // (pushing it would also clear redo). Same rationale as SET_SELECTION.
     case 'SELECT_PAGE':
-      return pushHistory(state, {
-        ...present,
-        selectedPageId: action.pageId,
-        selectedElementIds: [],
-      });
+      return { ...state, present: { ...present, selectedPageId: action.pageId, selectedElementIds: [] } };
 
     // UI-only — no history push
     case 'COPY_SELECTION': {

@@ -18,6 +18,34 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
     expect(result.current.canvasState.selectedElementIds).toEqual(['x']);
   });
 
+  it('MOVE_ELEMENT to the SAME position is a no-op (no history, redo preserved)', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('a') }));      // edit 1
+    act(() => result.current.dispatch({ type: 'MOVE_ELEMENT', pageId, elementId: 'a', x: 50, y: 50 })); // edit 2
+    act(() => result.current.dispatch({ type: 'UNDO' }));   // 'a' back at (0,0); redo now available
+    expect(result.current.canRedo).toBe(true);
+    // A click reported as a zero-distance drag: re-issue a move to 'a's CURRENT (0,0).
+    act(() => result.current.dispatch({ type: 'MOVE_ELEMENT', pageId, elementId: 'a', x: 0, y: 0 }));
+    // Must NOT push history nor wipe the redo stack.
+    expect(result.current.canRedo).toBe(true);
+    // Redo still re-applies the real move.
+    act(() => result.current.dispatch({ type: 'REDO' }));
+    expect(result.current.canvasState.pages[0]!.elements.find((e) => e.id === 'a')!.x).toBe(50);
+  });
+
+  it('SELECT_PAGE is transient — switching pages never touches the undo/redo stack', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('a') }));
+    act(() => result.current.dispatch({ type: 'UNDO' }));
+    expect(result.current.canRedo).toBe(true);
+    act(() => result.current.dispatch({ type: 'SELECT_PAGE', pageId }));
+    // Navigation must not clear redo (the previous bug) nor add an undo entry.
+    expect(result.current.canRedo).toBe(true);
+    expect(result.current.canUndo).toBe(false);
+  });
+
   it('SELECT_ALL selects every element on the page (no history)', () => {
     const { result } = renderHook(() => useReportCanvas());
     const pageId = result.current.canvasState.pages[0]!.id;

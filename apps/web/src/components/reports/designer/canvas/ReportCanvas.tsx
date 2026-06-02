@@ -273,7 +273,12 @@ export function ReportCanvas({
       newY = Math.round(newY / gridConfig.size) * gridConfig.size;
     }
 
-    dispatch({ type: 'MOVE_ELEMENT', pageId, elementId: el.id, x: newX, y: newY });
+    // A click (delta 0) or a drag that snaps back to the same cell is NOT a move.
+    // Dispatching anyway pushes a no-op onto the undo stack AND clears the redo
+    // stack, which makes Undo/Redo intermittently appear to "do nothing".
+    if (newX !== el.x || newY !== el.y) {
+      dispatch({ type: 'MOVE_ELEMENT', pageId, elementId: el.id, x: newX, y: newY });
+    }
     setSmartGuides([]);
     tooltipTimer.current = setTimeout(() => setTooltipState((s) => ({ ...s, visible: false })), 500);
   }, [zoom, gridConfig, dispatch]);
