@@ -3564,6 +3564,14 @@
       "poweredBy": "[TODO] Verified by Gallium-10 PKI",
       "rateLimited": "[TODO] Too many verification requests. Please wait a moment.",
       "viewDocument": "Visualizza documento"
+    },
+    "copilot": {
+      "placeholder": "Chiedi all'IA di modificare il report… (es. ingrandisci il titolo)",
+      "send": "Applica",
+      "applied": "{count} modifica/e applicata/e",
+      "skipped": "{count} ignorata/e",
+      "nothingChanged": "Nessuna modifica",
+      "error": "Impossibile applicare il comando"
     }
   }
 }

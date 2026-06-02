@@ -67,6 +67,7 @@ export type CanvasAction =
   | { type: 'DELETE_PAGE'; pageId: string }
   | { type: 'DUPLICATE_PAGE'; pageId: string }
   | { type: 'SELECT_PAGE'; pageId: string }
+  | { type: 'REPLACE_CANVAS'; canvas: CanvasState }
   | { type: 'UNDO' }
   | { type: 'REDO' }
   // UI-only (no history)
@@ -172,6 +173,11 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
   const { present } = state;
 
   switch (action.type) {
+    // Replace the entire canvas (e.g. the copilot's result). Pushes history so the
+    // user can Ctrl+Z the AI edit. Selection is reset.
+    case 'REPLACE_CANVAS':
+      return pushHistory(state, { ...action.canvas, selectedElementIds: [] });
+
     case 'UNDO': {
       if (!state.past.length) return state;
       const prev = state.past[state.past.length - 1]!;

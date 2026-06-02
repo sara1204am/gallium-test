@@ -16,6 +16,7 @@ import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { DesignerOnboarding } from './DesignerOnboarding';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
+import { CopilotCommandBox } from './copilot/CopilotCommandBox';
 
 interface DesignerWorkspaceProps {
   templateId: string;
@@ -215,6 +216,12 @@ export function DesignerWorkspace({
         templateVersion={templateVersion}
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
+      />
+
+      {/* AI copilot: natural-language canvas editing (applies validated ops). */}
+      <CopilotCommandBox
+        canvasState={canvasState}
+        onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
       />
 
       {/* Main area: palette + layers + canvas + properties */}

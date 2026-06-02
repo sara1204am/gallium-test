@@ -3564,6 +3564,14 @@
       "poweredBy": "[TODO] Verified by Gallium-10 PKI",
       "rateLimited": "[TODO] Too many verification requests. Please wait a moment.",
       "viewDocument": "عرض المستند"
+    },
+    "copilot": {
+      "placeholder": "اطلب من الذكاء الاصطناعي تعديل التقرير… (مثل: كبّر العنوان)",
+      "send": "تطبيق",
+      "applied": "تم تطبيق {count} تغيير",
+      "skipped": "تم تخطّي {count}",
+      "nothingChanged": "لا تغييرات",
+      "error": "تعذّر تطبيق الأمر"
     }
   }
 }

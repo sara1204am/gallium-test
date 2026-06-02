@@ -43,6 +43,22 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
     expect(zoneEls.find((e) => e.id === 'b')!.x).toBe(0);
   });
 
+  it('REPLACE_CANVAS swaps the whole canvas and is undoable (copilot apply)', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: el('orig') }));
+    const replacement = {
+      schemaVersion: 1 as const,
+      pages: [{ id: 'np', size: 'A4' as const, orientation: 'portrait' as const, margins: { top: 40, right: 40, bottom: 40, left: 40 }, elements: [el('fromCopilot')] }],
+      selectedPageId: 'np', selectedElementIds: [],
+    };
+    act(() => result.current.dispatch({ type: 'REPLACE_CANVAS', canvas: replacement }));
+    expect(result.current.canvasState.pages[0]!.elements.map((e) => e.id)).toEqual(['fromCopilot']);
+    expect(result.current.canUndo).toBe(true);
+    act(() => result.current.dispatch({ type: 'UNDO' }));
+    expect(result.current.canvasState.pages.find((p) => p.id === pageId)!.elements.map((e) => e.id)).toEqual(['orig']);
+  });
+
   it('REORDER_ELEMENT moves an element to a target z-order index (C-11 layers drag)', () => {
     const { result } = renderHook(() => useReportCanvas());
     const pageId = result.current.canvasState.pages[0]!.id;
