@@ -325,3 +325,342 @@
 .p-menuitem-danger > .p-menuitem-link:hover {
   background: #fef2f2 !important;
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * Detail page (spec §10) — det-card / det-field / stat-box / hours-table /
+ * history-timeline. Tokens per §4.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+.detail-page {
+  padding: 24px 28px 64px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.detail-crumb {
+  margin: 0 0 16px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+.detail-crumb a {
+  color: #64748b;
+  text-decoration: none;
+}
+.detail-crumb a:hover {
+  color: #3b82f6;
+}
+
+/* ── Hero ── */
+.detail-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.detail-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.detail-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  flex-shrink: 0;
+}
+.detail-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.detail-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.detail-hero-btns {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ── Parent link ── */
+.detail-parent {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.detail-parent-link {
+  color: #3b82f6;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.detail-parent-link:hover {
+  text-decoration: underline;
+}
+
+/* ── 2-column grid ── */
+.detail-grid-2 {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 16px;
+  align-items: start;
+}
+.detail-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .detail-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Det Card (§10.3) ── */
+.det-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.det-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.det-card-hdr-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.det-card-hdr-title i {
+  font-size: 13px;
+  color: #6366f1;
+}
+.det-card-body {
+  padding: 16px;
+}
+
+/* ── Det Field (§10.3) ── */
+.det-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+}
+.det-field.wide {
+  grid-column: 1 / -1;
+}
+.det-field-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+.det-field-value {
+  font-size: 13px;
+  color: #1e293b;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.det-field-value.mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+}
+.det-field-value.empty {
+  color: #cbd5e1;
+}
+
+/* ── Stat boxes (§10.4 / §12.4) ── */
+.stat-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ── Sub-offices ── */
+.det-child-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #f8fafc;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.det-child-name {
+  flex: 1;
+  font-weight: 500;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.det-child-more {
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+  padding-top: 4px;
+}
+
+/* ── Hours table (§10.6 / §12.3) ── */
+.hours-table {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hours-table-head,
+.hours-table-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 100px;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+.hours-table-head {
+  background: #f8fafc;
+  color: #94a3b8;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.hours-table-row {
+  font-size: 13px;
+  color: #1e293b;
+  border-top: 1px solid #f1f5f9;
+}
+.hours-table-row:first-of-type {
+  border-top: none;
+}
+.hours-table-row:hover {
+  background: #f8fafc;
+}
+.hours-table-row .mono {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-size: 12px;
+}
+
+/* ── History timeline (§10.7) ── */
+.history-empty {
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+  padding: 16px 0;
+}
+.history-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+.history-entry {
+  display: flex;
+  gap: 12px;
+  position: relative;
+}
+.history-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 2px;
+  z-index: 1;
+  box-shadow: 0 0 0 3px #fff;
+}
+/* connector line between dots */
+.history-entry:not(:last-child) .history-dot::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 13px;
+  bottom: -16px;
+  width: 1px;
+  background: #e2e8f0;
+}
+.history-body {
+  flex: 1;
+  min-width: 0;
+}
+.history-op-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* ── Detail hero buttons (match design tokens) ── */
+.det-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  line-height: 1;
+  white-space: nowrap;
+}
+.det-btn-primary {
+  background: #3b82f6;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+.det-btn-primary:hover {
+  background: #2563eb;
+}
+.det-btn-secondary {
+  background: #fff;
+  color: #475569;
+  border-color: #e2e8f0;
+}
+.det-btn-secondary:hover {
+  background: #f8fafc;
+}
+.det-btn-success {
+  background: #22c55e;
+  color: #fff;
+}
+.det-btn-success:hover {
+  background: #16a34a;
+}
+.det-btn-ghost {
+  background: transparent;
+  color: #64748b;
+  font-weight: 500;
+}
+.det-btn-ghost:hover {
+  background: #f1f5f9;
+}
+.det-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

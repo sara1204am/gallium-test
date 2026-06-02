@@ -1383,7 +1383,12 @@
         "restored": "[TODO] Office restored successfully.",
         "restoredTitle": "[TODO] Restored",
         "deleted": "[TODO] Deleted",
-        "backBtn": "[TODO] Back"
+        "backBtn": "[TODO] Back",
+        "historyEmpty": "[TODO] Click \"Load history\" to see audit entries.",
+        "historyNone": "[TODO] No history entries.",
+        "hoursDays": "[TODO] Days",
+        "hoursOpen": "[TODO] Open",
+        "hoursClose": "[TODO] Close"
       },
       "tree": {
         "loading": "Caricamento uffici…",
