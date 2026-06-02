@@ -185,7 +185,9 @@ export default function WizardModal({ open, onClose }: Props) {
       throw new Error(errData.error?.code ?? `Error ${res.status}`);
     }
     const { id } = await res.json() as { id: string };
-    handleClose();
+    // Keep the wizard (and its "Creando plantilla…" spinner) on screen while the
+    // designer route loads — navigating to it unmounts this modal. Closing first
+    // left a blank gap between the modal disappearing and the designer appearing.
     router.push(`/reports/designer/${id}`);
   }
 
