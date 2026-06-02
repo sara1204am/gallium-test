@@ -1,7 +1,22 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { ELEMENT_TYPES, type ElementTypeConfig } from '../elementConfig';
+
+// Maps element `type` enum values to translation key suffixes for label/description.
+const ELEMENT_LABEL_KEY: Record<string, string> = {
+  text: 'elementText',
+  table: 'elementTable',
+  chart: 'elementChart',
+  image: 'elementImage',
+  qr: 'elementQr',
+  barcode: 'elementBarcode',
+  signature: 'elementSignature',
+  'page-number': 'elementPageNumber',
+  subreport: 'elementSubreport',
+  conditional: 'elementConditional',
+};
 
 export const DRAG_DATA_KEY = 'application/report-element';
 
@@ -117,11 +132,15 @@ function ElementPreview({ type }: { type: string }) {
 
 function PaletteItem({
   et,
+  label,
+  description,
   expanded,
   onDragStart,
   onClick,
 }: {
   et: ElementTypeConfig;
+  label: string;
+  description: string;
   expanded: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onClick: () => void;
@@ -172,10 +191,10 @@ function PaletteItem({
         {/* Labels */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {et.label}
+            {label}
           </div>
           <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.35, marginTop: 2 }}>
-            {et.description}
+            {description}
           </div>
         </div>
       </div>
@@ -190,7 +209,7 @@ function PaletteItem({
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      title={et.label}
+      title={label}
       style={{
         width: 40,
         height: 40,
@@ -215,6 +234,7 @@ function PaletteItem({
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export function ComponentPalette({ pageId, dispatch }: Props) {
+  const t = useTranslations('reports.designer.palette');
   // Start expanded=true so SSR and initial client render match, then sync from localStorage.
   const [expanded, setExpanded] = useState(true);
   useEffect(() => {
@@ -278,13 +298,13 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
       }}>
         {expanded && (
           <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.7, color: 'var(--color-text-secondary)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-            Componentes
+            {t('title')}
           </span>
         )}
         <button
           type="button"
           onClick={toggleExpanded}
-          title={expanded ? 'Colapsar paleta' : 'Expandir paleta'}
+          title={expanded ? t('collapse') : t('expand')}
           style={{
             border: 'none',
             background: 'none',
@@ -308,15 +328,20 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
         overflowX: 'hidden',
         padding: expanded ? '6px 6px' : '6px 0',
       }}>
-        {ELEMENT_TYPES.map((et) => (
-          <PaletteItem
-            key={et.type}
-            et={et}
-            expanded={expanded}
-            onDragStart={(e) => handleDragStart(e, et)}
-            onClick={() => handleClick(et)}
-          />
-        ))}
+        {ELEMENT_TYPES.map((et) => {
+          const keyBase = ELEMENT_LABEL_KEY[et.type];
+          return (
+            <PaletteItem
+              key={et.type}
+              et={et}
+              label={keyBase ? t(`${keyBase}Label`) : et.label}
+              description={keyBase ? t(`${keyBase}Desc`) : et.description}
+              expanded={expanded}
+              onDragStart={(e) => handleDragStart(e, et)}
+              onClick={() => handleClick(et)}
+            />
+          );
+        })}
       </div>
 
       {/* Footer hint */}
@@ -330,7 +355,7 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
           flexShrink: 0,
         }}>
           <i className="pi pi-info-circle" style={{ marginRight: 4, opacity: 0.6 }} />
-          Arrastrá al canvas o hacé clic para insertar
+          {t('dragHint')}
         </div>
       )}
     </div>

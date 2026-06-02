@@ -36,10 +36,10 @@ const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
   { label: 'Legal',  value: 'Legal' },
 ];
 
-const STATUS_DOT: Record<string, { color: string; label: string }> = {
-  saved:   { color: '#22c55e', label: 'Guardado' },
-  unsaved: { color: '#f59e0b', label: 'Sin guardar' },
-  saving:  { color: '#6b7280', label: 'Guardando...' },
+const STATUS_DOT: Record<string, { color: string; labelKey: string }> = {
+  saved:   { color: '#22c55e', labelKey: 'statusSaved' },
+  unsaved: { color: '#f59e0b', labelKey: 'statusUnsaved' },
+  saving:  { color: '#6b7280', labelKey: 'statusSaving' },
 };
 
 // Simple inline vertical separator — avoids PrimeReact Divider quirks in flex
@@ -107,6 +107,7 @@ export function DesignerToolbar({
   onShowShortcuts,
 }: DesignerToolbarProps) {
   const t = useTranslations('reports.designer');
+  const tt = useTranslations('reports.designer.toolbar');
   const router = useRouter();
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
@@ -183,7 +184,7 @@ export function DesignerToolbar({
           {saveStatus === 'saving'
             ? <i className="pi pi-spin pi-spinner" style={{ fontSize: 10, color: statusInfo.color }} />
             : <span style={{ width: 8, height: 8, borderRadius: '50%', background: statusInfo.color, display: 'inline-block' }} />}
-          <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{statusInfo.label}</span>
+          <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{tt(statusInfo.labelKey)}</span>
         </span>
 
         <Sep />
@@ -265,7 +266,7 @@ export function DesignerToolbar({
         <Btn
           icon="pi pi-th-large"
           severity="secondary"
-          tooltip="Mostrar/ocultar cuadrícula"
+          tooltip={tt('toggleGrid')}
           style={gridConfig.visible ? { color: 'var(--color-primary, #6366f1)' } : undefined}
           onClick={() => dispatch({ type: 'SET_GRID_CONFIG', config: { visible: !gridConfig.visible } })}
         />
@@ -283,7 +284,7 @@ export function DesignerToolbar({
         <Btn
           icon="pi pi-window-minimize"
           severity="secondary"
-          tooltip="Pie de página compartido"
+          tooltip={tt('sharedFooter')}
           style={canvasState.footer?.enabled ? { color: '#10b981' } : undefined}
           onClick={() => dispatch({ type: 'SET_ZONE', zone: 'footer', enabled: !canvasState.footer?.enabled })}
         />
@@ -301,7 +302,7 @@ export function DesignerToolbar({
         />
         <Btn
           icon="pi pi-tablet"
-          severity="secondary" tooltip="Cambiar orientación"
+          severity="secondary" tooltip={tt('changeOrientation')}
           style={currentPage?.orientation === 'landscape' ? { transform: 'rotate(90deg)' } : undefined}
           onClick={() => {
             if (!pageId || !currentPage) return;
@@ -327,7 +328,7 @@ export function DesignerToolbar({
         <Btn icon="pi pi-search-plus" severity="secondary" tooltip="Zoom in (Ctrl++)"
           onClick={() => onZoomChange(Math.min(MAX_ZOOM, zoom + 0.1))}
         />
-        <Btn icon="pi pi-expand" severity="secondary" tooltip="Ajustar a página (Ctrl+0)"
+        <Btn icon="pi pi-expand" severity="secondary" tooltip={tt('fitToPage')}
           onClick={() => onZoomChange(0.85)}
         />
 

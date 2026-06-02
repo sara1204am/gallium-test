@@ -245,7 +245,7 @@ export function RecipientStep({
                 }}
               >
                 <i className={`pi ${tType === 'form' ? 'pi-pencil' : 'pi-file-import'}`} style={{ marginRight: 6 }} />
-                {tType === 'form' ? 'Ingresar manualmente' : 'Importar archivo'}
+                {tType === 'form' ? t('manualEntryTab') : t('importFileTab')}
               </button>
             ))}
           </div>
@@ -256,19 +256,19 @@ export function RecipientStep({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
                        <label className="text-xs font-semibold text-gray-700">externalId <span className="text-red-500">*</span></label>
-                       <InputText value={manualForm.externalId || ''} onChange={(e) => setManualForm({...manualForm, externalId: e.target.value})} className="p-2.5 text-sm" placeholder="Identificador único" />
+                       <InputText value={manualForm.externalId || ''} onChange={(e) => setManualForm({...manualForm, externalId: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualExternalIdPlaceholder')} />
                     </div>
                     <div className="flex flex-col gap-1.5">
                        <label className="text-xs font-semibold text-gray-700">name <span className="text-red-500">*</span></label>
-                       <InputText value={manualForm.name || ''} onChange={(e) => setManualForm({...manualForm, name: e.target.value})} className="p-2.5 text-sm" placeholder="Nombre completo" />
+                       <InputText value={manualForm.name || ''} onChange={(e) => setManualForm({...manualForm, name: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualNamePlaceholder')} />
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                     <label className="text-xs font-semibold text-gray-700">email <span className="text-gray-400 font-normal">(Opcional)</span></label>
-                     <InputText value={manualForm.email || ''} onChange={(e) => setManualForm({...manualForm, email: e.target.value})} className="p-2.5 text-sm" placeholder="correo@ejemplo.com" />
+                     <label className="text-xs font-semibold text-gray-700">email <span className="text-gray-400 font-normal">{t('optionalSuffix')}</span></label>
+                     <InputText value={manualForm.email || ''} onChange={(e) => setManualForm({...manualForm, email: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualEmailPlaceholder')} />
                   </div>
-                  <Button 
-                    label="Agregar a la lista" 
+                  <Button
+                    label={t('addToListButton')}
                     icon="pi pi-plus" 
                     size="small" 
                     className="w-full mt-2 font-semibold" 

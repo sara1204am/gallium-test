@@ -1,5 +1,6 @@
 'use client';
 import React, { useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 interface ImageElementProps {
@@ -10,6 +11,7 @@ interface ImageElementProps {
 }
 
 export const ImageElement = React.memo(function ImageElement({ element, mode, mockData = {}, onUpdate }: ImageElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as { src?: string; fit?: 'contain' | 'cover' | 'fill' | 'none'; alt?: string };
   const dropRef = useRef<HTMLDivElement>(null);
 
@@ -54,7 +56,7 @@ export const ImageElement = React.memo(function ImageElement({ element, mode, mo
         }}
       >
         <i className="pi pi-image" style={{ fontSize: 24 }} />
-        {mode === 'design' && <span>Arrastrá una imagen o ingresá URL</span>}
+        {mode === 'design' && <span>{t('imageDropHint')}</span>}
       </div>
     );
   }

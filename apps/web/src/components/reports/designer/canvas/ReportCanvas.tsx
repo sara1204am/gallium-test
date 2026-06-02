@@ -1,5 +1,6 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   DndContext,
   MouseSensor,
@@ -68,6 +69,7 @@ export function ReportCanvas({
   clipboard,
   datasources = [],
 }: ReportCanvasProps) {
+  const t = useTranslations('reports.designer.canvas');
   const containerRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 40, y: 40 });
   const [isPanning, setIsPanning] = useState(false);
@@ -340,7 +342,7 @@ export function ReportCanvas({
         <div
           ref={containerRef}
           role="application"
-          aria-label="Editor de reportes"
+          aria-label={t('editorAriaLabel')}
           style={{
             flex: 1,
             overflow: 'hidden',
@@ -389,7 +391,7 @@ export function ReportCanvas({
                     }}
                   >
                     <span style={{ position: 'absolute', top: 2, left: 4, fontSize: 9, color: 'rgba(99,102,241,0.7)', fontWeight: 700, letterSpacing: 1, pointerEvents: 'none', userSelect: 'none' }}>
-                      ENCABEZADO — compartido en todas las páginas
+                      {t('headerZoneLabel')}
                     </span>
                     {headerZone.elements.map((el) => (
                       el.visible && (
@@ -534,7 +536,7 @@ export function ReportCanvas({
                 {dropZone === '__page__' && (
                   <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
                     <div style={{ background: 'rgba(59,130,246,0.08)', border: '2px dashed var(--color-primary, #3b82f6)', borderRadius: 8, padding: '10px 18px', fontSize: 12, color: 'var(--color-primary, #3b82f6)', fontWeight: 600, backdropFilter: 'blur(2px)' }}>
-                      Soltar aquí
+                      {t('dropHere')}
                     </div>
                   </div>
                 )}
@@ -568,7 +570,7 @@ export function ReportCanvas({
                     }}
                   >
                     <span style={{ position: 'absolute', bottom: 2, left: 4, fontSize: 9, color: 'rgba(16,185,129,0.7)', fontWeight: 700, letterSpacing: 1, pointerEvents: 'none', userSelect: 'none' }}>
-                      PIE DE PÁGINA — compartido en todas las páginas
+                      {t('footerZoneLabel')}
                     </span>
                     {footerZone.elements.map((el) => (
                       el.visible && (

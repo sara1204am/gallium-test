@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 interface SubreportElementProps {
@@ -9,6 +10,7 @@ interface SubreportElementProps {
 }
 
 export const SubreportElement = React.memo(function SubreportElement({ element }: SubreportElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as { templateId?: string; templateName?: string; renderMode?: string };
   const isBackendOnly = true;
 
@@ -28,11 +30,11 @@ export const SubreportElement = React.memo(function SubreportElement({ element }
       <i className="pi pi-file" style={{ fontSize: 24, color: 'var(--color-text-secondary, #9ca3af)' }} />
       <div style={{ textAlign: 'center', fontSize: 11 }}>
         <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
-          {props.templateName ?? 'Subreporte'}
+          {props.templateName ?? t('subreportDefaultName')}
         </div>
         {props.templateId && (
           <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
-            ID: {props.templateId}
+            {t('subreportId', { id: props.templateId })}
           </div>
         )}
       </div>
@@ -46,7 +48,7 @@ export const SubreportElement = React.memo(function SubreportElement({ element }
             border: '1px solid var(--color-warning-border, #fcd34d)',
           }}
         >
-          Solo motor backend
+          {t('subreportBackendOnly')}
         </span>
       )}
     </div>

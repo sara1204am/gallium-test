@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 import { ElementRenderer } from './ElementRenderer';
 
@@ -35,6 +36,7 @@ function evaluateCondition(expr: string, data: Record<string, unknown>): boolean
 export const ConditionalElement = React.memo(function ConditionalElement({
   element, mode, mockData = {}, pageIndex = 1, totalPages = 1,
 }: ConditionalElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as {
     condition?: string;
     children?: CanvasElement[];
@@ -86,7 +88,7 @@ export const ConditionalElement = React.memo(function ConditionalElement({
         >
           <i className="pi pi-sitemap" style={{ fontSize: 10 }} />
           <span style={{ fontFamily: 'monospace' }}>{condition}</span>
-          <span style={{ opacity: 0.5 }}>— ver: {showTrue ? 'verdadero' : 'falso'}</span>
+          <span style={{ opacity: 0.5 }}>{t('conditionalView', { branch: showTrue ? t('conditionalTrue') : t('conditionalFalse') })}</span>
         </div>
       )}
 
@@ -122,7 +124,7 @@ export const ConditionalElement = React.memo(function ConditionalElement({
             }}
           >
             <i className="pi pi-sitemap" style={{ marginRight: 4 }} />
-            Bloque condicional vacío
+            {t('conditionalEmpty')}
           </div>
         )}
       </div>

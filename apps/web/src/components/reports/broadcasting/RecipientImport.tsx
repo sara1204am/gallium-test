@@ -102,7 +102,7 @@ export default function RecipientImport({ onImport }: Props) {
         <div className="mt-2 border border-gray-200 rounded-lg overflow-hidden shadow-sm">
           <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center text-xs gap-1">
             <span className="font-semibold text-gray-700">{t('preview', { count: preview.length })}</span>
-            <span className="text-gray-500 font-medium">Campos cargados: <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">externalId</span>, <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">name</span>. Optional: <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">email</span></span>
+            <span className="text-gray-500 font-medium">{t('loadedFields')} <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">externalId</span>, <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">name</span>. {t('optionalFields')} <span className="font-mono text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200">email</span></span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">

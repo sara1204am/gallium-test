@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { CanvasElement } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
@@ -9,6 +10,14 @@ const TYPE_ICONS: Record<string, string> = {
   qr: 'pi-qrcode', signature: 'pi-pen-to-square', 'page-number': 'pi-hashtag',
   image: 'pi-image', barcode: 'pi-barcode', subreport: 'pi-file',
   conditional: 'pi-sitemap', shape: 'pi-stop',
+};
+
+// Maps element `type` enum values to translation key suffixes for display names.
+const TYPE_LABEL_KEY: Record<string, string> = {
+  text: 'elementText', table: 'elementTable', chart: 'elementChart',
+  qr: 'elementQr', signature: 'elementSignature', 'page-number': 'elementPageNumber',
+  image: 'elementImage', barcode: 'elementBarcode', subreport: 'elementSubreport',
+  conditional: 'elementConditional', shape: 'elementShape',
 };
 
 interface LayersPanelProps {
@@ -35,10 +44,13 @@ interface LayerItemProps {
 }
 
 function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, onSelect, onHover, onReorderStart, onReorderDrop }: LayerItemProps) {
+  const t = useTranslations('reports.designer.layers');
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
 
-  const name = String(element.props['name'] ?? `${element.type} ${index + 1}`);
+  const typeLabelKey = TYPE_LABEL_KEY[element.type];
+  const typeLabel = typeLabelKey ? t(typeLabelKey) : element.type;
+  const name = String(element.props['name'] ?? `${typeLabel} ${index + 1}`);
   const icon = TYPE_ICONS[element.type] ?? 'pi-question';
   const isGroup = Boolean(element.props['isGroup']);
 
@@ -116,7 +128,7 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
           e.stopPropagation();
           dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: element.id, patch: { visible: !element.visible } });
         }}
-        tooltip={element.visible ? 'Ocultar' : 'Mostrar'}
+        tooltip={element.visible ? t('hide') : t('show')}
         tooltipOptions={{ position: 'left' }}
       />
 
@@ -130,7 +142,7 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
           e.stopPropagation();
           dispatch({ type: element.locked ? 'UNLOCK_ELEMENT' : 'LOCK_ELEMENT', pageId, elementId: element.id });
         }}
-        tooltip={element.locked ? 'Desbloquear' : 'Bloquear'}
+        tooltip={element.locked ? t('unlock') : t('lock')}
         tooltipOptions={{ position: 'left' }}
       />
     </div>
@@ -138,6 +150,7 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
 }
 
 export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch, onSelectElement, onHoverElement }: LayersPanelProps) {
+  const t = useTranslations('reports.designer.layers');
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try { return localStorage.getItem('rpt-layers-collapsed') === 'true'; } catch { return false; }
   });
@@ -184,13 +197,13 @@ export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch
       }}>
         {!collapsed && (
           <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 0.7, color: 'var(--color-text-secondary)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-            Capas <span style={{ fontWeight: 400 }}>({elements.length})</span>
+            {t('title')} <span style={{ fontWeight: 400 }}>({elements.length})</span>
           </span>
         )}
         <button
           type="button"
           onClick={toggleCollapsed}
-          title={collapsed ? 'Expandir capas' : 'Colapsar capas'}
+          title={collapsed ? t('expand') : t('collapse')}
           style={{
             border: 'none',
             background: 'none',
@@ -212,7 +225,7 @@ export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch
         <div style={{ flex: 1, overflowY: 'auto', padding: 4 }}>
           {reversed.length === 0 && (
             <div style={{ padding: 12, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-              Sin elementos
+              {t('empty')}
             </div>
           )}
           {reversed.map((el, idx) => (

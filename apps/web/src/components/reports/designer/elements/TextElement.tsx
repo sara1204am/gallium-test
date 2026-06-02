@@ -1,5 +1,6 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 // Highlight {{variable}} tokens with a subtle background
@@ -26,6 +27,7 @@ interface TextElementProps {
 }
 
 export const TextElement = React.memo(function TextElement({ element, mode, mockData = {}, onUpdate }: TextElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as {
     content?: string;
     placeholder?: string;
@@ -110,7 +112,7 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
         />
       ) : isEmpty ? (
         <span style={{ color: 'var(--color-text-secondary, #9ca3af)', fontStyle: 'italic', fontSize: '0.9em' }}>
-          {props.placeholder ?? (element.binding ? `{{${element.binding}}}` : 'Texto...')}
+          {props.placeholder ?? (element.binding ? `{{${element.binding}}}` : t('textPlaceholder'))}
         </span>
       ) : (
         <span>{renderContent(displayContent, false)}</span>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
 import type { Datasource, DatasourceType } from '@ga10/shared';
 
@@ -13,18 +14,21 @@ interface Props {
 interface QueryMeta  { key: string; fields: string[] }
 interface ModelMeta  { key: string; label: string; fields: string[] }
 
-const TYPE_OPTIONS: { value: DatasourceType; label: string }[] = [
-  { value: 'static',       label: 'Static data' },
-  { value: 'internal',     label: 'Internal (whitelisted query)' },
-  { value: 'prisma-query', label: 'Prisma query' },
-  { value: 'rest-api',     label: 'REST API' },
-  { value: 'graphql',      label: 'GraphQL' },
-];
+const TYPE_VALUES: DatasourceType[] = ['static', 'internal', 'prisma-query', 'rest-api', 'graphql'];
 
 const DEFAULT_WHERE = '{\n  "softDelete": false\n}';
 const DEFAULT_ORDERBY = '{ "createdAt": "desc" }';
 
 export default function DatasourceEditor({ datasource, onSave, onCancel }: Props) {
+  const t = useTranslations('reports.dataBuilder');
+
+  const TYPE_OPTIONS: { value: DatasourceType; label: string }[] = [
+    { value: 'static',       label: t('typeStatic') },
+    { value: 'internal',     label: t('typeInternal') },
+    { value: 'prisma-query', label: t('typePrismaQuery') },
+    { value: 'rest-api',     label: t('typeRestApi') },
+    { value: 'graphql',      label: t('typeGraphql') },
+  ];
   const [name,       setName]       = useState(datasource.name ?? '');
   const [type,       setType]       = useState<DatasourceType>(datasource.type);
   const [nameTouched, setNameTouched] = useState(datasource.name !== undefined && datasource.name !== '');
@@ -123,18 +127,18 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
 
     if (type === 'static') {
       try { data = JSON.parse(staticData); setJsonError(null); }
-      catch { setJsonError('JSON inválido'); return; }
+      catch { setJsonError(t('invalidJson')); return; }
     } else {
       try { sampleData = JSON.parse(sampleDataStr); setSampleJsonError(null); }
-      catch { setSampleJsonError('JSON inválido en datos de ejemplo'); return; }
+      catch { setSampleJsonError(t('invalidJsonSampleData')); return; }
     }
 
     if (type === 'prisma-query') {
       try { where = JSON.parse(whereStr) as Record<string, unknown>; setWhereError(null); }
-      catch { setWhereError('JSON inválido en el where'); return; }
+      catch { setWhereError(t('invalidJsonWhere')); return; }
       if (orderByStr.trim()) {
         try { orderBy = JSON.parse(orderByStr) as Record<string, 'asc' | 'desc'>; setOrderByError(null); }
-        catch { setOrderByError('JSON inválido en orderBy'); return; }
+        catch { setOrderByError(t('invalidJsonOrderBy')); return; }
       }
     }
 
@@ -188,19 +192,19 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
 
       {/* Nombre */}
       <div>
-        <label className="mb-1 block text-xs font-medium">Nombre</label>
+        <label className="mb-1 block text-xs font-medium">{t('name')}</label>
         <input
           type="text"
           value={name}
           onChange={(e) => { setName(e.target.value); setNameTouched(true); }}
-          placeholder="ej. beneficiarios"
+          placeholder={t('namePlaceholder')}
           className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm bg-[var(--color-bg)]"
         />
       </div>
 
       {/* Tipo */}
       <div>
-        <label className="mb-1 block text-xs font-medium">Tipo</label>
+        <label className="mb-1 block text-xs font-medium">{t('type')}</label>
         <select
           value={type}
           onChange={(e) => setType(e.target.value as DatasourceType)}
@@ -215,18 +219,18 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
       {/* ── Internal: query key dropdown ── */}
       {type === 'internal' && (
         <div>
-          <label className="mb-1 block text-xs font-medium">Consulta</label>
+          <label className="mb-1 block text-xs font-medium">{t('query')}</label>
           <Dropdown
             value={queryKey || null}
             options={queries.map((q) => ({ label: q.key, value: q.key }))}
             onChange={(e) => handleQueryKeyChange(e.value as string)}
-            placeholder={queriesLoading ? 'Cargando…' : 'Seleccioná una consulta'}
+            placeholder={queriesLoading ? t('loading') : t('selectQuery')}
             disabled={queriesLoading}
             className="w-full text-sm"
           />
           {queryKey && (
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Clave: <code className="font-mono">{queryKey}</code>
+              {t('key')} <code className="font-mono">{queryKey}</code>
             </p>
           )}
         </div>
@@ -237,12 +241,12 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
         <div className="space-y-3">
 
           <div>
-            <label className="mb-1 block text-xs font-medium">Modelo</label>
+            <label className="mb-1 block text-xs font-medium">{t('model')}</label>
             <Dropdown
               value={model || null}
               options={models.map((m) => ({ label: `${m.label} (${m.key})`, value: m.key }))}
               onChange={(e) => handleModelChange(e.value as string)}
-              placeholder={modelsLoading ? 'Cargando modelos…' : 'Seleccioná un modelo'}
+              placeholder={modelsLoading ? t('loadingModels') : t('selectModel')}
               disabled={modelsLoading}
               className="w-full text-sm"
             />
@@ -250,7 +254,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
 
           <div>
             <label className="mb-1 block text-xs font-medium">
-              Where <span className="font-normal text-[var(--color-muted)]">(JSON — soporta {'{{param}}'})</span>
+              {t('where')} <span className="font-normal text-[var(--color-muted)]">{t('whereHint', { param: '{{param}}' })}</span>
             </label>
             <textarea
               value={whereStr}
@@ -261,18 +265,18 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
             />
             {whereError && <p className="mt-1 text-xs text-[var(--color-danger)]">{whereError}</p>}
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Ejemplo: {'{"officeId":"{{officeId}}","softDelete":false}'}
+              {t('example')} {'{"officeId":"{{officeId}}","softDelete":false}'}
             </p>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium">
-              Campos (select)
-              <span className="ml-1 font-normal text-[var(--color-muted)]">separados por coma</span>
+              {t('fieldsSelect')}
+              <span className="ml-1 font-normal text-[var(--color-muted)]">{t('commaSeparated')}</span>
             </label>
             {currentModelMeta && (
               <p className="mb-1 text-xs text-[var(--color-muted)]">
-                Disponibles: <span className="font-mono">{currentModelMeta.fields.join(', ')}</span>
+                {t('available')} <span className="font-mono">{currentModelMeta.fields.join(', ')}</span>
               </p>
             )}
             <input
@@ -286,7 +290,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
 
           <div>
             <label className="mb-1 block text-xs font-medium">
-              OrderBy <span className="font-normal text-[var(--color-muted)]">(JSON, opcional)</span>
+              {t('orderBy')} <span className="font-normal text-[var(--color-muted)]">{t('orderByHint')}</span>
             </label>
             <input
               type="text"
@@ -299,7 +303,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium">Límite de filas</label>
+            <label className="mb-1 block text-xs font-medium">{t('rowLimit')}</label>
             <input
               type="number"
               min={1}
@@ -308,7 +312,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
               onChange={(e) => setTake(Math.min(1000, Math.max(1, Number(e.target.value))))}
               className="w-24 rounded border border-[var(--color-border)] px-2 py-1 text-sm bg-[var(--color-bg)]"
             />
-            <span className="ml-2 text-xs text-[var(--color-muted)]">máx 1000</span>
+            <span className="ml-2 text-xs text-[var(--color-muted)]">{t('max1000')}</span>
           </div>
 
         </div>
@@ -318,7 +322,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
       {(type === 'rest-api' || type === 'graphql') && (
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium">URL</label>
+            <label className="mb-1 block text-xs font-medium">{t('url')}</label>
             <input
               type="url"
               value={url}
@@ -327,12 +331,12 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
               className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm"
             />
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Soporta interpolación: <code>{'{{params.id}}'}</code>. IPs privadas bloqueadas.
+              {t('urlHintPrefix')} <code>{'{{params.id}}'}</code>. {t('urlHintSuffix')}
             </p>
           </div>
           {type === 'graphql' && (
             <div>
-              <label className="mb-1 block text-xs font-medium">Query GraphQL</label>
+              <label className="mb-1 block text-xs font-medium">{t('graphqlQuery')}</label>
               <textarea
                 value={graphqlQuery}
                 onChange={(e) => setGraphqlQuery(e.target.value)}
@@ -342,14 +346,14 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
                 className="w-full rounded border border-[var(--color-border)] px-2 py-1 font-mono text-xs bg-[var(--color-bg)]"
               />
               <p className="mt-1 text-xs text-[var(--color-muted)]">
-                Las variables se mapean desde los parámetros del reporte.
+                {t('graphqlVariablesHint')}
               </p>
             </div>
           )}
           <div>
             <label className="mb-1 block text-xs font-medium">
-              Campos de respuesta
-              <span className="ml-1 font-normal text-[var(--color-muted)]">separados por coma</span>
+              {t('responseFields')}
+              <span className="ml-1 font-normal text-[var(--color-muted)]">{t('commaSeparated')}</span>
             </label>
             <input
               type="text"
@@ -359,7 +363,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
               className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm bg-[var(--color-bg)]"
             />
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Se usan en el panel de propiedades para el binding de campos.
+              {t('responseFieldsHint')}
             </p>
           </div>
         </div>
@@ -368,7 +372,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
       {/* ── Static: JSON data ── */}
       {type === 'static' && (
         <div>
-          <label className="mb-1 block text-xs font-medium">Datos JSON</label>
+          <label className="mb-1 block text-xs font-medium">{t('jsonData')}</label>
           <textarea
             value={staticData}
             onChange={(e) => setStaticData(e.target.value)}
@@ -383,8 +387,8 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
       {type !== 'static' && (
         <div>
           <label className="mb-1 block text-xs font-medium">
-            Datos de ejemplo{' '}
-            <span className="font-normal text-[var(--color-muted)]">(para preview mock)</span>
+            {t('sampleData')}{' '}
+            <span className="font-normal text-[var(--color-muted)]">{t('sampleDataHint')}</span>
           </label>
           <textarea
             value={sampleDataStr}
@@ -395,7 +399,7 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
           />
           {sampleJsonError && <p className="mt-1 text-xs text-[var(--color-danger)]">{sampleJsonError}</p>}
           <p className="mt-1 text-xs text-[var(--color-muted)]">
-            Estas filas se muestran en el editor sin llamar a la base de datos.
+            {t('sampleDataDescription')}
           </p>
         </div>
       )}
@@ -406,14 +410,14 @@ export default function DatasourceEditor({ datasource, onSave, onCancel }: Props
           onClick={onCancel}
           className="rounded border border-[var(--color-border)] px-3 py-1 text-xs hover:bg-[var(--color-surface)]"
         >
-          Cancelar
+          {t('cancel')}
         </button>
         <button
           type="button"
           onClick={handleSave}
           className="rounded bg-[var(--color-primary)] px-3 py-1 text-xs text-[var(--color-primary-fg)] hover:opacity-90"
         >
-          Guardar
+          {t('save')}
         </button>
       </div>
     </div>

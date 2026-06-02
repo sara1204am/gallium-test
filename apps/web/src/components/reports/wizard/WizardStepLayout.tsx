@@ -2,6 +2,7 @@
 // [WIZ-EPIC]
 import React, { useState } from 'react';
 import { Button } from 'primereact/button';
+import { useTranslations } from 'next-intl';
 import type { WizardData } from './wizard.types';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
+  const t = useTranslations('reports.wizard.layout');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: data.name || 'Reporte de Gallium',
+          name: data.name || t('defaultReportName'),
           description: data.description,
           rowMode,
           columns: columns.map((c) => ({ key: c.key, label: c.label, type: c.type })),
@@ -61,14 +63,14 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Diseño de Reporte con IA</h2>
+        <h2 className="text-lg font-semibold text-gray-900">{t('heading')}</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Elegí cómo querés estructurar el diseño visual de tu reporte. La IA puede pre-estructurarlo por vos en segundos.
+          {t('description')}
         </p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-        {/* Opción 1: IA */}
+        {/* Option 1: AI */}
         <div
           style={{
             border: '2px solid #e5e7eb', borderRadius: 12, padding: 20,
@@ -78,16 +80,16 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
           onClick={() => { if (!loading) void generateLayout(); }}
         >
           <span style={{ fontSize: 10, fontWeight: 'bold', color: '#fff', background: '#3b82f6', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
-            RECOMENDADO
+            {t('recommendedBadge')}
           </span>
           <div>
-            <h3 className="font-semibold text-gray-800 text-base">✨ Diseñar con IA</h3>
+            <h3 className="font-semibold text-gray-800 text-base">{t('aiCardTitle')}</h3>
             <p className="text-xs text-gray-500 mt-1">
-              La IA genera un diseño A4 con encabezado, tabla/campos y pie de página en segundos.
+              {t('aiCardDescription')}
             </p>
           </div>
           <Button
-            label="Generar con IA"
+            label={t('generateWithAi')}
             icon="pi pi-sparkles"
             className="p-button-sm w-full mt-auto"
             loading={loading}
@@ -96,7 +98,7 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
           />
         </div>
 
-        {/* Opción 2: Lienzo en blanco */}
+        {/* Option 2: Blank canvas */}
         <div
           style={{
             border: '2px solid #e5e7eb', borderRadius: 12, padding: 20,
@@ -106,16 +108,16 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
           onClick={() => { if (!loading) handleManual(); }}
         >
           <span style={{ fontSize: 10, fontWeight: 'bold', color: '#4b5563', background: '#e5e7eb', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
-            MANUAL
+            {t('manualBadge')}
           </span>
           <div>
-            <h3 className="font-semibold text-gray-800 text-base">⬜ Lienzo vacío</h3>
+            <h3 className="font-semibold text-gray-800 text-base">{t('manualCardTitle')}</h3>
             <p className="text-xs text-gray-500 mt-1">
-              Comenzá con una página A4 en blanco y diseñá el reporte desde cero.
+              {t('manualCardDescription')}
             </p>
           </div>
           <Button
-            label="Lienzo en blanco"
+            label={t('blankCanvas')}
             icon="pi pi-pencil"
             className="p-button-sm p-button-secondary p-button-outlined w-full mt-auto"
             disabled={loading}
@@ -127,7 +129,7 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
       {loading && (
         <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg text-gray-500">
           <i className="pi pi-spin pi-spinner text-lg text-blue-600" />
-          <span className="text-sm">Creando plantilla, por favor esperá…</span>
+          <span className="text-sm">{t('creatingTemplate')}</span>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Tooltip } from 'primereact/tooltip';
@@ -13,13 +14,14 @@ interface PageTabsProps {
 }
 
 export function PageTabs({ pages, selectedPageId, dispatch }: PageTabsProps) {
+  const t = useTranslations('reports.designer.canvas');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   function startEdit(page: CanvasPage) {
     setEditingId(page.id);
-    setEditValue(`Página ${pages.indexOf(page) + 1}`);
+    setEditValue(t('pageN', { n: pages.indexOf(page) + 1 }));
     setTimeout(() => inputRef.current?.select(), 0);
   }
 
@@ -43,7 +45,7 @@ export function PageTabs({ pages, selectedPageId, dispatch }: PageTabsProps) {
     >
       {pages.map((page, idx) => {
         const isActive = page.id === selectedPageId;
-        const name = `Página ${idx + 1}`;
+        const name = t('pageN', { n: idx + 1 });
         return (
           <div
             key={page.id}
@@ -91,7 +93,7 @@ export function PageTabs({ pages, selectedPageId, dispatch }: PageTabsProps) {
                   e.stopPropagation();
                   dispatch({ type: 'DELETE_PAGE', pageId: page.id });
                 }}
-                tooltip="Eliminar página"
+                tooltip={t('deletePage')}
                 tooltipOptions={{ position: 'top' }}
               />
             )}
@@ -99,7 +101,7 @@ export function PageTabs({ pages, selectedPageId, dispatch }: PageTabsProps) {
         );
       })}
 
-      <Tooltip target=".page-tab-add" content="Añadir página" position="top" />
+      <Tooltip target=".page-tab-add" content={t('addPage')} position="top" />
       <Button
         icon="pi pi-plus"
         rounded

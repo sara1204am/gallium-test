@@ -57,7 +57,7 @@ export default function NewTemplateButton() {
       const { id } = await res.json() as { id: string };
       router.push(`/reports/designer/${id}`);
     } catch {
-      setApiError('Failed to create template. Please try again.');
+      setApiError(t('createDialog.createError'));
     }
   };
 

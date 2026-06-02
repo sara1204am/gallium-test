@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
@@ -11,33 +12,33 @@ import { evaluateCalc } from './calc-eval';
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const TYPE_OPTIONS = [
-  { label: 'Número',  value: 'number',   icon: '🔢' },
-  { label: 'Moneda',  value: 'currency', icon: '💰' },
-  { label: 'Texto',   value: 'text',     icon: '📝' },
-  { label: 'Fecha',   value: 'date',     icon: '📅' },
+  { labelKey: 'typeNumber',   value: 'number',   icon: '🔢' },
+  { labelKey: 'typeCurrency', value: 'currency', icon: '💰' },
+  { labelKey: 'typeText',     value: 'text',     icon: '📝' },
+  { labelKey: 'typeDate',     value: 'date',     icon: '📅' },
 ];
 
 const CURRENCY_OPTIONS = [
-  { label: 'USD — Dólar',           value: 'USD' },
-  { label: 'EUR — Euro',            value: 'EUR' },
-  { label: 'ARS — Peso argentino',  value: 'ARS' },
-  { label: 'BRL — Real',            value: 'BRL' },
-  { label: 'GBP — Libra',           value: 'GBP' },
-  { label: 'MXN — Peso mexicano',   value: 'MXN' },
-  { label: 'CLP — Peso chileno',    value: 'CLP' },
-  { label: 'COP — Peso colombiano', value: 'COP' },
-  { label: 'PEN — Sol peruano',     value: 'PEN' },
+  { labelKey: 'currencyUSD', value: 'USD' },
+  { labelKey: 'currencyEUR', value: 'EUR' },
+  { labelKey: 'currencyARS', value: 'ARS' },
+  { labelKey: 'currencyBRL', value: 'BRL' },
+  { labelKey: 'currencyGBP', value: 'GBP' },
+  { labelKey: 'currencyMXN', value: 'MXN' },
+  { labelKey: 'currencyCLP', value: 'CLP' },
+  { labelKey: 'currencyCOP', value: 'COP' },
+  { labelKey: 'currencyPEN', value: 'PEN' },
 ];
 
 type OpKind = 'binary' | 'unary' | 'unary-param' | 'unary-two-param' | 'condition';
 
 interface OperatorDef {
-  label: string;
+  labelKey: string;
   value: string;
   kind: OpKind;
-  paramLabel?: string;
-  param2Label?: string;
-  param3Label?: string;
+  paramLabelKey?: string;
+  param2LabelKey?: string;
+  param3LabelKey?: string;
   defaultParam?: string;
   defaultParam2?: string;
   defaultParam3?: string;
@@ -53,107 +54,107 @@ function autoQ(v: string): string {
 
 const OPERATOR_DEFS: OperatorDef[] = [
   // ─── Number / Currency ──────────────────────────────────────────────────────
-  { label: '＋  Sumar',        value: '+',     kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opAdd',         value: '+',     kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} + {{${b}}}` },
-  { label: '−  Restar',        value: '-',     kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opSubtract',    value: '-',     kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} - {{${b}}}` },
-  { label: '×  Multiplicar',   value: '*',     kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opMultiply',    value: '*',     kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} * {{${b}}}` },
-  { label: '÷  Dividir',       value: '/',     kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opDivide',      value: '/',     kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} / {{${b}}}` },
-  { label: '^  Potencia',      value: '**',    kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opPower',       value: '**',    kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} ** {{${b}}}` },
-  { label: '%  Módulo',        value: '%',     kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opModulo',      value: '%',     kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `{{${a}}} % {{${b}}}` },
-  { label: 'max  Máximo',      value: 'max',   kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opMax',         value: 'max',   kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `Math.max({{${a}}}, {{${b}}})` },
-  { label: 'min  Mínimo',      value: 'min',   kind: 'binary', types: ['number', 'currency'],
+  { labelKey: 'opMin',         value: 'min',   kind: 'binary', types: ['number', 'currency'],
     toExpr: (a, b) => `Math.min({{${a}}}, {{${b}}})` },
-  { label: '|x|  Valor abs',   value: 'abs',   kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opAbs',         value: 'abs',   kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.abs({{${a}}})` },
-  { label: '~  Redondear',     value: 'round', kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opRound',       value: 'round', kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.round({{${a}}})` },
-  { label: '⌊⌋  Piso',        value: 'floor', kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opFloor',       value: 'floor', kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.floor({{${a}}})` },
-  { label: '⌈⌉  Techo',       value: 'ceil',  kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opCeil',        value: 'ceil',  kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.ceil({{${a}}})` },
-  { label: '√  Raíz cuad.',    value: 'sqrt',  kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opSqrt',        value: 'sqrt',  kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.sqrt({{${a}}})` },
-  { label: 'ln  Log natural',  value: 'log',   kind: 'unary',  types: ['number', 'currency'],
+  { labelKey: 'opLog',         value: 'log',   kind: 'unary',  types: ['number', 'currency'],
     toExpr: (a) => `Math.log({{${a}}})` },
   // ─── Text ───────────────────────────────────────────────────────────────────
-  { label: '&  Concatenar',    value: 'concat',  kind: 'binary',          types: ['text'],
+  { labelKey: 'opConcat',      value: 'concat',  kind: 'binary',          types: ['text'],
     toExpr: (a, b) => `{{${a}}} + " " + {{${b}}}` },
-  { label: 'Primeros N',       value: 'first_n', kind: 'unary-param',     types: ['text'],
-    paramLabel: 'N caracteres', defaultParam: '5',
+  { labelKey: 'opFirstN',      value: 'first_n', kind: 'unary-param',     types: ['text'],
+    paramLabelKey: 'paramNChars', defaultParam: '5',
     toExpr: (a, _b, p) => `{{${a}}}.slice(0, ${p || 5})` },
-  { label: 'Últimos N',        value: 'last_n',  kind: 'unary-param',     types: ['text'],
-    paramLabel: 'N caracteres', defaultParam: '5',
+  { labelKey: 'opLastN',       value: 'last_n',  kind: 'unary-param',     types: ['text'],
+    paramLabelKey: 'paramNChars', defaultParam: '5',
     toExpr: (a, _b, p) => `{{${a}}}.slice(-${p || 5})` },
-  { label: 'Antes de...',      value: 'before',  kind: 'unary-param',     types: ['text'],
-    paramLabel: 'Separador', defaultParam: '-',
+  { labelKey: 'opBefore',      value: 'before',  kind: 'unary-param',     types: ['text'],
+    paramLabelKey: 'paramSeparator', defaultParam: '-',
     toExpr: (a, _b, p) => `{{${a}}}.split("${p || '-'}")[0]` },
-  { label: 'Después de...',    value: 'after',   kind: 'unary-param',     types: ['text'],
-    paramLabel: 'Separador', defaultParam: '-',
+  { labelKey: 'opAfter',       value: 'after',   kind: 'unary-param',     types: ['text'],
+    paramLabelKey: 'paramSeparator', defaultParam: '-',
     toExpr: (a, _b, p) => { const s = p || '-'; return `{{${a}}}.split("${s}").slice(1).join("${s}")`; } },
-  { label: 'Reemplazar',       value: 'replace', kind: 'unary-two-param', types: ['text'],
-    paramLabel: 'Buscar', defaultParam: '', param2Label: 'Por', defaultParam2: '',
+  { labelKey: 'opReplace',     value: 'replace', kind: 'unary-two-param', types: ['text'],
+    paramLabelKey: 'paramSearch', defaultParam: '', param2LabelKey: 'paramWith', defaultParam2: '',
     toExpr: (a, _b, p, p2) => `{{${a}}}.replace("${p || ''}", "${p2 || ''}")` },
-  { label: 'A mayúsculas',     value: 'upper',   kind: 'unary',           types: ['text'],
+  { labelKey: 'opUpper',       value: 'upper',   kind: 'unary',           types: ['text'],
     toExpr: (a) => `{{${a}}}.toUpperCase()` },
-  { label: 'A minúsculas',     value: 'lower',   kind: 'unary',           types: ['text'],
+  { labelKey: 'opLower',       value: 'lower',   kind: 'unary',           types: ['text'],
     toExpr: (a) => `{{${a}}}.toLowerCase()` },
-  { label: 'Quitar espacios',  value: 'trim',    kind: 'unary',           types: ['text'],
+  { labelKey: 'opTrim',        value: 'trim',    kind: 'unary',           types: ['text'],
     toExpr: (a) => `{{${a}}}.trim()` },
-  { label: 'Longitud',         value: 'length',  kind: 'unary',           types: ['text'],
+  { labelKey: 'opLength',      value: 'length',  kind: 'unary',           types: ['text'],
     toExpr: (a) => `{{${a}}}.length` },
   // ─── Date ───────────────────────────────────────────────────────────────────
-  { label: 'Año',              value: 'year',      kind: 'unary',  types: ['date'],
+  { labelKey: 'opYear',        value: 'year',      kind: 'unary',  types: ['date'],
     toExpr: (a) => `new Date({{${a}}}).getFullYear()` },
-  { label: 'Mes',              value: 'month',     kind: 'unary',  types: ['date'],
+  { labelKey: 'opMonth',       value: 'month',     kind: 'unary',  types: ['date'],
     toExpr: (a) => `new Date({{${a}}}).getMonth() + 1` },
-  { label: 'Día',              value: 'day',       kind: 'unary',  types: ['date'],
+  { labelKey: 'opDay',         value: 'day',       kind: 'unary',  types: ['date'],
     toExpr: (a) => `new Date({{${a}}}).getDate()` },
-  { label: 'Días entre fechas', value: 'days_diff', kind: 'binary', types: ['date'],
+  { labelKey: 'opDaysDiff',    value: 'days_diff', kind: 'binary', types: ['date'],
     toExpr: (a, b) => `Math.round((new Date({{${b}}}) - new Date({{${a}}})) / 86400000)` },
-  { label: 'Edad en años',     value: 'age',       kind: 'unary',  types: ['date'],
+  { labelKey: 'opAge',         value: 'age',       kind: 'unary',  types: ['date'],
     toExpr: (a) => `Math.floor((Date.now() - new Date({{${a}}})) / 31536000000)` },
   // ─── Condiciones (todos los tipos) ─────────────────────────────────────────
-  { label: '▶  Si = igual a',      value: 'cond_eq',  kind: 'condition',
+  { labelKey: 'opCondEq',      value: 'cond_eq',  kind: 'condition',
     types: ['number', 'currency', 'text', 'date'],
-    paramLabel: 'Igual a', defaultParam: '',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramEqualTo', defaultParam: '',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} == ${autoQ(p)} ? ${autoQ(p2)} : ${autoQ(p3)}` },
-  { label: '▶  Si ≠ distinto de',  value: 'cond_neq', kind: 'condition',
+  { labelKey: 'opCondNeq',     value: 'cond_neq', kind: 'condition',
     types: ['number', 'currency', 'text', 'date'],
-    paramLabel: 'Distinto de', defaultParam: '',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramNotEqualTo', defaultParam: '',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} != ${autoQ(p)} ? ${autoQ(p2)} : ${autoQ(p3)}` },
-  { label: '▶  Si > mayor que',    value: 'cond_gt',  kind: 'condition',
+  { labelKey: 'opCondGt',      value: 'cond_gt',  kind: 'condition',
     types: ['number', 'currency'],
-    paramLabel: 'Mayor que', defaultParam: '0',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramGreaterThan', defaultParam: '0',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} > ${p || 0} ? ${autoQ(p2)} : ${autoQ(p3)}` },
-  { label: '▶  Si < menor que',    value: 'cond_lt',  kind: 'condition',
+  { labelKey: 'opCondLt',      value: 'cond_lt',  kind: 'condition',
     types: ['number', 'currency'],
-    paramLabel: 'Menor que', defaultParam: '0',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramLessThan', defaultParam: '0',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} < ${p || 0} ? ${autoQ(p2)} : ${autoQ(p3)}` },
-  { label: '▶  Si ≥ mayor o igual', value: 'cond_gte', kind: 'condition',
+  { labelKey: 'opCondGte',     value: 'cond_gte', kind: 'condition',
     types: ['number', 'currency'],
-    paramLabel: 'Mayor o igual a', defaultParam: '0',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramGreaterOrEqual', defaultParam: '0',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} >= ${p || 0} ? ${autoQ(p2)} : ${autoQ(p3)}` },
-  { label: '▶  Si ≤ menor o igual', value: 'cond_lte', kind: 'condition',
+  { labelKey: 'opCondLte',     value: 'cond_lte', kind: 'condition',
     types: ['number', 'currency'],
-    paramLabel: 'Menor o igual a', defaultParam: '0',
-    param2Label: 'Entonces', defaultParam2: '',
-    param3Label: 'Sino', defaultParam3: '',
+    paramLabelKey: 'paramLessOrEqual', defaultParam: '0',
+    param2LabelKey: 'paramThen', defaultParam2: '',
+    param3LabelKey: 'paramElse', defaultParam3: '',
     toExpr: (a, _b, p, p2, p3) => `{{${a}}} <= ${p || 0} ? ${autoQ(p2)} : ${autoQ(p3)}` },
 ];
 
@@ -249,6 +250,7 @@ function FormulaTab({
   onChange: (val: string) => void;
   columns: ColumnInfo[];
 }) {
+  const t = useTranslations('reports.wizard.calc');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [autocomplete, setAutocomplete] = useState<{
@@ -418,7 +420,7 @@ function FormulaTab({
             // Small delay to allow click on autocomplete item
             setTimeout(() => setAutocomplete((prev) => ({ ...prev, open: false })), 150);
           }}
-          placeholder="{{precio}} * {{cantidad}}   — escribí {{ para autocompletar"
+          placeholder={`{{precio}} * {{cantidad}}   — ${t('formulaPlaceholderHint')}`}
           spellCheck={false}
           style={{
             width: '100%',
@@ -451,7 +453,7 @@ function FormulaTab({
       {/* Available field chips */}
       <div>
         <div style={{ fontSize: 10, fontWeight: 600, color: '#9ca3af', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 7 }}>
-          Campos disponibles
+          {t('availableFields')}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {columns.map((col) => (
@@ -459,7 +461,7 @@ function FormulaTab({
               key={col.key}
               type="button"
               onClick={() => insertChip(col)}
-              title={`Insertar {{${col.key}}} — ${col.label}`}
+              title={t('insertFieldTooltip', { token: `{{${col.key}}}`, label: col.label })}
               style={{
                 padding: '3px 9px',
                 fontSize: 11,
@@ -492,7 +494,11 @@ function FormulaTab({
       </div>
 
       <p style={{ fontSize: 11, color: '#9ca3af', margin: 0 }}>
-        Operadores soportados: <code style={{ background: '#f3f4f6', padding: '1px 4px', borderRadius: 3 }}>+ − * / ( )</code> y concatenación de texto.
+        {t.rich('supportedOperators', {
+          code: (chunks) => (
+            <code style={{ background: '#f3f4f6', padding: '1px 4px', borderRadius: 3 }}>{chunks}</code>
+          ),
+        })}
       </p>
     </div>
   );
@@ -516,6 +522,7 @@ function NaturalTab({
   sampleData: Record<string, unknown>[];
   onApply: (result: AiResult) => void;
 }) {
+  const t = useTranslations('reports.wizard.calc');
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -561,7 +568,7 @@ function NaturalTab({
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Describí qué querés calcular…&#10;Ej: &quot;quiero la utilidad total&quot;, &quot;calcular la edad a partir de fecha_nacimiento&quot;, &quot;precio × cantidad con IVA del 16%&quot;"
+          placeholder={t('naturalPlaceholder')}
           spellCheck
           style={{
             width: '100%',
@@ -583,7 +590,7 @@ function NaturalTab({
       </div>
 
       <Button
-        label={loading ? 'Generando…' : '✨ Generar fórmula'}
+        label={loading ? t('generating') : t('generateFormula')}
         icon={loading ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
         size="small"
         onClick={generate}
@@ -617,7 +624,7 @@ function NaturalTab({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <i className="pi pi-check-circle" style={{ color: '#7c3aed', fontSize: 16 }} />
-            <span style={{ fontWeight: 700, fontSize: 13, color: '#4c1d95' }}>Fórmula generada</span>
+            <span style={{ fontWeight: 700, fontSize: 13, color: '#4c1d95' }}>{t('formulaGenerated')}</span>
           </div>
 
           <div style={{
@@ -634,17 +641,17 @@ function NaturalTab({
           </div>
 
           <p style={{ fontSize: 12, color: '#6b7280', margin: 0, lineHeight: 1.5 }}>
-            <strong>Explicación:</strong> {result.explanation}
+            <strong>{t('explanationLabel')}</strong> {result.explanation}
           </p>
 
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11, color: '#6b7280' }}>
-            <span>Nombre sugerido: <strong>{result.label}</strong></span>
+            <span>{t('suggestedName')} <strong>{result.label}</strong></span>
             <span>•</span>
-            <span>Tipo: <strong>{result.type}</strong></span>
+            <span>{t('typeLabel')} <strong>{result.type}</strong></span>
           </div>
 
           <Button
-            label="Usar esta fórmula"
+            label={t('useThisFormula')}
             icon="pi pi-check"
             size="small"
             className="p-button-outlined"
@@ -656,7 +663,7 @@ function NaturalTab({
 
       {/* Column context hint */}
       <div style={{ fontSize: 11, color: '#9ca3af' }}>
-        La IA conoce tus columnas:{' '}
+        {t('aiKnowsColumns')}{' '}
         {columns.map((c) => c.label || c.key).join(', ')}
       </div>
     </div>
@@ -684,6 +691,7 @@ function AssistedTab({
   resultType: WizardColumn['type'];
   onExprChange: (expr: string) => void;
 }) {
+  const t = useTranslations('reports.wizard.calc');
   const availableOps = useMemo(
     () => OPERATOR_DEFS.filter((d) => d.types.includes(resultType)),
     [resultType],
@@ -707,8 +715,8 @@ function AssistedTab({
   );
 
   const operatorOptions = useMemo(
-    () => availableOps.map((d) => ({ label: d.label, value: d.value })),
-    [availableOps],
+    () => availableOps.map((d) => ({ label: t(d.labelKey), value: d.value })),
+    [availableOps, t],
   );
 
   const buildExpr = useCallback(
@@ -768,7 +776,7 @@ function AssistedTab({
   if (availableOps.length === 0) {
     return (
       <div style={{ padding: '12px 0', color: '#6b7280', fontSize: 13, textAlign: 'center' }}>
-        Usá la pestaña <strong>Fórmula</strong> para este tipo de dato.
+        {t.rich('assistedUnsupported', { strong: (chunks) => <strong>{chunks}</strong> })}
       </div>
     );
   }
@@ -796,7 +804,7 @@ function AssistedTab({
                 value={op.fieldA}
                 options={fieldOptions}
                 onChange={(e) => updateOp(op.id, { fieldA: e.value as string })}
-                placeholder="Campo"
+                placeholder={t('fieldPlaceholder')}
                 style={{ flex: '1 1 110px', minWidth: 90, height: 32, fontSize: 12 }}
                 pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12, textAlign: 'center' } } }}
               />
@@ -816,7 +824,7 @@ function AssistedTab({
                   value={op.fieldB}
                   options={fieldOptions}
                   onChange={(e) => updateOp(op.id, { fieldB: e.value as string })}
-                  placeholder="Campo B"
+                  placeholder={t('fieldBPlaceholder')}
                   style={{ flex: '1 1 110px', minWidth: 90, height: 32, fontSize: 12 }}
                   pt={{ input: { style: { height: 30, padding: '0 8px', fontSize: 12, textAlign: 'center' } } }}
                 />
@@ -827,7 +835,7 @@ function AssistedTab({
                 <InputText
                   value={op.param}
                   onChange={(e) => updateOp(op.id, { param: e.target.value })}
-                  placeholder={def?.paramLabel ?? 'Valor'}
+                  placeholder={def?.paramLabelKey ? t(def.paramLabelKey) : t('paramValue')}
                   style={{ flex: '0 0 80px', height: 32, fontSize: 12 }}
                 />
               )}
@@ -837,7 +845,7 @@ function AssistedTab({
                 <InputText
                   value={op.param2}
                   onChange={(e) => updateOp(op.id, { param2: e.target.value })}
-                  placeholder={def?.param2Label ?? 'Valor 2'}
+                  placeholder={def?.param2LabelKey ? t(def.param2LabelKey) : t('paramValue2')}
                   style={{ flex: '0 0 80px', height: 32, fontSize: 12 }}
                 />
               )}
@@ -848,21 +856,21 @@ function AssistedTab({
                   <InputText
                     value={op.param}
                     onChange={(e) => updateOp(op.id, { param: e.target.value })}
-                    placeholder={def?.paramLabel ?? 'Valor'}
+                    placeholder={def?.paramLabelKey ? t(def.paramLabelKey) : t('paramValue')}
                     style={{ flex: '0 0 90px', height: 32, fontSize: 12 }}
                   />
                   <span style={{ fontSize: 11, color: '#6b7280', fontWeight: 600, whiteSpace: 'nowrap' }}>→</span>
                   <InputText
                     value={op.param2}
                     onChange={(e) => updateOp(op.id, { param2: e.target.value })}
-                    placeholder={def?.param2Label ?? 'Entonces'}
+                    placeholder={def?.param2LabelKey ? t(def.param2LabelKey) : t('paramThen')}
                     style={{ flex: '1 1 80px', minWidth: 70, height: 32, fontSize: 12 }}
                   />
                   <span style={{ fontSize: 11, color: '#9ca3af', fontWeight: 600, whiteSpace: 'nowrap' }}>:</span>
                   <InputText
                     value={op.param3}
                     onChange={(e) => updateOp(op.id, { param3: e.target.value })}
-                    placeholder={def?.param3Label ?? 'Sino'}
+                    placeholder={def?.param3LabelKey ? t(def.param3LabelKey) : t('paramElse')}
                     style={{ flex: '1 1 80px', minWidth: 70, height: 32, fontSize: 12 }}
                   />
                 </>
@@ -878,7 +886,7 @@ function AssistedTab({
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; }}
-                  title="Eliminar operación"
+                  title={t('removeOperation')}
                 >
                   <i className="pi pi-times" style={{ fontSize: 11 }} />
                 </button>
@@ -889,7 +897,7 @@ function AssistedTab({
       })}
 
       <Button
-        label="+ Agregar operación"
+        label={t('addOperation')}
         text
         size="small"
         onClick={addOp}
@@ -912,6 +920,7 @@ function ExpressionPreview({
   resultType?: WizardColumn['type'];
   currencyCode?: string;
 }) {
+  const t = useTranslations('reports.wizard.calc');
   if (!expression.trim() || sampleData.length === 0) return null;
 
   const previewRows = sampleData.slice(0, 3);
@@ -934,13 +943,13 @@ function ExpressionPreview({
           style={{ fontSize: 13, color: allOk ? '#16a34a' : '#dc2626' }}
         />
         <span style={{ fontSize: 11, fontWeight: 600, color: allOk ? '#166534' : '#991b1b' }}>
-          {allOk ? 'Expresión válida' : 'Error en la expresión'}
+          {allOk ? t('expressionValid') : t('expressionError')}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {results.map((r, i) => (
           <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-            <span style={{ color: '#6b7280', fontWeight: 500, minWidth: 42 }}>Fila {i + 1}:</span>
+            <span style={{ color: '#6b7280', fontWeight: 500, minWidth: 42 }}>{t('rowLabel', { n: i + 1 })}</span>
             {r.ok ? (
               <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#059669' }}>
                 {typeof r.value === 'number' && resultType === 'currency'
@@ -976,6 +985,7 @@ export function CalcColumnDialog({
   onConfirm,
   onHide,
 }: CalcColumnDialogProps) {
+  const t = useTranslations('reports.wizard.calc');
   const [name, setName] = useState('');
   const [type, setType] = useState<WizardColumn['type']>('number');
   const [currency, setCurrency] = useState('USD');
@@ -985,6 +995,15 @@ export function CalcColumnDialog({
   const availableCols: ColumnInfo[] = useMemo(
     () => columns.filter((c) => !c.isCalculated).map((c) => ({ key: c.key, label: c.label, type: c.type })),
     [columns],
+  );
+
+  const typeOptions = useMemo(
+    () => TYPE_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value, icon: o.icon })),
+    [t],
+  );
+  const currencyOptions = useMemo(
+    () => CURRENCY_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value })),
+    [t],
   );
 
   function reset() {
@@ -1021,9 +1040,9 @@ export function CalcColumnDialog({
   }
 
   const tabs: { key: ExprTab; label: string; icon: string }[] = [
-    { key: 'formula',  label: 'Fórmula',          icon: 'pi-code' },
-    { key: 'natural',  label: 'Lenguaje natural',  icon: 'pi-sparkles' },
-    { key: 'assisted', label: 'Asistido',          icon: 'pi-sliders-h' },
+    { key: 'formula',  label: t('tabFormula'),  icon: 'pi-code' },
+    { key: 'natural',  label: t('tabNatural'),  icon: 'pi-sparkles' },
+    { key: 'assisted', label: t('tabAssisted'), icon: 'pi-sliders-h' },
   ];
 
   const canSubmit = name.trim().length > 0 && expr.trim().length > 0;
@@ -1040,10 +1059,10 @@ export function CalcColumnDialog({
       </div>
       <div>
         <div style={{ fontWeight: 700, fontSize: 15, color: '#111827', lineHeight: 1.3 }}>
-          Nueva columna calculada
+          {t('dialogTitle')}
         </div>
         <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
-          Definí una columna derivada a partir de los datos existentes
+          {t('dialogSubtitle')}
         </div>
       </div>
     </div>
@@ -1076,21 +1095,21 @@ export function CalcColumnDialog({
         {/* ── Name + Type row ─────────────────────────────────────────────── */}
         <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end' }}>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {fieldLabel('Nombre de la columna')}
+            {fieldLabel(t('columnNameLabel'))}
             <InputText
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ej. Utilidad Total"
+              placeholder={t('columnNamePlaceholder')}
               autoFocus
               style={{ width: '100%', height: 38, fontSize: 13, borderRadius: 8, borderColor: '#e2e8f0' }}
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {fieldLabel('Tipo')}
+            {fieldLabel(t('typeFieldLabel'))}
             <div style={{ display: 'flex', gap: 6 }}>
               <Dropdown
                 value={type}
-                options={TYPE_OPTIONS}
+                options={typeOptions}
                 onChange={(e) => setType(e.value as WizardColumn['type'])}
                 style={{ width: 136, height: 38, fontSize: 12 }}
                 pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' } } }}
@@ -1098,7 +1117,7 @@ export function CalcColumnDialog({
               {type === 'currency' && (
                 <Dropdown
                   value={currency}
-                  options={CURRENCY_OPTIONS}
+                  options={currencyOptions}
                   onChange={(e) => setCurrency(e.value as string)}
                   style={{ width: 154, height: 38, fontSize: 12 }}
                   pt={{ input: { style: { height: 36, padding: '0 10px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' } } }}
@@ -1111,7 +1130,7 @@ export function CalcColumnDialog({
         {/* ── Expression section ───────────────────────────────────────────── */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            {fieldLabel('Expresión')}
+            {fieldLabel(t('expressionLabel'))}
             <div style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,#ede9fe,transparent)' }} />
           </div>
 
@@ -1188,7 +1207,7 @@ export function CalcColumnDialog({
             onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = '#e2e8f0'; }}
           >
-            Cancelar
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -1210,7 +1229,7 @@ export function CalcColumnDialog({
             onMouseLeave={(e) => { if (canSubmit) e.currentTarget.style.boxShadow = '0 4px 14px rgba(79,70,229,0.35)'; }}
           >
             <i className="pi pi-plus" style={{ fontSize: 11 }} />
-            Agregar columna
+            {t('addColumn')}
           </button>
         </div>
       </div>

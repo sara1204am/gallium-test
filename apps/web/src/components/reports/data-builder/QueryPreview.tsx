@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Datasource, ParameterDef } from '@ga10/shared';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function QueryPreview({ datasource, paramDefs }: Props) {
+  const t = useTranslations('reports.dataBuilder');
   const [testParams, setTestParams] = useState<Record<string, string>>({});
   const [result, setResult] = useState<unknown[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold">Query Preview</h3>
+      <h3 className="text-sm font-semibold">{t('queryPreview')}</h3>
 
       {paramDefs.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
@@ -55,7 +57,7 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
                 onChange={(e) =>
                   setTestParams((prev) => ({ ...prev, [p.name]: e.target.value }))
                 }
-                placeholder="test value"
+                placeholder={t('testValue')}
                 className="w-full rounded border border-gray-300 px-2 py-1 text-xs"
               />
             </div>
@@ -69,17 +71,17 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
         disabled={loading}
         className="rounded bg-gray-800 px-3 py-1.5 text-xs text-white hover:bg-gray-900 disabled:opacity-50"
       >
-        {loading ? 'Running…' : 'Run preview'}
+        {loading ? t('running') : t('runPreview')}
       </button>
 
-      {error && <p className="text-xs text-red-600">Error: {error}</p>}
+      {error && <p className="text-xs text-red-600">{t('errorPrefix', { error })}</p>}
 
       {result !== null && (
         <div className="overflow-auto rounded border border-gray-200 bg-gray-50 p-2">
-          <p className="mb-1 text-xs text-gray-500">{result.length} row(s)</p>
+          <p className="mb-1 text-xs text-gray-500">{t('rowCount', { count: result.length })}</p>
           <pre className="text-xs">{JSON.stringify(result.slice(0, 10), null, 2)}</pre>
           {result.length > 10 && (
-            <p className="mt-1 text-xs text-gray-400">…and {result.length - 10} more rows</p>
+            <p className="mt-1 text-xs text-gray-400">{t('moreRows', { count: result.length - 10 })}</p>
           )}
         </div>
       )}

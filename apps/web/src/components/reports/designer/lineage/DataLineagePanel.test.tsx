@@ -2,8 +2,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactElement } from 'react';
 import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
+import enMessages from '../../../../../messages/en.json';
 import { DataLineagePanel } from './DataLineagePanel';
+
+function renderIntl(ui: ReactElement) {
+  return render(<NextIntlClientProvider locale="en" messages={enMessages}>{ui}</NextIntlClientProvider>);
+}
 
 function el(p: Partial<CanvasElement>): CanvasElement {
   return { id: 'e', type: 'text', x: 0, y: 0, w: 50, h: 20, locked: false, visible: true, props: {}, ...p };
@@ -27,7 +34,7 @@ describe('DataLineagePanel (C-3)', () => {
       el({ id: 'e1', binding: 'firstName', formula: 'SUM(rows.x)', props: { datasourceId: 'ds1', format: 'currency' } }),
     ]);
 
-    render(<DataLineagePanel canvasState={c} selectedElementIds={[]} datasources={ds} dispatch={vi.fn()} onClose={vi.fn()} />);
+    renderIntl(<DataLineagePanel canvasState={c} selectedElementIds={[]} datasources={ds} dispatch={vi.fn()} onClose={vi.fn()} />);
 
     expect(screen.getByText('Beneficiarios')).toBeInTheDocument();
     expect(screen.getByText('prisma-query')).toBeInTheDocument();
@@ -41,7 +48,7 @@ describe('DataLineagePanel (C-3)', () => {
   it('marks a misconfigured datasource as error (no model)', () => {
     const ds: Datasource[] = [{ id: 'ds1', type: 'prisma-query' }];
     const c = canvas([el({ id: 'e1', binding: 'x', props: { datasourceId: 'ds1' } })]);
-    render(<DataLineagePanel canvasState={c} selectedElementIds={[]} datasources={ds} dispatch={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText('falta model')).toBeInTheDocument();
+    renderIntl(<DataLineagePanel canvasState={c} selectedElementIds={[]} datasources={ds} dispatch={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('missing model')).toBeInTheDocument();
   });
 });

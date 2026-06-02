@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { TabView, TabPanel } from 'primereact/tabview';
 import { InputNumber } from 'primereact/inputnumber';
 import { InputText } from 'primereact/inputtext';
@@ -24,6 +25,8 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+
+type T = ReturnType<typeof useTranslations<'reports.designer.properties'>>;
 
 interface PropertiesPanelProps {
   selectedElements: CanvasElement[];
@@ -67,14 +70,20 @@ function dsLabel(ds: Datasource): string {
   return ds.name ?? ds.queryKey ?? ds.model ?? ds.url ?? ds.id;
 }
 
-function dsTypeLabel(type: Datasource['type']): string {
-  const MAP: Record<string, string> = { 'prisma-query': 'BD', 'internal': 'Interna', 'rest-api': 'REST', 'graphql': 'GraphQL', 'static': 'Estática' };
+function dsTypeLabel(type: Datasource['type'], t: T): string {
+  const MAP: Record<string, string> = {
+    'prisma-query': t('dsTypePrismaQuery'),
+    'internal': t('dsTypeInternal'),
+    'rest-api': t('dsTypeRestApi'),
+    'graphql': t('dsTypeGraphql'),
+    'static': t('dsTypeStatic'),
+  };
   return MAP[type] ?? type;
 }
 
-function dsOptions(datasources?: Datasource[]) {
+function dsOptions(datasources?: Datasource[], t?: T) {
   return [
-    { label: '— ninguno —', value: null },
+    { label: t ? t('noneOption') : '', value: null },
     ...(datasources ?? []).map((ds) => ({ label: dsLabel(ds), value: ds.id })),
   ];
 }
@@ -103,11 +112,11 @@ function getFields(ds: Datasource): string[] {
 }
 
 // Readonly datasource badge — shown when only 1 datasource (no selection needed)
-function DsBadge({ ds }: { ds: Datasource }) {
+function DsBadge({ ds, t }: { ds: Datasource; t: T }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: '#ede9fe', borderRadius: 6, fontSize: 11 }}>
       <i className="pi pi-database" style={{ fontSize: 10, color: '#6d28d9' }} />
-      <span style={{ fontWeight: 600, color: '#4c1d95' }}>{dsTypeLabel(ds.type)}</span>
+      <span style={{ fontWeight: 600, color: '#4c1d95' }}>{dsTypeLabel(ds.type, t)}</span>
       <span style={{ color: '#7c3aed', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 140 }}>{dsLabel(ds)}</span>
     </div>
   );
@@ -116,10 +125,10 @@ function DsBadge({ ds }: { ds: Datasource }) {
 // ─── Table column editor ──────────────────────────────────────────────────────
 
 const FORMAT_OPTIONS = [
-  { label: 'Texto',   value: 'text' },
-  { label: 'Número',  value: 'number' },
-  { label: 'Fecha',   value: 'date' },
-  { label: 'Moneda',  value: 'currency' },
+  { labelKey: 'formatText',     value: 'text' },
+  { labelKey: 'formatNumber',   value: 'number' },
+  { labelKey: 'formatDate',     value: 'date' },
+  { labelKey: 'formatCurrency', value: 'currency' },
 ];
 
 function SortableColumnRow({
@@ -129,6 +138,7 @@ function SortableColumnRow({
   onToggleExpand,
   onUpdate,
   onRemove,
+  t,
 }: {
   col: TableColumn;
   expanded: boolean;
@@ -136,6 +146,7 @@ function SortableColumnRow({
   onToggleExpand: () => void;
   onUpdate: (patch: Partial<TableColumn>) => void;
   onRemove: () => void;
+  t: T;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: col.id });
   const fieldOptions = availableFields.map((f) => ({ label: f, value: f }));
@@ -167,11 +178,11 @@ function SortableColumnRow({
           onChange={(e) => { e.stopPropagation(); onUpdate({ visible: e.target.checked }); }}
           onClick={(e) => e.stopPropagation()}
           style={{ cursor: 'pointer', flexShrink: 0, margin: 0 }}
-          title="Visibilidad"
+          title={t('visibility')}
         />
         {/* Column label */}
         <span style={{ flex: 1, fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: col.visible === false ? 0.45 : 1 }}>
-          {col.header || col.field || <span style={{ fontStyle: 'italic', color: 'var(--color-text-secondary)' }}>sin nombre</span>}
+          {col.header || col.field || <span style={{ fontStyle: 'italic', color: 'var(--color-text-secondary)' }}>{t('unnamed')}</span>}
         </span>
         {/* Expand chevron */}
         <i className={`pi pi-chevron-${expanded ? 'up' : 'down'}`} style={{ fontSize: 9, color: 'var(--color-text-secondary)', flexShrink: 0 }} />
@@ -180,7 +191,7 @@ function SortableColumnRow({
           {...listeners}
           onClick={(e) => e.stopPropagation()}
           style={{ cursor: isDragging ? 'grabbing' : 'grab', color: 'var(--color-text-secondary)', padding: '0 4px', flexShrink: 0, lineHeight: 1, touchAction: 'none', display: 'flex', alignItems: 'center' }}
-          title="Arrastrar para reordenar"
+          title={t('dragToReorder')}
         >
           <i className="pi pi-bars" style={{ fontSize: 10 }} />
         </span>
@@ -189,7 +200,7 @@ function SortableColumnRow({
           type="button"
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}
-          title="Eliminar columna"
+          title={t('deleteColumn')}
         >
           <i className="pi pi-trash" style={{ fontSize: 10 }} />
         </button>
@@ -199,14 +210,14 @@ function SortableColumnRow({
       {expanded && (
         <div style={{ padding: '6px 6px 8px', borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label style={labelStyle}>
-            <span>Campo</span>
+            <span>{t('field')}</span>
             {fieldOptions.length > 0 ? (
               <Dropdown
                 value={col.field || null}
                 options={fieldOptions}
                 onChange={(e) => onUpdate({ field: (e.value as string) ?? '' })}
                 editable
-                placeholder="campo"
+                placeholder={t('fieldPlaceholder')}
                 style={dropStyle}
                 pt={dropPt}
               />
@@ -214,43 +225,43 @@ function SortableColumnRow({
               <InputText
                 value={col.field}
                 onChange={(e) => onUpdate({ field: e.target.value })}
-                placeholder="campo"
+                placeholder={t('fieldPlaceholder')}
                 style={txtStyle}
               />
             )}
           </label>
           <label style={labelStyle}>
-            <span>Encabezado</span>
+            <span>{t('header')}</span>
             <InputText
               value={col.header}
               onChange={(e) => onUpdate({ header: e.target.value })}
-              placeholder="Nombre columna"
+              placeholder={t('columnNamePlaceholder')}
               style={txtStyle}
             />
           </label>
           <label style={labelStyle}>
-            <span>Ancho (pt)</span>
+            <span>{t('widthPt')}</span>
             <InputNumber
               value={col.width ?? null}
               onValueChange={(e) => onUpdate({ width: e.value ?? undefined })}
               style={numStyle}
               inputStyle={numInput}
               min={10}
-              placeholder="auto"
+              placeholder={t('autoPlaceholder')}
             />
           </label>
           <label style={labelStyle}>
-            <span>Formato</span>
+            <span>{t('format')}</span>
             <Dropdown
               value={col.format ?? 'text'}
-              options={FORMAT_OPTIONS}
+              options={FORMAT_OPTIONS.map((o) => ({ label: t(o.labelKey), value: o.value }))}
               onChange={(e) => onUpdate({ format: e.value as TableColumn['format'] })}
               style={dropStyle}
               pt={dropPt}
             />
           </label>
           <label style={labelStyle}>
-            <span>Color de texto</span>
+            <span>{t('textColor')}</span>
             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <input
                 type="color"
@@ -261,13 +272,13 @@ function SortableColumnRow({
               <InputText
                 value={col.color ?? ''}
                 onChange={(e) => onUpdate({ color: e.target.value || undefined })}
-                placeholder="heredar"
+                placeholder={t('inheritPlaceholder')}
                 style={{ ...txtStyle, fontFamily: 'monospace' }}
               />
             </div>
           </label>
           <label style={labelStyle}>
-            <span>Fondo de celda</span>
+            <span>{t('cellBackground')}</span>
             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <input
                 type="color"
@@ -278,7 +289,7 @@ function SortableColumnRow({
               <InputText
                 value={col.backgroundColor ?? ''}
                 onChange={(e) => onUpdate({ backgroundColor: e.target.value || undefined })}
-                placeholder="transparente"
+                placeholder={t('transparentPlaceholder')}
                 style={{ ...txtStyle, fontFamily: 'monospace' }}
               />
             </div>
@@ -293,10 +304,12 @@ function TableColumnEditor({
   columns,
   availableFields,
   onChange,
+  t,
 }: {
   columns: TableColumn[];
   availableFields: string[];
   onChange: (cols: TableColumn[]) => void;
+  t: T;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -340,6 +353,7 @@ function TableColumnEditor({
               onToggleExpand={() => setExpandedId(expandedId === col.id ? null : col.id)}
               onUpdate={(patch) => updateColumn(col.id, patch)}
               onRemove={() => removeColumn(col.id)}
+              t={t}
             />
           ))}
         </SortableContext>
@@ -359,7 +373,7 @@ function TableColumnEditor({
         }}
       >
         <i className="pi pi-plus" style={{ marginRight: 4, fontSize: 10 }} />
-        Agregar columna
+        {t('addColumn')}
       </button>
     </div>
   );
@@ -367,7 +381,7 @@ function TableColumnEditor({
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 
-function PositionTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction> }) {
+function PositionTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; t: T }) {
   const [lockAspect, setLockAspect] = useState(false);
   const aspectRatio = el.w / (el.h || 1);
 
@@ -395,29 +409,29 @@ function PositionTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: stri
         <InputNumber value={el.y} onValueChange={(e) => update({ y: e.value ?? 0 })}  style={numStyle} inputStyle={numInput} min={0} />
       </label>
       <label style={labelStyle}>
-        <span>Ancho</span>
+        <span>{t('width')}</span>
         <InputNumber value={el.w} onValueChange={(e) => updateSize('w', e.value ?? 16)}  style={numStyle} inputStyle={numInput} min={8} />
       </label>
       <label style={labelStyle}>
-        <span>Alto</span>
+        <span>{t('height')}</span>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           <InputNumber value={el.h} onValueChange={(e) => updateSize('h', e.value ?? 16)}  style={{ flex: 1 }} inputStyle={numInput} min={8} />
           <button
             type="button"
             onClick={() => setLockAspect((v) => !v)}
             style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2, color: lockAspect ? 'var(--color-primary)' : 'var(--color-text-secondary)', height: H, display: 'flex', alignItems: 'center' }}
-            title="Mantener proporción"
+            title={t('keepAspectRatio')}
           >
             <i className={`pi ${lockAspect ? 'pi-lock' : 'pi-lock-open'}`} style={{ fontSize: 12 }} />
           </button>
         </div>
       </label>
       <label style={labelStyle}>
-        <span>Visibilidad</span>
+        <span>{t('visibility')}</span>
         <ToggleButton
           checked={el.visible}
           onChange={(e) => update({ visible: e.value })}
-          onLabel="Visible" offLabel="Oculto"
+          onLabel={t('visible')} offLabel={t('hidden')}
           pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
           style={{ alignSelf: 'flex-start' }}
         />
@@ -430,7 +444,7 @@ function PositionTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: stri
 
 interface StylePreset {
   id: string;
-  name: string;
+  nameKey: string;
   preview: string;
   style: {
     fontSize?: number;
@@ -443,35 +457,36 @@ interface StylePreset {
 }
 
 const STYLE_PRESETS: StylePreset[] = [
-  { id: 'h1',        name: 'Título 1',   preview: 'T1',
+  { id: 'h1',        nameKey: 'presetH1',        preview: 'T1',
     style: { fontSize: 22, fontWeight: 'bold',   color: '#0f172a', textAlign: 'left' } },
-  { id: 'h2',        name: 'Título 2',   preview: 'T2',
+  { id: 'h2',        nameKey: 'presetH2',        preview: 'T2',
     style: { fontSize: 16, fontWeight: 'bold',   color: '#1e40af', textAlign: 'left' } },
-  { id: 'h3',        name: 'Subtítulo',  preview: 'T3',
+  { id: 'h3',        nameKey: 'presetH3',        preview: 'T3',
     style: { fontSize: 13, fontWeight: 'bold',   color: '#374151', textAlign: 'left' } },
-  { id: 'body',      name: 'Cuerpo',     preview: 'Aa',
+  { id: 'body',      nameKey: 'presetBody',      preview: 'Aa',
     style: { fontSize: 11, fontWeight: 'normal', color: '#374151', textAlign: 'left' } },
-  { id: 'label',     name: 'Etiqueta',   preview: 'lb',
+  { id: 'label',     nameKey: 'presetLabel',     preview: 'lb',
     style: { fontSize: 10, fontWeight: 'bold',   color: '#6b7280', textAlign: 'left' } },
-  { id: 'quote',     name: 'Cita',       preview: '«»',
+  { id: 'quote',     nameKey: 'presetQuote',     preview: '«»',
     style: { fontSize: 11, fontWeight: 'normal', fontStyle: 'italic', color: '#64748b', textAlign: 'left' } },
-  { id: 'amount',    name: 'Monto',      preview: '$0',
+  { id: 'amount',    nameKey: 'presetAmount',    preview: '$0',
     style: { fontSize: 14, fontWeight: 'bold',   color: '#059669', textAlign: 'right' } },
-  { id: 'highlight', name: 'Destacado',  preview: '★',
+  { id: 'highlight', nameKey: 'presetHighlight', preview: '★',
     style: { fontSize: 12, fontWeight: 'bold',   color: '#ffffff', backgroundColor: '#2563eb', textAlign: 'center' } },
-  { id: 'total',     name: 'Total',      preview: '∑',
+  { id: 'total',     nameKey: 'presetTotal',     preview: '∑',
     style: { fontSize: 13, fontWeight: 'bold',   color: '#0f172a', backgroundColor: '#f1f5f9', textAlign: 'right' } },
-  { id: 'caption',   name: 'Nota',       preview: '…',
+  { id: 'caption',   nameKey: 'presetCaption',   preview: '…',
     style: { fontSize: 9,  fontWeight: 'normal', fontStyle: 'italic', color: '#9ca3af', textAlign: 'center' } },
 ];
 
-function PresetChip({ preset, onApply }: { preset: StylePreset; onApply: (p: StylePreset) => void }) {
+function PresetChip({ preset, onApply, t }: { preset: StylePreset; onApply: (p: StylePreset) => void; t: T }) {
   const [hovered, setHovered] = useState(false);
   const previewFontSize = Math.min(preset.style.fontSize ?? 11, 14);
+  const name = t(preset.nameKey);
   return (
     <button
       type="button"
-      title={preset.name}
+      title={name}
       onClick={() => onApply(preset)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -521,13 +536,13 @@ function PresetChip({ preset, onApply }: { preset: StylePreset; onApply: (p: Sty
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         transition: 'color 0.12s',
       }}>
-        {preset.name}
+        {name}
       </span>
     </button>
   );
 }
 
-function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction> }) {
+function StyleTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; t: T }) {
   const s = el.style ?? {};
 
   function updateStyle(patch: Partial<typeof s>) {
@@ -548,55 +563,55 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
           paddingBottom: 7, borderBottom: '1px solid var(--color-border)',
         }}>
           <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-text-secondary)', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
-            Presets
+            {t('presets')}
           </span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 5 }}>
-          {STYLE_PRESETS.map((p) => <PresetChip key={p.id} preset={p} onApply={applyPreset} />)}
+          {STYLE_PRESETS.map((p) => <PresetChip key={p.id} preset={p} onApply={applyPreset} t={t} />)}
         </div>
       </div>
 
       {/* Divider */}
       <div style={{ height: 1, background: 'var(--color-border)' }} />
       <label style={labelStyle}>
-        <span>Tamaño de fuente</span>
+        <span>{t('fontSize')}</span>
         <InputNumber value={s.fontSize ?? 12} onValueChange={(e) => updateStyle({ fontSize: e.value ?? 12 })} suffix=" px" style={numStyle} inputStyle={numInput} min={6} max={200} />
       </label>
       <label style={labelStyle}>
-        <span>Peso de fuente</span>
+        <span>{t('fontWeight')}</span>
         <Dropdown
           value={s.fontWeight ?? 'normal'}
-          options={[{ label: 'Normal', value: 'normal' }, { label: 'Negrita', value: 'bold' }]}
+          options={[{ label: t('fontWeightNormal'), value: 'normal' }, { label: t('fontWeightBold'), value: 'bold' }]}
           onChange={(e) => updateStyle({ fontWeight: e.value as 'normal' | 'bold' })}
           style={dropStyle} pt={dropPt}
         />
       </label>
       <label style={labelStyle}>
-        <span>Estilo de fuente</span>
+        <span>{t('fontStyle')}</span>
         <ToggleButton
           checked={s.fontStyle === 'italic'}
           onChange={(e) => updateStyle({ fontStyle: e.value ? 'italic' : 'normal' })}
-          onLabel="Cursiva" offLabel="Normal"
+          onLabel={t('italic')} offLabel={t('normal')}
           pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0, fontStyle: s.fontStyle === 'italic' ? 'italic' : 'normal' } } }}
           style={{ alignSelf: 'flex-start' }}
         />
       </label>
       <label style={labelStyle}>
-        <span>Alineación</span>
+        <span>{t('alignment')}</span>
         <Dropdown
           value={s.textAlign ?? 'left'}
           options={[
-            { label: 'Izquierda',   value: 'left' },
-            { label: 'Centro',      value: 'center' },
-            { label: 'Derecha',     value: 'right' },
-            { label: 'Justificado', value: 'justify' },
+            { label: t('alignLeft'),    value: 'left' },
+            { label: t('alignCenter'),  value: 'center' },
+            { label: t('alignRight'),   value: 'right' },
+            { label: t('alignJustify'), value: 'justify' },
           ]}
           onChange={(e) => updateStyle({ textAlign: e.value as 'left' | 'center' | 'right' | 'justify' })}
           style={dropStyle} pt={dropPt}
         />
       </label>
       <label style={labelStyle}>
-        <span>Color de texto</span>
+        <span>{t('textColor')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input
             type="color"
@@ -608,7 +623,7 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
         </div>
       </label>
       <label style={labelStyle}>
-        <span>Color de fondo</span>
+        <span>{t('backgroundColor')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input
             type="color"
@@ -616,15 +631,15 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
             onChange={(e) => updateStyle({ backgroundColor: e.target.value })}
             style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
           />
-          <InputText value={s.backgroundColor ?? ''} onChange={(e) => updateStyle({ backgroundColor: e.target.value })} placeholder="transparente" style={{ ...txtStyle, fontFamily: 'monospace' }} />
+          <InputText value={s.backgroundColor ?? ''} onChange={(e) => updateStyle({ backgroundColor: e.target.value })} placeholder={t('transparentPlaceholder')} style={{ ...txtStyle, fontFamily: 'monospace' }} />
         </div>
       </label>
       <label style={labelStyle}>
-        <span>Grosor de borde</span>
+        <span>{t('borderWidth')}</span>
         <InputNumber value={s.borderWidth ?? 0} onValueChange={(e) => updateStyle({ borderWidth: e.value ?? 0 })} suffix=" px" style={numStyle} inputStyle={numInput} min={0} max={20} />
       </label>
       <label style={labelStyle}>
-        <span>Radio de esquina</span>
+        <span>{t('borderRadius')}</span>
         <InputNumber value={s.borderRadius ?? 0} onValueChange={(e) => updateStyle({ borderRadius: e.value ?? 0 })} suffix=" px" style={numStyle} inputStyle={numInput} min={0} />
       </label>
     </div>
@@ -634,22 +649,22 @@ function StyleTab({ el, pageId, dispatch }: { el: CanvasElement; pageId: string;
 // ─── Expression Builder ───────────────────────────────────────────────────────
 
 const FORMULA_FNS = [
-  { label: 'SUM — Suma',       value: 'SUM',   needsField: true  },
-  { label: 'COUNT — Conteo',   value: 'COUNT', needsField: false },
-  { label: 'AVG — Promedio',   value: 'AVG',   needsField: true  },
-  { label: 'MAX — Máximo',     value: 'MAX',   needsField: true  },
-  { label: 'MIN — Mínimo',     value: 'MIN',   needsField: true  },
-  { label: 'FIRST — Primero',  value: 'FIRST', needsField: true  },
-  { label: 'LAST — Último',    value: 'LAST',  needsField: true  },
+  { labelKey: 'fnSum',   value: 'SUM',   needsField: true  },
+  { labelKey: 'fnCount', value: 'COUNT', needsField: false },
+  { labelKey: 'fnAvg',   value: 'AVG',   needsField: true  },
+  { labelKey: 'fnMax',   value: 'MAX',   needsField: true  },
+  { labelKey: 'fnMin',   value: 'MIN',   needsField: true  },
+  { labelKey: 'fnFirst', value: 'FIRST', needsField: true  },
+  { labelKey: 'fnLast',  value: 'LAST',  needsField: true  },
 ];
 
 const COND_OPS = [
-  { label: '= igual a',      value: '===' },
-  { label: '≠ distinto de',  value: '!==' },
-  { label: '> mayor que',    value: '>'   },
-  { label: '< menor que',    value: '<'   },
-  { label: '≥ mayor/igual',  value: '>='  },
-  { label: '≤ menor/igual',  value: '<='  },
+  { labelKey: 'opEq',  value: '===' },
+  { labelKey: 'opNeq', value: '!==' },
+  { labelKey: 'opGt',  value: '>'   },
+  { labelKey: 'opLt',  value: '<'   },
+  { labelKey: 'opGte', value: '>='  },
+  { labelKey: 'opLte', value: '<='  },
 ];
 
 const SPECIAL_FIELDS = ['page', 'totalPages', 'currentDate', 'reportHash', 'verifyUrl'];
@@ -665,6 +680,7 @@ function ExpressionBuilder({
   dsAlias,
   placeholder,
   hint,
+  t,
 }: {
   label: string;
   value: string;
@@ -674,6 +690,7 @@ function ExpressionBuilder({
   dsAlias: string;
   placeholder: string;
   hint?: string;
+  t: T;
 }) {
   const [activeMode, setActiveMode] = useState<ExprMode>('raw');
   // Assisted — formula
@@ -728,9 +745,9 @@ function ExpressionBuilder({
   const TAB_H = 22;
 
   const tabs: { key: ExprMode; icon: string; title: string }[] = [
-    { key: 'raw',      icon: 'pi-code',     title: 'Expresión directa' },
-    { key: 'assisted', icon: 'pi-sliders-h',title: 'Constructor guiado' },
-    { key: 'ai',       icon: 'pi-sparkles', title: 'Generar con IA' },
+    { key: 'raw',      icon: 'pi-code',     title: t('exprRaw') },
+    { key: 'assisted', icon: 'pi-sliders-h',title: t('exprAssisted') },
+    { key: 'ai',       icon: 'pi-sparkles', title: t('exprAi') },
   ];
 
   return (
@@ -781,7 +798,7 @@ function ExpressionBuilder({
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <Dropdown
                   value={fnValue}
-                  options={FORMULA_FNS}
+                  options={FORMULA_FNS.map((f) => ({ label: t(f.labelKey), value: f.value }))}
                   onChange={(e) => setFnValue(e.value as string)}
                   style={{ flex: '0 0 130px', height: H, fontSize: 11 }}
                   pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
@@ -792,7 +809,7 @@ function ExpressionBuilder({
                     options={fields.map((f) => ({ label: f, value: f }))}
                     onChange={(e) => setFnField(e.value as string)}
                     editable
-                    placeholder="campo"
+                    placeholder={t('fieldPlaceholder')}
                     style={{ flex: 1, height: H, fontSize: 11 }}
                     pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
                   />
@@ -805,7 +822,7 @@ function ExpressionBuilder({
                     : `${fnValue}(${dsAlias})`}
                 </code>
                 <button type="button" onClick={buildFormula} style={{ fontSize: 11, color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: '2px 6px' }}>
-                  Aplicar →
+                  {t('apply')}
                 </button>
               </div>
             </>
@@ -817,13 +834,13 @@ function ExpressionBuilder({
                   options={[...fields.map((f) => ({ label: `{{${f}}}`, value: f })), ...SPECIAL_FIELDS.map((f) => ({ label: f, value: f }))]}
                   onChange={(e) => setCondField(e.value as string)}
                   editable
-                  placeholder="campo"
+                  placeholder={t('fieldPlaceholder')}
                   style={{ flex: '1 1 80px', minWidth: 70, height: H, fontSize: 11 }}
                   pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
                 />
                 <Dropdown
                   value={condOp}
-                  options={COND_OPS}
+                  options={COND_OPS.map((o) => ({ label: t(o.labelKey), value: o.value }))}
                   onChange={(e) => setCondOp(e.value as string)}
                   style={{ flex: '0 0 100px', height: H, fontSize: 11 }}
                   pt={{ input: { style: { height: H - 2, padding: '0 6px', fontSize: 11, display: 'flex', alignItems: 'center', lineHeight: `${H - 2}px` } } }}
@@ -831,7 +848,7 @@ function ExpressionBuilder({
                 <InputText
                   value={condVal}
                   onChange={(e) => setCondVal(e.target.value)}
-                  placeholder="valor"
+                  placeholder={t('valuePlaceholder')}
                   style={{ flex: '1 1 55px', minWidth: 50, height: H, fontSize: 11, padding: '0 6px' }}
                 />
               </div>
@@ -840,7 +857,7 @@ function ExpressionBuilder({
                   {`${condField.startsWith('{{') ? condField : `{{${condField}}}`} ${condOp} ${condVal}`}
                 </code>
                 <button type="button" onClick={buildCondition} style={{ fontSize: 11, color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: '2px 6px' }}>
-                  Aplicar →
+                  {t('apply')}
                 </button>
               </div>
             </>
@@ -854,7 +871,7 @@ function ExpressionBuilder({
           <textarea
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
-            placeholder={exprType === 'formula' ? 'ej. suma de ingresos con IVA del 16%' : 'ej. solo mostrar si el elemento está activo'}
+            placeholder={exprType === 'formula' ? t('aiFormulaPlaceholder') : t('aiConditionPlaceholder')}
             rows={2}
             style={{
               width: '100%', fontSize: 11, lineHeight: 1.5, resize: 'none',
@@ -867,7 +884,7 @@ function ExpressionBuilder({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             {aiHint && <span style={{ fontSize: 10, color: '#7c3aed', fontStyle: 'italic', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{aiHint}</span>}
             {aiError && <span style={{ fontSize: 10, color: '#dc2626', flex: 1 }}>{aiError}</span>}
-            {!aiHint && !aiError && <span style={{ fontSize: 10, color: '#a78bfa' }}>Ctrl+Enter para generar</span>}
+            {!aiHint && !aiError && <span style={{ fontSize: 10, color: '#a78bfa' }}>{t('ctrlEnterToGenerate')}</span>}
             <button
               type="button"
               disabled={!aiPrompt.trim() || aiLoading}
@@ -881,7 +898,7 @@ function ExpressionBuilder({
               }}
             >
               <i className={aiLoading ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'} style={{ fontSize: 10 }} />
-              {aiLoading ? 'Generando…' : 'Generar'}
+              {aiLoading ? t('generating') : t('generate')}
             </button>
           </div>
         </div>
@@ -893,7 +910,7 @@ function ExpressionBuilder({
           <code style={{ fontSize: 10, color: '#059669', background: '#f0fdf4', padding: '2px 6px', borderRadius: 4, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {value}
           </code>
-          <button type="button" onClick={() => onChange('')} title="Limpiar" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#9ca3af', padding: 2, fontSize: 10 }}>
+          <button type="button" onClick={() => onChange('')} title={t('clear')} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#9ca3af', padding: 2, fontSize: 10 }}>
             <i className="pi pi-times" />
           </button>
         </div>
@@ -911,11 +928,13 @@ function DataTab({
   pageId,
   dispatch,
   datasources,
+  t,
 }: {
   el: CanvasElement;
   pageId: string;
   dispatch: React.Dispatch<CanvasAction>;
   datasources?: Datasource[];
+  t: T;
 }) {
   function update(patch: Partial<CanvasElement>) {
     dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch });
@@ -926,7 +945,7 @@ function DataTab({
 
   // table/chart bind to an array via datasourceId (configured in "Elemento" tab) — no scalar binding
   const isArrayElement = el.type === 'table' || el.type === 'chart';
-  const opts = dsOptions(datasources);
+  const opts = dsOptions(datasources, t);
   const singleDs = (datasources?.length ?? 0) === 1 ? datasources![0] : undefined;
 
   // Fields available for binding from the selected datasource
@@ -944,19 +963,19 @@ function DataTab({
       {!isArrayElement && (
         singleDs ? (
           <label style={labelStyle}>
-            <span>Datasource</span>
-            <DsBadge ds={singleDs} />
+            <span>{t('datasource')}</span>
+            <DsBadge ds={singleDs} t={t} />
           </label>
         ) : opts.length > 1 ? (
           <label style={labelStyle}>
-            <span>Datasource</span>
+            <span>{t('datasource')}</span>
             <Dropdown
               value={(el.props['datasourceId'] as string | undefined) ?? null}
               options={opts}
               onChange={(e) => update({ props: { ...el.props, datasourceId: e.value }, binding: undefined })}
               style={dropStyle}
               pt={dropPt}
-              placeholder="— ninguno —"
+              placeholder={t('noneOption')}
             />
           </label>
         ) : null
@@ -969,10 +988,10 @@ function DataTab({
         <>
           <label style={labelStyle}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              Binding de campo
+              {t('fieldBinding')}
               <i
                 className="pi pi-info-circle"
-                data-pr-tooltip="Ejemplos:&#10;• currentDate — fecha actual&#10;• reportHash — hash del documento&#10;• page — número de página&#10;• totalPages — total de páginas&#10;• verifyUrl — URL de verificación&#10;• [param] — parámetro de la plantilla"
+                data-pr-tooltip={t('fieldBindingTooltip')}
                 data-pr-position="left"
                 style={{ fontSize: 10, color: 'var(--color-text-secondary)', cursor: 'help' }}
               />
@@ -983,7 +1002,7 @@ function DataTab({
                 options={bindingOptions}
                 onChange={(e) => update({ binding: (e.value as string | null) ?? undefined })}
                 editable
-                placeholder="Seleccioná un campo"
+                placeholder={t('selectFieldPlaceholder')}
                 style={dropStyle}
                 pt={dropPt}
               />
@@ -997,7 +1016,7 @@ function DataTab({
             )}
           </label>
           <ExpressionBuilder
-            label="Fórmula"
+            label={t('formula')}
             value={el.formula ?? ''}
             onChange={(v) => update({ formula: v || undefined })}
             mode="formula"
@@ -1007,20 +1026,22 @@ function DataTab({
               ?? resolveDs(el.props['datasourceId'] as string | undefined, datasources)?.model
               ?? 'ds'}
             placeholder="SUM(ds.campo)"
-            hint="Solo aplica al generar el PDF, no en el preview."
+            hint={t('formulaHint')}
+            t={t}
           />
         </>
       )}
 
       {/* Conditional expression — applies to all element types */}
       <ExpressionBuilder
-        label={isArrayElement ? 'Condición de visualización (tabla)' : 'Condición de visualización'}
+        label={isArrayElement ? t('visibilityConditionTable') : t('visibilityCondition')}
         value={el.conditionalExpr ?? ''}
         onChange={(v) => update({ conditionalExpr: v || undefined })}
         mode="condition"
         fields={bindingFields}
         dsAlias="ds"
         placeholder="{{activo}} === true"
+        t={t}
       />
     </div>
   );
@@ -1032,18 +1053,20 @@ function ElementTab({
   dispatch,
   datasources,
   onUpdateDatasource,
+  t,
 }: {
   el: CanvasElement;
   pageId: string;
   dispatch: React.Dispatch<CanvasAction>;
   datasources?: Datasource[];
   onUpdateDatasource?: (ds: Datasource) => void;
+  t: T;
 }) {
   function updateProps(patch: Record<string, unknown>) {
     dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...el.props, ...patch } } });
   }
 
-  const opts = dsOptions(datasources);
+  const opts = dsOptions(datasources, t);
   const hasDatasources = opts.length > 1;
   const singleDs = (datasources?.length ?? 0) === 1 ? datasources![0] : undefined;
 
@@ -1080,11 +1103,11 @@ function ElementTab({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
-            <span>Contenido</span>
+            <span>{t('content')}</span>
             <InputText value={String(el.props['content'] ?? '')} onChange={(e) => updateProps({ content: e.target.value })} style={txtStyle} />
           </label>
           <label style={labelStyle}>
-            <span>Placeholder</span>
+            <span>{t('placeholderLabel')}</span>
             <InputText value={String(el.props['placeholder'] ?? '')} onChange={(e) => updateProps({ placeholder: e.target.value })} style={txtStyle} />
           </label>
         </div>
@@ -1094,18 +1117,18 @@ function ElementTab({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
-            <span>URL de imagen</span>
+            <span>{t('imageUrl')}</span>
             <InputText value={String(el.props['src'] ?? '')} onChange={(e) => updateProps({ src: e.target.value })} placeholder="https://..." style={txtStyle} />
           </label>
           <label style={labelStyle}>
-            <span>Ajuste</span>
+            <span>{t('fit')}</span>
             <Dropdown
               value={el.props['fit'] ?? 'contain'}
               options={[
-                { label: 'Contener', value: 'contain' },
-                { label: 'Cubrir',   value: 'cover' },
-                { label: 'Rellenar', value: 'fill' },
-                { label: 'Ninguno',  value: 'none' },
+                { label: t('fitContain'), value: 'contain' },
+                { label: t('fitCover'),   value: 'cover' },
+                { label: t('fitFill'),    value: 'fill' },
+                { label: t('fitNone'),    value: 'none' },
               ]}
               onChange={(e) => updateProps({ fit: e.value })}
               style={dropStyle} pt={dropPt}
@@ -1128,44 +1151,44 @@ function ElementTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           {/* Datasource — badge (single) or dropdown (multi) */}
           {singleDs ? (
-            <label style={labelStyle}><span>Datasource</span><DsBadge ds={singleDs} /></label>
+            <label style={labelStyle}><span>{t('datasource')}</span><DsBadge ds={singleDs} t={t} /></label>
           ) : hasDatasources ? (
             <label style={labelStyle}>
-              <span>Datasource</span>
+              <span>{t('datasource')}</span>
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
                 onChange={(e) => updateProps({ datasourceId: e.value as string, columns: [] })}
-                style={dropStyle} pt={dropPt} placeholder="— ninguno —"
+                style={dropStyle} pt={dropPt} placeholder={t('noneOption')}
               />
             </label>
           ) : null}
 
           {tableNeedsDs && (
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
-              No hay datasource configurado.
+              {t('noDatasourceConfigured')}
             </div>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, opacity: tableNeedsDs ? 0.35 : 1, pointerEvents: tableNeedsDs ? 'none' : 'auto' }}>
             {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
               <label style={labelStyle}>
-                <span>Campos de respuesta</span>
+                <span>{t('responseFields')}</span>
                 <InputText
                   value={restFieldsStr}
                   onChange={(e) => handleRestFieldsChange(e.target.value)}
-                  placeholder="id, nombre, estado"
+                  placeholder={t('responseFieldsPlaceholderTable')}
                   style={txtStyle}
                 />
                 <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
                   {selectedDs?.type === 'static'
-                    ? 'Separados por coma — se usan cuando el JSON no tiene registros'
-                    : 'Separados por coma — disponibles en el selector de campo'}
+                    ? t('responseFieldsHelpStatic')
+                    : t('responseFieldsHelpFieldSelector')}
                 </span>
               </label>
             )}
             <label style={labelStyle}>
-              <span>Filas por página</span>
+              <span>{t('rowsPerPage')}</span>
               <InputNumber
                 value={(el.props['pageSize'] as number | undefined) ?? 10}
                 onValueChange={(e) => updateProps({ pageSize: e.value ?? 10 })}
@@ -1176,31 +1199,32 @@ function ElementTab({
               />
             </label>
             <label style={labelStyle}>
-              <span>Mostrar encabezado</span>
+              <span>{t('showHeader')}</span>
               <ToggleButton
                 checked={(el.props['showHeader'] as boolean | undefined) ?? true}
                 onChange={(e) => updateProps({ showHeader: e.value })}
-                onLabel="Sí" offLabel="No"
+                onLabel={t('yes')} offLabel={t('no')}
                 pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
                 style={{ alignSelf: 'flex-start' }}
               />
             </label>
             <label style={labelStyle}>
-              <span>Filas alternadas</span>
+              <span>{t('stripedRows')}</span>
               <ToggleButton
                 checked={(el.props['striped'] as boolean | undefined) ?? false}
                 onChange={(e) => updateProps({ striped: e.value })}
-                onLabel="Sí" offLabel="No"
+                onLabel={t('yes')} offLabel={t('no')}
                 pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
                 style={{ alignSelf: 'flex-start' }}
               />
             </label>
             <div style={labelStyle}>
-              <span>Columnas</span>
+              <span>{t('columns')}</span>
               <TableColumnEditor
                 columns={columns}
                 availableFields={availableFields}
                 onChange={(cols) => updateProps({ columns: cols })}
+                t={t}
               />
             </div>
           </div>
@@ -1221,44 +1245,44 @@ function ElementTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           {/* Datasource — badge (single) or dropdown (multi) */}
           {singleDs ? (
-            <label style={labelStyle}><span>Datasource</span><DsBadge ds={singleDs} /></label>
+            <label style={labelStyle}><span>{t('datasource')}</span><DsBadge ds={singleDs} t={t} /></label>
           ) : hasDatasources ? (
             <label style={labelStyle}>
-              <span>Datasource</span>
+              <span>{t('datasource')}</span>
               <Dropdown
                 value={(el.props['datasourceId'] as string | undefined) ?? null}
                 options={opts}
                 onChange={(e) => updateProps({ datasourceId: e.value as string, xField: undefined, yField: undefined })}
-                style={dropStyle} pt={dropPt} placeholder="— ninguno —"
+                style={dropStyle} pt={dropPt} placeholder={t('noneOption')}
               />
             </label>
           ) : null}
 
           {chartNeedsDs && (
             <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
-              No hay datasource configurado.
+              {t('noDatasourceConfigured')}
             </div>
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, opacity: chartNeedsDs ? 0.35 : 1, pointerEvents: chartNeedsDs ? 'none' : 'auto' }}>
             {(selectedDs?.type === 'rest-api' || selectedDs?.type === 'graphql' || selectedDs?.type === 'static') && (
               <label style={labelStyle}>
-                <span>Campos de respuesta</span>
+                <span>{t('responseFields')}</span>
                 <InputText
                   value={restFieldsStr}
                   onChange={(e) => handleRestFieldsChange(e.target.value)}
-                  placeholder="id, nombre, monto"
+                  placeholder={t('responseFieldsPlaceholderChart')}
                   style={txtStyle}
                 />
                 <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', lineHeight: 1.3 }}>
                   {selectedDs?.type === 'static'
-                    ? 'Separados por coma — se usan cuando el JSON no tiene registros'
-                    : 'Separados por coma — disponibles en los selectores de campo'}
+                    ? t('responseFieldsHelpStatic')
+                    : t('responseFieldsHelpFieldSelectors')}
                 </span>
               </label>
             )}
             <label style={labelStyle}>
-              <span>Tipo de gráfico</span>
+              <span>{t('chartType')}</span>
               <Dropdown
                 value={chartType}
                 options={['bar','line','pie','doughnut','radar','scatter'].map((v) => ({ label: v, value: v }))}
@@ -1268,12 +1292,12 @@ function ElementTab({
             </label>
             {isPie && (
               <div style={{ fontSize: 10, color: '#6b7280', background: '#f0fdf4', borderRadius: 5, padding: '4px 8px', lineHeight: 1.5 }}>
-                Agrupa las filas por el campo elegido y suma (o cuenta) los valores.
+                {t('pieNote')}
               </div>
             )}
             <label style={labelStyle}>
               <span>
-                {isPie ? 'Agrupar por' : isScatter ? 'Campo X (numérico)' : 'Campo etiqueta (Eje X)'}
+                {isPie ? t('groupBy') : isScatter ? t('xFieldNumeric') : t('labelFieldX')}
               </span>
               {fieldOptions.length > 0 ? (
                 <Dropdown
@@ -1281,21 +1305,21 @@ function ElementTab({
                   options={fieldOptions}
                   onChange={(e) => updateProps({ xField: e.value })}
                   editable
-                  placeholder="Seleccionar o escribir..."
+                  placeholder={t('selectOrType')}
                   style={dropStyle} pt={dropPt}
                 />
               ) : (
                 <InputText
                   value={String(el.props['xField'] ?? '')}
                   onChange={(e) => updateProps({ xField: e.target.value })}
-                  placeholder={isScatter ? 'campo_x' : 'categoria'}
+                  placeholder={isScatter ? t('xFieldPlaceholder') : t('categoryPlaceholder')}
                   style={txtStyle}
                 />
               )}
             </label>
             <label style={labelStyle}>
               <span>
-                {isPie ? 'Campo a sumar (vacío = contar)' : isScatter ? 'Campo Y (numérico)' : 'Campo valor (Eje Y)'}
+                {isPie ? t('fieldToSum') : isScatter ? t('yFieldNumeric') : t('valueFieldY')}
               </span>
               {fieldOptions.length > 0 ? (
                 <Dropdown
@@ -1303,25 +1327,25 @@ function ElementTab({
                   options={fieldOptions}
                   onChange={(e) => updateProps({ yField: e.value })}
                   editable
-                  placeholder="Seleccionar o escribir..."
+                  placeholder={t('selectOrType')}
                   style={dropStyle} pt={dropPt}
                 />
               ) : (
                 <InputText
                   value={String(el.props['yField'] ?? '')}
                   onChange={(e) => updateProps({ yField: e.target.value })}
-                  placeholder={isScatter ? 'campo_y' : 'monto'}
+                  placeholder={isScatter ? t('yFieldPlaceholder') : t('amountPlaceholder')}
                   style={txtStyle}
                 />
               )}
             </label>
             {isScatter && (
               <div style={{ fontSize: 10, color: '#6b7280', background: '#eff6ff', borderRadius: 5, padding: '4px 8px', lineHeight: 1.5 }}>
-                Scatter requiere dos campos numéricos. Cada fila genera un punto (X, Y).
+                {t('scatterNote')}
               </div>
             )}
             <label style={labelStyle}>
-              <span>Color principal</span>
+              <span>{t('mainColor')}</span>
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <input
                   type="color"
@@ -1337,22 +1361,22 @@ function ElementTab({
               </div>
             </label>
             <label style={labelStyle}>
-              <span>Mostrar leyenda</span>
+              <span>{t('showLegend')}</span>
               <ToggleButton
                 checked={(el.props['showLegend'] as boolean | undefined) ?? true}
                 onChange={(e) => updateProps({ showLegend: e.value })}
-                onLabel="Sí" offLabel="No"
+                onLabel={t('yes')} offLabel={t('no')}
                 pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
                 style={{ alignSelf: 'flex-start' }}
               />
             </label>
             {((el.props['showLegend'] as boolean | undefined) !== false) && !isPie && (
               <label style={labelStyle}>
-                <span>Texto de leyenda (Serie)</span>
+                <span>{t('legendText')}</span>
                 <InputText
                   value={String(el.props['label'] ?? 'Serie 1')}
                   onChange={(e) => updateProps({ label: e.target.value })}
-                  placeholder="Nombre de la serie"
+                  placeholder={t('seriesNamePlaceholder')}
                   style={txtStyle}
                 />
               </label>
@@ -1367,10 +1391,10 @@ function ElementTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              Valor por defecto
+              {t('defaultValue')}
               <i
                 className="pi pi-info-circle"
-                data-pr-tooltip="Si usas la pestaña 'Datos' para hacer el QR dinámico, esto se usará como valor temporal. Caso contrario, este es el valor que tendrá el QR."
+                data-pr-tooltip={t('qrDefaultValueTooltip')}
                 data-pr-position="left"
                 style={{ fontSize: 10, color: 'var(--color-text-secondary)', cursor: 'help' }}
               />
@@ -1378,21 +1402,21 @@ function ElementTab({
             <InputText value={String(el.props['value'] ?? '')} onChange={(e) => updateProps({ value: e.target.value })} style={txtStyle} placeholder="https://..." />
           </label>
           <label style={labelStyle}>
-            <span>Corrección de error</span>
+            <span>{t('errorCorrection')}</span>
             <Dropdown
               value={el.props['errorCorrection'] ?? 'M'}
               options={[
-                { label: 'L (7%) - Menos denso', value: 'L' },
-                { label: 'M (15%) - Normal', value: 'M' },
-                { label: 'Q (25%) - Alto', value: 'Q' },
-                { label: 'H (30%) - Muy alto', value: 'H' },
+                { label: t('errorCorrectionL'), value: 'L' },
+                { label: t('errorCorrectionM'), value: 'M' },
+                { label: t('errorCorrectionQ'), value: 'Q' },
+                { label: t('errorCorrectionH'), value: 'H' },
               ]}
               onChange={(e) => updateProps({ errorCorrection: e.value })}
               style={dropStyle} pt={dropPt}
             />
           </label>
           <label style={labelStyle}>
-            <span>Margen (Quiet Zone)</span>
+            <span>{t('margin')}</span>
             <InputNumber
               value={(el.props['margin'] as number | undefined) ?? 1}
               onValueChange={(e) => updateProps({ margin: e.value ?? 1 })}
@@ -1403,7 +1427,7 @@ function ElementTab({
             />
           </label>
           <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontStyle: 'italic', marginTop: 4, lineHeight: 1.4 }}>
-            Nota: Podes cambiar el color y fondo del QR desde la pestaña "Estilo". Para hacerlo dinámico con tu base de datos, usá la pestaña "Datos".
+            {t('qrNote')}
           </div>
         </div>
       );
@@ -1412,11 +1436,11 @@ function ElementTab({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
-            <span>Valor</span>
+            <span>{t('value')}</span>
             <InputText value={String(el.props['value'] ?? '')} onChange={(e) => updateProps({ value: e.target.value })} style={txtStyle} />
           </label>
           <label style={labelStyle}>
-            <span>Formato</span>
+            <span>{t('format')}</span>
             <Dropdown
               value={el.props['format'] ?? 'CODE128'}
               options={['CODE128','EAN-13','EAN-8','UPC-A','CODE39'].map((v) => ({ label: v, value: v }))}
@@ -1431,11 +1455,11 @@ function ElementTab({
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
-            <span>Nombre del firmante</span>
+            <span>{t('signerName')}</span>
             <InputText value={String(el.props['signerName'] ?? '')} onChange={(e) => updateProps({ signerName: e.target.value })} style={txtStyle} />
           </label>
           <label style={labelStyle}>
-            <span>Cargo</span>
+            <span>{t('signerRole')}</span>
             <InputText value={String(el.props['signerRole'] ?? '')} onChange={(e) => updateProps({ signerRole: e.target.value })} style={txtStyle} />
           </label>
         </div>
@@ -1444,7 +1468,7 @@ function ElementTab({
     default:
       return (
         <div style={{ padding: 16, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-          Sin propiedades específicas para «{el.type}»
+          {t('noSpecificProperties', { type: el.type })}
         </div>
       );
   }
@@ -1460,16 +1484,17 @@ const TYPE_ICONS: Record<string, string> = {
 };
 
 export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRender, datasources, onUpdateDatasource }: PropertiesPanelProps) {
+  const t = useTranslations('reports.designer.properties');
   const el = selectedElements[0];
 
   if (!el) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
         <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-          PROPIEDADES
+          {t('panelTitle')}
         </div>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-          Seleccioná un elemento
+          {t('selectElement')}
         </div>
       </div>
     );
@@ -1488,19 +1513,19 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', paddingBottom: 72 }}>
           <TabView style={{ fontSize: FS }}>
-            <TabPanel header="Posición">
-              <PositionTab el={el} pageId={pageId} dispatch={dispatch} />
+            <TabPanel header={t('tabPosition')}>
+              <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
             </TabPanel>
-            <TabPanel header="Estilo">
-              <StyleTab el={el} pageId={pageId} dispatch={dispatch} />
+            <TabPanel header={t('tabStyle')}>
+              <StyleTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
             </TabPanel>
             {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && (
-              <TabPanel header="Datos">
-                <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} />
+              <TabPanel header={t('tabData')}>
+                <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </TabPanel>
             )}
-            <TabPanel header="Elemento">
-              <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} />
+            <TabPanel header={t('tabElement')}>
+              <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} />
             </TabPanel>
           </TabView>
         </div>

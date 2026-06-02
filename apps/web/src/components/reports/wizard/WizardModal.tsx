@@ -148,6 +148,7 @@ const LAST_CONFIG_STEP = 1; // last step handled in this shell
 
 export default function WizardModal({ open, onClose }: Props) {
   const t = useTranslations('reports.wizard');
+  const tm = useTranslations('reports.wizard.modal');
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [data, setData] = useState<WizardData>(INITIAL_DATA);
@@ -174,7 +175,7 @@ export default function WizardModal({ open, onClose }: Props) {
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
       body: JSON.stringify({
-        name: data.name.trim() || 'Nueva plantilla',
+        name: data.name.trim() || tm('defaultTemplateName'),
         description: data.description,
         ...(canvasJson ? { canvasJson } : {}),
         datasource: buildDatasource(data),
@@ -346,7 +347,7 @@ export default function WizardModal({ open, onClose }: Props) {
               try {
                 await handleFinish(canvasJson);
               } catch (err) {
-                setFinishError(err instanceof Error ? err.message : 'Error al crear la plantilla');
+                setFinishError(err instanceof Error ? err.message : tm('createError'));
               }
             }}
           />

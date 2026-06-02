@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Splitter, SplitterPanel } from 'primereact/splitter';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
@@ -43,6 +44,7 @@ export function DesignerWorkspace({
   onPublish,
   onUnpublish,
 }: DesignerWorkspaceProps) {
+  const t = useTranslations('reports.designer.workspace');
   const canvas = useReportCanvas(initialCanvasState);
   const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone, clipboard } = canvas;
 
@@ -106,8 +108,8 @@ export function DesignerWorkspace({
   useEffect(() => {
     if (selectedElements.length > 0 && prevSelectedRef.current === 0) {
       setPropertiesFirstRender(true);
-      const t = setTimeout(() => setPropertiesFirstRender(false), 200);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setPropertiesFirstRender(false), 200);
+      return () => clearTimeout(timer);
     }
     prevSelectedRef.current = selectedElements.length;
   }, [selectedElements.length]);
@@ -118,12 +120,12 @@ export function DesignerWorkspace({
       await onSaveCanvas(canvasState, datasources);
       savedStateRef.current = JSON.stringify(canvasState);
       setSaveStatus('saved');
-      toastRef.current?.show({ severity: 'success', detail: 'Cambios guardados', life: 2000 });
+      toastRef.current?.show({ severity: 'success', detail: t('saved'), life: 2000 });
     } catch (err) {
       setSaveStatus('unsaved');
       toastRef.current?.show({
         severity: 'error',
-        detail: err instanceof Error ? err.message : 'Error al guardar',
+        detail: err instanceof Error ? err.message : t('saveError'),
         sticky: true,
       });
     }
@@ -134,11 +136,11 @@ export function DesignerWorkspace({
     try {
       await onPublish();
       setIsPublished(true);
-      toastRef.current?.show({ severity: 'success', detail: 'Plantilla publicada', life: 3000 });
+      toastRef.current?.show({ severity: 'success', detail: t('published'), life: 3000 });
     } catch (err) {
       toastRef.current?.show({
         severity: 'error',
-        detail: err instanceof Error ? err.message : 'Error al publicar',
+        detail: err instanceof Error ? err.message : t('publishError'),
         sticky: true,
       });
     }
@@ -149,11 +151,11 @@ export function DesignerWorkspace({
     try {
       await onUnpublish();
       setIsPublished(false);
-      toastRef.current?.show({ severity: 'info', detail: 'Plantilla despublicada', life: 3000 });
+      toastRef.current?.show({ severity: 'info', detail: t('unpublished'), life: 3000 });
     } catch (err) {
       toastRef.current?.show({
         severity: 'error',
-        detail: err instanceof Error ? err.message : 'Error al despublicar',
+        detail: err instanceof Error ? err.message : t('unpublishError'),
         sticky: true,
       });
     }
@@ -262,7 +264,7 @@ export function DesignerWorkspace({
                 {showPreview && (
                   <div style={{ width: 320, flexShrink: 0, borderLeft: '1px solid var(--color-border)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
-                      VISTA PREVIA
+                      {t('previewHeader')}
                       <button type="button" onClick={() => setShowPreview(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2 }}>
                         <i className="pi pi-times" style={{ fontSize: 10 }} />
                       </button>

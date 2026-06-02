@@ -1,8 +1,11 @@
 'use client';
 import React, { useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { CanvasState, Datasource } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
+
+type LineageTranslator = ReturnType<typeof useTranslations>;
 
 interface DataLineagePanelProps {
   canvasState: CanvasState;
@@ -22,19 +25,19 @@ interface DatasourceNode {
 }
 
 // One-line summary of a datasource's configuration (brief §17 — trace the source).
-function describeDatasource(ds: Datasource | undefined): { type?: string; config: string; health: 'ok' | 'empty' | 'error' } {
-  if (!ds) return { type: undefined, config: 'sin datasource', health: 'error' };
+function describeDatasource(ds: Datasource | undefined, t: LineageTranslator): { type?: string; config: string; health: 'ok' | 'empty' | 'error' } {
+  if (!ds) return { type: undefined, config: t('noDatasource'), health: 'error' };
   switch (ds.type) {
     case 'prisma-query':
-      return { type: ds.type, config: ds.model ? `model: ${ds.model}` : 'falta model', health: ds.model ? 'ok' : 'error' };
+      return { type: ds.type, config: ds.model ? t('configModel', { model: ds.model }) : t('missingModel'), health: ds.model ? 'ok' : 'error' };
     case 'rest-api':
     case 'graphql':
-      return { type: ds.type, config: ds.url ?? 'falta url', health: ds.url ? 'ok' : 'error' };
+      return { type: ds.type, config: ds.url ?? t('missingUrl'), health: ds.url ? 'ok' : 'error' };
     case 'internal':
-      return { type: ds.type, config: ds.queryKey ?? 'falta queryKey', health: ds.queryKey ? 'ok' : 'error' };
+      return { type: ds.type, config: ds.queryKey ?? t('missingQueryKey'), health: ds.queryKey ? 'ok' : 'error' };
     case 'static': {
       const rows = Array.isArray(ds.data) ? ds.data.length : ds.data != null ? 1 : 0;
-      return { type: ds.type, config: `${rows} fila(s) estáticas`, health: rows > 0 ? 'ok' : 'empty' };
+      return { type: ds.type, config: t('staticRows', { rows }), health: rows > 0 ? 'ok' : 'empty' };
     }
     default:
       return { type: ds.type, config: '', health: 'ok' };
@@ -42,6 +45,7 @@ function describeDatasource(ds: Datasource | undefined): { type?: string; config
 }
 
 export function DataLineagePanel({ canvasState, selectedElementIds, datasources = [], dispatch, onClose }: DataLineagePanelProps) {
+  const t = useTranslations('reports.designer.lineage');
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
 
   // Build the lineage graph keyed by the REAL datasource id (el.props.datasourceId),
@@ -57,7 +61,7 @@ export function DataLineagePanel({ canvasState, selectedElementIds, datasources 
       if (!dsId) continue;
       if (!dsMap.has(dsId)) {
         const ds = dsById.get(dsId);
-        const meta = describeDatasource(ds);
+        const meta = describeDatasource(ds, t);
         dsMap.set(dsId, {
           id: dsId,
           label: ds?.name ?? dsId,
@@ -71,7 +75,7 @@ export function DataLineagePanel({ canvasState, selectedElementIds, datasources 
     }
 
     return [...dsMap.values()];
-  }, [currentPage, datasources]);
+  }, [currentPage, datasources, t]);
 
   const selectedDsIds = useMemo(() => {
     const result = new Set<string>();
@@ -96,14 +100,14 @@ export function DataLineagePanel({ canvasState, selectedElementIds, datasources 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
       <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-        DATA LINEAGE
+        {t('title')}
         <Button icon="pi pi-times" size="small" text severity="secondary" onClick={onClose} style={{ width: 20, height: 20, padding: 0 }} />
       </div>
 
       <div style={{ flex: 1, overflow: 'auto', padding: 8 }}>
         {nodes.length === 0 && (
           <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: 16 }}>
-            No hay bindings de datos configurados
+            {t('noBindings')}
           </div>
         )}
 
@@ -188,7 +192,7 @@ export function DataLineagePanel({ canvasState, selectedElementIds, datasources 
                 </div>
 
                 <div style={{ marginTop: 4, fontSize: 9, color: 'var(--color-text-secondary)' }}>
-                  {node.elementIds.length} elemento{node.elementIds.length !== 1 ? 's' : ''}
+                  {t('elementCount', { count: node.elementIds.length })}
                 </div>
               </div>
             );

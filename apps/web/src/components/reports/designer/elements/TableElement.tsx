@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; }
@@ -19,6 +20,7 @@ function formatValue(value: unknown, format?: string): string {
 }
 
 export const TableElement = React.memo(function TableElement({ element, mode, mockData = {} }: TableElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as {
     columns?: TableColumn[];
     datasourceId?: string;   // id of the Datasource config
@@ -96,7 +98,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
   if (columns.length === 0) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--color-border, #d1d5db)', borderRadius: 4, color: 'var(--color-text-secondary, #9ca3af)', fontSize: 11, fontStyle: 'italic', boxSizing: 'border-box' }}>
-        Tabla sin columnas
+        {t('tableNoColumns')}
       </div>
     );
   }
@@ -143,7 +145,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
           {rows.length === 0 && (
             <tr>
               <td colSpan={columns.length} style={{ padding: '8px 6px', textAlign: 'center', color: 'var(--color-text-secondary, #9ca3af)', fontStyle: 'italic' }}>
-                Sin datos
+                {t('tableNoData')}
               </td>
             </tr>
           )}
@@ -153,7 +155,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
                 const total = columnTotal(col, rows);
                 return (
                   <td key={col.field} style={{ padding: '4px 6px', borderTop: '2px solid var(--color-border)' }}>
-                    {ci === 0 && total === null ? 'Total' : (total ?? '')}
+                    {ci === 0 && total === null ? t('tableTotal') : (total ?? '')}
                   </td>
                 );
               })}
@@ -163,7 +165,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
       </table>
       {rows.length > 3 && mode === 'design' && (
         <div style={{ padding: '2px 6px', fontSize: 10, color: 'var(--color-text-secondary)', background: 'var(--color-surface-secondary)', borderTop: '1px solid var(--color-border)' }}>
-          +{rows.length - 3} filas más
+          {t('tableMoreRows', { count: rows.length - 3 })}
         </div>
       )}
     </div>

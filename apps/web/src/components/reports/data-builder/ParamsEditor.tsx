@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { ParameterDef } from '@ga10/shared';
 
 interface Props {
@@ -18,6 +19,14 @@ const emptyParam = (): ParameterDef => ({
 });
 
 export default function ParamsEditor({ params, onChange }: Props) {
+  const t = useTranslations('reports.dataBuilder');
+  const PARAM_TYPE_LABELS: Record<ParameterDef['type'], string> = {
+    string:  t('paramTypeString'),
+    number:  t('paramTypeNumber'),
+    boolean: t('paramTypeBoolean'),
+    date:    t('paramTypeDate'),
+    enum:    t('paramTypeEnum'),
+  };
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<ParameterDef>(emptyParam());
   const [nameError, setNameError] = useState<string | null>(null);
@@ -38,14 +47,14 @@ export default function ParamsEditor({ params, onChange }: Props) {
 
   function handleSave() {
     if (!draft.name || !/^[a-zA-Z_]\w*$/.test(draft.name)) {
-      setNameError('Must be a valid identifier (letters, digits, underscore; cannot start with digit)');
+      setNameError(t('invalidIdentifier'));
       return;
     }
     const isDuplicate = params.some(
       (p, i) => p.name === draft.name && i !== editingIndex,
     );
     if (isDuplicate) {
-      setNameError('Parameter name already used');
+      setNameError(t('paramNameUsed'));
       return;
     }
 
@@ -65,14 +74,14 @@ export default function ParamsEditor({ params, onChange }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Parameters</h3>
+        <h3 className="text-sm font-semibold">{t('parameters')}</h3>
         {editingIndex === null && (
           <button
             type="button"
             onClick={openNew}
             className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
           >
-            + Add
+            {t('add')}
           </button>
         )}
       </div>
@@ -81,7 +90,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
         <div className="space-y-3 rounded border border-gray-200 p-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">Name</label>
+              <label className="mb-1 block text-xs font-medium">{t('paramName')}</label>
               <input
                 type="text"
                 value={draft.name}
@@ -92,12 +101,12 @@ export default function ParamsEditor({ params, onChange }: Props) {
               {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Label</label>
+              <label className="mb-1 block text-xs font-medium">{t('paramLabel')}</label>
               <input
                 type="text"
                 value={draft.label ?? ''}
                 onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
-                placeholder="Display label"
+                placeholder={t('displayLabel')}
                 className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
               />
             </div>
@@ -105,14 +114,14 @@ export default function ParamsEditor({ params, onChange }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">Type</label>
+              <label className="mb-1 block text-xs font-medium">{t('paramType')}</label>
               <select
                 value={draft.type}
                 onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value as ParameterDef['type'] }))}
                 className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
               >
-                {PARAM_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                {PARAM_TYPES.map((pt) => (
+                  <option key={pt} value={pt}>{PARAM_TYPE_LABELS[pt]}</option>
                 ))}
               </select>
             </div>
@@ -123,14 +132,14 @@ export default function ParamsEditor({ params, onChange }: Props) {
                   checked={draft.required ?? false}
                   onChange={(e) => setDraft((d) => ({ ...d, required: e.target.checked }))}
                 />
-                Required
+                {t('required')}
               </label>
             </div>
           </div>
 
           {draft.type === 'enum' && (
             <div>
-              <label className="mb-1 block text-xs font-medium">Options (comma-separated)</label>
+              <label className="mb-1 block text-xs font-medium">{t('optionsCommaSeparated')}</label>
               <input
                 type="text"
                 value={(draft.options ?? []).join(', ')}
@@ -152,21 +161,21 @@ export default function ParamsEditor({ params, onChange }: Props) {
               onClick={() => { setEditingIndex(null); setNameError(null); }}
               className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-gray-50"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               type="button"
               onClick={handleSave}
               className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
             >
-              Save
+              {t('save')}
             </button>
           </div>
         </div>
       )}
 
       {params.length === 0 && editingIndex === null && (
-        <p className="text-muted-foreground text-xs">No parameters defined.</p>
+        <p className="text-muted-foreground text-xs">{t('noParameters')}</p>
       )}
 
       <ul className="space-y-1">
@@ -187,14 +196,14 @@ export default function ParamsEditor({ params, onChange }: Props) {
                 onClick={() => openEdit(i)}
                 className="text-xs text-blue-600 hover:underline"
               >
-                Edit
+                {t('edit')}
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(i)}
                 className="text-xs text-red-600 hover:underline"
               >
-                Remove
+                {t('remove')}
               </button>
             </div>
           </li>

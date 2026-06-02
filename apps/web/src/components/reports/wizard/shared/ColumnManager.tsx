@@ -24,13 +24,7 @@ import { useTranslations } from 'next-intl';
 import type { WizardColumn } from '../wizard.types';
 import { CalcColumnDialog } from './CalcColumnDialog';
 
-const TYPE_OPTIONS = [
-  { label: 'Texto',   value: 'text' },
-  { label: 'Número',  value: 'number' },
-  { label: 'Fecha',   value: 'date' },
-  { label: 'Moneda',  value: 'currency' },
-  { label: 'Booleano', value: 'boolean' },
-];
+const TYPE_VALUES = ['text', 'number', 'date', 'currency', 'boolean'] as const;
 
 const CURRENCY_OPTIONS = [
   { label: 'USD', value: 'USD' },
@@ -57,15 +51,18 @@ function SortableColumnRow({
   col,
   sampleData,
   showDelete,
+  typeOptions,
   onUpdate,
   onDelete,
 }: {
   col: WizardColumn;
   sampleData?: Record<string, unknown>[];
   showDelete: boolean;
+  typeOptions: { label: string; value: string }[];
   onUpdate: (patch: Partial<WizardColumn>) => void;
   onDelete: () => void;
 }) {
+  const tc = useTranslations('reports.wizard.columnManager');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: col.key });
 
   return (
@@ -90,7 +87,7 @@ function SortableColumnRow({
       <span
         {...listeners}
         style={{ cursor: 'grab', color: '#9ca3af', padding: '0 2px', flexShrink: 0, touchAction: 'none' }}
-        title="Arrastrar para reordenar"
+        title={tc('dragToReorder')}
       >
         <i className="pi pi-bars" style={{ fontSize: 12 }} />
       </span>
@@ -100,7 +97,7 @@ function SortableColumnRow({
         type="checkbox"
         checked={col.visible}
         onChange={(e) => onUpdate({ visible: e.target.checked })}
-        title="Visibilidad"
+        title={tc('visibility')}
         style={{ cursor: 'pointer', flexShrink: 0 }}
       />
 
@@ -115,12 +112,12 @@ function SortableColumnRow({
       {/* Type selector */}
       <Dropdown
         value={col.type}
-        options={TYPE_OPTIONS}
+        options={typeOptions}
         onChange={(e) => onUpdate({ type: e.value as WizardColumn['type'], currencyCode: e.value === 'currency' ? (col.currencyCode ?? 'USD') : undefined })}
         style={{ flex: '0 0 110px', height: 28, fontSize: 12 }}
         pt={{ input: { style: { height: 26, padding: '0 8px', fontSize: 12 } } }}
       />
-      {/* Currency code — sólo cuando el tipo es moneda */}
+      {/* Currency code — only when the type is currency */}
       {col.type === 'currency' && (
         <Dropdown
           value={col.currencyCode ?? 'USD'}
@@ -153,7 +150,7 @@ function SortableColumnRow({
           type="button"
           onClick={onDelete}
           style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444', padding: '0 2px', flexShrink: 0 }}
-          title="Eliminar columna"
+          title={tc('deleteColumn')}
         >
           <i className="pi pi-trash" style={{ fontSize: 11 }} />
         </button>
@@ -182,6 +179,8 @@ export interface ColumnManagerProps {
 export function ColumnManager({ columns, onChange, sampleData, showDelete = false }: ColumnManagerProps) {
   const [calcOpen, setCalcOpen] = useState(false);
   const t = useTranslations('reports.wizard');
+  const tc = useTranslations('reports.wizard.columnManager');
+  const typeOptions = TYPE_VALUES.map((v) => ({ label: tc(`types.${v}`), value: v }));
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -225,9 +224,9 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
       <div style={{ display: 'flex', gap: 8, padding: '0 8px 6px', fontSize: 11, color: '#9ca3af', fontWeight: 600 }}>
         <span style={{ width: 16 }} />
         <span style={{ width: 16 }} />
-        <span style={{ flex: '1 1 120px' }}>Nombre de columna</span>
-        <span style={{ flex: '0 0 110px' }}>Tipo</span>
-        <span style={{ flex: '0 0 90px' }}>Muestra</span>
+        <span style={{ flex: '1 1 120px' }}>{tc('columnName')}</span>
+        <span style={{ flex: '0 0 110px' }}>{tc('type')}</span>
+        <span style={{ flex: '0 0 90px' }}>{tc('sample')}</span>
         {showDelete && <span style={{ width: 20 }} />}
       </div>
 
@@ -239,6 +238,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
               col={col}
               sampleData={sampleData}
               showDelete={showDelete}
+              typeOptions={typeOptions}
               onUpdate={(patch) => updateColumn(col.key, patch)}
               onDelete={() => deleteColumn(col.key)}
             />
@@ -249,10 +249,10 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
       {/* Footer */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
         <span style={{ fontSize: 11, color: '#9ca3af' }}>
-          {visibleCount} de {columns.length} columnas visibles
+          {tc('visibleCount', { visible: visibleCount, total: columns.length })}
         </span>
         <Button
-          label="+ Columna calculada"
+          label={tc('addCalculatedColumn')}
           text
           size="small"
           style={{ fontSize: 12 }}

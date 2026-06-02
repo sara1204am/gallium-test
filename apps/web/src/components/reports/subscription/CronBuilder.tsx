@@ -14,9 +14,9 @@ interface Props {
 }
 
 const PRESETS = [
-  { label: 'Daily 9am',   value: '0 9 * * *' },
-  { label: 'Weekly Mon',  value: '0 9 * * MON' },
-  { label: 'Monthly 1st', value: '0 9 1 * *' },
+  { labelKey: 'presetDaily',   value: '0 9 * * *' },
+  { labelKey: 'presetWeekly',  value: '0 9 * * MON' },
+  { labelKey: 'presetMonthly', value: '0 9 1 * *' },
 ];
 
 const TIMEZONES = [
@@ -150,10 +150,10 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
           <div className="bg-indigo-100 text-indigo-600 w-8 h-8 flex items-center justify-center rounded-xl shadow-sm">
             <i className="pi pi-sparkles"></i>
           </div>
-          <h2 className="text-xl font-bold text-gray-900">Describe your schedule</h2>
+          <h2 className="text-xl font-bold text-gray-900">{t('describeHeading')}</h2>
           <span className="bg-indigo-100 text-indigo-700 text-xs px-2.5 py-0.5 rounded-full font-bold ml-1">AI</span>
         </div>
-        <p className="text-gray-500 text-sm mb-4">Use natural language to tell us when this report should run.</p>
+        <p className="text-gray-500 text-sm mb-4">{t('describeSubtitle')}</p>
 
         <div className="relative border-2 border-indigo-200 focus-within:border-indigo-500 rounded-2xl bg-white overflow-hidden transition-colors shadow-sm">
           <textarea
@@ -165,14 +165,14 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 void generateWithAi();
               }
             }}
-            placeholder="Send this report every Monday at 9 AM using Bolivia timezone."
+            placeholder={t('aiPromptPlaceholder')}
             className="w-full p-4 pb-16 resize-none outline-none text-[15px] text-gray-800 bg-transparent placeholder:text-gray-400"
             rows={3}
           />
           <div className="absolute bottom-2 right-2 flex items-center gap-4 bg-white/90 backdrop-blur-sm px-2 py-1.5 rounded-xl">
             <span className="text-xs text-gray-400 font-medium tracking-wide">{aiPrompt.length}/300</span>
             <Button
-              label={aiLoading ? "Generating" : "Generate"}
+              label={aiLoading ? t('generating') : t('generate')}
               icon={aiLoading ? "pi pi-spin pi-spinner" : "pi pi-sparkles"}
               className="bg-[var(--color-primary,#4f46e5)] border-none text-white hover:bg-indigo-700 rounded-lg text-sm px-5 py-2.5 font-semibold shadow-md transition-all"
               onClick={() => void generateWithAi()}
@@ -182,10 +182,10 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 mt-3 text-sm text-gray-500">
-          <span className="font-medium text-gray-400">Try examples:</span>
-          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every weekday at 8 AM")}>Every weekday at 8 AM</button>
-          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every 1st of the month at noon")}>Every 1st of the month at noon</button>
-          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt("Every Friday at 6 PM")}>Every Friday at 6 PM</button>
+          <span className="font-medium text-gray-400">{t('tryExamples')}</span>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt(t('exampleWeekday'))}>{t('exampleWeekday')}</button>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt(t('exampleMonthly'))}>{t('exampleMonthly')}</button>
+          <button type="button" className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors text-gray-600 shadow-sm font-medium" onClick={() => setAiPrompt(t('exampleFriday'))}>{t('exampleFriday')}</button>
           <button type="button" className="w-8 h-8 flex items-center justify-center bg-white hover:bg-gray-50 border border-gray-200 rounded-full transition-colors shadow-sm" onClick={() => setAiPrompt("")}><i className="pi pi-refresh text-gray-400 hover:text-gray-600 text-xs transition-colors"></i></button>
         </div>
 
@@ -197,9 +197,9 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
           
           <div className="flex items-center gap-3.5 mb-2 relative z-10">
             <div className="bg-green-500 text-white w-7 h-7 rounded-full flex items-center justify-center shadow-md"><i className="pi pi-check text-sm font-bold"></i></div>
-            <h3 className="text-lg font-bold text-gray-900 tracking-tight">Schedule generated successfully</h3>
+            <h3 className="text-lg font-bold text-gray-900 tracking-tight">{t('generatedSuccessTitle')}</h3>
           </div>
-          <p className="text-gray-500 text-[15px] ml-10 mb-6 relative z-10">You can edit the details below or describe again.</p>
+          <p className="text-gray-500 text-[15px] ml-10 mb-6 relative z-10">{t('generatedSuccessSubtitle')}</p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 ml-10 border-t border-green-200/60 pt-6 relative z-10">
             <div className="flex gap-3.5">
@@ -207,8 +207,8 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 <i className="pi pi-calendar text-green-600 text-lg"></i>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">Frequency</p>
-                <p className="font-bold text-gray-900 text-sm">Custom</p>
+                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">{t('frequencyLabel')}</p>
+                <p className="font-bold text-gray-900 text-sm">{t('frequencyCustom')}</p>
               </div>
             </div>
             <div className="flex gap-3.5 md:border-l md:border-green-200/60 md:pl-6">
@@ -216,7 +216,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 <i className="pi pi-clock text-green-600 text-lg"></i>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">Day &amp; time</p>
+                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">{t('dayTimeLabel')}</p>
                 <p className="font-bold text-gray-900 text-sm line-clamp-2">{aiDesc}</p>
               </div>
             </div>
@@ -225,7 +225,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 <i className="pi pi-globe text-green-600 text-lg"></i>
               </div>
               <div>
-                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">Timezone</p>
+                <p className="text-xs text-gray-500 font-medium tracking-wide uppercase mb-0.5">{t('timezoneTitle')}</p>
                 <p className="font-bold text-gray-900 text-sm leading-tight">{timezoneLabel}</p>
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
 
           <div className="flex justify-center mt-8 relative z-10">
             <button type="button" className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
-              Edit manually <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
+              {t('editManually')} <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
             </button>
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
         {!aiDesc && (
           <div className="flex justify-center mt-6">
             <button type="button" className="text-sm bg-white border border-gray-200 px-5 py-2 rounded-xl text-gray-700 shadow-sm hover:bg-gray-50 hover:text-gray-900 hover:border-gray-300 transition-all flex items-center font-semibold" onClick={() => setShowAdvanced(!showAdvanced)}>
-              Advanced options <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
+              {t('advancedOptions')} <i className={`pi pi-chevron-${showAdvanced ? 'up' : 'down'} text-xs ml-2 text-gray-400 font-bold`}></i>
             </button>
           </div>
         )}
@@ -253,7 +253,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
               <div className="bg-gray-200/60 w-8 h-8 rounded-lg flex items-center justify-center">
                 <i className="pi pi-cog text-gray-600"></i>
               </div>
-              <h3 className="font-bold text-gray-900">Advanced options</h3>
+              <h3 className="font-bold text-gray-900">{t('advancedOptions')}</h3>
             </div>
             
             <div className="flex flex-col gap-2">
@@ -281,7 +281,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
               {PRESETS.map((p) => (
                 <Button
                   key={p.value}
-                  label={p.label}
+                  label={t(p.labelKey)}
                   severity={value === p.value ? undefined : 'secondary'}
                   outlined={value !== p.value}
                   size="small"
@@ -298,8 +298,8 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
       <div className="xl:col-span-1">
         <div className="sticky top-6 border border-gray-200 rounded-[1.25rem] bg-white shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col h-fit">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
-            <h3 className="font-bold text-gray-900 text-[15px]">Schedule preview</h3>
-            <span className="bg-green-50 text-green-700 text-xs px-3 py-1 rounded-full flex items-center gap-1.5 font-bold border border-green-200 shadow-sm"><div className="w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div> Live</span>
+            <h3 className="font-bold text-gray-900 text-[15px]">{t('schedulePreview')}</h3>
+            <span className="bg-green-50 text-green-700 text-xs px-3 py-1 rounded-full flex items-center gap-1.5 font-bold border border-green-200 shadow-sm"><div className="w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div> {t('live')}</span>
           </div>
 
           <div className="px-6 py-8 flex flex-col items-center text-center border-b border-gray-100 bg-white relative overflow-hidden">
@@ -308,7 +308,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
             <div className="w-16 h-16 bg-[#f0fdf4] rounded-2xl flex items-center justify-center mb-5 shadow-sm border border-green-100/50 relative z-10">
               <i className="pi pi-calendar text-green-600 text-2xl"></i>
             </div>
-            <h2 className="text-[19px] font-bold text-gray-900 leading-snug tracking-tight relative z-10">{aiDesc || "Custom Schedule"}</h2>
+            <h2 className="text-[19px] font-bold text-gray-900 leading-snug tracking-tight relative z-10">{aiDesc || t('customSchedule')}</h2>
             <p className="text-sm font-bold text-green-700 mt-3 bg-green-50 px-4 py-1.5 rounded-full inline-block border border-green-100/80 relative z-10">{value}</p>
           </div>
 
@@ -318,7 +318,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 <i className="pi pi-clock text-gray-400 text-sm"></i>
               </div>
               <div>
-                <p className="text-xs text-gray-400 font-bold tracking-wide uppercase mb-0.5">Timezone</p>
+                <p className="text-xs text-gray-400 font-bold tracking-wide uppercase mb-0.5">{t('timezoneTitle')}</p>
                 <p className="text-sm font-bold text-gray-800 leading-tight">{timezoneLabel}</p>
               </div>
             </div>
@@ -327,7 +327,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
           <div className="p-5 border-b border-gray-100 bg-white">
             <div className="flex gap-3 mb-5 items-center">
               <i className="pi pi-history text-gray-400 text-[15px]"></i>
-              <p className="text-[15px] font-bold text-gray-900">Next executions (approx.)</p>
+              <p className="text-[15px] font-bold text-gray-900">{t('nextExecutions')}</p>
             </div>
             <ul className="space-y-3.5">
               {nextRuns.map((run, i) => {
@@ -348,7 +348,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
                 <li className="flex items-center justify-between text-sm pt-2 -mx-2 px-2">
                   <div className="flex items-center gap-3.5">
                     <span className="w-6 h-6 flex items-center justify-center text-gray-300 font-black tracking-[0.2em] text-[10px]">...</span>
-                    <span className="text-gray-500 font-bold">and more</span>
+                    <span className="text-gray-500 font-bold">{t('andMore')}</span>
                   </div>
                 </li>
               )}
@@ -359,8 +359,8 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
             <div className="bg-[#eff6ff] text-blue-800 p-4 rounded-xl flex gap-3.5 text-xs border border-blue-100 shadow-sm">
               <i className="pi pi-info-circle mt-0.5 text-blue-600 text-sm shrink-0 font-bold"></i>
               <div className="space-y-1.5">
-                <p className="font-bold text-blue-900 leading-tight">Times shown in {timezoneLabel}</p>
-                <p className="text-blue-700 leading-tight font-medium">Adjust timezone in advanced options if needed.</p>
+                <p className="font-bold text-blue-900 leading-tight">{t('timesShownIn', { timezone: timezoneLabel })}</p>
+                <p className="text-blue-700 leading-tight font-medium">{t('adjustTimezoneHint')}</p>
               </div>
             </div>
           </div>

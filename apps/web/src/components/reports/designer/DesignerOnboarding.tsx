@@ -1,30 +1,31 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { Button } from 'primereact/button';
+import { useTranslations } from 'next-intl';
 
 interface Step {
-  title: string;
-  description: string;
+  titleKey: string;
+  descriptionKey: string;
   spotlightSelector: string;
   position: 'bottom' | 'left';
 }
 
 const STEPS: Step[] = [
   {
-    title: 'Añadir elementos',
-    description: 'Usa la barra de herramientas para agregar texto, tablas, gráficos, imágenes y más a tu reporte.',
+    titleKey: 'step1Title',
+    descriptionKey: 'step1Description',
     spotlightSelector: '[data-onboarding="toolbar-elements"]',
     position: 'bottom',
   },
   {
-    title: 'El canvas',
-    description: 'Arrastrá y redimensioná los elementos en el canvas. Usá Ctrl+Scroll para hacer zoom.',
+    titleKey: 'step2Title',
+    descriptionKey: 'step2Description',
     spotlightSelector: '[data-onboarding="canvas"]',
     position: 'bottom',
   },
   {
-    title: 'Panel de propiedades',
-    description: 'Seleccioná un elemento para editar su posición, estilo, datos y propiedades específicas.',
+    titleKey: 'step3Title',
+    descriptionKey: 'step3Description',
     spotlightSelector: '[data-onboarding="properties-panel"]',
     position: 'left',
   },
@@ -33,6 +34,7 @@ const STEPS: Step[] = [
 const STORAGE_KEY = 'report-designer-onboarded';
 
 export function DesignerOnboarding() {
+  const t = useTranslations('reports.designer.onboarding');
   const [step, setStep] = useState(0);
   const [visible, setVisible] = useState(false);
   const [spotlightRect, setSpotlightRect] = useState<DOMRect | null>(null);
@@ -157,15 +159,15 @@ export function DesignerOnboarding() {
         </div>
 
         <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6, color: 'var(--color-text-primary)' }}>
-          {current.title}
+          {t(current.titleKey)}
         </div>
         <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginBottom: 16, lineHeight: 1.5 }}>
-          {current.description}
+          {t(current.descriptionKey)}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Button
-            label="Omitir"
+            label={t('skip')}
             size="small"
             text
             severity="secondary"
@@ -173,7 +175,7 @@ export function DesignerOnboarding() {
             style={{ fontSize: 11 }}
           />
           <Button
-            label={step < STEPS.length - 1 ? 'Siguiente' : 'Comenzar'}
+            label={step < STEPS.length - 1 ? t('next') : t('start')}
             size="small"
             onClick={next}
             style={{ fontSize: 11 }}

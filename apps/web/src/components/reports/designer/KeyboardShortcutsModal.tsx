@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 
 interface KeyboardShortcutsModalProps {
@@ -7,58 +8,60 @@ interface KeyboardShortcutsModalProps {
   onHide: () => void;
 }
 
-interface Shortcut { action: string; keys: string[] }
-interface ShortcutSection { title: string; shortcuts: Shortcut[] }
+// Module-scope holds translation KEYS only — resolved with t() inside render.
+// `keys` arrays are keyboard glyphs and are NOT translatable.
+interface Shortcut { actionKey: string; keys: string[] }
+interface ShortcutSection { titleKey: string; shortcuts: Shortcut[] }
 
 const SECTIONS: ShortcutSection[] = [
   {
-    title: 'Edición',
+    titleKey: 'sectionEditing',
     shortcuts: [
-      { action: 'Deshacer', keys: ['Ctrl', 'Z'] },
-      { action: 'Rehacer', keys: ['Ctrl', 'Y'] },
-      { action: 'Copiar', keys: ['Ctrl', 'C'] },
-      { action: 'Cortar', keys: ['Ctrl', 'X'] },
-      { action: 'Pegar', keys: ['Ctrl', 'V'] },
-      { action: 'Duplicar', keys: ['Ctrl', 'D'] },
-      { action: 'Eliminar', keys: ['Delete'] },
-      { action: 'Seleccionar todo', keys: ['Ctrl', 'A'] },
+      { actionKey: 'undo', keys: ['Ctrl', 'Z'] },
+      { actionKey: 'redo', keys: ['Ctrl', 'Y'] },
+      { actionKey: 'copy', keys: ['Ctrl', 'C'] },
+      { actionKey: 'cut', keys: ['Ctrl', 'X'] },
+      { actionKey: 'paste', keys: ['Ctrl', 'V'] },
+      { actionKey: 'duplicate', keys: ['Ctrl', 'D'] },
+      { actionKey: 'delete', keys: ['Delete'] },
+      { actionKey: 'selectAll', keys: ['Ctrl', 'A'] },
     ],
   },
   {
-    title: 'Elementos',
+    titleKey: 'sectionElements',
     shortcuts: [
-      { action: 'Agrupar', keys: ['Ctrl', 'G'] },
-      { action: 'Desagrupar', keys: ['Ctrl', 'Shift', 'G'] },
-      { action: 'Bloquear / Desbloquear', keys: ['Ctrl', 'L'] },
-      { action: 'Traer al frente', keys: ['Ctrl', 'Shift', ']'] },
-      { action: 'Subir capa', keys: ['Ctrl', ']'] },
-      { action: 'Bajar capa', keys: ['Ctrl', '['] },
-      { action: 'Enviar al fondo', keys: ['Ctrl', 'Shift', '['] },
+      { actionKey: 'group', keys: ['Ctrl', 'G'] },
+      { actionKey: 'ungroup', keys: ['Ctrl', 'Shift', 'G'] },
+      { actionKey: 'lockUnlock', keys: ['Ctrl', 'L'] },
+      { actionKey: 'bringToFront', keys: ['Ctrl', 'Shift', ']'] },
+      { actionKey: 'raiseLayer', keys: ['Ctrl', ']'] },
+      { actionKey: 'lowerLayer', keys: ['Ctrl', '['] },
+      { actionKey: 'sendToBack', keys: ['Ctrl', 'Shift', '['] },
     ],
   },
   {
-    title: 'Movimiento',
+    titleKey: 'sectionMovement',
     shortcuts: [
-      { action: 'Mover 1pt', keys: ['↑ ↓ ← →'] },
-      { action: 'Mover 10pt', keys: ['Shift', '↑ ↓ ← →'] },
-      { action: 'Deseleccionar', keys: ['Esc'] },
+      { actionKey: 'move1pt', keys: ['↑ ↓ ← →'] },
+      { actionKey: 'move10pt', keys: ['Shift', '↑ ↓ ← →'] },
+      { actionKey: 'deselect', keys: ['Esc'] },
     ],
   },
   {
-    title: 'Vista',
+    titleKey: 'sectionView',
     shortcuts: [
-      { action: 'Zoom in', keys: ['Ctrl', '+'] },
-      { action: 'Zoom out', keys: ['Ctrl', '-'] },
-      { action: 'Ajustar a página', keys: ['Ctrl', '0'] },
-      { action: '100%', keys: ['Ctrl', '1'] },
+      { actionKey: 'zoomIn', keys: ['Ctrl', '+'] },
+      { actionKey: 'zoomOut', keys: ['Ctrl', '-'] },
+      { actionKey: 'fitToPage', keys: ['Ctrl', '0'] },
+      { actionKey: 'zoom100', keys: ['Ctrl', '1'] },
     ],
   },
   {
-    title: 'Archivo',
+    titleKey: 'sectionFile',
     shortcuts: [
-      { action: 'Guardar', keys: ['Ctrl', 'S'] },
-      { action: 'Vista previa', keys: ['Ctrl', 'P'] },
-      { action: 'Atajos de teclado', keys: ['?'] },
+      { actionKey: 'save', keys: ['Ctrl', 'S'] },
+      { actionKey: 'preview', keys: ['Ctrl', 'P'] },
+      { actionKey: 'keyboardShortcuts', keys: ['?'] },
     ],
   },
 ];
@@ -89,9 +92,10 @@ function Keys({ keys }: { keys: string[] }) {
 }
 
 export function KeyboardShortcutsModal({ visible, onHide }: KeyboardShortcutsModalProps) {
+  const t = useTranslations('reports.designer.shortcuts');
   return (
     <Dialog
-      header="Atajos de teclado"
+      header={t('title')}
       visible={visible}
       onHide={onHide}
       style={{ width: 560 }}
@@ -100,15 +104,15 @@ export function KeyboardShortcutsModal({ visible, onHide }: KeyboardShortcutsMod
     >
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
         {SECTIONS.map((section) => (
-          <div key={section.title}>
+          <div key={section.titleKey}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              {section.title}
+              {t(section.titleKey)}
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <tbody>
                 {section.shortcuts.map((s) => (
-                  <tr key={s.action}>
-                    <td style={{ padding: '4px 0', fontSize: 12, color: 'var(--color-text-primary)' }}>{s.action}</td>
+                  <tr key={s.actionKey}>
+                    <td style={{ padding: '4px 0', fontSize: 12, color: 'var(--color-text-primary)' }}>{t(s.actionKey)}</td>
                     <td style={{ padding: '4px 0', textAlign: 'right' }}>
                       <Keys keys={s.keys} />
                     </td>

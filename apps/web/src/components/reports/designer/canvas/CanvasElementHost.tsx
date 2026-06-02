@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useCallback, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { useDraggable } from '@dnd-kit/core';
 import type { CanvasElement } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
@@ -8,15 +9,15 @@ import './canvas-animations.css';
 const PT_TO_PX = 1.333;
 
 const HANDLE_POSITIONS = [
-  { id: 'nw', cursor: 'nw-resize', style: { top: -4, left: -4 },      label: 'esquina superior izquierda' },
-  { id: 'n',  cursor: 'n-resize',  style: { top: -4, left: '50%', transform: 'translateX(-50%)' }, label: 'borde superior' },
-  { id: 'ne', cursor: 'ne-resize', style: { top: -4, right: -4 },     label: 'esquina superior derecha' },
-  { id: 'e',  cursor: 'e-resize',  style: { top: '50%', right: -4, transform: 'translateY(-50%)' }, label: 'borde derecho' },
-  { id: 'se', cursor: 'se-resize', style: { bottom: -4, right: -4 },  label: 'esquina inferior derecha' },
-  { id: 's',  cursor: 's-resize',  style: { bottom: -4, left: '50%', transform: 'translateX(-50%)' }, label: 'borde inferior' },
-  { id: 'sw', cursor: 'sw-resize', style: { bottom: -4, left: -4 },   label: 'esquina inferior izquierda' },
-  { id: 'w',  cursor: 'w-resize',  style: { top: '50%', left: -4, transform: 'translateY(-50%)' }, label: 'borde izquierdo' },
-];
+  { id: 'nw', cursor: 'nw-resize', style: { top: -4, left: -4 },      labelKey: 'handleTopLeft' },
+  { id: 'n',  cursor: 'n-resize',  style: { top: -4, left: '50%', transform: 'translateX(-50%)' }, labelKey: 'handleTop' },
+  { id: 'ne', cursor: 'ne-resize', style: { top: -4, right: -4 },     labelKey: 'handleTopRight' },
+  { id: 'e',  cursor: 'e-resize',  style: { top: '50%', right: -4, transform: 'translateY(-50%)' }, labelKey: 'handleRight' },
+  { id: 'se', cursor: 'se-resize', style: { bottom: -4, right: -4 },  labelKey: 'handleBottomRight' },
+  { id: 's',  cursor: 's-resize',  style: { bottom: -4, left: '50%', transform: 'translateX(-50%)' }, labelKey: 'handleBottom' },
+  { id: 'sw', cursor: 'sw-resize', style: { bottom: -4, left: -4 },   labelKey: 'handleBottomLeft' },
+  { id: 'w',  cursor: 'w-resize',  style: { top: '50%', left: -4, transform: 'translateY(-50%)' }, labelKey: 'handleLeft' },
+] as const;
 
 interface CanvasElementHostProps {
   element: CanvasElement;
@@ -55,6 +56,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
   pageDimensions,
   children,
 }: CanvasElementHostProps) {
+  const t = useTranslations('reports.designer.canvas');
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: element.id,
     disabled: element.locked,
@@ -174,7 +176,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
       }}
       onMouseEnter={() => onHover(element.id)}
       onMouseLeave={() => onHover(null)}
-      aria-label={`Elemento ${element.type} ${String(element.props['name'] ?? element.id)}`}
+      aria-label={t('elementAriaLabel', { type: element.type, name: String(element.props['name'] ?? element.id) })}
       {...(element.locked ? {} : { ...listeners, ...attributes })}
     >
       {/* Content */}
@@ -218,7 +220,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
             // biome-ignore lint/a11y/useAriaPropsSupportedByRole: decorative resize handle; aria-label aids tooling, no interactive role needed
             <div
               key={h.id}
-              aria-label={`Redimensionar desde ${h.label}`}
+              aria-label={t('resizeFrom', { handle: t(h.labelKey) })}
               onMouseDown={(e) => handleResizeMouseDown(e, h.id)}
               style={{
                 position: 'absolute',

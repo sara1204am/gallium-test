@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
 import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { ToggleButton } from 'primereact/togglebutton';
@@ -37,6 +38,7 @@ interface JsonTabProps {
 }
 
 function JsonTab({ rawJson, onChange, onParsed }: JsonTabProps) {
+  const t = useTranslations('reports.wizard.static');
   const [status, setStatus] = useState<'idle' | 'ok' | 'warn' | 'error'>('idle');
   const [statusMsg, setStatusMsg] = useState('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,17 +51,17 @@ function JsonTab({ rawJson, onChange, onParsed }: JsonTabProps) {
         const parsed = JSON.parse(rawJson) as unknown;
         if (!Array.isArray(parsed)) {
           setStatus('warn');
-          setStatusMsg('El JSON debe ser un array de objetos [ { … } ]');
+          setStatusMsg(t('jsonMustBeArray'));
           return;
         }
         const rows = parsed as Record<string, unknown>[];
         const cols = rowsToColumns(rows);
         setStatus('ok');
-        setStatusMsg(`${rows.length} registro(s) detectado(s), ${cols.length} columna(s)`);
+        setStatusMsg(t('recordsDetected', { rows: rows.length, columns: cols.length }));
         onParsed(rows, cols);
       } catch (e) {
         setStatus('error');
-        setStatusMsg((e as Error).message ?? 'JSON inválido');
+        setStatusMsg((e as Error).message ?? t('jsonInvalid'));
       }
     }, 500);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
@@ -79,15 +81,15 @@ function JsonTab({ rawJson, onChange, onParsed }: JsonTabProps) {
     <div className="flex flex-col gap-3">
       {/* Toolbar */}
       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-        <Button label="Formatear" icon="pi pi-code" text size="small" disabled={!rawJson.trim()} onClick={handleFormat} />
-        <Button label="Limpiar" icon="pi pi-trash" text severity="danger" size="small" disabled={!rawJson.trim()} onClick={() => { onChange(''); setStatus('idle'); setStatusMsg(''); }} />
+        <Button label={t('format')} icon="pi pi-code" text size="small" disabled={!rawJson.trim()} onClick={handleFormat} />
+        <Button label={t('clear')} icon="pi pi-trash" text severity="danger" size="small" disabled={!rawJson.trim()} onClick={() => { onChange(''); setStatus('idle'); setStatusMsg(''); }} />
       </div>
 
       {/* Editor */}
       <textarea
         value={rawJson}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={'[\n  { "campo1": "valor1", "campo2": 123 },\n  { "campo1": "valor2", "campo2": 456 }\n]'}
+        placeholder={t('jsonPlaceholder')}
         spellCheck={false}
         style={{
           width: '100%',
@@ -135,16 +137,19 @@ function InteractivePreview({
   onDeleteColumn,
   onRenameColumn,
 }: InteractivePreviewProps) {
+  const t = useTranslations('reports.wizard.static');
   const displayRows = rows.slice(0, 15); // Show first 15 rows for preview editing
 
   return (
     <div className="flex flex-col gap-2 mt-4">
       <div className="flex justify-between items-center text-xs text-gray-500">
         <span>
-          Edita el nombre de las columnas o haz clic en la <span className="text-red-500 font-bold">×</span> para borrarlas. Elimina filas usando la papelera.
+          {t.rich('previewHint', {
+            x: (chunks) => <span className="text-red-500 font-bold">{chunks}</span>,
+          })}
         </span>
         <span className="font-semibold text-gray-700">
-          {columns.length} col. × {rows.length} filas
+          {t('colsByRows', { columns: columns.length, rows: rows.length })}
         </span>
       </div>
 
@@ -195,7 +200,7 @@ function InteractivePreview({
                         e.target.style.border = '1px solid transparent';
                         e.target.style.background = 'transparent';
                       }}
-                      title="Editar nombre de columna"
+                      title={t('editColumnName')}
                     />
                     <button
                       type="button"
@@ -214,7 +219,7 @@ function InteractivePreview({
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = '#fee2e2'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.background = 'none'; }}
-                      title="Eliminar columna"
+                      title={t('deleteColumn')}
                     >
                       <i className="pi pi-times" style={{ fontSize: 9, fontWeight: 'bold' }} />
                     </button>
@@ -250,7 +255,7 @@ function InteractivePreview({
                     }}
                     onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = '#fee2e2'; }}
                     onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.background = 'none'; }}
-                    title="Eliminar fila"
+                    title={t('deleteRow')}
                   >
                     <i className="pi pi-trash" style={{ fontSize: 10 }} />
                   </button>
@@ -297,6 +302,7 @@ interface FileTabProps {
 }
 
 function FileTab({ data, onParsed }: FileTabProps) {
+  const t = useTranslations('reports.wizard.static');
   const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -333,7 +339,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
     try {
       const res = await fetch('/api/reports/wizard/csv-parse', { method: 'POST', body: form, credentials: 'include' });
       if (!res.ok) {
-        let errMsg = `Error ${res.status}`;
+        let errMsg = t('errorWithStatus', { status: res.status });
         try {
           const resData = await res.json() as { error?: any };
           if (resData.error) {
@@ -382,8 +388,8 @@ function FileTab({ data, onParsed }: FileTabProps) {
 
   function handleFile(file: File) {
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-    if (!['csv', 'xlsx', 'xls'].includes(ext)) { setError('Formato no soportado. Usá .csv, .xlsx o .xls'); return; }
-    if (file.size > 10 * 1024 * 1024) { setError('El archivo supera el límite de 10 MB'); return; }
+    if (!['csv', 'xlsx', 'xls'].includes(ext)) { setError(t('unsupportedFormat')); return; }
+    if (file.size > 10 * 1024 * 1024) { setError(t('fileTooLarge')); return; }
     fileRef.current = file;
     void parseFile(file);
   }
@@ -436,7 +442,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
       const oldCols = [...columns];
       const newCols: WizardColumn[] = oldCols.map((col, idx) => ({
         key: `col_${idx + 1}`,
-        label: `Columna ${idx + 1}`,
+        label: t('columnLabel', { index: idx + 1 }),
         type: 'text',
         visible: true,
       }));
@@ -516,9 +522,9 @@ function FileTab({ data, onParsed }: FileTabProps) {
         <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
         <i className="pi pi-upload" style={{ fontSize: 28, color: '#6b7280', marginBottom: 8, display: 'block' }} />
         <div style={{ fontWeight: 600, fontSize: 14, color: '#374151' }}>
-          {fileName || 'Arrastrá un archivo o hacé clic para seleccionar'}
+          {fileName || t('dropzonePrompt')}
         </div>
-        <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>CSV, XLSX, XLS — máx. 10 MB</div>
+        <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>{t('dropzoneFormats')}</div>
       </div>
 
       {error && (
@@ -531,7 +537,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
       {/* Sheet selector */}
       {sheets.length > 1 && (
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium">Hoja</label>
+          <label className="text-sm font-medium">{t('sheet')}</label>
           <Dropdown
             value={selectedSheet}
             options={sheets.map((s) => ({ label: s, value: s }))}
@@ -548,12 +554,12 @@ function FileTab({ data, onParsed }: FileTabProps) {
           <ToggleButton
             checked={useHeader}
             onChange={(e) => handleToggleHeader(e.value)}
-            onLabel="Primera fila = encabezado"
-            offLabel="Sin encabezado"
+            onLabel={t('firstRowIsHeader')}
+            offLabel={t('noHeader')}
             pt={{ box: { style: { fontSize: 12, padding: '4px 10px' } } }}
           />
           <Button
-            label="Restablecer original"
+            label={t('resetOriginal')}
             icon="pi pi-refresh"
             outlined
             severity="secondary"
@@ -580,7 +586,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
       {loading && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: '#6b7280' }}>
           <i className="pi pi-spin pi-spinner" style={{ fontSize: 18 }} />
-          <span style={{ fontSize: 13 }}>Procesando y cargando archivo…</span>
+          <span style={{ fontSize: 13 }}>{t('processingFile')}</span>
         </div>
       )}
     </div>
@@ -595,6 +601,7 @@ interface Props {
 }
 
 export function WizardStepStatic({ data, onUpdate }: Props) {
+  const t = useTranslations('reports.wizard.static');
   const [tab, setTab] = useState<'json' | 'file'>(data.staticConfig?.source === 'csv' ? 'file' : 'json');
 
   const rawJson = data.staticConfig?.rawJson ?? '';
@@ -621,34 +628,34 @@ export function WizardStepStatic({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Datos estáticos</h2>
-        <p className="text-sm text-gray-500 mt-1">Pegá un JSON o importá un CSV/Excel con los datos del reporte.</p>
+        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
+        <p className="text-sm text-gray-500 mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', borderBottom: '1px solid #e5e7eb', gap: 0 }}>
-        {(['json', 'file'] as const).map((t) => (
+        {(['json', 'file'] as const).map((tabKey) => (
           <button
-            key={t}
+            key={tabKey}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(tabKey)}
             style={{
               padding: '8px 18px',
               fontSize: 13,
-              fontWeight: tab === t ? 600 : 400,
-              color: tab === t ? 'var(--color-primary, #2563eb)' : '#6b7280',
+              fontWeight: tab === tabKey ? 600 : 400,
+              color: tab === tabKey ? 'var(--color-primary, #2563eb)' : '#6b7280',
               borderTop: 'none',
               borderLeft: 'none',
               borderRight: 'none',
-              borderBottom: `2px solid ${tab === t ? 'var(--color-primary, #2563eb)' : 'transparent'}`,
+              borderBottom: `2px solid ${tab === tabKey ? 'var(--color-primary, #2563eb)' : 'transparent'}`,
               background: 'none',
               cursor: 'pointer',
               transition: 'all 0.15s',
               marginBottom: -1,
             }}
           >
-            <i className={`pi ${t === 'json' ? 'pi-code' : 'pi-file-import'}`} style={{ marginRight: 6 }} />
-            {t === 'json' ? 'Pegar JSON' : 'Importar archivo'}
+            <i className={`pi ${tabKey === 'json' ? 'pi-code' : 'pi-file-import'}`} style={{ marginRight: 6 }} />
+            {tabKey === 'json' ? t('tabPasteJson') : t('tabImportFile')}
           </button>
         ))}
       </div>

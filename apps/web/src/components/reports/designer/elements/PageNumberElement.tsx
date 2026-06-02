@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 interface PageNumberElementProps {
@@ -12,10 +13,11 @@ interface PageNumberElementProps {
 export const PageNumberElement = React.memo(function PageNumberElement({
   element, pageIndex, totalPages,
 }: PageNumberElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as { prefix?: string; suffix?: string; format?: string };
-  const prefix = props.prefix ?? 'Pág. ';
+  const prefix = props.prefix ?? t('pageNumberPrefix');
   const suffix = props.suffix ?? '';
-  const text = `${prefix}${pageIndex} de ${totalPages}${suffix}`;
+  const text = `${prefix}${t('pageNumberOf', { current: pageIndex, total: totalPages })}${suffix}`;
   const s = element.style ?? {};
 
   return (

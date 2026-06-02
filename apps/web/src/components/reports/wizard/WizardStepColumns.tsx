@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { ColumnManager } from './shared/ColumnManager';
 import { DataPreview } from './shared/DataPreview';
 import type { WizardData } from './wizard.types';
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function WizardStepColumns({ data, onUpdate }: Props) {
+  const t = useTranslations('reports.wizard.columnsStep');
   const columns = data.columns ?? [];
   const rows = data.rawData ?? [];
   const isStatic = data.dsType === 'static';
@@ -18,9 +20,9 @@ export function WizardStepColumns({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Columnas</h2>
+        <h2 className="text-lg font-semibold text-gray-900">{t('heading')}</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Configurá qué columnas se incluirán en el reporte: nombre, tipo, visibilidad y orden.
+          {t('description')}
         </p>
       </div>
 
@@ -33,7 +35,7 @@ export function WizardStepColumns({ data, onUpdate }: Props) {
 
       {rows.length > 0 && columns.length > 0 && (
         <div>
-          <p className="text-sm font-medium text-gray-600 mb-2">Vista previa con la configuración actual</p>
+          <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
           <DataPreview columns={columns} rows={rows} maxRows={5} totalRows={rows.length} />
         </div>
       )}

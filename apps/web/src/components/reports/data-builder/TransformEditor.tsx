@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 interface TransformStep {
   type: 'filter' | 'map' | 'sort' | 'limit';
   expression: string;
@@ -13,6 +15,13 @@ interface Props {
 const STEP_TYPES: TransformStep['type'][] = ['filter', 'map', 'sort', 'limit'];
 
 export default function TransformEditor({ steps, onChange }: Props) {
+  const t = useTranslations('reports.dataBuilder');
+  const STEP_TYPE_LABELS: Record<TransformStep['type'], string> = {
+    filter: t('stepFilter'),
+    map:    t('stepMap'),
+    sort:   t('stepSort'),
+    limit:  t('stepLimit'),
+  };
   function addStep() {
     onChange([...steps, { type: 'filter', expression: '' }]);
   }
@@ -28,18 +37,18 @@ export default function TransformEditor({ steps, onChange }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Transform pipeline</h3>
+        <h3 className="text-sm font-semibold">{t('transformPipeline')}</h3>
         <button
           type="button"
           onClick={addStep}
           className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
         >
-          + Step
+          {t('addStep')}
         </button>
       </div>
 
       {steps.length === 0 && (
-        <p className="text-muted-foreground text-xs">No transforms. Data passes through unchanged.</p>
+        <p className="text-muted-foreground text-xs">{t('noTransforms')}</p>
       )}
 
       <ol className="space-y-2">
@@ -52,15 +61,15 @@ export default function TransformEditor({ steps, onChange }: Props) {
               onChange={(e) => updateStep(i, { type: e.target.value as TransformStep['type'] })}
               className="rounded border border-gray-300 px-2 py-1 text-xs"
             >
-              {STEP_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
+              {STEP_TYPES.map((st) => (
+                <option key={st} value={st}>{STEP_TYPE_LABELS[st]}</option>
               ))}
             </select>
             <input
               type="text"
               value={step.expression}
               onChange={(e) => updateStep(i, { expression: e.target.value })}
-              placeholder={step.type === 'limit' ? '10' : 'expression'}
+              placeholder={step.type === 'limit' ? '10' : t('expression')}
               className="flex-1 rounded border border-gray-300 px-2 py-1 text-xs font-mono"
             />
             <button

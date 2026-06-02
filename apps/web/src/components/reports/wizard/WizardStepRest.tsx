@@ -1,6 +1,7 @@
 // [WIZ-EPIC]
 'use client';
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
@@ -144,6 +145,7 @@ interface Props {
 }
 
 export function WizardStepRest({ data, onUpdate }: Props) {
+  const t = useTranslations('reports.wizard.rest');
   const cfg = data.restConfig;
 
   const [url, setUrl] = useState(cfg?.url ?? '');
@@ -238,7 +240,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
         rows: [],
         totalRows: 0,
         columns: [],
-        error: 'Error de conexión con el proxy del servidor.',
+        error: t('proxyConnectionError'),
         statusCode: 500,
       });
     } finally {
@@ -256,9 +258,9 @@ export function WizardStepRest({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Configurar REST API</h2>
+        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
         <p className="text-sm text-gray-500 mt-1">
-          Configura una petición HTTP externa. Soporta interpolación mediante marcadores{' '}
+          {t('subtitle')}{' '}
           <code className="text-xs bg-gray-100 px-1 py-0.5 rounded text-primary">
             {`{{params.mi_parametro}}`}
           </code>
@@ -267,7 +269,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
 
       {/* URL & Method row */}
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-gray-700">URL del Endpoint</label>
+        <label className="text-sm font-medium text-gray-700">{t('endpointUrl')}</label>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Dropdown
             value={method}
@@ -298,7 +300,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
               onUpdate({ restConfig: { ...cfg, url: e.target.value } });
             }}
             onBlur={handleUrlBlur}
-            placeholder="https://api.ejemplo.com/recurso"
+            placeholder={t('urlPlaceholder')}
             className="flex-1"
             style={{ height: 36, fontSize: 13 }}
             required
@@ -309,13 +311,13 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       {/* POST Body Textarea */}
       {method === 'POST' && (
         <div className="flex flex-col gap-1.5 p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <label className="text-xs font-semibold text-gray-700">Body de la petición (JSON)</label>
+          <label className="text-xs font-semibold text-gray-700">{t('requestBody')}</label>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             onBlur={handleBodyBlur}
             rows={5}
-            placeholder={`{\n  "status": "{{params.status}}"\n}`}
+            placeholder={t('bodyPlaceholder')}
             spellCheck={false}
             className="w-full rounded border border-gray-300 p-2 font-mono text-xs focus:border-primary focus:outline-none"
           />
@@ -329,7 +331,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
           onClick={() => setHeadersExpanded(!headersExpanded)}
           className="w-full flex justify-between items-center px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
         >
-          <span>Headers HTTP Opcionales ({headersList.filter((h) => h.key.trim()).length})</span>
+          <span>{t('optionalHeaders', { count: headersList.filter((h) => h.key.trim()).length })}</span>
           <i className={`pi pi-chevron-${headersExpanded ? 'up' : 'down'}`} style={{ fontSize: 10 }} />
         </button>
         {headersExpanded && (
@@ -340,9 +342,9 @@ export function WizardStepRest({ data, onUpdate }: Props) {
                 setHeadersList(newList);
                 updateParentConfig({ headers: listToRecord(newList) });
               }}
-              placeholderKey="Header-Name"
-              placeholderVal="value"
-              addButtonLabel="+ Agregar header"
+              placeholderKey={t('headerNamePlaceholder')}
+              placeholderVal={t('headerValuePlaceholder')}
+              addButtonLabel={t('addHeader')}
             />
           </div>
         )}
@@ -355,16 +357,17 @@ export function WizardStepRest({ data, onUpdate }: Props) {
           onClick={() => setParamsExpanded(!paramsExpanded)}
           className="w-full flex justify-between items-center px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
         >
-          <span>Parámetros de prueba ({paramsList.filter((p) => p.key.trim()).length})</span>
+          <span>{t('testParams', { count: paramsList.filter((p) => p.key.trim()).length })}</span>
           <i className={`pi pi-chevron-${paramsExpanded ? 'up' : 'down'}`} style={{ fontSize: 10 }} />
         </button>
         {paramsExpanded && (
           <div className="p-3 border-t border-gray-200 bg-white">
             <p className="text-[11px] text-gray-400 mb-2">
-              Ingresa los valores reales que reemplazarán a las variables{' '}
-              <code className="text-[10px] bg-gray-50 px-1 py-0.2 rounded font-mono">{`{{params.mi_variable}}`}
-              </code>{' '}
-              tanto en la URL como en el Body.
+              {t.rich('paramsHint', {
+                code: () => (
+                  <code className="text-[10px] bg-gray-50 px-1 py-0.2 rounded font-mono">{`{{params.mi_variable}}`}</code>
+                ),
+              })}
             </p>
             <KeyValEditor
               list={paramsList}
@@ -372,9 +375,9 @@ export function WizardStepRest({ data, onUpdate }: Props) {
                 setParamsList(newList);
                 updateParentConfig({ params: listToRecord(newList) });
               }}
-              placeholderKey="mi_variable"
-              placeholderVal="valor_real"
-              addButtonLabel="+ Agregar parámetro"
+              placeholderKey={t('paramNamePlaceholder')}
+              placeholderVal={t('paramValuePlaceholder')}
+              addButtonLabel={t('addParam')}
             />
           </div>
         )}
@@ -383,7 +386,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       {/* Test and preview triggers */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Button
-          label={previewing ? 'Conectando…' : 'Probar conexión'}
+          label={previewing ? t('connecting') : t('testConnection')}
           icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
           disabled={previewing || !url.trim()}
           onClick={() => void handleTestConnection()}
@@ -391,7 +394,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
         {preview && !preview.error && (
           <span style={{ fontSize: 12, color: '#16a34a', display: 'flex', alignItems: 'center', gap: 4 }}>
             <i className="pi pi-check-circle" />
-            {preview.totalRows} registro(s) encontrado(s)
+            {t('recordsFound', { count: preview.totalRows })}
           </span>
         )}
       </div>
@@ -401,7 +404,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#dc2626', padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
           <i className="pi pi-times-circle" />
           <span>
-            {preview.statusCode ? `[HTTP ${preview.statusCode}] ` : ''}
+            {preview.statusCode ? t('httpStatusPrefix', { status: preview.statusCode }) : ''}
             {preview.error}
           </span>
         </div>
@@ -410,14 +413,14 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       {/* Preview results */}
       {preview && !preview.error && preview.rows.length > 0 && (
         <div>
-          <p className="text-sm font-medium text-gray-600 mb-2">Vista previa de los datos obtenidos</p>
+          <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
           <DataPreview columns={previewCols} rows={preview.rows} maxRows={10} totalRows={preview.totalRows} />
         </div>
       )}
 
       {preview && !preview.error && preview.rows.length === 0 && (
         <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
-          La petición funcionó pero retornó una lista vacía.
+          {t('emptyList')}
         </div>
       )}
     </div>

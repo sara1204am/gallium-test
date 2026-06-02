@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
@@ -47,6 +48,7 @@ function ParamEditor({
   params: Record<string, string>;
   onChange: (p: Record<string, string>) => void;
 }) {
+  const t = useTranslations('reports.wizard.internal');
   const entries = Object.entries(params);
   const rows = entries.length > 0 ? entries : [['', ''] as [string, string]];
 
@@ -63,7 +65,7 @@ function ParamEditor({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-gray-400 italic">
-        Si no completás el valor se usará el valor por defecto del sistema.
+        {t('paramDefaultHint')}
       </p>
       <div className="flex flex-col gap-1.5">
         {rows.map(([k, v], i) => (
@@ -71,13 +73,13 @@ function ParamEditor({
             <InputText
               value={k}
               onChange={(e) => set(k, e.target.value, v)}
-              placeholder="parámetro"
+              placeholder={t('paramNamePlaceholder')}
               style={{ flex: 1, height: 30, fontSize: 12, padding: '0 8px' }}
             />
             <InputText
               value={v}
               onChange={(e) => set(k, k, e.target.value)}
-              placeholder="valor de prueba"
+              placeholder={t('paramValuePlaceholder')}
               style={{ flex: 1, height: 30, fontSize: 12, padding: '0 8px' }}
             />
             {k && (
@@ -94,7 +96,7 @@ function ParamEditor({
       </div>
       {entries.length > 0 && (
         <Button
-          label="+ Agregar parámetro"
+          label={t('addParam')}
           text size="small"
           style={{ fontSize: 12, alignSelf: 'flex-start' }}
           onClick={() => onChange({ ...params, '': '' })}
@@ -102,7 +104,7 @@ function ParamEditor({
       )}
       {entries.length === 0 && (
         <Button
-          label="+ Agregar parámetro"
+          label={t('addParam')}
           text size="small"
           style={{ fontSize: 12, alignSelf: 'flex-start' }}
           onClick={() => onChange({ '': '' })}
@@ -148,6 +150,7 @@ interface Props {
 }
 
 export function WizardStepInternal({ data, onUpdate }: Props) {
+  const t = useTranslations('reports.wizard.internal');
   const [queries, setQueries] = useState<QueryMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewing, setPreviewing] = useState(false);
@@ -188,7 +191,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
         onUpdate({ rawData: data.rows, columns: cols, internalConfig: { queryKey, rowMode, params } });
       }
     } catch {
-      setPreview({ rows: [], totalRows: 0, columns: [], error: 'Error de conexión' });
+      setPreview({ rows: [], totalRows: 0, columns: [], error: t('connectionError') });
     } finally {
       setPreviewing(false);
     }
@@ -202,16 +205,16 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Consulta interna</h2>
-        <p className="text-sm text-gray-500 mt-1">Seleccioná una de las consultas aprobadas del sistema.</p>
+        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
+        <p className="text-sm text-gray-500 mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Query selector */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700">Consulta</label>
+        <label className="text-sm font-medium text-gray-700">{t('queryLabel')}</label>
         {loading ? (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#9ca3af', fontSize: 13 }}>
-            <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> Cargando consultas…
+            <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> {t('loadingQueries')}
           </div>
         ) : (
           <Dropdown
@@ -228,7 +231,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
               updateCfg({ queryKey: newKey, params: defaultParams }); 
               setPreview(null); 
             }}
-            placeholder="Seleccioná una consulta"
+            placeholder={t('selectQuery')}
             className="w-full"
             filter
           />
@@ -239,7 +242,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
         <>
           {/* Row mode radio */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-700">Tipo de resultado</label>
+            <label className="text-sm font-medium text-gray-700">{t('resultType')}</label>
             <div style={{ display: 'flex', gap: 12 }}>
               {(['multiple', 'single'] as const).map((mode) => (
                 <label
@@ -267,10 +270,10 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
                   />
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 13, color: rowMode === mode ? '#1d4ed8' : '#374151' }}>
-                      {mode === 'multiple' ? 'Múltiples registros' : 'Registro único'}
+                      {mode === 'multiple' ? t('multipleRecords') : t('singleRecord')}
                     </div>
                     <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-                      {mode === 'multiple' ? 'Tabla con varios registros' : 'Un registro — valores como etiquetas'}
+                      {mode === 'multiple' ? t('multipleRecordsDesc') : t('singleRecordDesc')}
                     </div>
                   </div>
                 </label>
@@ -280,14 +283,14 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
 
           {/* Params */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-700">Parámetros de prueba</label>
+            <label className="text-sm font-medium text-gray-700">{t('testParams')}</label>
             <ParamEditor params={params} onChange={(p) => updateCfg({ params: p })} />
           </div>
 
           {/* Preview button */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Button
-              label={previewing ? 'Ejecutando…' : 'Ver datos'}
+              label={previewing ? t('running') : t('viewData')}
               icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
               disabled={previewing}
               onClick={() => void handlePreview()}
@@ -295,7 +298,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
             {preview && !preview.error && (
               <span style={{ fontSize: 12, color: '#16a34a' }}>
                 <i className="pi pi-check-circle" style={{ marginRight: 4 }} />
-                {preview.totalRows} registro(s) encontrado(s)
+                {t('recordsFound', { count: preview.totalRows })}
               </span>
             )}
           </div>
@@ -311,7 +314,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
           {/* Preview results */}
           {preview && !preview.error && preview.rows.length > 0 && (
             <div>
-              <p className="text-sm font-medium text-gray-600 mb-2">Vista previa</p>
+              <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
               {rowMode === 'single' ? (
                 <SingleRowDisplay row={preview.rows[0]!} columns={previewCols} />
               ) : (
@@ -322,7 +325,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
 
           {preview && !preview.error && preview.rows.length === 0 && (
             <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
-              La consulta no devolvió registros con los parámetros ingresados.
+              {t('noRecordsForParams')}
             </div>
           )}
         </>

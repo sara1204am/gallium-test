@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { Datasource } from '@ga10/shared';
 import DatasourceEditor from './DatasourceEditor';
 
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function DatasourceManager({ datasources, onChange }: Props) {
+  const t = useTranslations('reports.dataBuilder');
   const [editing, setEditing] = useState<Datasource | null>(null);
   const [isNew, setIsNew] = useState(false);
 
@@ -49,18 +51,18 @@ export default function DatasourceManager({ datasources, onChange }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Datasources</h3>
+        <h3 className="text-sm font-semibold">{t('datasources')}</h3>
         <button
           type="button"
           onClick={handleAddNew}
           className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
         >
-          + Add
+          {t('add')}
         </button>
       </div>
 
       {datasources.length === 0 && (
-        <p className="text-muted-foreground text-xs">No datasources configured.</p>
+        <p className="text-muted-foreground text-xs">{t('noDatasourcesConfigured')}</p>
       )}
 
       <ul className="space-y-2">
@@ -70,7 +72,7 @@ export default function DatasourceManager({ datasources, onChange }: Props) {
             className="flex items-center justify-between rounded border border-gray-200 px-3 py-2 text-sm"
           >
             <div>
-              <span className="font-medium">{ds.queryKey ?? ds.url ?? 'static'}</span>
+              <span className="font-medium">{ds.queryKey ?? ds.url ?? t('staticFallback')}</span>
               <span className="text-muted-foreground ml-2 text-xs">[{ds.type}]</span>
             </div>
             <div className="flex gap-2">
@@ -79,14 +81,14 @@ export default function DatasourceManager({ datasources, onChange }: Props) {
                 onClick={() => setEditing(ds)}
                 className="text-xs text-blue-600 hover:underline"
               >
-                Edit
+                {t('edit')}
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(ds.id)}
                 className="text-xs text-red-600 hover:underline"
               >
-                Remove
+                {t('remove')}
               </button>
             </div>
           </li>

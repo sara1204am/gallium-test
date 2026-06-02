@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 import type { ChartType, ChartData, ChartOptions } from 'chart.js';
 import {
@@ -39,6 +40,7 @@ interface ChartElementProps {
 type SupportedChartType = 'bar' | 'line' | 'pie' | 'doughnut' | 'radar' | 'scatter';
 
 export const ChartElement = React.memo(function ChartElement({ element, mockData = {} }: ChartElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart | null>(null);
 
@@ -110,7 +112,7 @@ export const ChartElement = React.memo(function ChartElement({ element, mockData
     const data: ChartData = {
       labels: isScatter ? undefined : labels,
       datasets: [{
-        label: element.props['label'] as string ?? 'Serie',
+        label: element.props['label'] as string ?? t('chartSeriesLabel'),
         data: dataPoints,
         backgroundColor: isPie ? PALETTE : baseColor,
         borderColor: isPie ? PALETTE.map((c) => c.replace('0.8', '1')) : baseColor,

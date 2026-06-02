@@ -5,6 +5,7 @@
 // is shown below. DatasourceManager.tsx stays in place for future multi-DS support.
 
 import React, { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -34,24 +35,26 @@ function deriveColumns(ds: Datasource): WizardColumn[] {
   return keys.map((key) => ({ key, label: key, type: 'text' as const, visible: true }));
 }
 
-function typeLabel(type: Datasource['type']): string {
+type T = ReturnType<typeof useTranslations>;
+
+function typeLabel(type: Datasource['type'], t: T): string {
   const MAP: Record<string, string> = {
-    'prisma-query': 'Base de datos',
-    'internal':     'Consulta interna',
-    'rest-api':     'REST API',
-    'graphql':      'GraphQL',
-    'static':       'Datos estáticos',
+    'prisma-query': t('modalTypeDatabase'),
+    'internal':     t('modalTypeInternal'),
+    'rest-api':     t('typeRestApi'),
+    'graphql':      t('typeGraphql'),
+    'static':       t('typeStatic'),
   };
   return MAP[type] ?? type;
 }
 
-function originLabel(ds: Datasource): string {
+function originLabel(ds: Datasource, t: T): string {
   switch (ds.type) {
     case 'prisma-query': return ds.model ?? '—';
     case 'internal':     return ds.queryKey ?? '—';
     case 'rest-api':
     case 'graphql':      return ds.url ?? '—';
-    case 'static':       return 'Datos estáticos';
+    case 'static':       return t('typeStatic');
     default:             return '—';
   }
 }
@@ -59,6 +62,7 @@ function originLabel(ds: Datasource): string {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & { datasource: Datasource }) {
+  const t = useTranslations('reports.dataBuilder');
   const [columns,    setColumns]    = useState<WizardColumn[]>(() => deriveColumns(datasource));
   const [whereStr,   setWhereStr]   = useState(() =>
     datasource.where ? JSON.stringify(datasource.where, null, 2) : '{}',
@@ -82,9 +86,9 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
 
     if (datasource.type === 'prisma-query') {
       try { where = JSON.parse(whereStr) as Record<string, unknown>; setWhereError(null); }
-      catch { setWhereError('JSON inválido'); return; }
+      catch { setWhereError(t('invalidJson')); return; }
       try { orderBy = JSON.parse(orderByStr) as Record<string, 'asc' | 'desc'>; setOrderByError(null); }
-      catch { setOrderByError('JSON inválido'); return; }
+      catch { setOrderByError(t('invalidJson')); return; }
     }
 
     onSave({
@@ -99,14 +103,14 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <i className="pi pi-database" style={{ fontSize: 16, color: '#4f46e5' }} />
-      <span style={{ fontWeight: 700, fontSize: 15 }}>Origen de datos</span>
+      <span style={{ fontWeight: 700, fontSize: 15 }}>{t('dataSource')}</span>
     </div>
   );
 
   const footer = (
     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-      <Button label="Cancelar" severity="secondary" outlined size="small" onClick={onHide} />
-      <Button label="Guardar cambios" icon="pi pi-check" size="small" onClick={handleSave} />
+      <Button label={t('cancel')} severity="secondary" outlined size="small" onClick={onHide} />
+      <Button label={t('saveChanges')} icon="pi pi-check" size="small" onClick={handleSave} />
     </div>
   );
 
@@ -130,20 +134,20 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
           background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>TIPO</span>
+            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('typeUpper')}</span>
             <span style={{ fontSize: 12, fontWeight: 600, color: '#4f46e5', background: '#ede9fe', padding: '2px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>
-              {typeLabel(datasource.type)}
+              {typeLabel(datasource.type, t)}
             </span>
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>ORIGEN</span>
+            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('originUpper')}</span>
             <span style={{ fontSize: 13, color: '#374151', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {originLabel(datasource)}
+              {originLabel(datasource, t)}
             </span>
           </div>
           {datasource.name && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>NOMBRE</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('nameUpper')}</span>
               <span style={{ fontSize: 13, color: '#374151', fontWeight: 500 }}>{datasource.name}</span>
             </div>
           )}
@@ -153,7 +157,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {datasource.type === 'prisma-query' && (
           <div style={{ display: 'flex', gap: 12 }}>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>Filtros (WHERE)</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('filtersWhere')}</label>
               <InputTextarea
                 value={whereStr}
                 onChange={(e) => { setWhereStr(e.target.value); setWhereError(null); }}
@@ -163,7 +167,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
               {whereError && <span style={{ fontSize: 11, color: '#dc2626' }}>{whereError}</span>}
             </div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>Ordenamiento (ORDER BY)</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('orderingOrderBy')}</label>
               <InputTextarea
                 value={orderByStr}
                 onChange={(e) => { setOrderByStr(e.target.value); setOrderByError(null); }}
@@ -178,7 +182,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {/* Columnas */}
         <div>
           <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 8 }}>
-            Columnas
+            {t('columns')}
           </label>
           <ColumnManager
             columns={columns}
@@ -191,7 +195,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {sampleRows.length > 0 && (
           <div>
             <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 8 }}>
-              Vista previa
+              {t('preview')}
             </label>
             <DataPreview
               columns={columns}
@@ -208,20 +212,21 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
 
 // Outer wrapper: remounts inner on datasource change; shows empty-state when null.
 export function DatasourceModal({ datasource, visible, onHide, onSave }: Props) {
+  const t = useTranslations('reports.dataBuilder');
   if (!datasource) {
     return (
       <Dialog
         visible={visible}
         onHide={onHide}
-        header={<span style={{ fontWeight: 700 }}><i className="pi pi-database" style={{ marginRight: 8, color: '#4f46e5' }} />Origen de datos</span>}
+        header={<span style={{ fontWeight: 700 }}><i className="pi pi-database" style={{ marginRight: 8, color: '#4f46e5' }} />{t('dataSource')}</span>}
         style={{ width: 480 }}
         modal
         draggable={false}
       >
         <div style={{ padding: '32px 0', textAlign: 'center', color: '#9ca3af' }}>
           <i className="pi pi-database" style={{ fontSize: 36, display: 'block', marginBottom: 12, color: '#d1d5db' }} />
-          <p style={{ fontSize: 14, margin: 0 }}>Esta plantilla no tiene un datasource configurado.</p>
-          <p style={{ fontSize: 12, marginTop: 6 }}>Creá la plantilla desde el wizard para configurar el origen de datos automáticamente.</p>
+          <p style={{ fontSize: 14, margin: 0 }}>{t('noDatasourceConfigured')}</p>
+          <p style={{ fontSize: 12, marginTop: 6 }}>{t('createFromWizardHint')}</p>
         </div>
       </Dialog>
     );

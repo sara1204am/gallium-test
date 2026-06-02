@@ -1,6 +1,7 @@
 // [WIZ-EPIC]
 'use client';
 import React, { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
@@ -81,6 +82,7 @@ interface Props {
 }
 
 export function WizardStepPrisma({ data, onUpdate }: Props) {
+  const t = useTranslations('reports.wizard.prisma');
   const [models, setModels] = useState<ModelMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewing, setPreviewing] = useState(false);
@@ -140,7 +142,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
         }
       }
     } catch {
-      setPreview({ rows: [], totalRows: 0, columns: [], error: 'Error de conexión' });
+      setPreview({ rows: [], totalRows: 0, columns: [], error: t('connectionError') });
     } finally {
       setPreviewing(false);
     }
@@ -171,16 +173,16 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Consulta de Base de Datos</h2>
-        <p className="text-sm text-gray-500 mt-1">Construye una consulta leyendo directamente desde la base de datos.</p>
+        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
+        <p className="text-sm text-gray-500 mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Model selector */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700">Modelo</label>
+        <label className="text-sm font-medium text-gray-700">{t('modelLabel')}</label>
         {loading ? (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#9ca3af', fontSize: 13 }}>
-            <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> Cargando modelos…
+            <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> {t('loadingModels')}
           </div>
         ) : (
           <Dropdown
@@ -191,7 +193,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
               updateCfg({ model: e.value as string, select: m ? [...m.fields] : [] }); 
               setPreview(null); 
             }}
-            placeholder="Seleccioná un modelo"
+            placeholder={t('selectModel')}
             className="w-full"
             filter
           />
@@ -202,7 +204,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
         <>
           {/* Row mode radio */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-700">Tipo de resultado</label>
+            <label className="text-sm font-medium text-gray-700">{t('resultType')}</label>
             <div style={{ display: 'flex', gap: 12 }}>
               {(['multiple', 'single'] as const).map((mode) => (
                 <label
@@ -230,10 +232,10 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                   />
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 13, color: rowMode === mode ? '#1d4ed8' : '#374151' }}>
-                      {mode === 'multiple' ? 'Múltiples registros' : 'Registro único'}
+                      {mode === 'multiple' ? t('multipleRecords') : t('singleRecord')}
                     </div>
                     <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
-                      {mode === 'multiple' ? 'Tabla con varios registros' : 'Un registro — valores como etiquetas'}
+                      {mode === 'multiple' ? t('multipleRecordsDesc') : t('singleRecordDesc')}
                     </div>
                   </div>
                 </label>
@@ -244,9 +246,9 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Campos (Select) */}
           <div className="flex flex-col gap-2 p-3 bg-gray-50 border border-gray-200 rounded-md">
             <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">Campos seleccionados (SELECT)</label>
+              <label className="text-sm font-medium text-gray-700">{t('selectedFields')}</label>
               <button type="button" onClick={handleSelectAll} className="text-xs text-primary hover:underline">
-                {select.length === currentMeta.fields.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+                {select.length === currentMeta.fields.length ? t('deselectAll') : t('selectAll')}
               </button>
             </div>
             <div className="flex flex-wrap gap-3 mt-1">
@@ -261,14 +263,14 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {/* Where Builder */}
           <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
-            <label className="text-sm font-medium text-gray-700">Filtros (WHERE)</label>
+            <label className="text-sm font-medium text-gray-700">{t('filters')}</label>
             <WhereBuilder fields={currentMeta.fields} value={where} onChange={(w) => updateCfg({ where: w })} />
           </div>
 
           {/* Order By + TAKE — sólo para múltiples registros */}
           {rowMode === 'multiple' && (
             <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
-              <label className="text-sm font-medium text-gray-700">Ordenamiento (ORDER BY)</label>
+              <label className="text-sm font-medium text-gray-700">{t('ordering')}</label>
               <div className="flex flex-col gap-2">
                 {orderBy.map((o, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -285,7 +287,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                     />
                     <Dropdown
                       value={o.dir}
-                      options={[{ label: 'Ascendente', value: 'asc' }, { label: 'Descendente', value: 'desc' }]}
+                      options={[{ label: t('ascending'), value: 'asc' }, { label: t('descending'), value: 'desc' }]}
                       onChange={(e) => {
                         const n = [...orderBy];
                         n[i]!.dir = e.value;
@@ -305,7 +307,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                 ))}
                 {orderBy.length < 3 && (
                   <Button
-                    label="+ Agregar criterio"
+                    label={t('addCriterion')}
                     text size="small"
                     style={{ fontSize: 12, alignSelf: 'flex-start', padding: '4px 8px' }}
                     onClick={() => updateCfg({ orderBy: [...orderBy, { field: currentMeta.fields[0] || 'id', dir: 'asc' }] })}
@@ -314,14 +316,14 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
               </div>
 
               <div className="mt-3 flex items-center gap-2 border-t pt-3">
-                <label className="text-xs font-medium text-gray-700">Límite de filas (TAKE)</label>
+                <label className="text-xs font-medium text-gray-700">{t('rowLimit')}</label>
                 <InputText
                   type="number"
                   value={take.toString()}
                   onChange={(e) => updateCfg({ take: Math.max(1, Math.min(1000, Number(e.target.value) || 200)) })}
                   className="w-20 text-xs h-8 px-2"
                 />
-                <span className="text-xs text-gray-400">máx 1000</span>
+                <span className="text-xs text-gray-400">{t('max1000')}</span>
               </div>
             </div>
           )}
@@ -329,7 +331,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Preview button */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Button
-              label={previewing ? 'Ejecutando…' : 'Ver datos'}
+              label={previewing ? t('running') : t('viewData')}
               icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
               disabled={previewing || select.length === 0}
               onClick={() => void handlePreview()}
@@ -337,7 +339,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
             {preview && !preview.error && (
               <span style={{ fontSize: 12, color: '#16a34a' }}>
                 <i className="pi pi-check-circle" style={{ marginRight: 4 }} />
-                {preview.totalRows} registro(s) encontrado(s)
+                {t('recordsFound', { count: preview.totalRows })}
               </span>
             )}
           </div>
@@ -347,8 +349,8 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, fontSize: 13 }}>
               <i className="pi pi-exclamation-triangle" style={{ color: '#d97706', fontSize: 16, marginTop: 1, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
-                <span style={{ fontWeight: 600, color: '#92400e' }}>Modo cambiado a "Múltiples registros"</span>
-                <span style={{ color: '#78350f' }}> — la consulta retornó {rowModeAlert} registros. Registro único requiere exactamente uno.</span>
+                <span style={{ fontWeight: 600, color: '#92400e' }}>{t('rowModeAlertTitle')}</span>
+                <span style={{ color: '#78350f' }}> {t('rowModeAlertBody', { count: rowModeAlert })}</span>
               </div>
               <button
                 type="button"
@@ -371,7 +373,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Preview results */}
           {preview && !preview.error && preview.rows.length > 0 && (
             <div>
-              <p className="text-sm font-medium text-gray-600 mb-2">Vista previa</p>
+              <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
               {rowMode === 'single' ? (
                 <SingleRowDisplay row={preview.rows[0]!} columns={previewCols} />
               ) : (
@@ -382,7 +384,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {preview && !preview.error && preview.rows.length === 0 && (
             <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
-              La consulta no devolvió registros con los parámetros ingresados.
+              {t('noRecordsForParams')}
             </div>
           )}
         </>

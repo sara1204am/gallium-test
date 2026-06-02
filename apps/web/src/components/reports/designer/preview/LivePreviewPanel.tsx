@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
@@ -124,6 +125,7 @@ function FreeParamRows({
   values: Record<string, string>;
   onChange: (dsId: string, params: Record<string, string>) => void;
 }) {
+  const t = useTranslations('reports.designer.preview');
   const entries = Object.entries(values);
   const rows = entries.length > 0 ? entries : [['', ''] as [string, string]];
 
@@ -144,13 +146,13 @@ function FreeParamRows({
           <input
             value={k}
             onChange={(e) => set(k, e.target.value, v)}
-            placeholder="clave"
+            placeholder={t('keyPlaceholder')}
             style={{ width: '44%', height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
           />
           <input
             value={v}
             onChange={(e) => set(k, k, e.target.value)}
-            placeholder="valor"
+            placeholder={t('valuePlaceholder')}
             style={{ flex: 1, height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
           />
           {k && (
@@ -162,7 +164,7 @@ function FreeParamRows({
       ))}
       {entries.length > 0 && (
         <button type="button" onClick={() => onChange(dsId, { ...values, '': '' })} style={{ fontSize: 10, color: 'var(--color-primary)', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 0' }}>
-          + agregar
+          {t('addParam')}
         </button>
       )}
     </>
@@ -188,6 +190,7 @@ function loadPreviewStorage(templateId: string): { dsParams: DsParamState; mode:
 }
 
 export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, datasources = [] }: LivePreviewPanelProps) {
+  const t = useTranslations('reports.designer.preview');
   const [previewZoom, setPreviewZoom] = useState(() => loadPreviewStorage(templateId).zoom);
   const [mode, setMode] = useState<'mock' | 'real'>(() => loadPreviewStorage(templateId).mode);
   const [resolvedData, setResolvedData] = useState<Record<string, unknown[]>>({});
@@ -274,11 +277,11 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
       for (const r of results) { if (r) patch[r.id] = r.rows as unknown[]; }
       setResolvedData((prev) => ({ ...prev, ...patch }));
     } catch (err) {
-      setFetchError(err instanceof Error ? err.message : 'Error al obtener datos');
+      setFetchError(err instanceof Error ? err.message : t('fetchError'));
     } finally {
       setFetching(false);
     }
-  }, [allPreviewDatasources, dsParams]);
+  }, [allPreviewDatasources, dsParams, t]);
 
   function handleDsParamChange(dsId: string, params: Record<string, string>) {
     setDsParams((prev) => ({ ...prev, [dsId]: params }));
@@ -288,8 +291,8 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
       {/* Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, flexWrap: 'wrap' }}>
-        <Button label="Mock" size="small" severity="secondary" outlined={mode !== 'mock'} text={mode !== 'mock'} onClick={() => setMode('mock')} style={{ fontSize: 11 }} />
-        <Button label="Real" size="small" severity="secondary" outlined={mode !== 'real'} text={mode !== 'real'} onClick={() => setMode('real')} style={{ fontSize: 11 }} />
+        <Button label={t('modeMock')} size="small" severity="secondary" outlined={mode !== 'mock'} text={mode !== 'mock'} onClick={() => setMode('mock')} style={{ fontSize: 11 }} />
+        <Button label={t('modeReal')} size="small" severity="secondary" outlined={mode !== 'real'} text={mode !== 'real'} onClick={() => setMode('real')} style={{ fontSize: 11 }} />
         <input
           type="range" min={25} max={200} value={Math.round(previewZoom * 100)}
           onChange={(e) => setPreviewZoom(Number(e.target.value) / 100)}
@@ -304,7 +307,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           {paramDatasources.length > 0 && (
             <>
               <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: 4 }}>
-                PARÁMETROS
+                {t('parameters')}
               </div>
               {paramDatasources.map((ds) => (
                 <DatasourceParamSection
@@ -319,20 +322,20 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           {prismaQueryDatasources.length > 0 && (
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 4, fontStyle: 'italic' }}>
               <i className="pi pi-database" style={{ marginRight: 4, fontSize: 9 }} />
-              {prismaQueryDatasources.map((d) => d.name ?? d.model ?? d.id).join(', ')} — pulsá «Actualizar» para cargar
+              {t('prismaLoadHint', { names: prismaQueryDatasources.map((d) => d.name ?? d.model ?? d.id).join(', ') })}
             </div>
           )}
           {externalDatasources.length > 0 && (
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 4, fontStyle: 'italic' }}>
               <i className="pi pi-globe" style={{ marginRight: 4, fontSize: 9 }} />
-              {externalDatasources.map((d) => d.name ?? d.url ?? d.id).join(', ')} — llamada externa (servidor)
+              {t('externalCallHint', { names: externalDatasources.map((d) => d.name ?? d.url ?? d.id).join(', ') })}
             </div>
           )}
           {fetchError && (
             <p style={{ fontSize: 10, color: 'var(--color-danger)', marginBottom: 4 }}>{fetchError}</p>
           )}
           <Button
-            label="Actualizar"
+            label={t('refresh')}
             icon={fetching ? 'pi pi-spin pi-spinner' : 'pi pi-refresh'}
             size="small"
             onClick={() => void handleFetchAll()}
@@ -353,7 +356,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           return (
             <div style={{ padding: '4px 8px', background: 'var(--color-warning-bg, #fef3c7)', fontSize: 10, color: 'var(--color-warning, #92400e)', flexShrink: 0 }}>
               <i className="pi pi-exclamation-triangle" style={{ marginRight: 4 }} />
-              {missing.map((d) => d.name ?? d.queryKey ?? d.id).join(', ')} — configurá datos de ejemplo en el datasource para ver el preview.
+              {t('missingSampleData', { names: missing.map((d) => d.name ?? d.queryKey ?? d.id).join(', ') })}
             </div>
           );
         })()
@@ -407,9 +410,9 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
 
       {/* Legend */}
       <div style={{ padding: '3px 8px', borderTop: '1px solid var(--color-border)', display: 'flex', gap: 12, fontSize: 10, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f59e0b', borderRadius: 2, marginRight: 3 }} />Seleccionado</span>
-        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f97316', borderRadius: 2, marginRight: 3 }} />Sin datos</span>
-        <span style={{ marginLeft: 'auto' }}>{mode === 'mock' ? 'Datos de ejemplo' : 'Datos reales'}</span>
+        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f59e0b', borderRadius: 2, marginRight: 3 }} />{t('legendSelected')}</span>
+        <span><span style={{ display: 'inline-block', width: 8, height: 8, background: '#f97316', borderRadius: 2, marginRight: 3 }} />{t('legendNoData')}</span>
+        <span style={{ marginLeft: 'auto' }}>{mode === 'mock' ? t('legendMockData') : t('legendRealData')}</span>
       </div>
     </div>
   );

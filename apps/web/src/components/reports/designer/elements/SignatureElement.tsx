@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { CanvasElement } from '@ga10/shared';
 
 interface SignatureElementProps {
@@ -9,6 +10,7 @@ interface SignatureElementProps {
 }
 
 export const SignatureElement = React.memo(function SignatureElement({ element, mockData = {} }: SignatureElementProps) {
+  const t = useTranslations('reports.designer.elements');
   const props = element.props as {
     signerName?: string;
     signerRole?: string;
@@ -18,7 +20,7 @@ export const SignatureElement = React.memo(function SignatureElement({ element, 
     certName?: string;
   };
 
-  const name = props.signerName ?? (element.binding ? String(mockData[element.binding] ?? 'Nombre Firmante') : 'Nombre Firmante');
+  const name = props.signerName ?? (element.binding ? String(mockData[element.binding] ?? t('signerNamePlaceholder')) : t('signerNamePlaceholder'));
   const isSigned = Boolean(props.signedAt);
 
   return (
@@ -48,7 +50,7 @@ export const SignatureElement = React.memo(function SignatureElement({ element, 
       >
         {!isSigned && (
           <span style={{ fontStyle: 'italic', color: 'var(--color-text-secondary, #9ca3af)' }}>
-            Firma pendiente
+            {t('signaturePending')}
           </span>
         )}
         {isSigned && props.certName && (
