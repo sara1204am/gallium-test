@@ -2338,6 +2338,21 @@
         "parent": "Parent",
         "fullDetails": "Full details",
         "close": "Close"
+      },
+      "quickAddDialog": {
+        "titleUnder": "Quick-add under {parentName}",
+        "title": "Quick-add",
+        "codeLabel": "Code",
+        "nameLabel": "Name",
+        "typeLabel": "Type",
+        "codePlaceholder": "e.g. CLINIC-NYC-04",
+        "namePlaceholder": "Display name (optional)",
+        "typePlaceholder": "— Select type",
+        "add": "Add office",
+        "adding": "Adding…",
+        "errRequired": "Code is required",
+        "errFormat": "Letters, numbers, - and _ only",
+        "errTaken": "Code already in use"
       }
     },
     "reports": {
