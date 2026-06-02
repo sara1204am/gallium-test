@@ -2284,7 +2284,8 @@
       "viewList": "List",
       "actions": {
         "edit": "Edit",
-        "delete": "Delete"
+        "delete": "Delete",
+        "cancel": "Cancel"
       },
       "errors": {
         "forbidden": "You do not have permission to perform this action.",
@@ -2324,11 +2325,14 @@
         "emptyLink": "Add the first one.",
         "hint": "Drag and drop offices to reorganise the hierarchy.",
         "dropToTopLevel": "Drop here to move to top level",
-        "deleteConfirm": "Delete office \"{name}\"? This cannot be undone.",
         "collapse": "Collapse",
         "expand": "Expand",
         "actionsLabel": "Actions",
-        "addChild": "Add child"
+        "addChild": "Add child",
+        "quickAdd": "Quick-add",
+        "viewDetail": "View detail",
+        "deleteConfirm": "Move \"{name}\" to trash?",
+        "deleteHeader": "Delete office"
       }
     },
     "reports": {

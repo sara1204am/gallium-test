@@ -147,3 +147,181 @@
   font-size: 12px;
   flex-shrink: 0;
 }
+
+/* ── Tree Row (§4.4 / §7.3) ─────────────────────────────────────────────────── */
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 4px;
+  min-height: 36px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s, box-shadow 0.1s;
+}
+
+.tree-row:hover {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* Root rows are slightly taller (spec §4.4) */
+.tree-row--root {
+  min-height: 40px;
+}
+
+/* ── Toggle button ───────────────────────────────────────────────────────────── */
+
+.tr-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #94a3b8;
+  border-radius: 4px;
+  transition: color 0.1s, background 0.1s;
+}
+
+.tr-toggle:hover {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+/* ── Icon ────────────────────────────────────────────────────────────────────── */
+
+.tr-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* ── Label (name + city) ─────────────────────────────────────────────────────── */
+
+.tr-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.tr-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Root nodes get bolder name per spec §7.3 */
+.tree-row--root .tr-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.tr-city {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Meta badges ─────────────────────────────────────────────────────────────── */
+
+.tr-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Child count pill (spec §7.3) */
+.tr-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  background: #e2e8f0;
+  border-radius: 10px;
+  padding: 1px 6px;
+  flex-shrink: 0;
+  min-width: 18px;
+}
+
+/* ── Actions button ──────────────────────────────────────────────────────────── */
+
+.tr-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: #64748b;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.1s, background 0.1s;
+}
+
+/* Show ⋮ on row hover (spec §7.3) */
+.tree-row:hover .tr-action {
+  opacity: 1;
+}
+
+.tr-action:hover {
+  background: #f1f5f9;
+}
+
+/* ── Children container (spec §7.4) ─────────────────────────────────────────── */
+
+.tree-children {
+  border-left: 1.5px solid #e2e8f0;
+  margin-left: 17px;
+  padding-left: 10px;
+}
+
+/* Deeper nesting gets a softer guide line */
+.tree-children .tree-children {
+  border-left-color: #f1f5f9;
+}
+
+/* ── DnD drop-target highlight ──────────────────────────────────────────────── */
+
+.tree-row--drop-target {
+  background: #eff6ff !important;
+  outline: 2px dashed var(--color-primary, #3b82f6);
+  outline-offset: -2px;
+}
+
+/* ── Context menu — danger item (spec §7.5) ─────────────────────────────────── */
+
+.p-menuitem-danger > .p-menuitem-link {
+  color: #dc2626 !important;
+}
+
+.p-menuitem-danger > .p-menuitem-link .p-menuitem-icon {
+  color: #dc2626 !important;
+}
+
+.p-menuitem-danger > .p-menuitem-link:hover {
+  background: #fef2f2 !important;
+}
