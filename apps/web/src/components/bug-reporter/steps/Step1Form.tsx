@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { SelectButton } from 'primereact/selectbutton';
@@ -33,7 +34,11 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
     () => ({ ...DEFAULT_BUG_REPORT_FORM, ...defaultValues }),
     [defaultValues],
   );
-  const { control, handleSubmit, watch, trigger, getValues, formState } = useForm<BugReportFormValues>({
+  const { control, handleSubmit, watch, trigger, getValues, formState } = useForm<
+    z.input<typeof bugReportFormSchema>,
+    unknown,
+    BugReportFormValues
+  >({
     resolver: zodResolver(bugReportFormSchema),
     defaultValues: initial,
     mode: 'onChange',
@@ -42,6 +47,13 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
   const description = watch('description') ?? '';
   const wordCount = useMemo(() => description.trim().split(/\s+/).filter(Boolean).length, [description]);
   const [showDescriptionTip, setShowDescriptionTip] = useState(false);
+
+  // WHY: the resolver/schema input type makes `steps` optional (it has a default),
+  // but parent callbacks expect the resolved output shape where `steps` is a string.
+  // Normalize the optional field so the form's raw values match BugReportFormValues.
+  const toOutput = (
+    values: z.input<typeof bugReportFormSchema>,
+  ): BugReportFormValues => ({ ...values, steps: values.steps ?? '' });
 
   // WHY: watch() returns a fresh object each render; using it as a useEffect dep
   // creates an infinite loop with parent setState. Subscribe via watch(cb) instead.
@@ -59,7 +71,7 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
   }, [watch, formState.isValid]);
 
   useEffect(() => {
-    onChangeRef.current?.(getValues(), formState.isValid);
+    onChangeRef.current?.(toOutput(getValues()), formState.isValid);
   }, [formState.isValid, getValues]);
 
   // WHY: watch(cb) does not fire on mount; when remounted with draft/prefill
@@ -67,7 +79,7 @@ export function Step1Form({ defaultValues, onValidSubmit, onChange, registerSubm
   // and push the initial snapshot up.
   useEffect(() => {
     void trigger().then((isValid) => {
-      onChangeRef.current?.(getValues(), isValid);
+      onChangeRef.current?.(toOutput(getValues()), isValid);
     });
   }, [trigger, getValues]);
 

@@ -49,7 +49,7 @@ const ICON_OPTIONS = [
 type CatalogFormValues = {
   name: string;
   code: string;
-  description: string;
+  description?: string;
   parentCatalogId: string;
   icon: string;
 };

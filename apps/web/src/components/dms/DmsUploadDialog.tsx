@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
@@ -68,7 +69,7 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<DmsUploadMetadata>({
+  } = useForm<z.input<typeof dmsUploadMetadataSchema>, unknown, DmsUploadMetadata>({
     resolver: zodResolver(dmsUploadMetadataSchema),
     defaultValues: {
       name: '',
