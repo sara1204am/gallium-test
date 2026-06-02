@@ -3585,6 +3585,9 @@
   "offices": {
     "breadcrumbRoot": "Gallium",
     "breadcrumbList": "Offices",
+    "statusActive": "Active",
+    "statusInactive": "Inactive",
+    "statusDeleted": "Deleted",
     "modal": {
       "createTitle": "Add office",
       "editTitle": "Edit office"
