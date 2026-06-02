@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from 'primereact/button';
 import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
+import { getCsrfToken } from '@/lib/api/client';
 
 const PT_TO_PX = 1.333;
 
@@ -243,6 +244,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
     if (allPreviewDatasources.length === 0) return;
     setFetching(true);
     setFetchError(null);
+    const csrf = getCsrfToken();
     try {
       const results = await Promise.all(
         allPreviewDatasources.map(async (ds) => {
@@ -259,7 +261,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           }
           const res = await fetch('/api/reports/datasources/preview', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
             credentials: 'include',
             body: JSON.stringify(body),
           });
@@ -357,9 +359,13 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
         })()
       )}
 
-      {/* Canvas */}
-      <div style={{ flex: 1, overflow: 'auto', background: 'var(--color-surface-secondary)', padding: 16, display: 'flex', justifyContent: 'center' }}>
-        <div style={{ position: 'relative', width: pageW * previewZoom, height: pageH * previewZoom, flexShrink: 0 }}>
+      {/* Canvas — center the page with `margin: auto` (NOT flex justify-content):
+           with flex centering, a page larger than the viewport overflows past the
+           scroll origin and the top/left edges become unreachable. margin:auto
+           centers when the page is smaller and collapses to 0 when it's larger,
+           so the scrollbars reach every edge. */}
+      <div style={{ flex: 1, overflow: 'auto', background: 'var(--color-surface-secondary)', padding: 16 }}>
+        <div style={{ position: 'relative', width: pageW * previewZoom, height: pageH * previewZoom, margin: 'auto' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, width: pageW, height: pageH, background: '#fff', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', transformOrigin: 'top left', transform: `scale(${previewZoom})` }}>
             {elements.map((el) => {
               if (!el.visible) return null;
