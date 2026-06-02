@@ -12,6 +12,9 @@ import {
   updateOffice,
   softDeleteOffice,
   getAncestorIds,
+  findTrashedOffices,
+  findOfficeByIdIncludingDeleted,
+  restoreOffice,
   type OfficeRow,
   type OfficeListParams,
 } from '../repositories/office.repository';
@@ -223,4 +226,21 @@ export async function deleteOfficeService(ctx: RequestContext, id: string): Prom
   if (!existing) throw new NotFoundError(`Office ${id} not found`);
   await softDeleteOffice(ctx.prisma, id);
   ctx.logger.info({ id }, 'office.softDelete');
+}
+
+export async function listTrashService(ctx: RequestContext): Promise<OfficeRow[]> {
+  if (!ctx.user) throw new ForbiddenError();
+  const canReadAll = await enforce(ctx.user.roles, 'office:*', 'read');
+  return canReadAll
+    ? findTrashedOffices(ctx.prisma)
+    : findTrashedOffices(ctx.prisma, { officeIds: ctx.user.officeIds });
+}
+
+export async function restoreOfficeService(ctx: RequestContext, id: string): Promise<OfficeRow> {
+  await requireOfficeWrite(ctx, id);
+  const existing = await findOfficeByIdIncludingDeleted(ctx.prisma, id);
+  if (!existing) throw new NotFoundError(`Office ${id} not found`);
+  const row = await restoreOffice(ctx.prisma, id);
+  ctx.logger.info({ id }, 'office.restore');
+  return row;
 }

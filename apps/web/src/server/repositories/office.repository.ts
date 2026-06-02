@@ -265,6 +265,37 @@ export async function softDeleteOffice(prisma: PrismaClient, id: string): Promis
   });
 }
 
+export async function findTrashedOffices(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<OfficeRow[]> {
+  const where: Record<string, unknown> = { softDelete: true };
+  if (opts.officeIds?.length) where.id = { in: opts.officeIds };
+  return prisma.office.findMany({
+    where,
+    select: DEFAULT_SELECT,
+    orderBy: { name: 'asc' },
+  }) as Promise<OfficeRow[]>;
+}
+
+export async function findOfficeByIdIncludingDeleted(
+  prisma: PrismaClient,
+  id: string,
+): Promise<OfficeRow | null> {
+  return prisma.office.findFirst({
+    where: { id },
+    select: DEFAULT_SELECT,
+  }) as Promise<OfficeRow | null>;
+}
+
+export async function restoreOffice(prisma: PrismaClient, id: string): Promise<OfficeRow> {
+  return prisma.office.update({
+    where: { id },
+    data: { softDelete: false, status: true, updatedAt: Date.now() },
+    select: DEFAULT_SELECT,
+  }) as Promise<OfficeRow>;
+}
+
 export async function getAncestorIds(
   prisma: PrismaClient,
   startId: string,

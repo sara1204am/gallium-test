@@ -146,3 +146,11 @@ export async function moveOffice(id: string, parentId: string | null): Promise<O
 export async function deleteOffice(id: string): Promise<{ ok: boolean }> {
   return call(`/api/admin/offices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
 }
+
+export async function getTrash(): Promise<OfficeRow[]> {
+  return call('/api/admin/offices/trash', { method: 'GET' });
+}
+
+export async function restoreOffice(id: string): Promise<OfficeRow> {
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/restore`, { method: 'POST' }, { csrf: true });
+}

@@ -13,6 +13,9 @@ vi.mock('../repositories/office.repository', () => ({
   updateOffice: vi.fn(),
   softDeleteOffice: vi.fn(),
   getAncestorIds: vi.fn(),
+  findTrashedOffices: vi.fn(),
+  findOfficeByIdIncludingDeleted: vi.fn(),
+  restoreOffice: vi.fn(),
 }));
 
 import {
@@ -23,6 +26,8 @@ import {
   updateOfficeService,
   moveOfficeService,
   deleteOfficeService,
+  listTrashService,
+  restoreOfficeService,
 } from './office.service';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 
@@ -223,5 +228,51 @@ describe('office.service — deleteOfficeService', () => {
     vi.mocked(repo.softDeleteOffice).mockResolvedValue(undefined);
     await expect(deleteOfficeService(ctx, 'o1')).resolves.toBeUndefined();
     expect(repo.softDeleteOffice).toHaveBeenCalledWith({}, 'o1');
+  });
+});
+
+describe('office.service — listTrashService', () => {
+  it('throws ForbiddenError when no user', async () => {
+    await expect(listTrashService(ctxNoUser)).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('returns all trashed offices when superadmin (canReadAll)', async () => {
+    const trashedOffice = { ...fakeOffice, softDelete: true };
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findTrashedOffices).mockResolvedValue([trashedOffice]);
+    const result = await listTrashService(ctx);
+    expect(result).toHaveLength(1);
+    expect(repo.findTrashedOffices).toHaveBeenCalledWith({});
+  });
+
+  it('returns scoped trashed offices when not superadmin', async () => {
+    const trashedOffice = { ...fakeOffice, softDelete: true };
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    vi.mocked(repo.findTrashedOffices).mockResolvedValue([trashedOffice]);
+    await listTrashService(ctx);
+    expect(repo.findTrashedOffices).toHaveBeenCalledWith({}, { officeIds: ['o1'] });
+  });
+});
+
+describe('office.service — restoreOfficeService', () => {
+  it('throws ForbiddenError when write denied and office not in user officeIds', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(restoreOfficeService(ctx, 'other')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('throws NotFoundError when office not found (including deleted)', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findOfficeByIdIncludingDeleted).mockResolvedValue(null);
+    await expect(restoreOfficeService(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('restores office when permitted and found', async () => {
+    const restoredOffice = { ...fakeOffice, softDelete: false, status: true };
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findOfficeByIdIncludingDeleted).mockResolvedValue({ ...fakeOffice, softDelete: true });
+    vi.mocked(repo.restoreOffice).mockResolvedValue(restoredOffice);
+    const result = await restoreOfficeService(ctx, 'o1');
+    expect(result).toMatchObject({ id: 'o1', softDelete: false, status: true });
+    expect(repo.restoreOffice).toHaveBeenCalledWith({}, 'o1');
   });
 });
