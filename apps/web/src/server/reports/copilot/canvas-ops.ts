@@ -1,0 +1,136 @@
+import { z } from 'zod';
+import type { CanvasElement, CanvasState } from '@ga10/shared';
+
+// Canvas copilot operations (brief: iterative NL editing without losing prior
+// work). The AI returns a list of VALIDATED operations referencing existing
+// element ids; a deterministic applier merges them onto the current CanvasState.
+// Nothing the AI doesn't mention is touched — that's what preserves the user's
+// work. Unknown ids are skipped (reported), never throw.
+
+const elementStyleSchema = z.object({
+  fontSize: z.number().optional(),
+  fontWeight: z.enum(['normal', 'bold']).optional(),
+  fontStyle: z.enum(['normal', 'italic']).optional(),
+  color: z.string().optional(),
+  backgroundColor: z.string().optional(),
+  textAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
+  borderWidth: z.number().optional(),
+  borderColor: z.string().optional(),
+  borderRadius: z.number().optional(),
+  padding: z.number().optional(),
+}).strict();
+
+// A partial element patch. props/style MERGE; scalar fields REPLACE.
+const elementPatchSchema = z.object({
+  x: z.number().optional(),
+  y: z.number().optional(),
+  w: z.number().optional(),
+  h: z.number().optional(),
+  visible: z.boolean().optional(),
+  locked: z.boolean().optional(),
+  binding: z.string().nullable().optional(),
+  props: z.record(z.unknown()).optional(),
+  style: elementStyleSchema.optional(),
+}).strict();
+
+const newElementSchema = z.object({
+  type: z.enum(['text', 'table', 'chart', 'qr', 'signature', 'page-number', 'image', 'shape', 'barcode', 'subreport', 'conditional']),
+  x: z.number(), y: z.number(), w: z.number(), h: z.number(),
+  props: z.record(z.unknown()).default({}),
+  style: elementStyleSchema.optional(),
+  binding: z.string().optional(),
+}).strict();
+
+export const canvasOpSchema = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('update'), id: z.string().min(1), patch: elementPatchSchema }),
+  z.object({ op: z.literal('remove'), id: z.string().min(1) }),
+  z.object({ op: z.literal('add'), element: newElementSchema, zone: z.enum(['page', 'header', 'footer']).default('page') }),
+  z.object({ op: z.literal('setTheme'), patch: z.object({ primaryColor: z.string().optional(), fontFamily: z.string().optional() }).strict() }),
+]);
+export type CanvasOp = z.infer<typeof canvasOpSchema>;
+
+export const canvasOpsSchema = z.object({ ops: z.array(canvasOpSchema).max(50) }).strict();
+
+export interface ApplyResult {
+  canvas: CanvasState;
+  applied: number;
+  skipped: Array<{ op: string; id?: string; reason: string }>;
+}
+
+type Zone = 'page' | 'header' | 'footer';
+
+/** Locate an element by id across the current page + header/footer zones. */
+function findZone(canvas: CanvasState, id: string): Zone | null {
+  const page = canvas.pages.find((p) => p.id === canvas.selectedPageId) ?? canvas.pages[0];
+  if (page?.elements.some((e) => e.id === id)) return 'page';
+  if (canvas.header?.elements.some((e) => e.id === id)) return 'header';
+  if (canvas.footer?.elements.some((e) => e.id === id)) return 'footer';
+  return null;
+}
+
+function mapZone(canvas: CanvasState, zone: Zone, fn: (els: CanvasElement[]) => CanvasElement[]): CanvasState {
+  if (zone === 'page') {
+    const targetId = canvas.selectedPageId ?? canvas.pages[0]?.id;
+    return { ...canvas, pages: canvas.pages.map((p) => (p.id === targetId ? { ...p, elements: fn(p.elements) } : p)) };
+  }
+  const z = canvas[zone] ?? { enabled: true, height: zone === 'header' ? 50 : 30, elements: [] };
+  return { ...canvas, [zone]: { ...z, elements: fn(z.elements) } };
+}
+
+function applyPatch(el: CanvasElement, patch: z.infer<typeof elementPatchSchema>): CanvasElement {
+  const next: CanvasElement = { ...el };
+  if (patch.x != null) next.x = patch.x;
+  if (patch.y != null) next.y = patch.y;
+  if (patch.w != null) next.w = patch.w;
+  if (patch.h != null) next.h = patch.h;
+  if (patch.visible != null) next.visible = patch.visible;
+  if (patch.locked != null) next.locked = patch.locked;
+  if (patch.binding !== undefined) next.binding = patch.binding ?? undefined;
+  if (patch.props) next.props = { ...el.props, ...patch.props };
+  if (patch.style) next.style = { ...el.style, ...patch.style };
+  return next;
+}
+
+let addCounter = 0;
+
+/**
+ * Apply copilot operations to the canvas. Pure (returns a new CanvasState).
+ * Unknown element ids are skipped and reported, never throw — so a partially
+ * valid command still applies what it can.
+ */
+export function applyCanvasOps(canvas: CanvasState, ops: CanvasOp[]): ApplyResult {
+  let next = canvas;
+  let applied = 0;
+  const skipped: ApplyResult['skipped'] = [];
+
+  for (const op of ops) {
+    if (op.op === 'setTheme') {
+      next = { ...next, theme: { primaryColor: '#4f46e5', fontFamily: 'Inter', ...next.theme, ...op.patch } };
+      applied++;
+      continue;
+    }
+    if (op.op === 'add') {
+      const el: CanvasElement = {
+        id: `copilot-${Date.now().toString(36)}-${++addCounter}`,
+        type: op.element.type, x: op.element.x, y: op.element.y, w: op.element.w, h: op.element.h,
+        locked: false, visible: true, props: op.element.props, style: op.element.style ?? {},
+        ...(op.element.binding ? { binding: op.element.binding } : {}),
+      };
+      next = mapZone(next, op.zone, (els) => [...els, el]);
+      applied++;
+      continue;
+    }
+    // update / remove target an existing element by id.
+    const zone = findZone(next, op.id);
+    if (!zone) { skipped.push({ op: op.op, id: op.id, reason: 'element_not_found' }); continue; }
+    if (op.op === 'remove') {
+      next = mapZone(next, zone, (els) => els.filter((e) => e.id !== op.id));
+      next = { ...next, selectedElementIds: next.selectedElementIds.filter((s) => s !== op.id) };
+    } else {
+      next = mapZone(next, zone, (els) => els.map((e) => (e.id === op.id ? applyPatch(e, op.patch) : e)));
+    }
+    applied++;
+  }
+
+  return { canvas: next, applied, skipped };
+}
