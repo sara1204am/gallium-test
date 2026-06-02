@@ -33,3 +33,17 @@ test.describe('Reports module — authenticated smoke', () => {
     }
   });
 });
+
+// A-3 (P0-3): public reports must be reachable by anonymous visitors. This
+// asserts the middleware whitelists /public-reports/* (no redirect to /login).
+// Requires a live stack with a seeded `demo-public` published public template.
+test.describe('Reports module — public anonymous access', () => {
+  test('anonymous visitor reaches a published public report (not redirected to login)', async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await ctx.newPage();
+    const res = await page.goto('/public-reports/demo-public');
+    expect(res?.status()).toBeLessThan(400);
+    await expect(page).not.toHaveURL(/\/login/);
+    await ctx.close();
+  });
+});

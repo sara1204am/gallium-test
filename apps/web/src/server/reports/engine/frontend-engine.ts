@@ -504,13 +504,77 @@ async function renderElement(
   }
 }
 
+export interface RenderOptions {
+  /**
+   * When set, overlays diagonal repeated text across every page (e.g. an
+   * "unofficial copy" notice for public reports). The string itself is the
+   * caller's responsibility to localise — the public route passes the i18n
+   * value; this engine treats it as opaque text.
+   */
+  watermark?: string;
+}
+
+// Build the repeated diagonal watermark overlay for a single page. It sits on
+// top of the page content (rendered last) but uses a low-opacity grey so the
+// underlying report stays legible.
+function renderWatermark(text: string): React.ReactElement {
+  const ROWS = 6;
+  const COLS = 3;
+  const cells: React.ReactElement[] = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      cells.push(
+        React.createElement(
+          PDFText,
+          {
+            key: `wm-${r}-${c}`,
+            style: {
+              width: `${100 / COLS}%`,
+              textAlign: 'center',
+              fontSize: 20,
+              color: '#9ca3af',
+              opacity: 0.25,
+              transform: 'rotate(-35deg)',
+            } as PDFStyle,
+          },
+          text,
+        ),
+      );
+    }
+  }
+  return React.createElement(
+    View,
+    {
+      key: 'watermark',
+      // Cover the whole page, sit above content, never intercept layout.
+      style: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'center',
+      } as PDFStyle,
+    },
+    ...cells,
+  );
+}
+
 async function renderPage(
   page: CanvasPage,
   data: Record<string, unknown[]>,
   index: number,
+  options: RenderOptions,
 ): Promise<React.ReactElement> {
   const rendered = await Promise.all(page.elements.map((el) => renderElement(el, data)));
   const children = rendered.filter((c): c is React.ReactElement => c !== null);
+
+  if (options.watermark) {
+    children.push(renderWatermark(options.watermark));
+  }
 
   return React.createElement(
     Page,
@@ -527,9 +591,10 @@ async function renderPage(
 export async function generatePdfBuffer(
   canvas: CanvasState,
   resolvedData: Record<string, unknown[]> = {},
+  options: RenderOptions = {},
 ): Promise<Buffer> {
   const pages = await Promise.all(
-    canvas.pages.map((page, i) => renderPage(page, resolvedData, i)),
+    canvas.pages.map((page, i) => renderPage(page, resolvedData, i, options)),
   );
 
   const doc = React.createElement(Document, null, ...pages);

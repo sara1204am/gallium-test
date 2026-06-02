@@ -19,15 +19,62 @@ interface PublicReportConfig {
   isPublic: boolean;
   paramsLocked?: boolean;
   showWatermark?: boolean;
+  requireCaptcha?: boolean;
+  hiddenFields?: string[];
   rateLimitPerIp?: number;
   globalRateLimit?: number;
   expiresAt?: string;
 }
 
+// Default watermark text. NOTE: this is server-only output baked into the PDF;
+// it is not rendered through a React component, so next-intl's useTranslations
+// is unavailable here. A future improvement is to resolve the visitor's locale
+// (Accept-Language) and look up a `reports.public.watermark` message; until
+// then this constant matches the Spanish copy used elsewhere in the module.
+const WATERMARK_TEXT = 'Copia no oficial';
+
 const bodySchema = z.object({
   templateId: z.string().uuid(),
   params: z.record(z.unknown()).default({}),
+  // Optional captcha token. Only required (and verified) when the template's
+  // publicConfig.requireCaptcha is true — enforced below after the template is
+  // loaded so we know the per-template policy.
+  captchaToken: z.string().optional(),
 }).strict();
+
+/**
+ * Verify a captcha token server-side.
+ *
+ * STUB: there is currently no captcha provider (reCAPTCHA / hCaptcha / Turnstile)
+ * wired into the repo. This minimal gate only asserts the token is non-empty.
+ * A production implementation MUST replace the body with a call to the provider's
+ * siteverify endpoint (using a server-side secret) and return false on failure,
+ * e.g.:
+ *
+ *   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+ *     method: 'POST',
+ *     body: new URLSearchParams({ secret: process.env.TURNSTILE_SECRET!, response: token, remoteip: ip }),
+ *   });
+ *   return (await r.json()).success === true;
+ */
+async function verifyCaptcha(token: string | undefined): Promise<boolean> {
+  return typeof token === 'string' && token.trim().length > 0;
+}
+
+// Remove canvas elements whose id is in `hiddenFields` so they never reach the
+// engine and therefore never appear in the output PDF. Returns a new canvas
+// (the original version snapshot is left untouched).
+function stripHiddenElements(canvas: CanvasState, hiddenFields: string[]): CanvasState {
+  if (hiddenFields.length === 0) return canvas;
+  const hidden = new Set(hiddenFields);
+  return {
+    ...canvas,
+    pages: canvas.pages.map((page) => ({
+      ...page,
+      elements: page.elements.filter((el) => !hidden.has(el.id)),
+    })),
+  };
+}
 
 function isParamsMap(params: Record<string, unknown>): boolean {
   const values = Object.values(params);
@@ -72,6 +119,14 @@ export async function POST(req: NextRequest) {
       throw new NotFoundError('report_expired');
     }
 
+    // Captcha gate: when the template requires a captcha, a valid token must be
+    // present and verify server-side. Checked before any data resolution or
+    // rate-limit consumption so a missing token is a cheap 400.
+    if (publicConfig.requireCaptcha) {
+      const ok = await verifyCaptcha(body.captchaToken);
+      if (!ok) throw new ValidationError({ code: 'captcha_required' });
+    }
+
     // Rate limit by IP
     const ipLimit = publicConfig.rateLimitPerIp ?? 10;
     await consumeRateLimit(redis, { name: `pub-gen:${template.slug}`, points: ipLimit, duration: 3600 }, ip);
@@ -86,12 +141,22 @@ export async function POST(req: NextRequest) {
     const incomingParams = publicConfig.paramsLocked ? {} : body.params;
     const datasources = (template.datasources as unknown as Datasource[]) ?? [];
     const resolvedData: Record<string, unknown[]> = {};
+    // NOTE (A-1 interaction): public generation resolves datasources under a
+    // `public:<ip>` identity, which fail-closed RLS treats as having no office
+    // scope (it sees no office-scoped rows). Public templates must therefore
+    // use non-office-scoped / portable datasources until a service-account
+    // identity is wired (tracked separately in task A-5).
     for (const ds of datasources) {
       resolvedData[ds.id] = await resolveDatasource(ds, getParamsForDs(incomingParams, ds.id), `public:${ip}`);
     }
 
-    const canvas = version.canvasJson as unknown as CanvasState;
-    const buffer = await generatePdfBuffer(canvas, resolvedData);
+    // Strip elements the owner marked as hidden for the public surface so they
+    // never reach the engine / output PDF.
+    const rawCanvas = version.canvasJson as unknown as CanvasState;
+    const canvas = stripHiddenElements(rawCanvas, publicConfig.hiddenFields ?? []);
+    const buffer = await generatePdfBuffer(canvas, resolvedData, {
+      watermark: publicConfig.showWatermark ? WATERMARK_TEXT : undefined,
+    });
     const hash = createHash('sha256').update(buffer).digest('hex');
 
     const generatedReport = await prisma.generatedReport.create({

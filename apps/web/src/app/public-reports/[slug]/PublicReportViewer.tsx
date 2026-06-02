@@ -11,6 +11,7 @@ interface Props {
   paramDefs: ParameterDef[];
   paramsLocked: boolean;
   showWatermark: boolean;
+  requireCaptcha: boolean;
   rateLimited: boolean;
 }
 
@@ -21,11 +22,19 @@ export default function PublicReportViewer({
   paramDefs,
   paramsLocked,
   showWatermark,
+  requireCaptcha,
   rateLimited,
 }: Props) {
   const [params, setParams] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Captcha gate. PRODUCTION: replace this checkbox with a real captcha widget
+  // (Cloudflare Turnstile / hCaptcha / reCAPTCHA) whose onSuccess callback sets
+  // the provider-issued token here. The server verifies the token in
+  // /api/reports/generate/public (see verifyCaptcha there). The checkbox below
+  // is a minimal stand-in that produces a non-empty token so the server gate
+  // is exercised end-to-end without a provider wired.
+  const [captchaToken, setCaptchaToken] = useState<string>('');
 
   if (rateLimited) {
     return (
@@ -49,7 +58,11 @@ export default function PublicReportViewer({
       const res = await fetch('/api/reports/generate/public', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ templateId, params: paramsLocked ? {} : params }),
+        body: JSON.stringify({
+          templateId,
+          params: paramsLocked ? {} : params,
+          ...(requireCaptcha ? { captchaToken } : {}),
+        }),
       });
 
       if (!res.ok) {
@@ -106,13 +119,29 @@ export default function PublicReportViewer({
               </div>
             ))}
 
+          {requireCaptcha && (
+            <label className="flex items-center gap-2 rounded border border-gray-300 px-3 py-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={captchaToken.length > 0}
+                onChange={(e) =>
+                  // PRODUCTION: a real captcha widget supplies the token; this
+                  // checkbox is a stand-in until a provider is wired.
+                  setCaptchaToken(e.target.checked ? `stub-${Date.now()}` : '')
+                }
+                className="h-4 w-4"
+              />
+              I am not a robot
+            </label>
+          )}
+
           {error && (
             <p className="text-sm text-red-600">Error: {error}</p>
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (requireCaptcha && captchaToken.length === 0)}
             className="w-full rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {loading ? 'Generating…' : 'Download Report'}

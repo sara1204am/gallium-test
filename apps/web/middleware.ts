@@ -38,6 +38,13 @@ const PUBLIC_PATHS = [
   '/api/library/ql',
   // Document hash verification — public, rate-limited by IP in the page.
   '/verify',
+  // Public reports — published templates shareable without login. The page
+  // (/public-reports/[slug]) and the generate/download endpoints must be
+  // reachable by unauthenticated external users. The route handlers enforce
+  // isPublished + publicConfig.isPublic, rate limiting, captcha and watermark.
+  '/public-reports',
+  '/api/reports/generate/public',
+  '/api/reports/download/public',
 ];
 
 // Portal-public surface — magic link request and verify must work

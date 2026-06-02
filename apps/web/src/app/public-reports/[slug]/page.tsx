@@ -98,6 +98,7 @@ export default async function PublicReportPage({
       paramDefs={paramDefs}
       paramsLocked={publicConfig.paramsLocked ?? false}
       showWatermark={publicConfig.showWatermark ?? false}
+      requireCaptcha={publicConfig.requireCaptcha ?? false}
       rateLimited={rateLimited || globalRateLimited}
     />
   );
