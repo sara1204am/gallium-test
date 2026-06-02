@@ -129,11 +129,24 @@ export interface DatasourceColumn {
   expression?: string;
 }
 
+// A post-fetch transform applied to a datasource's resolved rows (brief §7.3,
+// finding P1-5). Executed server-side in `datasource-resolver.applyTransforms`
+// with a SAFE, eval-free interpreter (no `new Function`):
+//   - filter: keep rows where `<field> <op> <value>` (op: == != === !== > < >= <=)
+//   - sort:   `<field>` ascending, or `<field> desc`
+//   - limit:  keep the first N rows
+//   - map:    rename `<targetField> = <sourceField>` (copies a column)
+export interface TransformStep {
+  type: 'filter' | 'map' | 'sort' | 'limit';
+  expression: string;
+}
+
 export interface Datasource {
   id: string;
   name?: string;        // human-readable display label
   type: DatasourceType;
   columns?: DatasourceColumn[];
+  transformer?: TransformStep[]; // post-fetch row transforms (filter/map/sort/limit)
   // internal / whitelisted-query
   queryKey?: string;
   // prisma-query (dynamic, model-based)

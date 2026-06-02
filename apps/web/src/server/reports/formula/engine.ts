@@ -11,6 +11,17 @@ export interface FormulaContext {
   rows?: Record<string, unknown>[];
 }
 
+/**
+ * Result of evaluating a formula (finding P1-5). Evaluation NEVER throws — a bad
+ * expression, unknown function, or runtime error is captured in `error` with
+ * `value: undefined`, so the render path can degrade gracefully (render an empty
+ * cell + log) instead of failing the whole report.
+ */
+export interface FormulaResult {
+  value: unknown;
+  error?: string;
+}
+
 // ⚠️ SECURITY: NEVER eval() user expressions — always use @formulajs/formulajs sandbox
 // The formula.js functions execute in the library's own scope, not in eval().
 function evaluateFormulaExpression(
@@ -117,12 +128,10 @@ async function evaluateAiExpression(
   throw new Error(`Formula: unsupported AI function in expression: ${expr}`);
 }
 
-export async function evaluateFormula(
+async function evaluateFormulaInner(
   expr: string,
   ctx: FormulaContext,
 ): Promise<unknown> {
-  if (!expr.trim()) return '';
-
   // AI fields (async, calls LLM)
   if (expr.startsWith('AI.')) {
     return evaluateAiExpression(expr, ctx);
@@ -149,17 +158,35 @@ export async function evaluateFormula(
   return evaluateFormulaExpression(expr, ctx);
 }
 
-// Resolve all formula fields in a CanvasElement's props
+/**
+ * Evaluate a formula expression to a {@link FormulaResult}. Never throws: any
+ * failure (unknown function, parse error, AI error) is returned as
+ * `{ value: undefined, error }` so a single bad formula can't abort the render.
+ */
+export async function evaluateFormula(
+  expr: string,
+  ctx: FormulaContext,
+): Promise<FormulaResult> {
+  if (!expr.trim()) return { value: '' };
+  try {
+    return { value: await evaluateFormulaInner(expr, ctx) };
+  } catch (err) {
+    return { value: undefined, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+// Resolve a CanvasElement's `formula` (or fall back to its `binding`) into a
+// FormulaResult. Used by the render pre-pass to compute formula/aggregate cells.
 export async function resolveElementFormulas(
   formula: string | undefined,
   binding: string | undefined,
   ctx: FormulaContext,
-): Promise<unknown> {
+): Promise<FormulaResult> {
   if (formula) {
     return evaluateFormula(formula, ctx);
   }
   if (binding) {
-    return resolveTokens(`{{${binding}}}`, ctx.system, ctx.data);
+    return { value: resolveTokens(`{{${binding}}}`, ctx.system, ctx.data) };
   }
-  return undefined;
+  return { value: undefined };
 }

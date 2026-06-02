@@ -9,6 +9,8 @@ import { selectEngine } from '@/server/reports/engine/engine-selector';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { generateDocx } from '@/server/reports/engine/docx-engine';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
+import { resolveCanvasForRender } from '@/server/reports/engine/resolve-canvas';
+import type { SystemContext } from '@/server/reports/formula/functions';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
 import { buildParamsValidator } from '@/server/reports/params-validator';
@@ -98,9 +100,14 @@ export const POST = withAuth(async ({ req, claims }) => {
   const pageCount = canvas.pages.length;
 
   // Resolve each datasource into real rows (RLS via the caller). Accepts both
-  // flat params { key: val } and a ParamsMap { dsId: { key: val } }.
+  // flat params { key: val } and a ParamsMap { dsId: { key: val } }. System vars
+  // (currentUser/currentDate) are injected so datasource `where` templates that
+  // reference {{currentUser.id}} resolve (P1-5).
   const datasources = (template.datasources as unknown as Datasource[]) ?? [];
-  const resolvedData = await resolveTemplateData(datasources, body.params, claims.sub);
+  const resolvedData = await resolveTemplateData(datasources, body.params, claims.sub, {
+    currentUser: { id: claims.sub, email: claims.email },
+    currentDate: new Date(),
+  });
 
   const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
@@ -132,6 +139,18 @@ export const POST = withAuth(async ({ req, claims }) => {
     },
   });
 
+  // Build the system context now that the report id exists, then bake formulas +
+  // system tokens into a render-ready canvas consumed by BOTH engines (P1-5).
+  // reportHash is intentionally omitted: a content hash is only known AFTER render
+  // (chicken-and-egg), so verification keys off the stable reportId instead.
+  const sys: SystemContext = {
+    currentUser: { id: claims.sub, name: claims.email, email: claims.email, role: claims.roles[0] },
+    currentDate: new Date(),
+    reportId: generatedReport.id,
+    verifyUrl: `${process.env.REPORT_VERIFY_BASE_URL ?? ''}/verify/${generatedReport.id}`,
+  };
+  const renderCanvas = await resolveCanvasForRender(canvas, { system: sys, data: resolvedData });
+
   if (selectedEngine === 'frontend') {
     try {
       let buffer: Buffer;
@@ -139,11 +158,11 @@ export const POST = withAuth(async ({ req, claims }) => {
       let ext: string;
 
       if (output === 'docx') {
-        buffer = await generateDocx(canvas, resolvedData);
+        buffer = await generateDocx(renderCanvas, resolvedData);
         contentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         ext = 'docx';
       } else {
-        buffer = await generatePdfBuffer(canvas, resolvedData);
+        buffer = await generatePdfBuffer(renderCanvas, resolvedData);
         contentType = 'application/pdf';
         ext = 'pdf';
       }
@@ -175,6 +194,7 @@ export const POST = withAuth(async ({ req, claims }) => {
     output,
     engine: requestedEngine,
     userId: claims.sub,
+    canvas: renderCanvas,
   });
 
   await prisma.generatedReport.update({

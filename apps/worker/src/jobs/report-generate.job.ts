@@ -20,12 +20,15 @@ interface ReportJobData {
   output: 'pdf' | 'docx' | 'preview';
   engine: 'auto' | 'frontend' | 'backend';
   userId: string;
+  // Render-ready canvas from the web route (formulas + system tokens already
+  // resolved, P1-5). Preferred over the DB canvas when present.
+  canvas?: CanvasState;
 }
 
 export const reportGenerateWorker = new Worker<ReportJobData>(
   'report-generate',
   async (job) => {
-    const { generatedReportId, templateId, resolvedData, output, userId } = job.data;
+    const { generatedReportId, templateId, resolvedData, output, userId, canvas: prerenderedCanvas } = job.data;
     const channel = `user:${userId}`;
 
     try {
@@ -45,7 +48,9 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       // Prefer the template's live canvasJson (the designer's last saved state) —
       // same source the web /api/reports/generate route uses. Fall back to the
       // latest version snapshot only if canvasJson is absent.
-      const canvasSource = (template.canvasJson as unknown) ?? template.versions[0]?.canvasJson;
+      // Prefer the render-ready canvas the web route sent (formulas + system
+      // tokens already resolved, P1-5); fall back to the template's stored canvas.
+      const canvasSource = prerenderedCanvas ?? (template.canvasJson as unknown) ?? template.versions[0]?.canvasJson;
       if (!canvasSource) throw new Error(`Template ${templateId} has no canvas`);
 
       const canvas = canvasSource as unknown as CanvasState;

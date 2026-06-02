@@ -1,5 +1,5 @@
 import { ForbiddenError } from '@/server/http/errors';
-import type { Datasource } from '@ga10/shared';
+import type { Datasource, TransformStep } from '@ga10/shared';
 import { whitelistedQueries } from './queries/index';
 import { executePrismaQuery } from './prisma-query';
 
@@ -134,6 +134,89 @@ export interface SystemVars {
   verifyUrl?: string;
 }
 
+// ─── Post-fetch transform pipeline (brief §7.3, finding P1-5) ───────────────────
+// SAFE, eval-free row transforms. Each unparseable step is skipped (pass-through)
+// rather than throwing, so a malformed transform never aborts a report.
+
+function coerce(raw: string): unknown {
+  const t = raw.trim();
+  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) return t.slice(1, -1);
+  if (t === 'true') return true;
+  if (t === 'false') return false;
+  if (t === 'null') return null;
+  const n = Number(t);
+  return t !== '' && !Number.isNaN(n) ? n : t;
+}
+
+function applyFilter(rows: Record<string, unknown>[], expr: string): Record<string, unknown>[] {
+  const m = /^(.+?)\s*(===|!==|>=|<=|==|!=|>|<)\s*(.+)$/.exec(expr.trim());
+  const [, lhsField, op, rhsRaw] = m ?? [];
+  if (!lhsField || !op || rhsRaw === undefined) return rows;
+  const field = lhsField.trim();
+  const rhs = coerce(rhsRaw);
+  return rows.filter((row) => {
+    const lhs = row[field];
+    switch (op) {
+      case '===':
+      case '==': return lhs === rhs || String(lhs) === String(rhs);
+      case '!==':
+      case '!=': return !(lhs === rhs || String(lhs) === String(rhs));
+      case '>':  return Number(lhs) > Number(rhs);
+      case '<':  return Number(lhs) < Number(rhs);
+      case '>=': return Number(lhs) >= Number(rhs);
+      case '<=': return Number(lhs) <= Number(rhs);
+      default:   return true;
+    }
+  });
+}
+
+function applySort(rows: Record<string, unknown>[], expr: string): Record<string, unknown>[] {
+  const [field, dir] = expr.trim().split(/\s+/);
+  if (!field) return rows;
+  const desc = (dir ?? '').toLowerCase() === 'desc';
+  return [...rows].sort((a, b) => {
+    const av = a[field];
+    const bv = b[field];
+    if (av == null && bv == null) return 0;
+    if (av == null) return desc ? 1 : -1;
+    if (bv == null) return desc ? -1 : 1;
+    const cmp = typeof av === 'number' && typeof bv === 'number'
+      ? av - bv
+      : String(av).localeCompare(String(bv));
+    return desc ? -cmp : cmp;
+  });
+}
+
+function applyMap(rows: Record<string, unknown>[], expr: string): Record<string, unknown>[] {
+  // Only a safe column copy/rename: `target = source`.
+  const m = /^(\w+)\s*=\s*(\w+)$/.exec(expr.trim());
+  const [, target, source] = m ?? [];
+  if (!target || !source) return rows;
+  return rows.map((row) => ({ ...row, [target]: row[source] }));
+}
+
+export function applyTransforms(
+  rows: Record<string, unknown>[],
+  steps: TransformStep[] | undefined,
+): Record<string, unknown>[] {
+  if (!steps?.length) return rows;
+  let out = rows;
+  for (const step of steps) {
+    if (!step.expression?.trim() && step.type !== 'limit') continue;
+    switch (step.type) {
+      case 'filter': out = applyFilter(out, step.expression); break;
+      case 'sort':   out = applySort(out, step.expression); break;
+      case 'map':    out = applyMap(out, step.expression); break;
+      case 'limit': {
+        const n = parseInt(step.expression, 10);
+        if (Number.isInteger(n) && n >= 0) out = out.slice(0, n);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 function interpolate(template: string, vars: Record<string, unknown>): string {
   return template.replace(/\{\{([^}]+)\}\}/g, (_, key: string) => {
     const parts = key.trim().split('.');
@@ -165,7 +248,20 @@ export async function resolveDatasource(
   sys: SystemVars = {},
 ): Promise<unknown[]> {
   const enriched = injectSystemVars(params, sys);
+  const rows = await resolveRawDatasource(datasource, enriched, userId);
+  // Apply the post-fetch transform pipeline (filter/map/sort/limit) to the rows
+  // that are plain objects; non-object rows pass through unchanged.
+  if (datasource.transformer?.length && rows.every((r) => r !== null && typeof r === 'object')) {
+    return applyTransforms(rows as Record<string, unknown>[], datasource.transformer);
+  }
+  return rows;
+}
 
+async function resolveRawDatasource(
+  datasource: Datasource,
+  enriched: Record<string, unknown>,
+  userId: string,
+): Promise<unknown[]> {
   switch (datasource.type) {
     case 'internal': {
       const key = datasource.queryKey;

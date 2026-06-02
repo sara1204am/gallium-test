@@ -36,5 +36,6 @@ export type {
   DatasourceType,
   ParameterDef,
   Datasource,
+  TransformStep,
   ParamsMap,
 } from './types/reports';

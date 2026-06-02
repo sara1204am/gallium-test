@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import type { ReportEngine, ReportOutput } from '@ga10/shared';
+import type { CanvasState, ReportEngine, ReportOutput } from '@ga10/shared';
 import { bullmqConnection } from '@/server/redis';
 
 export interface ReportJobData {
@@ -9,6 +9,10 @@ export interface ReportJobData {
   output: ReportOutput;
   engine: ReportEngine;
   userId: string;
+  // Render-ready canvas (formulas evaluated + system tokens resolved, P1-5). When
+  // present the worker renders THIS instead of reloading the raw canvas from the
+  // DB, so the backend engine honors formulas/system vars too.
+  canvas?: CanvasState;
 }
 
 export const reportGenerateQueue = new Queue<ReportJobData>('report-generate', {
