@@ -49,7 +49,10 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
         setFeedback({ kind: 'ok', text: t('applied', { count: data.applied }) + skippedNote });
         setCommand('');
       } else {
-        setFeedback({ kind: 'none', text: t('nothingChanged') });
+        // applied 0 — usually the AI targeted elements that don't exist; surface
+        // the skipped count so it's clear it wasn't a silent no-op.
+        const skippedNote = data.skipped.length ? ` · ${t('skipped', { count: data.skipped.length })}` : '';
+        setFeedback({ kind: 'none', text: t('nothingChanged') + skippedNote });
       }
     } catch {
       setFeedback({ kind: 'error', text: t('error') });

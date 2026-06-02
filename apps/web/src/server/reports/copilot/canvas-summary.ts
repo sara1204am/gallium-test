@@ -13,6 +13,8 @@ interface ElementSummary {
   binding?: string;
   datasourceId?: string;
   chartType?: string;
+  role?: string; // semantic tag (e.g. 'kpi') — lets the AI target "los kpi"
+  bg?: string;   // current background fill — lets the AI target "el fondo"
 }
 
 function summarizeElement(el: CanvasElement, zone: ElementSummary['zone']): ElementSummary {
@@ -25,12 +27,16 @@ function summarizeElement(el: CanvasElement, zone: ElementSummary['zone']): Elem
   if (el.binding) s.binding = el.binding;
   if (typeof el.props['datasourceId'] === 'string') s.datasourceId = el.props['datasourceId'] as string;
   if (typeof el.props['chartType'] === 'string') s.chartType = el.props['chartType'] as string;
+  if (typeof el.props['role'] === 'string') s.role = el.props['role'] as string;
+  const bg = el.style?.['backgroundColor'];
+  if (typeof bg === 'string') s.bg = bg;
   return s;
 }
 
 export function summarizeCanvas(canvas: CanvasState): {
   page: { size: string; orientation: string };
   theme?: { primaryColor: string; fontFamily: string };
+  datasources: string[];
   elements: ElementSummary[];
 } {
   const page = canvas.pages.find((p) => p.id === canvas.selectedPageId) ?? canvas.pages[0];
@@ -39,9 +45,13 @@ export function summarizeCanvas(canvas: CanvasState): {
     ...(canvas.header?.elements ?? []).map((e) => summarizeElement(e, 'header')),
     ...(canvas.footer?.elements ?? []).map((e) => summarizeElement(e, 'footer')),
   ];
+  // Distinct datasource ids already on the canvas — a NEW chart/table must reuse
+  // one of these (a data element with no datasource renders empty).
+  const datasources = [...new Set(elements.map((e) => e.datasourceId).filter((d): d is string => !!d))];
   return {
     page: { size: page?.size ?? 'A4', orientation: page?.orientation ?? 'portrait' },
     theme: canvas.theme,
+    datasources,
     elements,
   };
 }

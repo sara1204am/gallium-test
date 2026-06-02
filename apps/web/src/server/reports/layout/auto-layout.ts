@@ -97,7 +97,8 @@ export function buildCanvasFromSpec(spec: LayoutSpec, opts: AutoLayoutOptions): 
     const cardW = (PRINT_W - COL_GAP * (n - 1)) / n;
     items.forEach((it, i) => {
       const x = PRINT_X + i * (cardW + COL_GAP);
-      current.push(el('shape', x, cursorY, cardW, KPI_H, {}, { backgroundColor: '#f5f3ff', borderWidth: 1, borderColor: '#ddd6fe', borderRadius: 6 }));
+      // role:'kpi' tags the card background so the copilot can target "los kpi".
+      current.push(el('shape', x, cursorY, cardW, KPI_H, { role: 'kpi' }, { backgroundColor: '#f5f3ff', borderWidth: 1, borderColor: '#ddd6fe', borderRadius: 6 }));
       current.push(el('text', x + 8, cursorY + 8, cardW - 16, 14, { content: it.label }, fmtStyle(false, 9, GRAY)));
       current.push(el('text', x + 8, cursorY + 24, cardW - 16, 22, { content: '—', datasourceId: opts.datasourceId, format: it.format ?? 'text' }, fmtStyle(true, 18, primary), it.field));
     });

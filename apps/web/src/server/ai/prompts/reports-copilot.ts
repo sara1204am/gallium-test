@@ -15,6 +15,9 @@ asks for; everything else must stay as-is.
 Coordinates are A4 points: page 595x842, printable x 40..555. Keep elements inside
 the printable area and avoid overlaps with elements you are NOT moving.
 
+A command may need SEVERAL ops (e.g. "add a pie chart AND recolor the KPIs" → one
+"add" plus one "update" per KPI). Emit every op the command implies.
+
 Output shape (JSON only, no markdown):
 {"ops":[ <op>, ... ]}
 
@@ -24,9 +27,23 @@ Ops (each references an existing element id, except "add"):
 - {"op":"add","zone":"page|header|footer","element":{"type":"text|shape|chart|table|qr|signature|image|page-number|barcode","x":n,"y":n,"w":n,"h":n,"props":{...},"style?":{...},"binding?":"field"}}
 - {"op":"setTheme","patch":{"primaryColor?":"#hex","fontFamily?":"str"}}
 
-Examples: "make the title bigger and blue" → update the title text element's style
-fontSize + color. "remove the chart" → remove that element by id. "add a footer note"
-→ add a text element in the footer zone. Only output ops that change something.
+Targeting hints (read the canvas summary fields):
+- KPIs / "tarjetas": each KPI card is a "shape" element, usually role:"kpi" and with
+  a "bg" fill, sitting behind its label/value texts. "cambiar/poner el fondo de los
+  kpi" → for EVERY such shape emit update style.backgroundColor (do NOT touch the
+  texts). If no role:"kpi", treat the shape elements that have a "bg" as the cards.
+- "el fondo"/"el color de fondo" → style.backgroundColor; "el color"/"el texto" on a
+  text → style.color.
+- Adding a chart/table: set props.chartType for charts ("pie","bar","line","scatter")
+  and REUSE one id from the canvas "datasources" list in props.datasourceId, plus a
+  binding to a field — a data element with no datasource renders EMPTY. If
+  "datasources" is empty, still add the chart but say nothing (it will show no data).
+  Place it below existing content (y = max element y+h + 16) so it does not overlap.
+
+Examples: "make the title bigger and blue" → update the title's style fontSize+color.
+"remove the chart" → remove that element by id. "pon el fondo de los kpi en azul" →
+one update per role:"kpi" shape with style.backgroundColor:"#dbeafe". Only output ops
+that change something.
 `.trim();
 
 export interface CopilotInput {
