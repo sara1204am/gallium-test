@@ -6,6 +6,7 @@ import type { Datasource, ParameterDef } from '@ga10/shared';
 import { ParamControl } from './controls/ParamControl';
 import { allParamsValid } from './param-controls';
 import { buildPreviewRequest } from './preview-request';
+import { getCsrfToken } from '@/lib/api/client';
 
 type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error';
 
@@ -56,9 +57,11 @@ export function ParamsStep({
     if (!datasource) { setStatus('error'); return; }
     setStatus('testing');
     try {
+      const csrf = getCsrfToken();
       const res = await fetch('/api/reports/datasources/preview', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        credentials: 'include',
         body: JSON.stringify(buildPreviewRequest(datasource, values)),
       });
       if (!res.ok) { setStatus('error'); return; }

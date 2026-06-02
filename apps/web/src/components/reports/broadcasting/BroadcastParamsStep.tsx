@@ -6,6 +6,7 @@ import type { Datasource, ParameterDef } from '@ga10/shared';
 import { ParamControl } from '../subscription/controls/ParamControl';
 import { allParamsValid } from '../subscription/param-controls';
 import { buildPreviewRequest } from '../subscription/preview-request';
+import { getCsrfToken } from '@/lib/api/client';
 
 type TestStatus = 'no-sample' | 'incomplete' | 'testing' | 'ok' | 'empty' | 'error';
 
@@ -59,9 +60,11 @@ export function BroadcastParamsStep({
     // For an entity report the sample recipient supplies the binding value.
     const previewParams = bindingParamName && sampleId ? { ...values, [bindingParamName]: sampleId } : { ...values };
     try {
+      const csrf = getCsrfToken();
       const res = await fetch('/api/reports/datasources/preview', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        credentials: 'include',
         body: JSON.stringify(buildPreviewRequest(datasource, previewParams)),
       });
       if (!res.ok) { setStatus('error'); return; }
