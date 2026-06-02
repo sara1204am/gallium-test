@@ -7,6 +7,7 @@ import { InputNumber } from 'primereact/inputnumber';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation } from '@ga10/shared';
+import { HeaderFooterPresetButton } from './HeaderFooterPresetButton';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -287,6 +288,13 @@ export function DesignerToolbar({
           tooltip={tt('sharedFooter')}
           style={canvasState.footer?.enabled ? { color: '#10b981' } : undefined}
           onClick={() => dispatch({ type: 'SET_ZONE', zone: 'footer', enabled: !canvasState.footer?.enabled })}
+        />
+
+        {/* Header/footer style presets (one-click, no-AI) */}
+        <HeaderFooterPresetButton
+          canvasState={canvasState}
+          dispatch={dispatch}
+          templateName={templateName}
         />
 
         <Sep />
