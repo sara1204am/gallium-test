@@ -2333,6 +2333,11 @@
         "viewDetail": "View detail",
         "deleteConfirm": "Move \"{name}\" to trash?",
         "deleteHeader": "Delete office"
+      },
+      "preview": {
+        "parent": "Parent",
+        "fullDetails": "Full details",
+        "close": "Close"
       }
     },
     "reports": {
