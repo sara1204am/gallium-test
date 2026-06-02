@@ -2282,6 +2282,13 @@
       "statusInactive": "Inactive",
       "viewTree": "Tree",
       "viewList": "List",
+      "viewMap": "Map",
+      "map": {
+        "searchPlaceholder": "Search…",
+        "withGps": "{count} offices with GPS",
+        "viewDetails": "View details →",
+        "noGps": "No offices with GPS coordinates. Add coordinates in the office form."
+      },
       "actions": {
         "edit": "Edit",
         "delete": "Delete",
