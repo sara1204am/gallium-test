@@ -24,6 +24,8 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
     datasourceId?: string;   // id of the Datasource config
     striped?: boolean;
     showHeader?: boolean;
+    showTotals?: boolean;
+    groupBy?: string;
     pageSize?: number;
   };
 
@@ -41,9 +43,55 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
 
   const showHeader = props.showHeader !== false; // default true
   const striped    = props.striped === true;
+  const showTotals = props.showTotals === true;
+  const groupBy    = props.groupBy && columns.some((c) => c.field === props.groupBy) ? props.groupBy : undefined;
 
   const s = element.style ?? {};
   const altColor = 'var(--color-surface-secondary, #f9fafb)';
+
+  // Sum a numeric/currency column across the given rows (real total, not a stub).
+  function columnTotal(col: TableColumn, list: Record<string, unknown>[]): string | null {
+    if (col.format !== 'number' && col.format !== 'currency') return null;
+    const sum = list.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0);
+    return formatValue(sum, col.format);
+  }
+
+  // Group rows by the groupBy field (preserving first-seen order).
+  const groups: Array<{ key: string | null; rows: Record<string, unknown>[] }> = groupBy
+    ? (() => {
+        const map = new Map<string, Record<string, unknown>[]>();
+        for (const r of rows) {
+          const k = String(r[groupBy] ?? '');
+          (map.get(k) ?? map.set(k, []).get(k)!).push(r);
+        }
+        return [...map.entries()].map(([key, rs]) => ({ key, rows: rs }));
+      })()
+    : [{ key: null, rows }];
+
+  let rowIndex = 0;
+  function dataRow(row: Record<string, unknown>) {
+    const ri = rowIndex++;
+    return (
+      <tr key={`r${ri}`} style={{ background: striped && ri % 2 === 1 ? altColor : undefined }}>
+        {columns.map((col) => (
+          <td
+            key={col.field}
+            style={{
+              padding: '3px 6px',
+              borderBottom: '1px solid var(--color-border-tertiary, #f3f4f6)',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+              color: col.color ?? s.color ?? 'inherit',
+              backgroundColor: col.backgroundColor ?? undefined,
+            }}
+          >
+            {formatValue(row[col.field], col.format)}
+          </td>
+        ))}
+      </tr>
+    );
+  }
 
   if (columns.length === 0) {
     return (
@@ -80,28 +128,17 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
           </tr>
         </thead>}
         <tbody>
-          {rows.map((row, ri) => (
-            <tr
-              key={ri}
-              style={{ background: striped && ri % 2 === 1 ? altColor : undefined }}
-            >
-              {columns.map((col) => (
-                <td
-                  key={col.field}
-                  style={{
-                    padding: '3px 6px',
-                    borderBottom: '1px solid var(--color-border-tertiary, #f3f4f6)',
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                    color: col.color ?? s.color ?? 'inherit',
-                    backgroundColor: col.backgroundColor ?? undefined,
-                  }}
-                >
-                  {formatValue(row[col.field], col.format)}
-                </td>
-              ))}
-            </tr>
+          {groups.map((g) => (
+            <React.Fragment key={g.key ?? '__all__'}>
+              {g.key !== null && (
+                <tr style={{ background: 'var(--color-surface-secondary, #eef2ff)', fontWeight: 600 }}>
+                  <td colSpan={columns.length} style={{ padding: '3px 6px', borderBottom: '1px solid var(--color-border)' }}>
+                    {g.key || '—'}
+                  </td>
+                </tr>
+              )}
+              {g.rows.map((row) => dataRow(row))}
+            </React.Fragment>
           ))}
           {rows.length === 0 && (
             <tr>
@@ -110,13 +147,16 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
               </td>
             </tr>
           )}
-          {(props as { showTotals?: boolean }).showTotals && rows.length > 0 && (
+          {showTotals && rows.length > 0 && (
             <tr style={{ fontWeight: 600, background: 'var(--color-surface-secondary)' }}>
-              {columns.map((col, ci) => (
-                <td key={col.field} style={{ padding: '4px 6px', borderTop: '2px solid var(--color-border)' }}>
-                  {ci === 0 ? 'Total' : ''}
-                </td>
-              ))}
+              {columns.map((col, ci) => {
+                const total = columnTotal(col, rows);
+                return (
+                  <td key={col.field} style={{ padding: '4px 6px', borderTop: '2px solid var(--color-border)' }}>
+                    {ci === 0 && total === null ? 'Total' : (total ?? '')}
+                  </td>
+                );
+              })}
             </tr>
           )}
         </tbody>

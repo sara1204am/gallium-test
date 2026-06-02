@@ -38,6 +38,28 @@ describe('frontend-engine — C-1 element parity (smoke)', () => {
     expect(buf.subarray(0, 4).toString('latin1')).toBe('%PDF');
   });
 
+  it('renders a table with groupBy + showTotals to a valid PDF (C-2)', async () => {
+    const c = canvas([
+      el({
+        id: 'tbl', type: 'table', w: 300, h: 150,
+        props: {
+          datasourceId: 'ds1',
+          groupBy: 'region',
+          showTotals: true,
+          columns: [
+            { field: 'region', header: 'Región' },
+            { field: 'monto', header: 'Monto', format: 'number' },
+          ],
+        },
+      }),
+    ]);
+    const buf = await generatePdfBuffer(c, { ds1: [
+      { region: 'Norte', monto: 100 },
+      { region: 'Sur', monto: 250 },
+    ] });
+    expect(buf.subarray(0, 4).toString('latin1')).toBe('%PDF');
+  });
+
   it('renders a conditional whose expression is false (children excluded) without throwing', async () => {
     const c = canvas([
       el({

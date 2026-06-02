@@ -185,19 +185,61 @@ async function renderElement(
         )),
       ) : null;
 
-      const dataRows = rows.map((row, ri) => React.createElement(
-        View, { key: ri, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: striped && ri % 2 === 1 ? '#f9fafb' : '#fff' } as PDFStyle },
+      const dataRow = (row: Record<string, unknown>, ri: number) => React.createElement(
+        View, { key: `r${ri}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: striped && ri % 2 === 1 ? '#f9fafb' : '#fff' } as PDFStyle },
         ...columns.map((col, ci) => React.createElement(
           View, { key: ci, style: cell(colWidths[ci]!) },
           React.createElement(PDFText, { style: txtCell, }, fmt(row[col.field], col.format)),
         )),
-      ));
+      );
+
+      // groupBy: insert a group header row per distinct value (C-2 parity).
+      const groupBy = el.props['groupBy'] as string | undefined;
+      const groups: Array<{ key: string | null; rows: Record<string, unknown>[] }> =
+        groupBy && columns.some((c) => c.field === groupBy)
+          ? (() => {
+              const map = new Map<string, Record<string, unknown>[]>();
+              for (const r of rows) {
+                const k = String(r[groupBy] ?? '');
+                (map.get(k) ?? map.set(k, []).get(k)!).push(r);
+              }
+              return [...map.entries()].map(([key, rs]) => ({ key, rows: rs }));
+            })()
+          : [{ key: null, rows }];
+
+      const bodyRows: React.ReactElement[] = [];
+      let ri = 0;
+      for (const g of groups) {
+        if (g.key !== null) {
+          bodyRows.push(React.createElement(
+            View, { key: `g${g.key}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: '#eef2ff' } as PDFStyle },
+            React.createElement(View, { style: cell(el.w) },
+              React.createElement(PDFText, { style: { ...txtHdr } }, g.key || '—')),
+          ));
+        }
+        for (const row of g.rows) bodyRows.push(dataRow(row, ri++));
+      }
+
+      // showTotals: a totals row summing numeric/currency columns (real sum).
+      const showTotals = Boolean(el.props['showTotals']);
+      const totalsRow = showTotals && rows.length > 0 ? React.createElement(
+        View, { key: 'totals', style: { flexDirection: 'row', borderLeftWidth: 0.5, borderTopWidth: 1, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9' } as PDFStyle },
+        ...columns.map((col, ci) => {
+          const isNum = col.format === 'number' || col.format === 'currency';
+          const text = isNum
+            ? fmt(rows.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0), col.format)
+            : ci === 0 ? 'Total' : '';
+          return React.createElement(View, { key: ci, style: cell(colWidths[ci]!) },
+            React.createElement(PDFText, { style: txtHdr }, text));
+        }),
+      ) : null;
 
       return React.createElement(
         View,
         { key: el.id, style: { ...s, flexDirection: 'column' } as PDFStyle },
         ...(headerRow ? [headerRow] : []),
-        ...dataRows,
+        ...bodyRows,
+        ...(totalsRow ? [totalsRow] : []),
       );
     }
 
