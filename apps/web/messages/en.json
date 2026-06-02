@@ -2390,6 +2390,19 @@
         "pick": "Pick an icon",
         "change": "Click to change",
         "clear": "Clear icon"
+      },
+      "trash": {
+        "title": "Trash",
+        "back": "Back to offices",
+        "emptyTitle": "Trash is empty",
+        "emptyHint": "Deleted offices appear here and can be restored at any time.",
+        "colName": "Name",
+        "colCode": "Code",
+        "colType": "Type",
+        "colDeleted": "Deleted",
+        "restore": "Restore",
+        "restoring": "Restoring…",
+        "restored": "\"{name}\" restored."
       }
     },
     "reports": {

@@ -15,9 +15,15 @@ export default async function OfficesPage() {
         </p>
         <div style={styles.titleRow}>
           <h1 style={styles.title}>{t('offices.title')}</h1>
-          <Link href="/admin/offices/new" style={styles.addBtn}>
-            {t('offices.addBtn')}
-          </Link>
+          <div style={styles.headerActions}>
+            <Link href="/admin/offices/trash" style={styles.trashBtn}>
+              <i className="pi pi-trash" style={{ marginRight: 6, fontSize: 13 }} />
+              {t('offices.trash.title')}
+            </Link>
+            <Link href="/admin/offices/new" style={styles.addBtn}>
+              {t('offices.addBtn')}
+            </Link>
+          </div>
         </div>
       </header>
       <OfficePageClient />
@@ -31,6 +37,23 @@ const styles: Record<string, React.CSSProperties> = {
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+  },
+  trashBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    background: 'transparent',
+    color: 'var(--color-fg)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius)',
+    padding: '8px 14px',
+    fontSize: 14,
+    fontWeight: 500,
+    textDecoration: 'none',
+  },
   addBtn: {
     background: 'var(--color-primary)',
     color: 'var(--color-primary-fg)',
