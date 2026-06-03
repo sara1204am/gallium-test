@@ -153,7 +153,8 @@ export function UserBugReportsClient() {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]">
+      {/* Desktop: table. Mobile (< md): collapses to cards below. */}
+      <div className="hidden overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] md:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
@@ -192,6 +193,33 @@ export function UserBugReportsClient() {
           </tbody>
         </table>
       </div>
+
+      {/* Mobile (< md): card list */}
+      <ul className="flex list-none flex-col gap-2 p-0 md:hidden">
+        {shown.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
+              onClick={() => setOpenId(r.id)}
+              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-left"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-medium text-[var(--color-fg)]">{r.title}</span>
+                <Pill tone={statusTone(r.status)} dot label={tStatus(r.status)} />
+              </div>
+              <div className="mt-1 font-mono text-xs text-[var(--color-muted)]">
+                #{r.id.slice(0, 8)}
+              </div>
+              <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-[var(--color-muted)]">
+                <span>
+                  {t('columnDate')}: {fmtDate(r.createdAt)}
+                </span>
+                <span>{relTime(r.updatedAt)}</span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       <div className="mt-4 flex justify-center">
         {visible < rows.length ? (
