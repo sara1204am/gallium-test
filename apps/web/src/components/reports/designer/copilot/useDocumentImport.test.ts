@@ -53,4 +53,27 @@ describe('useDocumentImport', () => {
     expect(result.current.status).toBe('idle');
     expect(result.current.spec).toBeNull();
   });
+
+  it('analyze sets error status + errorCode on a failed response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: { code: 'invalid_file' } }) }));
+    const { result } = renderHook(() => useDocumentImport());
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.errorCode).toBe('invalid_file');
+  });
+
+  it('generate returns the canvas and settles status back to review on success', async () => {
+    const canvas = { schemaVersion: 1, pages: [], selectedPageId: null, selectedElementIds: [] };
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ spec: SPEC }) })   // analyze
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ canvasState: canvas, templateId: 't1' }) }), // generate
+    );
+    const { result } = renderHook(() => useDocumentImport());
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    let out: unknown;
+    await act(async () => { out = await result.current.generate('create', 'Doc'); });
+    expect(out).toEqual({ canvasState: canvas, templateId: 't1' });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+  });
 });

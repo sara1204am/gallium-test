@@ -26,7 +26,8 @@ export function useDocumentImport(): UseDocumentImport {
   const [spec, setSpec] = useState<RecognizedSpec | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
-  const analyze = useCallback(async (file: File) => {
+  // _instruction: reserved for the AI-refine phase (F4); unused in F1
+  const analyze = useCallback(async (file: File, _instruction?: string) => {
     setStatus('analyzing');
     setErrorCode(null);
     try {
@@ -77,7 +78,9 @@ export function useDocumentImport(): UseDocumentImport {
           const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
           throw new Error(body.error?.code ?? `error_${res.status}`);
         }
-        return (await res.json()) as GenerateResult;
+        const result = (await res.json()) as GenerateResult;
+        setStatus('review');
+        return result;
       } catch (err) {
         setErrorCode(err instanceof Error ? err.message : 'error');
         setStatus('error');
