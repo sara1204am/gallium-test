@@ -566,7 +566,6 @@
       "title": "Glossary",
       "subtitle": "Terms whose translation must stay consistent.",
       "addEntry": "Add entry",
-      "buildWithAI": "Build with AI",
       "columnTerm": "Term",
       "columnDefinition": "Definition",
       "columnTranslations": "Translations",
