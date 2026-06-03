@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { SettingsCrumb } from '../_components/SettingsCrumb';
 import { UserBugReportsClient } from './user-bug-reports-client';
 
 export async function generateMetadata() {
@@ -8,12 +9,14 @@ export async function generateMetadata() {
 
 export default async function UserBugReportsPage() {
   const t = await getTranslations('bugReporter.history');
+  const ts = await getTranslations('dashboardPages.settings');
   return (
-    <main style={{ padding: '24px 32px' }}>
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('title')}</h1>
-      </div>
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <SettingsCrumb rootLabel={ts('heading')} current={t('title')} />
+        <h1 className="m-0 text-[22px] font-semibold text-[var(--color-fg)]">{t('title')}</h1>
+      </header>
       <UserBugReportsClient />
-    </main>
+    </div>
   );
 }

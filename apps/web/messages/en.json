@@ -6078,7 +6078,20 @@
       "steps": "Steps to reproduce",
       "pageUrl": "Page URL",
       "screenshot": "Screenshot",
-      "recording": "Screen recording"
+      "recording": "Screen recording",
+      "loadMore": "Load more",
+      "end": "You've reached the end",
+      "notFound": "Report not found",
+      "notFoundDesc": "This report doesn't exist or you don't have access to it.",
+      "emptyTitle": "No reports yet",
+      "emptyDesc": "You haven't reported any issues. If something looks off, let us know from the bug reporter.",
+      "severity": "Severity",
+      "environment": "Environment",
+      "copyUrl": "Copy URL",
+      "copied": "URL copied",
+      "openPage": "Open page",
+      "reported": "Reported",
+      "retry": "Retry"
     }
   },
   "adminBugReports": {
