@@ -3,7 +3,6 @@ import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import type { ReactElement } from 'react';
 import enMessages from '../../../../../messages/en.json';
 import type { CanvasState } from '@ga10/shared';
 import { CopilotCommandBox } from './CopilotCommandBox';
