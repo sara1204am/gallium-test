@@ -45,4 +45,12 @@ describe('DocumentImportReviewPanel', () => {
     fireEvent.click(screen.getByText(enMessages.reports.docImport.generate));
     expect(onGenerate).toHaveBeenCalledWith('create');
   });
+
+  it('calls onSetBlockType when a block type is changed', () => {
+    const onSetBlockType = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={onSetBlockType} onGenerate={vi.fn()} onCancel={vi.fn()} busy={false} />);
+    const selects = screen.getAllByLabelText(enMessages.reports.docImport.blockType);
+    fireEvent.change(selects[0]!, { target: { value: 'qr' } });
+    expect(onSetBlockType).toHaveBeenCalledWith('b1', 'qr');
+  });
 });

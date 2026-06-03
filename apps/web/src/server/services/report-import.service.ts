@@ -4,13 +4,22 @@ import { UnauthorizedError } from '@/server/http/errors';
 import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
 import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
 
-/** Recognize an uploaded image into a RecognizedSpec (vision path). */
+/** Recognize an uploaded image into a RecognizedSpec (vision path). Block ids are
+ *  normalized to be deterministic + globally unique: the model can emit duplicate
+ *  ids, and the review panel uses block.id as the edit/identity key. */
 export async function recognizeImageToSpec(
   ctx: RequestContext,
   imageBase64: string,
   mimeType: string,
 ): Promise<RecognizedSpec> {
-  return recognizeTemplate(ctx, imageBase64, mimeType);
+  const spec = await recognizeTemplate(ctx, imageBase64, mimeType);
+  return {
+    ...spec,
+    pages: spec.pages.map((p, pi) => ({
+      ...p,
+      blocks: p.blocks.map((b, bi) => ({ ...b, id: `p${pi + 1}b${bi + 1}` })),
+    })),
+  };
 }
 
 /** Deterministically build an editable canvas from a (possibly user-edited) spec. */

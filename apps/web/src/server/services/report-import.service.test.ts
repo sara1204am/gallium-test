@@ -32,11 +32,24 @@ function ctx() {
 describe('report-import.service', () => {
   beforeEach(() => vi.mocked(recognizer.recognizeTemplate).mockReset());
 
-  it('recognizeImageToSpec delegates to recognizeTemplate', async () => {
-    vi.mocked(recognizer.recognizeTemplate).mockResolvedValue(spec);
+  it('recognizeImageToSpec delegates and normalizes block ids to be unique', async () => {
+    const dupSpec: RecognizedSpec = {
+      pages: [
+        { size: 'A4', orientation: 'portrait', blocks: [
+          { id: 'dup', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.4, h: 0.05 }, role: 'body', confidence: 1 },
+          { id: 'dup', type: 'text', bbox: { x: 0.1, y: 0.3, w: 0.4, h: 0.05 }, role: 'body', confidence: 1 },
+        ] },
+      ],
+      palette: { primary: '#000', secondary: '#666', background: '#fff' },
+      fontFamily: 'serif',
+      detectedVariables: [],
+    };
+    vi.mocked(recognizer.recognizeTemplate).mockResolvedValue(dupSpec);
     const out = await recognizeImageToSpec(ctx(), 'AAAA', 'image/png');
-    expect(out).toBe(spec);
     expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), 'AAAA', 'image/png');
+    const ids = out.pages.flatMap((p) => p.blocks.map((b) => b.id));
+    expect(new Set(ids).size).toBe(ids.length); // all unique
+    expect(ids).toEqual(['p1b1', 'p1b2']);
   });
 
   it('generateCanvasFromSpec returns a CanvasState built by the mapper', () => {
