@@ -103,7 +103,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           style={{ flex: 1, height: 30, fontSize: 13, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 6, background: 'var(--color-bg)' }}
         />
         {feedback && <span style={{ fontSize: 11, color: feedbackColor, whiteSpace: 'nowrap' }}>{feedback.text}</span>}
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" style={{ display: 'none' }} onChange={onPickFile} />
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" style={{ display: 'none' }} onChange={onPickFile} />
         <Button
           icon={di.status === 'analyzing' ? 'pi pi-spin pi-spinner' : 'pi pi-paperclip'}
           size="small"
