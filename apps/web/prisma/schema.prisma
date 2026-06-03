@@ -2036,6 +2036,23 @@ model GeneratedReport {
   @@map("generated_report")
 }
 
+model ReportDocumentImport {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  ownerId      String   @map("owner_id") @db.VarChar(50)
+  status       String   @db.VarChar(20)   // converting | converted | recognized | failed
+  format       String   @db.VarChar(20)   // docx
+  sourceKey    String   @map("source_key") @db.VarChar(500)
+  pdfKey       String?  @map("pdf_key") @db.VarChar(500)
+  jobId        String?  @map("job_id") @db.VarChar(80)
+  specJson     Json?    @map("spec_json")
+  errorMessage String?  @map("error_message") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    Float    @map("updated_at")
+
+  @@index([ownerId])
+  @@map("report_document_import")
+}
+
 model PkiCertificate {
   id                  String   @id @default(uuid()) @db.VarChar(50)
   type                String   @db.VarChar(20)
