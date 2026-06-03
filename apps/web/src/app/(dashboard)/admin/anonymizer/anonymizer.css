@@ -164,13 +164,13 @@
 .az .stat-strip__cell + .stat-strip__cell { border-left: 1px solid var(--border-faint); }
 
 /* field list */
-.az .field-row { display: flex; align-items: center; gap: 13px; padding: 11px 14px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); transition: border-color 0.12s, background 0.12s; cursor: pointer; }
+.az .field-row { display: flex; align-items: center; gap: 13px; padding: 11px 14px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); transition: border-color 0.12s, background 0.12s; cursor: pointer; min-width: 0; }
 .az .field-row:hover { background: var(--surface-2); }
 .az .field-row--on { border-color: var(--primary); background: var(--primary-soft); }
-.az .field-row__name { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
-.az .field-row__value { font-size: 12.5px; color: var(--text-muted); font-family: var(--font-mono); }
-.az .field-row__spacer { flex: 1; }
-.az .field-list { display: flex; flex-direction: column; gap: 8px; }
+.az .field-row__name { font-family: var(--font-mono); font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.az .field-row__value { font-size: 12.5px; color: var(--text-muted); font-family: var(--font-mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; }
+.az .field-row__spacer { flex: 1 1 auto; min-width: 0; }
+.az .field-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
 
 /* banners */
 .az .banner { display: flex; gap: 12px; padding: 13px 16px; border-radius: var(--r-md); font-size: 13px; align-items: flex-start; }
@@ -187,15 +187,13 @@
 .az .table-wrap--scroll { max-height: min(640px, 60vh); overflow: auto; flex: 1 1 auto; min-height: 0; }
 
 /* bulk page layout: only the table card scrolls, never the AppShell main.
-   Chain: .az-bulk-shell > .az.az--fill > .card.card--fill > .table-wrap--scroll */
+  Chain: .az-bulk-shell > .az.az--fill > .card.card--fill > .table-wrap--scroll */
 .az-bulk-shell { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .az.az--fill { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .az.az--fill > .card--fill { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .az.az--fill > .card--fill > .card__head { flex: 0 0 auto; }
-.az .az-split .field-list { padding-right: 4px; }
-.az .az-split > .card { max-height: 656px; display: flex; flex-direction: column; }
 .az .az-split > .card > .card__head { flex-shrink: 0; }
-.az .az-split > .card > .card__body { overflow-y: auto; min-height: 0; }
+.az .az-split > .card > .card__body { overflow: visible; }
 .az table.audit { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
 .az table.audit thead th { position: sticky; top: 0; z-index: 3; text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding: 11px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); box-shadow: inset 0 -1px 0 var(--border); white-space: normal; overflow: hidden; text-overflow: ellipsis; }
 .az table.audit tbody td { padding: 13px 16px; border-bottom: 1px solid var(--border-faint); vertical-align: middle; overflow: hidden; }
@@ -247,7 +245,8 @@
 @keyframes az-tick { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } }
 
 /* layout */
-.az .az-split { display: grid; grid-template-columns: minmax(400px, 460px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.az .az-split { display: grid; grid-template-columns: minmax(400px, 460px) minmax(0, 1fr); gap: 20px; align-items: start; min-width: 0; }
+.az .az-split > .card { max-height: none; min-width: 0; }
 @media (max-width: 1100px) { .az .az-split { grid-template-columns: minmax(0, 1fr); } }
 .az .fade-in { animation: az-fadeUp 0.25s ease; }
 @keyframes az-fadeUp { from { transform: translateY(6px); opacity: 0; } }
@@ -260,3 +259,42 @@
 @media (prefers-reduced-motion: reduce) {
   .az *, .az *::before, .az *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
+
+/* ─── Rule selector (per-field) ──────────────────────────────────────────── */
+.az .rule-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; max-width: 200px; }
+.az .rule-pill .pi:first-child { font-size: 11px; color: var(--primary); }
+.az .rule-pill:hover { border-color: var(--text-subtle); background: var(--surface-2); }
+.az .rule-pill--default { color: var(--text-muted); font-style: italic; }
+.az .rule-pill--default .pi:first-child { color: var(--text-subtle); }
+.az .rule-pill span { overflow: hidden; text-overflow: ellipsis; }
+
+.az .rule-popover { position: absolute; z-index: 50; top: calc(100% + 6px); right: 0; min-width: 260px; max-width: 360px; max-height: 380px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-lg); padding: 4px; }
+.az .rule-popover__sep { display: flex; align-items: center; padding: 8px 10px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-subtle); }
+.az .rule-option { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px; border: none; background: transparent; border-radius: 6px; cursor: pointer; text-align: left; color: var(--text); font-size: 12.5px; }
+.az .rule-option:hover { background: var(--surface-2); }
+.az .rule-option--active { background: var(--primary-soft); color: var(--primary); }
+.az .rule-option--active .pi { color: var(--primary); }
+.az .rule-option__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az .rule-option__preview { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az .rule-option__preview code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+
+/* ─── Presets modal (system + custom) ────────────────────────────────────── */
+.az .preset-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.az .preset-row__icon { width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.az .preset-row__body { flex: 1; min-width: 0; }
+.az .preset-row__name { font-weight: 700; font-size: 14px; }
+.az .preset-row__desc { color: var(--text-muted); font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
+.az .preset-row__preview { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); background: var(--surface-3); padding: 3px 8px; border-radius: 4px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.az .preset-row__actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.az .editor-panel { border: 1px solid var(--border); border-radius: 8px; padding: 16px; background: var(--surface-2); }
+.az .rule-picker { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.az .rule-picker__group { display: flex; flex-direction: column; gap: 4px; }
+.az .rule-picker__group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-subtle); padding: 4px 4px 0; }
+.az .rule-picker__row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border-faint); border-radius: 6px; background: var(--surface); cursor: pointer; text-align: left; font-size: 12.5px; }
+.az .rule-picker__row:hover { border-color: var(--text-subtle); background: var(--surface-2); }
+.az .rule-picker__row--active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.az .rule-picker__row--active .pi { color: var(--primary); }
+.az .rule-picker__row__name { flex: 1; }
+.az .rule-picker__row__preview { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); }
+

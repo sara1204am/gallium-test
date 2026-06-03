@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type AnonymizerTemplate, type AnonymizerEntityType } from '@ga10/shared/types/anonymizer';
+import { type AnonymizerEntityType, type AnonymizerFieldRule, type AnonymizerPreset } from '@ga10/shared/types/anonymizer';
 import type { AnonymizerFieldPreview, EntitySearchResult } from '@/lib/api/anonymizer';
-import { TemplateChips } from './TemplateChips';
+import { FieldRuleSelector } from './FieldRuleSelector';
 
 interface Props {
   entity: EntitySearchResult;
@@ -12,8 +12,9 @@ interface Props {
   selected: Set<string>;
   onToggle: (name: string) => void;
   detectedAI: Set<string>;
-  activeTpl: string | null;
-  onApplyTpl: (tpl: AnonymizerTemplate) => void;
+  fieldRules: Map<string, AnonymizerFieldRule>;
+  onChangeRule: (rule: AnonymizerFieldRule) => void;
+  customs: AnonymizerPreset[];
 }
 
 export function Step2Fields({
@@ -23,8 +24,9 @@ export function Step2Fields({
   selected,
   onToggle,
   detectedAI,
-  activeTpl,
-  onApplyTpl,
+  fieldRules,
+  onChangeRule,
+  customs,
 }: Props): React.JSX.Element {
   const t = useTranslations('adminPages.anonymizer');
   return (
@@ -39,12 +41,11 @@ export function Step2Fields({
         <span className="mono muted grow" style={{ textAlign: 'right', fontSize: 11.5 }}>{entity.id}</span>
       </div>
 
-      <TemplateChips activeTpl={activeTpl} onApply={onApplyTpl} />
-
       <div className="stack field-list">
         {fields.map((f) => {
           const on = selected.has(f.name);
           const isAI = detectedAI.has(f.name);
+          const rule = fieldRules.get(f.name) ?? { field: f.name, kind: 'none' as const };
           return (
             <label key={f.name} className={`field-row${on ? ' field-row--on' : ''}`} data-testid={`field-row-${f.name}`}>
               <button
@@ -68,6 +69,15 @@ export function Step2Fields({
                 </span>
               )}
               <span className="field-row__spacer" />
+              {on && (
+                <FieldRuleSelector
+                  field={f.name}
+                  rule={rule}
+                  customs={customs}
+                  onChange={onChangeRule}
+                  testId={`field-rule-${f.name}`}
+                />
+              )}
               <span className="field-row__value">{f.value}</span>
             </label>
           );

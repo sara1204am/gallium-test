@@ -17,27 +17,47 @@ anonymizer.css          all styles, scoped under `.az` (accent = global --color-
 hooks/useGrace.ts       5s cancellable/pausable countdown (tab-hidden pauses)
 hooks/useAnonymizerJob.ts  job progress: WS job:progress/done/failed + local ticker + poll fallback
 components/             presentational units (one per file, `.az`-scoped classes):
-  StatusBadge WizardHeader TemplateChips StatsDashboard EntitySearch Step1Entity
+  StatusBadge WizardHeader FieldRuleSelector PresetsModal StatsDashboard EntitySearch Step1Entity
   Step2Fields GraceBanner ProgressPanel AuditLog format.ts
 ```
 
 ## Backend
 
 - API: `app/api/admin/anonymizer/{route(GET logs+POST job),stats,fields,detect,search,bulk(GET list+POST)}`.
-- Layering (Controller→Service→Repository): `server/http/schemas/anonymizer.ts`,
-  `server/services/anonymizer.service.ts`, `server/repositories/anonymizer.repository.ts`.
-- Queue `server/queues/anonymizer.queue.ts` (job data carries selected `fields`).
+- API: `app/api/admin/anonymizer/presets/{route(GET system+custom,POST create, ?preview=1&rule=…),[id](GET, PATCH, DELETE)}`.
+- Layering (Controller→Service→Repository): `server/http/schemas/anonymizer.ts` + `server/http/schemas/anonymizer-preset.ts`,
+  `server/services/anonymizer.service.ts` + `server/services/anonymizer-preset.service.ts`,
+  `server/repositories/anonymizer.repository.ts` + `server/repositories/anonymizer-preset.repository.ts`.
+- Queue `server/queues/anonymizer.queue.ts` (job data carries `fieldRules: AnonymizerFieldRule[]` + `customPresetNames: Record<string,string>`).
 - Worker `apps/worker/src/jobs/anonymizer.job.ts`: multi-entity (beneficiary/user/office),
+  resolves each selected field via faker (system preset, custom preset from DB, or `ANONYMIZER_DEFAULT_BY_TYPE[dataType]`),
   redacts the selected fields, persists `PENDING→DETECTING→REDACTING→DONE/FAILED`,
   emits WS `job:progress`/`job:done`/`job:failed` on `user:<requestedBy>`.
+
+## Presets
+
+Presets are **faker rules**, not field-name lists. Each preset is a `@faker-js/faker` function path
+(e.g. `person.fullName`, `random.uuid`). Per-field assignment is sent in the job payload, never stored.
+- 10 system presets (read-only): random.numeric, random.uuid, random.word, person.firstName,
+  person.lastName, person.fullName, internet.email, internet.url, date.past, date.birthdate.
+- Customs: tenant-global (no `userId` scoping); `createdBy` is for audit only.
+- Per-data-type default redaction: string→`[ANONYMIZED]`, number→`0`, boolean→`false`,
+  date→`1970-01-01`, email→`anonymized@example.com`, uuid→`00000000-0000-0000-0000-000000000000`.
+- `redact: 'null'` columns always get `null` even if a preset produced a value.
+- 1+1 client-side validation: at submit, `GET /preview?rule=…` per used custom; 404 → revert to `none` + toast.
+- Live preview server-side (web server + worker import `@faker-js/faker`; client bundle is NOT bloated).
+- Presets button in page-head of `/admin/anonymizer` (left of "Bulk anonymization" link) opens `PresetsModal`,
+  which is also the manager (no separate route).
 
 ## Single source of truth
 
 `@ga10/shared/types/anonymizer` — entity types, **real** Prisma field registry
-(`ANONYMIZER_FIELDS`, with per-field `pii` + `redact: 'string'|'null'` strategy),
-templates, statuses, and `buildRedactionUpdate()`. Used by BOTH web (fields/detect)
-and worker (redaction) so they never diverge. CSRF read helper consolidated in
-`src/lib/csrf.ts` (shared with retention/import).
+(`ANONYMIZER_FIELDS`, with per-field `pii` + `redact: 'string'|'null'` strategy + `dataType`),
+system preset registry (`ANONYMIZER_SYSTEM_PRESETS`), default redaction map (`ANONYMIZER_DEFAULT_BY_TYPE`),
+preset types (`AnonymizerFieldRule`, `AnonymizerPreset`, `AnonymizerSystemPreset`), faker rule regex
+(`FAKER_RULE_REGEX`), and the faker walker (`anonymizer-faker.ts`: `resolveFakerValue` + `coerceFakerValue`).
+Used by BOTH web (fields/detect, preset preview) and worker (redaction) so they never diverge.
+CSRF read helper consolidated in `src/lib/csrf.ts` (shared with retention/import).
 
 ## Key decisions
 

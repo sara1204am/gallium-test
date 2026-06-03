@@ -1,4 +1,9 @@
-import type { AnonymizerEntityType } from '@ga10/shared/types/anonymizer';
+import type {
+  AnonymizerEntityType,
+  AnonymizerFieldRule,
+  AnonymizerPreset,
+  AnonymizerSystemPreset,
+} from '@ga10/shared/types/anonymizer';
 import { readCsrf } from '@/lib/csrf';
 
 export interface AnonymizerLog {
@@ -77,6 +82,25 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function patch<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
+  return res.json() as Promise<T>;
+}
+
+async function del<T>(url: string): Promise<T> {
+  const res = await fetch(url, {
+    method: 'DELETE',
+    headers: { 'X-CSRF-Token': readCsrf() },
+  });
+  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
+  return res.json() as Promise<T>;
+}
+
 async function codeOf(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { error?: { code?: string } };
@@ -113,7 +137,11 @@ export function detectAiFields(entityType: AnonymizerEntityType, fieldNames: str
   return post<{ aiFields: string[] }>(`${BASE}/detect`, { entityType, fieldNames });
 }
 
-export function enqueueAnonymizerJob(input: { entityType: AnonymizerEntityType; entityId: string; fields: string[] }) {
+export function enqueueAnonymizerJob(input: {
+  entityType: AnonymizerEntityType;
+  entityId: string;
+  fieldRules: AnonymizerFieldRule[];
+}) {
   return post<{ logId: string; jobId: string }>(BASE, input);
 }
 
@@ -124,7 +152,33 @@ export function getBulkCandidates() {
 export function enqueueAnonymizerBulk(input: {
   entityType: AnonymizerEntityType;
   entityIds: string[];
-  fields: string[];
+  fieldRules: AnonymizerFieldRule[];
 }) {
   return post<BulkResult>(`${BASE}/bulk`, input);
+}
+
+const PRESETS_BASE = `${BASE}/presets`;
+
+export function listAnonymizerPresets() {
+  return get<{ system: AnonymizerSystemPreset[]; custom: AnonymizerPreset[] }>(PRESETS_BASE);
+}
+
+export function previewAnonymizerPresetRule(rule: string) {
+  return get<{ rule: string; value: string }>(`${PRESETS_BASE}?preview=1&rule=${encodeURIComponent(rule)}`);
+}
+
+export function createAnonymizerPreset(input: { name: string; description?: string; rule: string; icon?: string }) {
+  return post<AnonymizerPreset>(PRESETS_BASE, input);
+}
+
+export function getAnonymizerPreset(id: string) {
+  return get<AnonymizerPreset>(`${PRESETS_BASE}/${id}`);
+}
+
+export function updateAnonymizerPreset(id: string, body: { name?: string; description?: string | null; rule?: string; icon?: string | null }) {
+  return patch<AnonymizerPreset>(`${PRESETS_BASE}/${id}`, body);
+}
+
+export function deleteAnonymizerPreset(id: string) {
+  return del<{ ok: true }>(`${PRESETS_BASE}/${id}`);
 }

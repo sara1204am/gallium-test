@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { fieldNamesFor, type AnonymizerEntityType, type AnonymizerTemplate } from '@ga10/shared/types/anonymizer';
+import type { AnonymizerEntityType, AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
 import { useToast } from '@/context/ToastContext';
 import {
   getAnonymizerLogs,
@@ -13,7 +13,8 @@ import {
   getEntityFields,
   detectAiFields,
   enqueueAnonymizerJob,
-  searchEntities,
+  listAnonymizerPresets,
+  previewAnonymizerPresetRule,
   AnonymizerApiError,
   type AnonymizerFieldPreview,
   type EntitySearchResult,
@@ -27,9 +28,8 @@ import { GraceBanner } from './components/GraceBanner';
 import { ProgressPanel } from './components/ProgressPanel';
 import { AuditLog } from './components/AuditLog';
 import { StatsDashboard } from './components/StatsDashboard';
+import { PresetsModal } from './components/PresetsModal';
 
-// Unique group so confirmDialog() targets ONLY this instance, not the app-wide
-// bare <ConfirmDialog/> (e.g. BugReporter) — avoids a duplicated dialog.
 const ANON_CONFIRM_GROUP = 'anonymizer-confirm';
 
 export function AnonymizerClient(): React.JSX.Element {
@@ -45,19 +45,22 @@ export function AnonymizerClient(): React.JSX.Element {
   const [fields, setFields] = useState<AnonymizerFieldPreview[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detectedAI, setDetectedAI] = useState<Set<string>>(new Set());
-  const [activeTpl, setActiveTpl] = useState<string | null>(null);
+  const [fieldRules, setFieldRules] = useState<Map<string, AnonymizerFieldRule>>(new Map());
 
   const [filter, setFilter] = useState<'all' | 'FAILED'>('all');
   const [visible, setVisible] = useState(10);
+  const [presetsOpen, setPresetsOpen] = useState(false);
 
   const grace = useGrace();
   const job = useAnonymizerJob();
 
   const logsQuery = useQuery({ queryKey: ['anonymizer', 'logs'], queryFn: () => getAnonymizerLogs({ limit: 100 }) });
   const statsQuery = useQuery({ queryKey: ['anonymizer', 'stats'], queryFn: getAnonymizerStats });
+  const presetsQuery = useQuery({ queryKey: ['anonymizer', 'presets'], queryFn: listAnonymizerPresets });
 
   const rows = logsQuery.data?.items ?? [];
   const filteredCount = rows.filter((r) => filter === 'all' || r.status === 'FAILED').length;
+  const customs = presetsQuery.data?.custom ?? [];
 
   const refetchAll = useCallback(() => {
     void qc.invalidateQueries({ queryKey: ['anonymizer'] });
@@ -70,14 +73,14 @@ export function AnonymizerClient(): React.JSX.Element {
     setFields([]);
     setSelected(new Set());
     setDetectedAI(new Set());
-    setActiveTpl(null);
+    setFieldRules(new Map());
   }, []);
 
   const applyDetected = (loaded: AnonymizerFieldPreview[], ai: Set<string>, sel: Set<string>) => {
     setFields(loaded);
     setDetectedAI(ai);
     setSelected(sel);
-    setActiveTpl(null);
+    setFieldRules(new Map());
     setStep(2);
   };
 
@@ -101,54 +104,75 @@ export function AnonymizerClient(): React.JSX.Element {
     }
   };
 
-  const loadExample = async () => {
-    setDetecting(true);
-    try {
-      const { items } = await searchEntities('beneficiary', 'a');
-      const demo = items[0];
-      if (!demo) {
-        toast.info(t('step1.noResults'));
-        return;
-      }
-      setEntityType('beneficiary');
-      setEntity(demo);
-      setUseAI(false);
-      const { fields: loaded } = await getEntityFields('beneficiary', demo.id);
-      applyDetected(loaded, new Set(), new Set(loaded.filter((f) => f.pii).map((f) => f.name)));
-    } catch {
-      toast.error(t('step1.detectError'));
-    } finally {
-      setDetecting(false);
-    }
-  };
-
   const toggleField = (name: string) => {
-    setActiveTpl(null);
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
+      if (next.has(name)) {
+        next.delete(name);
+        setFieldRules((r) => {
+          const m = new Map(r);
+          m.delete(name);
+          return m;
+        });
+      } else {
+        next.add(name);
+      }
       return next;
     });
   };
 
-  const applyTpl = (tpl: AnonymizerTemplate) => {
-    setActiveTpl(tpl.id);
-    const valid = new Set(fields.map((f) => f.name));
-    const names = tpl.fields === 'ALL' ? fieldNamesFor(entityType) : tpl.fields;
-    setSelected(new Set(names.filter((n) => valid.has(n))));
+  const changeRule = (rule: AnonymizerFieldRule) => {
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      if (rule.kind === 'none') {
+        next.delete(rule.field);
+      } else {
+        next.set(rule.field, rule);
+      }
+      return next;
+    });
+  };
+
+  // Called by PresetsModal "Use" button — applies the chosen rule to all selected fields.
+  const onUsePreset = async (rule: { kind: 'system' | 'custom'; presetId?: string; name: string }) => {
+    if (selected.size === 0) {
+      toast.info(t('presets.toast.appliedNoFields'), t('presets.toast.appliedNoFieldsBody', { name: rule.name }));
+      return;
+    }
+    if (rule.kind === 'custom' && rule.presetId) {
+      try {
+        const custom = customs.find((c) => c.id === rule.presetId);
+        if (custom) await previewAnonymizerPresetRule(custom.rule);
+      } catch {
+        toast.error(t('presets.toast.presetMissing'), t('presets.toast.errorBody', { name: rule.name }));
+        return;
+      }
+    }
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      for (const f of selected) {
+        next.set(f, { field: f, kind: rule.kind, presetId: rule.presetId });
+      }
+      return next;
+    });
+    toast.info(
+      t('presets.toast.appliedTitle'),
+      t('presets.toast.appliedBody', { name: rule.name, count: selected.size }),
+    );
   };
 
   const runJob = () => {
     if (!entity) return;
-    const fieldList = Array.from(selected);
-    enqueueAnonymizerJob({ entityType, entityId: entity.id, fields: fieldList })
+    const rules: AnonymizerFieldRule[] = Array.from(selected)
+      .map((f) => fieldRules.get(f) ?? { field: f, kind: 'none' as const })
+      .filter((r) => r.kind !== 'none');
+    enqueueAnonymizerJob({ entityType, entityId: entity.id, fieldRules: rules })
       .then(({ jobId }) => {
         job.start({
           jobId,
           onDone: () => {
             refetchAll();
-            toast.success(t('job.successTitle'), t('job.successBody', { count: fieldList.length }));
+            toast.success(t('job.successTitle'), t('job.successBody', { count: rules.length }));
             setTimeout(() => {
               job.reset();
               resetForm();
@@ -207,8 +231,16 @@ export function AnonymizerClient(): React.JSX.Element {
         </div>
         <div className="grow">
           <h1 className="page-title">{t('title')}</h1>
-          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
+        <button
+          type="button"
+          className="btn btn--outline btn--sm"
+          onClick={() => setPresetsOpen(true)}
+          data-testid="open-presets-btn"
+        >
+          <i className="pi pi-bookmark" />
+          {t('presets.button')}
+        </button>
         <Link href="/admin/anonymizer/bulk" className="btn btn--outline btn--sm" data-testid="goto-bulk">
           <i className="pi pi-users" />
           {t('bulk.title')}
@@ -235,10 +267,6 @@ export function AnonymizerClient(): React.JSX.Element {
                 <h3 className="card__title">{t('anonymizeRecord')}</h3>
                 <p className="card__subtitle">{t('anonymizeRecordSub')}</p>
               </div>
-              <button className="btn btn--outline btn--sm" data-testid="load-example-btn" onClick={() => void loadExample()}>
-                <i className="pi pi-bolt" />
-                {t('loadExample')}
-              </button>
             </div>
             <div className="card__body">
               <WizardHeader step={step} canStep2={fields.length > 0} onGoto={setStep} />
@@ -276,8 +304,9 @@ export function AnonymizerClient(): React.JSX.Element {
                       selected={selected}
                       onToggle={toggleField}
                       detectedAI={detectedAI}
-                      activeTpl={activeTpl}
-                      onApplyTpl={applyTpl}
+                      fieldRules={fieldRules}
+                      onChangeRule={changeRule}
+                      customs={customs}
                     />
                     <div className="row row--between" style={{ marginTop: 20 }}>
                       <button className="btn btn--outline" data-testid="back-btn" onClick={() => setStep(1)}>
@@ -332,6 +361,12 @@ export function AnonymizerClient(): React.JSX.Element {
           />
         </div>
       </div>
+
+      <PresetsModal
+        visible={presetsOpen}
+        onHide={() => setPresetsOpen(false)}
+        onUse={onUsePreset}
+      />
     </div>
   );
 }

@@ -38,11 +38,19 @@ export const anonymizerDetectSchema = z
   })
   .strict();
 
+const fieldRule = z
+  .object({
+    field: fieldName,
+    kind: z.enum(['none', 'system', 'custom']),
+    presetId: z.string().min(1).max(120).optional(),
+  })
+  .strict();
+
 export const anonymizerJobSchema = z
   .object({
     entityType,
     entityId,
-    fields: z.array(fieldName).min(1).max(64),
+    fieldRules: z.array(fieldRule).min(1).max(64),
   })
   .strict();
 
@@ -50,7 +58,7 @@ export const anonymizerBulkSchema = z
   .object({
     entityType,
     entityIds: z.array(entityId).min(1).max(50),
-    fields: z.array(fieldName).min(1).max(64),
+    fieldRules: z.array(fieldRule).min(1).max(64),
   })
   .strict();
 

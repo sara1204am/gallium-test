@@ -1,13 +1,18 @@
 import { Queue } from 'bullmq';
 import { bullmqConnection } from '../redis';
+import type { AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
 
 export interface AnonymizerJobData {
   logId: string;
   entityType: string;
   entityId: string;
   requestedBy: string;
-  /** Field NAMES the user selected to redact (never values). Empty/absent → worker detects. */
-  fields?: string[];
+  /** Per-field rule assignment (spec §6). When omitted/empty, the worker falls
+   *  back to the static PII map with the default per-data-type redaction. */
+  fieldRules?: AnonymizerFieldRule[];
+  /** Display names of the customs the user selected (preserved in the audit
+   *  log even if the preset was deleted between enqueue and execution). */
+  customPresetNames?: Record<string, string>;
 }
 
 export const anonymizerQueue = new Queue<AnonymizerJobData>('anonymizer', {

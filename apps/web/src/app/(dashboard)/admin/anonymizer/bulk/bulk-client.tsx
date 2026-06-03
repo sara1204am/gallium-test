@@ -6,12 +6,19 @@ import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Dialog } from 'primereact/dialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { ANONYMIZER_FIELDS, fieldNamesFor, type AnonymizerTemplate } from '@ga10/shared/types/anonymizer';
+import { ANONYMIZER_FIELDS, type AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
 import { useToast } from '@/context/ToastContext';
-import { getBulkCandidates, enqueueAnonymizerBulk, type BulkCandidate } from '@/lib/api/anonymizer';
+import {
+  getBulkCandidates,
+  enqueueAnonymizerBulk,
+  listAnonymizerPresets,
+  previewAnonymizerPresetRule,
+  type BulkCandidate,
+} from '@/lib/api/anonymizer';
 import { useGrace } from '../hooks/useGrace';
-import { TemplateChips } from '../components/TemplateChips';
+import { FieldRuleSelector } from '../components/FieldRuleSelector';
 import { GraceBanner } from '../components/GraceBanner';
+import { PresetsModal } from '../components/PresetsModal';
 
 type Phase = 'idle' | 'fields' | 'grace' | 'running' | 'done';
 interface BulkProgress {
@@ -49,12 +56,16 @@ export function BulkClient(): React.JSX.Element {
   const grace = useGrace();
 
   const candidatesQuery = useQuery({ queryKey: ['anonymizer', 'bulk', 'candidates'], queryFn: getBulkCandidates });
+  const presetsQuery = useQuery({ queryKey: ['anonymizer', 'presets'], queryFn: listAnonymizerPresets });
+  const customs = presetsQuery.data?.custom ?? [];
+
   const rows = candidatesQuery.data?.items ?? [];
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [phase, setPhase] = useState<Phase>('idle');
   const [fieldSel, setFieldSel] = useState<Set<string>>(new Set(DEFAULT_SEL));
-  const [activeTpl, setActiveTpl] = useState<string | null>(null);
+  const [fieldRules, setFieldRules] = useState<Map<string, AnonymizerFieldRule>>(new Map());
+  const [presetsOpen, setPresetsOpen] = useState(false);
   const [progress, setProgress] = useState<BulkProgress | null>(null);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -73,19 +84,59 @@ export function BulkClient(): React.JSX.Element {
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(rows.map((b) => b.id)));
 
   const toggleField = (name: string) => {
-    setActiveTpl(null);
     setFieldSel((prev) => {
       const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
+      if (next.has(name)) {
+        next.delete(name);
+        setFieldRules((r) => {
+          const m = new Map(r);
+          m.delete(name);
+          return m;
+        });
+      } else {
+        next.add(name);
+      }
       return next;
     });
   };
-  const applyTpl = (tpl: AnonymizerTemplate) => {
-    setActiveTpl(tpl.id);
-    const valid = new Set(BENE_FIELDS.map((f) => f.name));
-    const names = tpl.fields === 'ALL' ? fieldNamesFor('beneficiary') : tpl.fields;
-    setFieldSel(new Set(names.filter((n) => valid.has(n))));
+
+  const changeRule = (rule: AnonymizerFieldRule) => {
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      if (rule.kind === 'none') {
+        next.delete(rule.field);
+      } else {
+        next.set(rule.field, rule);
+      }
+      return next;
+    });
+  };
+
+  const onUsePreset = async (rule: { kind: 'system' | 'custom'; presetId?: string; name: string }) => {
+    if (fieldSel.size === 0) {
+      toast.info(t('presets.toast.appliedNoFields'), t('presets.toast.appliedNoFieldsBody', { name: rule.name }));
+      return;
+    }
+    if (rule.kind === 'custom' && rule.presetId) {
+      try {
+        const custom = customs.find((c) => c.id === rule.presetId);
+        if (custom) await previewAnonymizerPresetRule(custom.rule);
+      } catch {
+        toast.error(t('presets.toast.presetMissing'), t('presets.toast.errorBody', { name: rule.name }));
+        return;
+      }
+    }
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      for (const f of fieldSel) {
+        next.set(f, { field: f, kind: rule.kind, presetId: rule.presetId });
+      }
+      return next;
+    });
+    toast.info(
+      t('presets.toast.appliedTitle'),
+      t('presets.toast.appliedBody', { name: rule.name, count: fieldSel.size }),
+    );
   };
 
   const openFields = () => {
@@ -115,8 +166,10 @@ export function BulkClient(): React.JSX.Element {
   const startBulk = () => {
     setPhase('running');
     const entityIds = eligible.map((e) => e.id);
-    const fields = Array.from(fieldSel);
-    enqueueAnonymizerBulk({ entityType: 'beneficiary', entityIds, fields })
+    const rules: AnonymizerFieldRule[] = Array.from(fieldSel)
+      .map((f) => fieldRules.get(f) ?? { field: f, kind: 'none' as const })
+      .filter((r) => r.kind !== 'none');
+    enqueueAnonymizerBulk({ entityType: 'beneficiary', entityIds, fieldRules: rules })
       .then((res) => {
         const total = res.created.length;
         if (res.skipped.length) toast.warn(t('bulk.omittedTitle', { count: res.skipped.length }), t('bulk.omittedBody'));
@@ -307,15 +360,38 @@ export function BulkClient(): React.JSX.Element {
           <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>
             {t('bulk.fieldsNote', { count: eligible.length, type: 'beneficiary' })}
           </p>
-          <TemplateChips activeTpl={activeTpl} onApply={applyTpl} />
+          <div className="row" style={{ gap: 8, marginBottom: 12 }}>
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              data-testid="bulk-presets-btn"
+              onClick={() => setPresetsOpen(true)}
+            >
+              <i className="pi pi-bookmark" />
+              {t('presets.button')}
+            </button>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {t('step2.applyToAllHint')}
+            </span>
+          </div>
           <div className="stack field-list" style={{ maxHeight: 260, overflowY: 'auto', paddingRight: 4 }}>
             {BENE_FIELDS.map((f) => {
               const on = fieldSel.has(f.name);
+              const rule = fieldRules.get(f.name) ?? { field: f.name, kind: 'none' as const };
               return (
                 <label key={f.name} className={`field-row${on ? ' field-row--on' : ''}`} style={{ padding: '9px 12px' }}>
                   <Check on={on} danger onToggle={() => toggleField(f.name)} testid={`bulk-field-${f.name}`} />
                   <span className="field-row__name">{f.name}</span>
                   <span className="field-row__spacer" />
+                  {on && (
+                    <FieldRuleSelector
+                      field={f.name}
+                      rule={rule}
+                      customs={customs}
+                      onChange={changeRule}
+                      testId={`bulk-field-rule-${f.name}`}
+                    />
+                  )}
                   <span className="field-row__value">{f.pii ? 'PII' : ''}</span>
                 </label>
               );
@@ -336,6 +412,12 @@ export function BulkClient(): React.JSX.Element {
           </div>
         </div>
       </Dialog>
+
+      <PresetsModal
+        visible={presetsOpen}
+        onHide={() => setPresetsOpen(false)}
+        onUse={onUsePreset}
+      />
     </div>
   );
 }

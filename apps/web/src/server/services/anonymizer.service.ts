@@ -9,9 +9,10 @@ import {
   ANONYMIZER_FIELDS,
   fieldNamesFor,
   staticPiiFieldsFor,
-  intersectFields,
   type AnonymizerEntityType,
+  type AnonymizerFieldRule,
 } from '@ga10/shared/types/anonymizer';
+import { listPresets } from '../repositories/anonymizer-preset.repository';
 import {
   listLogs,
   findActiveLog,
@@ -52,6 +53,40 @@ function requireExecute(ctx: RequestContext): string {
 }
 
 const TRUNC = 30;
+function intersectFields(entityType: AnonymizerEntityType, names: string[]): string[] {
+  const valid = new Set(fieldNamesFor(entityType));
+  return names.filter((n) => valid.has(n));
+}
+
+/** Drop field names that don't exist on the entity and normalise `kind: 'none'`. */
+function sanitizeFieldRules(entityType: AnonymizerEntityType, rules: AnonymizerFieldRule[]): AnonymizerFieldRule[] {
+  const valid = new Set(fieldNamesFor(entityType));
+  const out: AnonymizerFieldRule[] = [];
+  const seen = new Set<string>();
+  for (const r of rules) {
+    if (!valid.has(r.field)) continue;
+    if (seen.has(r.field)) continue;
+    seen.add(r.field);
+    if (r.kind === 'none' || !r.presetId) {
+      out.push({ field: r.field, kind: 'none' });
+    } else {
+      out.push({ field: r.field, kind: r.kind, presetId: r.presetId });
+    }
+  }
+  return out;
+}
+
+async function collectCustomPresetNames(
+  prisma: import('@prisma/client').PrismaClient,
+  rules: AnonymizerFieldRule[],
+): Promise<Record<string, string>> {
+  const ids = Array.from(new Set(rules.filter((r) => r.kind === 'custom').map((r) => r.presetId!)));
+  if (ids.length === 0) return {};
+  const customs = await listPresets(prisma);
+  const out: Record<string, string> = {};
+  for (const c of customs) if (ids.includes(c.id)) out[c.id] = c.name;
+  return out;
+}
 
 function previewValue(name: string, raw: unknown): string {
   if (name === 'password') return raw == null ? '' : '••••••••';
@@ -182,14 +217,16 @@ export async function detectAiService(
 
 export async function enqueueJobService(
   ctx: RequestContext,
-  input: { entityType: AnonymizerEntityType; entityId: string; fields: string[] },
+  input: { entityType: AnonymizerEntityType; entityId: string; fieldRules: AnonymizerFieldRule[] },
 ): Promise<{ logId: string; jobId: string }> {
   const requestedBy = requireExecute(ctx);
-  const fields = intersectFields(input.entityType, input.fields);
-  if (fields.length === 0) throw new BadRequestError('no_valid_fields');
+  const fieldRules = sanitizeFieldRules(input.entityType, input.fieldRules);
+  if (fieldRules.length === 0) throw new BadRequestError('no_valid_fields');
 
   const active = await findActiveLog(ctx.prisma, input.entityType, input.entityId);
   if (active) throw new ConflictError('duplicate_pending_job');
+
+  const customNames = await collectCustomPresetNames(ctx.prisma, fieldRules);
 
   const log = await createLog(ctx.prisma, {
     entityType: input.entityType,
@@ -201,7 +238,8 @@ export async function enqueueJobService(
     entityType: input.entityType,
     entityId: input.entityId,
     requestedBy,
-    fields,
+    fieldRules,
+    customPresetNames: customNames,
   });
   if (job.id) await setLogJobId(ctx.prisma, log.id, job.id);
   return { logId: log.id, jobId: job.id ?? '' };
@@ -214,11 +252,13 @@ export interface BulkResult {
 
 export async function enqueueBulkService(
   ctx: RequestContext,
-  input: { entityType: AnonymizerEntityType; entityIds: string[]; fields: string[] },
+  input: { entityType: AnonymizerEntityType; entityIds: string[]; fieldRules: AnonymizerFieldRule[] },
 ): Promise<BulkResult> {
   const requestedBy = requireExecute(ctx);
-  const fields = intersectFields(input.entityType, input.fields);
-  if (fields.length === 0) throw new BadRequestError('no_valid_fields');
+  const fieldRules = sanitizeFieldRules(input.entityType, input.fieldRules);
+  if (fieldRules.length === 0) throw new BadRequestError('no_valid_fields');
+
+  const customNames = await collectCustomPresetNames(ctx.prisma, fieldRules);
 
   const created: BulkResult['created'] = [];
   const skipped: string[] = [];
@@ -235,7 +275,8 @@ export async function enqueueBulkService(
       entityType: input.entityType,
       entityId,
       requestedBy,
-      fields,
+      fieldRules,
+      customPresetNames: customNames,
     });
     if (job.id) await setLogJobId(ctx.prisma, log.id, job.id);
     created.push({ entityId, logId: log.id, jobId: job.id ?? '' });
