@@ -32,13 +32,13 @@ describe('recognizedSpecSchema', () => {
 
   it('rejects a bbox value outside 0..1', () => {
     const bad = structuredClone(valid);
-    bad.pages[0].blocks[0].bbox.w = 1.5;
+    bad.pages[0]!.blocks[0]!.bbox.w = 1.5;
     expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
 
   it('rejects an unknown block type', () => {
     const bad = structuredClone(valid);
-    (bad.pages[0].blocks[0] as { type: string }).type = 'spinner';
+    (bad.pages[0]!.blocks[0]! as { type: string }).type = 'spinner';
     expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
 
@@ -49,7 +49,7 @@ describe('recognizedSpecSchema', () => {
 
   it('rejects a stray field inside a block (strict)', () => {
     const bad = structuredClone(valid);
-    (bad.pages[0].blocks[0] as Record<string, unknown>).extra = 1;
+    (bad.pages[0]!.blocks[0]! as Record<string, unknown>).extra = 1;
     expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
 });
