@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Skeleton } from 'primereact/skeleton';
@@ -26,17 +26,17 @@ interface UserBugRow {
   updatedAt: string;
 }
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+function fmtDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 }
 
-function relTime(iso: string): string {
+function relTime(iso: string, locale: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   const mins = Math.round(diffMs / 60000);
   if (Math.abs(mins) < 60) return rtf.format(-mins, 'minute');
   const hrs = Math.round(mins / 60);
@@ -79,6 +79,7 @@ const fetchList = () =>
 export function UserBugReportsClient() {
   const t = useTranslations('bugReporter.history');
   const tStatus = useTranslations('adminBugReports.status');
+  const locale = useLocale();
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({ queryKey: ['bug-reports', 'mine'], queryFn: fetchList });
@@ -182,10 +183,10 @@ export function UserBugReportsClient() {
                   <Pill tone={statusTone(r.status)} dot label={tStatus(r.status)} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-[var(--color-muted)]">
-                  {fmtDate(r.createdAt)}
+                  {fmtDate(r.createdAt, locale)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-[var(--color-muted)]">
-                  {relTime(r.updatedAt)}
+                  {relTime(r.updatedAt, locale)}
                 </td>
               </tr>
             ))}
@@ -211,9 +212,9 @@ export function UserBugReportsClient() {
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-[var(--color-muted)]">
                 <span>
-                  {t('columnDate')}: {fmtDate(r.createdAt)}
+                  {t('columnDate')}: {fmtDate(r.createdAt, locale)}
                 </span>
-                <span>{relTime(r.updatedAt)}</span>
+                <span>{relTime(r.updatedAt, locale)}</span>
               </div>
             </button>
           </li>
@@ -273,7 +274,7 @@ export function UserBugReportsClient() {
               <Pill tone={statusTone(detail.status)} dot label={tStatus(detail.status)} />
               <Pill tone={severityTone(detail.severity)} label={`${t('severity')}: ${detail.severity}`} />
               <span className="ms-auto text-xs text-[var(--color-muted)]">
-                {t('reported')} {new Date(detail.createdAt).toLocaleString()}
+                {t('reported')} {new Date(detail.createdAt).toLocaleString(locale)}
               </span>
             </div>
 
