@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import type { ReactElement } from 'react';
+import enMessages from '../../../../../messages/en.json';
+import type { RecognizedSpec } from '@ga10/shared';
+import { DocumentImportReviewPanel } from './DocumentImportReviewPanel';
+
+afterEach(() => cleanup());
+
+const spec: RecognizedSpec = {
+  pages: [{ size: 'A4', orientation: 'portrait', blocks: [
+    { id: 'b1', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, role: 'header', text: 'Título', confidence: 0.9 },
+    { id: 'b2', type: 'image', bbox: { x: 0.1, y: 0.3, w: 0.2, h: 0.1 }, role: 'body', confidence: 0.6 },
+  ] }],
+  palette: { primary: '#000', secondary: '#666', background: '#fff' },
+  fontFamily: 'sans-serif',
+  detectedVariables: [],
+};
+
+function renderPanel(ui: ReactElement) {
+  return render(<NextIntlClientProvider locale="en" messages={enMessages}>{ui}</NextIntlClientProvider>);
+}
+
+describe('DocumentImportReviewPanel', () => {
+  it('renders one row per detected block', () => {
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} busy={false} />);
+    expect(screen.getByText('Título')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('calls onDeleteBlock with the block id', () => {
+    const onDeleteBlock = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={onDeleteBlock} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} busy={false} />);
+    fireEvent.click(screen.getAllByLabelText(enMessages.reports.docImport.delete)[0]!);
+    expect(onDeleteBlock).toHaveBeenCalledWith('b1');
+  });
+
+  it('calls onGenerate with the chosen mode', () => {
+    const onGenerate = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={onGenerate} onCancel={vi.fn()} busy={false} />);
+    fireEvent.click(screen.getByText(enMessages.reports.docImport.modeCreate));
+    fireEvent.click(screen.getByText(enMessages.reports.docImport.generate));
+    expect(onGenerate).toHaveBeenCalledWith('create');
+  });
+});
