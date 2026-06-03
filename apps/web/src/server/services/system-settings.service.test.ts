@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { ROLES } from '@ga10/shared';
 
 vi.mock('../redis', () => {
   const map = new Map<string, string>();
@@ -14,7 +15,7 @@ vi.mock('../redis', () => {
 });
 
 vi.mock('../auth/acl', () => ({
-  enforce: vi.fn(async (roles: string[]) => roles.includes('superadmin')),
+  enforce: vi.fn(async (roles: string[]) => roles.includes(ROLES.SUPER_ADMIN)),
 }));
 
 vi.mock('../storage', () => ({
@@ -88,7 +89,7 @@ describe('putThemes', () => {
       { key: 'theme_mode', value: 'dark' },
     ]);
     upsertMock.mockResolvedValue(undefined);
-    await putThemes(ctx, ['superadmin'], 'u1', { defaultId: 'ocean', mode: 'dark' });
+    await putThemes(ctx, [ROLES.SUPER_ADMIN], 'u1', { defaultId: 'ocean', mode: 'dark' });
     expect(upsertMock).toHaveBeenCalledTimes(2);
     expect(redis.del).toHaveBeenCalledWith('system:settings:v1');
     expect(redis.publish).toHaveBeenCalledWith('system_settings:updated', '{}');
@@ -103,7 +104,7 @@ describe('putLanguage', () => {
   it('upserts locale and invalidates i18n', async () => {
     findManyMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(undefined);
-    await putLanguage(ctx, ['superadmin'], 'u1', { locale: 'fr' });
+    await putLanguage(ctx, [ROLES.SUPER_ADMIN], 'u1', { locale: 'fr' });
     expect(upsertMock).toHaveBeenCalledWith({
       where: { key: 'default_locale' },
       create: { key: 'default_locale', value: 'fr', updatedBy: 'u1' },
@@ -117,7 +118,7 @@ describe('putBranding', () => {
   it('clears favicon_sizes when faviconKey is null', async () => {
     findManyMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(undefined);
-    await putBranding(ctx, ['superadmin'], 'u1', {
+    await putBranding(ctx, [ROLES.SUPER_ADMIN], 'u1', {
       logoHKey: null, logoVKey: null, faviconKey: null, presetId: null, platformName: 'Gallium',
     });
     const sizeCall = upsertMock.mock.calls.find(
@@ -129,7 +130,7 @@ describe('putBranding', () => {
   it('upserts platform_name', async () => {
     findManyMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(undefined);
-    await putBranding(ctx, ['superadmin'], 'u1', {
+    await putBranding(ctx, [ROLES.SUPER_ADMIN], 'u1', {
       logoHKey: null, logoVKey: null, faviconKey: null, presetId: null, platformName: 'Custom Name',
     });
     const platformCall = upsertMock.mock.calls.find(

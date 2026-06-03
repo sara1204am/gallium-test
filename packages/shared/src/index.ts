@@ -23,3 +23,4 @@ export * from './schemas/library';
 export * from './dsl/index';
 export * from './types/anonymizer';
 export * from './anonymizer-faker';
+export * from './roles';

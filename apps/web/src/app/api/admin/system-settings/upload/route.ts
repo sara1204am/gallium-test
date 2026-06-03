@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
@@ -24,7 +25,7 @@ export const POST = withAuth(
     }
     return json(result);
   },
-  { roles: ['superadmin'] },
+  { roles: [ROLES.SUPER_ADMIN] },
 );
 
 export const DELETE = withAuth(
@@ -34,5 +35,5 @@ export const DELETE = withAuth(
     await deleteSystemAsset(key);
     return json({ ok: true });
   },
-  { roles: ['superadmin'] },
+  { roles: [ROLES.SUPER_ADMIN] },
 );

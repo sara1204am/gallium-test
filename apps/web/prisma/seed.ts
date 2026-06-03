@@ -34,8 +34,8 @@ const ADMIN_PASSWORD = 'Admin123!Admin';
 // Canonical Casbin policies.
 // ptype='p' policy rule: subject (v0), object (v1), action (v2).
 const CASBIN_POLICIES: Array<[string, string, string]> = [
-  // superadmin
-  ['role:superadmin', '*', '*'],
+  // super_admin (canonical role.name; subject is `role:<name>`)
+  ['role:super_admin', '*', '*'],
 
   // admin (office-scoped)
   ['role:admin', 'user:*', 'admin'],
@@ -50,7 +50,7 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'consent:*', 'admin'],
   ['role:admin', 'report:*', 'admin'],
   ['role:admin', 'audit:read', 'read'],
-  ['role:superadmin', 'system_settings:*', 'admin'],
+  ['role:super_admin', 'system_settings:*', 'admin'],
   ['role:admin', 'feature-toggle:manage', 'admin'],
   ['role:admin', 'mcp:generate-key', 'admin'],
   ['role:admin', 'mcp', 'write'],

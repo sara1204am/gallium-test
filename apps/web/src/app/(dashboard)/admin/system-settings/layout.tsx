@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
+import { isSuperAdmin } from '@ga10/shared';
 import { verifyAccessToken } from '@/server/auth/jwt';
 import { COOKIE_NAMES } from '@/server/auth/cookies';
 import { SuperadminBadge } from './_components/SuperadminBadge';
@@ -13,7 +14,7 @@ async function isSuperadmin(): Promise<boolean> {
     const token = (await cookies()).get(COOKIE_NAMES.access)?.value;
     if (!token) return false;
     const claims = await verifyAccessToken(token);
-    return claims.roles.includes('superadmin');
+    return isSuperAdmin(claims.roles);
   } catch {
     return false;
   }

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { logout, me, type AuthUser } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
+import { isSuperAdmin } from '@ga10/shared';
 import { NotificationBell } from '@/components/NotificationBell/NotificationBell';
 import { WsStatusBanner } from '@/components/WsStatusBanner';
 import { ThemeSelector } from '@/components/ThemeSelector';
@@ -228,7 +229,7 @@ function Sidebar({ open, collapsed, pathname, user, onClose, onSignOut }: Sideba
         </div>
 
         {/* Nav */}
-        <SidebarNav pathname={pathname} isSuperadmin={user?.roles?.includes('superadmin') ?? false} collapsed={collapsed} />
+        <SidebarNav pathname={pathname} isSuperadmin={isSuperAdmin(user?.roles ?? [])} collapsed={collapsed} />
 
         {/* User footer */}
         <div className={['shrink-0 border-t border-white/20', collapsed ? 'p-2' : 'p-3'].join(' ')}>
