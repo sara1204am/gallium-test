@@ -40,16 +40,20 @@ subir el documento.
 5. **Decisión B — worker = extracción, web = IA.** El worker no tiene la provider-policy
    de IA; el parseo/rasterizado pesado corre en el worker, la estructuración LLM en web.
 
-> **Actualización F2 (2026-06-03): pipeline SÍNCRONO en web (worker descartado para v1).**
-> Al caer el requisito offline y como el panel de revisión NO muestra el documento
-> original (solo bloques detectados), **no hace falta rasterizar** PDF/Word. Por eso la
-> extracción (pdfjs-dist texto+posiciones para PDF, `mammoth.convertToHtml` para DOCX) y
-> la estructuración LLM (`llm().complete()` vía provider-policy, §19-compliant) corren
-> **síncronas en la ruta web** (`apps/web` corre como proceso Node de larga duración, sin
-> timeout serverless — igual que la imagen en F1). Se descartan, para v1: el job
-> `analyze-document` del worker, la tabla Prisma `ReportDocumentImport` y el WebSocket de
-> progreso. Las secciones "Worker" y "Shared/DB → ReportDocumentImport" de abajo quedan
-> diferidas (re-evaluar si aparecen documentos grandes que requieran async/retries).
+> **Actualización F2 (2026-06-03): RASTERIZAR → VISIÓN, alineado al brief §19.**
+> El brief §19.1 manda explícitamente: *PDF/DOCX → convertir a imagen (PNG) → `runVision`*
+> (mismo camino de visión que la imagen de F1). Por eso se descarta el enfoque de
+> "extracción de texto + LLM-texto" que se había considerado. **Principio: la visión
+> SIEMPRE corre en web** (reusa `recognizeImageToSpec` → provider-policy + `ai_prompt_log`,
+> §19-compliant); el worker, cuando se use, **solo rasteriza**. Split por formato:
+> - **F2a — PDF (síncrono en web):** rasterizar 1ª página a PNG con `pdfjs-dist` +
+>   `@napi-rs/canvas` en la ruta web → `recognizeImageToSpec` → `RecognizedSpec`. Sin
+>   worker, sin migración. (Brief §19.1: "PDF → primera página como PNG".)
+> - **F2b — DOCX (asíncrono con worker):** la ruta guarda el DOCX en S3 + crea fila
+>   `ReportDocumentImport` + encola job → worker hace `LibreOffice` (DOCX→PDF→PNG) → sube
+>   PNG a S3 → WebSocket → la web corre la visión sobre ese PNG (§19) → `RecognizedSpec`.
+>   Requiere LibreOffice en el Docker del worker. (Las secciones "Worker" y
+>   "Shared/DB → ReportDocumentImport" de abajo aplican a F2b.)
 
 ## Ubicación
 
@@ -229,11 +233,11 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
   `RecognizedSpec`; mapper `recognition-to-canvas`; route `import-document` para
   imágenes; review panel mínimo; aplicar (reemplazar / crear). **Entrega ya el caso
   imagen/captura completo.** (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f0-f1.md)
-- **F2 — PDF/Word (SÍNCRONO en web — ver Actualización F2 arriba):** extender la ruta
-  `import-document` para aceptar PDF/DOCX; extracción en web (pdfjs-dist texto+posiciones
-  · `mammoth.convertToHtml`); estructuración por LLM-texto (`llm().complete`, §19 +
-  `ai_prompt_log`) → `RecognizedSpec`; mismo flujo review→generar (reusa panel/generate/
-  mapper); tope de páginas configurable por ENV. Sin worker, sin migración, sin WebSocket.
+- **F2 — PDF/Word (RASTERIZAR → VISIÓN, ver Actualización F2 arriba):** dividido en:
+  - **F2a — PDF (síncrono web):** rasterizar 1ª página (pdfjs-dist + @napi-rs/canvas) →
+    `recognizeImageToSpec` (visión, §19) → mismo flujo review→generar de F1. Sin worker.
+  - **F2b — DOCX (async worker):** LibreOffice (DOCX→PDF→PNG) en el worker + S3 + tabla
+    `ReportDocumentImport` + WebSocket; la visión corre en web sobre el PNG (§19).
 - **F3 — Review panel rico:** edición de bbox, reclasificación, sugerencias de binding,
   paleta/theme, confianza.
 - **F4 — Refinar con IA (opcional):** presets + texto libre; segunda pasada sobre el

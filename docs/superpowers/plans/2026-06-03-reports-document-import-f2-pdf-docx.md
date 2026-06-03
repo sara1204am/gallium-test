@@ -1,3 +1,11 @@
+> ⚠️ **SUPERSEDED (2026-06-03).** Este plan describía el enfoque de **extracción de
+> texto + LLM-texto**, que **diverge del brief §19** (manda *rasterizar PDF/DOCX → PNG →
+> `runVision`*). Reemplazado por: `2026-06-03-reports-document-import-f2a-pdf.md` (PDF,
+> rasterizar→visión, síncrono web) y un futuro F2b (DOCX vía worker + LibreOffice).
+> No ejecutar este plan.
+
+---
+
 # Importar documento → plantilla editable (F2: PDF/Word, síncrono en web) — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
