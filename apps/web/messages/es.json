@@ -1574,7 +1574,8 @@
         "recoveryFallback": "La copia automática falló. Selecciona los códigos y cópialos manualmente.",
         "copyFail": "No se pudo copiar automáticamente",
         "generated": "Códigos de recuperación generados",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "recoveryActive": "Tienes códigos de recuperación activos. Regenéralos para reemplazarlos — el nuevo conjunto se muestra una sola vez."
       },
       "appearance": {
         "title": "Apariencia",

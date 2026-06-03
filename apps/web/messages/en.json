@@ -2520,7 +2520,8 @@
         "recoveryFallback": "Automatic copy failed. Select the codes below and copy them manually.",
         "copyFail": "Couldn't copy automatically",
         "generated": "Recovery codes generated",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "recoveryActive": "Recovery codes are active. Regenerate to replace them — the new set is shown once."
       },
       "appearance": {
         "title": "Appearance",

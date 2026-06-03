@@ -10,5 +10,5 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   }
   // Full-width single column — sections navigate via horizontal tabs in the
   // page header (SettingsHeader). No <main> here (the AppShell owns it).
-  return <div className="mx-auto w-full max-w-5xl p-6 md:p-8">{children}</div>;
+  return <div className="w-full p-6 md:p-8">{children}</div>;
 }

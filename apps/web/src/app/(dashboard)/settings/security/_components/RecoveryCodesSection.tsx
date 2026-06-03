@@ -96,7 +96,9 @@ export function RecoveryCodesSection({
       {!codes && (
         <Message
           severity="info"
-          text={t('recoveryNone')}
+          // "Active" when the account already has codes on the server (they are
+          // only shown once at generation); otherwise the user has none yet.
+          text={hasExisting ? t('recoveryActive') : t('recoveryNone')}
           className="mb-3 w-full justify-start"
         />
       )}

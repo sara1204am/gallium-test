@@ -1573,7 +1573,8 @@
         "recoveryFallback": "[TODO] Automatic copy failed. Select the codes below and copy them manually.",
         "copyFail": "[TODO] Couldn't copy automatically",
         "generated": "[TODO] Recovery codes generated",
-        "cancel": "[TODO] Cancel"
+        "cancel": "[TODO] Cancel",
+        "recoveryActive": "[TODO] Recovery codes are active. Regenerate to replace them — the new set is shown once."
       },
       "appearance": {
         "title": "Darstellung",
