@@ -1,5 +1,5 @@
 'use client';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { RecognizedBlock, RecognizedBbox } from '@ga10/shared';
 
 interface Props {
@@ -40,7 +40,10 @@ function confidenceColor(confidence: number): string {
 
 export function DocumentPreviewOverlay({ previewImage, blocks, selectedId, onSelect, onSetBbox }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [live, setLive] = useState<LiveState | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   function startInteraction(e: React.MouseEvent, block: RecognizedBlock, mode: string) {
     const rect = rootRef.current?.getBoundingClientRect();
@@ -74,15 +77,19 @@ export function DocumentPreviewOverlay({ previewImage, blocks, selectedId, onSel
       setLive({ id: block.id, bbox: current });
     }
 
+    abortRef.current?.abort();             // cancel any prior interaction
+    const ac = new AbortController();
+    abortRef.current = ac;
+
     function onUp() {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      ac.abort();                          // removes both listeners via the signal
+      abortRef.current = null;
       setLive(null);
       onSetBbox(block.id, current);
     }
 
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('mousemove', onMove, { signal: ac.signal });
+    window.addEventListener('mouseup', onUp, { signal: ac.signal });
   }
 
   return (
