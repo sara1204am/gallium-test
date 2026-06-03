@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import type { RecognizedBlockType, RecognizedSpec } from '@ga10/shared';
+import type { RecognizedBlockType, RecognizedSpec, RecognizedBbox } from '@ga10/shared';
 import type { ApplyMode } from './useDocumentImport';
+import { DocumentPreviewOverlay } from './DocumentPreviewOverlay';
 
 const BLOCK_TYPES: RecognizedBlockType[] = ['text', 'table', 'image', 'qr', 'signature', 'chart', 'barcode', 'shape'];
 
@@ -24,12 +25,16 @@ interface Props {
   onCancel: () => void;
   onRefine?: (instruction: string) => void;
   refining?: boolean;
+  previewImage?: string | null;
+  onSetBlockBbox?: (id: string, bbox: RecognizedBbox) => void;
+  onSetBlockBinding?: (id: string, binding: string) => void;
 }
 
-export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel, onRefine, refining }: Props) {
+export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel, onRefine, refining, previewImage, onSetBlockBbox, onSetBlockBinding }: Props) {
   const t = useTranslations('reports.docImport');
   const [mode, setMode] = useState<ApplyMode>('replace');
   const [refineText, setRefineText] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const blocks = spec.pages.flatMap((p) => p.blocks);
 
   return (
@@ -39,13 +44,25 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
         <Button text size="small" icon="pi pi-times" aria-label={t('cancel')} onClick={onCancel} disabled={busy} />
       </div>
 
+      {previewImage && onSetBlockBbox && (
+        <div style={{ marginBottom: 10, maxHeight: 280, overflow: 'auto', border: '1px solid var(--color-border)', borderRadius: 6 }}>
+          <DocumentPreviewOverlay
+            previewImage={previewImage}
+            blocks={spec.pages.flatMap((p) => p.blocks)}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            onSetBbox={onSetBlockBbox}
+          />
+        </div>
+      )}
+
       {blocks.length === 0 ? (
         <p style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('empty')}</p>
       ) : (
         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
           <tbody>
             {blocks.map((b) => (
-              <tr key={b.id} style={{ borderTop: '1px solid var(--color-border)' }}>
+              <tr key={b.id} style={{ borderTop: '1px solid var(--color-border)', background: b.id === selectedId ? 'rgba(59,130,246,0.08)' : undefined }} onClick={() => setSelectedId(b.id)}>
                 <td style={{ padding: '4px 6px' }}>
                   <select
                     aria-label={t('blockType')}
@@ -64,6 +81,18 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
                 <td style={{ padding: '4px 6px', color: b.confidence < 0.5 ? 'var(--color-danger, #ef4444)' : 'var(--color-text-secondary)' }}>
                   {Math.round(b.confidence * 100)}%
                 </td>
+                {onSetBlockBinding && (
+                  <td style={{ padding: '4px 6px' }}>
+                    <input
+                      aria-label={t('blockBinding')}
+                      defaultValue={b.binding ?? ''}
+                      placeholder={t('blockBindingPlaceholder')}
+                      disabled={busy}
+                      onChange={(e) => onSetBlockBinding(b.id, e.target.value)}
+                      style={{ width: 120, fontSize: 11, height: 24, padding: '0 6px', border: '1px solid var(--color-border)', borderRadius: 4 }}
+                    />
+                  </td>
+                )}
                 <td style={{ padding: '4px 6px' }}>
                   <Button text size="small" icon="pi pi-trash" aria-label={t('delete')} disabled={busy} onClick={() => onDeleteBlock(b.id)} />
                 </td>

@@ -69,4 +69,18 @@ describe('DocumentImportReviewPanel', () => {
     fireEvent.click(screen.getByText(enMessages.reports.docImport.refineRun));
     expect(onRefine).toHaveBeenCalledWith('make the title bigger');
   });
+
+  it('renders the preview overlay when previewImage + onSetBlockBbox are provided', () => {
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} busy={false} previewImage="UFY=" onSetBlockBbox={vi.fn()} onSetBlockBinding={vi.fn()} />);
+    expect(screen.getByRole('img')).toBeInTheDocument();
+    expect(screen.getAllByTestId('bbox').length).toBeGreaterThan(0);
+  });
+
+  it('calls onSetBlockBinding when a binding field changes', () => {
+    const onSetBlockBinding = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} busy={false} previewImage="x" onSetBlockBbox={vi.fn()} onSetBlockBinding={onSetBlockBinding} />);
+    const bindingInput = screen.getAllByLabelText(enMessages.reports.docImport.blockBinding)[0]!;
+    fireEvent.change(bindingInput, { target: { value: 'persona.nombre' } });
+    expect(onSetBlockBinding).toHaveBeenCalledWith('b1', 'persona.nombre');
+  });
 });

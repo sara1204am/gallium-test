@@ -4283,7 +4283,9 @@
       "refinePresetReadability": "Readability",
       "refinePresetCorporate": "Corporate style",
       "refinePlaceholder": "Describe a change… (e.g. make the title bigger)",
-      "refineRun": "Refine"
+      "refineRun": "Refine",
+      "blockBinding": "Binding",
+      "blockBindingPlaceholder": "e.g. persona.nombre"
     },
     "dataBuilder": {
       "typeStatic": "Static data",

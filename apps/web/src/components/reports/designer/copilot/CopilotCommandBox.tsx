@@ -130,6 +130,9 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onCancel={di.reset}
           onRefine={(instruction) => void di.refine(instruction)}
           refining={di.status === 'refining'}
+          previewImage={di.previewImage}
+          onSetBlockBbox={di.setBlockBbox}
+          onSetBlockBinding={di.setBlockBinding}
         />
       )}
     </>
