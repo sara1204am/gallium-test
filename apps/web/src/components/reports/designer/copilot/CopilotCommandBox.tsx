@@ -105,11 +105,11 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
         {feedback && <span style={{ fontSize: 11, color: feedbackColor, whiteSpace: 'nowrap' }}>{feedback.text}</span>}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" style={{ display: 'none' }} onChange={onPickFile} />
         <Button
-          icon={di.status === 'analyzing' ? 'pi pi-spin pi-spinner' : 'pi pi-paperclip'}
+          icon={(di.status === 'analyzing' || di.status === 'converting') ? 'pi pi-spin pi-spinner' : 'pi pi-paperclip'}
           size="small"
           text
           aria-label={dt('attach')}
-          disabled={loading || di.status === 'analyzing' || di.status === 'generating'}
+          disabled={loading || di.status === 'analyzing' || di.status === 'converting' || di.status === 'generating'}
           onClick={() => fileRef.current?.click()}
         />
         <Button

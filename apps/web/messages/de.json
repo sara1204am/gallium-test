@@ -4367,7 +4367,8 @@
       "generate": "[TODO] Generate template",
       "cancel": "[TODO] Cancel",
       "error": "[TODO] Could not analyze the document",
-      "empty": "[TODO] No blocks detected"
+      "empty": "[TODO] No blocks detected",
+      "converting": "[TODO] Converting document…"
     }
   }
 }

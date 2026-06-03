@@ -1,8 +1,9 @@
 'use client';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CanvasState, RecognizedBlockType, RecognizedSpec } from '@ga10/shared';
+import { useWebSocket } from '@/hooks/useWebSocket';
 
-export type ImportStatus = 'idle' | 'analyzing' | 'review' | 'generating' | 'error';
+export type ImportStatus = 'idle' | 'analyzing' | 'converting' | 'review' | 'generating' | 'error';
 export type ApplyMode = 'replace' | 'create';
 
 interface GenerateResult {
@@ -26,6 +27,54 @@ export function useDocumentImport(): UseDocumentImport {
   const [spec, setSpec] = useState<RecognizedSpec | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
 
+  const pendingRef = useRef<{ jobId: string; importId: string } | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPending = useCallback(() => {
+    pendingRef.current = null;
+    if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null; }
+  }, []);
+
+  const recognizeConverted = useCallback(async (importId: string) => {
+    try {
+      const res = await fetch('/api/reports/ai/import-document/recognize-converted', {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ importId }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+        throw new Error(b.error?.code ?? `error_${res.status}`);
+      }
+      const data = (await res.json()) as { spec: RecognizedSpec };
+      setSpec(data.spec);
+      setStatus('review');
+    } catch (err) {
+      setErrorCode(err instanceof Error ? err.message : 'error');
+      setStatus('error');
+    }
+  }, []);
+
+  useWebSocket({
+    onMessage: (event, payload) => {
+      const p = pendingRef.current;
+      if (!p) return;
+      const data = payload as { jobId?: string };
+      if (data?.jobId !== p.jobId) return;
+      if (event === 'job:done') {
+        const { importId } = p;
+        clearPending();
+        void recognizeConverted(importId);
+      } else if (event === 'job:error') {
+        clearPending();
+        setErrorCode('conversion_failed');
+        setStatus('error');
+      }
+    },
+  });
+
+  // Clear any pending timeout on unmount.
+  useEffect(() => () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); }, []);
+
   // _instruction: reserved for the AI-refine phase (F4); unused in F1
   const analyze = useCallback(async (file: File, _instruction?: string) => {
     setStatus('analyzing');
@@ -38,14 +87,25 @@ export function useDocumentImport(): UseDocumentImport {
         const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(body.error?.code ?? `error_${res.status}`);
       }
-      const data = (await res.json()) as { spec: RecognizedSpec };
-      setSpec(data.spec);
-      setStatus('review');
+      const data = (await res.json()) as { spec?: RecognizedSpec; async?: boolean; importId?: string; jobId?: string };
+      if (data.async && data.importId && data.jobId) {
+        pendingRef.current = { jobId: data.jobId, importId: data.importId };
+        setStatus('converting');
+        // Safety net: if the ws event never arrives (worker down / dropped event),
+        // don't hang in `converting` forever.
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => {
+          if (pendingRef.current) { clearPending(); setErrorCode('conversion_timeout'); setStatus('error'); }
+        }, 120_000);
+        return;
+      }
+      if (data.spec) { setSpec(data.spec); setStatus('review'); return; }
+      throw new Error('bad_response');
     } catch (err) {
       setErrorCode(err instanceof Error ? err.message : 'error');
       setStatus('error');
     }
-  }, []);
+  }, [clearPending]);
 
   const deleteBlock = useCallback((id: string) => {
     setSpec((s) =>
@@ -91,10 +151,11 @@ export function useDocumentImport(): UseDocumentImport {
   );
 
   const reset = useCallback(() => {
+    clearPending();
     setStatus('idle');
     setSpec(null);
     setErrorCode(null);
-  }, []);
+  }, [clearPending]);
 
   return { status, spec, errorCode, analyze, deleteBlock, setBlockType, generate, reset };
 }

@@ -4264,6 +4264,7 @@
       "attach": "Import document",
       "attachHint": "Drop an image/screenshot here or click to upload",
       "analyzing": "Analyzing document…",
+      "converting": "Converting document…",
       "reviewTitle": "Review detected structure",
       "blockType": "Type",
       "blockText": "Content",

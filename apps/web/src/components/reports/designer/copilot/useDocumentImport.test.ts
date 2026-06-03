@@ -3,6 +3,14 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDocumentImport } from './useDocumentImport';
 
+let wsOnMessage: ((event: string, payload: unknown) => void) | undefined;
+vi.mock('@/hooks/useWebSocket', () => ({
+  useWebSocket: (opts?: { onMessage?: (e: string, p: unknown) => void }) => {
+    wsOnMessage = opts?.onMessage;
+    return { connected: true, status: 'connected', lastMessage: null };
+  },
+}));
+
 const SPEC = {
   pages: [{ size: 'A4', orientation: 'portrait', blocks: [
     { id: 'b1', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, role: 'header', text: 'X', confidence: 1 },
@@ -75,5 +83,21 @@ describe('useDocumentImport', () => {
     await act(async () => { out = await result.current.generate('create', 'Doc'); });
     expect(out).toEqual({ canvasState: canvas, templateId: 't1' });
     await waitFor(() => expect(result.current.status).toBe('review'));
+  });
+
+  it('handles the async DOCX path: analyze -> converting -> ws job:done -> recognize -> review', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 202, json: async () => ({ async: true, importId: 'imp-1', jobId: 'job-1' }) }) // import-document
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ spec: SPEC }) }), // recognize-converted
+    );
+    const { result } = renderHook(() => useDocumentImport());
+    const docx = new File([new Uint8Array([1])], 'r.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    await act(async () => { await result.current.analyze(docx); });
+    await waitFor(() => expect(result.current.status).toBe('converting'));
+    // Simulate the worker finishing:
+    await act(async () => { wsOnMessage?.('job:done', { jobId: 'job-1', result: { importId: 'imp-1' } }); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    expect(result.current.spec?.pages[0]?.blocks).toHaveLength(SPEC.pages[0]!.blocks.length);
   });
 });
