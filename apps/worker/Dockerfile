@@ -1,7 +1,13 @@
 # =====================================================================
-# Gallium Worker — Node.js 22 (ws + BullMQ + scheduler)
+# Gallium Worker — Node.js 22 (ws + BullMQ + scheduler), run via tsx.
 # Build context: monorepo root
 #   docker build -f apps/worker/Dockerfile -t ga10-worker .
+#
+# The monorepo is consumed as TS SOURCE everywhere (Next + tsx), NOT compiled to
+# dist — `tsc` to ./dist nests the output and does not rewrite the @ga10/* path
+# aliases, so `node dist/...` cannot resolve workspace imports at runtime. This
+# image therefore runs the worker source directly with tsx (same as `pnpm start`
+# and the dev loop).
 # =====================================================================
 
 FROM node:22-alpine AS base
@@ -9,41 +15,42 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# ---- deps ----
+# ---- deps: install the FULL workspace (every package.json) ----
 FROM base AS deps
 WORKDIR /repo
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY apps/web/package.json            ./apps/web/package.json
-COPY apps/worker/package.json         ./apps/worker/package.json
-COPY packages/shared/package.json     ./packages/shared/package.json
+COPY apps/web/package.json             apps/web/package.json
+COPY apps/worker/package.json          apps/worker/package.json
+COPY packages/shared/package.json      packages/shared/package.json
+COPY packages/mcp-runtime/package.json packages/mcp-runtime/package.json
+COPY packages/mcp/package.json         packages/mcp/package.json
 
 RUN pnpm install --frozen-lockfile
 
-# ---- builder ----
+# ---- builder: complete node_modules + source + Prisma client ----
 FROM base AS builder
 WORKDIR /repo
 
-COPY --from=deps /repo/node_modules               ./node_modules
-COPY --from=deps /repo/apps/web/node_modules      ./apps/web/node_modules
-COPY --from=deps /repo/apps/worker/node_modules   ./apps/worker/node_modules
-COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modules
-
+# Whole installed tree from deps (root .pnpm store + every workspace package's
+# node_modules with their symlinks). node_modules are excluded from the build
+# context by .dockerignore, so the `COPY . .` below overlays only source.
+COPY --from=deps /repo/ ./
 COPY . .
 
-# Re-generate Prisma client from the real schema (the postinstall in deps stage ran without it).
-# DISABLE_ERD=true skips the prisma-erd-generator diagram step, which would
-# otherwise require Chrome/puppeteer (not installed in this build stage). The
-# worker only needs the generated Prisma client, not the ERD SVG.
+# Re-generate the Prisma client. DISABLE_ERD=true skips the prisma-erd-generator
+# diagram step (it would require Chrome/puppeteer, not installed here).
 RUN DISABLE_ERD=true pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma
 
-RUN pnpm --filter @ga10/worker build
-
-# ---- runner ----
-FROM node:22-alpine AS runner
-WORKDIR /app
+# ---- runner: LibreOffice + run via tsx ----
+# Built FROM the builder so the full repo, installed workspace links, and the
+# generated Prisma client are all present and proven to resolve.
+FROM builder AS runner
 
 ENV NODE_ENV=production
+# LibreOffice (run as root here) needs a writable HOME for its profile; the
+# converter also passes -env:UserInstallation per call (belt-and-suspenders).
+ENV HOME=/tmp
 
 # System libs:
 #  - tesseract: OCR (tesseract.js)
@@ -58,21 +65,10 @@ RUN apk add --no-cache \
     ttf-dejavu \
     font-noto
 
-RUN addgroup --system --gid 1001 nodejs \
-    && adduser  --system --uid 1001 worker
-
-# LibreOffice needs a writable HOME for its profile when running as non-root.
-# The converter also passes -env:UserInstallation per call (belt-and-suspenders).
-ENV HOME=/tmp
-
-# Copy compiled JS and production node_modules
-COPY --from=builder --chown=worker:nodejs /repo/apps/worker/dist        ./dist
-COPY --from=builder --chown=worker:nodejs /repo/apps/worker/node_modules ./node_modules
-# shared is resolved at build time via tsc, no runtime copy needed
-
-USER worker
-
 EXPOSE 4400
 ENV WORKER_PORT=4400
+WORKDIR /repo/apps/worker
 
-CMD ["node", "dist/index.js"]
+# `pnpm start` → `tsx --env-file-if-exists=../../.env src/index.ts`. In the image
+# there is no ../../.env (env comes from compose), so the flag is a no-op.
+CMD ["pnpm", "start"]
