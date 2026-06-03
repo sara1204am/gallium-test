@@ -234,8 +234,8 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
   imágenes; review panel mínimo; aplicar (reemplazar / crear). **Entrega ya el caso
   imagen/captura completo.** (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f0-f1.md)
 - **F2 — PDF/Word (RASTERIZAR → VISIÓN, ver Actualización F2 arriba):** dividido en:
-  - **F2a — PDF (síncrono web):** rasterizar 1ª página (pdfjs-dist + @napi-rs/canvas) →
-    `recognizeImageToSpec` (visión, §19) → mismo flujo review→generar de F1. Sin worker.
+  - ✅ **F2a — PDF (síncrono web):** rasterizar 1ª página (pdfjs-dist + @napi-rs/canvas) →
+    `recognizeImageToSpec` (visión, §19) → mismo flujo review→generar de F1. Sin worker. (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f2a-pdf.md)
   - **F2b — DOCX (async worker):** LibreOffice (DOCX→PDF→PNG) en el worker + S3 + tabla
     `ReportDocumentImport` + WebSocket; la visión corre en web sobre el PNG (§19).
 - **F3 — Review panel rico:** edición de bbox, reclasificación, sugerencias de binding,
