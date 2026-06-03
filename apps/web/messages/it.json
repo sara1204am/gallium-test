@@ -4352,6 +4352,22 @@
       "required": "Obbligatorio",
       "optionsCommaSeparated": "Opzioni (separate da virgola)",
       "noParameters": "Nessun parametro definito."
+    },
+    "docImport": {
+      "attach": "[TODO] Import document",
+      "attachHint": "[TODO] Drop an image/screenshot here or click to upload",
+      "analyzing": "[TODO] Analyzing document…",
+      "reviewTitle": "[TODO] Review detected structure",
+      "blockType": "[TODO] Type",
+      "blockText": "[TODO] Content",
+      "confidence": "[TODO] Confidence",
+      "delete": "[TODO] Remove block",
+      "modeReplace": "[TODO] Replace current report",
+      "modeCreate": "[TODO] Create new template",
+      "generate": "[TODO] Generate template",
+      "cancel": "[TODO] Cancel",
+      "error": "[TODO] Could not analyze the document",
+      "empty": "[TODO] No blocks detected"
     }
   }
 }

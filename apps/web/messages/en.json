@@ -4260,6 +4260,22 @@
       "nothingChanged": "No changes",
       "error": "Could not apply the command"
     },
+    "docImport": {
+      "attach": "Import document",
+      "attachHint": "Drop an image/screenshot here or click to upload",
+      "analyzing": "Analyzing document…",
+      "reviewTitle": "Review detected structure",
+      "blockType": "Type",
+      "blockText": "Content",
+      "confidence": "Confidence",
+      "delete": "Remove block",
+      "modeReplace": "Replace current report",
+      "modeCreate": "Create new template",
+      "generate": "Generate template",
+      "cancel": "Cancel",
+      "error": "Could not analyze the document",
+      "empty": "No blocks detected"
+    },
     "dataBuilder": {
       "typeStatic": "Static data",
       "typeInternal": "Internal (whitelisted query)",
