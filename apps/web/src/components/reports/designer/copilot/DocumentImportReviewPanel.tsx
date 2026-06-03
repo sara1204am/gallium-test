@@ -26,11 +26,12 @@ interface Props {
   onRefine?: (instruction: string) => void;
   refining?: boolean;
   previewImage?: string | null;
+  previewMimeType?: string;
   onSetBlockBbox?: (id: string, bbox: RecognizedBbox) => void;
   onSetBlockBinding?: (id: string, binding: string) => void;
 }
 
-export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel, onRefine, refining, previewImage, onSetBlockBbox, onSetBlockBinding }: Props) {
+export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel, onRefine, refining, previewImage, previewMimeType, onSetBlockBbox, onSetBlockBinding }: Props) {
   const t = useTranslations('reports.docImport');
   const [mode, setMode] = useState<ApplyMode>('replace');
   const [refineText, setRefineText] = useState('');
@@ -48,7 +49,8 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
         <div style={{ marginBottom: 10, maxHeight: 280, overflow: 'auto', border: '1px solid var(--color-border)', borderRadius: 6 }}>
           <DocumentPreviewOverlay
             previewImage={previewImage}
-            blocks={spec.pages.flatMap((p) => p.blocks)}
+            previewMimeType={previewMimeType}
+            blocks={blocks}
             selectedId={selectedId}
             onSelect={setSelectedId}
             onSetBbox={onSetBlockBbox}

@@ -83,6 +83,7 @@ describe('report-import.service', () => {
     expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), 'AAAA', 'image/png');
     expect(out.spec.pages[0]!.blocks[0]!.id).toBe('p1b1');
     expect(out.previewImage).toBe('AAAA');
+    expect(out.previewMimeType).toBe('image/png');
     const ids = out.spec.pages.flatMap((p) => p.blocks.map((b) => b.id));
     expect(new Set(ids).size).toBe(ids.length); // all unique
     expect(ids).toEqual(['p1b1', 'p1b2']);
@@ -152,5 +153,6 @@ describe('report-import.service', () => {
     expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
     expect(out.spec.pages[0]!.blocks[0]!.id).toBe('p1b1');
     expect(typeof out.previewImage).toBe('string');
+    expect(out.previewMimeType).toBe('image/png');
   });
 });

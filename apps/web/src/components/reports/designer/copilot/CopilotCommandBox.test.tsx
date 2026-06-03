@@ -19,7 +19,7 @@ const CANVAS: CanvasState = { schemaVersion: 1, pages: [{ id: 'page-1', size: 'A
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn((url: string) => {
-    if (String(url).endsWith('/import-document')) return Promise.resolve({ ok: true, json: async () => ({ spec: SPEC }) });
+    if (String(url).endsWith('/import-document')) return Promise.resolve({ ok: true, json: async () => ({ spec: SPEC, previewImage: 'UFY=', previewMimeType: 'image/png' }) });
     if (String(url).endsWith('/generate')) return Promise.resolve({ ok: true, json: async () => ({ canvasState: CANVAS }) });
     return Promise.resolve({ ok: true, json: async () => ({}) });
   }));

@@ -17,6 +17,7 @@ export interface UseDocumentImport {
   spec: RecognizedSpec | null;
   errorCode: string | null;
   previewImage: string | null;
+  previewMimeType: string;
   analyze: (file: File, instruction?: string) => Promise<void>;
   deleteBlock: (id: string) => void;
   setBlockType: (id: string, type: RecognizedBlockType) => void;
@@ -32,6 +33,7 @@ export function useDocumentImport(): UseDocumentImport {
   const [spec, setSpec] = useState<RecognizedSpec | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewMimeType, setPreviewMimeType] = useState<string>('image/png');
 
   const pendingRef = useRef<{ jobId: string; importId: string } | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,9 +55,10 @@ export function useDocumentImport(): UseDocumentImport {
         const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(b.error?.code ?? `error_${res.status}`);
       }
-      const data = (await res.json()) as { spec: RecognizedSpec; previewImage?: string };
+      const data = (await res.json()) as { spec: RecognizedSpec; previewImage?: string; previewMimeType?: string };
       setSpec(data.spec);
       setPreviewImage(data.previewImage ?? null);
+      setPreviewMimeType(data.previewMimeType ?? 'image/png');
       setStatus('review');
     } catch (err) {
       setErrorCode(err instanceof Error ? err.message : 'error');
@@ -101,7 +104,7 @@ export function useDocumentImport(): UseDocumentImport {
         const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(body.error?.code ?? `error_${res.status}`);
       }
-      const data = (await res.json()) as { spec?: RecognizedSpec; previewImage?: string; async?: boolean; importId?: string; jobId?: string };
+      const data = (await res.json()) as { spec?: RecognizedSpec; previewImage?: string; previewMimeType?: string; async?: boolean; importId?: string; jobId?: string };
       if (data.async && data.importId && data.jobId) {
         pendingRef.current = { jobId: data.jobId, importId: data.importId };
         setStatus('converting');
@@ -113,7 +116,7 @@ export function useDocumentImport(): UseDocumentImport {
         }, 120_000);
         return;
       }
-      if (data.spec) { setSpec(data.spec); setPreviewImage(data.previewImage ?? null); setStatus('review'); return; }
+      if (data.spec) { setSpec(data.spec); setPreviewImage(data.previewImage ?? null); setPreviewMimeType(data.previewMimeType ?? 'image/png'); setStatus('review'); return; }
       throw new Error('bad_response');
     } catch (err) {
       setErrorCode(err instanceof Error ? err.message : 'error');
@@ -223,7 +226,8 @@ export function useDocumentImport(): UseDocumentImport {
     setSpec(null);
     setErrorCode(null);
     setPreviewImage(null);
+    setPreviewMimeType('image/png');
   }, [clearPending]);
 
-  return { status, spec, errorCode, previewImage, analyze, deleteBlock, setBlockType, setBlockBbox, setBlockBinding, generate, refine, reset };
+  return { status, spec, errorCode, previewImage, previewMimeType, analyze, deleteBlock, setBlockType, setBlockBbox, setBlockBinding, generate, refine, reset };
 }

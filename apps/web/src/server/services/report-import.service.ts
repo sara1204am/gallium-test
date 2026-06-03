@@ -24,26 +24,28 @@ function normalizeBlockIds(spec: RecognizedSpec): RecognizedSpec {
 /** Recognize an uploaded image into a RecognizedSpec (vision path). Block ids are
  *  normalized to be deterministic + globally unique: the model can emit duplicate
  *  ids, and the review panel uses block.id as the edit/identity key.
- *  Returns the wrapped shape `{ spec, previewImage }` so the review panel can
- *  display the original document behind bbox overlays (F3). */
+ *  Returns the wrapped shape `{ spec, previewImage, previewMimeType }` so the
+ *  review panel can display the original document behind bbox overlays (F3).
+ *  `previewMimeType` is the REAL mime of the uploaded bytes so non-PNG images
+ *  render correctly in the `<img>` data URL. */
 export async function recognizeImageToSpec(
   ctx: RequestContext,
   imageBase64: string,
   mimeType: string,
-): Promise<{ spec: RecognizedSpec; previewImage: string }> {
+): Promise<{ spec: RecognizedSpec; previewImage: string; previewMimeType: string }> {
   const spec = await recognizeTemplate(ctx, imageBase64, mimeType);
-  return { spec: normalizeBlockIds(spec), previewImage: imageBase64 };
+  return { spec: normalizeBlockIds(spec), previewImage: imageBase64, previewMimeType: mimeType };
 }
 
 /** Rasterize a PDF's first page to PNG and run the §19 vision path on it.
  *  Brief §19.1: "PDF → primera página como PNG → runVision". Reuses the image
  *  pipeline (recognizeImageToSpec) verbatim — same provider-policy logging and
  *  block-id normalization. The previewImage in the returned shape is the base64
- *  PNG of the first page. */
+ *  PNG of the first page; previewMimeType is always 'image/png'. */
 export async function recognizePdfToSpec(
   ctx: RequestContext,
   buffer: Buffer,
-): Promise<{ spec: RecognizedSpec; previewImage: string }> {
+): Promise<{ spec: RecognizedSpec; previewImage: string; previewMimeType: string }> {
   const { firstPagePng } = await rasterizePdfFirstPage(buffer);
   return recognizeImageToSpec(ctx, firstPagePng.toString('base64'), 'image/png');
 }

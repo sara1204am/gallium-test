@@ -63,11 +63,11 @@ export async function handleImportDocument(
   }
 
   try {
-    const { spec, previewImage } =
+    const { spec, previewImage, previewMimeType } =
       ft.mime === PDF_MIME
         ? await recognizePdfToSpec(ctx as RequestContext, buffer)
         : await recognizeImageToSpec(ctx as RequestContext, buffer.toString('base64'), ft.mime);
-    return json({ spec, previewImage });
+    return json({ spec, previewImage, previewMimeType });
   } catch (err) {
     if (err instanceof HttpError) {
       return error(err.status, err.code, process.env.NODE_ENV !== 'production' ? err.details : undefined);

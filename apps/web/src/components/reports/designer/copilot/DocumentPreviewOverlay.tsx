@@ -4,6 +4,7 @@ import type { RecognizedBlock, RecognizedBbox } from '@ga10/shared';
 
 interface Props {
   previewImage: string;
+  previewMimeType?: string;
   blocks: RecognizedBlock[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -38,7 +39,7 @@ function confidenceColor(confidence: number): string {
   return '#3b82f6'; // primary
 }
 
-export function DocumentPreviewOverlay({ previewImage, blocks, selectedId, onSelect, onSetBbox }: Props) {
+export function DocumentPreviewOverlay({ previewImage, previewMimeType = 'image/png', blocks, selectedId, onSelect, onSetBbox }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [live, setLive] = useState<LiveState | null>(null);
@@ -99,7 +100,7 @@ export function DocumentPreviewOverlay({ previewImage, blocks, selectedId, onSel
       style={{ position: 'relative', display: 'inline-block', width: '100%' }}
     >
       <img
-        src={`data:image/png;base64,${previewImage}`}
+        src={`data:${previewMimeType};base64,${previewImage}`}
         alt="document preview"
         style={{ display: 'block', width: '100%' }}
       />
