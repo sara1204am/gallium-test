@@ -35,9 +35,14 @@ async function authedCall<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface UserProfile {
   id: string;
   email: string | null;
+  emailVerified: boolean;
   firstName: string | null;
   lastName: string | null;
   username: string | null;
+  address: string | null;
+  phone: string | null;
+  /** Calendar string `YYYY-MM-DD` or null. */
+  birthDate: string | null;
   profileImage: string | null;
 }
 
@@ -48,6 +53,9 @@ export async function getProfile(): Promise<UserProfile> {
 export async function updateProfile(data: {
   firstName?: string;
   lastName?: string;
+  address?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
 }): Promise<{ ok: boolean }> {
   return authedCall('/api/user/profile', {
     method: 'PATCH',

@@ -1457,7 +1457,15 @@
           "updated": "Foto actualizada.",
           "uploadFailed": "Error al subir.",
           "removed": "Foto eliminada.",
-          "removeFailed": "Error al eliminar."
+          "removeFailed": "Error al eliminar.",
+          "change": "Cambiar",
+          "cancel": "Cancelar",
+          "confirm": "Subir",
+          "choose": "Elegir imagen",
+          "removeTitle": "¿Quitar la foto de perfil?",
+          "removeBody": "Tu avatar mostrará tus iniciales. Puedes subir una nueva foto cuando quieras.",
+          "errInvalidMime": "Tipo de archivo no válido. Permitidos: JPEG, PNG, WebP.",
+          "errTooLarge": "El archivo es demasiado grande. Tamaño máximo: 5 MB."
         },
         "pw": {
           "current": "Contraseña actual",
@@ -1473,7 +1481,46 @@
           "needsNumber": "La nueva contraseña debe contener al menos un número.",
           "needsSymbol": "La nueva contraseña debe contener al menos un símbolo.",
           "invalid": "Revisa el formulario e inténtalo de nuevo.",
-          "changeFailed": "Error al cambiar ({code})."
+          "changeFailed": "Error al cambiar ({code}).",
+          "ckLen": "Al menos 12 caracteres",
+          "ckDigit": "Al menos un número",
+          "ckSymbol": "Al menos un símbolo",
+          "ckMax": "Máximo 255 caracteres",
+          "match": "Las contraseñas coinciden",
+          "matchNo": "Las contraseñas no coinciden",
+          "show": "Mostrar contraseña",
+          "hide": "Ocultar contraseña"
+        },
+        "subtitle": "Tu nombre tal y como aparece en Gallium y para tu equipo.",
+        "nameDesc": "Tu nombre tal y como aparece en Gallium y para tu equipo.",
+        "photoDesc": "JPEG, PNG o WebP. Hasta 5 MB.",
+        "passwordDesc": "Usa al menos 12 caracteres con un número y un símbolo.",
+        "unsaved": "Cambios sin guardar",
+        "offline": "Sin conexión — reconéctate para continuar",
+        "errRequired": "Este campo es obligatorio.",
+        "errTooLong100": "Máximo 100 caracteres.",
+        "contact": {
+          "title": "Datos personales",
+          "desc": "Información de contacto opcional. Deja en blanco cualquier campo que prefieras no rellenar.",
+          "address": "Dirección",
+          "addressPh": "Calle, ciudad, código postal, país",
+          "phone": "Teléfono",
+          "phonePh": "+34 600 123 456",
+          "birthDate": "Fecha de nacimiento",
+          "optional": "Opcional",
+          "age": "{n} años",
+          "saved": "Datos guardados.",
+          "errTooLong": "Máximo 255 caracteres.",
+          "errPhoneInvalid": "Introduce un teléfono válido (dígitos, espacios, + ( ) - ).",
+          "errPhoneLong": "El teléfono no puede superar los 150 caracteres.",
+          "errDateFuture": "La fecha de nacimiento no puede ser futura.",
+          "errDateRange": "Introduce una fecha de nacimiento realista."
+        },
+        "email": {
+          "title": "Correo electrónico",
+          "desc": "Tu correo lo gestiona tu organización y no puede cambiarse aquí.",
+          "verified": "Verificado",
+          "unverified": "Sin verificar"
         }
       },
       "security": {

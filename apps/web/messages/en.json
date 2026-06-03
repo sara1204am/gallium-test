@@ -2403,7 +2403,15 @@
           "updated": "Photo updated.",
           "uploadFailed": "Upload failed.",
           "removed": "Photo removed.",
-          "removeFailed": "Remove failed."
+          "removeFailed": "Remove failed.",
+          "change": "Change",
+          "cancel": "Cancel",
+          "confirm": "Upload",
+          "choose": "Choose image",
+          "removeTitle": "Remove profile photo?",
+          "removeBody": "Your avatar will show your initials instead. You can upload a new photo anytime.",
+          "errInvalidMime": "Invalid file type. Allowed: JPEG, PNG, WebP.",
+          "errTooLarge": "File is too large. Maximum size is 5 MB."
         },
         "pw": {
           "current": "Current password",
@@ -2419,7 +2427,46 @@
           "needsNumber": "New password must contain at least one number.",
           "needsSymbol": "New password must contain at least one symbol.",
           "invalid": "Please check the form and try again.",
-          "changeFailed": "Change failed ({code})."
+          "changeFailed": "Change failed ({code}).",
+          "ckLen": "At least 12 characters",
+          "ckDigit": "At least one number",
+          "ckSymbol": "At least one symbol",
+          "ckMax": "No more than 255 characters",
+          "match": "Passwords match",
+          "matchNo": "Passwords don't match",
+          "show": "Show password",
+          "hide": "Hide password"
+        },
+        "subtitle": "Your name as it appears across Gallium and to your team.",
+        "nameDesc": "Your name as it appears across Gallium and to your team.",
+        "photoDesc": "JPEG, PNG or WebP. Up to 5 MB.",
+        "passwordDesc": "Use at least 12 characters with a number and a symbol.",
+        "unsaved": "Unsaved changes",
+        "offline": "Offline — reconnect to continue",
+        "errRequired": "This field is required.",
+        "errTooLong100": "Must be 100 characters or fewer.",
+        "contact": {
+          "title": "Personal details",
+          "desc": "Optional contact information. Leave any field blank if you'd rather not provide it.",
+          "address": "Address",
+          "addressPh": "Street, city, postal code, country",
+          "phone": "Phone number",
+          "phonePh": "+34 600 123 456",
+          "birthDate": "Date of birth",
+          "optional": "Optional",
+          "age": "{n} years old",
+          "saved": "Details saved.",
+          "errTooLong": "Must be 255 characters or fewer.",
+          "errPhoneInvalid": "Enter a valid phone number (digits, spaces, + ( ) - only).",
+          "errPhoneLong": "Phone number must be 150 characters or fewer.",
+          "errDateFuture": "Date of birth can't be in the future.",
+          "errDateRange": "Enter a realistic date of birth."
+        },
+        "email": {
+          "title": "Email address",
+          "desc": "Your email is managed by your organization and can't be changed here.",
+          "verified": "Verified",
+          "unverified": "Not verified"
         }
       },
       "security": {

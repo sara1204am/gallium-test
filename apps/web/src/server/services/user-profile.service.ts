@@ -18,9 +18,14 @@ export async function getUserProfile(ctx: RequestContext, userId: string) {
   return {
     id: user.id,
     email: user.email,
+    emailVerified: user.emailVerified ?? false,
     firstName: user.firstName,
     lastName: user.lastName,
     username: user.username,
+    address: user.address,
+    phone: user.phone,
+    // Expose the birth date as a calendar string (YYYY-MM-DD) for <input type="date">.
+    birthDate: user.birthDate ? user.birthDate.toISOString().slice(0, 10) : null,
     profileImage,
   };
 }
@@ -28,13 +33,24 @@ export async function getUserProfile(ctx: RequestContext, userId: string) {
 export async function updateProfile(
   ctx: RequestContext,
   userId: string,
-  data: { firstName?: string; lastName?: string },
+  data: {
+    firstName?: string;
+    lastName?: string;
+    address?: string | null;
+    phone?: string | null;
+    birthDate?: string | null;
+  },
 ): Promise<void> {
   await ctx.prisma.user.update({
     where: { id: userId },
     data: {
       ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
       ...(data.lastName !== undefined ? { lastName: data.lastName } : {}),
+      ...(data.address !== undefined ? { address: data.address } : {}),
+      ...(data.phone !== undefined ? { phone: data.phone } : {}),
+      ...(data.birthDate !== undefined
+        ? { birthDate: data.birthDate ? new Date(`${data.birthDate}T00:00:00Z`) : null }
+        : {}),
       updatedAt: Date.now(),
     },
   });
