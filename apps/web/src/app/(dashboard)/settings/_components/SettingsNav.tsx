@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-interface NavItem {
+export interface NavItem {
   href: string;
   label: string;
+  /** PrimeIcons class, e.g. 'pi pi-user'. */
+  icon: string;
 }
 
 export function SettingsNav({ items }: { items: NavItem[] }) {
@@ -16,18 +18,25 @@ export function SettingsNav({ items }: { items: NavItem[] }) {
   }
 
   return (
-    <nav style={styles.nav}>
+    <nav
+      aria-label="Settings"
+      className="flex flex-row gap-1 overflow-x-auto md:flex-col md:overflow-visible"
+    >
       {items.map((item) => {
         const active = isActive(item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            style={{
-              ...styles.link,
-              ...(active ? styles.linkActive : {}),
-            }}
+            aria-current={active ? 'page' : undefined}
+            className={[
+              'flex items-center gap-2 whitespace-nowrap rounded-[var(--radius)] px-3 py-2 text-sm no-underline transition-colors',
+              active
+                ? 'bg-[var(--color-primary)] font-semibold text-[var(--color-primary-fg)]'
+                : 'text-[var(--color-fg)] hover:bg-[var(--color-surface)]',
+            ].join(' ')}
           >
+            <i className={`${item.icon} text-base`} aria-hidden="true" />
             {item.label}
           </Link>
         );
@@ -35,20 +44,3 @@ export function SettingsNav({ items }: { items: NavItem[] }) {
     </nav>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  nav: { display: 'flex', flexDirection: 'column', gap: 4 },
-  link: {
-    display: 'block',
-    padding: '6px 10px',
-    borderRadius: 'var(--radius)',
-    fontSize: 14,
-    color: 'var(--color-fg)',
-    textDecoration: 'none',
-  },
-  linkActive: {
-    backgroundColor: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    fontWeight: 600,
-  },
-};
