@@ -60,7 +60,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
   const timeZone = await getTimeZone();
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+    // suppressHydrationWarning: THEME_INIT mutates <html>'s data-theme/data-mode
+    // before hydration from localStorage, which the server can't read. The
+    // divergence is intentional; suppression applies only to this element's own
+    // attributes, so children are still hydration-checked.
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
