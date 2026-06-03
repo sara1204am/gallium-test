@@ -7,6 +7,14 @@ import type { ApplyMode } from './useDocumentImport';
 
 const BLOCK_TYPES: RecognizedBlockType[] = ['text', 'table', 'image', 'qr', 'signature', 'chart', 'barcode', 'shape'];
 
+const REFINE_PRESETS: Array<{ key: string; instruction: string }> = [
+  { key: 'Modernize', instruction: 'Modernize the design: clean spacing, a refined palette, and a modern sans-serif font.' },
+  { key: 'OptimizeSpace', instruction: 'Optimize the use of space: reduce gaps, align blocks, and balance the layout.' },
+  { key: 'Reorganize', instruction: 'Reorganize the layout into a clear top-to-bottom reading order with logical grouping.' },
+  { key: 'Readability', instruction: 'Improve readability: larger headings, consistent alignment, and a clearer visual hierarchy.' },
+  { key: 'Corporate', instruction: 'Apply a clean, professional corporate style: a restrained palette, consistent typography, and aligned blocks.' },
+];
+
 interface Props {
   spec: RecognizedSpec;
   busy: boolean;
@@ -14,11 +22,14 @@ interface Props {
   onSetBlockType: (id: string, type: RecognizedBlockType) => void;
   onGenerate: (mode: ApplyMode) => void;
   onCancel: () => void;
+  onRefine?: (instruction: string) => void;
+  refining?: boolean;
 }
 
-export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel }: Props) {
+export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBlockType, onGenerate, onCancel, onRefine, refining }: Props) {
   const t = useTranslations('reports.docImport');
   const [mode, setMode] = useState<ApplyMode>('replace');
+  const [refineText, setRefineText] = useState('');
   const blocks = spec.pages.flatMap((p) => p.blocks);
 
   return (
@@ -60,6 +71,34 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
             ))}
           </tbody>
         </table>
+      )}
+
+      {onRefine && (
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 6 }}>{t('refineTitle')}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+            {REFINE_PRESETS.map((p) => (
+              <Button key={p.key} size="small" outlined disabled={busy || refining} label={t(`refinePreset${p.key}` as Parameters<typeof t>[0])} onClick={() => onRefine(p.instruction)} />
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="text"
+              value={refineText}
+              onChange={(e) => setRefineText(e.target.value)}
+              placeholder={t('refinePlaceholder')}
+              disabled={busy || refining}
+              style={{ flex: 1, height: 28, fontSize: 12, padding: '0 8px', border: '1px solid var(--color-border)', borderRadius: 6, background: 'var(--color-bg)' }}
+            />
+            <Button
+              size="small"
+              icon={refining ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
+              label={t('refineRun')}
+              disabled={busy || refining || !refineText.trim()}
+              onClick={() => onRefine(refineText.trim())}
+            />
+          </div>
+        </div>
       )}
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>

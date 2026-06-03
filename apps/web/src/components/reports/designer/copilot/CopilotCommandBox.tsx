@@ -120,7 +120,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onClick={() => void run()}
         />
       </div>
-      {(di.status === 'review' || di.status === 'generating') && di.spec && (
+      {(di.status === 'review' || di.status === 'generating' || di.status === 'refining') && di.spec && (
         <DocumentImportReviewPanel
           spec={di.spec}
           busy={di.status === 'generating'}
@@ -128,6 +128,8 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onSetBlockType={di.setBlockType}
           onGenerate={(mode) => void onGenerate(mode)}
           onCancel={di.reset}
+          onRefine={(instruction) => void di.refine(instruction)}
+          refining={di.status === 'refining'}
         />
       )}
     </>

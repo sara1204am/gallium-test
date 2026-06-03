@@ -53,4 +53,20 @@ describe('DocumentImportReviewPanel', () => {
     fireEvent.change(selects[0]!, { target: { value: 'qr' } });
     expect(onSetBlockType).toHaveBeenCalledWith('b1', 'qr');
   });
+
+  it('calls onRefine with a preset instruction when a preset chip is clicked', () => {
+    const onRefine = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} onRefine={onRefine} refining={false} busy={false} />);
+    fireEvent.click(screen.getByText(enMessages.reports.docImport.refinePresetModernize));
+    expect(onRefine).toHaveBeenCalledWith(expect.stringContaining('Modernize'));
+  });
+
+  it('calls onRefine with the typed free-text instruction', () => {
+    const onRefine = vi.fn();
+    renderPanel(<DocumentImportReviewPanel spec={spec} onDeleteBlock={vi.fn()} onSetBlockType={vi.fn()} onGenerate={vi.fn()} onCancel={vi.fn()} onRefine={onRefine} refining={false} busy={false} />);
+    const input = screen.getByPlaceholderText(enMessages.reports.docImport.refinePlaceholder);
+    fireEvent.change(input, { target: { value: 'make the title bigger' } });
+    fireEvent.click(screen.getByText(enMessages.reports.docImport.refineRun));
+    expect(onRefine).toHaveBeenCalledWith('make the title bigger');
+  });
 });
