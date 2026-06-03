@@ -4285,7 +4285,17 @@
       "refinePlaceholder": "Describe a change… (e.g. make the title bigger)",
       "refineRun": "Refine",
       "blockBinding": "Binding",
-      "blockBindingPlaceholder": "e.g. persona.nombre"
+      "blockBindingPlaceholder": "e.g. persona.nombre",
+      "ready": "Ready to review",
+      "removeAttachment": "Remove file",
+      "retry": "Retry",
+      "errUnsupportedType": "Unsupported format. Use PNG, JPG, WebP, PDF or Word (.docx).",
+      "errFileTooLarge": "The file is too large.",
+      "errConversionFailed": "Could not convert the document. Try again.",
+      "errConversionTimeout": "The conversion is taking too long. Try again.",
+      "errAnalyze": "The AI could not analyze the document. Try again.",
+      "errRateLimited": "Too many imports. Wait a moment and try again.",
+      "errGeneric": "Could not import the document."
     },
     "dataBuilder": {
       "typeStatic": "Static data",

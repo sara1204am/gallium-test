@@ -52,4 +52,24 @@ describe('CopilotCommandBox file import', () => {
     fireEvent.click(screen.getByText(enMessages.reports.docImport.generate));
     await waitFor(() => expect(onApply).toHaveBeenCalledWith(CANVAS));
   });
+
+  it('shows an attachment chip with the file name after picking', async () => {
+    renderBox();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], 'factura.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(screen.getByText('factura.png')).toBeInTheDocument());
+  });
+
+  it('surfaces a friendly error banner with retry when the import fails', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      if (String(url).endsWith('/import-document')) return Promise.resolve({ ok: false, status: 400, json: async () => ({ error: { code: 'invalid_file' } }) });
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    }));
+    renderBox();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([new Uint8Array([1])], 'bad.txt', { type: 'text/plain' })] } });
+    await waitFor(() => expect(screen.getByText(enMessages.reports.docImport.errUnsupportedType)).toBeInTheDocument());
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText(enMessages.reports.docImport.retry)).toBeInTheDocument();
+  });
 });

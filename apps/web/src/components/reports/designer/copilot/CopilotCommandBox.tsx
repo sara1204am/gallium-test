@@ -5,6 +5,8 @@ import { Button } from 'primereact/button';
 import type { CanvasState } from '@ga10/shared';
 import { useDocumentImport, type ApplyMode } from './useDocumentImport';
 import { DocumentImportReviewPanel } from './DocumentImportReviewPanel';
+import { AttachmentChip } from './AttachmentChip';
+import { ImportErrorBanner } from './ImportErrorBanner';
 
 interface Props {
   canvasState: CanvasState;
@@ -31,11 +33,22 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
 
   const di = useDocumentImport();
   const fileRef = useRef<HTMLInputElement>(null);
+  // The picked file is kept so the chip can show its name/size and so a failed
+  // import can be retried with the same file.
+  const [attached, setAttached] = useState<File | null>(null);
+
+  function clearImport() {
+    di.reset();
+    setAttached(null);
+  }
 
   function onPickFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) void di.analyze(file, command.trim() || undefined);
+    if (file) {
+      setAttached(file);
+      void di.analyze(file, command.trim() || undefined);
+    }
   }
 
   async function onGenerate(mode: ApplyMode) {
@@ -46,7 +59,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
       return;
     }
     onApply(res.canvasState);
-    di.reset();
+    clearImport();
     setCommand('');
   }
 
@@ -105,7 +118,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
         {feedback && <span style={{ fontSize: 11, color: feedbackColor, whiteSpace: 'nowrap' }}>{feedback.text}</span>}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style={{ display: 'none' }} onChange={onPickFile} />
         <Button
-          icon={(di.status === 'analyzing' || di.status === 'converting') ? 'pi pi-spin pi-spinner' : 'pi pi-paperclip'}
+          icon="pi pi-paperclip"
           size="small"
           text
           aria-label={dt('attach')}
@@ -120,6 +133,21 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onClick={() => void run()}
         />
       </div>
+      {attached && di.status !== 'idle' && di.status !== 'error' && (
+        <AttachmentChip
+          fileName={attached.name}
+          fileSize={attached.size}
+          status={di.status}
+          onRemove={clearImport}
+        />
+      )}
+      {di.status === 'error' && (
+        <ImportErrorBanner
+          errorCode={di.errorCode}
+          onRetry={attached ? () => void di.analyze(attached, command.trim() || undefined) : undefined}
+          onDismiss={clearImport}
+        />
+      )}
       {(di.status === 'review' || di.status === 'generating' || di.status === 'refining') && di.spec && (
         <DocumentImportReviewPanel
           spec={di.spec}
@@ -127,7 +155,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onDeleteBlock={di.deleteBlock}
           onSetBlockType={di.setBlockType}
           onGenerate={(mode) => void onGenerate(mode)}
-          onCancel={di.reset}
+          onCancel={clearImport}
           onRefine={(instruction) => void di.refine(instruction)}
           refining={di.status === 'refining'}
           previewImage={di.previewImage}
