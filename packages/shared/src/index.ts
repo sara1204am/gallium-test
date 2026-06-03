@@ -8,6 +8,7 @@ export * from './schemas/import-registry';
 export * from './schemas/form-engine';
 export * from './schemas/forms';
 export * from './schemas/report-canvas';
+export * from './schemas/recognized-spec';
 export * from './report-canvas/expression';
 export * from './types/forms';
 export * from './types/forms-zod';
