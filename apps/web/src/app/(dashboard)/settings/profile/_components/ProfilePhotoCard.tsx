@@ -114,6 +114,7 @@ export function ProfilePhotoCard({ profile }: { profile: UserProfile }) {
         <UserAvatar
           user={{
             firstName: profile.firstName,
+            lastName: profile.lastName,
             email: profile.email ?? '',
             profileImage: pending?.url ?? profile.profileImage,
           }}

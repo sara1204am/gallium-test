@@ -9,12 +9,15 @@ removed and now renders a "moved" notice.
 ## Structure
 
 - `layout.tsx` — server auth gate via `getCurrentUser()` (verifies the JWT, not
-  just cookie presence; redirects to `/login?next=…`). Two-column nav + content.
+  just cookie presence; redirects to `/login?next=…`). Full-width single column.
   No `<main>` (the AppShell owns the page's `<main>` landmark).
 - `_components/` — shared presentational primitives:
   - `SettingsSection.tsx` — card (heading + description + action slot + body).
   - `SettingsCrumb.tsx` — `Settings / <current>` breadcrumb.
-  - `SettingsNav.tsx` — left nav (Profile / Security / Bug reports), responsive.
+  - `SettingsTabs.tsx` — horizontal section tabs (Profile / Security / Bug
+    reports) with a primary underline on the active tab; scrolls on mobile.
+  - `SettingsHeader.tsx` — breadcrumb + title + subtitle + `SettingsTabs`; every
+    page renders it at the top.
 - `profile/` — `page.tsx` + `profile-client.tsx` orchestrator + `_components/`:
   `ProfileNameForm`, `ProfileContactForm` (address/phone/birthDate, **wired**),
   `ProfilePasswordForm` + `PasswordChecklist`, `ProfilePhotoCard`,
