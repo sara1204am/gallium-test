@@ -34,6 +34,7 @@ import { bugReportAiWorker } from './jobs/bug-report-ai.job';
 import { reportGenerateWorker } from './jobs/report-generate.job';
 import { reportSubscriptionWorker } from './jobs/report-subscription.job';
 import { reportBroadcastWorker } from './jobs/report-broadcast.job';
+import { reportDocxImportWorker } from './jobs/report-docx-import.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -125,6 +126,7 @@ const shutdown = async (signal: string) => {
     reportGenerateWorker.close(),
     reportSubscriptionWorker.close(),
     reportBroadcastWorker.close(),
+    reportDocxImportWorker.close(),
   ]);
   wss.close();
   httpServer.close();
