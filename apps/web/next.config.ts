@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   // both packages so Node resolves them from the real node_modules at runtime.
   // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
   // Mark it external so webpack does not attempt to bundle an uninstalled package.
-  serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk'],
+  serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk', 'pdfjs-dist', '@napi-rs/canvas'],
   // Handlebars (used by reports.service.ts via templating) emits a
   // `require.extensions is not supported by webpack` warning because its CJS
   // entry probes Node's legacy require hooks. The warning is benign — runtime
