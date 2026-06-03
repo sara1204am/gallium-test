@@ -44,8 +44,8 @@ function blockToElement(block: RecognizedBlock, id: string, dims: { width: numbe
     type: block.type,
     x: Math.round(block.bbox.x * dims.width),
     y: Math.round(block.bbox.y * dims.height),
-    w: Math.round(block.bbox.w * dims.width),
-    h: Math.round(block.bbox.h * dims.height),
+    w: Math.max(1, Math.round(block.bbox.w * dims.width)),
+    h: Math.max(1, Math.round(block.bbox.h * dims.height)),
     locked: false,
     visible: true,
     props,
@@ -97,6 +97,8 @@ export function buildCanvasFromRecognition(spec: RecognizedSpec): CanvasState {
   const pages: CanvasPage[] = spec.pages.map((page, i) => {
     const dims = pageDimensions(page.size, page.orientation);
     const elements = page.blocks.map((b, j) => blockToElement(b, `el-p${i + 1}-${j + 1}`, dims));
+    // Shrink oversized elements to fit the page BEFORE overlap resolution; the
+    // resolver clamps again after each downward push.
     elements.forEach((el) => clampToPage(el, dims));
     resolveOverlaps(elements, dims);
     return {

@@ -145,4 +145,19 @@ describe('buildCanvasFromRecognition', () => {
     expect(el.x + el.w).toBeLessThanOrEqual(595);
     expect(el.y + el.h).toBeLessThanOrEqual(842);
   });
+
+  it('enforces a minimum 1pt size for elements that round to zero', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          { size: 'A4', orientation: 'portrait', blocks: [
+            { id: 'rule', type: 'shape', bbox: { x: 0.1, y: 0.2, w: 0.5, h: 0.0001 }, role: 'body', confidence: 1 },
+          ] },
+        ],
+      }),
+    );
+    const el = canvas.pages[0]!.elements[0]!;
+    expect(el.h).toBeGreaterThanOrEqual(1);
+    expect(el.w).toBeGreaterThanOrEqual(1);
+  });
 });
