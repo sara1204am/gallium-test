@@ -20,6 +20,7 @@
     "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:studio": "dotenv -e ../../.env -- prisma studio",
     "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
+    "db:seed:users-roles": "dotenv -e ../../.env -- tsx prisma/seed-users-roles.ts",
     "db:seed-i18n": "dotenv -e ../../.env -- tsx scripts/seed-i18n.ts",
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset --force",
     "smoke:storage": "dotenv -e ../../.env -- tsx scripts/smoke-storage.ts",
