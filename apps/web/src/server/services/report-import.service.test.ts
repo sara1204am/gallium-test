@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RecognizedSpec } from '@ga10/shared';
+
+vi.mock('@/server/reports/ai/template-recognizer', () => ({ recognizeTemplate: vi.fn() }));
+
+import * as recognizer from '@/server/reports/ai/template-recognizer';
+import {
+  generateCanvasFromSpec,
+  createTemplateFromSpec,
+  recognizeImageToSpec,
+} from './report-import.service';
+
+const spec: RecognizedSpec = {
+  pages: [
+    { size: 'A4', orientation: 'portrait', blocks: [
+      { id: 'b1', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, role: 'header', text: 'X {{a}}', confidence: 1 },
+    ] },
+  ],
+  palette: { primary: '#0a5', secondary: '#666', background: '#fff' },
+  fontFamily: 'serif',
+  detectedVariables: ['a'],
+};
+
+function ctx() {
+  return {
+    prisma: { reportTemplate: { create: vi.fn().mockResolvedValue({ id: 'tpl-1' }) } },
+    user: { id: 'u1', officeIds: ['o1'] },
+    logger: { warn: vi.fn() },
+  } as unknown as Parameters<typeof createTemplateFromSpec>[0];
+}
+
+describe('report-import.service', () => {
+  beforeEach(() => vi.mocked(recognizer.recognizeTemplate).mockReset());
+
+  it('recognizeImageToSpec delegates to recognizeTemplate', async () => {
+    vi.mocked(recognizer.recognizeTemplate).mockResolvedValue(spec);
+    const out = await recognizeImageToSpec(ctx(), 'AAAA', 'image/png');
+    expect(out).toBe(spec);
+    expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), 'AAAA', 'image/png');
+  });
+
+  it('generateCanvasFromSpec returns a CanvasState built by the mapper', () => {
+    const canvas = generateCanvasFromSpec(spec);
+    expect(canvas.schemaVersion).toBe(1);
+    expect(canvas.pages[0]!.elements[0]!.type).toBe('text');
+  });
+
+  it('createTemplateFromSpec persists canvas + parameters from detectedVariables', async () => {
+    const c = ctx();
+    const canvas = generateCanvasFromSpec(spec);
+    const res = await createTemplateFromSpec(c, canvas, spec, 'Mi plantilla');
+    expect(res.templateId).toBe('tpl-1');
+    const arg = vi.mocked(c.prisma.reportTemplate.create).mock.calls[0]![0].data;
+    expect(arg.name).toBe('Mi plantilla');
+    expect(arg.ownerId).toBe('u1');
+    expect(arg.parameters).toEqual([{ name: 'a', type: 'string' }]);
+  });
+});

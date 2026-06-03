@@ -1,0 +1,49 @@
+import type { CanvasState, ParameterDef, RecognizedSpec } from '@ga10/shared';
+import type { RequestContext } from '@/server/http/context';
+import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
+import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
+
+/** Recognize an uploaded image into a RecognizedSpec (vision path). */
+export async function recognizeImageToSpec(
+  ctx: RequestContext,
+  imageBase64: string,
+  mimeType: string,
+): Promise<RecognizedSpec> {
+  return recognizeTemplate(ctx, imageBase64, mimeType);
+}
+
+/** Deterministically build an editable canvas from a (possibly user-edited) spec. */
+export function generateCanvasFromSpec(spec: RecognizedSpec): CanvasState {
+  return buildCanvasFromRecognition(spec);
+}
+
+function detectedToParameters(spec: RecognizedSpec): ParameterDef[] {
+  return spec.detectedVariables.map((name) => ({ name, type: 'string' as const }));
+}
+
+/** Persist a new draft ReportTemplate from a generated canvas + spec metadata. */
+export async function createTemplateFromSpec(
+  ctx: RequestContext,
+  canvas: CanvasState,
+  spec: RecognizedSpec,
+  name: string,
+): Promise<{ templateId: string }> {
+  const id = crypto.randomUUID();
+  const created = await ctx.prisma.reportTemplate.create({
+    data: {
+      id,
+      name,
+      slug: `template-${id}`,
+      category: 'general',
+      tags: [],
+      version: '1.0',
+      engine: 'auto',
+      canvasJson: canvas as unknown as Parameters<typeof ctx.prisma.reportTemplate.create>[0]['data']['canvasJson'],
+      datasources: [],
+      parameters: detectedToParameters(spec) as unknown as Parameters<typeof ctx.prisma.reportTemplate.create>[0]['data']['parameters'],
+      ownerId: ctx.user?.id ?? '',
+      updatedAt: Date.now() / 1000,
+    },
+  });
+  return { templateId: created.id };
+}
