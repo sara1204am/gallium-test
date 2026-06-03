@@ -1,8 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { type ChangeEvent, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { CanvasState } from '@ga10/shared';
+import { useDocumentImport, type ApplyMode } from './useDocumentImport';
+import { DocumentImportReviewPanel } from './DocumentImportReviewPanel';
 
 interface Props {
   canvasState: CanvasState;
@@ -21,10 +23,32 @@ interface CopilotResponse {
 // and we swap the result in via REPLACE_CANVAS (which is undoable).
 export function CopilotCommandBox({ canvasState, onApply }: Props) {
   const t = useTranslations('reports.copilot');
+  const dt = useTranslations('reports.docImport');
   const locale = useLocale();
   const [command, setCommand] = useState('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'none' | 'error'; text: string } | null>(null);
+
+  const di = useDocumentImport();
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function onPickFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void di.analyze(file, command.trim() || undefined);
+  }
+
+  async function onGenerate(mode: ApplyMode) {
+    const res = await di.generate(mode);
+    if (!res) return;
+    if (mode === 'create' && res.templateId) {
+      window.location.assign(`/reports/designer/${res.templateId}`);
+      return;
+    }
+    onApply(res.canvasState);
+    di.reset();
+    setCommand('');
+  }
 
   async function run() {
     const cmd = command.trim();
@@ -66,25 +90,46 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
     feedback?.kind === 'none' ? 'var(--color-text-secondary)' : 'var(--color-success, #16a34a)';
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)', flexShrink: 0 }}>
-      <i className="pi pi-sparkles" style={{ color: 'var(--color-primary)', fontSize: 14 }} />
-      <input
-        type="text"
-        value={command}
-        onChange={(e) => setCommand(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') void run(); }}
-        placeholder={t('placeholder')}
-        disabled={loading}
-        style={{ flex: 1, height: 30, fontSize: 13, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 6, background: 'var(--color-bg)' }}
-      />
-      {feedback && <span style={{ fontSize: 11, color: feedbackColor, whiteSpace: 'nowrap' }}>{feedback.text}</span>}
-      <Button
-        label={t('send')}
-        icon={loading ? 'pi pi-spin pi-spinner' : 'pi pi-send'}
-        size="small"
-        disabled={loading || !command.trim()}
-        onClick={() => void run()}
-      />
-    </div>
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)', flexShrink: 0 }}>
+        <i className="pi pi-sparkles" style={{ color: 'var(--color-primary)', fontSize: 14 }} />
+        <input
+          type="text"
+          value={command}
+          onChange={(e) => setCommand(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') void run(); }}
+          placeholder={t('placeholder')}
+          disabled={loading}
+          style={{ flex: 1, height: 30, fontSize: 13, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 6, background: 'var(--color-bg)' }}
+        />
+        {feedback && <span style={{ fontSize: 11, color: feedbackColor, whiteSpace: 'nowrap' }}>{feedback.text}</span>}
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" style={{ display: 'none' }} onChange={onPickFile} />
+        <Button
+          icon={di.status === 'analyzing' ? 'pi pi-spin pi-spinner' : 'pi pi-paperclip'}
+          size="small"
+          text
+          aria-label={dt('attach')}
+          disabled={loading || di.status === 'analyzing'}
+          onClick={() => fileRef.current?.click()}
+        />
+        <Button
+          label={t('send')}
+          icon={loading ? 'pi pi-spin pi-spinner' : 'pi pi-send'}
+          size="small"
+          disabled={loading || !command.trim()}
+          onClick={() => void run()}
+        />
+      </div>
+      {(di.status === 'review' || di.status === 'generating') && di.spec && (
+        <DocumentImportReviewPanel
+          spec={di.spec}
+          busy={di.status === 'generating'}
+          onDeleteBlock={di.deleteBlock}
+          onSetBlockType={di.setBlockType}
+          onGenerate={(mode) => void onGenerate(mode)}
+          onCancel={di.reset}
+        />
+      )}
+    </>
   );
 }
