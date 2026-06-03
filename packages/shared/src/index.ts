@@ -14,6 +14,7 @@ export * from './schemas/report-canvas';
 export * from './report-canvas/expression';
 export * from './types/ws-events';
 export * from './types/anonymizer';
+export * from './anonymizer-faker';
 export * from './types/jobs';
 export * from './types/agent-tools';
 export * from './types/agent-prompts';
