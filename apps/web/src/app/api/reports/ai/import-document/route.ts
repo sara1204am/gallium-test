@@ -7,13 +7,14 @@ import { redis } from '@/server/redis';
 import { HttpError } from '@/server/http/errors';
 import type { RequestContext } from '@/server/http/context';
 import type { AccessClaims } from '@/server/auth/jwt';
-import { recognizeImageToSpec } from '@/server/services/report-import.service';
+import { recognizeImageToSpec, recognizePdfToSpec } from '@/server/services/report-import.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// F1: image formats only. PDF/DOCX are handled by the worker pipeline in F2.
-const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+// F1: image formats. F2a: PDF added. DOCX/others remain rejected until F2b.
+const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const PDF_MIME = 'application/pdf';
 const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 // Exported for unit testing without the auth/CSRF wrapper.
@@ -31,12 +32,15 @@ export async function handleImportDocument(
 
   // Magic-byte validation (rules/security.md): trust the bytes, not the label.
   const ft = await fromBuffer(buffer);
-  if (!ft || !ALLOWED_MIME.has(ft.mime)) {
-    return error(400, 'invalid_file', { allowed: [...ALLOWED_MIME] });
+  if (!ft || (!IMAGE_MIME.has(ft.mime) && ft.mime !== PDF_MIME)) {
+    return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME] });
   }
 
   try {
-    const spec = await recognizeImageToSpec(ctx as RequestContext, buffer.toString('base64'), ft.mime);
+    const spec =
+      ft.mime === PDF_MIME
+        ? await recognizePdfToSpec(ctx as RequestContext, buffer)
+        : await recognizeImageToSpec(ctx as RequestContext, buffer.toString('base64'), ft.mime);
     return json({ spec });
   } catch (err) {
     if (err instanceof HttpError) {

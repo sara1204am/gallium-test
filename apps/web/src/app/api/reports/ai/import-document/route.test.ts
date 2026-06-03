@@ -1,7 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { RecognizedSpec } from '@ga10/shared';
 
-vi.mock('@/server/services/report-import.service', () => ({ recognizeImageToSpec: vi.fn() }));
+vi.mock('@/server/services/report-import.service', () => ({
+  recognizeImageToSpec: vi.fn(),
+  recognizePdfToSpec: vi.fn(),
+}));
 vi.mock('@/server/http/rate-limit', () => ({ consumeRateLimit: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/server/redis', () => ({ redis: {} }));
 vi.mock('@/server/http/with-auth', () => {
@@ -45,7 +48,10 @@ const ctx = { user: { id: 'u1' } } as never;
 const claims = { sub: 'u1' } as never;
 
 describe('POST import-document', () => {
-  beforeEach(() => vi.mocked(svc.recognizeImageToSpec).mockReset());
+  beforeEach(() => {
+    vi.mocked(svc.recognizeImageToSpec).mockReset();
+    vi.mocked(svc.recognizePdfToSpec).mockReset();
+  });
 
   it('returns the spec for a valid PNG', async () => {
     vi.mocked(svc.recognizeImageToSpec).mockResolvedValue(spec);
@@ -54,14 +60,37 @@ describe('POST import-document', () => {
     expect(await res.json()).toMatchObject({ spec: { fontFamily: 'sans-serif' } });
   });
 
-  it('rejects a PDF magic-byte mismatch (claims png, is pdf)', async () => {
-    const fakePdf = Buffer.from('%PDF-1.4\n%fake', 'utf8');
-    const res = await handleImportDocument({ req: makeReq({ bytes: fakePdf, type: 'image/png' }), ctx, claims });
+  it('rejects an unknown file type regardless of claimed MIME', async () => {
+    // A buffer whose magic bytes are not recognised as image or PDF → 400.
+    const garbage = Buffer.from('GARBAGE_NOT_A_REAL_FORMAT_XXXX', 'utf8');
+    const res = await handleImportDocument({ req: makeReq({ bytes: garbage, type: 'image/png' }), ctx, claims });
     expect(res.status).toBe(400);
   });
 
   it('returns 400 when no file is present', async () => {
     const res = await handleImportDocument({ req: makeReq(null), ctx, claims });
+    expect(res.status).toBe(400);
+  });
+
+  it('routes a real PDF to recognizePdfToSpec', async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    const d = await PDFDocument.create();
+    d.addPage([595, 842]);
+    const pdf = Buffer.from(await d.save());
+    vi.mocked(svc.recognizePdfToSpec).mockResolvedValue(spec);
+    const res = await handleImportDocument({ req: makeReq({ bytes: pdf, type: 'application/pdf' }), ctx, claims });
+    expect(res.status).toBe(200);
+    expect(svc.recognizePdfToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(Buffer));
+  });
+
+  it('rejects DOCX as not-yet-supported (F2b)', async () => {
+    const { Document, Packer, Paragraph, TextRun } = await import('docx');
+    const d = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun('x')] })] }] });
+    const docx = await Packer.toBuffer(d);
+    const fd = new FormData();
+    fd.set('file', new File([new Uint8Array(docx)], 'r.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+    const req = new Request('http://localhost/x', { method: 'POST', body: fd });
+    const res = await handleImportDocument({ req, ctx, claims });
     expect(res.status).toBe(400);
   });
 });
