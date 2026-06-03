@@ -204,8 +204,65 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  # Web + worker run on host via `pnpm -w dev` during development.
-  # In production, add web/ and worker/ services below using their Dockerfiles.
+  # ------------------------------------------------------------------
+  # Worker — Node 22 (ws + BullMQ + scheduler) IN DOCKER (opt-in).
+  #
+  # By default web + worker run on the host via `pnpm -w dev`. But the reports
+  # document-import feature (F2b) needs LibreOffice, which is installed in the
+  # worker IMAGE (apps/worker/Dockerfile) — so to exercise DOCX→PDF conversion
+  # you run the worker as this container instead of natively.
+  #
+  # Usage:
+  #   docker compose --profile worker up -d --build worker
+  # And run the WEB on the host with `pnpm --filter @ga10/web dev` (NOT
+  # `pnpm -w dev`, which would also start a native worker and collide on :4400).
+  #
+  # Rebuild after a worker code change or a Prisma schema change (the image
+  # bakes the compiled dist + generated Prisma client):
+  #   docker compose --profile worker up -d --build worker
+  worker:
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    image: ga10-worker:dev
+    container_name: ga10-worker
+    restart: unless-stopped
+    environment:
+      WORKER_PORT: 4400
+      WS_PATH: /ws
+      # Dev infra reachable by service name on the compose network.
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://ga10:ga10dev@postgres:5432/ga10
+      # MUST match the web's JWT_SECRET so the worker can verify the ws-upgrade
+      # cookie. Read from the root .env (web uses the same value).
+      JWT_SECRET: ${JWT_SECRET}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # MinIO (the worker env schema uses MINIO_* — see apps/worker/src/env.ts).
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ga10
+      MINIO_SECRET_KEY: ga10devsecret
+      MINIO_BUCKET: ga10-dms
+      MINIO_REGION: us-east-1
+      # Worker→web internal calls (report-data resolution) reach the host web.
+      NEXT_PUBLIC_APP_URL: http://host.docker.internal:3000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-}
+      # AI (optional; the F2b docx job does NOT call AI — vision stays in web).
+      AI_MODEL: ${AI_MODEL:-}
+      AI_KEY: ${AI_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    ports:
+      - "4400:4400"  # ws — the browser connects via NEXT_PUBLIC_WS_URL=ws://localhost:4400/ws
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   postgres-data:

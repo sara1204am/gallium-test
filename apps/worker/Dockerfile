@@ -42,15 +42,25 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# tesseract.js requires these system libs for OCR
+# System libs:
+#  - tesseract: OCR (tesseract.js)
+#  - libreoffice + fonts: DOCX→PDF conversion for the reports document-import
+#    feature (F2b). `soffice --headless --convert-to pdf` runs in this image.
 RUN apk add --no-cache \
     tesseract-ocr \
     tesseract-ocr-data-eng \
     tesseract-ocr-data-spa \
-    libc6-compat
+    libc6-compat \
+    libreoffice \
+    ttf-dejavu \
+    font-noto
 
 RUN addgroup --system --gid 1001 nodejs \
     && adduser  --system --uid 1001 worker
+
+# LibreOffice needs a writable HOME for its profile when running as non-root.
+# The converter also passes -env:UserInstallation per call (belt-and-suspenders).
+ENV HOME=/tmp
 
 # Copy compiled JS and production node_modules
 COPY --from=builder --chown=worker:nodejs /repo/apps/worker/dist        ./dist
