@@ -31,6 +31,7 @@ export default async function AdminIndexPage() {
     { href: '/admin/schema-studio', icon: 'pi pi-database', label: t('index.sections.schemaStudio.label'), description: t('index.sections.schemaStudio.description') },
     { href: '/admin/marketplace', icon: 'pi pi-shopping-bag', label: t('index.sections.marketplace.label'), description: t('index.sections.marketplace.description') },
     { href: '/admin/offices', icon: 'pi pi-building', label: t('index.sections.offices.label'), description: t('index.sections.offices.description') },
+    { href: '/admin/system-settings', icon: 'pi pi-sliders-h', label: t('index.sections.systemSettings.label'), description: t('index.sections.systemSettings.description') },
     { href: '/admin/standalone-forms', icon: 'pi pi-link', label: tInt('standaloneForms.label'), description: tInt('standaloneForms.description') },
     { href: '/admin/roles', icon: 'pi pi-shield', label: t('index.sections.roles.label'), description: t('index.sections.roles.description') },
     { href: '/admin/ai-settings', icon: 'pi pi-sliders-h', label: t('index.sections.aiSettings.label'), description: t('index.sections.aiSettings.description') },

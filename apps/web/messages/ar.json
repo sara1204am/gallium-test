@@ -1767,6 +1767,10 @@
         "bugReports": {
           "label": "[TODO] Bug reports",
           "description": "[TODO] Review and triage user-submitted issues"
+        },
+        "systemSettings": {
+          "label": "إعدادات النظام",
+          "description": "إعدادات على مستوى المنصة (للمسؤول الأعلى فقط)"
         }
       }
     },

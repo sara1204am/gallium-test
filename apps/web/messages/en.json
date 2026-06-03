@@ -2758,6 +2758,10 @@
         "bugReports": {
           "label": "Bug reports",
           "description": "Review and triage user-submitted issues"
+        },
+        "systemSettings": {
+          "label": "System settings",
+          "description": "Platform-wide configuration (superadmin only)"
         }
       }
     },

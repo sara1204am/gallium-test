@@ -1767,6 +1767,10 @@
         "bugReports": {
           "label": "[TODO] Bug reports",
           "description": "[TODO] Review and triage user-submitted issues"
+        },
+        "systemSettings": {
+          "label": "Paramètres système",
+          "description": "Configuration à l'échelle de la plateforme (superadmin uniquement)"
         }
       }
     },
