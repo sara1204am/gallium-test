@@ -3,7 +3,7 @@ import { passwordSchema } from '@ga10/shared';
 
 // Phone: optional contact field. Mirrors the prototype rule
 // (digits, spaces and + ( ) - . only, min 6 chars). `null` clears the field.
-export const PHONE_REGEX = /^[+]?[\d\s().\-]{6,}$/;
+export const PHONE_REGEX = /^[+]?[\d\s().-]{6,}$/;
 
 // Birth date as a calendar string `YYYY-MM-DD`. Rejects unparseable dates,
 // years before 1900, and any date in the future. `null` clears the field.
@@ -29,7 +29,7 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
 export const setPreferenceSchema = z
   .object({
-    type: z.enum(['theme', 'language']),
+    type: z.enum(['theme', 'language', 'mode']),
     value: z.string().min(1).max(50),
   })
   .strict();

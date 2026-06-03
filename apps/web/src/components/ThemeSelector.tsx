@@ -151,11 +151,25 @@ export function ThemeSelector() {
   const containerRef = useRef<HTMLDivElement>(null);
   const t = useTranslations('themeSelector');
 
+  // Optimistic persistence status + last-persisted values for rollback.
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const persistedTheme = useRef<ThemeId>('default');
+  const persistedMode = useRef<ThemeMode>('light');
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
+    },
+    [],
+  );
+
   // Hydrate from localStorage on mount
   useEffect(() => {
     const { id, mode: m } = readStoredTheme();
     setCurrent(id);
     setMode(m);
+    persistedTheme.current = id;
+    persistedMode.current = m;
   }, []);
 
   // Fetch runtime custom colours from server on mount
@@ -195,26 +209,62 @@ export function ThemeSelector() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  function applyFor(id: ThemeId, m: ThemeMode) {
+    if (id === 'custom') applyTheme(id, m, customColors ?? undefined);
+    else applyTheme(id, m);
+  }
+
+  function flashSaved() {
+    setStatus('saved');
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setStatus('idle'), 4000);
+  }
+
+  // Optimistic: apply immediately, persist server-side, roll back to the last
+  // persisted value on failure.
   async function selectTheme(id: ThemeId) {
+    const prev = persistedTheme.current;
     setCurrent(id);
-    if (id === 'custom') {
-      applyTheme(id, mode, customColors ?? undefined);
-    } else {
-      applyTheme(id, mode);
+    applyFor(id, mode);
+    setStatus('saving');
+    try {
+      await setPreference('theme', id);
+      persistedTheme.current = id;
+      flashSaved();
+    } catch {
+      setCurrent(prev);
+      applyFor(prev, mode);
+      setStatus('failed');
     }
-    try { await setPreference('theme', id); } catch { /* best-effort */ }
   }
 
   async function handleMode(newMode: ThemeMode) {
     if (newMode === mode) return;
+    const prev = persistedMode.current;
     setMode(newMode);
-    if (current === 'custom') {
-      applyTheme(current, newMode, customColors ?? undefined);
-    } else {
-      applyTheme(current, newMode);
+    applyFor(current, newMode);
+    setStatus('saving');
+    try {
+      await setPreference('mode', newMode);
+      persistedMode.current = newMode;
+      flashSaved();
+    } catch {
+      setMode(prev);
+      applyFor(current, prev);
+      setStatus('failed');
     }
-    // mode is stored in localStorage by applyTheme; server preference not updated
-    // (theme-mode is not in the current setPreference type union)
+  }
+
+  async function retryPersist() {
+    setStatus('saving');
+    try {
+      await Promise.all([setPreference('theme', current), setPreference('mode', mode)]);
+      persistedTheme.current = current;
+      persistedMode.current = mode;
+      flashSaved();
+    } catch {
+      setStatus('failed');
+    }
   }
 
   // Resolve the active primary colour — for custom use runtime colours if available.
@@ -337,33 +387,66 @@ export function ThemeSelector() {
             </div>
           </div>
 
-          {/* 2 × 3 theme cards (5 themes, last cell empty) */}
+          {/* Persistence status (optimistic save / saved / failed + retry) */}
+          {status !== 'idle' && (
+            <div
+              aria-live="polite"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                marginBottom: 8,
+                fontSize: 11,
+                color: status === 'failed' ? 'var(--color-danger)' : 'var(--color-muted)',
+              }}
+            >
+              {status === 'saving' && <span>{t('persistSaving')}</span>}
+              {status === 'saved' && (
+                <span>
+                  ✓ {t('persistSaved')}
+                </span>
+              )}
+              {status === 'failed' && (
+                <>
+                  <span>{t('persistFailed')}</span>
+                  <button
+                    type="button"
+                    onClick={retryPersist}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--color-primary)',
+                      cursor: 'pointer',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: 0,
+                    }}
+                  >
+                    {t('retry')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 2 × 2 theme cards (custom is admin-only and hidden from users) */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {THEMES.map((theme) => {
-              // For the custom card, use runtime colours if available; otherwise
-              // show placeholder disabled until fetch returns.
-              const isCustom = theme.id === 'custom';
-              const isLoading = isCustom && customColors === null;
-              const colors = isCustom && customColors
-                ? (mode === 'dark' ? customColors.dark : customColors.light)
-                : theme[mode];
+            {THEMES.filter((theme) => theme.id !== 'custom').map((theme) => {
+              const colors = theme[mode];
               const isActive = current === theme.id;
               return (
                 <button
                   key={theme.id}
                   type="button"
-                  onClick={() => !isLoading && selectTheme(theme.id)}
+                  onClick={() => selectTheme(theme.id)}
                   aria-pressed={isActive}
                   aria-label={t('themeOptionLabel', { name: theme.label })}
-                  disabled={isLoading}
-                  title={isLoading ? 'Loading…' : undefined}
                   style={{
                     border: `2px solid ${isActive ? colors.primary : 'var(--color-border)'}`,
                     borderRadius: 8,
                     padding: 3,
                     background: 'transparent',
-                    cursor: isLoading ? 'default' : 'pointer',
-                    opacity: isLoading ? 0.5 : 1,
+                    cursor: 'pointer',
                     transition: 'border-color 0.15s, box-shadow 0.15s',
                     boxShadow: isActive ? `0 0 0 3px ${colors.primary}33` : 'none',
                     outline: 'none',

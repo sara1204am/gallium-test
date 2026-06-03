@@ -85,7 +85,7 @@ export async function changePassword(
 export async function setUserPreference(
   ctx: RequestContext,
   userId: string,
-  type: 'theme' | 'language',
+  type: 'theme' | 'language' | 'mode',
   value: string,
 ): Promise<void> {
   await setPreference(ctx.prisma, userId, 'preference', type, value);

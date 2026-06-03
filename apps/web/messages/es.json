@@ -79,7 +79,11 @@
     "heading": "Tema",
     "light": "Claro",
     "dark": "Oscuro",
-    "themeOptionLabel": "Tema {name}"
+    "themeOptionLabel": "Tema {name}",
+    "persistSaving": "Guardando…",
+    "persistSaved": "Guardado",
+    "persistFailed": "No se pudo guardar — reintentar",
+    "retry": "Reintentar"
   },
   "contextualHelp": {
     "openLabel": "Ayuda contextual",
@@ -1580,7 +1584,10 @@
         "modeDark": "🌙 Oscuro",
         "themeAriaLabel": "Tema {label}",
         "saving": "Guardando…",
-        "saved": "Tema guardado."
+        "saved": "Tema guardado.",
+        "movedTitle": "Esta página se ha movido",
+        "movedDesc": "Los ajustes de apariencia ahora están en la barra superior. Usa el botón de tema en la parte de arriba.",
+        "movedBack": "Ir a Perfil"
       }
     },
     "sync": {

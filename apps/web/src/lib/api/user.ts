@@ -73,7 +73,10 @@ export async function changePassword(input: {
   });
 }
 
-export async function setPreference(type: 'theme' | 'language', value: string): Promise<{ ok: boolean }> {
+export async function setPreference(
+  type: 'theme' | 'language' | 'mode',
+  value: string,
+): Promise<{ ok: boolean }> {
   return authedCall('/api/user/preference', {
     method: 'POST',
     body: JSON.stringify({ type, value }),

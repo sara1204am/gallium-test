@@ -1025,7 +1025,11 @@
     "heading": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "themeOptionLabel": "{name} theme"
+    "themeOptionLabel": "{name} theme",
+    "persistSaving": "Saving…",
+    "persistSaved": "Saved",
+    "persistFailed": "Couldn't save — retry",
+    "retry": "Retry"
   },
   "contextualHelp": {
     "openLabel": "Contextual help",
@@ -2526,7 +2530,10 @@
         "modeDark": "🌙 Dark",
         "themeAriaLabel": "{label} theme",
         "saving": "Saving…",
-        "saved": "Theme saved."
+        "saved": "Theme saved.",
+        "movedTitle": "This page has moved",
+        "movedDesc": "Appearance settings now live in the top bar. Use the theme button at the top of any page.",
+        "movedBack": "Go to Profile"
       }
     },
     "sync": {
