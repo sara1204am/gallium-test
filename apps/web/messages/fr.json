@@ -1756,7 +1756,6 @@
         "completed": "Terminé"
       },
       "anonymizeRecordSub": "[TODO] Pick an entity and the PII fields to replace with [REDACTED].",
-      "loadExample": "[TODO] Load example",
       "entityTypes": {
         "beneficiary": "[TODO] Beneficiary",
         "user": "[TODO] User",
@@ -1787,12 +1786,116 @@
         "irreversibleTitle": "[TODO] This action is irreversible",
         "irreversibleBody": "[TODO] The selected fields will be permanently replaced with [REDACTED]. Original values are not stored.",
         "aiBadge": "[TODO] AI",
-        "anonymizeN": "[TODO] Anonymize — {count, plural, one {# field} other {# fields}}"
+        "anonymizeN": "[TODO] Anonymize — {count, plural, one {# field} other {# fields}}",
+        "defaultRule": "[TODO] Default redaction",
+        "applyToAllHint": "[TODO] Pick a preset to apply it to all selected fields."
       },
       "templates": {
         "basic": "[TODO] Basic sensitive data",
         "full": "[TODO] Full anonymization",
         "identity": "[TODO] Identity"
+      },
+      "presets": {
+        "button": "[TODO] Presets",
+        "title": "[TODO] Anonymization presets",
+        "systemHeader": "[TODO] System presets",
+        "customHeader": "[TODO] Your custom presets",
+        "new": "[TODO] New",
+        "apply": "[TODO] Apply",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "empty": "[TODO] No custom presets yet. Click \"New\" to build one from the current field selection.",
+        "loading": "[TODO] Loading presets…",
+        "noDescription": "[TODO] No description.",
+        "confirmDelete": "[TODO] Delete preset \"{name}\"? This cannot be undone.",
+        "editor": {
+          "newTitle": "[TODO] New preset",
+          "editTitle": "[TODO] Edit \"{name}\"",
+          "name": "[TODO] Name",
+          "description": "[TODO] Description",
+          "descriptionPlaceholder": "[TODO] Short summary of what this preset redacts",
+          "icon": "[TODO] Icon (PrimeIcons class, e.g. pi-shield)",
+          "fields": "[TODO] Fields to include",
+          "cancel": "[TODO] Cancel",
+          "create": "[TODO] Create preset",
+          "save": "[TODO] Save changes",
+          "namePlaceholder": "[TODO] e.g. European full name",
+          "iconPlaceholder": "[TODO] PrimeIcons class, e.g. pi-shield",
+          "rule": "[TODO] Faker rule",
+          "livePreview": "[TODO] Live preview"
+        },
+        "toast": {
+          "createdTitle": "[TODO] Preset created",
+          "createdBody": "[TODO] Your preset is now available in the list.",
+          "deletedTitle": "[TODO] Preset deleted",
+          "errorTitle": "[TODO] Could not save preset",
+          "errorBody": "[TODO] Check the form and try again.",
+          "nameRequired": "[TODO] Name is required.",
+          "fieldsRequired": "[TODO] Pick at least one field.",
+          "editPending": "[TODO] Editing existing presets is not enabled yet — delete and re-create instead.",
+          "appliedTitle": "[TODO] Preset applied",
+          "appliedBody": "[TODO] \"{name}\" — {count, plural, one {# field selected} other {# fields selected}}.",
+          "appliedNoFields": "[TODO] Preset saved for next step",
+          "appliedNoFieldsBody": "[TODO] \"{name}\" will be applied once fields are detected for the selected entity.",
+          "updatedTitle": "[TODO] Preset updated",
+          "updatedBody": "[TODO] Changes saved.",
+          "deletedBody": "[TODO] “{name}” has been removed.",
+          "ruleRequired": "[TODO] Pick a faker rule."
+        },
+        "use": "[TODO] Use",
+        "customize": "[TODO] Customize",
+        "preview": "[TODO] Preview",
+        "previewLoading": "[TODO] Loading preview…",
+        "previewError": "[TODO] Preview unavailable",
+        "presetMissing": "[TODO] Preset no longer exists",
+        "ruleGroup": {
+          "random": "[TODO] Random",
+          "person": "[TODO] Person",
+          "internet": "[TODO] Internet",
+          "date": "[TODO] Date"
+        },
+        "system": {
+          "random_numeric": {
+            "name": "[TODO] Random number",
+            "description": "[TODO] Random integer 0–99999."
+          },
+          "random_uuid": {
+            "name": "[TODO] Random UUID",
+            "description": "[TODO] Random RFC 4122 v4 identifier."
+          },
+          "random_word": {
+            "name": "[TODO] Random word",
+            "description": "[TODO] Single random English word."
+          },
+          "person_firstName": {
+            "name": "[TODO] First name",
+            "description": "[TODO] Random common first name."
+          },
+          "person_lastName": {
+            "name": "[TODO] Last name",
+            "description": "[TODO] Random common last name."
+          },
+          "person_fullName": {
+            "name": "[TODO] Full name",
+            "description": "[TODO] Random first + last name."
+          },
+          "internet_email": {
+            "name": "[TODO] Email address",
+            "description": "[TODO] Random realistic email address."
+          },
+          "internet_url": {
+            "name": "[TODO] URL",
+            "description": "[TODO] Random web URL."
+          },
+          "date_past": {
+            "name": "[TODO] Past date",
+            "description": "[TODO] Random date in the last 10 years."
+          },
+          "date_birthdate": {
+            "name": "[TODO] Birth date",
+            "description": "[TODO] Random birth date for an adult."
+          }
+        }
       },
       "confirm": {
         "title": "[TODO] Confirm anonymization",

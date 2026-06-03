@@ -2725,10 +2725,8 @@
       "metaTitle": "Anonymizer — Gallium Admin",
       "breadcrumb": "Anonymizer",
       "title": "Anonymizer",
-      "subtitle": "Permanently replace personally identifiable information (PII) with [REDACTED]. Destructive and irreversible — requires the super_admin role.",
       "anonymizeRecord": "Anonymize a record",
       "anonymizeRecordSub": "Pick an entity and the PII fields to replace with [REDACTED].",
-      "loadExample": "Load example",
       "entityTypes": { "beneficiary": "Beneficiary", "user": "User", "office": "Office" },
       "wizard": { "step1": "Select entity", "step2": "Fields to anonymize", "back": "Back" },
       "step1": {
@@ -2747,16 +2745,80 @@
         "detectError": "Could not load fields"
       },
       "step2": {
-        "templates": "Templates:",
         "irreversibleTitle": "This action is irreversible",
         "irreversibleBody": "The selected fields will be permanently replaced with [REDACTED]. Original values are not stored.",
         "aiBadge": "AI",
-        "anonymizeN": "Anonymize — {count, plural, one {# field} other {# fields}}"
+        "anonymizeN": "Anonymize — {count, plural, one {# field} other {# fields}}",
+        "defaultRule": "Default redaction",
+        "applyToAllHint": "Pick a preset to apply it to all selected fields."
       },
-      "templates": {
-        "basic": "Basic sensitive data",
-        "full": "Full anonymization",
-        "identity": "Identity"
+      "presets": {
+        "button": "Presets",
+        "title": "Anonymization presets",
+        "systemHeader": "System presets",
+        "customHeader": "Your custom presets",
+        "new": "New",
+        "use": "Use",
+        "customize": "Customize",
+        "edit": "Edit",
+        "delete": "Delete",
+        "loading": "Loading presets…",
+        "empty": "No custom presets yet. Click \"New\" to build one.",
+        "noDescription": "No description.",
+        "confirmDelete": "Delete preset \"{name}\"? This cannot be undone.",
+        "preview": "Preview",
+        "previewLoading": "Loading preview…",
+        "previewError": "Preview unavailable",
+        "presetMissing": "Preset no longer exists",
+        "ruleGroup": {
+          "random": "Random",
+          "person": "Person",
+          "internet": "Internet",
+          "date": "Date"
+        },
+        "system": {
+          "random_numeric": { "name": "Random number", "description": "Random integer 0–99999." },
+          "random_uuid": { "name": "Random UUID", "description": "Random RFC 4122 v4 identifier." },
+          "random_word": { "name": "Random word", "description": "Single random English word." },
+          "person_firstName": { "name": "First name", "description": "Random common first name." },
+          "person_lastName": { "name": "Last name", "description": "Random common last name." },
+          "person_fullName": { "name": "Full name", "description": "Random first + last name." },
+          "internet_email": { "name": "Email address", "description": "Random realistic email address." },
+          "internet_url": { "name": "URL", "description": "Random web URL." },
+          "date_past": { "name": "Past date", "description": "Random date in the last 10 years." },
+          "date_birthdate": { "name": "Birth date", "description": "Random birth date for an adult." }
+        },
+        "editor": {
+          "newTitle": "New preset",
+          "editTitle": "Edit \"{name}\"",
+          "name": "Name",
+          "namePlaceholder": "e.g. European full name",
+          "description": "Description",
+          "descriptionPlaceholder": "Short summary of what this preset redacts",
+          "icon": "Icon",
+          "iconPlaceholder": "PrimeIcons class, e.g. pi-shield",
+          "rule": "Faker rule",
+          "livePreview": "Live preview",
+          "cancel": "Cancel",
+          "create": "Create preset",
+          "save": "Save changes"
+        },
+        "toast": {
+          "createdTitle": "Preset created",
+          "createdBody": "Your preset is now available in the list.",
+          "updatedTitle": "Preset updated",
+          "updatedBody": "Changes saved.",
+          "deletedTitle": "Preset deleted",
+          "deletedBody": "“{name}” has been removed.",
+          "appliedTitle": "Preset applied",
+          "appliedBody": "“{name}” applied to {count, plural, one {# field} other {# fields}}.",
+          "appliedNoFields": "Preset not applied",
+          "appliedNoFieldsBody": "Select at least one field before picking a preset.",
+          "errorTitle": "Could not save preset",
+          "errorBody": "Check the form and try again.",
+          "nameRequired": "Name is required.",
+          "ruleRequired": "Pick a faker rule."
+        }
       },
       "confirm": {
         "title": "Confirm anonymization",
