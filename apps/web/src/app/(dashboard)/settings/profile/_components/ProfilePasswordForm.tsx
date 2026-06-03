@@ -157,8 +157,12 @@ export function ProfilePasswordForm() {
           />
           {confirmPassword.length > 0 && (
             <span
-              className={`text-xs ${errors.confirmPassword ? 'text-[var(--color-danger)]' : 'text-[var(--color-primary)]'}`}
+              className={`flex items-center gap-1.5 text-xs ${errors.confirmPassword ? 'text-[var(--color-danger)]' : 'text-[var(--color-success)]'}`}
             >
+              <i
+                className={`pi ${errors.confirmPassword ? 'pi-times-circle' : 'pi-check-circle'}`}
+                aria-hidden="true"
+              />
               {errors.confirmPassword ? tpw('matchNo') : tpw('match')}
             </span>
           )}

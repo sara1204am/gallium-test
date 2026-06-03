@@ -25,6 +25,7 @@
   --color-primary-fg: #ffffff;
   --color-danger: #b91c1c;
   --color-warning: #d68800;
+  --color-success: #16a34a;
   --color-surface: #f9fafb;
   --color-surface-raised: #f3f4f6;
   --color-muted-bg: #f0f1f3;
@@ -122,6 +123,7 @@
   --color-primary-fg: #0f172a;
   --color-danger: #f87171;
   --color-warning: #fbbf24;
+  --color-success: #4ade80;
   --color-surface: #1e293b;
   --color-surface-raised: #263249;
   --color-muted-bg: #1e293b;
