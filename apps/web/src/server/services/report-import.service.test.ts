@@ -45,6 +45,13 @@ describe('report-import.service', () => {
     expect(canvas.pages[0]!.elements[0]!.type).toBe('text');
   });
 
+  it('createTemplateFromSpec throws when there is no authenticated user', async () => {
+    const c = { prisma: { reportTemplate: { create: vi.fn() } }, user: undefined, logger: { warn: vi.fn() } } as unknown as Parameters<typeof createTemplateFromSpec>[0];
+    const canvas = generateCanvasFromSpec(spec);
+    await expect(createTemplateFromSpec(c, canvas, spec, 'X')).rejects.toThrow();
+    expect(c.prisma.reportTemplate.create).not.toHaveBeenCalled();
+  });
+
   it('createTemplateFromSpec persists canvas + parameters from detectedVariables', async () => {
     const c = ctx();
     const canvas = generateCanvasFromSpec(spec);
