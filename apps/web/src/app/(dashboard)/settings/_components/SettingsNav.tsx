@@ -32,7 +32,7 @@ export function SettingsNav({ items }: { items: NavItem[] }) {
             className={[
               'flex items-center gap-2 whitespace-nowrap rounded-[var(--radius)] px-3 py-2 text-sm no-underline transition-colors',
               active
-                ? 'bg-[var(--color-primary)] font-semibold text-[var(--color-primary-fg)]'
+                ? 'font-semibold text-[var(--color-primary)] bg-[color-mix(in_srgb,var(--color-primary)_10%,transparent)]'
                 : 'text-[var(--color-fg)] hover:bg-[var(--color-surface)]',
             ].join(' ')}
           >
