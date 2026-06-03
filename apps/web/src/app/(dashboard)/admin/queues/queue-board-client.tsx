@@ -1,144 +1,425 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { TableSkeleton } from '@/components/TableSkeleton';
+import {
+  COUNTDOWN_TICK_MS,
+  REFRESH_INTERVAL_MS,
+  REFRESH_INTERVAL_S,
+  cellClassFor,
+  computeTotals,
+  errorKindFromStatus,
+  failedChipColor,
+  fmtNum,
+  formatTimestamp,
+  isQueueProcessing,
+  tickCountdown,
+  type ErrorKind,
+  type QueueData,
+  type QueueStat,
+  type QueueStatusKey,
+} from './queue-board.helpers';
+import './queue-board.css';
 
-interface QueueStat {
-  name: string;
-  waiting: number;
-  active: number;
-  completed: number;
-  failed: number;
-  delayed: number;
-  paused: number;
+export interface QueueBoardClientProps {
+  skeletonRows?: number;
+  skeletonCols?: number;
 }
 
-interface QueueData {
-  queues: QueueStat[];
-  ts: string;
-}
-
-const STATUS_COLS_KEYS: { key: keyof Omit<QueueStat, 'name'>; labelKey: string; color: string }[] = [
-  { key: 'active', labelKey: 'queues.status.active', color: '#2563eb' },
-  { key: 'waiting', labelKey: 'queues.status.waiting', color: '#d97706' },
-  { key: 'delayed', labelKey: 'queues.status.delayed', color: '#7c3aed' },
-  { key: 'paused', labelKey: 'queues.status.paused', color: '#64748b' },
-  { key: 'completed', labelKey: 'queues.status.completed', color: '#059669' },
-  { key: 'failed', labelKey: 'queues.status.failed', color: '#dc2626' },
+const STATUS_ORDER: ReadonlyArray<QueueStatusKey> = [
+  'active',
+  'waiting',
+  'delayed',
+  'paused',
+  'completed',
+  'failed',
 ];
 
-const REFRESH_INTERVAL = 10_000;
+const TH_CLASS: Record<QueueStatusKey, string> = {
+  active: 'qb-th-active',
+  waiting: 'qb-th-waiting',
+  delayed: 'qb-th-delayed',
+  paused: 'qb-th-paused',
+  completed: 'qb-th-completed',
+  failed: 'qb-th-failed',
+};
 
-export function QueueBoardClient() {
+const CELL_CLASS: Record<QueueStatusKey, string> = {
+  active: 'qb-cell-active',
+  waiting: 'qb-cell-waiting',
+  delayed: 'qb-cell-delayed',
+  paused: 'qb-cell-paused',
+  completed: 'qb-cell-completed',
+  failed: 'qb-cell-failed',
+};
+
+const VALUE_CLASS = {
+  zero: 'qb-cell-zero',
+  pos: 'qb-cell-pos',
+  failedPos: 'qb-cell-failed-pos',
+} as const;
+
+const ERROR_ICON: Record<ErrorKind, string> = {
+  denied: 'pi-lock',
+  http: 'pi-server',
+  network: 'pi-wifi',
+};
+
+export function QueueBoardClient({
+  skeletonRows = 9,
+  skeletonCols = 7,
+}: QueueBoardClientProps = {}) {
   const t = useTranslations('adminPages');
-  const STATUS_COLS = STATUS_COLS_KEYS.map((c) => ({ ...c, label: t(c.labelKey as Parameters<typeof t>[0]) }));
   const [data, setData] = useState<QueueData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [countdown, setCountdown] = useState(REFRESH_INTERVAL / 1000);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [countdown, setCountdown] = useState(REFRESH_INTERVAL_S);
+  const [spinning, setSpinning] = useState(false);
+  const [srAnnounce, setSrAnnounce] = useState('');
+  const visibleRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
     try {
-      const res = await fetch('/api/admin/queues', { credentials: 'include' });
-      if (res.status === 403) { setError(t('queues.accessDenied')); return; }
-      if (!res.ok) { setError(t('queues.requestFailed', { status: res.status })); return; }
-      const json = await res.json() as QueueData;
+      const res = await fetch('/api/admin/queues', {
+        credentials: 'include',
+        signal: ac.signal,
+      });
+      if (res.status === 403) {
+        setErrorKind('denied');
+        setErrorStatus(403);
+        setData(null);
+        return;
+      }
+      if (!res.ok) {
+        setErrorKind(errorKindFromStatus(res.status));
+        setErrorStatus(res.status);
+        setData(null);
+        return;
+      }
+      const json = (await res.json()) as QueueData;
       setData(json);
-    } catch {
-      setError(t('queues.couldNotReach'));
+      setErrorKind(null);
+      setErrorStatus(null);
+      setSrAnnounce(t('queues.srUpdated'));
+    } catch (err) {
+      if (ac.signal.aborted) return;
+      setErrorKind('network');
+      setErrorStatus(null);
+      setData(null);
     } finally {
       setLoading(false);
-      setCountdown(REFRESH_INTERVAL / 1000);
+      setCountdown(REFRESH_INTERVAL_S);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
-    timerRef.current = setInterval(load, REFRESH_INTERVAL);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    pollRef.current = setInterval(() => {
+      if (visibleRef.current) load();
+    }, REFRESH_INTERVAL_MS);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+      abortRef.current?.abort();
+    };
   }, [load]);
 
   useEffect(() => {
-    const tick = setInterval(() => setCountdown((n) => Math.max(0, n - 1)), 1000);
+    const tick = setInterval(() => {
+      setCountdown((n) => tickCountdown(n));
+    }, COUNTDOWN_TICK_MS);
     return () => clearInterval(tick);
   }, []);
 
-  if (loading) return <p style={styles.muted}>{t('queues.loading')}</p>;
-  if (error) return <p style={styles.error}>{error}</p>;
+  useEffect(() => {
+    const onVis = () => {
+      visibleRef.current = document.visibilityState === 'visible';
+      if (visibleRef.current) {
+        setCountdown(REFRESH_INTERVAL_S);
+        load();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [load]);
+
+  const onRefreshClick = useCallback(() => {
+    setSpinning(true);
+    setCountdown(REFRESH_INTERVAL_S);
+    load().finally(() => {
+      window.setTimeout(() => setSpinning(false), 600);
+    });
+  }, [load]);
+
+  const totals = useMemo(() => {
+    if (!data) return { totalActive: 0, totalFailed: 0 };
+    return computeTotals(data.queues);
+  }, [data]);
+
+  if (loading) {
+    return (
+      <div data-testid="queue-board-skeleton" aria-busy="true">
+        <div className="qb-chips">
+          <div className="qb-skel-chip" aria-hidden="true">
+            <span className="qb-skel" />
+            <span className="qb-skel" />
+          </div>
+          <div className="qb-skel-chip" aria-hidden="true">
+            <span className="qb-skel" />
+            <span className="qb-skel" />
+          </div>
+        </div>
+        <div style={{ marginTop: 16 }}>
+          <TableSkeleton rows={skeletonRows} cols={skeletonCols} />
+        </div>
+        <p className="qb-sr">{t('queues.loading')}</p>
+      </div>
+    );
+  }
+
+  if (errorKind) {
+    return (
+      <ErrorBanner
+        kind={errorKind}
+        status={errorStatus}
+        onRetry={() => {
+          setLoading(true);
+          load();
+        }}
+      />
+    );
+  }
+
   if (!data) return null;
 
-  const totalFailed = data.queues.reduce((s, q) => s + q.failed, 0);
-  const totalActive = data.queues.reduce((s, q) => s + q.active, 0);
+  const failedToken = failedChipColor(totals.totalFailed);
 
   return (
-    <div style={styles.wrap}>
-      <div style={styles.summary}>
-        <Chip label={t('queues.status.active')} value={totalActive} color="#2563eb" />
-        <Chip label={t('queues.status.failed')} value={totalFailed} color={totalFailed > 0 ? '#dc2626' : '#059669'} />
-        <span style={styles.ts}>
-          {t('queues.updated', { time: new Date(data.ts).toLocaleTimeString() })} · {t('queues.refreshIn', { seconds: countdown })}
-          <button type="button" style={styles.refreshBtn} onClick={load}>{t('queues.refreshNow')}</button>
-        </span>
+    <div data-testid="queue-board" className="qb-board">
+      <span role="status" aria-live="polite" aria-atomic="true" className="qb-sr">
+        {srAnnounce}
+      </span>
+      <div className="qb-summary">
+        <div className="qb-chips">
+          <StatusChip
+            testid="chip-active"
+            label={t('queues.status.active')}
+            value={totals.totalActive}
+            token="--queue-active"
+          />
+          <StatusChip
+            testid="chip-failed"
+            label={t('queues.status.failed')}
+            value={totals.totalFailed}
+            token={failedToken}
+          />
+        </div>
+        <div className="qb-updated">
+          <span data-testid="queue-updated">
+            {t('queues.updated', { time: formatTimestamp(data.ts) })}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span data-testid="queue-countdown" className="qb-countdown">
+            {t('queues.refreshIn', { seconds: countdown })}
+          </span>
+          <button
+            type="button"
+            data-testid="queue-refresh-now"
+            className={`qb-refresh ${spinning ? 'qb-spinning' : ''}`}
+            onClick={onRefreshClick}
+          >
+            <i className="pi pi-refresh qb-refresh-icon" aria-hidden="true" />
+            <span>{t('queues.refreshNow')}</span>
+          </button>
+        </div>
       </div>
 
-      <table style={styles.table}>
-        <thead>
-          <tr>
-            <th style={styles.th}>{t('queues.tableHeaders.queue')}</th>
-            {STATUS_COLS.map((c) => (
-              <th key={c.key} style={{ ...styles.th, color: c.color }}>{c.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.queues.map((q) => (
-            <tr key={q.name} style={styles.tr}>
-              <td style={styles.tdName}>
-                <code style={styles.queueName}>{q.name}</code>
-                {q.active > 0 && <span style={styles.activeDot} title={t('queues.processing')} />}
-              </td>
-              {STATUS_COLS.map((c) => {
-                const val = q[c.key];
-                return (
-                  <td key={c.key} style={{ ...styles.tdNum, color: val > 0 ? c.color : 'var(--color-muted)' }}>
-                    {val}
-                  </td>
-                );
-              })}
+      <div className="qb-table-wrap">
+        <div className="qb-caption-row">
+          <span className="qb-caption-text">
+            {t('queues.caption', { count: data.queues.length })}
+          </span>
+          <span className="qb-auto-pill">
+            <span className="qb-auto-pill-dot" aria-hidden="true" />
+            {t('queues.autoRefreshing')}
+          </span>
+        </div>
+        <table className="qb-table">
+          <caption className="qb-sr">{t('queues.captionAutoRefresh', { count: data.queues.length })}</caption>
+          <thead>
+            <tr>
+              <th className="qb-th-queue">{t('queues.tableHeaders.queue')}</th>
+              {STATUS_ORDER.map((key) => (
+                <th key={key} className={TH_CLASS[key]}>
+                  {t(`queues.status.${key}` as 'queues.status.active')}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.queues.map((q) => (
+              <tr key={q.name} data-testid={`queue-row-${q.name}`}>
+                <td className="qb-td-queue">
+                  <code className="qb-queue-code">{q.name}</code>
+                  {isQueueProcessing(q) && (
+                    <span
+                      className="qb-active-dot"
+                      data-testid={`queue-active-dot-${q.name}`}
+                      role="img"
+                      aria-label={t('queues.processing')}
+                    />
+                  )}
+                </td>
+                {STATUS_ORDER.map((key) => {
+                  const v = q[key];
+                  const cls = cellClassFor(key, v);
+                  const valueCls =
+                    cls === 'cellZero'
+                      ? VALUE_CLASS.zero
+                      : cls === 'cellFailedPos'
+                        ? VALUE_CLASS.failedPos
+                        : VALUE_CLASS.pos;
+                  return (
+                    <td
+                      key={key}
+                      data-testid={`queue-cell-${q.name}-${key}`}
+                      className={`${valueCls} ${CELL_CLASS[key]}`}
+                    >
+                      {fmtNum(v)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="qb-cards">
+        {data.queues.map((q) => (
+          <QueueCard
+            key={q.name}
+            q={q}
+            processingLabel={t('queues.processing')}
+            isProcessing={isQueueProcessing(q)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
 
-function Chip({ label, value, color }: { label: string; value: number; color: string }) {
+function StatusChip({
+  testid,
+  label,
+  value,
+  token,
+}: {
+  testid: string;
+  label: string;
+  value: number;
+  token: `--queue-${string}`;
+}) {
   return (
-    <div style={{ ...styles.chip, borderColor: color }}>
-      <span style={{ ...styles.chipVal, color }}>{value}</span>
-      <span style={styles.chipLabel}>{label}</span>
+    <div
+      data-testid={testid}
+      className="qb-chip"
+      style={{ ['--chip-color' as string]: `var(${token})` }}
+    >
+      <span className="qb-chip-value">{fmtNum(value)}</span>
+      <span className="qb-chip-label">{label}</span>
     </div>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  wrap: { display: 'flex', flexDirection: 'column', gap: 16 },
-  summary: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  chip: { display: 'flex', flexDirection: 'column', alignItems: 'center', border: '1px solid', borderRadius: 8, padding: '6px 14px', minWidth: 64 },
-  chipVal: { fontSize: 22, fontWeight: 700, lineHeight: 1.1 },
-  chipLabel: { fontSize: 11, color: 'var(--color-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' },
-  ts: { marginLeft: 'auto', fontSize: 12, color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 8 },
-  refreshBtn: { background: 'none', border: '1px solid var(--color-border)', borderRadius: 4, padding: '2px 7px', fontSize: 12, cursor: 'pointer', color: 'var(--color-muted)' },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },
-  th: { textAlign: 'right', padding: '7px 12px', borderBottom: '2px solid var(--color-border)', fontWeight: 600, fontSize: 12 },
-  tr: { borderBottom: '1px solid var(--color-border)' },
-  tdName: { padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 8 },
-  tdNum: { padding: '10px 12px', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 500 },
-  queueName: { fontFamily: 'monospace', background: 'var(--color-surface, #f8fafc)', border: '1px solid var(--color-border)', borderRadius: 4, padding: '1px 6px', fontSize: 12 },
-  activeDot: { width: 8, height: 8, borderRadius: '50%', background: '#2563eb', display: 'inline-block', animation: 'pulse 1.5s infinite' },
-  muted: { color: 'var(--color-muted)', fontSize: 14 },
-  error: { color: '#dc2626', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, padding: '10px 14px' },
-};
+function QueueCard({
+  q,
+  isProcessing,
+  processingLabel,
+}: {
+  q: QueueStat;
+  isProcessing: boolean;
+  processingLabel: string;
+}) {
+  return (
+    <div data-testid={`queue-card-${q.name}`} className="qb-card">
+      <div className="qb-card-header">
+        <code className="qb-queue-code">{q.name}</code>
+        {isProcessing && (
+          <span
+            className="qb-active-dot"
+            data-testid={`queue-active-dot-${q.name}`}
+            role="img"
+            aria-label={processingLabel}
+          />
+        )}
+      </div>
+      <div className="qb-card-grid">
+        {STATUS_ORDER.map((key) => {
+          const v = q[key];
+          const cls = cellClassFor(key, v);
+          const valueCls =
+            v > 0
+              ? cls === 'cellFailedPos'
+                ? `qb-card-value qb-failed-pos`
+                : `qb-card-value ${CELL_CLASS[key]}`
+              : `qb-card-value qb-zero`;
+          return (
+            <div
+              key={key}
+              data-testid={`queue-card-${q.name}-${key}`}
+              className="qb-card-cell"
+            >
+              <span className="qb-card-label">{key}</span>
+              <span className={valueCls}>{fmtNum(v)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ErrorBanner({
+  kind,
+  status,
+  onRetry,
+}: {
+  kind: ErrorKind;
+  status: number | null;
+  onRetry: () => void;
+}) {
+  const t = useTranslations('adminPages');
+  const titleKey = `queues.error.${kind}.title` as 'queues.error.denied.title';
+  const bodyKey = `queues.error.${kind}.body` as 'queues.error.denied.body';
+  const title = t(titleKey);
+  const body = kind === 'http' ? t(bodyKey, { status: status ?? '?' }) : t(bodyKey);
+  return (
+    <div
+      data-testid="queue-error"
+      data-kind={kind}
+      role="alert"
+      className="qb-error"
+    >
+      <i className={`pi ${ERROR_ICON[kind]} qb-error-icon`} aria-hidden="true" />
+      <div className="qb-error-body">
+        <span className="qb-error-title">{title}</span>
+        <span className="qb-error-text">{body}</span>
+      </div>
+      <button
+        type="button"
+        data-testid="queue-error-retry"
+        className="qb-retry"
+        onClick={onRetry}
+      >
+        {t('queues.error.retryNow')}
+      </button>
+    </div>
+  );
+}

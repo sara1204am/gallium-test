@@ -2361,15 +2361,18 @@
       "metaTitle": "Code di lavoro — Gallium Admin",
       "breadcrumb": "Code",
       "title": "Code di lavoro",
-      "subtitle": "Statistiche delle code BullMQ. Richiede il permesso admin:queues:read. Aggiornamento automatico ogni 10 s.",
+      "subtitle": "Statistiche delle code BullMQ. Richiede il permesso admin:queues (read). Aggiornamento automatico ogni 10 s.",
       "loading": "Caricamento code…",
-      "accessDenied": "Accesso negato. Richiede il permesso admin:queues:read.",
+      "accessDenied": "Accesso negato. Richiede il permesso admin:queues (read).",
       "requestFailed": "Richiesta fallita: {status}",
       "couldNotReach": "Impossibile raggiungere il server.",
       "updated": "Aggiornato alle {time}",
       "refreshIn": "aggiornamento tra {seconds}s",
-      "refreshNow": "↻ Ora",
+      "refreshNow": "Ora",
       "processing": "in elaborazione",
+      "caption": "Statistiche code BullMQ · {count, plural, =1 {1 coda} other {# code}}",
+      "autoRefreshing": "aggiornamento automatico",
+      "captionAutoRefresh": "Statistiche code BullMQ · {count, plural, =1 {1 coda} other {# code}} — aggiornamento automatico ogni 10 secondi",
       "status": {
         "active": "Attivi",
         "waiting": "In attesa",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "Coda"
+      },
+      "empty": "Nessuna coda.",
+      "srUpdated": "Code aggiornate.",
+      "error": {
+        "retryNow": "Riprova",
+        "denied": {
+          "title": "Accesso negato",
+          "body": "Non hai il permesso di visualizzare le code di lavoro. Richiede il permesso admin:queues (read)."
+        },
+        "http": {
+          "title": "Impossibile caricare le code",
+          "body": "Il server ha restituito lo stato {status}."
+        },
+        "network": {
+          "title": "Errore di rete",
+          "body": "Impossibile raggiungere il server. Riproveremo automaticamente."
+        }
       }
     },
     "retention": {

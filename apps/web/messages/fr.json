@@ -2361,15 +2361,18 @@
       "metaTitle": "Files de tâches — Gallium Admin",
       "breadcrumb": "Files",
       "title": "Files de tâches",
-      "subtitle": "Statistiques des files BullMQ. Nécessite la permission admin:queues:read. Actualisation automatique toutes les 10 s.",
+      "subtitle": "Statistiques des files BullMQ. Nécessite la permission admin:queues (read). Actualisation automatique toutes les 10 s.",
       "loading": "Chargement des files…",
-      "accessDenied": "Accès refusé. Nécessite la permission admin:queues:read.",
+      "accessDenied": "Accès refusé. Nécessite la permission admin:queues (read).",
       "requestFailed": "La requête a échoué : {status}",
       "couldNotReach": "Impossible de joindre le serveur.",
       "updated": "Mis à jour à {time}",
       "refreshIn": "actualisation dans {seconds}s",
-      "refreshNow": "↻ Maintenant",
+      "refreshNow": "Maintenant",
       "processing": "traitement en cours",
+      "caption": "Statistiques des files BullMQ · {count, plural, =1 {1 file} other {# files}}",
+      "autoRefreshing": "actualisation automatique",
+      "captionAutoRefresh": "Statistiques des files BullMQ · {count, plural, =1 {1 file} other {# files}} — actualisation automatique toutes les 10 secondes",
       "status": {
         "active": "Actifs",
         "waiting": "En attente",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "File"
+      },
+      "empty": "Aucune file.",
+      "srUpdated": "Files mises à jour.",
+      "error": {
+        "retryNow": "Réessayer",
+        "denied": {
+          "title": "Accès refusé",
+          "body": "Vous n'avez pas la permission d'afficher les files de tâches. Nécessite admin:queues (read)."
+        },
+        "http": {
+          "title": "Impossible de charger les files",
+          "body": "Le serveur a renvoyé le statut {status}."
+        },
+        "network": {
+          "title": "Erreur réseau",
+          "body": "Impossible de joindre le serveur. Nouvelle tentative automatique."
+        }
       }
     },
     "retention": {

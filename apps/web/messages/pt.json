@@ -2361,15 +2361,18 @@
       "metaTitle": "Filas de Tarefas — Gallium Admin",
       "breadcrumb": "Filas",
       "title": "Filas de Tarefas",
-      "subtitle": "Estatísticas das filas BullMQ. Requer a permissão admin:queues:read. Atualização automática a cada 10 s.",
+      "subtitle": "Estatísticas das filas BullMQ. Requer a permissão admin:queues (read). Atualização automática a cada 10 s.",
       "loading": "A carregar filas…",
-      "accessDenied": "Acesso negado. Requer a permissão admin:queues:read.",
+      "accessDenied": "Acesso negado. Requer a permissão admin:queues (read).",
       "requestFailed": "Pedido falhado: {status}",
       "couldNotReach": "Não foi possível contactar o servidor.",
       "updated": "Atualizado às {time}",
       "refreshIn": "atualização em {seconds}s",
-      "refreshNow": "↻ Agora",
+      "refreshNow": "Agora",
       "processing": "a processar",
+      "caption": "Estatísticas das filas BullMQ · {count, plural, =1 {1 fila} other {# filas}}",
+      "autoRefreshing": "atualização automática",
+      "captionAutoRefresh": "Estatísticas das filas BullMQ · {count, plural, =1 {1 fila} other {# filas}} — atualização automática a cada 10 segundos",
       "status": {
         "active": "Ativos",
         "waiting": "Em espera",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "Fila"
+      },
+      "empty": "Sem filas.",
+      "srUpdated": "Filas atualizadas.",
+      "error": {
+        "retryNow": "Repetir",
+        "denied": {
+          "title": "Acesso negado",
+          "body": "Não tem permissão para ver as filas de tarefas. Requer a permissão admin:queues (read)."
+        },
+        "http": {
+          "title": "Não foi possível carregar as filas",
+          "body": "O servidor devolveu o estado {status}."
+        },
+        "network": {
+          "title": "Erro de rede",
+          "body": "Não foi possível contactar o servidor. Vamos tentar novamente."
+        }
       }
     },
     "retention": {

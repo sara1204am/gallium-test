@@ -1,7 +1,6 @@
 import { Queue } from 'bullmq';
 import { bullmqConnection } from '../redis';
 
-// Reuses the shared ioredis connection (same pattern as apps/web/src/server/queues/*.queue.ts)
 const queue = new Queue('system-settings', {
   connection: bullmqConnection.connection,
   defaultJobOptions: {

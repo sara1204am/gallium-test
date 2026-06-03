@@ -2361,15 +2361,18 @@
       "metaTitle": "Job-Warteschlangen — Gallium Admin",
       "breadcrumb": "Warteschlangen",
       "title": "Job-Warteschlangen",
-      "subtitle": "BullMQ-Warteschlangenstatistiken. Erfordert die Berechtigung admin:queues:read. Automatische Aktualisierung alle 10 s.",
+      "subtitle": "BullMQ-Warteschlangenstatistiken. Erfordert die Berechtigung admin:queues (read). Automatische Aktualisierung alle 10 s.",
       "loading": "Warteschlangen werden geladen…",
-      "accessDenied": "Zugriff verweigert. Erfordert die Berechtigung admin:queues:read.",
+      "accessDenied": "Zugriff verweigert. Erfordert die Berechtigung admin:queues (read).",
       "requestFailed": "Anfrage fehlgeschlagen: {status}",
       "couldNotReach": "Server nicht erreichbar.",
       "updated": "Aktualisiert um {time}",
       "refreshIn": "Aktualisierung in {seconds}s",
-      "refreshNow": "↻ Jetzt",
+      "refreshNow": "Jetzt",
       "processing": "wird verarbeitet",
+      "caption": "BullMQ-Warteschlangenstatistik · {count, plural, =1 {1 Warteschlange} other {# Warteschlangen}}",
+      "autoRefreshing": "automatische Aktualisierung",
+      "captionAutoRefresh": "BullMQ-Warteschlangenstatistik · {count, plural, =1 {1 Warteschlange} other {# Warteschlangen}} — automatische Aktualisierung alle 10 Sekunden",
       "status": {
         "active": "Aktiv",
         "waiting": "Wartend",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "Warteschlange"
+      },
+      "empty": "Keine Warteschlangen.",
+      "srUpdated": "Warteschlangen aktualisiert.",
+      "error": {
+        "retryNow": "Jetzt erneut versuchen",
+        "denied": {
+          "title": "Zugriff verweigert",
+          "body": "Sie haben keine Berechtigung, Job-Warteschlangen anzuzeigen. Erfordert admin:queues (read)."
+        },
+        "http": {
+          "title": "Warteschlangen konnten nicht geladen werden",
+          "body": "Server hat Status {status} zurückgegeben."
+        },
+        "network": {
+          "title": "Netzwerkfehler",
+          "body": "Server nicht erreichbar. Wird automatisch erneut versucht."
+        }
       }
     },
     "retention": {

@@ -3324,15 +3324,18 @@
       "metaTitle": "Job Queues — Gallium Admin",
       "breadcrumb": "Queues",
       "title": "Job Queues",
-      "subtitle": "BullMQ queue stats. Requires admin:queues:read permission. Auto-refreshes every 10 s.",
+      "subtitle": "BullMQ queue stats. Requires admin:queues (read) permission. Auto-refreshes every 10 s.",
       "loading": "Loading queues…",
-      "accessDenied": "Access denied. Requires admin:queues:read permission.",
+      "accessDenied": "Access denied. Requires admin:queues (read) permission.",
       "requestFailed": "Request failed: {status}",
       "couldNotReach": "Could not reach the server.",
       "updated": "Updated {time}",
       "refreshIn": "refresh in {seconds}s",
-      "refreshNow": "↻ Now",
+      "refreshNow": "Now",
       "processing": "processing",
+      "caption": "BullMQ queue stats · {count, plural, =1 {1 queue} other {# queues}}",
+      "autoRefreshing": "auto-refreshing",
+      "captionAutoRefresh": "BullMQ queue stats · {count, plural, =1 {1 queue} other {# queues}} — auto-refreshing every 10 seconds",
       "status": {
         "active": "Active",
         "waiting": "Waiting",
@@ -3343,6 +3346,23 @@
       },
       "tableHeaders": {
         "queue": "Queue"
+      },
+      "empty": "No queues.",
+      "srUpdated": "Job queues updated.",
+      "error": {
+        "retryNow": "Retry now",
+        "denied": {
+          "title": "Access denied",
+          "body": "You don't have permission to view job queues. Requires admin:queues (read) permission."
+        },
+        "http": {
+          "title": "Couldn't load queues",
+          "body": "Server returned status {status}."
+        },
+        "network": {
+          "title": "Network error",
+          "body": "Could not reach the server. Will retry automatically."
+        }
       }
     },
     "retention": {

@@ -2361,15 +2361,18 @@
       "metaTitle": "Colas de Jobs — Gallium Admin",
       "breadcrumb": "Colas",
       "title": "Colas de Jobs",
-      "subtitle": "Estadísticas de colas BullMQ. Requiere el permiso admin:queues:read. Se actualiza automáticamente cada 10 s.",
+      "subtitle": "Estadísticas de colas BullMQ. Requiere el permiso admin:queues (read). Se actualiza automáticamente cada 10 s.",
       "loading": "Cargando colas…",
-      "accessDenied": "Acceso denegado. Requiere el permiso admin:queues:read.",
+      "accessDenied": "Acceso denegado. Requiere el permiso admin:queues (read).",
       "requestFailed": "La solicitud falló: {status}",
       "couldNotReach": "No se pudo conectar con el servidor.",
       "updated": "Actualizado {time}",
       "refreshIn": "actualización en {seconds}s",
-      "refreshNow": "↻ Ahora",
+      "refreshNow": "Ahora",
       "processing": "procesando",
+      "caption": "Estadísticas de colas BullMQ · {count, plural, =1 {1 cola} other {# colas}}",
+      "autoRefreshing": "actualización automática",
+      "captionAutoRefresh": "Estadísticas de colas BullMQ · {count, plural, =1 {1 cola} other {# colas}} — actualización automática cada 10 segundos",
       "status": {
         "active": "Activos",
         "waiting": "En espera",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "Cola"
+      },
+      "empty": "Sin colas.",
+      "srUpdated": "Colas actualizadas.",
+      "error": {
+        "retryNow": "Reintentar",
+        "denied": {
+          "title": "Acceso denegado",
+          "body": "No tienes permiso para ver las colas. Requiere el permiso admin:queues (read)."
+        },
+        "http": {
+          "title": "No se pudieron cargar las colas",
+          "body": "El servidor devolvió el estado {status}."
+        },
+        "network": {
+          "title": "Error de red",
+          "body": "No se pudo contactar con el servidor. Se reintentará automáticamente."
+        }
       }
     },
     "retention": {

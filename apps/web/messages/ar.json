@@ -2361,15 +2361,18 @@
       "metaTitle": "قوائم المهام — Gallium Admin",
       "breadcrumb": "قوائم الانتظار",
       "title": "قوائم المهام",
-      "subtitle": "إحصائيات قوائم انتظار BullMQ. يتطلب صلاحية admin:queues:read. يتحدث تلقائياً كل 10 ثوانٍ.",
+      "subtitle": "إحصائيات قوائم انتظار BullMQ. يتطلب صلاحية admin:queues (read). يتحدث تلقائياً كل 10 ثوانٍ.",
       "loading": "جارٍ تحميل قوائم الانتظار…",
-      "accessDenied": "تم رفض الوصول. يتطلب صلاحية admin:queues:read.",
+      "accessDenied": "تم رفض الوصول. يتطلب صلاحية admin:queues (read).",
       "requestFailed": "فشل الطلب: {status}",
       "couldNotReach": "تعذّر الوصول إلى الخادم.",
       "updated": "محدَّث في {time}",
       "refreshIn": "التحديث خلال {seconds}ث",
-      "refreshNow": "↻ الآن",
+      "refreshNow": "الآن",
       "processing": "جارٍ المعالجة",
+      "caption": "إحصائيات طوابير BullMQ · {count, plural, =1 {طابور واحد} other {# طوابير}}",
+      "autoRefreshing": "تحديث تلقائي",
+      "captionAutoRefresh": "إحصائيات طوابير BullMQ · {count, plural, =1 {طابور واحد} other {# طوابير}} — تحديث تلقائي كل 10 ثوانٍ",
       "status": {
         "active": "نشط",
         "waiting": "في الانتظار",
@@ -2380,6 +2383,23 @@
       },
       "tableHeaders": {
         "queue": "قائمة الانتظار"
+      },
+      "empty": "لا توجد قوائم انتظار.",
+      "srUpdated": "تم تحديث قوائم الانتظار.",
+      "error": {
+        "retryNow": "إعادة المحاولة الآن",
+        "denied": {
+          "title": "تم رفض الوصول",
+          "body": "ليست لديك صلاحية عرض قوائم الانتظار. يتطلب صلاحية admin:queues (read)."
+        },
+        "http": {
+          "title": "تعذّر تحميل قوائم الانتظار",
+          "body": "أعاد الخادم الحالة {status}."
+        },
+        "network": {
+          "title": "خطأ في الشبكة",
+          "body": "تعذّر الوصول إلى الخادم. ستتم إعادة المحاولة تلقائياً."
+        }
       }
     },
     "retention": {

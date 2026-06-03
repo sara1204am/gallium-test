@@ -6,7 +6,7 @@ import {
   deleteSystemAsset,
   uploadSystemAsset,
 } from '@/server/system-settings/upload';
-import { enqueueFaviconResize } from '@/server/system-settings/queue';
+import { enqueueFaviconResize } from '@/server/queues/system-settings.queue';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
