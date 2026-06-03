@@ -65,6 +65,25 @@ export async function listPasskeys(): Promise<PasskeyListItem[]> {
   return r.passkeys;
 }
 
+export interface PasskeyOverview {
+  passkeys: PasskeyListItem[];
+  /** Whether the user has any recovery codes (used for the last-method warning). */
+  hasRecoveryCodes: boolean;
+}
+
+export async function getPasskeys(): Promise<PasskeyOverview> {
+  return call<PasskeyOverview>('/api/auth/passkey/list', { method: 'GET' });
+}
+
+/** Remove a single passkey; re-authenticates with the current password. */
+export async function deletePasskey(id: string, currentPassword: string): Promise<{ ok: boolean }> {
+  return call(
+    `/api/auth/passkey/${encodeURIComponent(id)}`,
+    { method: 'DELETE', body: JSON.stringify({ currentPassword }) },
+    { csrf: true },
+  );
+}
+
 // ─── Enrollment (browser-driven) ─────────────────────────────────────────────
 
 export async function enrollPasskey(nickname?: string): Promise<{ credentialId: string }> {

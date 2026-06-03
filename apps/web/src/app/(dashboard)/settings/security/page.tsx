@@ -1,27 +1,17 @@
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { SettingsCrumb } from '../_components/SettingsCrumb';
 import { SecurityClient } from './security-client';
 
 export default async function SecurityPage() {
-  const t = await getTranslations('dashboardPages');
+  const t = await getTranslations('dashboardPages.settings');
   return (
-    <main style={styles.page}>
-      <header style={styles.header}>
-        <div>
-          <p style={styles.crumb}>
-            <Link href="/">Gallium</Link> / {t('settings.heading')}
-          </p>
-          <h1 style={styles.title}>{t('settings.security.title')}</h1>
-        </div>
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <SettingsCrumb rootLabel={t('heading')} current={t('security.title')} />
+        <h1 className="m-0 text-[22px] font-semibold text-[var(--color-fg)]">{t('security.title')}</h1>
+        <p className="m-0 text-sm text-[var(--color-muted)]">{t('security.passkeysCaption')}</p>
       </header>
       <SecurityClient />
-    </main>
+    </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 720, margin: '0 auto', padding: '24px 24px 64px' },
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
-  crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
-  title: { margin: '4px 0 0', fontSize: 22, fontWeight: 600 },
-};

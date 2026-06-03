@@ -1,7 +1,8 @@
 // Passkey registration + authentication. Pure business logic; HTTP and
 // cookies handled in route handlers.
+import bcrypt from 'bcryptjs';
 import type { RequestContext } from '../http/context';
-import { BadRequestError, UnauthorizedError } from '../http/errors';
+import { BadRequestError, NotFoundError, UnauthorizedError } from '../http/errors';
 import {
   finishAuthentication,
   finishRegistration,
@@ -12,8 +13,10 @@ import {
 import {
   consumeChallenge,
   createCredential,
+  deleteByIdForUser,
   findById as findCredentialById,
   listForUser as listCredentialsForUser,
+  listWithMetaForUser,
   storeChallenge,
   updateCounterAndUsage,
 } from '../repositories/passkey.repository';
@@ -128,4 +131,47 @@ export async function finishAuthenticationForEmail(
   if (!moved) throw new UnauthorizedError('counter_rollback');
 
   return signAccessTokensForUser(user);
+}
+
+/**
+ * Passkey list + whether the user has recovery codes, so the UI can warn
+ * before removing the last remaining sign-in method.
+ */
+export async function getPasskeyOverview(ctx: RequestContext, userId: string) {
+  const [passkeys, user] = await Promise.all([
+    listWithMetaForUser(ctx.prisma, userId),
+    ctx.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passkeyRecoveryCodesHash: true },
+    }),
+  ]);
+  return {
+    passkeys,
+    hasRecoveryCodes: (user?.passkeyRecoveryCodesHash?.length ?? 0) > 0,
+  };
+}
+
+/**
+ * Delete a single passkey owned by the user. Re-authenticates with the current
+ * password (when the account has one) because this is a security-sensitive
+ * action — the confirm dialog alone is not sufficient.
+ */
+export async function deletePasskeyForUser(
+  ctx: RequestContext,
+  userId: string,
+  passkeyId: string,
+  currentPassword: string,
+): Promise<void> {
+  const user = await findUserById(ctx.prisma, userId);
+  if (!user) throw new UnauthorizedError('user_not_found');
+
+  // Re-auth with the password when one is set. Accounts without a password
+  // (passkey-only) fall back to the confirm dialog already enforced client-side.
+  if (user.password) {
+    const ok = await bcrypt.compare(currentPassword, user.password);
+    if (!ok) throw new BadRequestError('wrong_current_password');
+  }
+
+  const removed = await deleteByIdForUser(ctx.prisma, userId, passkeyId);
+  if (removed === 0) throw new NotFoundError('passkey_not_found');
 }
