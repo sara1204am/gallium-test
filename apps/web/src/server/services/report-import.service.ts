@@ -1,6 +1,7 @@
 import type { CanvasState, ParameterDef, RecognizedSpec } from '@ga10/shared';
 import type { RequestContext } from '@/server/http/context';
-import { UnauthorizedError } from '@/server/http/errors';
+import { UnauthorizedError, ForbiddenError } from '@/server/http/errors';
+import { enforceForUser } from '@/server/auth/acl';
 import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
 import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
 
@@ -38,8 +39,10 @@ export async function createTemplateFromSpec(
   spec: RecognizedSpec,
   name: string,
 ): Promise<{ templateId: string }> {
-  const ownerId = ctx.user?.id;
-  if (!ownerId) throw new UnauthorizedError('unauthenticated');
+  const user = ctx.user;
+  if (!user?.id) throw new UnauthorizedError('unauthenticated');
+  const allowed = await enforceForUser(ctx.prisma, user.id, user.roles, 'report:template', 'write');
+  if (!allowed) throw new ForbiddenError('report:template:write');
   const id = crypto.randomUUID();
   const created = await ctx.prisma.reportTemplate.create({
     data: {
@@ -53,7 +56,7 @@ export async function createTemplateFromSpec(
       canvasJson: canvas as unknown as Parameters<typeof ctx.prisma.reportTemplate.create>[0]['data']['canvasJson'],
       datasources: [],
       parameters: detectedToParameters(spec) as unknown as Parameters<typeof ctx.prisma.reportTemplate.create>[0]['data']['parameters'],
-      ownerId,
+      ownerId: user.id,
       updatedAt: Date.now() / 1000,
     },
   });

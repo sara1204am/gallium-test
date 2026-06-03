@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecognizedSpec } from '@ga10/shared';
 
 vi.mock('@/server/reports/ai/template-recognizer', () => ({ recognizeTemplate: vi.fn() }));
+vi.mock('@/server/auth/acl', () => ({ enforceForUser: vi.fn().mockResolvedValue(true) }));
 
 import * as recognizer from '@/server/reports/ai/template-recognizer';
+import * as acl from '@/server/auth/acl';
 import {
   generateCanvasFromSpec,
   createTemplateFromSpec,
@@ -23,14 +25,17 @@ const spec: RecognizedSpec = {
 
 function ctx() {
   return {
-    prisma: { reportTemplate: { create: vi.fn().mockResolvedValue({ id: 'tpl-1' }) } },
-    user: { id: 'u1', officeIds: ['o1'] },
+    prisma: { reportTemplate: { create: vi.fn().mockResolvedValue({ id: 'tpl-1' }), casbin_rule: { findFirst: vi.fn().mockResolvedValue(null) } } },
+    user: { id: 'u1', email: 'u@x', roles: [], officeIds: ['o1'] },
     logger: { warn: vi.fn() },
   } as unknown as Parameters<typeof createTemplateFromSpec>[0];
 }
 
 describe('report-import.service', () => {
-  beforeEach(() => vi.mocked(recognizer.recognizeTemplate).mockReset());
+  beforeEach(() => {
+    vi.mocked(recognizer.recognizeTemplate).mockReset();
+    vi.mocked(acl.enforceForUser).mockResolvedValue(true);
+  });
 
   it('recognizeImageToSpec delegates and normalizes block ids to be unique', async () => {
     const dupSpec: RecognizedSpec = {
@@ -74,5 +79,13 @@ describe('report-import.service', () => {
     expect(arg.name).toBe('Mi plantilla');
     expect(arg.ownerId).toBe('u1');
     expect(arg.parameters).toEqual([{ name: 'a', type: 'string' }]);
+  });
+
+  it('createTemplateFromSpec throws Forbidden when the user lacks report:template:write', async () => {
+    vi.mocked(acl.enforceForUser).mockResolvedValueOnce(false);
+    const c = ctx();
+    const canvas = generateCanvasFromSpec(spec);
+    await expect(createTemplateFromSpec(c, canvas, spec, 'X')).rejects.toThrow();
+    expect(c.prisma.reportTemplate.create).not.toHaveBeenCalled();
   });
 });
