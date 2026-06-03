@@ -1,0 +1,60 @@
+# Settings route — user account self-service (`/settings/*`)
+
+The signed-in user manages their own account: profile (name, contact, photo,
+password, read-only email), security (passkeys + recovery codes), and their own
+bug reports. Theme + light/dark mode live in the **topbar** theme picker
+(`@/components/ThemeSelector`), not here — the old `/settings/appearance` page is
+removed and now renders a "moved" notice.
+
+## Structure
+
+- `layout.tsx` — server auth gate via `getCurrentUser()` (verifies the JWT, not
+  just cookie presence; redirects to `/login?next=…`). Two-column nav + content.
+  No `<main>` (the AppShell owns the page's `<main>` landmark).
+- `_components/` — shared presentational primitives:
+  - `SettingsSection.tsx` — card (heading + description + action slot + body).
+  - `SettingsCrumb.tsx` — `Settings / <current>` breadcrumb.
+  - `SettingsNav.tsx` — left nav (Profile / Security / Bug reports), responsive.
+- `profile/` — `page.tsx` + `profile-client.tsx` orchestrator + `_components/`:
+  `ProfileNameForm`, `ProfileContactForm` (address/phone/birthDate, **wired**),
+  `ProfilePasswordForm` + `PasswordChecklist`, `ProfilePhotoCard`,
+  `ProfileEmailReadOnly`.
+- `security/` — `security-client.tsx` + `_components/`: `PasskeyList`,
+  `PasskeyRemoveDialog` (password re-auth + last-method warning),
+  `RecoveryCodesSection` (copy / download / clipboard fallback).
+- `bug-reports/` — `user-bug-reports-client.tsx` (DataTable + Load-more(5) +
+  detail Dialog). i18n namespace is `bugReporter.history.*` (kept separate from
+  `dashboardPages.settings.*` — do not merge silently).
+- `appearance/page.tsx` — deprecated "moved" notice only.
+
+## Conventions
+
+- Forms = **React Hook Form + Zod** (never raw `useState` for fields). PrimeReact
+  components + Tailwind theme tokens (`var(--color-*)`), **no inline styles**, no
+  hardcoded colors/strings.
+- Strings via `useTranslations('dashboardPages.settings.*')` (and
+  `bugReporter.history.*` for bug reports). Add to `messages/en.json` (+ `es.json`),
+  then `pnpm i18n:sync`.
+- Client → `@/lib/api/{user,passkey,client}` → Route Handlers (`withAuth`,
+  CSRF `zn45_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
+  route; never `fetch('/api/…')` from an RSC.
+- Mutations are online-only; controls disable offline via `@/hooks/useOnline`.
+- Confirm dialogs use PrimeReact `confirmDialog`/`<ConfirmDialog>` with the
+  **`settings-confirm` group** (the app mounts a bare default-group ConfirmDialog
+  that otherwise collides).
+
+## Backend touchpoints
+
+- `PATCH /api/user/profile` persists name + address/phone/birthDate
+  (`updateProfileSchema`, `user-profile.service`). `user` columns
+  `address/phone/birthDate` are exposed via `safeUserSelect`.
+- `DELETE /api/auth/passkey/[id]` removes one passkey with current-password
+  re-auth (`deletePasskeyForUser`). `GET /api/auth/passkey/list` also returns
+  `hasRecoveryCodes` (last-method warning).
+- `POST /api/user/preference` accepts `type ∈ {theme, language, mode}`; the
+  topbar picker persists optimistically with rollback.
+
+## Tests
+
+`e2e/settings.spec.ts` (Playwright). Run live against the dev server on
+**:3650** with `E2E_BASE_URL=http://localhost:3650` and the admin storageState.

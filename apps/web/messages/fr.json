@@ -79,7 +79,11 @@
     "heading": "Thème",
     "light": "Clair",
     "dark": "Sombre",
-    "themeOptionLabel": "Thème {name}"
+    "themeOptionLabel": "Thème {name}",
+    "persistSaving": "[TODO] Saving…",
+    "persistSaved": "[TODO] Saved",
+    "persistFailed": "[TODO] Couldn't save — retry",
+    "retry": "[TODO] Retry"
   },
   "contextualHelp": {
     "openLabel": "Aide contextuelle",
@@ -1456,7 +1460,15 @@
           "updated": "Photo mise à jour.",
           "uploadFailed": "Échec du téléversement.",
           "removed": "Photo supprimée.",
-          "removeFailed": "Échec de la suppression."
+          "removeFailed": "Échec de la suppression.",
+          "change": "[TODO] Change",
+          "cancel": "[TODO] Cancel",
+          "confirm": "[TODO] Upload",
+          "choose": "[TODO] Choose image",
+          "removeTitle": "[TODO] Remove profile photo?",
+          "removeBody": "[TODO] Your avatar will show your initials instead. You can upload a new photo anytime.",
+          "errInvalidMime": "[TODO] Invalid file type. Allowed: JPEG, PNG, WebP.",
+          "errTooLarge": "[TODO] File is too large. Maximum size is 5 MB."
         },
         "pw": {
           "current": "Mot de passe actuel",
@@ -1472,7 +1484,46 @@
           "needsNumber": "Le nouveau mot de passe doit contenir au moins un chiffre.",
           "needsSymbol": "Le nouveau mot de passe doit contenir au moins un symbole.",
           "invalid": "Vérifiez le formulaire et réessayez.",
-          "changeFailed": "Échec de la modification ({code})."
+          "changeFailed": "Échec de la modification ({code}).",
+          "ckLen": "[TODO] At least 12 characters",
+          "ckDigit": "[TODO] At least one number",
+          "ckSymbol": "[TODO] At least one symbol",
+          "ckMax": "[TODO] No more than 255 characters",
+          "match": "[TODO] Passwords match",
+          "matchNo": "[TODO] Passwords don't match",
+          "show": "[TODO] Show password",
+          "hide": "[TODO] Hide password"
+        },
+        "subtitle": "[TODO] Your name as it appears across Gallium and to your team.",
+        "nameDesc": "[TODO] Your name as it appears across Gallium and to your team.",
+        "photoDesc": "[TODO] JPEG, PNG or WebP. Up to 5 MB.",
+        "passwordDesc": "[TODO] Use at least 12 characters with a number and a symbol.",
+        "unsaved": "[TODO] Unsaved changes",
+        "offline": "[TODO] Offline — reconnect to continue",
+        "errRequired": "[TODO] This field is required.",
+        "errTooLong100": "[TODO] Must be 100 characters or fewer.",
+        "contact": {
+          "title": "[TODO] Personal details",
+          "desc": "[TODO] Optional contact information. Leave any field blank if you'd rather not provide it.",
+          "address": "[TODO] Address",
+          "addressPh": "[TODO] Street, city, postal code, country",
+          "phone": "[TODO] Phone number",
+          "phonePh": "[TODO] +34 600 123 456",
+          "birthDate": "[TODO] Date of birth",
+          "optional": "[TODO] Optional",
+          "age": "[TODO] {n} years old",
+          "saved": "[TODO] Details saved.",
+          "errTooLong": "[TODO] Must be 255 characters or fewer.",
+          "errPhoneInvalid": "[TODO] Enter a valid phone number (digits, spaces, + ( ) - only).",
+          "errPhoneLong": "[TODO] Phone number must be 150 characters or fewer.",
+          "errDateFuture": "[TODO] Date of birth can't be in the future.",
+          "errDateRange": "[TODO] Enter a realistic date of birth."
+        },
+        "email": {
+          "title": "[TODO] Email address",
+          "desc": "[TODO] Your email is managed by your organization and can't be changed here.",
+          "verified": "[TODO] Verified",
+          "unverified": "[TODO] Not verified"
         }
       },
       "security": {
@@ -1499,7 +1550,30 @@
         "unknownError": "Erreur inconnue.",
         "enrollCancelled": "Inscription annulée ou refusée par l'appareil.",
         "challengeExpired": "La session d'inscription a expiré. Réessayez.",
-        "enrollFailed": "Échec de l'inscription : {code}."
+        "enrollFailed": "Échec de l'inscription : {code}.",
+        "added": "[TODO] Passkey added",
+        "remove": "[TODO] Remove",
+        "removeTitle": "[TODO] Remove this passkey?",
+        "removeBody": "[TODO] You'll no longer be able to use this passkey to sign in.",
+        "removePasswordLabel": "[TODO] Confirm with your current password",
+        "removePasswordPlaceholder": "[TODO] Current password",
+        "lastWarn": "[TODO] This is your only sign-in method and you have no recovery codes. If you remove it, you won't be able to sign in to your account.",
+        "wrongPassword": "[TODO] Current password is incorrect.",
+        "removed": "[TODO] Passkey removed",
+        "removeFailed": "[TODO] Couldn't remove the passkey.",
+        "newBadge": "[TODO] New",
+        "emptyTitle": "[TODO] No passkeys yet",
+        "emptyDesc": "[TODO] Add a passkey to sign in faster and more securely — no password required.",
+        "noWebauthn": "[TODO] Your browser doesn't support passkeys. Try a recent version of Chrome, Safari or Edge.",
+        "loadError": "[TODO] Couldn't load your passkeys.",
+        "retry": "[TODO] Retry",
+        "recoveryOnce": "[TODO] These codes are shown only once. Save them now — you won't be able to see them again.",
+        "recoveryNone": "[TODO] You haven't generated recovery codes yet.",
+        "download": "[TODO] Download",
+        "recoveryFallback": "[TODO] Automatic copy failed. Select the codes below and copy them manually.",
+        "copyFail": "[TODO] Couldn't copy automatically",
+        "generated": "[TODO] Recovery codes generated",
+        "cancel": "[TODO] Cancel"
       },
       "appearance": {
         "title": "Apparence",
@@ -1509,9 +1583,12 @@
         "modeDark": "🌙 Sombre",
         "themeAriaLabel": "Thème {label}",
         "saving": "Enregistrement…",
-        "saved": "Thème enregistré."
+        "saved": "Thème enregistré.",
+        "movedTitle": "[TODO] This page has moved",
+        "movedDesc": "[TODO] Appearance settings now live in the top bar. Use the theme button at the top of any page.",
+        "movedBack": "[TODO] Go to Profile"
       },
-      "navBugReports": "[TODO] My bug reports"
+      "navBugReports": "Mes rapports de bugs"
     },
     "sync": {
       "title": "Conflits de synchronisation",
@@ -5062,7 +5139,20 @@
       "steps": "[TODO] Steps to reproduce",
       "pageUrl": "[TODO] Page URL",
       "screenshot": "[TODO] Screenshot",
-      "recording": "[TODO] Screen recording"
+      "recording": "[TODO] Screen recording",
+      "loadMore": "[TODO] Load more",
+      "end": "[TODO] You've reached the end",
+      "notFound": "[TODO] Report not found",
+      "notFoundDesc": "[TODO] This report doesn't exist or you don't have access to it.",
+      "emptyTitle": "[TODO] No reports yet",
+      "emptyDesc": "[TODO] You haven't reported any issues. If something looks off, let us know from the bug reporter.",
+      "severity": "[TODO] Severity",
+      "environment": "[TODO] Environment",
+      "copyUrl": "[TODO] Copy URL",
+      "copied": "[TODO] URL copied",
+      "openPage": "[TODO] Open page",
+      "reported": "[TODO] Reported",
+      "retry": "[TODO] Retry"
     },
     "titleRequiredError": "[TODO] Title is required.",
     "previewEvidence": "[TODO] Evidence",

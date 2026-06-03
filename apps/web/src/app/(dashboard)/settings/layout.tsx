@@ -1,11 +1,13 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { getCurrentUser } from '@/server/auth/get-current-user';
 import { SettingsNav, type NavItem } from './_components/SettingsNav';
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  if (!cookieStore.get('zn45_token')) {
+  // Real auth gate: verify the session (not just cookie presence). A missing or
+  // invalid session redirects to login, preserving the return path.
+  const user = await getCurrentUser();
+  if (!user) {
     redirect('/login?next=/settings/profile');
   }
   const t = await getTranslations('dashboardPages');
