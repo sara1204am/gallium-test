@@ -95,7 +95,7 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
               icon={refining ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
               label={t('refineRun')}
               disabled={busy || refining || !refineText.trim()}
-              onClick={() => onRefine(refineText.trim())}
+              onClick={() => { onRefine(refineText.trim()); setRefineText(''); }}
             />
           </div>
         </div>

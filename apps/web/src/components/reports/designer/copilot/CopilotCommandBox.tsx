@@ -109,7 +109,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           size="small"
           text
           aria-label={dt('attach')}
-          disabled={loading || di.status === 'analyzing' || di.status === 'converting' || di.status === 'generating'}
+          disabled={loading || di.status === 'analyzing' || di.status === 'converting' || di.status === 'generating' || di.status === 'refining'}
           onClick={() => fileRef.current?.click()}
         />
         <Button
