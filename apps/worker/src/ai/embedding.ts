@@ -19,7 +19,7 @@ function getClient(): OpenAI {
 
 export async function embed(text: string): Promise<number[]> {
   const res = await getClient().embeddings.create({
-    model: env.OPENAI_EMBEDDING_MODEL,
+    model: env.AI_EMBEDDING_MODEL,
     input: text.slice(0, 8000),
     dimensions: DIMS,
   });
@@ -29,7 +29,7 @@ export async function embed(text: string): Promise<number[]> {
 export async function embedBatch(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   const res = await getClient().embeddings.create({
-    model: env.OPENAI_EMBEDDING_MODEL,
+    model: env.AI_EMBEDDING_MODEL,
     input: texts.map((t) => t.slice(0, 8000)),
     dimensions: DIMS,
   });

@@ -142,7 +142,7 @@ async function logAiCall(opts: {
         userId: opts.userId,
         feature: 'bug-report-ai',
         surface: 'web',
-        model: env.OPENAI_EMBEDDING_MODEL,
+        model: env.AI_EMBEDDING_MODEL,
         inputTokens,
         outputTokens: 0,
         durationMs: opts.durationMs,

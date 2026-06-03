@@ -32,7 +32,10 @@ COPY --from=deps /repo/packages/shared/node_modules ./packages/shared/node_modul
 COPY . .
 
 # Re-generate Prisma client from the real schema (the postinstall in deps stage ran without it).
-RUN pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma
+# DISABLE_ERD=true skips the prisma-erd-generator diagram step, which would
+# otherwise require Chrome/puppeteer (not installed in this build stage). The
+# worker only needs the generated Prisma client, not the ERD SVG.
+RUN DISABLE_ERD=true pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma
 
 RUN pnpm --filter @ga10/worker build
 
