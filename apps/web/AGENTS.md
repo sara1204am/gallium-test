@@ -11,7 +11,7 @@ Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI.
 - `src/lib/` — Client-side libraries (data, db, sync, i18n, stores, ai client hooks).
 - `src/server/` — SERVER-ONLY code (services, repositories, auth, mailer, storage, ai server, redis, prisma).
 - `src/styles/` — Global CSS, Tailwind base.
-- `prisma/` — Schema, migrations, seed.
+- `prisma/` — Schema, migrations, seed. `prisma/seed-users-roles.ts` is a focused seed that only populates users / roles / role_mapping / user_office (5 singleton users — one per boundary-case role: `super_admin`, `admin`, `editor`, `viewer`, `beneficiary` — all sharing the password `sample`). Run with `pnpm --filter @ga10/web db:seed:users-roles`. Full list of seeded emails and conventions: `prisma/seed-users-roles.README.md`.
 - `messages/` — next-intl JSON.
 - `e2e/` — Playwright tests.
 
@@ -27,6 +27,7 @@ Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI.
 - `pnpm build` — Production build.
 - `pnpm prisma:migrate` — Apply migrations.
 - `pnpm db:seed` — Seed local DB.
+- `pnpm db:seed:users-roles` — Seed only the user/role/role_mapping/user_office rows (5 singleton role users + their roles). See `apps/web/prisma/seed-users-roles.README.md`.
 - `pnpm test` — Vitest.
 - `pnpm test:e2e` — Playwright.
 
