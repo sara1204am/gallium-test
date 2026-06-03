@@ -4368,7 +4368,15 @@
       "cancel": "[TODO] Cancel",
       "error": "[TODO] Could not analyze the document",
       "empty": "[TODO] No blocks detected",
-      "converting": "[TODO] Converting document…"
+      "converting": "[TODO] Converting document…",
+      "refineTitle": "[TODO] Refine with AI",
+      "refinePresetModernize": "[TODO] Modernize",
+      "refinePresetOptimizeSpace": "[TODO] Optimize space",
+      "refinePresetReorganize": "[TODO] Reorganize",
+      "refinePresetReadability": "[TODO] Readability",
+      "refinePresetCorporate": "[TODO] Corporate style",
+      "refinePlaceholder": "[TODO] Describe a change… (e.g. make the title bigger)",
+      "refineRun": "[TODO] Refine"
     }
   }
 }

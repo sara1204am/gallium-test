@@ -4275,7 +4275,15 @@
       "generate": "Generate template",
       "cancel": "Cancel",
       "error": "Could not analyze the document",
-      "empty": "No blocks detected"
+      "empty": "No blocks detected",
+      "refineTitle": "Refine with AI",
+      "refinePresetModernize": "Modernize",
+      "refinePresetOptimizeSpace": "Optimize space",
+      "refinePresetReorganize": "Reorganize",
+      "refinePresetReadability": "Readability",
+      "refinePresetCorporate": "Corporate style",
+      "refinePlaceholder": "Describe a change… (e.g. make the title bigger)",
+      "refineRun": "Refine"
     },
     "dataBuilder": {
       "typeStatic": "Static data",
