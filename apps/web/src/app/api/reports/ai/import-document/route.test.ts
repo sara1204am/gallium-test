@@ -58,6 +58,7 @@ describe('POST import-document', () => {
     const res = await handleImportDocument({ req: makeReq({ bytes: PNG, type: 'image/png' }), ctx, claims });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ spec: { fontFamily: 'sans-serif' } });
+    expect(svc.recognizeImageToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
   });
 
   it('rejects an unknown file type regardless of claimed MIME', async () => {
