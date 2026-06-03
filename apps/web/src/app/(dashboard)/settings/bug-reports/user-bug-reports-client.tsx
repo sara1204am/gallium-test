@@ -79,7 +79,6 @@ const fetchList = () =>
 export function UserBugReportsClient() {
   const t = useTranslations('bugReporter.history');
   const tStatus = useTranslations('adminBugReports.status');
-  const tPriority = useTranslations('adminBugReports.priority');
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({ queryKey: ['bug-reports', 'mine'], queryFn: fetchList });
@@ -157,7 +156,7 @@ export function UserBugReportsClient() {
       <div className="hidden overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] md:block">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] text-start text-[11px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
               <th className="px-4 py-3">{t('columnTitle')}</th>
               <th className="px-4 py-3">{t('columnStatus')}</th>
               <th className="px-4 py-3 whitespace-nowrap">{t('columnDate')}</th>
@@ -201,7 +200,7 @@ export function UserBugReportsClient() {
             <button
               type="button"
               onClick={() => setOpenId(r.id)}
-              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-left"
+              className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-start"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium text-[var(--color-fg)]">{r.title}</span>

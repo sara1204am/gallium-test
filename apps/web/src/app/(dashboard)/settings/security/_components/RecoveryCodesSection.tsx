@@ -118,7 +118,7 @@ export function RecoveryCodesSection({
               aria-label={t('recoveryTitle')}
             />
           ) : (
-            <ol className="m-0 grid grid-cols-1 gap-1.5 pl-6 font-mono text-sm text-[var(--color-fg)] sm:grid-cols-2">
+            <ol className="m-0 grid grid-cols-1 gap-1.5 ps-6 font-mono text-sm text-[var(--color-fg)] sm:grid-cols-2">
               {codes.map((c) => (
                 <li key={c}>{c}</li>
               ))}
