@@ -4,7 +4,7 @@ import type { CanvasState, RecognizedBlockType, RecognizedSpec } from '@ga10/sha
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { getCsrfToken } from '@/lib/api/client';
 
-export type ImportStatus = 'idle' | 'analyzing' | 'converting' | 'review' | 'generating' | 'error';
+export type ImportStatus = 'idle' | 'analyzing' | 'converting' | 'review' | 'generating' | 'refining' | 'error';
 export type ApplyMode = 'replace' | 'create';
 
 interface GenerateResult {
@@ -20,6 +20,7 @@ export interface UseDocumentImport {
   deleteBlock: (id: string) => void;
   setBlockType: (id: string, type: RecognizedBlockType) => void;
   generate: (mode: ApplyMode, templateName?: string) => Promise<GenerateResult | null>;
+  refine: (instruction: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -159,6 +160,31 @@ export function useDocumentImport(): UseDocumentImport {
     [spec],
   );
 
+  const refine = useCallback(async (instruction: string) => {
+    if (!spec) return;
+    setStatus('refining');
+    setErrorCode(null);
+    try {
+      const csrf = getCsrfToken();
+      const res = await fetch('/api/reports/ai/import-document/refine', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        body: JSON.stringify({ spec, instruction }),
+      });
+      if (!res.ok) {
+        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+        throw new Error(b.error?.code ?? `error_${res.status}`);
+      }
+      const data = (await res.json()) as { spec: RecognizedSpec };
+      setSpec(data.spec);
+      setStatus('review');
+    } catch (err) {
+      setErrorCode(err instanceof Error ? err.message : 'error');
+      setStatus('error');
+    }
+  }, [spec]);
+
   const reset = useCallback(() => {
     clearPending();
     setStatus('idle');
@@ -166,5 +192,5 @@ export function useDocumentImport(): UseDocumentImport {
     setErrorCode(null);
   }, [clearPending]);
 
-  return { status, spec, errorCode, analyze, deleteBlock, setBlockType, generate, reset };
+  return { status, spec, errorCode, analyze, deleteBlock, setBlockType, generate, refine, reset };
 }

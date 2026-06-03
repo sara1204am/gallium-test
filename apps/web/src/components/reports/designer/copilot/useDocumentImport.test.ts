@@ -85,6 +85,21 @@ describe('useDocumentImport', () => {
     await waitFor(() => expect(result.current.status).toBe('review'));
   });
 
+  it('refine posts the spec + instruction and replaces the spec on success', async () => {
+    const refined = { ...SPEC, fontFamily: 'modern' };
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ spec: SPEC }) })       // analyze (image sync)
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ spec: refined }) }),   // refine
+    );
+    const { result } = renderHook(() => useDocumentImport());
+    const png = new File([new Uint8Array([1])], 'r.png', { type: 'image/png' });
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    await act(async () => { await result.current.refine('Modernize the design'); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    expect(result.current.spec?.fontFamily).toBe('modern');
+  });
+
   it('handles the async DOCX path: analyze -> converting -> ws job:done -> recognize -> review', async () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce({ ok: true, status: 202, json: async () => ({ async: true, importId: 'imp-1', jobId: 'job-1' }) }) // import-document
