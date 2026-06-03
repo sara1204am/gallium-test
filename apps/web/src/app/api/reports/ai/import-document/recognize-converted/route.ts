@@ -3,6 +3,8 @@ import { Readable } from 'node:stream';
 import { type NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
+import { consumeRateLimit } from '@/server/http/rate-limit';
+import { redis } from '@/server/redis';
 import { HttpError } from '@/server/http/errors';
 import type { RequestContext } from '@/server/http/context';
 import type { AccessClaims } from '@/server/auth/jwt';
@@ -62,6 +64,9 @@ export async function handleRecognizeConverted(
 }
 
 export const POST = withAuth(
-  async ({ req, ctx, claims }) => handleRecognizeConverted({ req, ctx, claims }),
+  async ({ req, ctx, claims }) => {
+    await consumeRateLimit(redis, { name: 'reports:ai:import', points: 10, duration: 3600 }, claims.sub);
+    return handleRecognizeConverted({ req, ctx, claims });
+  },
   { csrf: true, roles: [] },
 );

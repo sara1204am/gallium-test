@@ -54,7 +54,7 @@ export async function handleImportDocument(
       data: { id: importId, ownerId: claims.sub, status: 'converting', format: 'docx', sourceKey, updatedAt: Date.now() / 1000 },
     });
     const job = await reportDocxImportQueue.add('convert', { importId, sourceKey, userId: claims.sub });
-    await c.prisma.reportDocumentImport.update({ where: { id: importId }, data: { jobId: job.id ?? null } });
+    await c.prisma.reportDocumentImport.update({ where: { id: importId }, data: { jobId: job.id ?? null, updatedAt: Date.now() / 1000 } });
     return json({ async: true, importId, jobId: job.id }, 202);
   }
 

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CanvasState, RecognizedBlockType, RecognizedSpec } from '@ga10/shared';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { getCsrfToken } from '@/lib/api/client';
 
 export type ImportStatus = 'idle' | 'analyzing' | 'converting' | 'review' | 'generating' | 'error';
 export type ApplyMode = 'replace' | 'create';
@@ -37,8 +38,10 @@ export function useDocumentImport(): UseDocumentImport {
 
   const recognizeConverted = useCallback(async (importId: string) => {
     try {
+      const csrf = getCsrfToken();
       const res = await fetch('/api/reports/ai/import-document/recognize-converted', {
-        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
         body: JSON.stringify({ importId }),
       });
       if (!res.ok) {
@@ -82,7 +85,12 @@ export function useDocumentImport(): UseDocumentImport {
     try {
       const fd = new FormData();
       fd.set('file', file);
-      const res = await fetch('/api/reports/ai/import-document', { method: 'POST', credentials: 'include', body: fd });
+      const csrf = getCsrfToken();
+      const res = await fetch('/api/reports/ai/import-document', {
+        method: 'POST', credentials: 'include',
+        headers: { ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+        body: fd,
+      });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(body.error?.code ?? `error_${res.status}`);
@@ -128,10 +136,11 @@ export function useDocumentImport(): UseDocumentImport {
       if (!spec) return null;
       setStatus('generating');
       try {
+        const csrf = getCsrfToken();
         const res = await fetch('/api/reports/ai/import-document/generate', {
           method: 'POST',
           credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
           body: JSON.stringify({ spec, mode, templateName }),
         });
         if (!res.ok) {
