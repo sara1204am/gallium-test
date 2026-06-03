@@ -1,10 +1,25 @@
 import type { CanvasState, ParameterDef, RecognizedSpec } from '@ga10/shared';
+import { recognizedSpecSchema } from '@ga10/shared';
 import type { RequestContext } from '@/server/http/context';
-import { UnauthorizedError, ForbiddenError } from '@/server/http/errors';
+import { UnauthorizedError, ForbiddenError, BadRequestError } from '@/server/http/errors';
 import { enforceForUser } from '@/server/auth/acl';
 import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
 import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
 import { rasterizePdfFirstPage } from '@/server/reports/import/rasterize-pdf';
+import { llm } from '@/server/ai/client';
+import { SPEC_REFINE_SYSTEM, buildRefineUser } from '@/server/ai/prompts/report-spec-refine';
+
+/** Normalize block ids to be deterministic + globally unique: `p<page>b<block>`.
+ *  The model can emit duplicate ids; the review panel uses block.id as the edit/identity key. */
+function normalizeBlockIds(spec: RecognizedSpec): RecognizedSpec {
+  return {
+    ...spec,
+    pages: spec.pages.map((p, pi) => ({
+      ...p,
+      blocks: p.blocks.map((b, bi) => ({ ...b, id: `p${pi + 1}b${bi + 1}` })),
+    })),
+  };
+}
 
 /** Recognize an uploaded image into a RecognizedSpec (vision path). Block ids are
  *  normalized to be deterministic + globally unique: the model can emit duplicate
@@ -15,13 +30,7 @@ export async function recognizeImageToSpec(
   mimeType: string,
 ): Promise<RecognizedSpec> {
   const spec = await recognizeTemplate(ctx, imageBase64, mimeType);
-  return {
-    ...spec,
-    pages: spec.pages.map((p, pi) => ({
-      ...p,
-      blocks: p.blocks.map((b, bi) => ({ ...b, id: `p${pi + 1}b${bi + 1}` })),
-    })),
-  };
+  return normalizeBlockIds(spec);
 }
 
 /** Rasterize a PDF's first page to PNG and run the §19 vision path on it.
@@ -40,6 +49,62 @@ export function generateCanvasFromSpec(spec: RecognizedSpec): CanvasState {
 
 function detectedToParameters(spec: RecognizedSpec): ParameterDef[] {
   return spec.detectedVariables.map((name) => ({ name, type: 'string' as const }));
+}
+
+const REFINE_FEATURE = 'reports:refine-spec';
+
+function logRefine(
+  ctx: RequestContext,
+  entry: { model: string; inputTokens: number; outputTokens: number; durationMs: number; status: 'ok' | 'error' },
+): void {
+  ctx.prisma.ai_prompt_log
+    .create({
+      data: {
+        userId: ctx.user?.id,
+        officeId: ctx.user?.officeIds?.[0],
+        feature: REFINE_FEATURE,
+        surface: 'web',
+        model: entry.model,
+        inputTokens: entry.inputTokens,
+        outputTokens: entry.outputTokens,
+        durationMs: entry.durationMs,
+        status: entry.status,
+      },
+    })
+    .catch((err: unknown) => ctx.logger.warn({ err }, 'reports: refine-spec prompt log write failed'));
+}
+
+/** Refine an (already user-edited) RecognizedSpec via the text LLM. §19-compliant:
+ *  provider-policy `llm()`, ai_prompt_log spend, and Zod validation of the output. */
+export async function refineSpec(ctx: RequestContext, spec: RecognizedSpec, instruction: string): Promise<RecognizedSpec> {
+  const startedAt = Date.now();
+  const res = await llm().complete({
+    system: SPEC_REFINE_SYSTEM,
+    user: buildRefineUser(spec, instruction),
+    json: true,
+    maxTokens: 4096,
+  });
+
+  logRefine(ctx, {
+    model: res.model,
+    inputTokens: res.usage?.inputTokens ?? 0,
+    outputTokens: res.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - startedAt,
+    status: 'ok',
+  });
+
+  const cleaned = res.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '').trim();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    throw new BadRequestError('refine_invalid_json');
+  }
+  const result = recognizedSpecSchema.safeParse(parsed);
+  if (!result.success) {
+    throw new BadRequestError('refine_invalid_shape', result.error.flatten());
+  }
+  return normalizeBlockIds(result.data);
 }
 
 /** Persist a new draft ReportTemplate from a generated canvas + spec metadata. */
