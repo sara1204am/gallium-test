@@ -4376,7 +4376,9 @@
       "refinePresetReadability": "[TODO] Readability",
       "refinePresetCorporate": "[TODO] Corporate style",
       "refinePlaceholder": "[TODO] Describe a change… (e.g. make the title bigger)",
-      "refineRun": "[TODO] Refine"
+      "refineRun": "[TODO] Refine",
+      "blockBinding": "[TODO] Binding",
+      "blockBindingPlaceholder": "[TODO] e.g. persona.nombre"
     }
   }
 }
