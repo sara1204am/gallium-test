@@ -41,7 +41,7 @@ export async function handleRecognizeConverted(
 
   try {
     const pdf = await streamToBuffer(await storage.get(row.pdfKey));
-    const spec = await recognizePdfToSpec(ctx as RequestContext, pdf);
+    const { spec, previewImage } = await recognizePdfToSpec(ctx as RequestContext, pdf);
     await ctx.prisma.reportDocumentImport.update({
       where: { id: row.id },
       data: {
@@ -53,7 +53,7 @@ export async function handleRecognizeConverted(
     // Best-effort cleanup of the transient S3 objects.
     await storage.delete(row.sourceKey).catch(() => undefined);
     await storage.delete(row.pdfKey).catch(() => undefined);
-    return json({ spec });
+    return json({ spec, previewImage });
   } catch (err) {
     if (err instanceof HttpError) {
       return error(err.status, err.code, process.env.NODE_ENV !== 'production' ? err.details : undefined);

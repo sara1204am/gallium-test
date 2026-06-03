@@ -81,7 +81,9 @@ describe('report-import.service', () => {
     vi.mocked(recognizer.recognizeTemplate).mockResolvedValue(dupSpec);
     const out = await recognizeImageToSpec(ctx(), 'AAAA', 'image/png');
     expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), 'AAAA', 'image/png');
-    const ids = out.pages.flatMap((p) => p.blocks.map((b) => b.id));
+    expect(out.spec.pages[0]!.blocks[0]!.id).toBe('p1b1');
+    expect(out.previewImage).toBe('AAAA');
+    const ids = out.spec.pages.flatMap((p) => p.blocks.map((b) => b.id));
     expect(new Set(ids).size).toBe(ids.length); // all unique
     expect(ids).toEqual(['p1b1', 'p1b2']);
   });
@@ -148,6 +150,7 @@ describe('report-import.service', () => {
     const out = await recognizePdfToSpec(ctx(), Buffer.from('pdf-bytes'));
     expect(rasterMod.rasterizePdfFirstPage).toHaveBeenCalledWith(expect.any(Buffer));
     expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
-    expect(out.pages[0]!.blocks[0]!.id).toBe('p1b1');
+    expect(out.spec.pages[0]!.blocks[0]!.id).toBe('p1b1');
+    expect(typeof out.previewImage).toBe('string');
   });
 });

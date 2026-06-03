@@ -23,21 +23,27 @@ function normalizeBlockIds(spec: RecognizedSpec): RecognizedSpec {
 
 /** Recognize an uploaded image into a RecognizedSpec (vision path). Block ids are
  *  normalized to be deterministic + globally unique: the model can emit duplicate
- *  ids, and the review panel uses block.id as the edit/identity key. */
+ *  ids, and the review panel uses block.id as the edit/identity key.
+ *  Returns the wrapped shape `{ spec, previewImage }` so the review panel can
+ *  display the original document behind bbox overlays (F3). */
 export async function recognizeImageToSpec(
   ctx: RequestContext,
   imageBase64: string,
   mimeType: string,
-): Promise<RecognizedSpec> {
+): Promise<{ spec: RecognizedSpec; previewImage: string }> {
   const spec = await recognizeTemplate(ctx, imageBase64, mimeType);
-  return normalizeBlockIds(spec);
+  return { spec: normalizeBlockIds(spec), previewImage: imageBase64 };
 }
 
 /** Rasterize a PDF's first page to PNG and run the §19 vision path on it.
  *  Brief §19.1: "PDF → primera página como PNG → runVision". Reuses the image
  *  pipeline (recognizeImageToSpec) verbatim — same provider-policy logging and
- *  block-id normalization. */
-export async function recognizePdfToSpec(ctx: RequestContext, buffer: Buffer): Promise<RecognizedSpec> {
+ *  block-id normalization. The previewImage in the returned shape is the base64
+ *  PNG of the first page. */
+export async function recognizePdfToSpec(
+  ctx: RequestContext,
+  buffer: Buffer,
+): Promise<{ spec: RecognizedSpec; previewImage: string }> {
   const { firstPagePng } = await rasterizePdfFirstPage(buffer);
   return recognizeImageToSpec(ctx, firstPagePng.toString('base64'), 'image/png');
 }

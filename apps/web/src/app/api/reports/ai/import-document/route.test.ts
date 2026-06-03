@@ -56,10 +56,10 @@ describe('POST import-document', () => {
   });
 
   it('returns the spec for a valid PNG', async () => {
-    vi.mocked(svc.recognizeImageToSpec).mockResolvedValue(spec);
+    vi.mocked(svc.recognizeImageToSpec).mockResolvedValue({ spec, previewImage: 'PV' } as never);
     const res = await handleImportDocument({ req: makeReq({ bytes: PNG, type: 'image/png' }), ctx, claims });
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ spec: { fontFamily: 'sans-serif' } });
+    expect(await res.json()).toMatchObject({ spec: { fontFamily: 'sans-serif' }, previewImage: 'PV' });
     expect(svc.recognizeImageToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
   });
 
@@ -80,9 +80,10 @@ describe('POST import-document', () => {
     const d = await PDFDocument.create();
     d.addPage([595, 842]);
     const pdf = Buffer.from(await d.save());
-    vi.mocked(svc.recognizePdfToSpec).mockResolvedValue(spec);
+    vi.mocked(svc.recognizePdfToSpec).mockResolvedValue({ spec, previewImage: 'PV' } as never);
     const res = await handleImportDocument({ req: makeReq({ bytes: pdf, type: 'application/pdf' }), ctx, claims });
     expect(res.status).toBe(200);
+    expect((await res.json()).previewImage).toBe('PV');
     expect(svc.recognizePdfToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(Buffer));
   });
 

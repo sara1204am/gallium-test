@@ -15,14 +15,14 @@ function ctx(row: unknown) {
 }
 function req(body: unknown) { return new Request('http://localhost/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
 
-beforeEach(() => { vi.clearAllMocks(); vi.mocked(storage.get).mockResolvedValue(Readable.from([Buffer.from('%PDF')])); vi.mocked(svc.recognizePdfToSpec).mockResolvedValue(spec as never); });
+beforeEach(() => { vi.clearAllMocks(); vi.mocked(storage.get).mockResolvedValue(Readable.from([Buffer.from('%PDF')])); vi.mocked(svc.recognizePdfToSpec).mockResolvedValue({ spec, previewImage: 'PV' } as never); });
 
 describe('POST recognize-converted', () => {
   it('runs vision on the converted PDF and returns the spec', async () => {
     const c = ctx({ id: 'imp-1', ownerId: 'u1', status: 'converted', pdfKey: 'imports/imp-1/converted.pdf', sourceKey: 'imports/imp-1/source.docx' });
     const res = await handleRecognizeConverted({ req: req({ importId: 'imp-1' }), ctx: c, claims: { sub: 'u1' } });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ spec });
+    expect(await res.json()).toEqual({ spec, previewImage: 'PV' });
     expect(svc.recognizePdfToSpec).toHaveBeenCalled();
     expect(storage.delete).toHaveBeenCalledTimes(2); // source + pdf cleaned up
   });
