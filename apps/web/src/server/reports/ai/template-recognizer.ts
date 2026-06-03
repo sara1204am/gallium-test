@@ -6,7 +6,6 @@
 // every call through the provider-policy vision entrypoint (`runVision`),
 // which resolves the provider + multimodal model from `VISION_POLICY`, and we
 // validate the parsed JSON with Zod.
-import { z } from 'zod';
 import { runVision } from '@/server/ai/providers/policy';
 import type { RequestContext } from '@/server/http/context';
 import { BadRequestError } from '@/server/http/errors';
@@ -14,26 +13,7 @@ import {
   TEMPLATE_RECOGNITION_SYSTEM,
   TEMPLATE_RECOGNITION_USER,
 } from '@/server/ai/prompts/report-recognizer';
-
-// Zod schema for the model's response. The canvas JSON is large/recursive, so
-// we accept it as an opaque object (the canvas store validates it downstream)
-// but we strictly check the metadata we read here so a malformed/hallucinated
-// response is rejected rather than silently returned.
-const recognitionSchema = z.object({
-  canvasJson: z.unknown(),
-  confidence: z.array(
-    z.object({ section: z.string(), score: z.number() }),
-  ),
-  detectedVariables: z.array(z.string()),
-  palette: z.object({
-    primary: z.string(),
-    secondary: z.string(),
-    background: z.string(),
-  }),
-  fontFamily: z.string(),
-});
-
-export type RecognitionResult = z.infer<typeof recognitionSchema>;
+import { recognizedSpecSchema, type RecognizedSpec } from '@ga10/shared';
 
 const FEATURE = 'reports:recognize-template';
 
@@ -71,7 +51,7 @@ export async function recognizeTemplate(
   ctx: RequestContext,
   imageBase64: string,
   mimeType: string,
-): Promise<RecognitionResult> {
+): Promise<RecognizedSpec> {
   const startedAt = Date.now();
 
   // No hardcoded model and no direct OpenAI client here — the provider policy
@@ -103,7 +83,7 @@ export async function recognizeTemplate(
     throw new BadRequestError('recognition_invalid_json');
   }
 
-  const result = recognitionSchema.safeParse(parsedJson);
+  const result = recognizedSpecSchema.safeParse(parsedJson);
   if (!result.success) {
     throw new BadRequestError('recognition_invalid_shape', result.error.flatten());
   }
