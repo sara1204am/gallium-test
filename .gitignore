@@ -30,3 +30,5 @@ apps/web/public/sw.js
 
 # Graphify analysis cache (generated artifact)
 graphify-out/
+
+.superpowers/
