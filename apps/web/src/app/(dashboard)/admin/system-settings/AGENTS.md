@@ -6,7 +6,7 @@ Superadmin-only platform-wide configuration. Five tabs (Themes, Language, Brandi
 
 ```
 system-settings/
-├── layout.tsx                RSC: superadmin gate (verifies 'superadmin' role from JWT, calls notFound() otherwise) + breadcrumb + title + <TabBar/>
+├── layout.tsx                RSC: super_admin gate (verifies 'super_admin' role from JWT via `isSuperAdmin(claims.roles)`, calls notFound() otherwise) + breadcrumb + title + <TabBar/>
 ├── page.tsx                  RSC: redirects to /admin/system-settings/themes
 ├── tab-bar.tsx               'use client': 5 tabs (themes | language | branding | login | consent)
 ├── _components/              presentational units, scoped under `.ss-*` classes:
@@ -42,7 +42,7 @@ system-settings/
 
 ## Backend
 
-- API: `app/api/admin/system-settings/route.ts` — `GET` all (superadmin), wrapped in `withAuth({ roles: ['superadmin'] })`.
+- API: `app/api/admin/system-settings/route.ts` — `GET` all (super_admin), wrapped in `withAuth({ roles: [ROLES.SUPER_ADMIN] })`.
 - API: `app/api/admin/system-settings/[section]/route.ts` — `GET` / `PUT` per section (themes, language, branding, login, consent); each `PUT` is Zod-validated by `server/http/schemas/system-settings.ts` and delegates to `put*` service functions.
 - API: `app/api/admin/system-settings/upload/route.ts` — `POST` (multipart, `field` from a Zod enum) + `DELETE` (by key). On favicon upload, enqueues `enqueueFaviconResize` in the `system-settings` BullMQ queue.
 - Layering (Controller→Service→Repository):

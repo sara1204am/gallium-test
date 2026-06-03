@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { ROLES, isSuperAdmin } from '@ga10/shared';
 import { ExportButton } from './ExportButton';
 import { AmendButton } from './AmendButton';
 import { AmendmentTimeline } from './AmendmentTimeline';
@@ -36,7 +37,7 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
       .then(data => {
         if (!data?.user) return;
         const roles: string[] = data.user.roles ?? [];
-        setIsAdmin(roles.some(r => r.includes('admin') || r.includes('superadmin')));
+        setIsAdmin(roles.includes(ROLES.ADMIN) || isSuperAdmin(roles));
       })
       .catch(() => {/* silently ignore */});
   }, [formId]);

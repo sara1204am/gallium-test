@@ -1,6 +1,7 @@
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import { ROLES, isSuperAdmin } from '@ga10/shared';
 import {
   listUsers,
   findUserById,
@@ -180,9 +181,9 @@ export async function createUserDirectService(
 
   // Block assigning superadmin unless the actor is superadmin themselves.
   const actorRoles = ctx.user?.roles ?? [];
-  if (!actorRoles.includes('superadmin') && data.roleIds.length > 0) {
+  if (!isSuperAdmin(actorRoles) && data.roleIds.length > 0) {
     const allRoles = await listRoles(ctx.prisma);
-    const superadminRole = allRoles.find((r) => r.name === 'superadmin');
+    const superadminRole = allRoles.find((r) => r.name === ROLES.SUPER_ADMIN);
     if (superadminRole && data.roleIds.includes(superadminRole.id)) {
       throw new ForbiddenError('cannot_assign_superadmin');
     }
@@ -255,7 +256,7 @@ export async function updateUserPermissionsService(
   // Prevent granting or denying superadmin-only resources to a non-superadmin target.
   // Admins cannot escalate themselves via per-user grants either.
   const actorRoles = ctx.user?.roles ?? [];
-  if (!actorRoles.includes('superadmin')) {
+  if (!isSuperAdmin(actorRoles)) {
     const escalations = data.permissions.filter(
       (p) => p.effect !== 'none' && p.resource === '*' && p.action === '*',
     );

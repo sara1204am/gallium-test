@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
@@ -41,5 +42,5 @@ export const PUT = withAuth<SectionParams>(
         throw new ValidationError('unknown_section');
     }
   },
-  { roles: ['superadmin'] },
+  { roles: [ROLES.SUPER_ADMIN] },
 );
