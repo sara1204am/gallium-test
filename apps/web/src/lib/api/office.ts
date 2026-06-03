@@ -31,24 +31,38 @@ async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: bool
   return body as T;
 }
 
+export type OfficeType =
+  | 'HQ' | 'REGIONAL_OFFICE' | 'HOSPITAL' | 'CLINIC' | 'PHARMACY'
+  | 'LABORATORY' | 'ADMINISTRATIVE' | 'WAREHOUSE' | 'FIELD_OFFICE' | 'OTHER';
+
+export interface OperatingHours {
+  days: string;
+  openTime: string;
+  closeTime: string;
+}
+
 export interface OfficeRow {
   id: string;
   name: string | null;
   code: string;
-  typeId: string | null;
+  typeId: OfficeType | null;
   icon: string | null;
   countryCt: string | null;
   address: string | null;
+  addressStreet: string | null;
+  addressPostalCode: string | null;
+  addressCity: string | null;
+  addressCountry: string | null;
   regionCt: string | null;
   cityCt: string | null;
   gpsCoordinates: string | null;
-  hours: string | null;
+  hours: OperatingHours[] | null;
   phone: string | null;
   notes: string | null;
   officeDependencyId: string | null;
-  softDelete: boolean | null;
-  status: boolean | null;
-  objectField: unknown;
+  softDelete: boolean;
+  status: boolean;
+  aiMonthlyLimitUsd: number;
   createdAt: string | null;
 }
 
@@ -81,14 +95,18 @@ export interface OfficeCreateInput {
   code: string;
   name?: string;
   parentId?: string;
-  typeId?: string;
+  typeId?: OfficeType;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string;
+  addressPostalCode?: string;
+  addressCity?: string;
+  addressCountry?: string;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[];
   phone?: string;
   notes?: string;
 }
@@ -100,14 +118,18 @@ export async function createOffice(input: OfficeCreateInput): Promise<OfficeRow>
 export interface OfficeUpdateInput {
   name?: string;
   code?: string;
-  typeId?: string;
+  typeId?: OfficeType;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string;
+  addressPostalCode?: string;
+  addressCity?: string;
+  addressCountry?: string;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[];
   phone?: string;
   notes?: string;
   status?: boolean;
@@ -123,4 +145,49 @@ export async function moveOffice(id: string, parentId: string | null): Promise<O
 
 export async function deleteOffice(id: string): Promise<{ ok: boolean }> {
   return call(`/api/admin/offices/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
+}
+
+export async function getTrash(): Promise<OfficeRow[]> {
+  return call('/api/admin/offices/trash', { method: 'GET' });
+}
+
+export async function restoreOffice(id: string): Promise<OfficeRow> {
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/restore`, { method: 'POST' }, { csrf: true });
+}
+
+export interface OfficeStats {
+  beneficiaryCount: number;
+  documentCount: number;
+  aiUsageCurrentMonthUsd: number;
+  aiMonthlyLimitUsd: number;
+}
+
+export async function getOfficeStats(id: string): Promise<OfficeStats> {
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/stats`, { method: 'GET' });
+}
+
+// ─── AI: Fill GPS + Standardize Address ────────────────────────────────────────
+
+export async function fillOfficeGps(input: {
+  address?: string;
+  cityCt?: string;
+  countryCt?: string;
+  regionCt?: string;
+}): Promise<{ gpsCoordinates: string }> {
+  return call('/api/ai/office-gps', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
+}
+
+export async function standardizeOfficeAddress(input: {
+  address: string;
+}): Promise<{
+  addressStreet?: string;
+  addressPostalCode?: string;
+  addressCity?: string;
+  addressCountry?: string;
+}> {
+  return call(
+    '/api/ai/office-standardize-address',
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
 }

@@ -2284,11 +2284,19 @@
       "addBtn": "Add office",
       "statusActive": "Active",
       "statusInactive": "Inactive",
+      "statusDeleted": "Deleted",
       "viewTree": "Tree",
-      "viewList": "List",
+      "viewMap": "Map",
+      "map": {
+        "searchPlaceholder": "Search…",
+        "withGps": "{count} offices with GPS",
+        "viewDetails": "View details →",
+        "noGps": "No offices with GPS coordinates. Add coordinates in the office form."
+      },
       "actions": {
         "edit": "Edit",
-        "delete": "Delete"
+        "delete": "Delete",
+        "cancel": "Cancel"
       },
       "errors": {
         "forbidden": "You do not have permission to perform this action.",
@@ -2317,22 +2325,104 @@
         "fieldHours": "Hours",
         "fieldAddress": "Address",
         "fieldNotes": "Notes",
-        "historyTitle": "History",
+        "historyTitle": "Audit History",
         "historyLoading": "Loading…",
         "historyLoad": "Load history",
-        "historyRefresh": "Refresh"
+        "historyRefresh": "Refresh",
+        "historyEmpty": "Click \"Load history\" to see audit entries.",
+        "historyNone": "No history entries.",
+        "hoursDays": "Days",
+        "hoursOpen": "Open",
+        "hoursClose": "Close",
+        "generalInfo": "General Information",
+        "statisticsTitle": "Statistics",
+        "operatingHours": "Operating Hours",
+        "subOffices": "Sub-offices",
+        "subOfficesMore": "+{count} more",
+        "parent": "Parent",
+        "fieldType": "Type",
+        "restore": "Restore",
+        "restoring": "Restoring…",
+        "restored": "Office restored successfully.",
+        "restoredTitle": "Restored",
+        "deleted": "Deleted",
+        "backBtn": "Back"
+      },
+      "stats": {
+        "beneficiaries": "Beneficiaries",
+        "documents": "Documents",
+        "aiBudget": "AI Budget"
       },
       "tree": {
+        "searchPlaceholder": "Search offices… (press / to focus)",
+        "officesCount": "offices",
+        "collapseAll": "Collapse",
+        "expandAll": "Expand",
         "loading": "Loading offices…",
         "empty": "No offices found.",
         "emptyLink": "Add the first one.",
         "hint": "Drag and drop offices to reorganise the hierarchy.",
         "dropToTopLevel": "Drop here to move to top level",
-        "deleteConfirm": "Delete office \"{name}\"? This cannot be undone.",
         "collapse": "Collapse",
         "expand": "Expand",
         "actionsLabel": "Actions",
-        "addChild": "Add child"
+        "addChild": "Add child",
+        "quickAdd": "Quick-add",
+        "viewDetail": "View detail",
+        "deleteConfirm": "Move \"{name}\" to trash?",
+        "deleteHeader": "Delete office",
+        "noResults": "No results for \"{query}\"",
+        "clearSearch": "Clear search",
+        "resultCount": "{count} result(s) for \"{query}\"",
+        "createSuccess": "\"{name}\" created.",
+        "deleteSuccess": "\"{name}\" moved to trash."
+      },
+      "preview": {
+        "parent": "Parent",
+        "fullDetails": "Full details",
+        "close": "Close"
+      },
+      "quickAddDialog": {
+        "titleUnder": "Quick-add under {parentName}",
+        "title": "Quick-add",
+        "codeLabel": "Code",
+        "nameLabel": "Name",
+        "typeLabel": "Type",
+        "codePlaceholder": "e.g. CLINIC-NYC-04",
+        "namePlaceholder": "Display name (optional)",
+        "typePlaceholder": "— Select type",
+        "add": "Add office",
+        "adding": "Adding…",
+        "errRequired": "Code is required",
+        "errFormat": "Letters, numbers, - and _ only",
+        "errTaken": "Code already in use"
+      },
+      "hours": {
+        "none": "No hours configured.",
+        "add": "+ Add hours",
+        "days": "Days",
+        "open": "Open",
+        "close": "Close",
+        "to": "to",
+        "remove": "Remove"
+      },
+      "iconPicker": {
+        "pick": "Pick an icon",
+        "change": "Click to change",
+        "clear": "Clear icon"
+      },
+      "trash": {
+        "title": "Trash",
+        "back": "Back to offices",
+        "emptyTitle": "Trash is empty",
+        "emptyHint": "Deleted offices appear here and can be restored at any time.",
+        "colName": "Name",
+        "colCode": "Code",
+        "colType": "Type",
+        "colDeleted": "Deleted",
+        "restore": "Restore",
+        "restoring": "Restoring…",
+        "restored": "\"{name}\" restored."
       }
     },
     "reports": {

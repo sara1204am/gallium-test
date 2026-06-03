@@ -1339,10 +1339,10 @@
       "statusActive": "Actif",
       "statusInactive": "Inactif",
       "viewTree": "Arborescence",
-      "viewList": "Liste",
       "actions": {
         "edit": "Modifier",
-        "delete": "Supprimer"
+        "delete": "Supprimer",
+        "cancel": "[TODO] Cancel"
       },
       "errors": {
         "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
@@ -1374,7 +1374,25 @@
         "historyTitle": "Historique",
         "historyLoading": "Chargement…",
         "historyLoad": "Charger l'historique",
-        "historyRefresh": "Actualiser"
+        "historyRefresh": "Actualiser",
+        "generalInfo": "[TODO] General Information",
+        "statisticsTitle": "[TODO] Statistics",
+        "operatingHours": "[TODO] Operating Hours",
+        "subOffices": "[TODO] Sub-offices",
+        "subOfficesMore": "[TODO] +{count} more",
+        "parent": "[TODO] Parent",
+        "fieldType": "[TODO] Type",
+        "restore": "[TODO] Restore",
+        "restoring": "[TODO] Restoring…",
+        "restored": "[TODO] Office restored successfully.",
+        "restoredTitle": "[TODO] Restored",
+        "deleted": "[TODO] Deleted",
+        "backBtn": "[TODO] Back",
+        "historyEmpty": "[TODO] Click \"Load history\" to see audit entries.",
+        "historyNone": "[TODO] No history entries.",
+        "hoursDays": "[TODO] Days",
+        "hoursOpen": "[TODO] Open",
+        "hoursClose": "[TODO] Close"
       },
       "tree": {
         "loading": "Chargement des bureaux…",
@@ -1386,7 +1404,79 @@
         "collapse": "Réduire",
         "expand": "Développer",
         "actionsLabel": "Actions",
-        "addChild": "Ajouter un sous-bureau"
+        "addChild": "Ajouter un sous-bureau",
+        "searchPlaceholder": "[TODO] Search offices… (press / to focus)",
+        "officesCount": "[TODO] offices",
+        "collapseAll": "[TODO] Collapse",
+        "expandAll": "[TODO] Expand",
+        "quickAdd": "[TODO] Quick-add",
+        "viewDetail": "[TODO] View detail",
+        "deleteHeader": "[TODO] Delete office",
+        "noResults": "[TODO] No results for \"{query}\"",
+        "clearSearch": "[TODO] Clear search",
+        "resultCount": "[TODO] {count} result(s) for \"{query}\"",
+        "createSuccess": "[TODO] \"{name}\" created.",
+        "deleteSuccess": "[TODO] \"{name}\" moved to trash."
+      },
+      "statusDeleted": "[TODO] Deleted",
+      "viewMap": "[TODO] Map",
+      "map": {
+        "searchPlaceholder": "[TODO] Search…",
+        "withGps": "[TODO] {count} offices with GPS",
+        "viewDetails": "[TODO] View details →",
+        "noGps": "[TODO] No offices with GPS coordinates. Add coordinates in the office form."
+      },
+      "stats": {
+        "beneficiaries": "[TODO] Beneficiaries",
+        "documents": "[TODO] Documents",
+        "aiBudget": "[TODO] AI Budget"
+      },
+      "preview": {
+        "parent": "[TODO] Parent",
+        "fullDetails": "[TODO] Full details",
+        "close": "[TODO] Close"
+      },
+      "quickAddDialog": {
+        "titleUnder": "[TODO] Quick-add under {parentName}",
+        "title": "[TODO] Quick-add",
+        "codeLabel": "[TODO] Code",
+        "nameLabel": "[TODO] Name",
+        "typeLabel": "[TODO] Type",
+        "codePlaceholder": "[TODO] e.g. CLINIC-NYC-04",
+        "namePlaceholder": "[TODO] Display name (optional)",
+        "typePlaceholder": "[TODO] — Select type",
+        "add": "[TODO] Add office",
+        "adding": "[TODO] Adding…",
+        "errRequired": "[TODO] Code is required",
+        "errFormat": "[TODO] Letters, numbers, - and _ only",
+        "errTaken": "[TODO] Code already in use"
+      },
+      "hours": {
+        "none": "[TODO] No hours configured.",
+        "add": "[TODO] + Add hours",
+        "days": "[TODO] Days",
+        "open": "[TODO] Open",
+        "close": "[TODO] Close",
+        "to": "[TODO] to",
+        "remove": "[TODO] Remove"
+      },
+      "iconPicker": {
+        "pick": "[TODO] Pick an icon",
+        "change": "[TODO] Click to change",
+        "clear": "[TODO] Clear icon"
+      },
+      "trash": {
+        "title": "[TODO] Trash",
+        "back": "[TODO] Back to offices",
+        "emptyTitle": "[TODO] Trash is empty",
+        "emptyHint": "[TODO] Deleted offices appear here and can be restored at any time.",
+        "colName": "[TODO] Name",
+        "colCode": "[TODO] Code",
+        "colType": "[TODO] Type",
+        "colDeleted": "[TODO] Deleted",
+        "restore": "[TODO] Restore",
+        "restoring": "[TODO] Restoring…",
+        "restored": "[TODO] \"{name}\" restored."
       }
     },
     "reports": {

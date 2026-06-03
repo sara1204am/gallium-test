@@ -1,6 +1,8 @@
+import type { OfficeType } from '@prisma/client';
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import type { OperatingHours } from '../http/schemas/office';
 import {
   findAllOffices,
   findOfficeById,
@@ -10,6 +12,9 @@ import {
   updateOffice,
   softDeleteOffice,
   getAncestorIds,
+  findTrashedOffices,
+  findOfficeByIdIncludingDeleted,
+  restoreOffice,
   type OfficeRow,
   type OfficeListParams,
 } from '../repositories/office.repository';
@@ -23,14 +28,18 @@ export interface OfficeNode extends OfficeRow {
 export interface OfficeCreateInput {
   name?: string;
   code: string;
-  typeId?: string;
+  typeId?: OfficeType | null;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string | null;
+  addressPostalCode?: string | null;
+  addressCity?: string | null;
+  addressCountry?: string | null;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[] | null;
   phone?: string;
   notes?: string;
   parentId?: string;
@@ -39,14 +48,18 @@ export interface OfficeCreateInput {
 export interface OfficeUpdateInput {
   name?: string;
   code?: string;
-  typeId?: string;
+  typeId?: OfficeType | null;
   icon?: string;
   countryCt?: string;
   address?: string;
+  addressStreet?: string | null;
+  addressPostalCode?: string | null;
+  addressCity?: string | null;
+  addressCountry?: string | null;
   regionCt?: string;
   cityCt?: string;
   gpsCoordinates?: string;
-  hours?: string;
+  hours?: OperatingHours[] | null;
   phone?: string;
   notes?: string;
   status?: boolean;
@@ -131,10 +144,14 @@ export async function createOfficeService(
     icon: input.icon,
     countryCt: input.countryCt,
     address: input.address,
+    addressStreet: input.addressStreet,
+    addressPostalCode: input.addressPostalCode,
+    addressCity: input.addressCity,
+    addressCountry: input.addressCountry,
     regionCt: input.regionCt,
     cityCt: input.cityCt,
     gpsCoordinates: input.gpsCoordinates,
-    hours: input.hours,
+    hours: input.hours ?? undefined,
     phone: input.phone,
     notes: input.notes,
     officeDependencyId: input.parentId,
@@ -163,10 +180,14 @@ export async function updateOfficeService(
     icon: input.icon,
     countryCt: input.countryCt,
     address: input.address,
+    addressStreet: input.addressStreet,
+    addressPostalCode: input.addressPostalCode,
+    addressCity: input.addressCity,
+    addressCountry: input.addressCountry,
     regionCt: input.regionCt,
     cityCt: input.cityCt,
     gpsCoordinates: input.gpsCoordinates,
-    hours: input.hours,
+    hours: input.hours ?? undefined,
     phone: input.phone,
     notes: input.notes,
     status: input.status,
@@ -201,8 +222,64 @@ export async function moveOfficeService(
 
 export async function deleteOfficeService(ctx: RequestContext, id: string): Promise<void> {
   await requireOfficeWrite(ctx, id);
-  const existing = await findOfficeById(ctx.prisma, id);
-  if (!existing) throw new NotFoundError(`Office ${id} not found`);
+  // Look up including already-trashed rows so a repeated delete is idempotent
+  // (returns 200) instead of throwing. `findOfficeById` filters out softDelete,
+  // so a second delete would otherwise 404 with a non-standard error code and
+  // surface a confusing generic "An error occurred." to the user.
+  const existing = await findOfficeByIdIncludingDeleted(ctx.prisma, id);
+  if (!existing) throw new NotFoundError('not_found');
+  if (existing.softDelete) return; // already in trash — no-op
   await softDeleteOffice(ctx.prisma, id);
   ctx.logger.info({ id }, 'office.softDelete');
+}
+
+export async function listTrashService(ctx: RequestContext): Promise<OfficeRow[]> {
+  if (!ctx.user) throw new ForbiddenError();
+  const canReadAll = await enforce(ctx.user.roles, 'office:*', 'read');
+  return canReadAll
+    ? findTrashedOffices(ctx.prisma)
+    : findTrashedOffices(ctx.prisma, { officeIds: ctx.user.officeIds });
+}
+
+export async function restoreOfficeService(ctx: RequestContext, id: string): Promise<OfficeRow> {
+  await requireOfficeWrite(ctx, id);
+  const existing = await findOfficeByIdIncludingDeleted(ctx.prisma, id);
+  if (!existing) throw new NotFoundError(`Office ${id} not found`);
+  const row = await restoreOffice(ctx.prisma, id);
+  ctx.logger.info({ id }, 'office.restore');
+  return row;
+}
+
+export interface OfficeStats {
+  beneficiaryCount: number;
+  documentCount: number;
+  aiUsageCurrentMonthUsd: number;
+  aiMonthlyLimitUsd: number;
+}
+
+export async function getOfficeStatsService(ctx: RequestContext, id: string): Promise<OfficeStats> {
+  if (!ctx.user) throw new ForbiddenError();
+  const canReadAll = await enforce(ctx.user.roles, 'office:*', 'read');
+  if (!canReadAll && !ctx.user.officeIds.includes(id)) throw new ForbiddenError('office_read_denied');
+  const office = await findOfficeById(ctx.prisma, id);
+  if (!office) throw new NotFoundError(`Office ${id} not found`);
+
+  const [beneficiaryCount, documentCount, spendRows] = await Promise.all([
+    ctx.prisma.beneficiary.count({ where: { officeId: id, softDelete: false } }),
+    ctx.prisma.dms.count({ where: { officeId: id, softDelete: false } }),
+    ctx.prisma.$queryRaw<Array<{ usd_estimate: unknown }>>`
+      SELECT usd_estimate FROM ai_spend_monthly
+      WHERE office_id = ${id} AND month = date_trunc('month', now())
+    `,
+  ]);
+
+  const usd = spendRows[0]?.usd_estimate;
+  const aiUsageCurrentMonthUsd = usd == null ? 0 : Number(usd);
+
+  return {
+    beneficiaryCount,
+    documentCount,
+    aiUsageCurrentMonthUsd,
+    aiMonthlyLimitUsd: office.aiMonthlyLimitUsd,
+  };
 }

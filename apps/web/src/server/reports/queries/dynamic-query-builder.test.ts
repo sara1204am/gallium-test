@@ -58,7 +58,6 @@ vi.mock('../reportable-schema', () => {
           phone: { dataType: 'string', label: 'Phone' },
           notes: { dataType: 'string', label: 'Notes' },
           softDelete: { dataType: 'boolean', label: 'Soft Delete' },
-          objectField: { dataType: 'string', label: 'Object Field' },
         },
         relations: ['region'],
       },
