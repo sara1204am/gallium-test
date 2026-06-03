@@ -61,6 +61,34 @@ describe('buildCanvasFromRecognition', () => {
     expect(canvas.theme).toEqual({ primaryColor: '#0a5', fontFamily: 'serif' });
   });
 
+  it('omits style when the block has no detected style fields', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          { size: 'A4', orientation: 'portrait', blocks: [
+            { id: 'b1', type: 'image', bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 }, role: 'body', confidence: 1 },
+          ] },
+        ],
+      }),
+    );
+    expect(canvas.pages[0]!.elements[0]!.style).toBeUndefined();
+  });
+
+  it('generates unique element ids even when block ids collide', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          { size: 'A4', orientation: 'portrait', blocks: [
+            { id: 'dup', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.05 }, role: 'body', confidence: 1 },
+            { id: 'dup', type: 'text', bbox: { x: 0.1, y: 0.3, w: 0.2, h: 0.05 }, role: 'body', confidence: 1 },
+          ] },
+        ],
+      }),
+    );
+    const ids = canvas.pages[0]!.elements.map((e) => e.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it('swaps dimensions for landscape pages', () => {
     const canvas = buildCanvasFromRecognition(
       spec({ pages: [{ size: 'A4', orientation: 'landscape', blocks: [] }] }),

@@ -32,15 +32,15 @@ function mapStyle(style: RecognizedBlock['style']): ElementStyle | undefined {
   if (style.fontSize) out.fontSize = style.fontSize;
   if (style.fontWeight) out.fontWeight = style.fontWeight;
   if (style.align) out.textAlign = style.align;
-  return out;
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function blockToElement(block: RecognizedBlock, dims: { width: number; height: number }): CanvasElement {
+function blockToElement(block: RecognizedBlock, id: string, dims: { width: number; height: number }): CanvasElement {
   const props: Record<string, unknown> =
     block.type === 'text' ? { content: block.text ?? '' } : block.type === 'table' ? { columns: [] } : {};
 
   const el: CanvasElement = {
-    id: block.id,
+    id,
     type: block.type,
     x: Math.round(block.bbox.x * dims.width),
     y: Math.round(block.bbox.y * dims.height),
@@ -70,7 +70,7 @@ export function buildCanvasFromRecognition(spec: RecognizedSpec): CanvasState {
       size: page.size,
       orientation: page.orientation,
       margins: { ...DEFAULT_MARGINS },
-      elements: page.blocks.map((b) => blockToElement(b, dims)),
+      elements: page.blocks.map((b, j) => blockToElement(b, `el-p${i + 1}-${j + 1}`, dims)),
     };
   });
 
