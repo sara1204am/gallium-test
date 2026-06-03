@@ -236,8 +236,8 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
 - **F2 — PDF/Word (RASTERIZAR → VISIÓN, ver Actualización F2 arriba):** dividido en:
   - ✅ **F2a — PDF (síncrono web):** rasterizar 1ª página (pdfjs-dist + @napi-rs/canvas) →
     `recognizeImageToSpec` (visión, §19) → mismo flujo review→generar de F1. Sin worker. (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f2a-pdf.md)
-  - **F2b — DOCX (async worker):** LibreOffice (DOCX→PDF→PNG) en el worker + S3 + tabla
-    `ReportDocumentImport` + WebSocket; la visión corre en web sobre el PNG (§19).
+  - ✅ **F2b — DOCX (async worker):** LibreOffice (DOCX→PDF→PNG) en el worker + S3 + tabla
+    `ReportDocumentImport` + WebSocket; la visión corre en web sobre el PNG (§19). (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f2b-docx.md; worker-en-Docker + LibreOffice verificados)
 - **F3 — Review panel rico:** edición de bbox, reclasificación, sugerencias de binding,
   paleta/theme, confianza.
 - **F4 — Refinar con IA (opcional):** presets + texto libre; segunda pasada sobre el
