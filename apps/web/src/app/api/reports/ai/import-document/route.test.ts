@@ -5,6 +5,8 @@ vi.mock('@/server/services/report-import.service', () => ({
   recognizeImageToSpec: vi.fn(),
   recognizePdfToSpec: vi.fn(),
 }));
+vi.mock('@/server/queues/report-docx-import.queue', () => ({ reportDocxImportQueue: { add: vi.fn().mockResolvedValue({ id: 'job-9' }) } }));
+vi.mock('@/server/storage', () => ({ storage: { put: vi.fn().mockResolvedValue({ key: 'k', etag: 'e' }) } }));
 vi.mock('@/server/http/rate-limit', () => ({ consumeRateLimit: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/server/redis', () => ({ redis: {} }));
 vi.mock('@/server/http/with-auth', () => {
@@ -44,7 +46,7 @@ function makeReq(file: { bytes: Buffer; type: string } | null): Request {
   return new Request('http://localhost/api/reports/ai/import-document', { method: 'POST', body: fd });
 }
 
-const ctx = { user: { id: 'u1' } } as never;
+const ctx = { user: { id: 'u1' }, prisma: { reportDocumentImport: { create: vi.fn().mockResolvedValue({ id: 'imp-9' }), update: vi.fn().mockResolvedValue({}) } } } as never;
 const claims = { sub: 'u1' } as never;
 
 describe('POST import-document', () => {
@@ -84,7 +86,7 @@ describe('POST import-document', () => {
     expect(svc.recognizePdfToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(Buffer));
   });
 
-  it('rejects DOCX as not-yet-supported (F2b)', async () => {
+  it('routes DOCX to the async worker pipeline (202 + importId/jobId)', async () => {
     const { Document, Packer, Paragraph, TextRun } = await import('docx');
     const d = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun('x')] })] }] });
     const docx = await Packer.toBuffer(d);
@@ -92,6 +94,8 @@ describe('POST import-document', () => {
     fd.set('file', new File([new Uint8Array(docx)], 'r.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
     const req = new Request('http://localhost/x', { method: 'POST', body: fd });
     const res = await handleImportDocument({ req, ctx, claims });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(202);
+    const body = await res.json();
+    expect(body).toMatchObject({ async: true, importId: expect.any(String), jobId: 'job-9' });
   });
 });

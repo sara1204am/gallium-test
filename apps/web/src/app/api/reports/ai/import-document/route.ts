@@ -8,14 +8,26 @@ import { HttpError } from '@/server/http/errors';
 import type { RequestContext } from '@/server/http/context';
 import type { AccessClaims } from '@/server/auth/jwt';
 import { recognizeImageToSpec, recognizePdfToSpec } from '@/server/services/report-import.service';
+import { storage } from '@/server/storage';
+import { reportDocxImportQueue } from '@/server/queues/report-docx-import.queue';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// F1: image formats. F2a: PDF added. DOCX/others remain rejected until F2b.
+// F1: image formats. F2a: PDF added. F2b: DOCX routed to async worker pipeline.
 const IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const PDF_MIME = 'application/pdf';
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function isDocx(ft: { mime: string } | undefined, buffer: Buffer, fileName: string): boolean {
+  if (ft?.mime === DOCX_MIME) return true;
+  return (
+    ft?.mime === 'application/zip' &&
+    fileName.toLowerCase().endsWith('.docx') &&
+    buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04
+  );
+}
 
 // Exported for unit testing without the auth/CSRF wrapper.
 export async function handleImportDocument(
@@ -32,8 +44,22 @@ export async function handleImportDocument(
 
   // Magic-byte validation (rules/security.md): trust the bytes, not the label.
   const ft = await fromBuffer(buffer);
+  const fileName = (blob as File).name ?? '';
+  if (isDocx(ft, buffer, fileName)) {
+    const c = ctx as RequestContext;
+    const importId = crypto.randomUUID();
+    const sourceKey = `imports/${importId}/source.docx`;
+    await storage.put(sourceKey, buffer, DOCX_MIME);
+    await c.prisma.reportDocumentImport.create({
+      data: { id: importId, ownerId: claims.sub, status: 'converting', format: 'docx', sourceKey, updatedAt: Date.now() / 1000 },
+    });
+    const job = await reportDocxImportQueue.add('convert', { importId, sourceKey, userId: claims.sub });
+    await c.prisma.reportDocumentImport.update({ where: { id: importId }, data: { jobId: job.id ?? null } });
+    return json({ async: true, importId, jobId: job.id }, 202);
+  }
+
   if (!ft || (!IMAGE_MIME.has(ft.mime) && ft.mime !== PDF_MIME)) {
-    return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME] });
+    return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME, DOCX_MIME] });
   }
 
   try {
