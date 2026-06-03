@@ -46,4 +46,10 @@ describe('recognizedSpecSchema', () => {
     const bad = { ...structuredClone(valid), extra: 1 };
     expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
+
+  it('rejects a stray field inside a block (strict)', () => {
+    const bad = structuredClone(valid);
+    (bad.pages[0].blocks[0] as Record<string, unknown>).extra = 1;
+    expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
+  });
 });

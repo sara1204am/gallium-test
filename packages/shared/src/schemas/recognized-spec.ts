@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { pageSizeSchema, pageOrientationSchema, textAlignSchema } from './report-canvas';
+
 // Unified intermediate artifact produced by document recognition (vision or, in
 // later phases, text-structuring). Blocks carry NORMALIZED bounding boxes (0..1
 // relative to the page) so a deterministic mapper can reproduce the original
@@ -20,47 +22,64 @@ export type RecognizedBlockType = z.infer<typeof recognizedBlockTypeSchema>;
 
 const unit = z.number().min(0).max(1);
 
-export const recognizedBboxSchema = z.object({
-  x: unit,
-  y: unit,
-  w: unit,
-  h: unit,
-});
+export const recognizedBboxSchema = z
+  .object({
+    x: unit,
+    y: unit,
+    w: unit,
+    h: unit,
+  })
+  .strict();
+export type RecognizedBbox = z.infer<typeof recognizedBboxSchema>;
 
-export const recognizedBlockStyleSchema = z.object({
-  color: z.string().optional(),
-  fontSize: z.number().positive().optional(),
-  align: z.enum(['left', 'center', 'right', 'justify']).optional(),
-  fontWeight: z.enum(['normal', 'bold']).optional(),
-});
+export const recognizedBlockStyleSchema = z
+  .object({
+    color: z.string().optional(),
+    fontSize: z.number().positive().optional(),
+    align: textAlignSchema.optional(),
+    fontWeight: z.enum(['normal', 'bold']).optional(),
+  })
+  .strict();
+export type RecognizedBlockStyle = z.infer<typeof recognizedBlockStyleSchema>;
 
-export const recognizedBlockSchema = z.object({
-  id: z.string().min(1),
-  type: recognizedBlockTypeSchema,
-  bbox: recognizedBboxSchema,
-  role: z.enum(['header', 'body', 'footer']),
-  text: z.string().optional(),
-  binding: z.string().optional(),
-  confidence: z.number().min(0).max(1),
-  style: recognizedBlockStyleSchema.optional(),
-});
+export const recognizedBlockSchema = z
+  .object({
+    id: z.string().min(1),
+    type: recognizedBlockTypeSchema,
+    bbox: recognizedBboxSchema,
+    // `role` is an approximation from document recognition. The three values
+    // (header/body/footer) are expanded to canvas bands by a later mapping
+    // step — they are NOT a 1:1 canvas mapping (only block `type` is 1:1).
+    role: z.enum(['header', 'body', 'footer']),
+    text: z.string().optional(),
+    binding: z.string().optional(),
+    confidence: z.number().min(0).max(1),
+    style: recognizedBlockStyleSchema.optional(),
+  })
+  .strict();
 export type RecognizedBlock = z.infer<typeof recognizedBlockSchema>;
 
-export const recognizedPageSchema = z.object({
-  size: z.enum(['A4', 'A3', 'A5', 'Letter', 'Legal']),
-  orientation: z.enum(['portrait', 'landscape']),
-  blocks: z.array(recognizedBlockSchema),
-});
+export const recognizedPageSchema = z
+  .object({
+    size: pageSizeSchema,
+    orientation: pageOrientationSchema,
+    blocks: z.array(recognizedBlockSchema),
+  })
+  .strict();
 export type RecognizedPage = z.infer<typeof recognizedPageSchema>;
+
+export const recognizedPaletteSchema = z
+  .object({
+    primary: z.string(),
+    secondary: z.string(),
+    background: z.string(),
+  })
+  .strict();
 
 export const recognizedSpecSchema = z
   .object({
     pages: z.array(recognizedPageSchema).min(1),
-    palette: z.object({
-      primary: z.string(),
-      secondary: z.string(),
-      background: z.string(),
-    }),
+    palette: recognizedPaletteSchema,
     fontFamily: z.string(),
     detectedVariables: z.array(z.string()),
   })
