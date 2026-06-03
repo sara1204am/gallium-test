@@ -34,7 +34,7 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
         <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
           <tbody>
             {blocks.map((b) => (
-              <tr key={b.id} role="row" style={{ borderTop: '1px solid var(--color-border)' }}>
+              <tr key={b.id} style={{ borderTop: '1px solid var(--color-border)' }}>
                 <td style={{ padding: '4px 6px' }}>
                   <select
                     aria-label={t('blockType')}

@@ -99,7 +99,7 @@ export function buildCanvasFromRecognition(spec: RecognizedSpec): CanvasState {
     const elements = page.blocks.map((b, j) => blockToElement(b, `el-p${i + 1}-${j + 1}`, dims));
     // Shrink oversized elements to fit the page BEFORE overlap resolution; the
     // resolver clamps again after each downward push.
-    elements.forEach((el) => clampToPage(el, dims));
+    for (const el of elements) clampToPage(el, dims);
     resolveOverlaps(elements, dims);
     return {
       id: `page-${i + 1}`,

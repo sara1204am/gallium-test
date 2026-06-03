@@ -214,10 +214,10 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
 
 - **F0 — Contratos & deps:** schemas `RecognizedSpec`/`ExtractionResult` en shared;
   agregar `pdfjs-dist` + `file-type`; task de texto en provider-policy.
-- **F1 — Imagen end-to-end (máximo reuso):** refactor `recognizeTemplate` → emite
+- ✅ **F1 — Imagen end-to-end (máximo reuso):** refactor `recognizeTemplate` → emite
   `RecognizedSpec`; mapper `recognition-to-canvas`; route `import-document` para
   imágenes; review panel mínimo; aplicar (reemplazar / crear). **Entrega ya el caso
-  imagen/captura completo.**
+  imagen/captura completo.** (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f0-f1.md)
 - **F2 — PDF/Word (worker):** job `analyze-document` (pdfjs + mammoth) + queue +
   WebSocket; estructuración por LLM-texto en web; mismo flujo review→generar; tope de
   páginas configurable.
