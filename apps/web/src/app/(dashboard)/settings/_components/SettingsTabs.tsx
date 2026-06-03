@@ -32,7 +32,7 @@ export function SettingsTabs() {
   return (
     <nav
       aria-label={t('heading')}
-      className="flex gap-1 overflow-x-auto border-b border-[var(--color-border)]"
+      className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {TABS.map((tab) => {
         const active = isActive(tab.href);
@@ -42,7 +42,7 @@ export function SettingsTabs() {
             href={tab.href}
             aria-current={active ? 'page' : undefined}
             className={[
-              '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm no-underline transition-colors',
+              'flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm no-underline transition-colors',
               active
                 ? 'border-[var(--color-primary)] font-semibold text-[var(--color-primary)]'
                 : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-fg)]',
