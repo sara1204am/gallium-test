@@ -43,9 +43,11 @@ function logPrompt(
  * Recognize a document image and produce a report-template draft.
  *
  * @param imageBase64 Raw base64 (no `data:` prefix) of a real image.
- * @param mimeType    A real image MIME type (png/jpeg/webp/gif). The route is
- *                    responsible for rejecting non-image uploads — PDF/DOCX
- *                    rasterization is not wired yet.
+ * @param mimeType    A real image MIME type (png/jpeg/webp/gif). The route/service
+ *                    is responsible for converting non-image uploads to an image
+ *                    before calling this: PDF first-page rasterization is wired
+ *                    (F2a, via `recognizePdfToSpec`); DOCX rasterization is not
+ *                    wired yet (F2b).
  */
 export async function recognizeTemplate(
   ctx: RequestContext,
