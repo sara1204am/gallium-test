@@ -105,4 +105,44 @@ describe('buildCanvasFromRecognition', () => {
     expect(canvas.pages[0]!.orientation).toBe('landscape');
     expect(el.w).toBe(842); // width is the long edge in landscape
   });
+
+  it('pushes an overlapping later block below the earlier one (reading order)', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          {
+            size: 'A4',
+            orientation: 'portrait',
+            blocks: [
+              { id: 'a', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.4, h: 0.1 }, role: 'body', confidence: 1 },
+              { id: 'b', type: 'text', bbox: { x: 0.1, y: 0.12, w: 0.4, h: 0.1 }, role: 'body', confidence: 1 },
+            ],
+          },
+        ],
+      }),
+    );
+    const els = canvas.pages[0]!.elements;
+    const a = els[0]!;
+    const b = els[1]!;
+    expect(b.y).toBeGreaterThanOrEqual(a.y + a.h);
+  });
+
+  it('clamps an element that exceeds the page bounds back inside the page', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          {
+            size: 'A4',
+            orientation: 'portrait',
+            blocks: [
+              { id: 'a', type: 'image', bbox: { x: 0.9, y: 0.95, w: 0.3, h: 0.2 }, role: 'body', confidence: 1 },
+            ],
+          },
+        ],
+      }),
+    );
+    const el = canvas.pages[0]!.elements[0]!;
+    expect(el.x + el.w).toBeLessThanOrEqual(595);
+    expect(el.y + el.h).toBeLessThanOrEqual(842);
+  });
 });

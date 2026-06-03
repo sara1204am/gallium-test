@@ -56,21 +56,55 @@ function blockToElement(block: RecognizedBlock, id: string, dims: { width: numbe
   return el;
 }
 
+function clampToPage(el: CanvasElement, dims: { width: number; height: number }): void {
+  el.w = Math.min(el.w, dims.width);
+  el.h = Math.min(el.h, dims.height);
+  el.x = Math.max(0, Math.min(el.x, dims.width - el.w));
+  el.y = Math.max(0, Math.min(el.y, dims.height - el.h));
+}
+
+function overlaps(a: CanvasElement, b: CanvasElement): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+// Reading-order overlap resolution: each element that intersects an already
+// placed one is pushed straight down to just below the lowest intersecting box.
+function resolveOverlaps(elements: CanvasElement[], dims: { width: number; height: number }): void {
+  const placed: CanvasElement[] = [];
+  for (const el of elements) {
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const p of placed) {
+        if (overlaps(el, p)) {
+          el.y = p.y + p.h;
+          moved = true;
+        }
+      }
+    }
+    clampToPage(el, dims);
+    placed.push(el);
+  }
+}
+
 /**
  * Deterministically convert a RecognizedSpec into an editable CanvasState,
  * preserving the source document's spatial layout (normalized bbox -> points).
- * Geometry is rounded to integer points; the optional overlap pass is added in
- * Task 3.
+ * Geometry is rounded to integer points. Overlapping elements are pushed down
+ * in reading order and all elements are clamped to page bounds.
  */
 export function buildCanvasFromRecognition(spec: RecognizedSpec): CanvasState {
   const pages: CanvasPage[] = spec.pages.map((page, i) => {
     const dims = pageDimensions(page.size, page.orientation);
+    const elements = page.blocks.map((b, j) => blockToElement(b, `el-p${i + 1}-${j + 1}`, dims));
+    elements.forEach((el) => clampToPage(el, dims));
+    resolveOverlaps(elements, dims);
     return {
       id: `page-${i + 1}`,
       size: page.size,
       orientation: page.orientation,
       margins: { ...DEFAULT_MARGINS },
-      elements: page.blocks.map((b, j) => blockToElement(b, `el-p${i + 1}-${j + 1}`, dims)),
+      elements,
     };
   });
 
