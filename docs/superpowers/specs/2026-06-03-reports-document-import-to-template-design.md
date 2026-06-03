@@ -40,6 +40,17 @@ subir el documento.
 5. **Decisión B — worker = extracción, web = IA.** El worker no tiene la provider-policy
    de IA; el parseo/rasterizado pesado corre en el worker, la estructuración LLM en web.
 
+> **Actualización F2 (2026-06-03): pipeline SÍNCRONO en web (worker descartado para v1).**
+> Al caer el requisito offline y como el panel de revisión NO muestra el documento
+> original (solo bloques detectados), **no hace falta rasterizar** PDF/Word. Por eso la
+> extracción (pdfjs-dist texto+posiciones para PDF, `mammoth.convertToHtml` para DOCX) y
+> la estructuración LLM (`llm().complete()` vía provider-policy, §19-compliant) corren
+> **síncronas en la ruta web** (`apps/web` corre como proceso Node de larga duración, sin
+> timeout serverless — igual que la imagen en F1). Se descartan, para v1: el job
+> `analyze-document` del worker, la tabla Prisma `ReportDocumentImport` y el WebSocket de
+> progreso. Las secciones "Worker" y "Shared/DB → ReportDocumentImport" de abajo quedan
+> diferidas (re-evaluar si aparecen documentos grandes que requieran async/retries).
+
 ## Ubicación
 
 Todo dentro del diseñador. Componente ancla: **`CopilotCommandBox`**
@@ -218,9 +229,11 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
   `RecognizedSpec`; mapper `recognition-to-canvas`; route `import-document` para
   imágenes; review panel mínimo; aplicar (reemplazar / crear). **Entrega ya el caso
   imagen/captura completo.** (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f0-f1.md)
-- **F2 — PDF/Word (worker):** job `analyze-document` (pdfjs + mammoth) + queue +
-  WebSocket; estructuración por LLM-texto en web; mismo flujo review→generar; tope de
-  páginas configurable.
+- **F2 — PDF/Word (SÍNCRONO en web — ver Actualización F2 arriba):** extender la ruta
+  `import-document` para aceptar PDF/DOCX; extracción en web (pdfjs-dist texto+posiciones
+  · `mammoth.convertToHtml`); estructuración por LLM-texto (`llm().complete`, §19 +
+  `ai_prompt_log`) → `RecognizedSpec`; mismo flujo review→generar (reusa panel/generate/
+  mapper); tope de páginas configurable por ENV. Sin worker, sin migración, sin WebSocket.
 - **F3 — Review panel rico:** edición de bbox, reclasificación, sugerencias de binding,
   paleta/theme, confianza.
 - **F4 — Refinar con IA (opcional):** presets + texto libre; segunda pasada sobre el
