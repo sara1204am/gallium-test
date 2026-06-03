@@ -1,9 +1,3 @@
--- DropIndex
-DROP INDEX "bug_report_embedding_hnsw_idx";
-
--- AlterTable
-ALTER TABLE "bug_report" ALTER COLUMN "updated_at" DROP DEFAULT;
-
 -- CreateTable
 CREATE TABLE "report_document_import" (
     "id" VARCHAR(50) NOT NULL,
