@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Tag } from 'primereact/tag';
 import { Skeleton } from 'primereact/skeleton';
 import { Message } from 'primereact/message';
 import { EmptyState } from '@/components/EmptyState';
@@ -102,7 +101,12 @@ export function PasskeyList({
                     <span className="truncate text-sm font-medium text-[var(--color-fg)]">
                       {label}
                     </span>
-                    {isNew && <Tag value={t('newBadge')} severity="info" />}
+                    {isNew && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-info)]">
+                        <i className="pi pi-star-fill text-[0.7rem]" aria-hidden="true" />
+                        {t('newBadge')}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-0.5 text-xs text-[var(--color-muted)]">
                     {t('created', { date: fmtDate(p.createdAt) })}
@@ -118,6 +122,7 @@ export function PasskeyList({
                   severity="danger"
                   text
                   size="small"
+                  className="!bg-[color-mix(in_srgb,var(--color-danger)_12%,transparent)] hover:!bg-[color-mix(in_srgb,var(--color-danger)_20%,transparent)]"
                 />
               </li>
             );

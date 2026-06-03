@@ -5,13 +5,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Skeleton } from 'primereact/skeleton';
 import { Message } from 'primereact/message';
 import { call, ApiError } from '@/lib/api/client';
 import { EmptyState } from '@/components/EmptyState';
+import { Pill, type PillTone } from '../_components/Pill';
 
 const PAGE_SIZE = 5;
 
@@ -33,26 +33,24 @@ interface UserBugDetail extends UserBugRow {
   userAgent: string | null;
 }
 
-type TagSeverity = 'success' | 'info' | 'warning' | 'danger' | 'secondary' | null;
-
-function statusSeverity(status: string): TagSeverity {
+function statusTone(status: string): PillTone {
   switch (status) {
     case 'open': return 'info';
-    case 'in_progress': return 'warning';
+    case 'in_progress': return 'warn';
     case 'resolved': return 'success';
-    case 'closed': return 'secondary';
+    case 'closed': return 'neutral';
     case 'escalated': return 'danger';
-    default: return null;
+    default: return 'neutral';
   }
 }
 
-function severitySeverity(sev: string | null): TagSeverity {
+function severityTone(sev: string | null): PillTone {
   switch (sev) {
-    case 'low': return 'secondary';
+    case 'low': return 'neutral';
     case 'medium': return 'info';
-    case 'high': return 'warning';
+    case 'high': return 'warn';
     case 'critical': return 'danger';
-    default: return 'secondary';
+    default: return 'neutral';
   }
 }
 
@@ -150,31 +148,12 @@ export function UserBugReportsClient() {
           <Column
             field="status"
             header={t('columnStatus')}
-            body={(r: UserBugRow) => (
-              <Tag value={tStatus(r.status)} severity={statusSeverity(r.status) ?? undefined} />
-            )}
+            body={(r: UserBugRow) => <Pill tone={statusTone(r.status)} dot label={tStatus(r.status)} />}
           />
           <Column
             field="createdAt"
             header={t('columnDate')}
             body={(r: UserBugRow) => new Date(r.createdAt).toLocaleDateString()}
-          />
-          <Column
-            style={{ width: '3rem' }}
-            body={(r: UserBugRow) => (
-              <Button
-                icon="pi pi-chevron-right"
-                text
-                rounded
-                size="small"
-                aria-label={t('openDetail')}
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  setOpenId(r.id);
-                }}
-                type="button"
-              />
-            )}
           />
         </DataTable>
       </div>
@@ -222,11 +201,8 @@ export function UserBugReportsClient() {
         {detail && !detailQuery.isPending && !detailQuery.isError && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Tag value={tStatus(detail.status)} severity={statusSeverity(detail.status) ?? undefined} />
-              <Tag
-                value={`${t('severity')}: ${detail.severity}`}
-                severity={severitySeverity(detail.severity) ?? undefined}
-              />
+              <Pill tone={statusTone(detail.status)} dot label={tStatus(detail.status)} />
+              <Pill tone={severityTone(detail.severity)} label={`${t('severity')}: ${detail.severity}`} />
               <span className="ms-auto text-xs text-[var(--color-muted)]">
                 {t('reported')} {new Date(detail.createdAt).toLocaleString()}
               </span>

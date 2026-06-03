@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Tag } from 'primereact/tag';
 import type { UserProfile } from '@/lib/api/user';
 import { SettingsSection } from '../../_components/SettingsSection';
+import { Pill } from '../../_components/Pill';
 
 export function ProfileEmailReadOnly({ profile }: { profile: UserProfile }) {
   const t = useTranslations('dashboardPages.settings.profile.email');
@@ -15,9 +15,9 @@ export function ProfileEmailReadOnly({ profile }: { profile: UserProfile }) {
           {profile.email ?? '—'}
         </span>
         {profile.emailVerified ? (
-          <Tag value={t('verified')} icon="pi pi-verified" severity="success" />
+          <Pill tone="success" icon="pi pi-verified" label={t('verified')} />
         ) : (
-          <Tag value={t('unverified')} icon="pi pi-exclamation-triangle" severity="warning" />
+          <Pill tone="warn" icon="pi pi-exclamation-triangle" label={t('unverified')} />
         )}
       </div>
     </SettingsSection>
