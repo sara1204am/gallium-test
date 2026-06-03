@@ -4,6 +4,7 @@ import { UnauthorizedError, ForbiddenError } from '@/server/http/errors';
 import { enforceForUser } from '@/server/auth/acl';
 import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
 import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
+import { rasterizePdfFirstPage } from '@/server/reports/import/rasterize-pdf';
 
 /** Recognize an uploaded image into a RecognizedSpec (vision path). Block ids are
  *  normalized to be deterministic + globally unique: the model can emit duplicate
@@ -21,6 +22,15 @@ export async function recognizeImageToSpec(
       blocks: p.blocks.map((b, bi) => ({ ...b, id: `p${pi + 1}b${bi + 1}` })),
     })),
   };
+}
+
+/** Rasterize a PDF's first page to PNG and run the §19 vision path on it.
+ *  Brief §19.1: "PDF → primera página como PNG → runVision". Reuses the image
+ *  pipeline (recognizeImageToSpec) verbatim — same provider-policy logging and
+ *  block-id normalization. */
+export async function recognizePdfToSpec(ctx: RequestContext, buffer: Buffer): Promise<RecognizedSpec> {
+  const { firstPagePng } = await rasterizePdfFirstPage(buffer);
+  return recognizeImageToSpec(ctx, firstPagePng.toString('base64'), 'image/png');
 }
 
 /** Deterministically build an editable canvas from a (possibly user-edited) spec. */

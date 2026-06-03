@@ -3,13 +3,16 @@ import type { RecognizedSpec } from '@ga10/shared';
 
 vi.mock('@/server/reports/ai/template-recognizer', () => ({ recognizeTemplate: vi.fn() }));
 vi.mock('@/server/auth/acl', () => ({ enforceForUser: vi.fn().mockResolvedValue(true) }));
+vi.mock('@/server/reports/import/rasterize-pdf', () => ({ rasterizePdfFirstPage: vi.fn() }));
 
 import * as recognizer from '@/server/reports/ai/template-recognizer';
 import * as acl from '@/server/auth/acl';
+import * as rasterMod from '@/server/reports/import/rasterize-pdf';
 import {
   generateCanvasFromSpec,
   createTemplateFromSpec,
   recognizeImageToSpec,
+  recognizePdfToSpec,
 } from './report-import.service';
 
 const spec: RecognizedSpec = {
@@ -87,5 +90,21 @@ describe('report-import.service', () => {
     const canvas = generateCanvasFromSpec(spec);
     await expect(createTemplateFromSpec(c, canvas, spec, 'X')).rejects.toThrow();
     expect(c.prisma.reportTemplate.create).not.toHaveBeenCalled();
+  });
+
+  it('recognizePdfToSpec rasterizes then runs the vision path and normalizes ids', async () => {
+    vi.mocked(rasterMod.rasterizePdfFirstPage).mockResolvedValue({ pageCount: 1, firstPagePng: Buffer.from([0x89, 0x50, 0x4e, 0x47]) });
+    vi.mocked(recognizer.recognizeTemplate).mockResolvedValue({
+      pages: [{ size: 'A4', orientation: 'portrait', blocks: [
+        { id: 'zzz', type: 'text', bbox: { x: 0, y: 0, w: 0.1, h: 0.1 }, role: 'body', confidence: 1 },
+      ] }],
+      palette: { primary: '#000', secondary: '#666', background: '#fff' },
+      fontFamily: 'sans-serif',
+      detectedVariables: [],
+    });
+    const out = await recognizePdfToSpec(ctx(), Buffer.from('pdf-bytes'));
+    expect(rasterMod.rasterizePdfFirstPage).toHaveBeenCalledWith(expect.any(Buffer));
+    expect(recognizer.recognizeTemplate).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
+    expect(out.pages[0]!.blocks[0]!.id).toBe('p1b1');
   });
 });
