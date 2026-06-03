@@ -115,4 +115,22 @@ describe('useDocumentImport', () => {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     expect(result.current.spec?.pages[0]?.blocks).toHaveLength(SPEC.pages[0]!.blocks.length);
   });
+
+  it('stores previewImage from the analyze response and edits bbox/binding', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ spec: SPEC, previewImage: 'PVDATA' }) }));
+    const { result } = renderHook(() => useDocumentImport());
+    const png = new File([new Uint8Array([1])], 'r.png', { type: 'image/png' });
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    expect(result.current.previewImage).toBe('PVDATA');
+
+    const id = result.current.spec!.pages[0]!.blocks[0]!.id;
+    act(() => result.current.setBlockBbox(id, { x: 0.2, y: 0.3, w: 0.4, h: 0.1 }));
+    expect(result.current.spec!.pages[0]!.blocks[0]!.bbox).toEqual({ x: 0.2, y: 0.3, w: 0.4, h: 0.1 });
+
+    act(() => result.current.setBlockBinding(id, 'persona.nombre'));
+    expect(result.current.spec!.pages[0]!.blocks[0]!.binding).toBe('persona.nombre');
+    act(() => result.current.setBlockBinding(id, ''));
+    expect(result.current.spec!.pages[0]!.blocks[0]!.binding).toBeUndefined();
+  });
 });

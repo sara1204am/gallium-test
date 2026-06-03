@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CanvasState, RecognizedBlockType, RecognizedSpec } from '@ga10/shared';
+import type { CanvasState, RecognizedBlockType, RecognizedBbox, RecognizedSpec } from '@ga10/shared';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { getCsrfToken } from '@/lib/api/client';
 
@@ -16,9 +16,12 @@ export interface UseDocumentImport {
   status: ImportStatus;
   spec: RecognizedSpec | null;
   errorCode: string | null;
+  previewImage: string | null;
   analyze: (file: File, instruction?: string) => Promise<void>;
   deleteBlock: (id: string) => void;
   setBlockType: (id: string, type: RecognizedBlockType) => void;
+  setBlockBbox: (id: string, bbox: RecognizedBbox) => void;
+  setBlockBinding: (id: string, binding: string) => void;
   generate: (mode: ApplyMode, templateName?: string) => Promise<GenerateResult | null>;
   refine: (instruction: string) => Promise<void>;
   reset: () => void;
@@ -28,6 +31,7 @@ export function useDocumentImport(): UseDocumentImport {
   const [status, setStatus] = useState<ImportStatus>('idle');
   const [spec, setSpec] = useState<RecognizedSpec | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   const pendingRef = useRef<{ jobId: string; importId: string } | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,8 +53,9 @@ export function useDocumentImport(): UseDocumentImport {
         const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(b.error?.code ?? `error_${res.status}`);
       }
-      const data = (await res.json()) as { spec: RecognizedSpec };
+      const data = (await res.json()) as { spec: RecognizedSpec; previewImage?: string };
       setSpec(data.spec);
+      setPreviewImage(data.previewImage ?? null);
       setStatus('review');
     } catch (err) {
       setErrorCode(err instanceof Error ? err.message : 'error');
@@ -96,7 +101,7 @@ export function useDocumentImport(): UseDocumentImport {
         const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
         throw new Error(body.error?.code ?? `error_${res.status}`);
       }
-      const data = (await res.json()) as { spec?: RecognizedSpec; async?: boolean; importId?: string; jobId?: string };
+      const data = (await res.json()) as { spec?: RecognizedSpec; previewImage?: string; async?: boolean; importId?: string; jobId?: string };
       if (data.async && data.importId && data.jobId) {
         pendingRef.current = { jobId: data.jobId, importId: data.importId };
         setStatus('converting');
@@ -108,7 +113,7 @@ export function useDocumentImport(): UseDocumentImport {
         }, 120_000);
         return;
       }
-      if (data.spec) { setSpec(data.spec); setStatus('review'); return; }
+      if (data.spec) { setSpec(data.spec); setPreviewImage(data.previewImage ?? null); setStatus('review'); return; }
       throw new Error('bad_response');
     } catch (err) {
       setErrorCode(err instanceof Error ? err.message : 'error');
@@ -128,6 +133,33 @@ export function useDocumentImport(): UseDocumentImport {
     setSpec((s) =>
       s
         ? { ...s, pages: s.pages.map((p) => ({ ...p, blocks: p.blocks.map((b) => (b.id === id ? { ...b, type } : b)) })) }
+        : s,
+    );
+  }, []);
+
+  const setBlockBbox = useCallback((id: string, bbox: RecognizedBbox) => {
+    setSpec((s) =>
+      s
+        ? { ...s, pages: s.pages.map((p) => ({ ...p, blocks: p.blocks.map((b) => (b.id === id ? { ...b, bbox } : b)) })) }
+        : s,
+    );
+  }, []);
+
+  const setBlockBinding = useCallback((id: string, binding: string) => {
+    const trimmed = binding.trim();
+    setSpec((s) =>
+      s
+        ? {
+            ...s,
+            pages: s.pages.map((p) => ({
+              ...p,
+              blocks: p.blocks.map((b) => {
+                if (b.id !== id) return b;
+                if (!trimmed) { const { binding: _binding, ...rest } = b; return rest; }
+                return { ...b, binding: trimmed };
+              }),
+            })),
+          }
         : s,
     );
   }, []);
@@ -190,7 +222,8 @@ export function useDocumentImport(): UseDocumentImport {
     setStatus('idle');
     setSpec(null);
     setErrorCode(null);
+    setPreviewImage(null);
   }, [clearPending]);
 
-  return { status, spec, errorCode, analyze, deleteBlock, setBlockType, generate, refine, reset };
+  return { status, spec, errorCode, previewImage, analyze, deleteBlock, setBlockType, setBlockBbox, setBlockBinding, generate, refine, reset };
 }
