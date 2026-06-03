@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useDocumentImport } from './useDocumentImport';
+
+const SPEC = {
+  pages: [{ size: 'A4', orientation: 'portrait', blocks: [
+    { id: 'b1', type: 'text', bbox: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, role: 'header', text: 'X', confidence: 1 },
+    { id: 'b2', type: 'image', bbox: { x: 0.1, y: 0.3, w: 0.2, h: 0.1 }, role: 'body', confidence: 1 },
+  ] }],
+  palette: { primary: '#000', secondary: '#666', background: '#fff' },
+  fontFamily: 'sans-serif',
+  detectedVariables: [],
+};
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ spec: SPEC }) }));
+});
+afterEach(() => vi.restoreAllMocks());
+
+const png = new File([new Uint8Array([1])], 'r.png', { type: 'image/png' });
+
+describe('useDocumentImport', () => {
+  it('moves idle -> analyzing -> review and stores the spec', async () => {
+    const { result } = renderHook(() => useDocumentImport());
+    expect(result.current.status).toBe('idle');
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    expect(result.current.spec?.pages[0]?.blocks).toHaveLength(2);
+  });
+
+  it('deleteBlock removes a block from the working spec', async () => {
+    const { result } = renderHook(() => useDocumentImport());
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    act(() => result.current.deleteBlock('b1'));
+    expect(result.current.spec?.pages[0]?.blocks.map((b) => b.id)).toEqual(['b2']);
+  });
+
+  it('setBlockType reclassifies a block', async () => {
+    const { result } = renderHook(() => useDocumentImport());
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    act(() => result.current.setBlockType('b2', 'qr'));
+    expect(result.current.spec?.pages[0]?.blocks.find((b) => b.id === 'b2')?.type).toBe('qr');
+  });
+
+  it('reset returns to idle and clears the spec', async () => {
+    const { result } = renderHook(() => useDocumentImport());
+    await act(async () => { await result.current.analyze(png); });
+    await waitFor(() => expect(result.current.status).toBe('review'));
+    act(() => result.current.reset());
+    expect(result.current.status).toBe('idle');
+    expect(result.current.spec).toBeNull();
+  });
+});
