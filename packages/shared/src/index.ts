@@ -21,3 +21,5 @@ export * from './types/route-modal';
 export * from './types/library-upload';
 export * from './schemas/library';
 export * from './dsl/index';
+export * from './types/anonymizer';
+export * from './anonymizer-faker';

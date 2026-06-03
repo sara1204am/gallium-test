@@ -219,13 +219,13 @@ describe('office.service — deleteOfficeService', () => {
 
   it('throws NotFoundError when office not found', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
-    vi.mocked(repo.findOfficeById).mockResolvedValue(null);
+    vi.mocked(repo.findOfficeByIdIncludingDeleted).mockResolvedValue(null);
     await expect(deleteOfficeService(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('soft-deletes office when permitted and found', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
-    vi.mocked(repo.findOfficeById).mockResolvedValue(fakeOffice);
+    vi.mocked(repo.findOfficeByIdIncludingDeleted).mockResolvedValue(fakeOffice);
     vi.mocked(repo.softDeleteOffice).mockResolvedValue(undefined);
     await expect(deleteOfficeService(ctx, 'o1')).resolves.toBeUndefined();
     expect(repo.softDeleteOffice).toHaveBeenCalledWith({}, 'o1');

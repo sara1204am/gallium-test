@@ -1836,6 +1836,257 @@
         "fieldsRedacted": "Champs expurgés",
         "requested": "Demandé",
         "completed": "Terminé"
+      },
+      "anonymizeRecordSub": "[TODO] Pick an entity and the PII fields to replace with [REDACTED].",
+      "entityTypes": {
+        "beneficiary": "[TODO] Beneficiary",
+        "user": "[TODO] User",
+        "office": "[TODO] Office"
+      },
+      "wizard": {
+        "step1": "[TODO] Select entity",
+        "step2": "[TODO] Fields to anonymize",
+        "back": "[TODO] Back"
+      },
+      "step1": {
+        "entityTypeLabel": "[TODO] Entity type",
+        "searchLabel": "[TODO] Search entity",
+        "searchPlaceholder": "[TODO] Type at least 2 characters…",
+        "searching": "[TODO] Searching…",
+        "noResults": "[TODO] No results found.",
+        "aiToggle": "[TODO] Use AI to detect PII fields",
+        "aiHint": "[TODO] When off, the static sensitive-field map is used. No external data is sent.",
+        "aiWarningTitle": "[TODO] Field names will be sent to an external AI service",
+        "aiWarningBody": "[TODO] Only field names (never their values) are sent for PII detection. The call is recorded in ai_prompt_log.",
+        "detect": "[TODO] Detect fields",
+        "aiDone": "[TODO] AI detection complete",
+        "aiDoneBody": "[TODO] {count, plural, one {# field} other {# fields}} flagged as PII. You can adjust the selection.",
+        "detectError": "[TODO] Could not load fields"
+      },
+      "step2": {
+        "templates": "[TODO] Templates:",
+        "irreversibleTitle": "[TODO] This action is irreversible",
+        "irreversibleBody": "[TODO] The selected fields will be permanently replaced with [REDACTED]. Original values are not stored.",
+        "aiBadge": "[TODO] AI",
+        "anonymizeN": "[TODO] Anonymize — {count, plural, one {# field} other {# fields}}",
+        "defaultRule": "[TODO] Default redaction",
+        "applyToAllHint": "[TODO] Pick a preset to apply it to all selected fields."
+      },
+      "templates": {
+        "basic": "[TODO] Basic sensitive data",
+        "full": "[TODO] Full anonymization",
+        "identity": "[TODO] Identity"
+      },
+      "presets": {
+        "button": "[TODO] Presets",
+        "title": "[TODO] Anonymization presets",
+        "systemHeader": "[TODO] System presets",
+        "customHeader": "[TODO] Your custom presets",
+        "new": "[TODO] New",
+        "apply": "[TODO] Apply",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "empty": "[TODO] No custom presets yet. Click \"New\" to build one from the current field selection.",
+        "loading": "[TODO] Loading presets…",
+        "noDescription": "[TODO] No description.",
+        "confirmDelete": "[TODO] Delete preset \"{name}\"? This cannot be undone.",
+        "editor": {
+          "newTitle": "[TODO] New preset",
+          "editTitle": "[TODO] Edit \"{name}\"",
+          "name": "[TODO] Name",
+          "description": "[TODO] Description",
+          "descriptionPlaceholder": "[TODO] Short summary of what this preset redacts",
+          "icon": "[TODO] Icon (PrimeIcons class, e.g. pi-shield)",
+          "fields": "[TODO] Fields to include",
+          "cancel": "[TODO] Cancel",
+          "create": "[TODO] Create preset",
+          "save": "[TODO] Save changes",
+          "namePlaceholder": "[TODO] e.g. European full name",
+          "iconPlaceholder": "[TODO] PrimeIcons class, e.g. pi-shield",
+          "rule": "[TODO] Faker rule",
+          "livePreview": "[TODO] Live preview"
+        },
+        "toast": {
+          "createdTitle": "[TODO] Preset created",
+          "createdBody": "[TODO] Your preset is now available in the list.",
+          "deletedTitle": "[TODO] Preset deleted",
+          "errorTitle": "[TODO] Could not save preset",
+          "errorBody": "[TODO] Check the form and try again.",
+          "nameRequired": "[TODO] Name is required.",
+          "fieldsRequired": "[TODO] Pick at least one field.",
+          "editPending": "[TODO] Editing existing presets is not enabled yet — delete and re-create instead.",
+          "appliedTitle": "[TODO] Preset applied",
+          "appliedBody": "[TODO] \"{name}\" — {count, plural, one {# field selected} other {# fields selected}}.",
+          "appliedNoFields": "[TODO] Preset saved for next step",
+          "appliedNoFieldsBody": "[TODO] \"{name}\" will be applied once fields are detected for the selected entity.",
+          "updatedTitle": "[TODO] Preset updated",
+          "updatedBody": "[TODO] Changes saved.",
+          "deletedBody": "[TODO] “{name}” has been removed.",
+          "ruleRequired": "[TODO] Pick a faker rule."
+        },
+        "use": "[TODO] Use",
+        "customize": "[TODO] Customize",
+        "preview": "[TODO] Preview",
+        "previewLoading": "[TODO] Loading preview…",
+        "previewError": "[TODO] Preview unavailable",
+        "presetMissing": "[TODO] Preset no longer exists",
+        "ruleGroup": {
+          "random": "[TODO] Random",
+          "person": "[TODO] Person",
+          "internet": "[TODO] Internet",
+          "date": "[TODO] Date"
+        },
+        "system": {
+          "random_numeric": {
+            "name": "[TODO] Random number",
+            "description": "[TODO] Random integer 0–99999."
+          },
+          "random_uuid": {
+            "name": "[TODO] Random UUID",
+            "description": "[TODO] Random RFC 4122 v4 identifier."
+          },
+          "random_word": {
+            "name": "[TODO] Random word",
+            "description": "[TODO] Single random English word."
+          },
+          "person_firstName": {
+            "name": "[TODO] First name",
+            "description": "[TODO] Random common first name."
+          },
+          "person_lastName": {
+            "name": "[TODO] Last name",
+            "description": "[TODO] Random common last name."
+          },
+          "person_fullName": {
+            "name": "[TODO] Full name",
+            "description": "[TODO] Random first + last name."
+          },
+          "internet_email": {
+            "name": "[TODO] Email address",
+            "description": "[TODO] Random realistic email address."
+          },
+          "internet_url": {
+            "name": "[TODO] URL",
+            "description": "[TODO] Random web URL."
+          },
+          "date_past": {
+            "name": "[TODO] Past date",
+            "description": "[TODO] Random date in the last 10 years."
+          },
+          "date_birthdate": {
+            "name": "[TODO] Birth date",
+            "description": "[TODO] Random birth date for an adult."
+          }
+        }
+      },
+      "confirm": {
+        "title": "[TODO] Confirm anonymization",
+        "body": "[TODO] {count, plural, one {# field} other {# fields}} will be anonymized in {type} {id}. This action is irreversible and cannot be undone.",
+        "bulkTitle": "[TODO] Confirm bulk anonymization",
+        "bulkBody": "[TODO] {count} individual anonymization jobs will be created. Each entity gets its own audit-log entry.",
+        "andMore": "[TODO] … and {count} more",
+        "irreversibleAll": "[TODO] This action is irreversible for all {count} entities.",
+        "cancel": "[TODO] Cancel",
+        "confirm": "[TODO] Anonymize",
+        "confirmBulk": "[TODO] Anonymize {count} entities"
+      },
+      "grace": {
+        "startedTitle": "[TODO] Grace period started",
+        "startedBody": "[TODO] You have 5 seconds to cancel.",
+        "startedBodyBulk": "[TODO] 5 seconds to cancel the batch.",
+        "running": "[TODO] Anonymization will start in {secs, plural, one {# second} other {# seconds}}…",
+        "runningHint": "[TODO] You can cancel before the job is enqueued.",
+        "pausedTitle": "[TODO] Paused",
+        "pausedBody": "[TODO] You switched tabs. Resume to continue the countdown.",
+        "cancelNow": "[TODO] Cancel now",
+        "resume": "[TODO] Resume",
+        "cancelled": "[TODO] Anonymization cancelled",
+        "cancelledBulk": "[TODO] Batch cancelled"
+      },
+      "progress": {
+        "pending": "[TODO] Queued…",
+        "detecting": "[TODO] Detecting PII fields…",
+        "analyzing": "[TODO] Analyzing fields…",
+        "redacting": "[TODO] Redacting fields…",
+        "completing": "[TODO] Finishing…",
+        "done": "[TODO] Completed",
+        "failed": "[TODO] Error"
+      },
+      "job": {
+        "successTitle": "[TODO] Anonymization completed",
+        "successBody": "[TODO] {count, plural, one {# field} other {# fields}} redacted.",
+        "errorTitle": "[TODO] Anonymization error",
+        "errorBody": "[TODO] redact_error · the job was marked FAILED.",
+        "duplicateTitle": "[TODO] Operation in progress",
+        "duplicateBody": "[TODO] An anonymization operation is already in progress for this entity."
+      },
+      "stats": {
+        "total": "[TODO] Total anonymizations",
+        "last30": "[TODO] Last 30 days",
+        "top": "[TODO] Most redacted fields",
+        "rate": "[TODO] Success rate",
+        "noData": "[TODO] No data",
+        "viewAll": "[TODO] View all",
+        "viewFailed": "[TODO] View failed in the log"
+      },
+      "audit": {
+        "title": "[TODO] Audit log",
+        "subtitle": "[TODO] All anonymization operations performed.",
+        "refresh": "[TODO] Refresh",
+        "onlyFailed": "[TODO] Failed only",
+        "loadMore": "[TODO] Load more",
+        "updated": "[TODO] Log updated",
+        "emptyTitle": "[TODO] No anonymization records",
+        "emptyBody": "[TODO] When you run an anonymization it will appear here with its status and redacted fields.",
+        "errorTitle": "[TODO] Could not load the log",
+        "errorBody": "[TODO] Network error querying /api/admin/anonymizer.",
+        "retry": "[TODO] Retry",
+        "columns": {
+          "entityType": "[TODO] Type",
+          "entityId": "[TODO] ID",
+          "status": "[TODO] Status",
+          "fieldsRedacted": "[TODO] Redacted fields",
+          "requestedBy": "[TODO] Requested by",
+          "requested": "[TODO] Requested",
+          "completed": "[TODO] Completed"
+        }
+      },
+      "states": {
+        "errorTitle": "[TODO] Something went wrong",
+        "errorBody": "[TODO] Error: failed_to_fetch · 500",
+        "retry": "[TODO] Retry"
+      },
+      "bulk": {
+        "metaTitle": "[TODO] Bulk anonymize — Gallium Admin",
+        "breadcrumb": "[TODO] Bulk",
+        "title": "[TODO] Bulk anonymization",
+        "subtitle": "[TODO] Select several rows to anonymize them as a batch. Each entity generates an individual job with its own audit record.",
+        "listTitle": "[TODO] Beneficiaries",
+        "listSubtitle": "[TODO] {count} records · limit of 50 entities per batch.",
+        "selectedN": "[TODO] {count, plural, one {# entity selected} other {# entities selected}}",
+        "anonymizeSelected": "[TODO] Anonymize selected",
+        "clearSelection": "[TODO] Clear selection",
+        "queued": "[TODO] Queued",
+        "omittedTitle": "[TODO] {count, plural, one {# entity omitted} other {# entities omitted}}",
+        "omittedBody": "[TODO] They already have an anonymization job in progress and are excluded from the batch.",
+        "fieldsTitle": "[TODO] Fields to anonymize",
+        "fieldsNote": "[TODO] The mapping is applied uniformly to the {count} selected entities (all of type {type}).",
+        "redactCount": "[TODO] {fields} fields × {entities} entities will be redacted. Irreversible.",
+        "processing": "[TODO] Processing {current} of {total}…",
+        "completed": "[TODO] Batch completed · {done} succeeded, {failed} failed",
+        "completedSummary": "[TODO] Batch completed · {done} succeeded, {failed} failed · {done} entries added to the log.",
+        "counters": {
+          "done": "[TODO] completed",
+          "running": "[TODO] in progress",
+          "pending": "[TODO] pending",
+          "failed": "[TODO] failed"
+        },
+        "columns": {
+          "name": "[TODO] Name",
+          "email": "[TODO] Email",
+          "office": "[TODO] Office",
+          "status": "[TODO] Status"
+        }
       }
     },
     "audit": {

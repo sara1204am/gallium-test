@@ -2806,28 +2806,251 @@
     "anonymizer": {
       "metaTitle": "Anonymizer — Gallium Admin",
       "breadcrumb": "Anonymizer",
-      "title": "PII Anonymizer",
-      "subtitle": "Detect and redact personally identifiable information from entity records. Requires super_admin role. All operations are audited.",
-      "failedToLoadLogs": "Failed to load logs",
-      "jobQueued": "Anonymization job queued. Results will appear in the log below.",
+      "title": "Anonymizer",
       "anonymizeRecord": "Anonymize a record",
-      "entityType": "Entity type",
-      "beneficiary": "Beneficiary",
-      "entityIdLabel": "Entity ID (UUID)",
-      "queuing": "Queuing…",
-      "anonymize": "Anonymize",
-      "auditLog": "Audit log",
-      "refresh": "Refresh",
-      "loading": "Loading…",
-      "noRequests": "No anonymization requests yet.",
-      "columns": {
-        "entityType": "Entity type",
-        "entityId": "Entity ID",
-        "status": "Status",
-        "fieldsRedacted": "Fields redacted",
-        "requested": "Requested",
-        "completed": "Completed"
-      }
+      "anonymizeRecordSub": "Pick an entity and the PII fields to replace with [REDACTED].",
+      "entityTypes": {
+        "beneficiary": "Beneficiary",
+        "user": "User",
+        "office": "Office"
+      },
+      "wizard": {
+        "step1": "Select entity",
+        "step2": "Fields to anonymize",
+        "back": "Back"
+      },
+      "step1": {
+        "entityTypeLabel": "Entity type",
+        "searchLabel": "Search entity",
+        "searchPlaceholder": "Type at least 2 characters…",
+        "searching": "Searching…",
+        "noResults": "No results found.",
+        "aiToggle": "Use AI to detect PII fields",
+        "aiHint": "When off, the static sensitive-field map is used. No external data is sent.",
+        "aiWarningTitle": "Field names will be sent to an external AI service",
+        "aiWarningBody": "Only field names (never their values) are sent for PII detection. The call is recorded in ai_prompt_log.",
+        "detect": "Detect fields",
+        "aiDone": "AI detection complete",
+        "aiDoneBody": "{count, plural, one {# field} other {# fields}} flagged as PII. You can adjust the selection.",
+        "detectError": "Could not load fields"
+      },
+      "step2": {
+        "irreversibleTitle": "This action is irreversible",
+        "irreversibleBody": "The selected fields will be permanently replaced with [REDACTED]. Original values are not stored.",
+        "aiBadge": "AI",
+        "anonymizeN": "Anonymize — {count, plural, one {# field} other {# fields}}",
+        "defaultRule": "Default redaction",
+        "applyToAllHint": "Pick a preset to apply it to all selected fields."
+      },
+      "presets": {
+        "button": "Presets",
+        "title": "Anonymization presets",
+        "systemHeader": "System presets",
+        "customHeader": "Your custom presets",
+        "new": "New",
+        "use": "Use",
+        "customize": "Customize",
+        "edit": "Edit",
+        "delete": "Delete",
+        "loading": "Loading presets…",
+        "empty": "No custom presets yet. Click \"New\" to build one.",
+        "noDescription": "No description.",
+        "confirmDelete": "Delete preset \"{name}\"? This cannot be undone.",
+        "preview": "Preview",
+        "previewLoading": "Loading preview…",
+        "previewError": "Preview unavailable",
+        "presetMissing": "Preset no longer exists",
+        "ruleGroup": {
+          "random": "Random",
+          "person": "Person",
+          "internet": "Internet",
+          "date": "Date"
+        },
+        "system": {
+          "random_numeric": {
+            "name": "Random number",
+            "description": "Random integer 0–99999."
+          },
+          "random_uuid": {
+            "name": "Random UUID",
+            "description": "Random RFC 4122 v4 identifier."
+          },
+          "random_word": {
+            "name": "Random word",
+            "description": "Single random English word."
+          },
+          "person_firstName": {
+            "name": "First name",
+            "description": "Random common first name."
+          },
+          "person_lastName": {
+            "name": "Last name",
+            "description": "Random common last name."
+          },
+          "person_fullName": {
+            "name": "Full name",
+            "description": "Random first + last name."
+          },
+          "internet_email": {
+            "name": "Email address",
+            "description": "Random realistic email address."
+          },
+          "internet_url": {
+            "name": "URL",
+            "description": "Random web URL."
+          },
+          "date_past": {
+            "name": "Past date",
+            "description": "Random date in the last 10 years."
+          },
+          "date_birthdate": {
+            "name": "Birth date",
+            "description": "Random birth date for an adult."
+          }
+        },
+        "editor": {
+          "newTitle": "New preset",
+          "editTitle": "Edit \"{name}\"",
+          "name": "Name",
+          "namePlaceholder": "e.g. European full name",
+          "description": "Description",
+          "descriptionPlaceholder": "Short summary of what this preset redacts",
+          "icon": "Icon",
+          "iconPlaceholder": "PrimeIcons class, e.g. pi-shield",
+          "rule": "Faker rule",
+          "livePreview": "Live preview",
+          "cancel": "Cancel",
+          "create": "Create preset",
+          "save": "Save changes"
+        },
+        "toast": {
+          "createdTitle": "Preset created",
+          "createdBody": "Your preset is now available in the list.",
+          "updatedTitle": "Preset updated",
+          "updatedBody": "Changes saved.",
+          "deletedTitle": "Preset deleted",
+          "deletedBody": "“{name}” has been removed.",
+          "appliedTitle": "Preset applied",
+          "appliedBody": "“{name}” applied to {count, plural, one {# field} other {# fields}}.",
+          "appliedNoFields": "Preset not applied",
+          "appliedNoFieldsBody": "Select at least one field before picking a preset.",
+          "errorTitle": "Could not save preset",
+          "errorBody": "Check the form and try again.",
+          "nameRequired": "Name is required.",
+          "ruleRequired": "Pick a faker rule."
+        }
+      },
+      "confirm": {
+        "title": "Confirm anonymization",
+        "body": "{count, plural, one {# field} other {# fields}} will be anonymized in {type} {id}. This action is irreversible and cannot be undone.",
+        "bulkTitle": "Confirm bulk anonymization",
+        "bulkBody": "{count} individual anonymization jobs will be created. Each entity gets its own audit-log entry.",
+        "andMore": "… and {count} more",
+        "irreversibleAll": "This action is irreversible for all {count} entities.",
+        "cancel": "Cancel",
+        "confirm": "Anonymize",
+        "confirmBulk": "Anonymize {count} entities"
+      },
+      "grace": {
+        "startedTitle": "Grace period started",
+        "startedBody": "You have 5 seconds to cancel.",
+        "startedBodyBulk": "5 seconds to cancel the batch.",
+        "running": "Anonymization will start in {secs, plural, one {# second} other {# seconds}}…",
+        "runningHint": "You can cancel before the job is enqueued.",
+        "pausedTitle": "Paused",
+        "pausedBody": "You switched tabs. Resume to continue the countdown.",
+        "cancelNow": "Cancel now",
+        "resume": "Resume",
+        "cancelled": "Anonymization cancelled",
+        "cancelledBulk": "Batch cancelled"
+      },
+      "progress": {
+        "pending": "Queued…",
+        "detecting": "Detecting PII fields…",
+        "analyzing": "Analyzing fields…",
+        "redacting": "Redacting fields…",
+        "completing": "Finishing…",
+        "done": "Completed",
+        "failed": "Error"
+      },
+      "job": {
+        "successTitle": "Anonymization completed",
+        "successBody": "{count, plural, one {# field} other {# fields}} redacted.",
+        "errorTitle": "Anonymization error",
+        "errorBody": "redact_error · the job was marked FAILED.",
+        "duplicateTitle": "Operation in progress",
+        "duplicateBody": "An anonymization operation is already in progress for this entity."
+      },
+      "stats": {
+        "total": "Total anonymizations",
+        "last30": "Last 30 days",
+        "top": "Most redacted fields",
+        "rate": "Success rate",
+        "noData": "No data",
+        "viewAll": "View all",
+        "viewFailed": "View failed in the log"
+      },
+      "audit": {
+        "title": "Audit log",
+        "subtitle": "All anonymization operations performed.",
+        "refresh": "Refresh",
+        "onlyFailed": "Failed only",
+        "loadMore": "Load more",
+        "updated": "Log updated",
+        "emptyTitle": "No anonymization records",
+        "emptyBody": "When you run an anonymization it will appear here with its status and redacted fields.",
+        "errorTitle": "Could not load the log",
+        "errorBody": "Network error querying /api/admin/anonymizer.",
+        "retry": "Retry",
+        "columns": {
+          "entityType": "Type",
+          "entityId": "ID",
+          "status": "Status",
+          "fieldsRedacted": "Redacted fields",
+          "requestedBy": "Requested by",
+          "requested": "Requested",
+          "completed": "Completed"
+        }
+      },
+      "states": {
+        "errorTitle": "Something went wrong",
+        "errorBody": "Error: failed_to_fetch · 500",
+        "retry": "Retry"
+      },
+      "bulk": {
+        "metaTitle": "Bulk anonymize — Gallium Admin",
+        "breadcrumb": "Bulk",
+        "title": "Bulk anonymization",
+        "subtitle": "Select several rows to anonymize them as a batch. Each entity generates an individual job with its own audit record.",
+        "listTitle": "Beneficiaries",
+        "listSubtitle": "{count} records · limit of 50 entities per batch.",
+        "selectedN": "{count, plural, one {# entity selected} other {# entities selected}}",
+        "anonymizeSelected": "Anonymize selected",
+        "clearSelection": "Clear selection",
+        "queued": "Queued",
+        "omittedTitle": "{count, plural, one {# entity omitted} other {# entities omitted}}",
+        "omittedBody": "They already have an anonymization job in progress and are excluded from the batch.",
+        "fieldsTitle": "Fields to anonymize",
+        "fieldsNote": "The mapping is applied uniformly to the {count} selected entities (all of type {type}).",
+        "redactCount": "{fields} fields × {entities} entities will be redacted. Irreversible.",
+        "processing": "Processing {current} of {total}…",
+        "completed": "Batch completed · {done} succeeded, {failed} failed",
+        "completedSummary": "Batch completed · {done} succeeded, {failed} failed · {done} entries added to the log.",
+        "counters": {
+          "done": "completed",
+          "running": "in progress",
+          "pending": "pending",
+          "failed": "failed"
+        },
+        "columns": {
+          "name": "Name",
+          "email": "Email",
+          "office": "Office",
+          "status": "Status"
+        }
+      },
+      "failedToLoadLogs": "Failed to load logs",
+      "jobQueued": "Anonymization job queued."
     },
     "audit": {
       "metaTitle": "Audit Log — Gallium Admin",

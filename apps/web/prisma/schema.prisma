@@ -1975,6 +1975,24 @@ model anonymizer_log {
   @@map("anonymizer_log")
 }
 
+// User-saved redaction presets. Each preset wraps a faker.js function path
+// (`rule`, e.g. 'person.fullName'); system presets live in @ga10/shared as
+// the code-defined ANONYMIZER_SYSTEM_PRESETS constant. `createdBy` is for
+// audit only — the table is tenant-global (no userId scoping on reads).
+model anonymizer_preset {
+  id          String   @id @default(uuid()) @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  rule        String   @db.VarChar(120)
+  icon        String?  @db.VarChar(50)
+  createdBy   String   @map("created_by") @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(3)
+
+  @@index([name])
+  @@map("anonymizer_preset")
+}
+
 // ─── Data Import (Tier 3 Wave 1) ──────────────────────────────────────────────
 
 model data_import_batch {
