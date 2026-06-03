@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import type { RecognizedSpec } from '@ga10/shared';
+import { buildCanvasFromRecognition } from './recognition-to-canvas';
+
+function spec(over: Partial<RecognizedSpec> = {}): RecognizedSpec {
+  return {
+    pages: [
+      {
+        size: 'A4',
+        orientation: 'portrait',
+        blocks: [
+          {
+            id: 'b1',
+            type: 'text',
+            bbox: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 },
+            role: 'header',
+            text: 'Título {{titulo}}',
+            confidence: 0.9,
+            style: { color: '#222', fontSize: 16, align: 'center', fontWeight: 'bold' },
+          },
+        ],
+      },
+    ],
+    palette: { primary: '#0a5', secondary: '#666', background: '#fff' },
+    fontFamily: 'serif',
+    detectedVariables: ['titulo'],
+    ...over,
+  };
+}
+
+describe('buildCanvasFromRecognition', () => {
+  it('produces a schemaVersion-1 canvas with one page per spec page', () => {
+    const canvas = buildCanvasFromRecognition(spec());
+    expect(canvas.schemaVersion).toBe(1);
+    expect(canvas.pages).toHaveLength(1);
+    expect(canvas.pages[0]!.size).toBe('A4');
+    expect(canvas.pages[0]!.orientation).toBe('portrait');
+    expect(canvas.selectedPageId).toBe(canvas.pages[0]!.id);
+  });
+
+  it('scales normalized bbox to A4 points (595x842)', () => {
+    const el = buildCanvasFromRecognition(spec()).pages[0]!.elements[0]!;
+    expect(el.x).toBe(Math.round(0.1 * 595));
+    expect(el.y).toBe(Math.round(0.1 * 842));
+    expect(el.w).toBe(Math.round(0.5 * 595));
+    expect(el.h).toBe(Math.round(0.05 * 842));
+  });
+
+  it('maps block type 1:1 to ElementType and copies text into props.content', () => {
+    const el = buildCanvasFromRecognition(spec()).pages[0]!.elements[0]!;
+    expect(el.type).toBe('text');
+    expect(el.props.content).toBe('Título {{titulo}}');
+    expect(el.locked).toBe(false);
+    expect(el.visible).toBe(true);
+  });
+
+  it('maps style (align->textAlign) and theme from palette/fontFamily', () => {
+    const canvas = buildCanvasFromRecognition(spec());
+    const el = canvas.pages[0]!.elements[0]!;
+    expect(el.style).toMatchObject({ color: '#222', fontSize: 16, textAlign: 'center', fontWeight: 'bold' });
+    expect(canvas.theme).toEqual({ primaryColor: '#0a5', fontFamily: 'serif' });
+  });
+
+  it('swaps dimensions for landscape pages', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({ pages: [{ size: 'A4', orientation: 'landscape', blocks: [] }] }),
+    );
+    const el = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          { size: 'A4', orientation: 'landscape', blocks: [
+            { id: 'b1', type: 'text', bbox: { x: 0, y: 0, w: 1, h: 1 }, role: 'body', confidence: 1 },
+          ] },
+        ],
+      }),
+    ).pages[0]!.elements[0]!;
+    expect(canvas.pages[0]!.orientation).toBe('landscape');
+    expect(el.w).toBe(842); // width is the long edge in landscape
+  });
+});
