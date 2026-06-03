@@ -238,13 +238,13 @@ Mejorar legibilidad / Lineamientos corporativos + instrucción libre).
     `recognizeImageToSpec` (visión, §19) → mismo flujo review→generar de F1. Sin worker. (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f2a-pdf.md)
   - ✅ **F2b — DOCX (async worker):** LibreOffice (DOCX→PDF→PNG) en el worker + S3 + tabla
     `ReportDocumentImport` + WebSocket; la visión corre en web sobre el PNG (§19). (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f2b-docx.md; worker-en-Docker + LibreOffice verificados)
-- **F4 — Refinar con IA (se implementa ANTES que F3):** `POST .../import-document/refine`
+- ✅ **F4 — Refinar con IA (se implementa ANTES que F3):** `POST .../import-document/refine`
   `{ spec, instruction }` → `refineSpec` llama `llm().complete()` (texto, §19 + `ai_prompt_log`)
   con el spec actual + la instrucción → `RecognizedSpec` mejorado (validado con
   `recognizedSpecSchema`). Botón "Refinar con IA" en el panel con presets (Modernizar /
   Optimizar espacios / Reorganizar / Legibilidad / Lineamientos corporativos) + texto
   libre; `hook.refine(instruction)` → estado `refining` → re-render. Opera sobre el spec
-  ya editado por el usuario. El `previewImage` no cambia.
+  ya editado por el usuario. El `previewImage` no cambia. (implementado — ver docs/superpowers/plans/2026-06-03-reports-document-import-f4-refine.md)
 - **F3 — Review panel rico (después de F4):** cambio base — los endpoints de
   reconocimiento devuelven `{ spec, previewImage }` (base64 PNG: la imagen subida, o el
   PNG de `rasterizePdfFirstPage` que hoy se descarta). `DocumentPreviewOverlay` (nuevo):
