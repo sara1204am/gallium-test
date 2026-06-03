@@ -13,6 +13,7 @@ import { updateProfile, type UserProfile } from '@/lib/api/user';
 import { useToast } from '@/context/ToastContext';
 import { useOnline } from '@/hooks/useOnline';
 import { SettingsSection } from '../../_components/SettingsSection';
+import { DARK_INPUT } from '../../_components/styles';
 
 export function ProfileNameForm({ profile }: { profile: UserProfile }) {
   const t = useTranslations('dashboardPages.settings.profile');
@@ -69,6 +70,7 @@ export function ProfileNameForm({ profile }: { profile: UserProfile }) {
               autoComplete="given-name"
               invalid={!!errors.firstName}
               aria-invalid={!!errors.firstName}
+              className={DARK_INPUT}
             />
             {errors.firstName && (
               <span role="alert" className="text-xs text-[var(--color-danger)]">
@@ -85,6 +87,7 @@ export function ProfileNameForm({ profile }: { profile: UserProfile }) {
               autoComplete="family-name"
               invalid={!!errors.lastName}
               aria-invalid={!!errors.lastName}
+              className={DARK_INPUT}
             />
             {errors.lastName && (
               <span role="alert" className="text-xs text-[var(--color-danger)]">

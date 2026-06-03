@@ -6405,7 +6405,8 @@
       "copied": "URL copied",
       "openPage": "Open page",
       "reported": "Reported",
-      "retry": "Retry"
+      "retry": "Retry",
+      "columnUpdated": "Last update"
     }
   },
   "adminBugReports": {

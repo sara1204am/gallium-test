@@ -60,6 +60,15 @@ export function PasskeyRemoveDialog({
       modal
       dismissableMask={!busy}
       style={{ width: 'min(440px, 95vw)' }}
+      pt={{
+        header: {
+          className: 'dark:!bg-[var(--color-bg)] dark:!text-[var(--color-fg)] dark:!border-[var(--color-border)]',
+        },
+        content: { className: 'dark:!bg-[var(--color-bg)] dark:!text-[var(--color-fg)]' },
+        footer: {
+          className: 'dark:!bg-[var(--color-bg)] dark:!border-[var(--color-border)]',
+        },
+      }}
       footer={
         <div className="flex justify-end gap-2">
           <Button label={t('cancel')} onClick={onClose} disabled={busy} text size="small" />
@@ -89,7 +98,7 @@ export function PasskeyRemoveDialog({
             feedback={false}
             autoComplete="current-password"
             placeholder={t('removePasswordPlaceholder')}
-            inputClassName="w-full"
+            inputClassName="w-full dark:!bg-[var(--color-bg)] dark:!text-[var(--color-fg)] dark:!border-[var(--color-border)]"
             className="w-full"
             invalid={!!error}
           />

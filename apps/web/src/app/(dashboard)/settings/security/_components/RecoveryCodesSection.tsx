@@ -10,6 +10,7 @@ import { generateRecoveryCodes } from '@/lib/api/passkey';
 import { useToast } from '@/context/ToastContext';
 import { useOnline } from '@/hooks/useOnline';
 import { SettingsSection } from '../../_components/SettingsSection';
+import { DARK_INPUT } from '../../_components/styles';
 
 export function RecoveryCodesSection({
   hasExisting,
@@ -113,7 +114,7 @@ export function RecoveryCodesSection({
               rows={5}
               autoResize
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full font-mono text-sm"
+              className={`w-full font-mono text-sm ${DARK_INPUT}`}
               aria-label={t('recoveryTitle')}
             />
           ) : (

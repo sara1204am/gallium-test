@@ -13,6 +13,7 @@ import { updateProfile, type UserProfile } from '@/lib/api/user';
 import { useToast } from '@/context/ToastContext';
 import { useOnline } from '@/hooks/useOnline';
 import { SettingsSection } from '../../_components/SettingsSection';
+import { DARK_INPUT } from '../../_components/styles';
 
 const PHONE_RE = /^[+]?[\d\s().-]{6,}$/;
 
@@ -101,6 +102,7 @@ export function ProfileContactForm({ profile }: { profile: UserProfile }) {
             placeholder={t('contact.addressPh')}
             autoComplete="street-address"
             invalid={!!errors.address}
+            className={DARK_INPUT}
           />
           <span className="text-xs text-[var(--color-muted)]">
             {errors.address ? (
@@ -122,6 +124,7 @@ export function ProfileContactForm({ profile }: { profile: UserProfile }) {
               placeholder={t('contact.phonePh')}
               autoComplete="tel"
               invalid={!!errors.phone}
+              className={DARK_INPUT}
             />
             <span className="text-xs text-[var(--color-muted)]">
               {errors.phone ? (
@@ -140,6 +143,7 @@ export function ProfileContactForm({ profile }: { profile: UserProfile }) {
               type="date"
               min="1900-01-01"
               invalid={!!errors.birthDate}
+              className={DARK_INPUT}
             />
             <span className="text-xs text-[var(--color-muted)]">
               {errors.birthDate ? (

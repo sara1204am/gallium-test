@@ -13,6 +13,7 @@ import { changePassword } from '@/lib/api/user';
 import { useToast } from '@/context/ToastContext';
 import { useOnline } from '@/hooks/useOnline';
 import { SettingsSection } from '../../_components/SettingsSection';
+import { DARK_INPUT } from '../../_components/styles';
 import { PasswordChecklist } from './PasswordChecklist';
 
 export function ProfilePasswordForm() {
@@ -97,7 +98,7 @@ export function ProfilePasswordForm() {
                 toggleMask
                 feedback={false}
                 autoComplete="current-password"
-                inputClassName="w-full"
+                inputClassName={`w-full ${DARK_INPUT}`}
                 className="w-full"
                 invalid={!!errors.currentPassword}
               />
@@ -125,7 +126,7 @@ export function ProfilePasswordForm() {
                 toggleMask
                 feedback={false}
                 autoComplete="new-password"
-                inputClassName="w-full"
+                inputClassName={`w-full ${DARK_INPUT}`}
                 className="w-full"
                 invalid={!!errors.newPassword}
               />
@@ -149,7 +150,7 @@ export function ProfilePasswordForm() {
                 toggleMask
                 feedback={false}
                 autoComplete="new-password"
-                inputClassName="w-full"
+                inputClassName={`w-full ${DARK_INPUT}`}
                 className="w-full"
                 invalid={!!errors.confirmPassword}
               />

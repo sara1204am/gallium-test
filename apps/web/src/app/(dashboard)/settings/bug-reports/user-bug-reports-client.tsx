@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { DataTable } from 'primereact/datatable';
-import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Skeleton } from 'primereact/skeleton';
@@ -25,6 +23,27 @@ interface UserBugRow {
   priority: string | null;
   pageUrl: string | null;
   createdAt: string;
+  updatedAt: string;
+}
+
+function fmtDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function relTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const mins = Math.round(diffMs / 60000);
+  if (Math.abs(mins) < 60) return rtf.format(-mins, 'minute');
+  const hrs = Math.round(mins / 60);
+  if (Math.abs(hrs) < 24) return rtf.format(-hrs, 'hour');
+  const days = Math.round(hrs / 24);
+  if (Math.abs(days) < 30) return rtf.format(-days, 'day');
+  return rtf.format(-Math.round(days / 30), 'month');
 }
 
 interface UserBugDetail extends UserBugRow {
@@ -135,27 +154,43 @@ export function UserBugReportsClient() {
   return (
     <>
       <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)]">
-        <DataTable
-          value={shown}
-          dataKey="id"
-          sortField="createdAt"
-          sortOrder={-1}
-          selectionMode="single"
-          onRowClick={(e) => setOpenId((e.data as UserBugRow).id)}
-          rowClassName={() => 'cursor-pointer'}
-        >
-          <Column field="title" header={t('columnTitle')} />
-          <Column
-            field="status"
-            header={t('columnStatus')}
-            body={(r: UserBugRow) => <Pill tone={statusTone(r.status)} dot label={tStatus(r.status)} />}
-          />
-          <Column
-            field="createdAt"
-            header={t('columnDate')}
-            body={(r: UserBugRow) => new Date(r.createdAt).toLocaleDateString()}
-          />
-        </DataTable>
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)] text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+              <th className="px-4 py-3">{t('columnTitle')}</th>
+              <th className="px-4 py-3">{t('columnStatus')}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{t('columnDate')}</th>
+              <th className="px-4 py-3 whitespace-nowrap">{t('columnUpdated')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr
+                key={r.id}
+                tabIndex={0}
+                onClick={() => setOpenId(r.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') setOpenId(r.id);
+                }}
+                className="cursor-pointer border-b border-[var(--color-border)] outline-none transition-colors last:border-0 hover:bg-[var(--color-surface)] focus:bg-[var(--color-surface)]"
+              >
+                <td className="px-4 py-3">
+                  <div className="font-medium text-[var(--color-fg)]">{r.title}</div>
+                  <div className="font-mono text-xs text-[var(--color-muted)]">#{r.id.slice(0, 8)}</div>
+                </td>
+                <td className="px-4 py-3">
+                  <Pill tone={statusTone(r.status)} dot label={tStatus(r.status)} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-[var(--color-muted)]">
+                  {fmtDate(r.createdAt)}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-[var(--color-muted)]">
+                  {relTime(r.updatedAt)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <div className="mt-4 flex justify-center">
@@ -179,6 +214,13 @@ export function UserBugReportsClient() {
         dismissableMask
         header={detail?.title ?? t('detailTitle')}
         style={{ width: 'min(720px, 95vw)' }}
+        pt={{
+          root: { className: 'dark:!border-[var(--color-border)]' },
+          header: {
+            className: 'dark:!bg-[var(--color-bg)] dark:!text-[var(--color-fg)] dark:!border-[var(--color-border)]',
+          },
+          content: { className: 'dark:!bg-[var(--color-bg)] dark:!text-[var(--color-fg)]' },
+        }}
       >
         {detailQuery.isPending && openId && (
           <div className="flex flex-col gap-3">

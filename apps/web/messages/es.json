@@ -5500,7 +5500,8 @@
       "copied": "URL copiada",
       "openPage": "Abrir página",
       "reported": "Reportado",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "columnUpdated": "Última actualización"
     }
   },
   "adminBugReports": {
