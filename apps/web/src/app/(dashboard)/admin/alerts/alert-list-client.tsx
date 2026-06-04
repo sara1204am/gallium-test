@@ -7,10 +7,8 @@
 // sentinel. Sorting is applied client-side over the loaded rows.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   type AlertListParams,
@@ -18,9 +16,15 @@ import {
   bulkDeleteAlerts,
   bulkMarkAlertsRead,
   deleteAlert,
+  getAlert,
   listAlerts,
+  markAlertRead,
+  sendAlert,
 } from '@/lib/api/alert';
 import { useToast } from '@/context/ToastContext';
+import { AlertForm } from '@/components/alerts/AlertForm';
+import { AlertDetailBody } from '@/components/alerts/AlertDetailBody';
+import { toFormInitialData } from '@/components/alerts/to-form-initial-data';
 import {
   Checkbox,
   PriorityPill,
@@ -33,6 +37,10 @@ import {
   relTime,
 } from '@/components/alerts/primitives';
 import { Icon } from '@/components/alerts/Icon';
+import { type ConfirmState, ConfirmDialog, Modal } from './modals';
+
+/** State-driven view: list, or an in-place modal for create / detail / edit. */
+type View = { kind: 'list' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string };
 
 const PAGE_SIZE = 8;
 const PUSH_KEY = 'ga10-alerts-push';
@@ -64,9 +72,13 @@ function typeKey(type: number): 'message' | 'notification' | 'warning' | 'error'
 
 export function AlertListClient() {
   const t = useTranslations('adminPages.alerts');
-  const router = useRouter();
   const toast = useToast();
   const queryClient = useQueryClient();
+
+  // In-place, state-driven create/detail/edit (no route navigation).
+  const [route, setRoute] = useState<View>({ kind: 'list' });
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [formDirty, setFormDirty] = useState(false);
 
   const [view, setView] = useState<ViewMode>('table');
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -212,18 +224,28 @@ export function AlertListClient() {
     mutationFn: (vars: { id: string; title: string }) => deleteAlert(vars.id),
     onSuccess: (_d, vars) => {
       toast.success(t('toast.deleted'), t('toast.deletedDetail', { title: vars.title }));
+      setConfirm(null);
+      // If the deleted alert is the one open in the detail modal, close it.
+      setRoute((r) => (r.kind === 'detail' && r.id === vars.id ? { kind: 'list' } : r));
       void queryClient.invalidateQueries({ queryKey: ['alerts'] });
     },
-    onError: (e) => toast.error(t('toast.deleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e)),
+    onError: (e) => {
+      setConfirm(null);
+      toast.error(t('toast.deleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e));
+    },
   });
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => bulkDeleteAlerts(ids),
     onSuccess: (res) => {
       toast.success(t('toast.bulkDeleted', { count: res.deleted }));
+      setConfirm(null);
       clearSelection();
       void queryClient.invalidateQueries({ queryKey: ['alerts'] });
     },
-    onError: (e) => toast.error(t('toast.bulkDeleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e)),
+    onError: (e) => {
+      setConfirm(null);
+      toast.error(t('toast.bulkDeleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e));
+    },
   });
   const bulkReadMutation = useMutation({
     mutationFn: (ids: string[]) => bulkMarkAlertsRead(ids),
@@ -234,29 +256,85 @@ export function AlertListClient() {
     },
     onError: (e) => toast.error(t('toast.bulkReadFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e)),
   });
+  const sendMutation = useMutation({
+    mutationFn: (id: string) => sendAlert(id),
+    onSuccess: (_d, id) => {
+      toast.success(t('toast.sent'));
+      setConfirm(null);
+      void queryClient.invalidateQueries({ queryKey: ['alert', id] });
+      void queryClient.invalidateQueries({ queryKey: ['alerts'] });
+    },
+    onError: (e) => {
+      setConfirm(null);
+      toast.error(t('toast.sendFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e));
+    },
+  });
+  const markReadMutation = useMutation({
+    mutationFn: (id: string) => markAlertRead(id),
+    onSuccess: (_d, id) => {
+      toast.success(t('toast.markedRead'));
+      void queryClient.invalidateQueries({ queryKey: ['alert', id] });
+    },
+    onError: (e) => toast.error(t('toast.markReadFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e)),
+  });
 
+  // ── Confirmations (single shared dialog) ───────────────────────────────────
   function confirmDeleteOne(a: AlertRow) {
-    confirmDialog({
-      header: t('confirm.deleteTitle'),
+    setConfirm({
+      title: t('confirm.deleteTitle'),
       message: t('confirm.deleteMessage', { title: a.title }),
-      icon: 'pi pi-trash',
-      acceptClassName: 'p-button-danger',
-      acceptLabel: t('actions.delete'),
-      rejectLabel: t('form.cancel'),
-      accept: () => deleteMutation.mutate({ id: a.id, title: a.title }),
+      tone: 'danger',
+      confirmLabel: t('actions.delete'),
+      icon: 'trash',
+      onConfirm: () => deleteMutation.mutate({ id: a.id, title: a.title }),
     });
   }
   function confirmBulkDelete() {
     const ids = Array.from(selected);
-    confirmDialog({
-      header: t('confirm.bulkDeleteTitle', { count: ids.length }),
+    setConfirm({
+      title: t('confirm.bulkDeleteTitle', { count: ids.length }),
       message: t('confirm.bulkDeleteMessage', { count: ids.length }),
-      icon: 'pi pi-trash',
-      acceptClassName: 'p-button-danger',
-      acceptLabel: t('actions.delete'),
-      rejectLabel: t('form.cancel'),
-      accept: () => bulkDeleteMutation.mutate(ids),
+      tone: 'danger',
+      confirmLabel: t('actions.delete'),
+      icon: 'trash',
+      onConfirm: () => bulkDeleteMutation.mutate(ids),
     });
+  }
+  function confirmSend(a: AlertRow) {
+    setConfirm({
+      title: a.scheduledAt ? t('confirm.sendNowTitle') : t('confirm.sendTitle'),
+      message: t('confirm.sendMessage', { title: a.title, count: a.recipients.length }),
+      tone: 'primary',
+      confirmLabel: t('actions.sendNow'),
+      icon: 'send',
+      onConfirm: () => sendMutation.mutate(a.id),
+    });
+  }
+
+  // ── In-place navigation (with dirty guard for create/edit) ──────────────────
+  function openCreate() {
+    setRoute({ kind: 'create' });
+  }
+  function openDetail(a: AlertRow) {
+    setRoute({ kind: 'detail', id: a.id });
+  }
+  function closeForm() {
+    if (formDirty) {
+      setConfirm({
+        title: t('confirm.discardTitle'),
+        message: t('confirm.discardMessage'),
+        tone: 'danger',
+        confirmLabel: t('confirm.discardConfirm'),
+        icon: 'x',
+        onConfirm: () => {
+          setConfirm(null);
+          setFormDirty(false);
+          setRoute((r) => (r.kind === 'edit' ? { kind: 'detail', id: r.id } : { kind: 'list' }));
+        },
+      });
+    } else {
+      setRoute((r) => (r.kind === 'edit' ? { kind: 'detail', id: r.id } : { kind: 'list' }));
+    }
   }
 
   // ── Push opt-in (UI only) ──────────────────────────────────────────────────
@@ -300,12 +378,14 @@ export function AlertListClient() {
     return s.parts.map((p) => t(`assigned.${p.type}` as 'assigned.user', { count: p.count })).join(', ');
   }
 
-  function openCreate() {
-    router.push('/admin/alerts/new');
-  }
-  function openDetail(a: AlertRow) {
-    router.push(`/admin/alerts/${a.id}`);
-  }
+  // Current alert for the detail/edit modal (shares the ['alert', id] cache with
+  // AlertDetailBody so a single fetch drives both the body and the footer logic).
+  const activeId = route.kind === 'detail' || route.kind === 'edit' ? route.id : undefined;
+  const { data: activeAlert } = useQuery({
+    queryKey: ['alert', activeId],
+    queryFn: () => getAlert(activeId as string),
+    enabled: !!activeId,
+  });
 
   const errorText = isError
     ? error instanceof ApiError
@@ -317,7 +397,30 @@ export function AlertListClient() {
 
   return (
     <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
-      <ConfirmDialog />
+      {/* Page header — breadcrumb, title and the Create button (opens the
+          in-place create modal; no route navigation). */}
+      <div style={{ flex: '0 0 auto' }}>
+        <div className="g-breadcrumb">
+          {/* biome-ignore lint/a11y/useValidAnchor: non-navigating breadcrumb crumb, styled via .g-breadcrumb a to match the prototype */}
+          <a>Gallium</a>
+          <span className="sep">/</span>
+          {/* biome-ignore lint/a11y/useValidAnchor: non-navigating breadcrumb crumb, styled via .g-breadcrumb a to match the prototype */}
+          <a>{t('breadcrumbAdmin')}</a>
+          <span className="sep">/</span>
+          <span>{t('breadcrumb')}</span>
+        </div>
+        <div className="g-page-head">
+          <div>
+            <h1 className="g-page-title">{t('title')}</h1>
+            <div className="g-page-sub">{t('subtitle')}</div>
+          </div>
+          <button type="button" className="g-btn g-btn-primary" onClick={openCreate}>
+            <Icon name="plus" size={17} stroke={2.4} />
+            {t('createAlert')}
+          </button>
+        </div>
+        <hr className="g-divider" />
+      </div>
 
       {/* Push opt-in banner */}
       {!pushDismissed && !pushEnabled && (
@@ -528,6 +631,144 @@ export function AlertListClient() {
           </div>
         )}
       </div>
+
+      {/* Detail modal */}
+      <Modal open={route.kind === 'detail'} onClose={() => setRoute({ kind: 'list' })} size="lg">
+        <div className="g-modal-head">
+          <span style={{ color: 'var(--g-primary)' }}>
+            <Icon name="bell" size={18} />
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div
+              className="mh-title"
+              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 480 }}
+            >
+              {activeAlert?.title ?? t('detailTitle')}
+            </div>
+            <div className="mh-sub">{t('detailTitle')}</div>
+          </div>
+          <span className="mh-close">
+            <button type="button" className="g-icon-btn" onClick={() => setRoute({ kind: 'list' })}>
+              <Icon name="x" size={19} />
+            </button>
+          </span>
+        </div>
+        <div className="g-modal-body g-scroll">
+          {activeId && <AlertDetailBody id={activeId} />}
+        </div>
+        <div className="g-modal-foot">
+          <button type="button" className="g-btn g-btn-secondary g-btn-sm" onClick={() => setRoute({ kind: 'list' })}>
+            {t('actions.close')}
+          </button>
+          <span className="spacer" />
+          {activeAlert && !activeAlert.sent && (
+            <button
+              type="button"
+              className="g-btn g-btn-secondary g-btn-sm"
+              onClick={() => activeId && setRoute({ kind: 'edit', id: activeId })}
+            >
+              {t('actions.edit')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="g-btn g-btn-secondary g-btn-sm"
+            onClick={() => activeId && markReadMutation.mutate(activeId)}
+            disabled={markReadMutation.isPending}
+          >
+            {t('actions.markRead')}
+          </button>
+          {activeAlert && !activeAlert.sent && (
+            <button
+              type="button"
+              className="g-btn g-btn-primary g-btn-sm"
+              onClick={() => activeAlert && confirmSend(activeAlert)}
+              disabled={sendMutation.isPending}
+            >
+              {t('actions.sendNow')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="g-btn g-btn-danger-soft g-btn-sm"
+            onClick={() => activeAlert && confirmDeleteOne(activeAlert)}
+            disabled={deleteMutation.isPending}
+          >
+            {t('actions.delete')}
+          </button>
+        </div>
+      </Modal>
+
+      {/* Create modal */}
+      <Modal open={route.kind === 'create'} onClose={closeForm} dirty={formDirty} onDirtyClose={closeForm} size="lg">
+        <div className="g-modal-head">
+          <span style={{ color: 'var(--g-primary)' }}>
+            <Icon name="plus" size={18} stroke={2.4} />
+          </span>
+          <div>
+            <div className="mh-title">{t('createTitle')}</div>
+            <div className="mh-sub">{t('createSub')}</div>
+          </div>
+          <span className="mh-close">
+            <button type="button" className="g-icon-btn" onClick={closeForm}>
+              <Icon name="x" size={19} />
+            </button>
+          </span>
+        </div>
+        <div className="g-modal-body g-scroll">
+          {route.kind === 'create' && (
+            <AlertForm
+              mode="create"
+              onDone={() => {
+                setFormDirty(false);
+                setRoute({ kind: 'list' });
+              }}
+              onCancel={closeForm}
+              onDirtyChange={setFormDirty}
+            />
+          )}
+        </div>
+      </Modal>
+
+      {/* Edit modal */}
+      <Modal open={route.kind === 'edit'} onClose={closeForm} dirty={formDirty} onDirtyClose={closeForm} size="lg">
+        <div className="g-modal-head">
+          <span style={{ color: 'var(--g-primary)' }}>
+            <Icon name="edit" size={17} />
+          </span>
+          <div>
+            <div className="mh-title">{t('editTitle')}</div>
+            <div className="mh-sub">{t('editSub')}</div>
+          </div>
+          <span className="mh-close">
+            <button type="button" className="g-icon-btn" onClick={closeForm}>
+              <Icon name="x" size={19} />
+            </button>
+          </span>
+        </div>
+        <div className="g-modal-body g-scroll">
+          {route.kind === 'edit' && activeAlert && (
+            <AlertForm
+              mode="edit"
+              initialData={toFormInitialData(activeAlert)}
+              onDone={() => {
+                setFormDirty(false);
+                setRoute({ kind: 'detail', id: route.id });
+              }}
+              onCancel={closeForm}
+              onDirtyChange={setFormDirty}
+            />
+          )}
+        </div>
+      </Modal>
+
+      {/* Single shared confirm dialog */}
+      <ConfirmDialog
+        confirm={confirm}
+        busy={deleteMutation.isPending || bulkDeleteMutation.isPending || sendMutation.isPending}
+        cancelLabel={t('form.cancel')}
+        onCancel={() => setConfirm(null)}
+      />
     </div>
   );
 }

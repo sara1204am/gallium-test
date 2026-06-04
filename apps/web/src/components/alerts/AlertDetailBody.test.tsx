@@ -3,12 +3,13 @@
  * `<AlertDetailBody>` RTL tests — adapted to the rebuilt alerts module.
  *
  * The current detail body is read-only: action buttons (Send / Edit / Delete)
- * now live in <AlertDetailActions>, not here. The body accepts either an `id`
- * (fetched via TanStack Query) or an `alert` prop used directly. We exercise
- * both: the prop path for deterministic content assertions, and the `id` path
- * for loading/error states.
+ * now live in the list client's detail-modal footer, not here. The body accepts
+ * either an `id` (fetched via TanStack Query) or an `alert` prop used directly.
+ * We exercise both: the prop path for deterministic content assertions, and the
+ * `id` path for loading/error states.
  *
- * Covered: meta grid (type/priority/status/createdBy), recipient chips +
+ * Covered: meta grid (type/priority/status/createdBy), recipient chips resolved
+ * to real names (role/office/user via listRoles/listOffices/listAdminUsers) +
  * broadcast pill, message box, and the read-receipts table/progress with sent
  * vs. not-sent rendering (incl. real names instead of raw UUIDs).
  */
@@ -27,6 +28,9 @@ vi.mock('@/lib/api/alert', () => ({
     code = 'ERR';
   },
   getAlert: vi.fn(),
+  listRoles: vi.fn(),
+  listOffices: vi.fn(),
+  listAdminUsers: vi.fn(),
 }));
 
 import * as api from '@/lib/api/alert';
@@ -50,7 +54,13 @@ const BASE: AlertRow = {
 };
 
 afterEach(() => cleanup());
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // Default the recipient name-resolution sources to empty so queries resolve.
+  vi.mocked(api.listRoles).mockResolvedValue([]);
+  vi.mocked(api.listOffices).mockResolvedValue({ rows: [], total: 0 });
+  vi.mocked(api.listAdminUsers).mockResolvedValue({ rows: [], nextCursor: null });
+});
 
 function renderDetail(ui: ReactElement) {
   const queryClient = new QueryClient({
@@ -94,7 +104,12 @@ describe('AlertDetailBody — content', () => {
     expect(screen.getByText('All active users')).toBeInTheDocument();
   });
 
-  it('renders individual recipient chips when not a broadcast', () => {
+  it('resolves individual recipient chips to real names (not raw ids)', async () => {
+    vi.mocked(api.listRoles).mockResolvedValue([{ id: 'role-abc', name: 'Caseworkers' } as never]);
+    vi.mocked(api.listAdminUsers).mockResolvedValue({
+      rows: [{ id: 'user-xyz', firstName: 'Nadia', lastName: 'Khan', email: 'nadia@example.com', status: 'active' } as never],
+      nextCursor: null,
+    });
     const alert: AlertRow = {
       ...BASE,
       recipients: [
@@ -103,8 +118,12 @@ describe('AlertDetailBody — content', () => {
       ],
     };
     renderDetail(<AlertDetailBody alert={alert} />);
-    expect(screen.getByText('role-abc')).toBeInTheDocument();
-    expect(screen.getByText('user-xyz')).toBeInTheDocument();
+    // Names resolve asynchronously via the lookup queries.
+    expect(await screen.findByText('Caseworkers')).toBeInTheDocument();
+    expect(await screen.findByText('Nadia Khan')).toBeInTheDocument();
+    // Raw ids must not be rendered once resolved.
+    expect(screen.queryByText('role-abc')).not.toBeInTheDocument();
+    expect(screen.queryByText('user-xyz')).not.toBeInTheDocument();
     expect(screen.queryByText('All active users')).not.toBeInTheDocument();
   });
 

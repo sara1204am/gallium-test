@@ -8,7 +8,17 @@
 
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, type AlertRow, getAlert } from '@/lib/api/alert';
+import {
+  type AdminUserRow,
+  ApiError,
+  type AlertRow,
+  getAlert,
+  listAdminUsers,
+  listOffices,
+  listRoles,
+  type OfficeRow,
+  type RoleRow,
+} from '@/lib/api/alert';
 import {
   Avatar,
   PriorityPill,
@@ -26,6 +36,43 @@ export interface AlertDetailBodyProps {
   alert?: AlertRow | null;
 }
 
+/**
+ * Resolves role / office / user recipient ids to display names. Reuses the same
+ * data sources the RecipientPicker uses (listRoles / listOffices /
+ * listAdminUsers); falls back to the raw id while loading or if unresolved.
+ */
+function useRecipientLabels(alert: AlertRow | null): Record<string, string> {
+  const recipients = alert?.recipients ?? [];
+  const needsRoles = recipients.some((r) => r.recipientType === 'role');
+  const needsOffices = recipients.some((r) => r.recipientType === 'office');
+  const needsUsers = recipients.some((r) => r.recipientType === 'user');
+
+  const rolesQuery = useQuery<RoleRow[]>({
+    queryKey: ['roles'],
+    queryFn: listRoles,
+    enabled: needsRoles,
+    staleTime: 5 * 60 * 1000,
+  });
+  const officesQuery = useQuery({
+    queryKey: ['offices', 'all'],
+    queryFn: () => listOffices({ limit: 200 }),
+    enabled: needsOffices,
+    staleTime: 5 * 60 * 1000,
+  });
+  const usersQuery = useQuery({
+    queryKey: ['admin-users', 'all'],
+    queryFn: () => listAdminUsers({ limit: 200 }),
+    enabled: needsUsers,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const map: Record<string, string> = {};
+  for (const r of rolesQuery.data ?? []) map[`role:${r.id}`] = r.name;
+  for (const o of (officesQuery.data?.rows ?? []) as OfficeRow[]) map[`office:${o.id}`] = o.name ?? o.code;
+  for (const u of (usersQuery.data?.rows ?? []) as AdminUserRow[]) map[`user:${u.id}`] = fullName(u);
+  return map;
+}
+
 const CT_CLASS: Record<string, string> = { user: 'ct-user', role: 'ct-role', office: 'ct-office' };
 
 export function AlertDetailBody({ id, alert: alertProp }: AlertDetailBodyProps) {
@@ -39,6 +86,7 @@ export function AlertDetailBody({ id, alert: alertProp }: AlertDetailBodyProps) 
 
   const loading = alertProp === undefined && query.isLoading;
   const alert = alertProp ?? query.data ?? null;
+  const recipientLabels = useRecipientLabels(alert);
   const errorMsg =
     alertProp === undefined && query.isError
       ? query.error instanceof ApiError
@@ -140,7 +188,7 @@ export function AlertDetailBody({ id, alert: alertProp }: AlertDetailBodyProps) 
             alert.recipients.map((r, i) => (
               <span key={`${r.recipientType}:${r.recipientId ?? i}`} className="g-chip">
                 <span className={`chip-type ${CT_CLASS[r.recipientType] ?? ''}`}>{t(`picker.badge.${r.recipientType}` as 'picker.badge.user')}</span>
-                {r.recipientId ?? r.recipientType}
+                {(r.recipientId && recipientLabels[`${r.recipientType}:${r.recipientId}`]) ?? r.recipientId ?? r.recipientType}
               </span>
             ))
           )}

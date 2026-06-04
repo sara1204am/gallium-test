@@ -5,11 +5,14 @@
  * The current list: cursor-based useInfiniteQuery (PAGE_SIZE 8); filters
  * (type/priority/status/search) sent to the API; a text "Table"/"Cards" view
  * toggle; a bulk-action bar with Mark read + Delete; empty/loading/error
- * states. Per-row + bulk delete go through PrimeReact's `confirmDialog`, which
- * we mock to capture the config and invoke its `accept` callback directly.
+ * states. Create/detail/edit are in-place, state-driven modals (no route
+ * navigation). Per-row + bulk delete go through a single, local state-driven
+ * `ConfirmDialog` (`.g-confirm` markup) — the test clicks its Delete button to
+ * confirm.
  *
- * Mocks: lib/api/alert (the data layer), ToastContext, next/navigation router,
- * primereact/confirmdialog, and the jsdom-missing IntersectionObserver.
+ * Mocks: lib/api/alert (the data layer), ToastContext, and the jsdom-missing
+ * IntersectionObserver. AlertForm / AlertDetailBody are stubbed so the list
+ * tests stay focused on list behaviour.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,28 +32,24 @@ vi.mock('@/lib/api/alert', () => ({
     code = 'ERR';
   },
   listAlerts: vi.fn(),
+  getAlert: vi.fn(),
   deleteAlert: vi.fn(),
   bulkDeleteAlerts: vi.fn(),
   bulkMarkAlertsRead: vi.fn(),
+  sendAlert: vi.fn(),
+  markAlertRead: vi.fn(),
 }));
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn(), undo: vi.fn() };
 vi.mock('@/context/ToastContext', () => ({ useToast: () => toast }));
 
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
-
-// Capture the most recent confirmDialog config so a test can fire `accept()`.
-interface ConfirmConfig {
-  accept?: () => void;
-  reject?: () => void;
-}
-let lastConfirm: ConfirmConfig | null = null;
-vi.mock('primereact/confirmdialog', () => ({
-  confirmDialog: (cfg: ConfirmConfig) => {
-    lastConfirm = cfg;
-  },
-  ConfirmDialog: () => null,
+// The create/detail/edit modals embed these; stub them so the list tests stay
+// focused on list behaviour (they pull in async data sources otherwise).
+vi.mock('@/components/alerts/AlertForm', () => ({
+  AlertForm: ({ mode }: { mode?: string }) => <div data-testid="alert-form">form:{mode ?? 'create'}</div>,
+}));
+vi.mock('@/components/alerts/AlertDetailBody', () => ({
+  AlertDetailBody: ({ id }: { id?: string }) => <div data-testid="alert-detail-body">detail:{id}</div>,
 }));
 
 import * as api from '@/lib/api/alert';
@@ -95,7 +94,6 @@ afterEach(() => cleanup());
 
 beforeEach(() => {
   vi.clearAllMocks();
-  lastConfirm = null;
   globalThis.IntersectionObserver = class {
     observe = vi.fn();
     unobserve = vi.fn();
@@ -144,8 +142,11 @@ describe('AlertListClient — rendering', () => {
   it('shows the empty state with a "Create alert" CTA when zero rows return', async () => {
     mockList([]);
     renderList(<AlertListClient />);
-    expect(await screen.findByText(/no alerts yet/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /create alert/i })).toBeInTheDocument();
+    const empty = (await screen.findByText(/no alerts yet/i)).closest('.g-empty');
+    expect(empty).not.toBeNull();
+    if (!empty) throw new Error('empty state not found');
+    // Both the header and the empty-state render a Create button; scope to the CTA.
+    expect(within(empty as HTMLElement).getByRole('button', { name: /create alert/i })).toBeInTheDocument();
   });
 
   it('shows the error box with a Retry button when the query fails', async () => {
@@ -188,6 +189,37 @@ describe('AlertListClient — view toggle', () => {
 
     await user.click(screen.getByRole('button', { name: /table/i }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+});
+
+describe('AlertListClient — in-place modals', () => {
+  it('opens the create modal in place (no navigation) when "Create alert" is clicked', async () => {
+    mockList([ALERT_A]);
+    const user = userEvent.setup();
+    renderList(<AlertListClient />);
+    await screen.findByText('Maintenance tonight');
+
+    expect(screen.queryByTestId('alert-form')).not.toBeInTheDocument();
+    // With rows present, only the header Create button is shown.
+    await user.click(screen.getByRole('button', { name: /create alert/i }));
+
+    // The create form renders inside a dialog modal — no URL change.
+    const form = await screen.findByTestId('alert-form');
+    expect(form).toHaveTextContent('form:create');
+    expect(form.closest('[role="dialog"]')).not.toBeNull();
+  });
+
+  it('opens the detail modal in place when a row title is clicked', async () => {
+    vi.mocked(api.getAlert).mockResolvedValue(ALERT_B);
+    mockList([ALERT_A, ALERT_B]);
+    const user = userEvent.setup();
+    renderList(<AlertListClient />);
+
+    await user.click(await screen.findByText('Policy update'));
+
+    const body = await screen.findByTestId('alert-detail-body');
+    expect(body).toHaveTextContent('detail:a-2');
+    expect(body.closest('[role="dialog"]')).not.toBeNull();
   });
 });
 
@@ -285,11 +317,11 @@ describe('AlertListClient — bulk selection', () => {
     );
   });
 
-  it('opens a confirm for bulk delete and calls bulkDeleteAlerts on accept', async () => {
+  it('opens exactly one confirm for bulk delete and calls bulkDeleteAlerts on confirm', async () => {
     vi.mocked(api.bulkDeleteAlerts).mockResolvedValue({ ok: true, deleted: 1 });
     mockList([ALERT_A]);
     const user = userEvent.setup();
-    renderList(<AlertListClient />);
+    const { container } = renderList(<AlertListClient />);
 
     await screen.findByText('Maintenance tonight');
     await user.click(screen.getByRole('checkbox', { name: /select maintenance tonight/i }));
@@ -299,10 +331,13 @@ describe('AlertListClient — bulk selection', () => {
     if (!bulkBar) throw new Error('bulk bar not found');
     await user.click(within(bulkBar).getByRole('button', { name: /^delete$/i }));
 
-    // The mutation only fires once the PrimeReact confirm is accepted.
+    // Exactly one confirm dialog renders (single shared ConfirmDialog).
+    const confirmDialog = await screen.findByRole('alertdialog');
+    expect(container.querySelectorAll('.g-confirm')).toHaveLength(1);
+
+    // The mutation only fires once the confirm's Delete button is clicked.
     expect(api.bulkDeleteAlerts).not.toHaveBeenCalled();
-    expect(lastConfirm?.accept).toBeTypeOf('function');
-    lastConfirm?.accept?.();
+    await user.click(within(confirmDialog).getByRole('button', { name: /^delete$/i }));
 
     await waitFor(() => expect(api.bulkDeleteAlerts).toHaveBeenCalledWith(['a-1']));
   });

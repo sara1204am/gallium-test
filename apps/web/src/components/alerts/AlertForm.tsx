@@ -40,7 +40,11 @@ export interface AlertFormProps {
   mode?: AlertFormMode;
   alertId?: string;
   initialData?: AlertFormInitialData;
+  /** Called after a successful save. */
   onDone: () => void;
+  /** Called when the Cancel button is pressed (defaults to onDone). The host can
+   *  route this through a dirty-guard before actually closing the modal. */
+  onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -57,7 +61,7 @@ const EMPTY_FORM: FormState = { title: '', content: '', type: 1, priority: 1, sc
 
 type FormErrors = Partial<Record<'title' | 'content' | 'recipients', string>>;
 
-export function AlertForm({ mode = 'create', alertId, initialData, onDone, onDirtyChange }: AlertFormProps) {
+export function AlertForm({ mode = 'create', alertId, initialData, onDone, onCancel, onDirtyChange }: AlertFormProps) {
   const t = useTranslations('adminPages.alerts');
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -379,7 +383,7 @@ export function AlertForm({ mode = 'create', alertId, initialData, onDone, onDir
       {/* Footer actions */}
       <div className="g-row" style={{ paddingTop: 4 }}>
         <span style={{ marginRight: 'auto' }} />
-        <button type="button" className="g-btn g-btn-secondary" onClick={onDone} disabled={saving}>
+        <button type="button" className="g-btn g-btn-secondary" onClick={onCancel ?? onDone} disabled={saving}>
           {t('form.cancel')}
         </button>
         <button type="button" className="g-btn g-btn-secondary" onClick={() => submit(false)} disabled={saving}>

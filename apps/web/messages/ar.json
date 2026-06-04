@@ -1,4 +1,9 @@
 {
+  "notificationsWatcher": {
+    "newArrived": "New notifications",
+    "newArrivedDetail": "You have {count} new notification(s).",
+    "highPriority": "High-priority alert"
+  },
   "commandPalette": {
     "label": "لوحة الأوامر",
     "placeholder": "انتقل إلى… (اكتب اسم صفحة)",
@@ -1961,7 +1966,10 @@
         "bulkDeleteMessage": "{count, plural, one {The selected alert will be removed. This action cannot be undone.} other {The selected alerts will be removed. This action cannot be undone.}}",
         "sendTitle": "Send this alert?",
         "sendNowTitle": "Send now instead of scheduling?",
-        "sendMessage": "“{title}” will be delivered to {count, plural, one {# recipient} other {# recipients}} via notification and email."
+        "sendMessage": "“{title}” will be delivered to {count, plural, one {# recipient} other {# recipients}} via notification and email.",
+        "discardTitle": "Discard changes?",
+        "discardMessage": "You have unsaved changes. If you leave now they will be lost.",
+        "discardConfirm": "Discard"
       },
       "toast": {
         "templateApplied": "Template applied",
@@ -1985,7 +1993,9 @@
         "sendFailed": "Failed to send alert",
         "markedRead": "Marked as read",
         "markReadFailed": "Failed to mark as read"
-      }
+      },
+      "createSub": "Compose and send to users, roles or offices",
+      "editSub": "Changes apply before the alert is sent"
     },
     "anonymizer": {
       "metaTitle": "الإخفاء — Gallium Admin",

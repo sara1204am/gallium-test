@@ -6,27 +6,37 @@ Broadcast messages / notifications / warnings to users, roles, offices, or every
 
 ```
 alerts/
-├── page.tsx                  # RSC shell: <AlertsPageHeader/> + <AlertListClient/>
-├── alerts-page-header.tsx    # breadcrumb + title + Create button
-├── alert-list-client.tsx     # 'use client' — useInfiniteQuery list: filters (type/priority/status/search),
-│                             #   table+cards toggle, sortable cols, bulk bar (read/delete), CSV export +
-│                             #   PDF toast, push opt-in banner (UI-only), infinite scroll (8 then +8 via
-│                             #   IntersectionObserver on the viewport), skeleton/error/empty states.
-├── new/page.tsx              # full-page create fallback (hard nav)
-├── [id]/page.tsx             # full-page detail fallback
-└── [id]/edit/page.tsx        # full-page edit fallback (404s/redirects once sent)
+├── page.tsx                  # RSC shell: <main> bounded flex column + <AlertListClient/>
+├── alert-list-client.tsx     # 'use client' — owns EVERYTHING for this module:
+│                             #   header (breadcrumb/title/Create button), useInfiniteQuery list with filters
+│                             #   (type/priority/status/search), table+cards toggle, sortable cols, bulk bar
+│                             #   (read/delete), CSV export + PDF toast, push opt-in banner (UI-only), infinite
+│                             #   scroll (8 then +8 via IntersectionObserver), skeleton/error/empty states, AND
+│                             #   the create/detail/edit modals + the single confirm dialog (see below).
+└── modals.tsx                # local <Modal> (.g-overlay/.g-modal, ESC + overlay-click close, dirty guard) and
+                              #   <ConfirmDialog> (.g-confirm), ported 1:1 from the prototype components.jsx.
 ```
 
-Intercepting modal routes (parallel `@modal` slot, soft-nav from the list) live at
-`src/app/(dashboard)/@modal/(.)admin/alerts/{new,[id],[id]/edit}/page.tsx` — each wraps a body in
-`@/components/modal/RouteModal` (`titleKey`, `size`, `isDirty`). Hard nav / refresh falls through to the
-full-page routes above.
+**Modal-only, state-driven (no route navigation).** `alert-list-client.tsx` holds a `route` state
+(`{kind:'list'} | {kind:'create'} | {kind:'detail',id} | {kind:'edit',id}`); the Create button, row click,
+detail-footer Edit, etc. are all `setRoute` transitions — there are NO `new/[id]/[id]/edit` page routes and NO
+`@modal/(.)admin/alerts/*` interceptors (all deleted). Create/detail/edit render in place via `<Modal size="lg">`
+from `modals.tsx`, with `<AlertForm>` (create/edit) / `<AlertDetailBody>` (detail) as the bodies. The detail
+modal footer is Close / Edit (only if `!sent`) / Mark read / Send now (only if `!sent`) / Delete. ESC +
+overlay-click close, with a discard-changes confirm when the create/edit form is dirty.
 
-Shared, cross-feature pieces in `src/components/alerts/`: `AlertForm.tsx` (create/edit), `AlertDetailBody.tsx`
-(meta grid, recipient chips, message, read receipts), `AlertDetailActions.tsx` (modal footer: Close/Edit/
-Mark read/Send now/Delete), `RecipientPicker.tsx` (debounced grouped search, broadcast lock, audience hint),
+**One confirm dialog.** A single `confirm` state object `{title,message,tone,confirmLabel,icon,onConfirm}|null`
+is rendered by ONE `<ConfirmDialog>` (`.g-confirm`). Used for delete-one, bulk-delete, send-now, and
+discard-unsaved-changes. NO PrimeReact `confirmDialog()` / `<ConfirmDialog>` anywhere in this module (a delete
+shows exactly one dialog). `document.querySelectorAll('.g-confirm, .p-confirm-dialog').length === 1`.
+
+Shared, cross-feature pieces in `src/components/alerts/`: `AlertForm.tsx` (create/edit; `onDone` after save,
+`onCancel` for the dirty-guarded close, `onDirtyChange`), `AlertDetailBody.tsx` (meta grid, recipient chips
+resolved to real role/office/user names via listRoles/listOffices/listAdminUsers, message, read receipts),
+`RecipientPicker.tsx` (debounced grouped search, broadcast lock, audience hint, portal-to-body dropdown),
 `primitives.tsx` (TypeTag/StatusTag/PriorityPill/Checkbox/Avatar/Select + formatting helpers),
-`Icon.tsx` (stroke-glyph set ported from the prototype), `to-form-initial-data.tsx`.
+`Icon.tsx` (stroke-glyph set ported from the prototype), `to-form-initial-data.tsx` (AlertRow → form shape).
+(`AlertDetailActions.tsx` was removed — its actions are now the detail-modal footer in the list client.)
 
 ## Conventions
 

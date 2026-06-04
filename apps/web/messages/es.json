@@ -1,4 +1,9 @@
 {
+  "notificationsWatcher": {
+    "newArrived": "Te llegaron nuevas notificaciones",
+    "newArrivedDetail": "Tienes {count} notificación(es) nueva(s).",
+    "highPriority": "Alerta de prioridad alta"
+  },
   "commandPalette": {
     "label": "Paleta de comandos",
     "placeholder": "Ir a… (escribe el nombre de una página)",
@@ -1961,7 +1966,10 @@
         "bulkDeleteMessage": "{count, plural, one {La alerta seleccionada se eliminará. Esta acción no se puede deshacer.} other {Las alertas seleccionadas se eliminarán. Esta acción no se puede deshacer.}}",
         "sendTitle": "¿Enviar esta alerta?",
         "sendNowTitle": "¿Enviar ahora en lugar de programar?",
-        "sendMessage": "“{title}” se entregará a {count, plural, one {# destinatario} other {# destinatarios}} mediante notificación y correo."
+        "sendMessage": "“{title}” se entregará a {count, plural, one {# destinatario} other {# destinatarios}} mediante notificación y correo.",
+        "discardTitle": "¿Descartar cambios?",
+        "discardMessage": "Tienes cambios sin guardar. Si sales ahora se perderán.",
+        "discardConfirm": "Descartar"
       },
       "toast": {
         "templateApplied": "Plantilla aplicada",
@@ -1985,7 +1993,9 @@
         "sendFailed": "No se pudo enviar la alerta",
         "markedRead": "Marcada como leída",
         "markReadFailed": "No se pudo marcar como leída"
-      }
+      },
+      "createSub": "Redacta y envía a usuarios, roles u oficinas",
+      "editSub": "Los cambios se aplican antes de enviar la alerta"
     },
     "anonymizer": {
       "metaTitle": "Anonymizer — Gallium Admin",

@@ -11,14 +11,15 @@
 // users) is already present in the dev DB — see prisma/seed-alerts.ts.
 //
 // Adaptations vs. the prototype/backup:
-//  - Create + detail are full-page routes (router.push), NOT intercepting
-//    modals: the "Create alert" control is a <button>, and clicking it lands on
-//    /admin/alerts/new with the AlertForm; the create submit reads
-//    "Save as draft" / "Save & send".
+//  - Create + detail + edit are IN-PLACE, state-driven modals (NO route
+//    navigation): the "Create alert" control is a <button> that opens a
+//    `[role=dialog]` modal with the AlertForm (URL stays on /admin/alerts); the
+//    create submit reads "Save as draft" / "Save & send".
 //  - View toggle buttons read "Table" / "Cards" (text, not glyphs).
 //  - Filter <select>s expose aria-labels Type / Priority / Status.
-//  - Bulk delete uses a PrimeReact ConfirmDialog (.p-confirm-dialog); the spec
-//    opens it then cancels (non-destructive) so the seed is preserved.
+//  - Delete (one or bulk) opens a single local confirm dialog (.g-confirm,
+//    `[role=alertdialog]`); the spec opens it then cancels (non-destructive) so
+//    the seed is preserved, and asserts EXACTLY ONE confirm node renders.
 
 import { test, expect, type Page } from '@playwright/test';
 
@@ -82,27 +83,32 @@ test.describe('Alerts — list', () => {
 });
 
 test.describe('Alerts — create', () => {
-  test('opens the create form and validates required fields', async ({ page }) => {
+  test('opens the create modal in place and validates required fields', async ({ page }) => {
     await gotoList(page);
-    // The header "Create alert" button navigates to the full-page form.
+    // The header "Create alert" button opens an in-place modal (no URL change).
     await page.getByRole('button', { name: /create alert/i }).first().click();
-    await expect(page).toHaveURL(/\/admin\/alerts\/new/);
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/alerts$/);
 
-    await expect(page.getByPlaceholder(/scheduled maintenance this weekend/i)).toBeVisible();
-    await expect(page.getByPlaceholder(/write the alert message/i)).toBeVisible();
+    await expect(modal.getByPlaceholder(/scheduled maintenance this weekend/i)).toBeVisible();
+    await expect(modal.getByPlaceholder(/write the alert message/i)).toBeVisible();
 
-    // Submitting empty surfaces validation and does not navigate away.
-    await page.getByRole('button', { name: /save as draft/i }).click();
+    // Submitting empty surfaces validation and keeps the modal open (no nav).
+    await modal.getByRole('button', { name: /save as draft/i }).click();
     await expect(page.getByText(/title is required/i)).toBeVisible();
     await expect(page.getByText(/message is required/i)).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/alerts\/new/);
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/alerts$/);
   });
 
   test('template picker pre-fills the title and message', async ({ page }) => {
-    await page.goto('/admin/alerts/new');
-    await expect(page.getByPlaceholder(/scheduled maintenance this weekend/i)).toBeVisible();
+    await gotoList(page);
+    await page.getByRole('button', { name: /create alert/i }).first().click();
+    const modal = page.getByRole('dialog');
+    await expect(modal.getByPlaceholder(/scheduled maintenance this weekend/i)).toBeVisible();
 
-    const templateSelect = page.getByRole('combobox', { name: /^template$/i });
+    const templateSelect = modal.getByRole('combobox', { name: /^template$/i });
     // The template list loads async; wait until at least one non-blank option
     // (a seeded template) is present before reading the values.
     await expect(async () => {
@@ -116,22 +122,45 @@ test.describe('Alerts — create', () => {
     test.skip(optionValues.length === 0, 'No seeded templates available');
     await templateSelect.selectOption(optionValues[0]);
 
-    await expect(page.getByPlaceholder(/scheduled maintenance this weekend/i)).not.toHaveValue('');
-    await expect(page.getByPlaceholder(/write the alert message/i)).not.toHaveValue('');
+    await expect(modal.getByPlaceholder(/scheduled maintenance this weekend/i)).not.toHaveValue('');
+    await expect(modal.getByPlaceholder(/write the alert message/i)).not.toHaveValue('');
   });
 });
 
 test.describe('Alerts — detail', () => {
-  test('a sent alert opens its detail with read receipts', async ({ page }) => {
+  test('a sent alert opens its detail modal in place with read receipts', async ({ page }) => {
     await gotoList(page);
     await page.getByText(SENT_ALERT).first().click();
-    await expect(page).toHaveURL(/\/admin\/alerts\/[^/]+$/);
+    // In-place modal — no URL change.
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/alerts$/);
 
     // Read-receipts section + at least one seeded recipient name.
-    await expect(page.getByText(/read receipts/i)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('Sofia Marchetti')).toBeVisible({ timeout: 10_000 });
-    // Sent alerts hide the Edit / Send-now actions.
-    await expect(page.getByRole('button', { name: /^send now$/i })).toHaveCount(0);
+    await expect(modal.getByText(/read receipts/i)).toBeVisible({ timeout: 10_000 });
+    await expect(modal.getByText('Sofia Marchetti')).toBeVisible({ timeout: 10_000 });
+    // Sent alerts hide the Edit / Send-now actions in the footer.
+    await expect(modal.getByRole('button', { name: /^send now$/i })).toHaveCount(0);
+    await expect(modal.getByRole('button', { name: /^edit$/i })).toHaveCount(0);
+  });
+
+  test('deleting from the detail modal shows exactly ONE confirm dialog', async ({ page }) => {
+    await gotoList(page);
+    await page.getByText(SENT_ALERT).first().click();
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+
+    await modal.getByRole('button', { name: /^delete$/i }).click();
+
+    // Exactly one confirm dialog node — no stacked PrimeReact dialogs.
+    const confirmCount = await page.evaluate(
+      () => document.querySelectorAll('.g-confirm, .p-confirm-dialog').length,
+    );
+    expect(confirmCount).toBe(1);
+
+    // Cancel — non-destructive, the seed is preserved.
+    await page.getByRole('alertdialog').getByRole('button', { name: /cancel/i }).click();
+    await expect(page.locator('.g-confirm')).toHaveCount(0);
   });
 });
 
@@ -151,17 +180,18 @@ test.describe('Alerts — bulk', () => {
       .getByRole('button', { name: /^delete$/i })
       .click();
 
-    // A confirm dialog with a "Delete … alert(s)?" header appears. (PrimeReact's
-    // global confirmDialog() drives every mounted ConfirmDialog host, so more
-    // than one dialog node can render the same content — act on the first.)
-    const dialog = page.getByRole('dialog').filter({ hasText: /delete \d+ alert/i }).first();
+    // A single confirm dialog with a "Delete … alert(s)?" title appears.
+    const dialog = page.getByRole('alertdialog').filter({ hasText: /delete \d+ alert/i });
     await expect(dialog).toBeVisible({ timeout: 5_000 });
+    const confirmCount = await page.evaluate(
+      () => document.querySelectorAll('.g-confirm, .p-confirm-dialog').length,
+    );
+    expect(confirmCount).toBe(1);
 
-    // We deliberately do NOT accept the confirm — the bulk delete never fires,
-    // so the seed is left intact. Reload to discard the (stacked PrimeReact)
-    // dialog state and assert the alert is still present (nothing was deleted).
-    await page.reload();
-    await expect(page.getByRole('table')).toBeVisible({ timeout: 15_000 });
+    // We deliberately Cancel — the bulk delete never fires, so the seed is left
+    // intact and the alert is still present (nothing was deleted).
+    await dialog.getByRole('button', { name: /cancel/i }).click();
+    await expect(page.locator('.g-confirm')).toHaveCount(0);
     await expect(page.getByText(SENT_ALERT).first()).toBeVisible({ timeout: 15_000 });
   });
 });
