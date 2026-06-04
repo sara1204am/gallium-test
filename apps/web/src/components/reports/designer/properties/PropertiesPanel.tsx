@@ -268,6 +268,17 @@ function SortableColumnRow({
               pt={dropPt}
             />
           </label>
+          {/* Calculated column: when an expression is set the cell value is computed
+              per row from it (e.g. {{precio}} - {{costo}}) instead of read from `field`. */}
+          <label style={labelStyle}>
+            <span>{t('calcExpression')}</span>
+            <InputText
+              value={col.expression ?? ''}
+              onChange={(e) => onUpdate({ expression: e.target.value || undefined })}
+              placeholder={t('calcExpressionPlaceholder')}
+              style={{ ...txtStyle, fontFamily: 'monospace' }}
+            />
+          </label>
           <label style={labelStyle}>
             <span>{t('textColor')}</span>
             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
