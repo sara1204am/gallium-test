@@ -7,6 +7,7 @@
 //   5. Default dms_def + 4 sample dms rows (with real MinIO objects)
 //
 // Stable seed IDs prefixed `seed-` so re-runs upsert the same rows.
+import { faker } from '@faker-js/faker';
 import { type Prisma, PrismaClient } from '@prisma/client';
 import type { InputJsonValue } from '@prisma/client/runtime/library';
 import bcrypt from 'bcryptjs';
@@ -2740,7 +2741,6 @@ async function seedAlerts() {
   // 4. Memberships: spread staff across roles + offices so role/office fan-out resolves.
   const NORTH = 'seed-office-north-00000000000000';
   const SOUTH = 'seed-office-south-00000000000000';
-  const offices = [HQ_OFFICE_ID, NORTH, SOUTH];
   const roleByKey = Object.fromEntries(ALERT_ROLES.map((r) => [r.key, r.id]));
   const membership: Array<{ user: string; role: string; office: string }> = [
     { user: ALERT_USERS[0]!.id, role: roleByKey.managers!,  office: HQ_OFFICE_ID },
@@ -2766,98 +2766,80 @@ async function seedAlerts() {
     });
   }
 
-  // 5. Alerts. recipients: {t:'all'} | {t:'role'|'office'|'user', id}. receipts:
-  //    [userId, readFraction] — fraction>random ⇒ read (deterministic by index here).
-  const HOUR = 3600e3;
-  const DAY = 24 * HOUR;
-  const now = Date.now();
-  const iso = (ms: number) => new Date(ms);
-  const U = (k: string) => ALERT_USERS.find((u) => u.key === k)!.id;
-  const R = (k: string) => roleByKey[k]!;
-  type Rec = { t: 'all' } | { t: 'role' | 'office' | 'user'; id: string };
-  const alerts: Array<{
-    id: string; title: string; content: string; type: number; priority: number;
-    sent: boolean; scheduledAt: Date | null; createdAt: Date; userId: string;
-    recipients: Rec[]; read: string[]; unread: string[];
-  }> = [
-    { id: pad('seed-alert-01'), title: 'Quarterly compliance review begins Monday',
-      content: 'The Q3 compliance review cycle starts this Monday. All office managers must complete their self-assessment checklist before Friday EOD.\n\nThe checklist is available under Reports → Compliance. Reach out to the Auditors group with any questions.',
-      type: 2, priority: 2, sent: true, scheduledAt: null, createdAt: iso(now - 2 * HOUR), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'role', id: R('managers') }, { t: 'role', id: R('auditors') }],
-      read: [U('sofia'), U('lena'), U('marcus'), U('tomas')], unread: [U('priya'), U('carmen')] },
-    { id: pad('seed-alert-02'), title: 'Scheduled maintenance — Saturday 02:00–04:00 UTC',
-      content: 'Gallium will undergo scheduled maintenance this Saturday from 02:00 to 04:00 UTC.\n\nPlease save your work and log out before the maintenance window begins. All services including the Form Engine and Report Designer will be unavailable.',
-      type: 3, priority: 3, sent: true, scheduledAt: null, createdAt: iso(now - 6 * HOUR), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'all' }], read: [U('sofia'), U('james'), U('lena'), U('marcus')], unread: [U('priya'), U('tomas'), U('aisha'), U('carmen')] },
-    { id: pad('seed-alert-03'), title: 'Data export job failed for Regional Office — South',
-      content: 'The nightly anonymized data export for Regional Office — South failed at 03:14 UTC with error E_TIMEOUT.\n\nThe Operations team has been notified. No action is required from end users at this time.',
-      type: 4, priority: 3, sent: true, scheduledAt: null, createdAt: iso(now - DAY - 3 * HOUR), userId: U('james'),
-      recipients: [{ t: 'office', id: SOUTH }], read: [U('james'), U('marcus'), U('carmen')], unread: [] },
-    { id: pad('seed-alert-04'), title: 'New retention policy takes effect next month',
-      content: 'A new data retention policy will take effect on the first of next month. Records older than 7 years will be automatically archived.\n\nReview the full policy in the Library before it takes effect.',
-      type: 1, priority: 1, sent: false, scheduledAt: iso(now + 5 * DAY), createdAt: iso(now - 30 * 60e3), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'all' }], read: [], unread: [] },
-    { id: pad('seed-alert-05'), title: 'Welcome to the new Directory module',
-      content: 'The Directory module has been rolled out to all offices. You can now browse the full organisational structure and contact details from the sidebar.\n\nWe would love your feedback — submit it through Bug Reports.',
-      type: 1, priority: 1, sent: true, scheduledAt: null, createdAt: iso(now - 2 * DAY), userId: U('lena'),
-      recipients: [{ t: 'all' }], read: [U('sofia'), U('james'), U('marcus'), U('priya'), U('tomas'), U('carmen')], unread: [U('aisha')] },
-    { id: pad('seed-alert-06'), title: 'Action required: confirm your office assignment',
-      content: 'As part of the directory cleanup, please confirm your primary office assignment in your profile settings by Friday.\n\nUsers who do not confirm will be flagged for manual review.',
-      type: 4, priority: 2, sent: true, scheduledAt: null, createdAt: iso(now - 3 * DAY), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'role', id: R('operators') }], read: [U('james'), U('marcus')], unread: [] },
-    { id: pad('seed-alert-07'), title: 'Draft: end-of-year reporting timeline',
-      content: 'Outline of the end-of-year reporting timeline. Key dates and responsible teams to be confirmed with the Auditors group before sending.',
-      type: 2, priority: 2, sent: false, scheduledAt: null, createdAt: iso(now - 4 * HOUR), userId: U('sofia'),
-      recipients: [{ t: 'role', id: R('managers') }], read: [], unread: [] },
-    { id: pad('seed-alert-08'), title: 'Library reaches 10,000 documents',
-      content: 'The shared Library has surpassed 10,000 documents. Thank you to everyone contributing to the knowledge base.',
-      type: 1, priority: 1, sent: true, scheduledAt: null, createdAt: iso(now - 5 * DAY), userId: U('lena'),
-      recipients: [{ t: 'office', id: HQ_OFFICE_ID }, { t: 'office', id: NORTH }], read: [U('sofia'), U('lena')], unread: [U('tomas')] },
-    { id: pad('seed-alert-09'), title: 'Password rotation required for all administrators',
-      content: 'In line with security policy, all administrator accounts must rotate their passwords within the next 14 days.\n\nUse a unique passphrase of at least 16 characters. Two-factor authentication remains mandatory.',
-      type: 3, priority: 3, sent: true, scheduledAt: null, createdAt: iso(now - 6 * DAY), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'user', id: ADMIN_USER_ID }], read: [ADMIN_USER_ID], unread: [] },
-    { id: pad('seed-alert-10'), title: 'Field Operations: new check-in procedure',
-      content: 'Field Operations staff should use the updated mobile check-in flow starting this week. The old kiosk flow will be retired at the end of the month.',
-      type: 2, priority: 2, sent: true, scheduledAt: null, createdAt: iso(now - 7 * DAY), userId: U('marcus'),
-      recipients: [{ t: 'office', id: SOUTH }], read: [U('james')], unread: [U('marcus'), U('carmen')] },
-    { id: pad('seed-alert-11'), title: 'Draft: holiday support coverage',
-      content: 'Planning note for support desk coverage over the upcoming holiday period. Shift assignments pending confirmation.',
-      type: 1, priority: 1, sent: false, scheduledAt: null, createdAt: iso(now - 90 * 60e3), userId: U('aisha'),
-      recipients: [{ t: 'role', id: R('support') }], read: [], unread: [] },
-    { id: pad('seed-alert-12'), title: 'Anonymizer batch completed successfully',
-      content: 'The scheduled Anonymizer batch for last quarter completed successfully. 48,210 records were processed with zero errors.',
-      type: 2, priority: 1, sent: true, scheduledAt: null, createdAt: iso(now - 8 * DAY), userId: U('james'),
-      recipients: [{ t: 'role', id: R('auditors') }], read: [U('priya'), U('carmen')], unread: [] },
-    { id: pad('seed-alert-13'), title: 'Reminder: submit Q3 expense reports',
-      content: 'A friendly reminder to submit your Q3 expense reports before the deadline at the end of the week. Late submissions require manager approval.',
-      type: 2, priority: 2, sent: true, scheduledAt: null, createdAt: iso(now - 9 * DAY), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'all' }], read: [U('sofia'), U('james'), U('lena'), U('marcus'), U('priya'), U('tomas')], unread: [U('aisha'), U('carmen')] },
-    { id: pad('seed-alert-14'), title: 'Critical: certificate expiring in 48 hours',
-      content: 'The TLS certificate for the public form portal expires in 48 hours. The infrastructure team is rotating it now.\n\nThis is an informational alert; no user action is required.',
-      type: 4, priority: 3, sent: false, scheduledAt: iso(now + 12 * HOUR), createdAt: iso(now - 15 * 60e3), userId: ADMIN_USER_ID,
-      recipients: [{ t: 'user', id: ADMIN_USER_ID }, { t: 'role', id: R('operators') }], read: [], unread: [] },
-  ];
+  // 5. Alerts — 100 random alerts via faker. Stable ids (seed-alert-NNN) so a
+  //    re-run replaces the same set; content / recipients / receipts are random.
+  await prisma.alert.deleteMany({ where: { id: { startsWith: 'seed-alert-' } } });
 
-  for (const a of alerts) {
-    await prisma.alert.upsert({
-      where: { id: a.id },
-      update: { title: a.title, content: a.content, type: a.type, priority: a.priority, sent: a.sent, scheduledAt: a.scheduledAt, createdAt: a.createdAt, userId: a.userId, softDelete: false },
-      create: { id: a.id, title: a.title, content: a.content, type: a.type, priority: a.priority, sent: a.sent, scheduledAt: a.scheduledAt, createdAt: a.createdAt, userId: a.userId, softDelete: false },
+  const userPool = [ADMIN_USER_ID, ...ALERT_USERS.map((u) => u.id)];
+  const rolePool = [...ALERT_ROLES.map((r) => r.id), ADMIN_ROLE_ID, VIEWER_ROLE_ID];
+  const officeRows = await prisma.office.findMany({ where: { softDelete: false }, select: { id: true }, take: 30 });
+  const officePool = officeRows.length ? officeRows.map((o) => o.id) : [HQ_OFFICE_ID, NORTH, SOUTH];
+
+  const COUNT = 100;
+  const alertRows: Prisma.alertCreateManyInput[] = [];
+  const recipientRows: Prisma.alert_recipientCreateManyInput[] = [];
+  const alertUserRows: Prisma.alert_userCreateManyInput[] = [];
+
+  for (let i = 0; i < COUNT; i++) {
+    const id = pad(`seed-alert-${String(i + 1).padStart(3, '0')}`);
+    const state = faker.helpers.weightedArrayElement([
+      { weight: 6, value: 'sent' as const },
+      { weight: 2, value: 'scheduled' as const },
+      { weight: 2, value: 'draft' as const },
+    ]);
+    const createdAt = faker.date.recent({ days: 30 });
+
+    alertRows.push({
+      id,
+      title: faker.lorem.sentence({ min: 4, max: 9 }).slice(0, 100),
+      content: faker.lorem.paragraphs({ min: 1, max: 3 }, '\n\n').slice(0, 9000),
+      type: faker.helpers.arrayElement([1, 2, 3, 4]),
+      priority: faker.helpers.arrayElement([1, 2, 3]),
+      sent: state === 'sent',
+      scheduledAt: state === 'scheduled' ? faker.date.soon({ days: 14 }) : null,
+      createdAt,
+      userId: faker.helpers.arrayElement(userPool),
+      softDelete: false,
     });
-    await prisma.alert_recipient.deleteMany({ where: { alertId: a.id } });
-    await prisma.alert_recipient.createMany({
-      data: a.recipients.map((r) => ({ alertId: a.id, recipientType: r.t, recipientId: r.t === 'all' ? null : r.id })),
-    });
-    await prisma.alert_user.deleteMany({ where: { alertId: a.id } });
-    const receipts = [
-      ...a.read.map((uid, i) => ({ alertId: a.id, userId: uid, readAt: iso(now - (i + 1) * 2 * HOUR) })),
-      ...a.unread.map((uid) => ({ alertId: a.id, userId: uid, readAt: null })),
-    ];
-    if (receipts.length) await prisma.alert_user.createMany({ data: receipts, skipDuplicates: true });
+
+    // Recipients: ~20% broadcast, else 1-3 specific (role/office/user, deduped).
+    if (faker.datatype.boolean(0.2)) {
+      recipientRows.push({ alertId: id, recipientType: 'all', recipientId: null });
+    } else {
+      const seen = new Set<string>();
+      const n = faker.number.int({ min: 1, max: 3 });
+      for (let k = 0; k < n; k++) {
+        const kind = faker.helpers.arrayElement(['role', 'office', 'user'] as const);
+        const recipientId =
+          kind === 'role'
+            ? faker.helpers.arrayElement(rolePool)
+            : kind === 'office'
+              ? faker.helpers.arrayElement(officePool)
+              : faker.helpers.arrayElement(userPool);
+        const key = `${kind}:${recipientId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        recipientRows.push({ alertId: id, recipientType: kind, recipientId });
+      }
+    }
+
+    // Read receipts only for sent alerts: a random subset of the user pool.
+    if (state === 'sent') {
+      for (const uid of faker.helpers.arrayElements(userPool, { min: 0, max: userPool.length })) {
+        alertUserRows.push({
+          alertId: id,
+          userId: uid,
+          readAt: faker.datatype.boolean(0.6) ? faker.date.between({ from: createdAt, to: new Date() }) : null,
+        });
+      }
+    }
   }
 
-  console.log(`  ✓ Seeded ${ALERT_TEMPLATES.length} alert templates, ${ALERT_USERS.length} staff, ${alerts.length} alerts`);
+  await prisma.alert.createMany({ data: alertRows });
+  if (recipientRows.length) await prisma.alert_recipient.createMany({ data: recipientRows, skipDuplicates: true });
+  if (alertUserRows.length) await prisma.alert_user.createMany({ data: alertUserRows, skipDuplicates: true });
+
+  console.log(`  ✓ Seeded ${ALERT_TEMPLATES.length} alert templates, ${ALERT_USERS.length} staff, ${COUNT} random alerts`);
 }
 
 async function main() {
@@ -2893,6 +2875,13 @@ async function main() {
 
   if (process.argv.includes('--offices-only')) {
     await seedOffices();
+    return;
+  }
+
+  // Regenerate just the alerts (templates + staff + 100 random alerts) against an
+  // already-seeded DB: `pnpm --filter @ga10/web run db:seed -- --alerts-only`.
+  if (process.argv.includes('--alerts-only')) {
+    await seedAlerts();
     return;
   }
 
