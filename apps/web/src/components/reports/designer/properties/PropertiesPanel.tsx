@@ -103,6 +103,17 @@ function resolveDs(datasourceId: string | undefined, datasources?: Datasource[])
     ?? (datasourceId === '__ds__' ? datasources?.[0] : undefined);
 }
 
+// Field metadata for the column-field dropdown: show the human label (e.g.
+// "utilidad") instead of the raw key (`_calc_…`), and surface a calculated
+// column's expression so it isn't an empty/confusing field in the editor.
+interface FieldMeta { key: string; label: string; expression?: string }
+function getFieldMeta(ds: Datasource): FieldMeta[] {
+  if (ds.columns && ds.columns.length > 0) {
+    return ds.columns.map((c) => ({ key: c.key, label: c.label || c.key, ...(c.expression ? { expression: c.expression } : {}) }));
+  }
+  return getFields(ds).map((f) => ({ key: f, label: f }));
+}
+
 // Get field names from any datasource type
 function getFields(ds: Datasource): string[] {
   if (ds.columns && ds.columns.length > 0) return ds.columns.map((c) => c.key);
@@ -142,7 +153,7 @@ const FORMAT_OPTIONS = [
 function SortableColumnRow({
   col,
   expanded,
-  availableFields,
+  fieldMeta,
   onToggleExpand,
   onUpdate,
   onRemove,
@@ -150,14 +161,16 @@ function SortableColumnRow({
 }: {
   col: TableColumn;
   expanded: boolean;
-  availableFields: string[];
+  fieldMeta: FieldMeta[];
   onToggleExpand: () => void;
   onUpdate: (patch: Partial<TableColumn>) => void;
   onRemove: () => void;
   t: T;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: col.id });
-  const fieldOptions = availableFields.map((f) => ({ label: f, value: f }));
+  // Dropdown shows the human label; a calculated field surfaces its expression.
+  const fieldOptions = fieldMeta.map((f) => ({ label: f.label, value: f.key }));
+  const datasourceExpression = fieldMeta.find((f) => f.key === col.field)?.expression;
 
   const rowStyle: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -273,7 +286,7 @@ function SortableColumnRow({
           <label style={labelStyle}>
             <span>{t('calcExpression')}</span>
             <InputText
-              value={col.expression ?? ''}
+              value={col.expression ?? datasourceExpression ?? ''}
               onChange={(e) => onUpdate({ expression: e.target.value || undefined })}
               placeholder={t('calcExpressionPlaceholder')}
               style={{ ...txtStyle, fontFamily: 'monospace' }}
@@ -321,12 +334,12 @@ function SortableColumnRow({
 
 function TableColumnEditor({
   columns,
-  availableFields,
+  fieldMeta,
   onChange,
   t,
 }: {
   columns: TableColumn[];
-  availableFields: string[];
+  fieldMeta: FieldMeta[];
   onChange: (cols: TableColumn[]) => void;
   t: T;
 }) {
@@ -368,7 +381,7 @@ function TableColumnEditor({
               key={col.id}
               col={col}
               expanded={expandedId === col.id}
-              availableFields={availableFields}
+              fieldMeta={fieldMeta}
               onToggleExpand={() => setExpandedId(expandedId === col.id ? null : col.id)}
               onUpdate={(patch) => updateColumn(col.id, patch)}
               onRemove={() => removeColumn(col.id)}
@@ -1243,9 +1256,13 @@ function ElementTab({
         ? (el.props['columns'] as TableColumn[])
         : [];
 
-      const dsFields = selectedDs ? getFields(selectedDs) : liveFields;
-      const usedFields = columns.map((c) => c.field).filter(Boolean);
-      const availableFields = [...new Set([...dsFields, ...usedFields])];
+      const dsMeta = selectedDs ? getFieldMeta(selectedDs) : liveFields.map((f) => ({ key: f, label: f }));
+      const metaKeys = new Set(dsMeta.map((m) => m.key));
+      // Include any custom columns the user added that aren't datasource fields.
+      const fieldMeta: FieldMeta[] = [
+        ...dsMeta,
+        ...columns.map((c) => c.field).filter((f): f is string => Boolean(f) && !metaKeys.has(f)).map((f) => ({ key: f, label: f })),
+      ];
       const tableNeedsDs = !selectedDs && !singleDs;
 
       return (
@@ -1323,7 +1340,7 @@ function ElementTab({
               <span>{t('columns')}</span>
               <TableColumnEditor
                 columns={columns}
-                availableFields={availableFields}
+                fieldMeta={fieldMeta}
                 onChange={(cols) => updateProps({ columns: cols })}
                 t={t}
               />
