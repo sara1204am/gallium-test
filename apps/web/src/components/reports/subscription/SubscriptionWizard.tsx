@@ -111,7 +111,7 @@ export default function SubscriptionWizard() {
   });
 
   const datasources = templateDetail?.datasources?.filter((ds) =>
-    ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api'
+    ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api' || ds.type === 'static'
   ) ?? [];
 
   // Params are declared at the report level (the inputs the report requires).

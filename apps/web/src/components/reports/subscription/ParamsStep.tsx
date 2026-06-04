@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
-import type { Datasource, ParameterDef } from '@ga10/shared';
+import { applyCalcColumns, type Datasource, type ParameterDef } from '@ga10/shared';
 import { ParamControl } from './controls/ParamControl';
 import { allParamsValid } from './param-controls';
 import { buildPreviewRequest } from './preview-request';
@@ -55,6 +55,17 @@ export function ParamsStep({
 
   const runTest = useCallback(async () => {
     if (!datasource) { setStatus('noDatasource'); return; }
+    // Static data is embedded in the datasource — there is no query to run, so
+    // preview the rows directly (with calculated columns applied) instead of
+    // calling the preview endpoint, which is for queried sources.
+    if (datasource.type === 'static') {
+      const raw = datasource.data;
+      const baseRows = Array.isArray(raw) ? raw as Record<string, unknown>[] : (raw ? [raw as Record<string, unknown>] : []);
+      const r = applyCalcColumns(baseRows, datasource.columns);
+      setRows(r);
+      setStatus(r.length > 0 ? 'ok' : 'empty');
+      return;
+    }
     setStatus('testing');
     try {
       const csrf = getCsrfToken();

@@ -41,6 +41,26 @@ describe('ParamsStep', () => {
     await waitFor(() => expect(onValidChange).toHaveBeenLastCalledWith(true), { timeout: 3000 });
   });
 
+  it('previews static (embedded) data without a network call and applies calc columns', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const staticDs = {
+      id: 'ds-static', type: 'static',
+      data: [{ precio: 100, costo: 60 }],
+      columns: [
+        { key: 'precio', label: 'Precio', type: 'number', visible: true },
+        { key: '_calc_1', label: 'Utilidad', type: 'number', visible: true, isCalculated: true, expression: '{{precio}}-{{costo}}' },
+      ],
+    } as unknown as Datasource;
+    const onValidChange = vi.fn();
+    renderStep(
+      <ParamsStep datasource={staticDs} params={[]} values={{}} onChange={vi.fn()} onValidChange={onValidChange} />,
+    );
+    await waitFor(() => expect(onValidChange).toHaveBeenLastCalledWith(true), { timeout: 3000 });
+    expect(fetchMock).not.toHaveBeenCalled();      // no preview endpoint for static data
+    expect(screen.getByText('40')).toBeInTheDocument(); // calc value (100 - 60) shown
+  });
+
   it('shows the no-data-source notice (not the parameters error) for a report with no params and no datasource', async () => {
     const onValidChange = vi.fn();
     renderStep(
