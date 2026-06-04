@@ -153,7 +153,9 @@ export function HeaderFooterPresetButton({ canvasState, dispatch, templateName }
         text
         severity="secondary"
         icon="pi pi-window-maximize"
-        label={t('button')}
+        aria-label={t('button')}
+        tooltip={t('button')}
+        tooltipOptions={{ position: 'bottom' }}
         onClick={(e) => op.current?.toggle(e)}
       />
       <OverlayPanel ref={op}>
