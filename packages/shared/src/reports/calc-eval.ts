@@ -485,3 +485,26 @@ export function cellValueFor(
   }
   return row[field];
 }
+
+/**
+ * Compute a datasource's CALCULATED columns into each row, keyed by the column
+ * `key` (e.g. `_calc_123`), so every downstream consumer (table cells bound by
+ * field, charts, text bindings) sees the calculated value as a plain field. Run
+ * this once when resolving rows for a datasource — calc columns are defined on
+ * the datasource (`columns[].expression`), not on the rows. Invalid → null.
+ */
+export function applyCalcColumns(
+  rows: Record<string, unknown>[],
+  columns: { key: string; expression?: string }[] | undefined,
+): Record<string, unknown>[] {
+  const calc = (columns ?? []).filter((c) => c.expression);
+  if (calc.length === 0) return rows;
+  return rows.map((row) => {
+    const out: Record<string, unknown> = { ...row };
+    for (const c of calc) {
+      const r = evaluateCalc(c.expression!, row);
+      out[c.key] = r.ok ? r.value : null;
+    }
+    return out;
+  });
+}

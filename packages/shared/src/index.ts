@@ -35,7 +35,7 @@ export {
   translateCanvasLabels,
 } from './reports/render-utils';
 export type { BarcodeBar, BarcodeGeometry } from './reports/render-utils';
-export { evaluateCalc, cellValueFor } from './reports/calc-eval';
+export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
 export type { CalcResult } from './reports/calc-eval';
 export type {
   ReportOutput,

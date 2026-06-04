@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import type { CanvasState, CanvasElement, Datasource } from '@ga10/shared';
+import { applyCalcColumns, type CanvasState, type CanvasElement, type Datasource } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
 import { getCsrfToken } from '@/lib/api/client';
 
@@ -45,9 +45,11 @@ function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Re
     if (!ds || ds.id in data) continue;
 
     if (ds.type === 'static') {
-      data[ds.id] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+      const rows = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+      data[ds.id] = applyCalcColumns(rows, ds.columns);
     } else if (ds.sampleData !== undefined) {
-      data[ds.id] = Array.isArray(ds.sampleData) ? ds.sampleData as Record<string, unknown>[] : [ds.sampleData as Record<string, unknown>];
+      const rows = Array.isArray(ds.sampleData) ? ds.sampleData as Record<string, unknown>[] : [ds.sampleData as Record<string, unknown>];
+      data[ds.id] = applyCalcColumns(rows, ds.columns);
     }
   }
 
@@ -250,7 +252,8 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
       if (!ds || seen.has(ds.id)) continue;
       seen.add(ds.id);
       if (ds.type === 'static') {
-        base[ds.id] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+        const rows = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+        base[ds.id] = applyCalcColumns(rows, ds.columns);
       }
     }
     setResolvedData((prev) => withFirstDsAlias({ ...prev, ...base }, datasources));
@@ -290,7 +293,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
           });
           const data = await res.json() as { rows?: unknown[]; error?: { code: string } };
           if (!res.ok) throw new Error(data.error?.code ?? 'error');
-          return { id: ds.id, rows: data.rows ?? [] };
+          return { id: ds.id, rows: applyCalcColumns((data.rows ?? []) as Record<string, unknown>[], ds.columns) };
         }),
       );
       const patch: Record<string, unknown[]> = {};

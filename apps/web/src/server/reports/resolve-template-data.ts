@@ -1,4 +1,4 @@
-import type { Datasource } from '@ga10/shared';
+import { applyCalcColumns, type Datasource } from '@ga10/shared';
 import { resolveDatasource, type SystemVars } from './datasource-resolver';
 
 /** True when every value in `params` is a non-null plain object — i.e. a ParamsMap keyed by datasource ID. */
@@ -25,7 +25,10 @@ export async function resolveTemplateData(
 ): Promise<Record<string, unknown[]>> {
   const resolvedData: Record<string, unknown[]> = {};
   for (const ds of datasources) {
-    resolvedData[ds.id] = await resolveDatasource(ds, getParamsForDs(params, ds.id), userId, sys);
+    const rows = await resolveDatasource(ds, getParamsForDs(params, ds.id), userId, sys);
+    // Compute the datasource's calculated columns into each row so table cells,
+    // charts and bindings that reference a `_calc_*` field resolve at render time.
+    resolvedData[ds.id] = applyCalcColumns(rows as Record<string, unknown>[], ds.columns);
   }
   // Alias __ds__ → first datasource so AI-generated canvases work before the
   // designer saves resolved IDs (mirrors the generate route).
