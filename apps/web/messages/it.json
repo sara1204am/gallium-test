@@ -4401,6 +4401,7 @@
       "errAnalyze": "L’IA non è riuscita ad analizzare il documento. Riprova.",
       "errRateLimited": "Troppe importazioni. Attendi un momento e riprova.",
       "errGeneric": "Impossibile importare il documento.",
+      "errInfected": "Questo file è stato bloccato perché potrebbe contenere un virus.",
       "errForbidden": "Non hai i permessi per creare modelli.",
       "errInvalidSpec": "La struttura modificata non è valida. Annulla l'ultima modifica e riprova.",
       "errRefine": "L'IA non è riuscita a perfezionare il layout. Riprova."

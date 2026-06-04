@@ -68,6 +68,6 @@ One **Shape** palette item. The variant (`rectangle | ellipse | triangle | line 
 
 ## Deferred / follow-up
 
-- F5 hardening of document-import (virus-scan job, Playwright e2e) — pending.
+- F5 hardening of document-import: virus-scan wired (image/PDF inline in the import-document route, DOCX inline in the worker processor — see `src/server/scan/AGENTS.md`); `file_infected` → `reports.docImport.errInfected` in all 7 locales; rate-limits tuned (AI calls share `reports:ai:import` 25/h, deterministic `generate` on its own `reports:ai:import:generate` 40/h so the final step can't be starved); Playwright e2e spec added (`e2e/reports-document-import.spec.ts`, route-mocked) — a live run against the docker stack + seed is the only F5 item left to confirm manually.
 - Shape kinds beyond the current five; per-element rotation is shape-only (not yet on text/image/table).
 - Binding input in the review panel is uncontrolled (won't reflect refine-changed bindings).

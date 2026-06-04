@@ -72,6 +72,8 @@ function messageFor(code: string | null, t: ReturnType<typeof useTranslations>):
       return t('errUnsupportedType');
     case 'file_too_large':
       return t('errFileTooLarge');
+    case 'file_infected':
+      return t('errInfected');
     case 'conversion_failed':
       return t('errConversionFailed');
     case 'conversion_timeout':

@@ -4401,6 +4401,7 @@
       "errAnalyze": "Die KI konnte das Dokument nicht analysieren. Versuche es erneut.",
       "errRateLimited": "Zu viele Importe. Warte einen Moment und versuche es erneut.",
       "errGeneric": "Dokument konnte nicht importiert werden.",
+      "errInfected": "Diese Datei wurde blockiert, da sie möglicherweise einen Virus enthält.",
       "errForbidden": "Du hast keine Berechtigung, Vorlagen zu erstellen.",
       "errInvalidSpec": "Die bearbeitete Struktur ist ungültig. Mach die letzte Änderung rückgängig und versuche es erneut.",
       "errRefine": "Die KI konnte das Layout nicht verfeinern. Versuche es erneut."

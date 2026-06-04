@@ -4,6 +4,7 @@ import { getFile, putFile } from '../storage';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
+import { scanner } from '../scan';
 import { convertDocxToPdf } from './libreoffice';
 
 export interface DocxImportJobData {
@@ -28,6 +29,22 @@ export async function processDocxImport(job: Job<DocxImportJobData>): Promise<vo
   try {
     await job.updateProgress(10);
     const docx = await streamToBuffer(await getFile(sourceKey));
+
+    // F5 hardening (security.md "File Uploads"): virus-scan the DOCX before it
+    // reaches LibreOffice. An infected file is a terminal verdict — mark the
+    // import failed and return WITHOUT throwing, so BullMQ does not retry a scan
+    // that will always come back INFECTED.
+    const scan = await scanner.scanBuffer(docx);
+    if (scan.status === 'INFECTED') {
+      logger.warn({ importId, signature: scan.signature }, 'docx-import: rejected — infected file');
+      await prisma.reportDocumentImport.update({
+        where: { id: importId },
+        data: { status: 'failed', errorMessage: 'infected', updatedAt: Date.now() / 1000 },
+      });
+      hub.emit(channel, 'job:error', { jobId: job.id, type: 'report-docx-import', error: 'infected' });
+      return;
+    }
+
     const pdf = await convertDocxToPdf(docx);
     const pdfKey = `imports/${importId}/converted.pdf`;
     await putFile(pdfKey, pdf, 'application/pdf');

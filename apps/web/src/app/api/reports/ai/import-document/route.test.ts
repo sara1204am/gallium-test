@@ -7,6 +7,7 @@ vi.mock('@/server/services/report-import.service', () => ({
 }));
 vi.mock('@/server/queues/report-docx-import.queue', () => ({ reportDocxImportQueue: { add: vi.fn().mockResolvedValue({ id: 'job-9' }) } }));
 vi.mock('@/server/storage', () => ({ storage: { put: vi.fn().mockResolvedValue({ key: 'k', etag: 'e' }) } }));
+vi.mock('@/server/scan', () => ({ scanner: { scanBuffer: vi.fn().mockResolvedValue({ status: 'CLEAN' }) } }));
 vi.mock('@/server/http/rate-limit', () => ({ consumeRateLimit: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/server/redis', () => ({ redis: {} }));
 vi.mock('@/server/http/with-auth', () => {
@@ -25,6 +26,7 @@ vi.mock('@/server/http/with-auth', () => {
 });
 
 import * as svc from '@/server/services/report-import.service';
+import { scanner } from '@/server/scan';
 import { handleImportDocument } from './route';
 
 const spec: RecognizedSpec = {
@@ -46,13 +48,14 @@ function makeReq(file: { bytes: Buffer; type: string } | null): Request {
   return new Request('http://localhost/api/reports/ai/import-document', { method: 'POST', body: fd });
 }
 
-const ctx = { user: { id: 'u1' }, prisma: { reportDocumentImport: { create: vi.fn().mockResolvedValue({ id: 'imp-9' }), update: vi.fn().mockResolvedValue({}) } } } as never;
+const ctx = { user: { id: 'u1' }, logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() }, prisma: { reportDocumentImport: { create: vi.fn().mockResolvedValue({ id: 'imp-9' }), update: vi.fn().mockResolvedValue({}) } } } as never;
 const claims = { sub: 'u1' } as never;
 
 describe('POST import-document', () => {
   beforeEach(() => {
     vi.mocked(svc.recognizeImageToSpec).mockReset();
     vi.mocked(svc.recognizePdfToSpec).mockReset();
+    vi.mocked(scanner.scanBuffer).mockReset().mockResolvedValue({ status: 'CLEAN' });
   });
 
   it('returns the spec for a valid PNG', async () => {
@@ -61,6 +64,14 @@ describe('POST import-document', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ spec: { fontFamily: 'sans-serif' }, previewImage: 'PV' });
     expect(svc.recognizeImageToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(String), 'image/png');
+  });
+
+  it('rejects an infected file with 422 before recognition runs', async () => {
+    vi.mocked(scanner.scanBuffer).mockResolvedValue({ status: 'INFECTED', signature: 'Eicar-Test-Signature' });
+    const res = await handleImportDocument({ req: makeReq({ bytes: PNG, type: 'image/png' }), ctx, claims });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error.code).toBe('file_infected');
+    expect(svc.recognizeImageToSpec).not.toHaveBeenCalled();
   });
 
   it('rejects an unknown file type regardless of claimed MIME', async () => {

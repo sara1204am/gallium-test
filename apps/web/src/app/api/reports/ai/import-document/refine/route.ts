@@ -38,6 +38,6 @@ export async function handleRefine(
 }
 
 export const POST = withAuth(async ({ req, ctx, claims }) => {
-  await consumeRateLimit(redis, { name: 'reports:ai:import', points: 10, duration: 3600 }, claims.sub);
+  await consumeRateLimit(redis, { name: 'reports:ai:import', points: 25, duration: 3600 }, claims.sub);
   return handleRefine({ req, ctx });
 }, { csrf: true, roles: [] });

@@ -10,6 +10,7 @@ import type { AccessClaims } from '@/server/auth/jwt';
 import { recognizeImageToSpec, recognizePdfToSpec } from '@/server/services/report-import.service';
 import { storage } from '@/server/storage';
 import { reportDocxImportQueue } from '@/server/queues/report-docx-import.queue';
+import { scanner } from '@/server/scan';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,18 @@ export async function handleImportDocument(
     return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME, DOCX_MIME] });
   }
 
+  // F5 hardening (security.md "File Uploads"): virus-scan before the bytes reach
+  // the vision pipeline. Image/PDF are scanned inline here since the request is
+  // already synchronous; DOCX is scanned in the worker before conversion.
+  const scan = await scanner.scanBuffer(buffer);
+  if (scan.status === 'INFECTED') {
+    (ctx as RequestContext).logger.warn(
+      { signature: scan.signature, mime: ft.mime },
+      'reports: document import rejected — infected file',
+    );
+    return error(422, 'file_infected', process.env.NODE_ENV !== 'production' ? { signature: scan.signature } : undefined);
+  }
+
   try {
     const { spec, previewImage, previewMimeType } =
       ft.mime === PDF_MIME
@@ -82,6 +95,6 @@ export async function handleImportDocument(
 }
 
 export const POST = withAuth(async ({ req, ctx, claims }) => {
-  await consumeRateLimit(redis, { name: 'reports:ai:import', points: 10, duration: 3600 }, claims.sub);
+  await consumeRateLimit(redis, { name: 'reports:ai:import', points: 25, duration: 3600 }, claims.sub);
   return handleImportDocument({ req, ctx, claims });
 }, { csrf: true, roles: [] });
