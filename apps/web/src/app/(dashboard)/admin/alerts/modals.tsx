@@ -7,8 +7,9 @@
 // state and renders these in place. ESC + overlay-click close (with an optional
 // dirty guard for the create/edit forms).
 
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Icon } from '@/components/alerts/Icon';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 export interface ModalProps {
   open: boolean;
@@ -40,6 +41,9 @@ export function Modal({ open, onClose, children, size, closeOnOverlay = true, di
     };
   }, [open, dirty, onClose, onDirtyClose]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef, open);
+
   if (!open) return null;
 
   function requestClose() {
@@ -54,7 +58,7 @@ export function Modal({ open, onClose, children, size, closeOnOverlay = true, di
         if (e.target === e.currentTarget && closeOnOverlay) requestClose();
       }}
     >
-      <div className={`g-modal${size === 'lg' ? ' g-modal-lg' : ''}`} role="dialog" aria-modal="true">
+      <div ref={containerRef} tabIndex={-1} className={`g-modal${size === 'lg' ? ' g-modal-lg' : ''}`} role="dialog" aria-modal="true">
         {children}
       </div>
     </div>
@@ -89,6 +93,9 @@ export function ConfirmDialog({ confirm, busy, cancelLabel, onCancel }: ConfirmD
     return () => document.removeEventListener('keydown', onKey);
   }, [confirm, busy, onCancel]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef, !!confirm);
+
   if (!confirm) return null;
 
   return (
@@ -99,7 +106,7 @@ export function ConfirmDialog({ confirm, busy, cancelLabel, onCancel }: ConfirmD
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
-      <div className="g-modal g-confirm" role="alertdialog" aria-modal="true">
+      <div ref={containerRef} tabIndex={-1} className="g-modal g-confirm" role="alertdialog" aria-modal="true">
         <div style={{ padding: '24px 24px 8px', display: 'flex', gap: 15 }}>
           <div className={`g-confirm-icon ${confirm.tone}`}>
             <Icon name={confirm.icon} size={21} />

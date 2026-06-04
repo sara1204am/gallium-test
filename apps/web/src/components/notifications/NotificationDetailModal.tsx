@@ -6,10 +6,11 @@
 // user); the admin alert detail is NOT fetched here (it needs alert:* and would
 // 403 for non-admin recipients). Reuses the global gallium .g-modal styling for
 // visual parity with the alert detail modal.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import type { NotificationItem } from '@/lib/api/notifications';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 const TYPE: Record<number, { dot: string; key: 'info' | 'success' | 'warning' | 'error' }> = {
   1: { dot: 'var(--g-type-message, #2563eb)', key: 'info' },
@@ -32,6 +33,8 @@ export interface NotificationDetailModalProps {
 
 export function NotificationDetailModal({ notification, onClose, onGoToLink }: NotificationDetailModalProps) {
   const t = useTranslations('notificationBell');
+  const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(containerRef, !!notification);
 
   useEffect(() => {
     if (!notification) return;
@@ -55,7 +58,7 @@ export function NotificationDetailModal({ notification, onClose, onGoToLink }: N
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="g-modal g-modal-lg" role="dialog" aria-modal="true" aria-label={n.title}>
+      <div ref={containerRef} tabIndex={-1} className="g-modal g-modal-lg" role="dialog" aria-modal="true" aria-label={n.title}>
         <div className="g-modal-head">
           <span
             aria-hidden="true"
