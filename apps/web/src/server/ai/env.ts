@@ -8,6 +8,10 @@ const schema = z.object({
   AI_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
   AI_MODEL: z.string().min(1).default('gpt-4o-mini'),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+  // Vision (multimodal) recognition is much slower than text completions — a
+  // full-page document routinely takes 20-40s — so it gets its own, longer
+  // timeout instead of the general one (which stays tuned for text).
+  AI_VISION_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   // Reasoning-capable models (gpt-5-*, o-series) consume "thinking" tokens
   // before producing output; cap at 2000 so short responses don't get
   // truncated to empty. Non-reasoning models barely use 200 of this.

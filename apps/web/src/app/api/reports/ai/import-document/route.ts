@@ -70,8 +70,12 @@ export async function handleImportDocument(
     return json({ spec, previewImage, previewMimeType });
   } catch (err) {
     if (err instanceof HttpError) {
+      (ctx as RequestContext).logger.warn({ err, code: err.code }, 'reports: document recognition rejected');
       return error(err.status, err.code, process.env.NODE_ENV !== 'production' ? err.details : undefined);
     }
+    // Non-HttpError (e.g. the vision provider chain failing) is otherwise opaque
+    // to the client — log the real cause so it is diagnosable from the server.
+    (ctx as RequestContext).logger.error({ err }, 'reports: document recognition failed');
     const msg = err instanceof Error ? err.message : 'recognition_failed';
     return error(502, 'recognition_failed', process.env.NODE_ENV !== 'production' ? msg : undefined);
   }

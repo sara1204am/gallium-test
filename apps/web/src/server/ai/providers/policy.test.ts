@@ -8,6 +8,7 @@ const { env, openaiCreate, anthropicCreate } = vi.hoisted(() => ({
     ANTHROPIC_API_KEY: 'sk-anthropic',
     OPENAI_BASE_URL: '',
     AI_TIMEOUT_MS: 1000,
+    AI_VISION_TIMEOUT_MS: 1000,
     AI_MAX_OUTPUT_TOKENS: 2000,
   },
   openaiCreate: vi.fn(),

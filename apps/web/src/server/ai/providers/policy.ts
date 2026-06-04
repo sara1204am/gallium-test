@@ -83,7 +83,7 @@ function hasVisionKey(provider: ProviderName): boolean {
 async function callOpenAiVision(model: string, req: VisionRequest): Promise<VisionResult> {
   const apiKey = aiEnv.OPENAI_API_KEY;
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
-  const opts: ClientOptions = { apiKey, timeout: aiEnv.AI_TIMEOUT_MS };
+  const opts: ClientOptions = { apiKey, timeout: aiEnv.AI_VISION_TIMEOUT_MS };
   if (aiEnv.OPENAI_BASE_URL) opts.baseURL = aiEnv.OPENAI_BASE_URL;
   const client = new OpenAI(opts);
 
@@ -123,7 +123,7 @@ async function callAnthropicVision(model: string, req: VisionRequest): Promise<V
   // biome-ignore lint/suspicious/noExplicitAny: dynamic Anthropic SDK import — optional dependency
   const Sdk = (await import('@anthropic-ai/sdk')) as any;
   const Ctor = Sdk.default ?? Sdk.Anthropic;
-  const client = new Ctor({ apiKey, timeout: aiEnv.AI_TIMEOUT_MS });
+  const client = new Ctor({ apiKey, timeout: aiEnv.AI_VISION_TIMEOUT_MS });
 
   // biome-ignore lint/suspicious/noExplicitAny: dynamic Anthropic SDK response shape
   const res: any = await client.messages.create({
