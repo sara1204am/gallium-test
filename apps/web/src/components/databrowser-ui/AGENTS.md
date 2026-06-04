@@ -23,7 +23,12 @@ The runnable prototype in `tmp/databrowser-2/databrowser-2/` is the visual law.
 
 ## Files
 
+- `primitives.tsx` — re-exports from Alerts (Icon, Checkbox, Avatar, Select) + the
+  app `useToast`. The redesign reuses the global PrimeReact-backed toast — it does
+  **not** ship a bespoke `.g-toasts` toast (that CSS is unused).
+- `Tag.tsx`, `Switch.tsx`, `Segment.tsx`, `IconButton.tsx`, `Menu.tsx`, `Modal.tsx`,
+  `ConfirmDialog.tsx`, `EmptyState.tsx`, `ErrorBox.tsx`, `Banner.tsx`, `Skeleton.tsx`
+  — new `.g-*`-styled primitives. Modal traps focus via `@/hooks/useFocusTrap`.
 - `safeGet.ts` — defensive cell accessor (null/empty → em-dash). Used by all cell renderers.
+- `useClickOutside.ts` — outside-mousedown + Esc close, shared by Menu / popovers.
 - `index.ts` — barrel.
-
-(Primitive components land incrementally during Sprint 0; update this list as they do.)

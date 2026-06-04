@@ -3,7 +3,19 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   timeout: 30_000,
-  expect: { timeout: 8_000 },
+  expect: {
+    timeout: 8_000,
+    // Visual-regression contract for the DataBrowser + Library redesign
+    // (Spec B §7.2). Centralized here — do not inline per test except with a
+    // documented justification. pixelmatch is the underlying engine.
+    toHaveScreenshot: {
+      threshold: 0.1, // per-pixel color tolerance (0–1)
+      maxDiffPixelRatio: 0.01, // ≤1% diverging pixels → fail
+      animations: 'disabled', // freeze CSS animations + transitions
+      caret: 'hide',
+      scale: 'css', // logical CSS pixels (DPR 1) — matches design tokens
+    },
+  },
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
