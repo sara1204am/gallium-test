@@ -1,7 +1,8 @@
 'use client';
 import React, { useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import type { CanvasElement } from '@ga10/shared';
+import { resolvePath, interpolateTokens, type CanvasElement } from '@ga10/shared';
+import { boundRow } from './binding';
 
 interface ImageElementProps {
   element: CanvasElement;
@@ -15,9 +16,15 @@ export const ImageElement = React.memo(function ImageElement({ element, mode, mo
   const props = element.props as { src?: string; fit?: 'contain' | 'cover' | 'fill' | 'none'; alt?: string };
   const dropRef = useRef<HTMLDivElement>(null);
 
+  // Bind against the element's datasource row (keyed by props.datasourceId),
+  // mirroring the backend renderer (binding → field; otherwise interpolate {{tokens}}).
+  const row = boundRow(element, mockData);
   let src = props.src ?? '';
-  if (element.binding && mockData[element.binding]) {
-    src = String(mockData[element.binding]);
+  if (element.binding) {
+    const val = resolvePath(element.binding, row);
+    if (val != null) src = String(val);
+  } else if (src.includes('{{')) {
+    src = interpolateTokens(src, row);
   }
 
   const fit = props.fit ?? 'contain';

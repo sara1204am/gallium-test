@@ -1,7 +1,8 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, type CanvasElement } from '@ga10/shared';
+import { translateLabel, resolvePath, interpolateTokens, type CanvasElement } from '@ga10/shared';
+import { boundRow } from './binding';
 
 // Highlight {{variable}} tokens with a subtle background
 function renderContent(content: string, editing: boolean): React.ReactNode {
@@ -39,19 +40,22 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
 
   const rawContent = props.content ?? '';
 
-  // In design mode, if binding is set show the token so the canvas isn't misleading
+  // Bind against the element's datasource row (keyed by props.datasourceId),
+  // mirroring the backend renderer's resolveText so the preview matches the PDF.
+  const row = boundRow(element, mockData);
   let displayContent = rawContent;
   if (element.binding) {
-    if (mockData[element.binding] !== undefined) {
-      displayContent = String(mockData[element.binding]);
+    const val = resolvePath(element.binding, row);
+    if (val != null) {
+      displayContent = String(val);
     } else if (mode === 'design') {
+      // No data yet (design mode) — show the bound field so the canvas isn't misleading.
       displayContent = `{{${element.binding}}}`;
     }
   } else if (mode === 'preview') {
     // Resolve the authored text as an i18n key (no-op for normal text), then fill
-    // any {{data tokens}} — matching how the export/email engines render it.
-    displayContent = translateLabel(rawContent, messages)
-      .replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? `{{${key}}}`));
+    // any {{data tokens}} from the row — matching the export/email engines.
+    displayContent = interpolateTokens(translateLabel(rawContent, messages), row);
   }
 
   const isEmpty = !displayContent.trim();

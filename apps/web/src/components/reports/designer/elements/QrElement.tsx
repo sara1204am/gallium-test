@@ -1,8 +1,9 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import type { CanvasElement } from '@ga10/shared';
+import { resolvePath, interpolateTokens, type CanvasElement } from '@ga10/shared';
 import QRCode from 'qrcode';
+import { boundRow } from './binding';
 
 interface QrElementProps {
   element: CanvasElement;
@@ -21,22 +22,20 @@ export const QrElement = React.memo(function QrElement({ element, mockData = {} 
   };
 
   let value = props.value ?? '';
-  
+
+  // Bind against the element's datasource row (keyed by props.datasourceId),
+  // mirroring the backend renderer.
+  const row = boundRow(element, mockData);
   if (element.binding) {
-    if (mockData[element.binding] !== undefined) {
-      value = String(mockData[element.binding]);
-    } else {
-      // Si hay binding pero no hay datos (ej. modo Diseño), mostramos un texto representativo
-      value = t('qrBindingPlaceholder', { binding: element.binding });
-    }
+    const val = resolvePath(element.binding, row);
+    // Si hay binding pero no hay datos (ej. modo Diseño), mostramos un texto representativo
+    value = val != null ? String(val) : t('qrBindingPlaceholder', { binding: element.binding });
   } else if (element.formula) {
     // Las fórmulas se calculan en el backend. En el diseñador, usamos esto como placeholder:
     value = t('qrFormulaPlaceholder', { formula: element.formula });
-  } else {
-    // Si no hay binding ni fórmula, resolvemos los tokens {{...}} del valor estático
-    if (value) {
-      value = value.replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? `{{${key}}}`));
-    }
+  } else if (value) {
+    // Sin binding ni fórmula: resolvemos los tokens {{...}} del valor estático contra la fila
+    value = interpolateTokens(value, row);
   }
 
   // Fallback final de seguridad porque la librería QRCode crashea si el texto es vacío

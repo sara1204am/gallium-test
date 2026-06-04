@@ -12,6 +12,25 @@ const PAGE_SIZES_PT: Record<string, [number, number]> = {
   A4: [595, 842], A3: [842, 1191], A5: [420, 595], Letter: [612, 792], Legal: [612, 1008],
 };
 
+// AI-generated layouts (wiz-5) reference the first datasource by the `__ds__`
+// placeholder, resolved to a real id by the server (resolveTemplateData) and the
+// designer. The preview must resolve it too, or none of those elements bind.
+const FIRST_DS_ALIAS = '__ds__';
+
+function resolveDsConfig(rawId: string, dsMap: Map<string, Datasource>, datasources: Datasource[]): Datasource | undefined {
+  return dsMap.get(rawId) ?? (rawId === FIRST_DS_ALIAS ? datasources[0] : undefined);
+}
+
+// Make resolved rows reachable under the `__ds__` alias, mirroring the server's
+// resolveTemplateData so elements that still carry the placeholder bind too.
+function withFirstDsAlias(data: Record<string, unknown[]>, datasources: Datasource[]): Record<string, unknown[]> {
+  const first = datasources[0];
+  if (first && data[first.id] && !(FIRST_DS_ALIAS in data)) {
+    return { ...data, [FIRST_DS_ALIAS]: data[first.id]! };
+  }
+  return data;
+}
+
 // ─── Mock data (brief §18: datos de ejemplo configurados en el datasource) ────
 
 function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Record<string, unknown[]> {
@@ -20,19 +39,19 @@ function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Re
 
   for (const el of elements) {
     const dsId = el.props['datasourceId'] as string | undefined;
-    if (!dsId || dsId in data) continue;
+    if (!dsId) continue;
 
-    const ds = dsMap.get(dsId);
-    if (!ds) continue;
+    const ds = resolveDsConfig(dsId, dsMap, datasources);
+    if (!ds || ds.id in data) continue;
 
     if (ds.type === 'static') {
-      data[dsId] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+      data[ds.id] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
     } else if (ds.sampleData !== undefined) {
-      data[dsId] = Array.isArray(ds.sampleData) ? ds.sampleData as Record<string, unknown>[] : [ds.sampleData as Record<string, unknown>];
+      data[ds.id] = Array.isArray(ds.sampleData) ? ds.sampleData as Record<string, unknown>[] : [ds.sampleData as Record<string, unknown>];
     }
   }
 
-  return data;
+  return withFirstDsAlias(data, datasources);
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -47,11 +66,11 @@ function collectDatasourcesByType(
   const prismaQueryDatasources: Datasource[] = [];
   const externalDatasources: Datasource[] = [];
   for (const el of elements) {
-    const dsId = el.props['datasourceId'] as string | undefined;
-    if (!dsId || seen.has(dsId)) continue;
-    seen.add(dsId);
-    const ds = dsMap.get(dsId);
-    if (!ds) continue;
+    const rawId = el.props['datasourceId'] as string | undefined;
+    if (!rawId) continue;
+    const ds = resolveDsConfig(rawId, dsMap, datasources);
+    if (!ds || seen.has(ds.id)) continue;
+    seen.add(ds.id);
     if (ds.type === 'internal') paramDatasources.push(ds);
     else if (ds.type === 'prisma-query') prismaQueryDatasources.push(ds);
     else if (ds.type === 'rest-api' || ds.type === 'graphql') externalDatasources.push(ds);
@@ -225,15 +244,16 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
     const dsMap = new Map(datasources.map((d) => [d.id, d]));
     const seen = new Set<string>();
     for (const el of elements) {
-      const dsId = el.props['datasourceId'] as string | undefined;
-      if (!dsId || seen.has(dsId)) continue;
-      seen.add(dsId);
-      const ds = dsMap.get(dsId);
-      if (ds?.type === 'static') {
-        base[dsId] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
+      const rawId = el.props['datasourceId'] as string | undefined;
+      if (!rawId) continue;
+      const ds = resolveDsConfig(rawId, dsMap, datasources);
+      if (!ds || seen.has(ds.id)) continue;
+      seen.add(ds.id);
+      if (ds.type === 'static') {
+        base[ds.id] = Array.isArray(ds.data) ? ds.data as Record<string, unknown>[] : (ds.data ? [ds.data as Record<string, unknown>] : []);
       }
     }
-    setResolvedData((prev) => ({ ...prev, ...base }));
+    setResolvedData((prev) => withFirstDsAlias({ ...prev, ...base }, datasources));
   }, [mode, elements, datasources]);
 
   const { paramDatasources, prismaQueryDatasources, externalDatasources } = collectDatasourcesByType(elements, datasources);
@@ -275,13 +295,13 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
       );
       const patch: Record<string, unknown[]> = {};
       for (const r of results) { if (r) patch[r.id] = r.rows as unknown[]; }
-      setResolvedData((prev) => ({ ...prev, ...patch }));
+      setResolvedData((prev) => withFirstDsAlias({ ...prev, ...patch }, datasources));
     } catch (err) {
       setFetchError(err instanceof Error ? err.message : t('fetchError'));
     } finally {
       setFetching(false);
     }
-  }, [allPreviewDatasources, dsParams, t]);
+  }, [allPreviewDatasources, dsParams, datasources, t]);
 
   function handleDsParamChange(dsId: string, params: Record<string, string>) {
     setDsParams((prev) => ({ ...prev, [dsId]: params }));
