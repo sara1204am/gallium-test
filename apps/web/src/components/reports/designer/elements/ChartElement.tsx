@@ -2,7 +2,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslations, useMessages } from 'next-intl';
 import { translateLabel, type CanvasElement } from '@ga10/shared';
-import type { ChartType, ChartData, ChartOptions } from 'chart.js';
+import type { ChartType, ChartData, ChartOptions, LegendItem } from 'chart.js';
 import {
   Chart,
   CategoryScale, LinearScale, RadialLinearScale,
@@ -129,11 +129,36 @@ export const ChartElement = React.memo(function ChartElement({ element, mode, mo
     };
 
     const cartesianScales = { x: { grid: { color: 'rgba(0,0,0,0.05)' } }, y: { grid: { color: 'rgba(0,0,0,0.05)' } } };
+    // Pie/doughnut: the default legend shows only the category name, so a reader
+    // can't tell what value each colour represents. Show "label: value (pct%)".
+    const pieLegendLabels = isPie
+      ? {
+          generateLabels: (chart: Chart): LegendItem[] => {
+            const ds = chart.data.datasets[0];
+            const values = (ds?.data as number[]) ?? [];
+            const total = values.reduce((a, b) => a + (Number(b) || 0), 0) || 1;
+            const bg = ds?.backgroundColor;
+            return (chart.data.labels ?? []).map((label, i) => {
+              const val = Number(values[i] ?? 0);
+              const pct = Math.round((val / total) * 100);
+              const color = Array.isArray(bg) ? (bg[i] as string) : (bg as string);
+              return {
+                text: `${String(label)}: ${val} (${pct}%)`,
+                fillStyle: color,
+                strokeStyle: color,
+                lineWidth: 0,
+                hidden: !chart.getDataVisibility(i),
+                index: i,
+              };
+            });
+          },
+        }
+      : undefined;
     const options: ChartOptions = {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: showLegend, position: legendPosition || 'bottom' },
+        legend: { display: showLegend, position: legendPosition || 'bottom', labels: pieLegendLabels },
         tooltip: { enabled: true },
       },
       scales: isPie ? undefined :

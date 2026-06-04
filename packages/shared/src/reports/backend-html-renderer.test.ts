@@ -97,6 +97,31 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('<rect');
   });
 
+  it('renders a pie chart with a legend (swatches + category labels and %)', () => {
+    const c = canvas([
+      page([
+        el({
+          type: 'chart',
+          w: 240,
+          h: 200,
+          props: { datasourceId: 'ds1', chartType: 'pie', xField: 'status', yField: 'n' },
+        }),
+      ]),
+    ]);
+
+    const html = renderCanvasHtml(c, {
+      ds1: [
+        { status: 'active', n: 30 },
+        { status: 'inactive', n: 10 },
+      ],
+    });
+
+    expect(html).toContain('<path');      // pie slices
+    expect(html).toContain('<rect');      // legend colour swatch
+    expect(html).toContain('active 75%'); // legend label + percentage
+    expect(html).toContain('inactive 25%');
+  });
+
   it('renders a qr element with an <img data URI (not empty)', () => {
     const c = canvas([
       page([

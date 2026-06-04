@@ -144,9 +144,15 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
     const vals = [...grouped.values()];
     const keys = [...grouped.keys()];
     const total = vals.reduce((a, b) => a + b, 0) || 1;
+    // Reserve a bottom strip for a 2-column legend and shrink the pie above it,
+    // mirroring the @react-pdf frontend engine — otherwise the PDF pie is just
+    // coloured slices with no way to tell what each colour represents.
+    const legendRows = Math.ceil(keys.length / 2);
+    const legendH = legendRows * 12 + 6;
+    const pieH = Math.max(40, H - legendH);
     const cx = W / 2;
-    const cy = H / 2;
-    const R = Math.min(W, H) / 2 - 8;
+    const cy = pieH / 2;
+    const R = Math.min(W, pieH) / 2 - 8;
     const inner = type === 'doughnut' ? R * 0.5 : 0;
     let angle = -Math.PI / 2;
     const slices = vals
@@ -172,7 +178,19 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
         return `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="0.5"><title>${escapeHtml(keys[i] ?? '')}</title></path>`;
       })
       .join('');
-    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${slices}</svg>`;
+    // Legend: colour swatch + "label NN%" per slice, 2 columns below the pie.
+    const legend = keys
+      .map((k, i) => {
+        const col = i % 2;
+        const lx = col * (W / 2) + 4;
+        const ly = pieH + 2 + Math.floor(i / 2) * 12;
+        const fill = CHART_PALETTE[i % CHART_PALETTE.length]!;
+        const pct = Math.round((vals[i]! / total) * 100);
+        const label = `${k.slice(0, 16)} ${pct}%`;
+        return `<rect x="${lx}" y="${ly}" width="7" height="7" rx="1" fill="${fill}"/><text x="${lx + 10}" y="${ly + 6.5}" font-size="6" fill="#374151">${escapeHtml(label)}</text>`;
+      })
+      .join('');
+    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${slices}${legend}</svg>`;
   }
 
   // ── Line ──
