@@ -63,6 +63,23 @@ describe('coerceRecognizedSpec', () => {
     expect(b.confidence).toBe(1);
   });
 
+  it('keeps shape fill + border style fields', () => {
+    const input = {
+      pages: [{ size: 'A4', orientation: 'portrait', blocks: [
+        { id: 's1', type: 'shape', bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 }, role: 'body', confidence: 0.9,
+          style: { backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2, junk: 'x' } },
+      ] }],
+      palette: { primary: '#000', secondary: '#666', background: '#fff' },
+      fontFamily: 'sans-serif',
+      detectedVariables: [],
+    };
+    const out = coerceRecognizedSpec(input) as typeof input;
+    const style = out.pages[0]!.blocks[0]!.style as Record<string, unknown>;
+    expect(style).toMatchObject({ backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 });
+    expect(style).not.toHaveProperty('junk');
+    expect(recognizedSpecSchema.safeParse(coerceRecognizedSpec(input)).success).toBe(true);
+  });
+
   it('returns non-object input unchanged (lets the schema report the real error)', () => {
     expect(coerceRecognizedSpec(null)).toBeNull();
     expect(coerceRecognizedSpec('x')).toBe('x');

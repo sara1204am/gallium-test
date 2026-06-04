@@ -23,6 +23,10 @@ function coerceStyle(raw: unknown): Obj | undefined {
   if (typeof raw.color === 'string') out.color = raw.color;
   if (typeof raw.fontSize === 'number' && raw.fontSize > 0) out.fontSize = raw.fontSize;
   if (typeof raw.align === 'string' && ALIGN.has(raw.align)) out.align = raw.align;
+  // shape fill + border
+  if (typeof raw.backgroundColor === 'string') out.backgroundColor = raw.backgroundColor;
+  if (typeof raw.borderColor === 'string') out.borderColor = raw.borderColor;
+  if (typeof raw.borderWidth === 'number' && raw.borderWidth >= 0) out.borderWidth = raw.borderWidth;
   // fontWeight: schema allows only 'normal' | 'bold'. Map numeric CSS weights
   // (e.g. 700, "400") that the model commonly emits.
   const fw = raw.fontWeight;

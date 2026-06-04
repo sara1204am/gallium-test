@@ -32,6 +32,11 @@ function mapStyle(style: RecognizedBlock['style']): ElementStyle | undefined {
   if (style.fontSize) out.fontSize = style.fontSize;
   if (style.fontWeight) out.fontWeight = style.fontWeight;
   if (style.align) out.textAlign = style.align;
+  // Shape fill + border (rectangles, bands, divider lines). The shape renderer
+  // reads backgroundColor/borderColor/borderWidth off the element style.
+  if (style.backgroundColor) out.backgroundColor = style.backgroundColor;
+  if (style.borderColor) out.borderColor = style.borderColor;
+  if (style.borderWidth != null) out.borderWidth = style.borderWidth;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

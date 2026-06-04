@@ -38,6 +38,11 @@ export const recognizedBlockStyleSchema = z
     fontSize: z.number().positive().optional(),
     align: textAlignSchema.optional(),
     fontWeight: z.enum(['normal', 'bold']).optional(),
+    // Fill + border. Primarily for `shape` blocks (rectangles, bands, dividers),
+    // but valid on any block. Optional & backward-compatible.
+    backgroundColor: z.string().optional(),
+    borderColor: z.string().optional(),
+    borderWidth: z.number().nonnegative().optional(),
   })
   .strict();
 export type RecognizedBlockStyle = z.infer<typeof recognizedBlockStyleSchema>;

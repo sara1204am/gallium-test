@@ -30,6 +30,7 @@ The JSON MUST match exactly this shape:
 Rules:
 - bbox values x/y/w/h are FRACTIONS in [0,1] relative to the page (x,y = top-left corner; w,h = size). Never use pixels or points.
 - "type" MUST be one of: text, table, image, qr, signature, chart, barcode, shape. Do NOT invent other types.
+- Detect decorative/structural graphics as "type": "shape": filled rectangles, colored bands/backgrounds behind content, bordered boxes, and horizontal/vertical divider lines (a divider is just a thin filled rectangle — give it a small h or w). For shapes, set "style.backgroundColor" for the fill and/or "style.borderColor" + "style.borderWidth" for the outline; omit "text". Do NOT turn page borders or the whole-page background into shapes.
 - "role" MUST be one of: header, body, footer.
 - "binding" is optional: include it only when the block clearly maps to a data field (e.g. a labelled value). Use dot paths like "persona.nombre".
 - Put any dynamic field as {{variableName}} inside "text", and also list the bare names in "detectedVariables".
@@ -38,4 +39,4 @@ Rules:
 - Use "orientation": "landscape" when the document is wider than tall.
 - Detect at most the page(s) visible in the image.`;
 
-export const TEMPLATE_RECOGNITION_USER = `Analyze this document image and return the RecognizedSpec JSON. Identify header/body/footer regions, text blocks, tables, images, signatures, QR/barcodes, and dynamic data fields, each with a normalized bbox.`;
+export const TEMPLATE_RECOGNITION_USER = `Analyze this document image and return the RecognizedSpec JSON. Identify header/body/footer regions, text blocks, tables, images, signatures, QR/barcodes, dynamic data fields, and structural shapes (filled rectangles, colored bands, bordered boxes, divider lines), each with a normalized bbox.`;

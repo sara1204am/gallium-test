@@ -61,6 +61,28 @@ describe('buildCanvasFromRecognition', () => {
     expect(canvas.theme).toEqual({ primaryColor: '#0a5', fontFamily: 'serif' });
   });
 
+  it('maps a recognized shape block to a shape element with fill + border', () => {
+    const canvas = buildCanvasFromRecognition(
+      spec({
+        pages: [
+          { size: 'A4', orientation: 'portrait', blocks: [
+            {
+              id: 'box',
+              type: 'shape',
+              bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
+              role: 'body',
+              confidence: 0.9,
+              style: { backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 },
+            },
+          ] },
+        ],
+      }),
+    );
+    const el = canvas.pages[0]!.elements[0]!;
+    expect(el.type).toBe('shape');
+    expect(el.style).toMatchObject({ backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 });
+  });
+
   it('omits style when the block has no detected style fields', () => {
     const canvas = buildCanvasFromRecognition(
       spec({
