@@ -76,7 +76,16 @@
     "justNow": "gerade eben",
     "minutesAgo": "vor {m} Min.",
     "hoursAgo": "vor {h} Std.",
-    "daysAgo": "vor {d} T."
+    "daysAgo": "vor {d} T.",
+    "close": "Close",
+    "goToPage": "Go to page",
+    "messageLabel": "Message",
+    "types": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
   },
   "themeSelector": {
     "change": "Design ändern",

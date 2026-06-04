@@ -76,7 +76,16 @@
     "justNow": "proprio ora",
     "minutesAgo": "{m} min fa",
     "hoursAgo": "{h} h fa",
-    "daysAgo": "{d} g fa"
+    "daysAgo": "{d} g fa",
+    "close": "Close",
+    "goToPage": "Go to page",
+    "messageLabel": "Message",
+    "types": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
   },
   "themeSelector": {
     "change": "Cambia tema",

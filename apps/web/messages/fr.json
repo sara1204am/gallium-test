@@ -76,7 +76,16 @@
     "justNow": "à l'instant",
     "minutesAgo": "il y a {m} min",
     "hoursAgo": "il y a {h} h",
-    "daysAgo": "il y a {d} j"
+    "daysAgo": "il y a {d} j",
+    "close": "Close",
+    "goToPage": "Go to page",
+    "messageLabel": "Message",
+    "types": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
   },
   "themeSelector": {
     "change": "Changer de thème",

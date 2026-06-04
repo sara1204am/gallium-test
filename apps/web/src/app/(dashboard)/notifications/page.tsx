@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
 import { ApiError } from '@/lib/api/client';
+import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
 
 type NotificationsPage = Awaited<ReturnType<typeof listNotifications>>;
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
@@ -27,6 +28,7 @@ export default function NotificationsPage() {
     4: t('notifications.typeError'),
   };
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [selected, setSelected] = useState<NotificationItem | null>(null);
 
   const queryKey = ['notifications', { unreadOnly }] as const;
   const query = useQuery({
@@ -83,7 +85,8 @@ export default function NotificationsPage() {
 
   function onClickItem(item: NotificationItem) {
     if (!item.read) onMarkRead(item.id);
-    if (item.link) router.push(item.link);
+    // Show the detail in a modal instead of navigating away.
+    setSelected(item);
   }
 
   return (
@@ -145,6 +148,14 @@ export default function NotificationsPage() {
           })}
         </div>
       )}
+      <NotificationDetailModal
+        notification={selected}
+        onClose={() => setSelected(null)}
+        onGoToLink={(l) => {
+          setSelected(null);
+          router.push(l);
+        }}
+      />
     </main>
   );
 }

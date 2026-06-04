@@ -76,7 +76,16 @@
     "justNow": "agora mesmo",
     "minutesAgo": "há {m} min",
     "hoursAgo": "há {h} h",
-    "daysAgo": "há {d} d"
+    "daysAgo": "há {d} d",
+    "close": "Close",
+    "goToPage": "Go to page",
+    "messageLabel": "Message",
+    "types": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
   },
   "themeSelector": {
     "change": "Alterar tema",

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
+import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
 
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
   1: { bg: '#dbeafe', color: '#1e40af' },
@@ -22,6 +23,7 @@ export function NotificationBell() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<NotificationItem | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const openRef = useRef(false);
   openRef.current = open;
@@ -77,7 +79,8 @@ export function NotificationBell() {
 
   function onClickItem(item: NotificationItem) {
     if (!item.read) onMarkRead(item.id);
-    if (item.link) router.push(item.link);
+    // Show the detail in a modal instead of navigating away.
+    setSelected(item);
     setOpen(false);
   }
 
@@ -165,6 +168,15 @@ export function NotificationBell() {
           )}
         </div>
       )}
+
+      <NotificationDetailModal
+        notification={selected}
+        onClose={() => setSelected(null)}
+        onGoToLink={(l) => {
+          setSelected(null);
+          router.push(l);
+        }}
+      />
     </div>
   );
 }

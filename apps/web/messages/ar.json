@@ -76,7 +76,16 @@
     "justNow": "الآن",
     "minutesAgo": "قبل {m} دقيقة",
     "hoursAgo": "قبل {h} ساعة",
-    "daysAgo": "قبل {d} يوم"
+    "daysAgo": "قبل {d} يوم",
+    "close": "Close",
+    "goToPage": "Go to page",
+    "messageLabel": "Message",
+    "types": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
   },
   "themeSelector": {
     "change": "تغيير السمة",
