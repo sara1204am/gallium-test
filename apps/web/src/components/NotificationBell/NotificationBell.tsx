@@ -7,6 +7,9 @@ import { listNotifications, markRead, markAllRead, type NotificationItem } from 
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
 import { useToast } from '@/context/ToastContext';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+const UNREAD_COUNT_KEY = ['notifications', 'unread-count'] as const;
 
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
   1: { bg: '#dbeafe', color: '#1e40af' },
@@ -27,7 +30,7 @@ export function NotificationBell() {
   const pendingRef = useRef(0);
   const infoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastUnreadRef = useRef<number | null>(null);
-  const [unread, setUnread] = useState(0);
+  const queryClient = useQueryClient();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,72 +49,18 @@ export function NotificationBell() {
     return t('daysAgo', { d: Math.floor(hr / 24) });
   }
 
-  const fetchCount = useCallback(async () => {
-    try {
-      const r = await listNotifications({ unread: true, limit: 1 });
-      // Fallback (WS not delivering): announce an unread increase via a toast.
-      // The first call only baselines; later interval calls compare.
-      if (lastUnreadRef.current !== null && r.unreadCount > lastUnreadRef.current) {
-        toast.info(tw('newArrived'), tw('newArrivedDetail', { count: r.unreadCount - lastUnreadRef.current }));
-      }
-      lastUnreadRef.current = r.unreadCount;
-      setUnread(r.unreadCount);
-    } catch { /* silent */ }
-  }, [toast, tw]);
-
-  async function openPanel() {
-    setOpen(true);
-    setLoading(true);
-    try {
-      const r = await listNotifications({ limit: 20 });
-      setItems(r.items);
-      setUnread(r.unreadCount);
-    } catch { /* silent */ } finally {
-      setLoading(false);
-    }
-  }
-
-  function toggle() {
-    if (open) {
-      setOpen(false);
-    } else {
-      openPanel();
-    }
-  }
-
-  async function onMarkRead(id: string) {
-    await markRead(id).catch(() => null);
-    setItems((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
-    setUnread((c) => Math.max(0, c - 1));
-  }
-
-  async function onMarkAllRead() {
-    await markAllRead().catch(() => null);
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    setUnread(0);
-  }
-
-  function onClickItem(item: NotificationItem) {
-    if (!item.read) onMarkRead(item.id);
-    // Show the detail in a modal instead of navigating away.
-    setSelected(item);
-    setOpen(false);
-  }
-
   const refreshOpenList = useCallback(async () => {
     try {
       const r = await listNotifications({ limit: 20 });
       setItems(r.items);
-      setUnread(r.unreadCount);
     } catch { /* silent */ }
   }, []);
 
+  // WS push keeps the shared count + any open list in sync and surfaces toasts.
   const { status: wsStatus } = useNotificationSocket({
     onNotification: (event) => {
-      setUnread((c) => c + 1);
-      if (openRef.current) refreshOpenList();
-      // Real-time toast: a per-event warn for high priority + a coalesced
-      // "new notifications" info toast for the burst.
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      if (openRef.current) void refreshOpenList();
       if (event.priority === 3) toast.warn(tw('highPriority'), event.title);
       pendingRef.current += 1;
       if (infoTimerRef.current) clearTimeout(infoTimerRef.current);
@@ -123,13 +72,60 @@ export function NotificationBell() {
     },
   });
 
+  // Unread count is a shared TanStack query (key under 'notifications') so it
+  // stays in sync with the /notifications page and the bell's own mutations —
+  // all of which invalidate ['notifications']. Polls only when the WS is down.
+  const countQuery = useQuery({
+    queryKey: UNREAD_COUNT_KEY,
+    queryFn: () => listNotifications({ unread: true, limit: 1 }).then((r) => r.unreadCount),
+    refetchInterval: wsStatus === 'connected' ? false : POLL_INTERVAL_MS,
+  });
+  const unread = countQuery.data ?? 0;
+
+  // Fallback toast (WS not delivering): announce a polled unread increase.
   useEffect(() => {
-    fetchCount();
-    // Only fall back to polling when the WS isn't carrying push events.
-    if (wsStatus === 'connected') return;
-    const interval = setInterval(fetchCount, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [fetchCount, wsStatus]);
+    if (lastUnreadRef.current !== null && unread > lastUnreadRef.current && wsStatus !== 'connected') {
+      toast.info(tw('newArrived'), tw('newArrivedDetail', { count: unread - lastUnreadRef.current }));
+    }
+    lastUnreadRef.current = unread;
+  }, [unread, wsStatus, toast, tw]);
+
+  async function openPanel() {
+    setOpen(true);
+    setLoading(true);
+    try {
+      const r = await listNotifications({ limit: 20 });
+      setItems(r.items);
+    } catch { /* silent */ } finally {
+      setLoading(false);
+    }
+  }
+
+  function toggle() {
+    if (open) setOpen(false);
+    else void openPanel();
+  }
+
+  async function onMarkRead(id: string) {
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    queryClient.setQueryData<number>(UNREAD_COUNT_KEY, (n) => Math.max(0, (n ?? 1) - 1));
+    await markRead(id).catch(() => null);
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  }
+
+  async function onMarkAllRead() {
+    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+    queryClient.setQueryData<number>(UNREAD_COUNT_KEY, 0);
+    await markAllRead().catch(() => null);
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+  }
+
+  function onClickItem(item: NotificationItem) {
+    if (!item.read) void onMarkRead(item.id);
+    // Show the detail in a modal instead of navigating away.
+    setSelected(item);
+    setOpen(false);
+  }
 
   // Close on outside click
   useEffect(() => {

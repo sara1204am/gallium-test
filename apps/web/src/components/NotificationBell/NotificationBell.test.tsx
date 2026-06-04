@@ -5,6 +5,7 @@ import type { NotificationEvent } from '@ga10/shared';
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import enMessages from '../../../messages/en.json';
 
 // Capture the onNotification callback the bell registers with the socket hook.
@@ -30,7 +31,14 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import { NotificationBell } from './NotificationBell';
 
 function wrap(ui: ReactElement) {
-  return <NextIntlClientProvider locale="en" messages={enMessages}>{ui}</NextIntlClientProvider>;
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return (
+    <QueryClientProvider client={qc}>
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        {ui}
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  );
 }
 
 beforeEach(() => {

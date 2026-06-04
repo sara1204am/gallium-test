@@ -61,6 +61,10 @@ export default function NotificationsPage() {
             }
           : old,
       );
+      // Keep the topbar bell's shared unread-count query in sync instantly.
+      queryClient.setQueryData<number>(['notifications', 'unread-count'], (n) =>
+        typeof n === 'number' ? Math.max(0, n - 1) : n,
+      );
       return { prev };
     },
     onError: (_e, _id, ctx) => {
@@ -77,6 +81,8 @@ export default function NotificationsPage() {
       queryClient.setQueryData<NotificationsData>(queryKey, (old) =>
         old ? { ...old, items: old.items.map((n) => ({ ...n, read: true })), unreadCount: 0 } : old,
       );
+      // Keep the topbar bell's shared unread-count query in sync instantly.
+      queryClient.setQueryData<number>(['notifications', 'unread-count'], 0);
       return { prev };
     },
     onError: (_e, _v, ctx) => {
