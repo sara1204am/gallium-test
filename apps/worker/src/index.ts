@@ -54,6 +54,7 @@ import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
 import { bugReportDigestJob } from './scheduler/bug-report-digest.scheduler';
+import { alertScheduledJob } from './scheduler/alert-scheduled.scheduler';
 import { pivotSweepJob } from './scheduler/pivot-sweep';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { mountMcp } from './mcp-runtime';
@@ -97,6 +98,7 @@ if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
 if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
+if (env.SCHEDULER_ALERT_SCHEDULED_ENABLED)        scheduler.addSimpleIntervalJob(alertScheduledJob);
 if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
