@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "تقرير فرعي",
         "elementSubreportDesc": "يضمّن قالبًا آخر كقسم",
         "elementConditionalLabel": "شرطي",
-        "elementConditionalDesc": "يعرض المحتوى أو يخفيه بناءً على شرط"
+        "elementConditionalDesc": "يعرض المحتوى أو يخفيه بناءً على شرط",
+        "elementShapeRectangleLabel": "مستطيل",
+        "elementShapeRectangleDesc": "صندوق أو مستطيل بحدود",
+        "elementShapeBandLabel": "شريط",
+        "elementShapeBandDesc": "شريط لوني مملوء",
+        "elementShapeLineLabel": "خط",
+        "elementShapeLineDesc": "خط فاصل أفقي",
+        "elementShapeEllipseLabel": "قطع ناقص",
+        "elementShapeEllipseDesc": "دائرة أو قطع ناقص"
       },
       "shortcuts": {
         "title": "اختصارات لوحة المفاتيح",

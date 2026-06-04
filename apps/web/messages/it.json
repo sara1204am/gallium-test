@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "Sottoreport",
         "elementSubreportDesc": "Incorpora un altro modello come sezione",
         "elementConditionalLabel": "Condizionale",
-        "elementConditionalDesc": "Mostra o nasconde il contenuto in base a una condizione"
+        "elementConditionalDesc": "Mostra o nasconde il contenuto in base a una condizione",
+        "elementShapeRectangleLabel": "Rettangolo",
+        "elementShapeRectangleDesc": "Un riquadro o rettangolo con bordo",
+        "elementShapeBandLabel": "Banda",
+        "elementShapeBandDesc": "Una fascia di colore riempita",
+        "elementShapeLineLabel": "Linea",
+        "elementShapeLineDesc": "Una linea divisoria orizzontale",
+        "elementShapeEllipseLabel": "Ellisse",
+        "elementShapeEllipseDesc": "Un cerchio o un'ellisse"
       },
       "shortcuts": {
         "title": "Scorciatoie da tastiera",

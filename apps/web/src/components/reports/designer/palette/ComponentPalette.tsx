@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { ELEMENT_TYPES, type ElementTypeConfig } from '../elementConfig';
 
-// Maps element `type` enum values to translation key suffixes for label/description.
+// Maps a palette entry's id (or type) to translation key suffixes for label/description.
 const ELEMENT_LABEL_KEY: Record<string, string> = {
   text: 'elementText',
   table: 'elementTable',
@@ -15,7 +15,10 @@ const ELEMENT_LABEL_KEY: Record<string, string> = {
   signature: 'elementSignature',
   'page-number': 'elementPageNumber',
   subreport: 'elementSubreport',
-  conditional: 'elementConditional',
+  shapeRectangle: 'elementShapeRectangle',
+  shapeBand: 'elementShapeBand',
+  shapeLine: 'elementShapeLine',
+  shapeEllipse: 'elementShapeEllipse',
 };
 
 export const DRAG_DATA_KEY = 'application/report-element';
@@ -116,11 +119,28 @@ function ElementPreview({ type }: { type: string }) {
           <rect x="20" y="23" width="12" height="2.5" rx="1.25" fill="currentColor" opacity=".35" />
         </svg>
       );
-    case 'conditional':
+    case 'shapeRectangle':
       return (
         <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <path d="M 32 4 L 58 20 L 32 36 L 6 20 Z" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".55" />
-          <text x="32" y="24" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" opacity=".65">IF</text>
+          <rect x="8" y="8" width="48" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
+        </svg>
+      );
+    case 'shapeBand':
+      return (
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
+          <rect x="4" y="15" width="56" height="10" rx="1" fill="currentColor" opacity=".55" />
+        </svg>
+      );
+    case 'shapeLine':
+      return (
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
+          <line x1="6" y1="20" x2="58" y2="20" stroke="currentColor" strokeWidth="2.5" opacity=".6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'shapeEllipse':
+      return (
+        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
+          <ellipse cx="32" cy="20" rx="22" ry="14" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
         </svg>
       );
     default:
@@ -185,7 +205,7 @@ function PaletteItem({
           padding: 3,
           boxSizing: 'border-box',
         }}>
-          <ElementPreview type={et.type} />
+          <ElementPreview type={et.id ?? et.type} />
         </div>
 
         {/* Labels */}
@@ -260,6 +280,7 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
         w: et.w, h: et.h,
         locked: false, visible: true,
         props: et.defaultProps,
+        ...(et.defaultStyle ? { style: et.defaultStyle } : {}),
       },
     });
   }
@@ -267,7 +288,7 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
   function handleDragStart(e: React.DragEvent, et: ElementTypeConfig) {
     e.dataTransfer.setData(
       DRAG_DATA_KEY,
-      JSON.stringify({ type: et.type, defaultProps: et.defaultProps, w: et.w, h: et.h }),
+      JSON.stringify({ type: et.type, defaultProps: et.defaultProps, defaultStyle: et.defaultStyle, w: et.w, h: et.h }),
     );
     e.dataTransfer.effectAllowed = 'copy';
   }
@@ -329,10 +350,10 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
         padding: expanded ? '6px 6px' : '6px 0',
       }}>
         {ELEMENT_TYPES.map((et) => {
-          const keyBase = ELEMENT_LABEL_KEY[et.type];
+          const keyBase = ELEMENT_LABEL_KEY[et.id ?? et.type];
           return (
             <PaletteItem
-              key={et.type}
+              key={et.id ?? et.type}
               et={et}
               label={keyBase ? t(`${keyBase}Label`) : et.label}
               description={keyBase ? t(`${keyBase}Desc`) : et.description}

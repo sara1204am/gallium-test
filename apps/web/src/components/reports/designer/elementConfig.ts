@@ -1,11 +1,16 @@
-import type { ElementType } from '@ga10/shared';
+import type { ElementType, ElementStyle } from '@ga10/shared';
 
 export interface ElementTypeConfig {
   type: ElementType;
+  /** Unique palette id. Defaults to `type`; required when several entries share
+   *  a `type` (e.g. the shape variants which are all `type: 'shape'`). */
+  id?: string;
   label: string;
   description: string;
   icon: string;
   defaultProps: Record<string, unknown>;
+  /** Default element style applied on insert (e.g. shape fill/border). */
+  defaultStyle?: ElementStyle;
   w: number;
   h: number;
 }
@@ -83,12 +88,48 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     defaultProps: { templateId: '' },
     w: 200, h: 100,
   },
+  // ── Shapes ─────────────────────────────────────────────────────────────────
+  // All four are `type: 'shape'`; the variant is carried in `defaultProps.shape`
+  // and rendered by ElementRenderer. `conditional` is intentionally omitted from
+  // the palette for now (the element type still exists for older templates).
   {
-    type: 'conditional',
-    label: 'Condicional',
-    description: 'Muestra u oculta contenido según condición',
-    icon: 'pi pi-code',
-    defaultProps: { condition: '', isGroup: false },
-    w: 200, h: 80,
+    type: 'shape',
+    id: 'shapeRectangle',
+    label: 'Rectángulo',
+    description: 'Una caja o rectángulo con borde',
+    icon: 'pi pi-stop',
+    defaultProps: { shape: 'rectangle' },
+    defaultStyle: { borderWidth: 1, borderColor: '#111827' },
+    w: 160, h: 90,
+  },
+  {
+    type: 'shape',
+    id: 'shapeBand',
+    label: 'Banda',
+    description: 'Una banda o franja de color rellena',
+    icon: 'pi pi-minus',
+    defaultProps: { shape: 'band' },
+    defaultStyle: { backgroundColor: '#3b82f6' },
+    w: 240, h: 28,
+  },
+  {
+    type: 'shape',
+    id: 'shapeLine',
+    label: 'Línea',
+    description: 'Una línea divisoria horizontal',
+    icon: 'pi pi-arrows-h',
+    defaultProps: { shape: 'line' },
+    defaultStyle: { borderWidth: 2, borderColor: '#111827' },
+    w: 200, h: 8,
+  },
+  {
+    type: 'shape',
+    id: 'shapeEllipse',
+    label: 'Elipse',
+    description: 'Un círculo o elipse',
+    icon: 'pi pi-circle',
+    defaultProps: { shape: 'ellipse' },
+    defaultStyle: { borderWidth: 1, borderColor: '#111827' },
+    w: 120, h: 120,
   },
 ];

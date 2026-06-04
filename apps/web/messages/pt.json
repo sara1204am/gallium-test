@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "Subrelatório",
         "elementSubreportDesc": "Incorpora outro modelo como uma seção",
         "elementConditionalLabel": "Condicional",
-        "elementConditionalDesc": "Mostra ou oculta conteúdo com base em uma condição"
+        "elementConditionalDesc": "Mostra ou oculta conteúdo com base em uma condição",
+        "elementShapeRectangleLabel": "Retângulo",
+        "elementShapeRectangleDesc": "Uma caixa ou retângulo com borda",
+        "elementShapeBandLabel": "Faixa",
+        "elementShapeBandDesc": "Uma faixa de cor preenchida",
+        "elementShapeLineLabel": "Linha",
+        "elementShapeLineDesc": "Uma linha divisória horizontal",
+        "elementShapeEllipseLabel": "Elipse",
+        "elementShapeEllipseDesc": "Um círculo ou elipse"
       },
       "shortcuts": {
         "title": "Atalhos de teclado",

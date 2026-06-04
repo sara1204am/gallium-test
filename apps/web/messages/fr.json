@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "Sous-rapport",
         "elementSubreportDesc": "Intègre un autre modèle en tant que section",
         "elementConditionalLabel": "Conditionnel",
-        "elementConditionalDesc": "Affiche ou masque du contenu selon une condition"
+        "elementConditionalDesc": "Affiche ou masque du contenu selon une condition",
+        "elementShapeRectangleLabel": "Rectangle",
+        "elementShapeRectangleDesc": "Une boîte ou un rectangle bordé",
+        "elementShapeBandLabel": "Bande",
+        "elementShapeBandDesc": "Une bande de couleur remplie",
+        "elementShapeLineLabel": "Ligne",
+        "elementShapeLineDesc": "Une ligne de séparation horizontale",
+        "elementShapeEllipseLabel": "Ellipse",
+        "elementShapeEllipseDesc": "Un cercle ou une ellipse"
       },
       "shortcuts": {
         "title": "Raccourcis clavier",

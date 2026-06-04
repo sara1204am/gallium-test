@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "Subreporte",
         "elementSubreportDesc": "Inserta otra plantilla como sección",
         "elementConditionalLabel": "Condicional",
-        "elementConditionalDesc": "Muestra u oculta contenido según una condición"
+        "elementConditionalDesc": "Muestra u oculta contenido según una condición",
+        "elementShapeRectangleLabel": "Rectángulo",
+        "elementShapeRectangleDesc": "Una caja o rectángulo con borde",
+        "elementShapeBandLabel": "Banda",
+        "elementShapeBandDesc": "Una banda o franja de color rellena",
+        "elementShapeLineLabel": "Línea",
+        "elementShapeLineDesc": "Una línea divisoria horizontal",
+        "elementShapeEllipseLabel": "Elipse",
+        "elementShapeEllipseDesc": "Un círculo o elipse"
       },
       "shortcuts": {
         "title": "Atajos de teclado",

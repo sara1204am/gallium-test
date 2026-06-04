@@ -3763,7 +3763,15 @@
         "elementSubreportLabel": "Unterbericht",
         "elementSubreportDesc": "Bettet eine andere Vorlage als Abschnitt ein",
         "elementConditionalLabel": "Bedingung",
-        "elementConditionalDesc": "Zeigt oder verbirgt Inhalte basierend auf einer Bedingung"
+        "elementConditionalDesc": "Zeigt oder verbirgt Inhalte basierend auf einer Bedingung",
+        "elementShapeRectangleLabel": "Rechteck",
+        "elementShapeRectangleDesc": "Ein Kasten oder umrandetes Rechteck",
+        "elementShapeBandLabel": "Band",
+        "elementShapeBandDesc": "Ein gefülltes Farbband",
+        "elementShapeLineLabel": "Linie",
+        "elementShapeLineDesc": "Eine horizontale Trennlinie",
+        "elementShapeEllipseLabel": "Ellipse",
+        "elementShapeEllipseDesc": "Ein Kreis oder eine Ellipse"
       },
       "shortcuts": {
         "title": "Tastenkürzel",

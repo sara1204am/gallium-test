@@ -129,7 +129,7 @@ export function ReportCanvas({
       if (!onDropNewElement) return;
       const raw = e.dataTransfer.getData('application/report-element');
       if (!raw) return;
-      const data = JSON.parse(raw) as { type: string; defaultProps: Record<string, unknown>; w: number; h: number };
+      const data = JSON.parse(raw) as { type: string; defaultProps: Record<string, unknown>; defaultStyle?: CanvasElement['style']; w: number; h: number };
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       let ptX = (e.clientX - rect.left) / (PT_TO_PX * zoom) - data.w / 2;
       let ptY = (e.clientY - rect.top) / (PT_TO_PX * zoom) - data.h / 2;
@@ -140,7 +140,7 @@ export function ReportCanvas({
       ptX = Math.max(0, Math.min(ptX, dimW - data.w));
       ptY = Math.max(0, Math.min(ptY, dimH - data.h));
       onDropNewElement(
-        { id: crypto.randomUUID(), type: data.type as CanvasElement['type'], x: ptX, y: ptY, w: data.w, h: data.h, locked: false, visible: true, props: data.defaultProps },
+        { id: crypto.randomUUID(), type: data.type as CanvasElement['type'], x: ptX, y: ptY, w: data.w, h: data.h, locked: false, visible: true, props: data.defaultProps, ...(data.defaultStyle ? { style: data.defaultStyle } : {}) },
         targetPageId,
       );
     }

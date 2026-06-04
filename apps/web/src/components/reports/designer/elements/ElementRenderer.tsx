@@ -42,19 +42,33 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'barcode':     return <BarcodeElement {...commonProps} />;
     case 'subreport':   return <SubreportElement {...commonProps} />;
     case 'conditional': return <ConditionalElement element={element} mode={mode} mockData={mockData} pageIndex={pageIndex} totalPages={totalPages} />;
-    case 'shape':
+    case 'shape': {
+      // Variant carried in props.shape: rectangle (box) | band | line | ellipse.
+      // AI-recognized shapes have no props.shape and just a fill → render as a
+      // filled box (a thin one reads as a divider), so this is backward-compatible.
+      const shape = String((element.props as { shape?: unknown }).shape ?? 'rectangle');
+      const s = element.style ?? {};
+      const fill = s.backgroundColor;
+      const bw = s.borderWidth;
+      const bc = s.borderColor ?? '#111827';
+      if (shape === 'line') {
+        return (
+          <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
+            <div style={{ width: '100%', height: Math.max(1, bw ?? 2), background: fill ?? bc, borderRadius: 1 }} />
+          </div>
+        );
+      }
       return (
         <div
           style={{
-            width: '100%', height: '100%',
-            background: element.style?.backgroundColor ?? 'var(--color-border)',
-            borderRadius: element.style?.borderRadius,
-            border: element.style?.borderWidth
-              ? `${element.style.borderWidth}px solid ${element.style.borderColor ?? '#000'}`
-              : undefined,
+            width: '100%', height: '100%', boxSizing: 'border-box',
+            background: fill ?? 'transparent',
+            borderRadius: shape === 'ellipse' ? '50%' : s.borderRadius,
+            border: bw ? `${bw}px solid ${bc}` : fill ? undefined : '1px solid var(--color-border)',
           }}
         />
       );
+    }
     default:
       return (
         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--color-text-secondary)' }}>

@@ -3781,7 +3781,15 @@
         "elementSubreportLabel": "Subreport",
         "elementSubreportDesc": "Embeds another template as a section",
         "elementConditionalLabel": "Conditional",
-        "elementConditionalDesc": "Shows or hides content based on a condition"
+        "elementConditionalDesc": "Shows or hides content based on a condition",
+        "elementShapeRectangleLabel": "Rectangle",
+        "elementShapeRectangleDesc": "A box or outlined rectangle",
+        "elementShapeBandLabel": "Band",
+        "elementShapeBandDesc": "A filled color band or strip",
+        "elementShapeLineLabel": "Line",
+        "elementShapeLineDesc": "A horizontal divider line",
+        "elementShapeEllipseLabel": "Ellipse",
+        "elementShapeEllipseDesc": "A circle or ellipse"
       },
       "shortcuts": {
         "title": "Keyboard shortcuts",
