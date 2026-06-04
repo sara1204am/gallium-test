@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { AlertListClient } from './alert-list-client';
 import { AlertsPageHeader } from './alerts-page-header';
-import { fullWidthPage } from '@/components/full-width-page';
 
 export async function generateMetadata() {
   const t = await getTranslations('adminPages');
@@ -9,8 +8,11 @@ export async function generateMetadata() {
 }
 
 export default function AdminAlertsPage() {
+  // Bounded-height flex column so the list scrolls its table body internally
+  // (sticky header) while the page chrome stays fixed. The AppShell <main> is a
+  // flex-1 child of a 100vh column, so height:100% resolves to a definite height.
   return (
-    <main style={fullWidthPage}>
+    <main style={{ padding: '24px 20px 0', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <AlertsPageHeader />
       <AlertListClient />
     </main>

@@ -47,9 +47,13 @@ Mark read/Send now/Delete), `RecipientPicker.tsx` (debounced grouped search, bro
 - **Worker:** `apps/worker/src/scheduler/alert-scheduled.scheduler.ts` (SimpleIntervalJob, gated by
   `SCHEDULER_ALERT_SCHEDULED_ENABLED`) → `jobs/alert-scheduled.job.ts` re-implements claim+fan-out worker-local
   (no apps/web alias, separate Prisma). No WebSocket / LLM here.
-- **Layout:** the list flows in normal document scroll (the AppShell `<main class="flex-1 overflow-y-auto">` is
-  the scroller). Do NOT reintroduce the prototype's `flex:1 1 0; minHeight:0; overflowY:auto` inner-scroll — it
-  collapses to 0 height without a 100vh ancestor chain the app shell doesn't provide.
+- **Layout:** sticky table header + table-body-only scroll (prototype behaviour). `page.tsx`'s `<main>` is a
+  bounded flex column (`height:100%; display:flex; flexDirection:column; minHeight:0`) filling the AppShell
+  `<main class="flex-1 overflow-y-auto">` (a flex-1 child of a 100vh column, so `height:100%` is definite). The
+  list root + body are `flex:1 1 0; minHeight:0`; the `.g-table-wrap` (and cards container) are the only
+  `overflowY:auto` scrollers, with `.g-table thead th { position:sticky; top:0 }`; the IntersectionObserver root
+  is that scroll container. This bounded-height chain is REQUIRED — without it the `flex:1 1 0` body collapses to
+  0 height, so use `page.tsx`'s `height:100%` main, NOT the shared `fullWidthPage`.
 - **e2e:** `apps/web/e2e/alerts.spec.ts` (auth: admin@ga10.local). Dev server runs on port 3650.
 
 ## Deferred / known
