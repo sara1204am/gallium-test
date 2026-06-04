@@ -3151,7 +3151,7 @@
         "tabImportFile": "استيراد ملف",
         "format": "التنسيق",
         "clear": "مسح",
-        "jsonPlaceholder": "[\n  { \"field1\": \"value1\", \"field2\": 123 },\n  { \"field1\": \"value2\", \"field2\": 456 }\n]",
+        "jsonPlaceholder": "[\n  { \"حقل1\": \"قيمة1\", \"حقل2\": 123 },\n  { \"حقل1\": \"قيمة2\", \"حقل2\": 456 }\n]",
         "jsonMustBeArray": "يجب أن يكون JSON مصفوفة من الكائنات [ { … } ]",
         "jsonInvalid": "JSON غير صالح",
         "recordsDetected": "تم اكتشاف {rows} سجل، {columns} عمود",

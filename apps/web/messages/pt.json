@@ -3151,7 +3151,7 @@
         "tabImportFile": "Importar arquivo",
         "format": "Formato",
         "clear": "Limpar",
-        "jsonPlaceholder": "[\n  { \"field1\": \"value1\", \"field2\": 123 },\n  { \"field1\": \"value2\", \"field2\": 456 }\n]",
+        "jsonPlaceholder": "[\n  { \"campo1\": \"valor1\", \"campo2\": 123 },\n  { \"campo1\": \"valor2\", \"campo2\": 456 }\n]",
         "jsonMustBeArray": "O JSON deve ser um array de objetos [ { … } ]",
         "jsonInvalid": "JSON inválido",
         "recordsDetected": "{rows} registro(s) detectado(s), {columns} coluna(s)",
