@@ -9,13 +9,14 @@ interface NotificationJobData {
   title: string;
   body: string;
   type?: number;
+  priority?: number;
   link?: string;
 }
 
 export const notificationWorker = new Worker<NotificationJobData>(
   'notification',
   async (job) => {
-    const { userId, title, body, type = 1, link } = job.data;
+    const { userId, title, body, type = 1, priority, link } = job.data;
 
     const row = await prisma.notification.create({
       data: { userId, title, body, type, link: link ?? null },
@@ -27,6 +28,7 @@ export const notificationWorker = new Worker<NotificationJobData>(
       title,
       body,
       level: type === 4 ? 'error' : type === 3 ? 'warning' : type === 2 ? 'success' : 'info',
+      ...(priority !== undefined ? { priority } : {}),
     });
 
     logger.info({ jobId: job.id, userId, notificationId: row.id }, 'notification: delivered');

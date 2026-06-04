@@ -14,7 +14,6 @@ import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { UserAvatar } from '@/components/UserAvatar';
 import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
-import { NotificationsWatcher } from '@/components/notifications/NotificationsWatcher';
 
 interface BrandingData {
   logoH: string | null;
@@ -342,8 +341,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden">
-      {/* Polls the alert feed and toasts new arrivals (info + warn for high priority). */}
-      <NotificationsWatcher />
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}

@@ -69,7 +69,7 @@ async function dispatchOne(alertId: string): Promise<void> {
 
   const alert = await prisma.alert.findUnique({
     where: { id: alertId },
-    select: { id: true, title: true, content: true, type: true, recipients: { select: { recipientType: true, recipientId: true } } },
+    select: { id: true, title: true, content: true, type: true, priority: true, recipients: { select: { recipientType: true, recipientId: true } } },
   });
   if (!alert) return;
 
@@ -88,7 +88,7 @@ async function dispatchOne(alertId: string): Promise<void> {
           update: {},
           create: { alertId: alert.id, userId: u.id, readAt: null },
         });
-        await notificationQueue.add('send', { userId: u.id, title: alert.title, body: alert.content, type: alert.type, link });
+        await notificationQueue.add('send', { userId: u.id, title: alert.title, body: alert.content, type: alert.type, priority: alert.priority, link });
         if (u.email) {
           await emailQueue.add('send', { to: u.email, subject: alert.title, text: alert.content, html });
         }

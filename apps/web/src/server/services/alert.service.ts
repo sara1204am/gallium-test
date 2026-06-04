@@ -196,6 +196,7 @@ export async function sendAlertService(ctx: RequestContext, id: string): Promise
           title: alert.title,
           body: alert.content,
           type: alert.type,
+          priority: alert.priority,
           link,
         });
         if (u.email) {

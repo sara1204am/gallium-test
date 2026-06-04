@@ -27,6 +27,8 @@ export interface NotificationEvent {
   title: string;
   body?: string;
   level: 'info' | 'warning' | 'error' | 'success';
+  /** Alert priority 1=low 2=medium 3=high (when the notification came from an alert). */
+  priority?: number;
 }
 
 // ─── Alert channel ───────────────────────────────────────────────────────────

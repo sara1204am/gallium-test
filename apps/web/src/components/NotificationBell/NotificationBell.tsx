@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
 import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
+import { useToast } from '@/context/ToastContext';
 
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
   1: { bg: '#dbeafe', color: '#1e40af' },
@@ -19,6 +20,13 @@ const POLL_INTERVAL_MS = 60_000;
 export function NotificationBell() {
   const router = useRouter();
   const t = useTranslations('notificationBell');
+  const tw = useTranslations('notificationsWatcher');
+  const toast = useToast();
+  // Coalesce a burst of arrivals into one info toast; track unread for the
+  // WS-down fallback toast.
+  const pendingRef = useRef(0);
+  const infoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUnreadRef = useRef<number | null>(null);
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
@@ -41,9 +49,15 @@ export function NotificationBell() {
   const fetchCount = useCallback(async () => {
     try {
       const r = await listNotifications({ unread: true, limit: 1 });
+      // Fallback (WS not delivering): announce an unread increase via a toast.
+      // The first call only baselines; later interval calls compare.
+      if (lastUnreadRef.current !== null && r.unreadCount > lastUnreadRef.current) {
+        toast.info(tw('newArrived'), tw('newArrivedDetail', { count: r.unreadCount - lastUnreadRef.current }));
+      }
+      lastUnreadRef.current = r.unreadCount;
       setUnread(r.unreadCount);
     } catch { /* silent */ }
-  }, []);
+  }, [toast, tw]);
 
   async function openPanel() {
     setOpen(true);
@@ -93,9 +107,19 @@ export function NotificationBell() {
   }, []);
 
   const { status: wsStatus } = useNotificationSocket({
-    onNotification: () => {
+    onNotification: (event) => {
       setUnread((c) => c + 1);
       if (openRef.current) refreshOpenList();
+      // Real-time toast: a per-event warn for high priority + a coalesced
+      // "new notifications" info toast for the burst.
+      if (event.priority === 3) toast.warn(tw('highPriority'), event.title);
+      pendingRef.current += 1;
+      if (infoTimerRef.current) clearTimeout(infoTimerRef.current);
+      infoTimerRef.current = setTimeout(() => {
+        const count = pendingRef.current;
+        pendingRef.current = 0;
+        if (count > 0) toast.info(tw('newArrived'), tw('newArrivedDetail', { count }));
+      }, 800);
     },
   });
 
