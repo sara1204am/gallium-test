@@ -22,7 +22,7 @@ export type RecognizedBlockType = z.infer<typeof recognizedBlockTypeSchema>;
 
 // Geometric kind of a `shape` block. Only meaningful when type === 'shape';
 // maps to the designer's shape variants (props.shape).
-export const recognizedShapeKindSchema = z.enum(['rectangle', 'ellipse', 'line', 'band']);
+export const recognizedShapeKindSchema = z.enum(['rectangle', 'ellipse', 'triangle', 'line', 'band']);
 export type RecognizedShapeKind = z.infer<typeof recognizedShapeKindSchema>;
 
 const unit = z.number().min(0).max(1);

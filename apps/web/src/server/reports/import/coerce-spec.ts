@@ -12,7 +12,7 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const ALIGN = new Set(['left', 'center', 'right', 'justify']);
-const SHAPE_KINDS = new Set(['rectangle', 'ellipse', 'line', 'band']);
+const SHAPE_KINDS = new Set(['rectangle', 'ellipse', 'triangle', 'line', 'band']);
 
 function clamp01(n: unknown): number | undefined {
   return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : undefined;

@@ -3889,6 +3889,7 @@
         "shapeKind": "Forme",
         "shapeRectangle": "Rectangle",
         "shapeEllipse": "Ellipse",
+        "shapeTriangle": "Triangle",
         "shapeLine": "Ligne",
         "shapeBand": "Bande",
         "fill": "Remplissage",

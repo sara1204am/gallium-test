@@ -46,7 +46,7 @@ describe('recognizedSpecSchema', () => {
 
   it('rejects an unknown shape kind', () => {
     const bad = structuredClone(valid);
-    (bad.pages[0]!.blocks[0]! as Record<string, unknown>).shape = 'triangle';
+    (bad.pages[0]!.blocks[0]! as Record<string, unknown>).shape = 'star';
     expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
 

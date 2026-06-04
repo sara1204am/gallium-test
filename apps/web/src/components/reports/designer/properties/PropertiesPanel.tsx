@@ -463,6 +463,7 @@ function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId
   const kindOptions = [
     { label: t('shapeRectangle'), value: 'rectangle' },
     { label: t('shapeEllipse'), value: 'ellipse' },
+    { label: t('shapeTriangle'), value: 'triangle' },
     { label: t('shapeLine'), value: 'line' },
     { label: t('shapeBand'), value: 'band' },
   ];

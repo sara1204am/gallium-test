@@ -58,6 +58,20 @@ export const ElementRenderer = React.memo(function ElementRenderer({
           </div>
         );
       }
+      if (shape === 'triangle') {
+        return (
+          <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ display: 'block' }}>
+            <polygon
+              points="50,1 99,99 1,99"
+              fill={fill ?? 'transparent'}
+              stroke={bw ? bc : 'none'}
+              strokeWidth={bw ?? 0}
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        );
+      }
       return (
         <div
           style={{

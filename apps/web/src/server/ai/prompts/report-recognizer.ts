@@ -30,7 +30,7 @@ The JSON MUST match exactly this shape:
 Rules:
 - bbox values x/y/w/h are FRACTIONS in [0,1] relative to the page (x,y = top-left corner; w,h = size). Never use pixels or points.
 - "type" MUST be one of: text, table, image, qr, signature, chart, barcode, shape. Do NOT invent other types.
-- Detect decorative/structural graphics as "type": "shape" and set "shape" to its geometric kind: "rectangle" (a box or bordered rectangle), "ellipse" (a circle or oval), "line" (a thin horizontal/vertical divider rule), or "band" (a filled color strip/background behind content). For shapes set "style.backgroundColor" for the fill and/or "style.borderColor" + "style.borderWidth" for the outline; omit "text". Do NOT turn page borders or the whole-page background into shapes.
+- Detect decorative/structural graphics as "type": "shape" and set "shape" to its geometric kind: "rectangle" (a box or bordered rectangle), "ellipse" (a circle or oval), "triangle", "line" (a thin horizontal/vertical divider rule), or "band" (a filled color strip/background behind content). For shapes set "style.backgroundColor" for the fill and/or "style.borderColor" + "style.borderWidth" for the outline; omit "text". Do NOT turn page borders or the whole-page background into shapes.
 - "role" MUST be one of: header, body, footer.
 - "binding" is optional: include it only when the block clearly maps to a data field (e.g. a labelled value). Use dot paths like "persona.nombre".
 - Put any dynamic field as {{variableName}} inside "text", and also list the bare names in "detectedVariables".
