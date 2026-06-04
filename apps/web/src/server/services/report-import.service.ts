@@ -5,6 +5,7 @@ import { UnauthorizedError, ForbiddenError, BadRequestError } from '@/server/htt
 import { enforceForUser } from '@/server/auth/acl';
 import { recognizeTemplate } from '@/server/reports/ai/template-recognizer';
 import { buildCanvasFromRecognition } from '@/server/reports/import/recognition-to-canvas';
+import { coerceRecognizedSpec } from '@/server/reports/import/coerce-spec';
 import { rasterizePdfFirstPage } from '@/server/reports/import/rasterize-pdf';
 import { llm } from '@/server/ai/client';
 import { SPEC_REFINE_SYSTEM, buildRefineUser } from '@/server/ai/prompts/report-spec-refine';
@@ -108,7 +109,10 @@ export async function refineSpec(ctx: RequestContext, spec: RecognizedSpec, inst
   } catch {
     throw new BadRequestError('refine_invalid_json');
   }
-  const result = recognizedSpecSchema.safeParse(parsed);
+  // The refine LLM drifts from the strict schema (numeric fontWeight, extra
+  // style keys, out-of-range bbox). Coerce before validating so valid-shaped
+  // refinements aren't rejected over cosmetic noise.
+  const result = recognizedSpecSchema.safeParse(coerceRecognizedSpec(parsed));
   if (!result.success) {
     throw new BadRequestError('refine_invalid_shape', result.error.flatten());
   }

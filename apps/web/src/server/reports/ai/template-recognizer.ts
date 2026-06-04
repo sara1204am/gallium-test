@@ -13,6 +13,7 @@ import {
   TEMPLATE_RECOGNITION_SYSTEM,
   TEMPLATE_RECOGNITION_USER,
 } from '@/server/ai/prompts/report-recognizer';
+import { coerceRecognizedSpec } from '@/server/reports/import/coerce-spec';
 import { recognizedSpecSchema, type RecognizedSpec } from '@ga10/shared';
 
 const FEATURE = 'reports:recognize-template';
@@ -85,7 +86,9 @@ export async function recognizeTemplate(
     throw new BadRequestError('recognition_invalid_json');
   }
 
-  const result = recognizedSpecSchema.safeParse(parsedJson);
+  // Coerce common LLM drift (numeric fontWeight, extra style keys, out-of-range
+  // bbox) to the strict schema before validating — same rationale as refine.
+  const result = recognizedSpecSchema.safeParse(coerceRecognizedSpec(parsedJson));
   if (!result.success) {
     throw new BadRequestError('recognition_invalid_shape', result.error.flatten());
   }
