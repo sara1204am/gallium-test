@@ -154,7 +154,8 @@ export function AlertListClient() {
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
-    const root = scrollRef.current;
+    // The AppShell <main> is the scroll container; observe against the viewport.
+    const root = null;
     const obs = new IntersectionObserver(
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
@@ -315,7 +316,7 @@ export function AlertListClient() {
     : null;
 
   return (
-    <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
+    <div className="fade-in" style={{ display: 'flex', flexDirection: 'column' }}>
       <ConfirmDialog />
 
       {/* Push opt-in banner */}
@@ -449,7 +450,7 @@ export function AlertListClient() {
       )}
 
       {/* Body */}
-      <div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', paddingBottom: 24 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: 24 }}>
         {isLoading ? (
           <ListSkeleton view={view} />
         ) : errorText ? (
@@ -484,7 +485,7 @@ export function AlertListClient() {
             )}
           </div>
         ) : view === 'cards' ? (
-          <div ref={scrollRef} className="g-scroll" style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', paddingBottom: 8 }}>
+          <div ref={scrollRef} style={{ paddingBottom: 8 }}>
             <div className="g-cards">
               {shown.map((a) => (
                 <AlertCardView key={a.id} a={a} selected={selected.has(a.id)} onToggle={toggleRow} onOpen={openDetail} />
@@ -493,7 +494,7 @@ export function AlertListClient() {
             {hasMore && <LoadMore ref={sentinelRef} label={t('loadingMore')} />}
           </div>
         ) : (
-          <div className="g-table-wrap g-scroll" ref={scrollRef} style={{ flex: '1 1 0', minHeight: 0 }}>
+          <div className="g-table-wrap" ref={scrollRef}>
             <table className="g-table">
               <thead>
                 <tr>
