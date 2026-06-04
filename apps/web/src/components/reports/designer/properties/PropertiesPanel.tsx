@@ -440,6 +440,81 @@ function PositionTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: s
   );
 }
 
+// ─── Shape inspector ──────────────────────────────────────────────────────────
+// Shapes get a dedicated inspector (no Position/Style/Data/Element tabs): only
+// the controls a shape uses — kind, geometry, fill and border.
+function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; t: T }) {
+  function update(patch: Partial<CanvasElement>) {
+    dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch });
+  }
+  function updateStyle(patch: Partial<NonNullable<CanvasElement['style']>>) {
+    update({ style: { ...el.style, ...patch } });
+  }
+  const shape = String((el.props as { shape?: unknown }).shape ?? 'rectangle');
+  const st = el.style ?? {};
+  const isLine = shape === 'line';
+  const swatch: React.CSSProperties = { width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 };
+  const kindOptions = [
+    { label: t('shapeRectangle'), value: 'rectangle' },
+    { label: t('shapeEllipse'), value: 'ellipse' },
+    { label: t('shapeLine'), value: 'line' },
+    { label: t('shapeBand'), value: 'band' },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+      <label style={labelStyle}>
+        <span>{t('shapeKind')}</span>
+        <Dropdown value={shape} options={kindOptions} onChange={(e) => update({ props: { ...el.props, shape: e.value } })} style={dropStyle} pt={dropPt} />
+      </label>
+
+      <div style={{ display: 'flex', gap: 8 }}>
+        <label style={{ ...labelStyle, flex: 1 }}><span>X</span><InputNumber value={el.x} onValueChange={(e) => update({ x: e.value ?? 0 })} style={numStyle} inputStyle={numInput} /></label>
+        <label style={{ ...labelStyle, flex: 1 }}><span>Y</span><InputNumber value={el.y} onValueChange={(e) => update({ y: e.value ?? 0 })} style={numStyle} inputStyle={numInput} /></label>
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <label style={{ ...labelStyle, flex: 1 }}><span>{t('width')}</span><InputNumber value={el.w} onValueChange={(e) => update({ w: e.value ?? 8 })} style={numStyle} inputStyle={numInput} min={1} /></label>
+        <label style={{ ...labelStyle, flex: 1 }}><span>{t('height')}</span><InputNumber value={el.h} onValueChange={(e) => update({ h: e.value ?? 8 })} style={numStyle} inputStyle={numInput} min={1} /></label>
+      </div>
+
+      {!isLine && (
+        <label style={labelStyle}>
+          <span>{t('fill')}</span>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <input type="color" value={st.backgroundColor ?? '#ffffff'} onChange={(e) => updateStyle({ backgroundColor: e.target.value })} style={swatch} />
+            <InputText value={st.backgroundColor ?? ''} onChange={(e) => updateStyle({ backgroundColor: e.target.value || undefined })} placeholder={t('noFill')} style={{ ...txtStyle, fontFamily: 'monospace' }} />
+          </div>
+        </label>
+      )}
+
+      <label style={labelStyle}>
+        <span>{t('borderColor')}</span>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <input type="color" value={st.borderColor ?? '#111827'} onChange={(e) => updateStyle({ borderColor: e.target.value })} style={swatch} />
+          <InputText value={st.borderColor ?? ''} onChange={(e) => updateStyle({ borderColor: e.target.value || undefined })} style={{ ...txtStyle, fontFamily: 'monospace' }} />
+        </div>
+      </label>
+
+      <label style={labelStyle}>
+        <span>{t('borderWidth')}</span>
+        <InputNumber value={st.borderWidth ?? (isLine ? 2 : 0)} onValueChange={(e) => updateStyle({ borderWidth: e.value ?? 0 })} style={numStyle} inputStyle={numInput} min={0} max={40} suffix=" px" />
+      </label>
+
+      {(shape === 'rectangle' || shape === 'band') && (
+        <label style={labelStyle}>
+          <span>{t('borderRadius')}</span>
+          <InputNumber value={st.borderRadius ?? 0} onValueChange={(e) => updateStyle({ borderRadius: e.value ?? 0 })} style={numStyle} inputStyle={numInput} min={0} max={300} suffix=" px" />
+        </label>
+      )}
+
+      <label style={labelStyle}>
+        <span>{t('visibility')}</span>
+        <ToggleButton checked={el.visible} onChange={(e) => update({ visible: e.value })} onLabel={t('visible')} offLabel={t('hidden')} pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }} style={{ alignSelf: 'flex-start' }} />
+      </label>
+    </div>
+  );
+}
+
 // ─── Style presets ────────────────────────────────────────────────────────────
 
 interface StylePreset {
@@ -1512,6 +1587,9 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
 
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', paddingBottom: 72 }}>
+          {el.type === 'shape' ? (
+            <ShapeInspector el={el} pageId={pageId} dispatch={dispatch} t={t} />
+          ) : (
           <TabView style={{ fontSize: FS }}>
             <TabPanel header={t('tabPosition')}>
               <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
@@ -1528,6 +1606,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
               <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} />
             </TabPanel>
           </TabView>
+          )}
         </div>
       </div>
     </div>

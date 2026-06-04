@@ -88,48 +88,17 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     defaultProps: { templateId: '' },
     w: 200, h: 100,
   },
-  // ── Shapes ─────────────────────────────────────────────────────────────────
-  // All four are `type: 'shape'`; the variant is carried in `defaultProps.shape`
-  // and rendered by ElementRenderer. `conditional` is intentionally omitted from
-  // the palette for now (the element type still exists for older templates).
+  // A single Shape element. The variant (rectangle | ellipse | line | band) is
+  // chosen in the properties panel via props.shape and drawn by ElementRenderer.
+  // `conditional` is intentionally omitted from the palette for now (the element
+  // type still exists so older templates keep working).
   {
     type: 'shape',
-    id: 'shapeRectangle',
-    label: 'Rectángulo',
-    description: 'Una caja o rectángulo con borde',
+    label: 'Forma',
+    description: 'Caja, banda, línea o elipse',
     icon: 'pi pi-stop',
     defaultProps: { shape: 'rectangle' },
     defaultStyle: { borderWidth: 1, borderColor: '#111827' },
     w: 160, h: 90,
-  },
-  {
-    type: 'shape',
-    id: 'shapeBand',
-    label: 'Banda',
-    description: 'Una banda o franja de color rellena',
-    icon: 'pi pi-minus',
-    defaultProps: { shape: 'band' },
-    defaultStyle: { backgroundColor: '#3b82f6' },
-    w: 240, h: 28,
-  },
-  {
-    type: 'shape',
-    id: 'shapeLine',
-    label: 'Línea',
-    description: 'Una línea divisoria horizontal',
-    icon: 'pi pi-arrows-h',
-    defaultProps: { shape: 'line' },
-    defaultStyle: { borderWidth: 2, borderColor: '#111827' },
-    w: 200, h: 8,
-  },
-  {
-    type: 'shape',
-    id: 'shapeEllipse',
-    label: 'Elipse',
-    description: 'Un círculo o elipse',
-    icon: 'pi pi-circle',
-    defaultProps: { shape: 'ellipse' },
-    defaultStyle: { borderWidth: 1, borderColor: '#111827' },
-    w: 120, h: 120,
   },
 ];

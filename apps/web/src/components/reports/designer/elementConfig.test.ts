@@ -6,9 +6,10 @@ describe('ELEMENT_TYPES (component palette)', () => {
     expect(ELEMENT_TYPES.some((e) => e.type === 'conditional')).toBe(false);
   });
 
-  it('offers four shape variants carrying a shape kind in defaultProps', () => {
+  it('offers a single shape entry with a default kind in defaultProps', () => {
     const shapes = ELEMENT_TYPES.filter((e) => e.type === 'shape');
-    expect(shapes.map((s) => s.defaultProps.shape).sort()).toEqual(['band', 'ellipse', 'line', 'rectangle']);
+    expect(shapes).toHaveLength(1);
+    expect(shapes[0]!.defaultProps.shape).toBe('rectangle');
   });
 
   it('gives every palette entry a unique key (id ?? type)', () => {
@@ -16,10 +17,9 @@ describe('ELEMENT_TYPES (component palette)', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('shape variants ship a default style so they are visible on insert', () => {
-    for (const s of ELEMENT_TYPES.filter((e) => e.type === 'shape')) {
-      const st = s.defaultStyle ?? {};
-      expect(Boolean(st.backgroundColor) || Boolean(st.borderWidth)).toBe(true);
-    }
+  it('the shape entry ships a default style so it is visible on insert', () => {
+    const s = ELEMENT_TYPES.find((e) => e.type === 'shape');
+    const st = s?.defaultStyle ?? {};
+    expect(Boolean(st.backgroundColor) || Boolean(st.borderWidth)).toBe(true);
   });
 });

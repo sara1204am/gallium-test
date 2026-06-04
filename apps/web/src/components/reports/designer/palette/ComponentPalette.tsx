@@ -15,10 +15,7 @@ const ELEMENT_LABEL_KEY: Record<string, string> = {
   signature: 'elementSignature',
   'page-number': 'elementPageNumber',
   subreport: 'elementSubreport',
-  shapeRectangle: 'elementShapeRectangle',
-  shapeBand: 'elementShapeBand',
-  shapeLine: 'elementShapeLine',
-  shapeEllipse: 'elementShapeEllipse',
+  shape: 'elementShape',
 };
 
 export const DRAG_DATA_KEY = 'application/report-element';
@@ -119,28 +116,11 @@ function ElementPreview({ type }: { type: string }) {
           <rect x="20" y="23" width="12" height="2.5" rx="1.25" fill="currentColor" opacity=".35" />
         </svg>
       );
-    case 'shapeRectangle':
+    case 'shape':
       return (
         <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <rect x="8" y="8" width="48" height="24" rx="2" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
-        </svg>
-      );
-    case 'shapeBand':
-      return (
-        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <rect x="4" y="15" width="56" height="10" rx="1" fill="currentColor" opacity=".55" />
-        </svg>
-      );
-    case 'shapeLine':
-      return (
-        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <line x1="6" y1="20" x2="58" y2="20" stroke="currentColor" strokeWidth="2.5" opacity=".6" strokeLinecap="round" />
-        </svg>
-      );
-    case 'shapeEllipse':
-      return (
-        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <ellipse cx="32" cy="20" rx="22" ry="14" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
+          <rect x="6" y="9" width="30" height="22" rx="2" fill="none" stroke="currentColor" strokeWidth="2" opacity=".6" />
+          <ellipse cx="48" cy="20" rx="11" ry="9" fill="currentColor" opacity=".3" />
         </svg>
       );
     default:
