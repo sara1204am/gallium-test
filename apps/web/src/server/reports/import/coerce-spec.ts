@@ -12,6 +12,7 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 const ALIGN = new Set(['left', 'center', 'right', 'justify']);
+const SHAPE_KINDS = new Set(['rectangle', 'ellipse', 'line', 'band']);
 
 function clamp01(n: unknown): number | undefined {
   return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : undefined;
@@ -55,6 +56,7 @@ function coerceBlock(raw: unknown, index: number): Obj | null {
   };
   if (typeof raw.text === 'string') out.text = raw.text;
   if (typeof raw.binding === 'string') out.binding = raw.binding;
+  if (typeof raw.shape === 'string' && SHAPE_KINDS.has(raw.shape)) out.shape = raw.shape;
   const style = coerceStyle(raw.style);
   if (style) out.style = style;
   return out;

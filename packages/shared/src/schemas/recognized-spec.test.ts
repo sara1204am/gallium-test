@@ -30,17 +30,24 @@ describe('recognizedSpecSchema', () => {
     expect(r.success).toBe(true);
   });
 
-  it('accepts a shape block with fill + border style', () => {
+  it('accepts a shape block with a kind + fill + border style', () => {
     const withShape = structuredClone(valid);
     withShape.pages[0]!.blocks.push({
       id: 'box',
       type: 'shape',
+      shape: 'ellipse',
       bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
       role: 'body',
       confidence: 0.9,
       style: { backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 },
     } as never);
     expect(recognizedSpecSchema.safeParse(withShape).success).toBe(true);
+  });
+
+  it('rejects an unknown shape kind', () => {
+    const bad = structuredClone(valid);
+    (bad.pages[0]!.blocks[0]! as Record<string, unknown>).shape = 'triangle';
+    expect(recognizedSpecSchema.safeParse(bad).success).toBe(false);
   });
 
   it('rejects a bbox value outside 0..1', () => {

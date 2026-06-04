@@ -20,6 +20,11 @@ export const recognizedBlockTypeSchema = z.enum([
 ]);
 export type RecognizedBlockType = z.infer<typeof recognizedBlockTypeSchema>;
 
+// Geometric kind of a `shape` block. Only meaningful when type === 'shape';
+// maps to the designer's shape variants (props.shape).
+export const recognizedShapeKindSchema = z.enum(['rectangle', 'ellipse', 'line', 'band']);
+export type RecognizedShapeKind = z.infer<typeof recognizedShapeKindSchema>;
+
 const unit = z.number().min(0).max(1);
 
 export const recognizedBboxSchema = z
@@ -51,6 +56,8 @@ export const recognizedBlockSchema = z
   .object({
     id: z.string().min(1),
     type: recognizedBlockTypeSchema,
+    // The geometric kind for `shape` blocks (rectangle | ellipse | line | band).
+    shape: recognizedShapeKindSchema.optional(),
     bbox: recognizedBboxSchema,
     // `role` is an approximation from document recognition. The three values
     // (header/body/footer) are expanded to canvas bands by a later mapping

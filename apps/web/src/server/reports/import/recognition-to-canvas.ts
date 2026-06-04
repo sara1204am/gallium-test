@@ -42,7 +42,13 @@ function mapStyle(style: RecognizedBlock['style']): ElementStyle | undefined {
 
 function blockToElement(block: RecognizedBlock, id: string, dims: { width: number; height: number }): CanvasElement {
   const props: Record<string, unknown> =
-    block.type === 'text' ? { content: block.text ?? '' } : block.type === 'table' ? { columns: [] } : {};
+    block.type === 'text'
+      ? { content: block.text ?? '' }
+      : block.type === 'table'
+        ? { columns: [] }
+        : block.type === 'shape'
+          ? { shape: block.shape ?? 'rectangle' }
+          : {};
 
   const el: CanvasElement = {
     id,
