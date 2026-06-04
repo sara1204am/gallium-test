@@ -18,6 +18,7 @@ import { DesignerOnboarding } from './DesignerOnboarding';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
 import { CopilotCommandBox } from './copilot/CopilotCommandBox';
+import { normalizedDatasourceId } from './datasource-binding';
 
 interface DesignerWorkspaceProps {
   templateId: string;
@@ -73,27 +74,31 @@ export function DesignerWorkspace({
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
-  const dsResolvedRef = useRef(false);
-
-  // Resolve AI-generated __ds__ placeholder → real datasource ID on first load
+  // Normalize datasource bindings into the canvas so they persist through
+  // save/publish (the renderer needs an explicit props.datasourceId):
+  //   1. Resolve the AI `__ds__` placeholder → the first real datasource id.
+  //   2. When there is exactly ONE datasource, bind data elements that carry no
+  //      datasource (table/chart, or anything with a field binding) to it. The
+  //      PropertiesPanel shows that single datasource as a read-only badge but
+  //      never wrote it to props, so save/publish dropped the binding and the
+  //      element rendered empty. Persisting it here closes that gap.
+  // Idempotent (only patches elements that still need a change), so it can run on
+  // every canvas/datasource change — covering both load and newly-added elements.
   useEffect(() => {
-    if (dsResolvedRef.current) return;
-    const ds = datasources[0];
-    if (!ds) return;
-    dsResolvedRef.current = true;
-    const resolveInList = (elements: typeof canvasState.pages[0]['elements'], pageId: string) => {
+    if (!datasources[0]) return;
+    const bindInList = (elements: typeof canvasState.pages[0]['elements'], pageId: string) => {
       elements.forEach((el) => {
-        if ((el.props?.datasourceId as string | undefined) === '__ds__') {
-          dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...el.props, datasourceId: ds.id } } });
+        const target = normalizedDatasourceId(el, datasources);
+        if (target) {
+          dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...el.props, datasourceId: target } } });
         }
       });
     };
-    canvasState.pages.forEach((p) => { resolveInList(p.elements, p.id); });
-    if (canvasState.header?.elements?.length) resolveInList(canvasState.header.elements, '__header__');
-    if (canvasState.footer?.elements?.length) resolveInList(canvasState.footer.elements, '__footer__');
-  // intentionally runs once when the first datasource becomes available
+    canvasState.pages.forEach((p) => { bindInList(p.elements, p.id); });
+    if (canvasState.header?.elements?.length) bindInList(canvasState.header.elements, '__header__');
+    if (canvasState.footer?.elements?.length) bindInList(canvasState.footer.elements, '__footer__');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [datasources.length]);
+  }, [datasources, canvasState]);
 
   // Track unsaved changes
   const savedStateRef = useRef<string>(JSON.stringify(canvasState));
