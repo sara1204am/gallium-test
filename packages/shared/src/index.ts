@@ -22,5 +22,6 @@ export * from './types/library-upload';
 export * from './schemas/library';
 export * from './dsl/index';
 export * from './types/anonymizer';
+export * from './types/alert';
 export * from './anonymizer-faker';
 export * from './roles';
