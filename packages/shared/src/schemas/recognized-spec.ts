@@ -56,8 +56,10 @@ export const recognizedBlockSchema = z
   .object({
     id: z.string().min(1),
     type: recognizedBlockTypeSchema,
-    // The geometric kind for `shape` blocks (rectangle | ellipse | line | band).
+    // The geometric kind for `shape` blocks (rectangle | ellipse | triangle | line | band).
     shape: recognizedShapeKindSchema.optional(),
+    // Rotation in degrees (clockwise). Only meaningful for `shape` blocks.
+    rotation: z.number().optional(),
     bbox: recognizedBboxSchema,
     // `role` is an approximation from document recognition. The three values
     // (header/body/footer) are expanded to canvas bands by a later mapping

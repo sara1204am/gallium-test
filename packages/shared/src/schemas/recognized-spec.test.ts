@@ -36,6 +36,7 @@ describe('recognizedSpecSchema', () => {
       id: 'box',
       type: 'shape',
       shape: 'ellipse',
+      rotation: 30,
       bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
       role: 'body',
       confidence: 0.9,

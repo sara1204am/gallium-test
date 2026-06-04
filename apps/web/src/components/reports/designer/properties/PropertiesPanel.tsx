@@ -457,6 +457,7 @@ function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId
     update({ style: { ...el.style, ...patch } });
   }
   const shape = String((el.props as { shape?: unknown }).shape ?? 'rectangle');
+  const rotation = Number((el.props as { rotation?: unknown }).rotation ?? 0) || 0;
   const st = el.style ?? {};
   const isLine = shape === 'line';
   const swatch: React.CSSProperties = { width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 };
@@ -505,6 +506,11 @@ function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId
       <label style={labelStyle}>
         <span>{t('borderWidth')}</span>
         <InputNumber value={st.borderWidth ?? (isLine ? 2 : 0)} onValueChange={(e) => updateStyle({ borderWidth: e.value ?? 0 })} style={numStyle} inputStyle={numInput} min={0} max={40} suffix=" px" />
+      </label>
+
+      <label style={labelStyle}>
+        <span>{t('rotation')}</span>
+        <InputNumber value={rotation} onValueChange={(e) => update({ props: { ...el.props, rotation: e.value ?? 0 } })} style={numStyle} inputStyle={numInput} suffix="°" />
       </label>
 
       {(shape === 'rectangle' || shape === 'band') && (

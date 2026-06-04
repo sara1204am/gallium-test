@@ -3895,6 +3895,7 @@
         "fill": "Füllung",
         "noFill": "Keine Füllung",
         "borderColor": "Rahmenfarbe",
+        "rotation": "Drehung",
         "exprRaw": "Direkter Ausdruck",
         "exprAssisted": "Geführter Builder",
         "exprAi": "Mit KI generieren",

@@ -70,6 +70,7 @@ describe('buildCanvasFromRecognition', () => {
               id: 'box',
               type: 'shape',
               shape: 'ellipse',
+              rotation: 30,
               bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 },
               role: 'body',
               confidence: 0.9,
@@ -82,6 +83,7 @@ describe('buildCanvasFromRecognition', () => {
     const el = canvas.pages[0]!.elements[0]!;
     expect(el.type).toBe('shape');
     expect(el.props.shape).toBe('ellipse');
+    expect(el.props.rotation).toBe(30);
     expect(el.style).toMatchObject({ backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 });
   });
 

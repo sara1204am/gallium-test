@@ -57,6 +57,7 @@ function coerceBlock(raw: unknown, index: number): Obj | null {
   if (typeof raw.text === 'string') out.text = raw.text;
   if (typeof raw.binding === 'string') out.binding = raw.binding;
   if (typeof raw.shape === 'string' && SHAPE_KINDS.has(raw.shape)) out.shape = raw.shape;
+  if (typeof raw.rotation === 'number' && Number.isFinite(raw.rotation)) out.rotation = raw.rotation;
   const style = coerceStyle(raw.style);
   if (style) out.style = style;
   return out;

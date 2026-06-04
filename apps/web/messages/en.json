@@ -3913,6 +3913,7 @@
         "fill": "Fill",
         "noFill": "No fill",
         "borderColor": "Border color",
+        "rotation": "Rotation",
         "exprRaw": "Direct expression",
         "exprAssisted": "Guided builder",
         "exprAi": "Generate with AI",

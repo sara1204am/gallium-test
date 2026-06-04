@@ -339,23 +339,26 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
 // ElementRenderer so the exported PDF matches the canvas.
 function renderShape(el: CanvasElement): string {
   const s = el.style ?? {};
-  const shape = String((el.props as { shape?: unknown }).shape ?? 'rectangle');
+  const p = el.props as { shape?: unknown; rotation?: unknown };
+  const shape = String(p.shape ?? 'rectangle');
   const fill = s.backgroundColor ? escapeHtml(s.backgroundColor) : '';
   const bw = s.borderWidth ?? 0;
   const bc = escapeHtml(s.borderColor ?? '#111827');
+  const rotation = typeof p.rotation === 'number' && Number.isFinite(p.rotation) ? p.rotation : 0;
+  const rot = rotation ? `;transform:rotate(${rotation}deg);transform-origin:center` : '';
   const pos = `position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px`;
   if (shape === 'line') {
     const th = Math.max(1, bw || 2);
-    return `<div style="${pos};display:flex;align-items:center"><div style="width:100%;height:${th}px;background:${fill || bc}"></div></div>`;
+    return `<div style="${pos};display:flex;align-items:center${rot}"><div style="width:100%;height:${th}px;background:${fill || bc}"></div></div>`;
   }
   if (shape === 'triangle') {
     const stroke = bw ? `stroke:${bc};stroke-width:${bw};stroke-linejoin:round` : 'stroke:none';
-    return `<svg style="${pos}" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="50,1 99,99 1,99" fill="${fill || 'transparent'}" style="${stroke}" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg style="${pos}${rot}" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="50,1 99,99 1,99" fill="${fill || 'transparent'}" style="${stroke}" vector-effect="non-scaling-stroke"/></svg>`;
   }
   const radius = shape === 'ellipse' ? '50%' : s.borderRadius != null ? `${s.borderRadius}px` : '0';
   const border = bw ? `;border:${bw}px solid ${bc}` : '';
   const bg = fill ? `;background:${fill}` : '';
-  return `<div style="${pos};box-sizing:border-box;border-radius:${radius}${border}${bg}"></div>`;
+  return `<div style="${pos};box-sizing:border-box;border-radius:${radius}${border}${bg}${rot}"></div>`;
 }
 
 // ─── Element → HTML ──────────────────────────────────────────────────────────────

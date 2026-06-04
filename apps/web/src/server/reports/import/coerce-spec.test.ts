@@ -66,7 +66,7 @@ describe('coerceRecognizedSpec', () => {
   it('keeps a valid shape kind + fill/border style, drops an invalid kind', () => {
     const input = {
       pages: [{ size: 'A4', orientation: 'portrait', blocks: [
-        { id: 's1', type: 'shape', shape: 'ellipse', bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 }, role: 'body', confidence: 0.9,
+        { id: 's1', type: 'shape', shape: 'ellipse', rotation: 30, bbox: { x: 0.1, y: 0.2, w: 0.6, h: 0.08 }, role: 'body', confidence: 0.9,
           style: { backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2, junk: 'x' } },
         { id: 's2', type: 'shape', shape: 'star', bbox: { x: 0.1, y: 0.4, w: 0.3, h: 0.1 }, role: 'body', confidence: 0.8 },
       ] }],
@@ -77,6 +77,7 @@ describe('coerceRecognizedSpec', () => {
     const out = coerceRecognizedSpec(input) as typeof input;
     const b1 = out.pages[0]!.blocks[0]! as Record<string, unknown>;
     expect(b1.shape).toBe('ellipse');
+    expect(b1.rotation).toBe(30);
     const style = b1.style as Record<string, unknown>;
     expect(style).toMatchObject({ backgroundColor: '#eef2ff', borderColor: '#3b82f6', borderWidth: 2 });
     expect(style).not.toHaveProperty('junk');

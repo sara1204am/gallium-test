@@ -47,7 +47,7 @@ function blockToElement(block: RecognizedBlock, id: string, dims: { width: numbe
       : block.type === 'table'
         ? { columns: [] }
         : block.type === 'shape'
-          ? { shape: block.shape ?? 'rectangle' }
+          ? { shape: block.shape ?? 'rectangle', ...(block.rotation != null ? { rotation: block.rotation } : {}) }
           : {};
 
   const el: CanvasElement = {

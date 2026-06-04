@@ -43,23 +43,22 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'subreport':   return <SubreportElement {...commonProps} />;
     case 'conditional': return <ConditionalElement element={element} mode={mode} mockData={mockData} pageIndex={pageIndex} totalPages={totalPages} />;
     case 'shape': {
-      // Variant carried in props.shape: rectangle (box) | band | line | ellipse.
-      // AI-recognized shapes have no props.shape and just a fill → render as a
-      // filled box (a thin one reads as a divider), so this is backward-compatible.
-      const shape = String((element.props as { shape?: unknown }).shape ?? 'rectangle');
+      // Variant carried in props.shape; optional props.rotation (degrees). The
+      // rotation is applied to the shape content only — the host box stays
+      // axis-aligned so selection/drag/resize are unaffected.
+      const sprops = element.props as { shape?: unknown; rotation?: unknown };
+      const shape = String(sprops.shape ?? 'rectangle');
+      const rotation = typeof sprops.rotation === 'number' ? sprops.rotation : 0;
       const s = element.style ?? {};
       const fill = s.backgroundColor;
       const bw = s.borderWidth;
       const bc = s.borderColor ?? '#111827';
-      if (shape === 'line') {
-        return (
+      const inner =
+        shape === 'line' ? (
           <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
             <div style={{ width: '100%', height: Math.max(1, bw ?? 2), background: fill ?? bc, borderRadius: 1 }} />
           </div>
-        );
-      }
-      if (shape === 'triangle') {
-        return (
+        ) : shape === 'triangle' ? (
           <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ display: 'block' }}>
             <polygon
               points="50,1 99,99 1,99"
@@ -70,17 +69,20 @@ export const ElementRenderer = React.memo(function ElementRenderer({
               vectorEffect="non-scaling-stroke"
             />
           </svg>
+        ) : (
+          <div
+            style={{
+              width: '100%', height: '100%', boxSizing: 'border-box',
+              background: fill ?? 'transparent',
+              borderRadius: shape === 'ellipse' ? '50%' : s.borderRadius,
+              border: bw ? `${bw}px solid ${bc}` : fill ? undefined : '1px solid var(--color-border)',
+            }}
+          />
         );
-      }
       return (
-        <div
-          style={{
-            width: '100%', height: '100%', boxSizing: 'border-box',
-            background: fill ?? 'transparent',
-            borderRadius: shape === 'ellipse' ? '50%' : s.borderRadius,
-            border: bw ? `${bw}px solid ${bc}` : fill ? undefined : '1px solid var(--color-border)',
-          }}
-        />
+        <div style={{ width: '100%', height: '100%', transform: rotation ? `rotate(${rotation}deg)` : undefined, transformOrigin: 'center' }}>
+          {inner}
+        </div>
       );
     }
     default:

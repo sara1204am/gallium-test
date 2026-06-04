@@ -3895,6 +3895,7 @@
         "fill": "Preenchimento",
         "noFill": "Sem preenchimento",
         "borderColor": "Cor da borda",
+        "rotation": "Rotação",
         "exprRaw": "Expressão direta",
         "exprAssisted": "Construtor guiado",
         "exprAi": "Gerar com IA",
