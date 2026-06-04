@@ -75,7 +75,15 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
   const abortRef = useRef<AbortController | null>(null);
   // The dropdown is portaled to <body> with fixed positioning so it floats above
   // the modal (PrimeReact Dialog) instead of being clipped / expanding its body.
-  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  // It opens downward by default, flips up when there isn't room below, and its
+  // height is capped to the available viewport space so it's never cut off.
+  const [pos, setPos] = useState<{
+    left: number;
+    width: number;
+    top: number | null;
+    bottom: number | null;
+    maxHeight: number;
+  } | null>(null);
   useClickOutside(ref, () => setOpen(false), open, dropdownRef);
 
   const hasAll = value.some((r) => r.type === 'all');
@@ -90,7 +98,20 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
       const el = ref.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      setPos({ left: r.left, top: r.bottom + 6, width: r.width });
+      const GAP = 6;
+      const MARGIN = 12;
+      const spaceBelow = window.innerHeight - r.bottom - MARGIN;
+      const spaceAbove = r.top - MARGIN;
+      // Flip up only when below is too tight AND above has more room.
+      const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const maxHeight = Math.max(140, Math.min(340, openUp ? spaceAbove : spaceBelow));
+      setPos({
+        left: r.left,
+        width: r.width,
+        top: openUp ? null : r.bottom + GAP,
+        bottom: openUp ? window.innerHeight - r.top + GAP : null,
+        maxHeight,
+      });
     };
     update();
     window.addEventListener('scroll', update, true);
@@ -282,7 +303,18 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
           <div
             ref={dropdownRef}
             className="g-rp-dropdown g-scroll"
-            style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, right: 'auto', zIndex: 3000 }}
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              width: pos.width,
+              right: 'auto',
+              zIndex: 3000,
+              maxHeight: pos.maxHeight,
+              // Explicit 'auto' overrides the .g-rp-dropdown CSS `top` so only the
+              // chosen side (top OR bottom) anchors the popover.
+              top: pos.top ?? 'auto',
+              bottom: pos.bottom ?? 'auto',
+            }}
           >
           {loading ? (
             <div className="g-rp-empty">
