@@ -121,7 +121,11 @@ export function buildCanvasFromSpec(spec: LayoutSpec, opts: AutoLayoutOptions): 
     const columns = block.columns.map((c, i) => {
       const meta = colMeta.get(c.field);
       return {
-        field: c.field, header: c.header, width: widths[i] ?? Math.floor(PRINT_W / block.columns.length),
+        field: c.field,
+        // Prefer the wizard's column label as the header — the AI sometimes echoes
+        // the raw key (e.g. `_calc_123`) for calculated columns.
+        header: meta?.label ?? c.header,
+        width: widths[i] ?? Math.floor(PRINT_W / block.columns.length),
         format: c.format ?? 'text', visible: true,
         // Carry the calc expression so the renderers evaluate it per row.
         ...(meta?.expression ? { expression: meta.expression } : {}),

@@ -88,6 +88,28 @@ describe('buildCanvasFromSpec (auto-layout engine)', () => {
     expect(canvas.pages.length).toBeGreaterThan(1);
   });
 
+  it('carries a calculated column expression and uses its wizard label as the table header', () => {
+    const calcColumns: AutoLayoutColumn[] = [
+      { key: 'precio', label: 'Precio', type: 'currency' },
+      { key: 'costo', label: 'Costo', type: 'currency' },
+      { key: '_calc_1', label: 'Utilidad', type: 'currency', isCalculated: true, expression: '{{precio}} - {{costo}}' },
+    ];
+    const spec: LayoutSpec = {
+      title: 'T',
+      // The AI may echo the raw key as the calc column header — engine must override it.
+      blocks: [{ type: 'table', columns: [
+        { field: 'precio', header: 'Precio', format: 'currency' },
+        { field: '_calc_1', header: '_calc_1' },
+      ] }],
+    };
+    const canvas = buildCanvasFromSpec(spec, { columns: calcColumns, sampleData: [{ precio: 100, costo: 60 }], datasourceId: '__ds__', rowMode: 'multiple' });
+    const table = canvas.pages[0]!.elements.find((e) => e.type === 'table')!;
+    const cols = table.props['columns'] as { field: string; header: string; expression?: string }[];
+    const calc = cols.find((c) => c.field === '_calc_1')!;
+    expect(calc.header).toBe('Utilidad');                   // label, not the raw _calc_1 key
+    expect(calc.expression).toBe('{{precio}} - {{costo}}'); // carried into the canvas
+  });
+
   it('puts the title in the header and a page-number in the footer', () => {
     const spec: LayoutSpec = { title: 'Mi Reporte', blocks: [{ type: 'text', content: 'hola' }] };
     const canvas = buildCanvasFromSpec(spec, opts);
