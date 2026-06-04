@@ -8,6 +8,10 @@
    (see app/layout.tsx import order). */
 @layer theme, base, components, primereact, utilities;
 @import "tailwindcss";
+/* Gallium Alerts module design tokens + components (g-*).
+   Imported after Tailwind so the g-* utility classes are always available.
+   The `g-` prefix prevents collisions with the app's existing utilities. */
+@import "../styles/gallium.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.

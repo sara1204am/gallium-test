@@ -139,7 +139,7 @@ vi.mock('@/server/repositories/browser-preset.repository', () => ({
 }));
 
 vi.mock('@/server/services/alert.service', () => ({
-  listAlertsService: vi.fn().mockResolvedValue([]),
+  listAlertsService: vi.fn().mockResolvedValue({ rows: [], nextCursor: null }),
   createAlertService: vi.fn().mockResolvedValue({ id: 'a1' }),
 }));
 

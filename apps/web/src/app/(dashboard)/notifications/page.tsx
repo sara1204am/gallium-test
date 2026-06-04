@@ -1,23 +1,25 @@
 'use client';
 
+// Notifications inbox — gallium-styled (.g-* design system, consistent with the
+// alerts module). Bounded flex column so only the list scrolls (fixed header).
+// Clicking a card opens the shared NotificationDetailModal in place.
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
 import { ApiError } from '@/lib/api/client';
+import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
 
-type NotificationsPage = Awaited<ReturnType<typeof listNotifications>>;
-const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
-  1: { bg: '#dbeafe', color: '#1e40af' },
-  2: { bg: '#d1fae5', color: '#065f46' },
-  3: { bg: '#fef3c7', color: '#92400e' },
-  4: { bg: '#fee2e2', color: '#991b1b' },
+type NotificationsData = Awaited<ReturnType<typeof listNotifications>>;
+
+const TYPE: Record<number, { key: string; color: string; bg: string }> = {
+  1: { key: 'message', color: 'var(--g-type-message)', bg: 'var(--g-type-message-bg)' },
+  2: { key: 'notification', color: 'var(--g-type-notification)', bg: 'var(--g-type-notification-bg)' },
+  3: { key: 'warning', color: 'var(--g-type-warning)', bg: 'var(--g-type-warning-bg)' },
+  4: { key: 'error', color: 'var(--g-type-error)', bg: 'var(--g-type-error-bg)' },
 };
 
 export default function NotificationsPage() {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const t = useTranslations('dashboardPages');
   const TYPE_LABELS: Record<number, string> = {
@@ -27,6 +29,7 @@ export default function NotificationsPage() {
     4: t('notifications.typeError'),
   };
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [selected, setSelected] = useState<NotificationItem | null>(null);
 
   const queryKey = ['notifications', { unreadOnly }] as const;
   const query = useQuery({
@@ -48,8 +51,8 @@ export default function NotificationsPage() {
     mutationFn: (id: string) => markRead(id),
     onMutate: async (id: string) => {
       await queryClient.cancelQueries({ queryKey });
-      const prev = queryClient.getQueryData<NotificationsPage>(queryKey);
-      queryClient.setQueryData<NotificationsPage>(queryKey, (old) =>
+      const prev = queryClient.getQueryData<NotificationsData>(queryKey);
+      queryClient.setQueryData<NotificationsData>(queryKey, (old) =>
         old
           ? {
               ...old,
@@ -58,9 +61,15 @@ export default function NotificationsPage() {
             }
           : old,
       );
+      // Keep the topbar bell's shared unread-count query in sync instantly.
+      queryClient.setQueryData<number>(['notifications', 'unread-count'], (n) =>
+        typeof n === 'number' ? Math.max(0, n - 1) : n,
+      );
       return { prev };
     },
-    onError: (_e, _id, ctx) => { if (ctx?.prev) queryClient.setQueryData(queryKey, ctx.prev); },
+    onError: (_e, _id, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKey, ctx.prev);
+    },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
 
@@ -68,107 +77,156 @@ export default function NotificationsPage() {
     mutationFn: () => markAllRead(),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey });
-      const prev = queryClient.getQueryData<NotificationsPage>(queryKey);
-      queryClient.setQueryData<NotificationsPage>(queryKey, (old) =>
+      const prev = queryClient.getQueryData<NotificationsData>(queryKey);
+      queryClient.setQueryData<NotificationsData>(queryKey, (old) =>
         old ? { ...old, items: old.items.map((n) => ({ ...n, read: true })), unreadCount: 0 } : old,
       );
+      // Keep the topbar bell's shared unread-count query in sync instantly.
+      queryClient.setQueryData<number>(['notifications', 'unread-count'], 0);
       return { prev };
     },
-    onError: (_e, _v, ctx) => { if (ctx?.prev) queryClient.setQueryData(queryKey, ctx.prev); },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(queryKey, ctx.prev);
+    },
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ['notifications'] }),
   });
 
-  function onMarkRead(id: string) { markReadMutation.mutate(id); }
-  function onMarkAllRead() { markAllMutation.mutate(); }
-
+  function onMarkRead(id: string) {
+    markReadMutation.mutate(id);
+  }
   function onClickItem(item: NotificationItem) {
     if (!item.read) onMarkRead(item.id);
-    if (item.link) router.push(item.link);
+    setSelected(item);
   }
 
   return (
-    <main style={styles.page}>
-      <header style={styles.header}>
-        <p style={styles.crumb}><Link href="/">{t('notifications.homeLink')}</Link> / {t('notifications.title')}</p>
-        <div style={styles.titleRow}>
-          <h1 style={styles.title}>{t('notifications.title')}</h1>
-          {unreadCount > 0 && <span style={styles.unreadBadge}>{t('notifications.unreadBadge', { count: unreadCount })}</span>}
+    <main
+      className="fade-in"
+      style={{ padding: '24px 20px 0', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}
+    >
+      {/* ── Fixed header ── */}
+      <div style={{ flex: '0 0 auto' }}>
+        <div className="g-breadcrumb">
+          {/* biome-ignore lint/a11y/useValidAnchor: decorative breadcrumb root, not a nav link (matches the alerts module) */}
+          <a>Gallium</a>
+          <span className="sep">/</span>
+          <span>{t('notifications.title')}</span>
         </div>
-      </header>
+        <div className="g-page-head">
+          <div>
+            <h1 className="g-page-title">{t('notifications.title')}</h1>
+            <div className="g-page-sub">{t('notifications.subtitle')}</div>
+          </div>
+          {unreadCount > 0 && (
+            <button type="button" className="g-btn g-btn-secondary" onClick={() => markAllMutation.mutate()}>
+              {t('notifications.markAllRead')}
+            </button>
+          )}
+        </div>
+        <hr className="g-divider" />
+        <div className="g-toolbar">
+          <div className="g-segment">
+            <button type="button" className={!unreadOnly ? 'active' : ''} onClick={() => setUnreadOnly(false)}>
+              {t('notifications.filterAll')}
+            </button>
+            <button type="button" className={unreadOnly ? 'active' : ''} onClick={() => setUnreadOnly(true)}>
+              {t('notifications.filterUnread')}
+            </button>
+          </div>
+          {unreadCount > 0 && (
+            <span className="g-tag g-tag-outline">{t('notifications.unreadBadge', { count: unreadCount })}</span>
+          )}
+        </div>
+      </div>
 
-      <div style={styles.toolbar}>
-        <label style={styles.checkLabel}>
-          <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} />
-          {t('notifications.unreadOnly')}
-        </label>
-        {unreadCount > 0 && (
-          <button type="button" style={styles.markAllBtn} onClick={onMarkAllRead}>
-            {t('notifications.markAllRead')}
-          </button>
+      {/* ── Scrollable list (only region that scrolls) ── */}
+      <div className="g-scroll" style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', paddingBottom: 24 }}>
+        {error && (
+          <div className="g-error-box" style={{ alignItems: 'center' }}>
+            <div className="eb-title">{error}</div>
+          </div>
+        )}
+
+        {loading && (
+          <div className="g-cards">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div className="g-alert-card" key={i} style={{ cursor: 'default' }}>
+                <div className="g-skel" style={{ width: 90, height: 20, borderRadius: 6 }} />
+                <div className="g-skel" style={{ width: '85%', height: 16, margin: '12px 0 8px' }} />
+                <div className="g-skel" style={{ width: '100%', height: 12, marginBottom: 6 }} />
+                <div className="g-skel" style={{ width: '60%', height: 12 }} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!loading && !error && items.length === 0 && (
+          <div className="g-card g-empty">
+            <div className="g-empty-ico">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </div>
+            <div className="g-empty-title">{t('notifications.empty')}</div>
+          </div>
+        )}
+
+        {!loading && items.length > 0 && (
+          <div className="g-cards">
+            {items.map((item) => {
+              const meta = TYPE[item.type] ?? { key: 'message', color: 'var(--g-type-message)', bg: 'var(--g-type-message-bg)' };
+              return (
+                <div
+                  key={item.id}
+                  className={`g-alert-card t-${meta.key}${item.read ? '' : ' selected'}`}
+                  onClick={() => onClickItem(item)}
+                >
+                  <div className="ac-head">
+                    <span className="g-tag" style={{ color: meta.color, background: meta.bg }}>
+                      {TYPE_LABELS[item.type] ?? TYPE_LABELS[1]}
+                    </span>
+                    {!item.read && (
+                      <span
+                        aria-hidden="true"
+                        style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--g-primary)' }}
+                      />
+                    )}
+                    <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--g-muted)' }}>
+                      {new Date(item.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="ac-title">{item.title}</div>
+                  <div className="ac-body">{item.body}</div>
+                  {!item.read && (
+                    <div className="ac-foot">
+                      <button
+                        type="button"
+                        className="g-btn g-btn-text g-btn-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMarkRead(item.id);
+                        }}
+                      >
+                        {t('notifications.markRead')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {error && <div style={styles.error}>{error}</div>}
-      {loading && <p style={styles.muted}>{t('notifications.loading')}</p>}
-      {!loading && items.length === 0 && <p style={styles.muted}>{t('notifications.empty')}</p>}
-
-      {items.length > 0 && (
-        <div style={styles.list}>
-          {items.map((item) => {
-            const typeStyle = TYPE_COLORS[item.type] ?? { bg: '#dbeafe', color: '#1e40af' };
-            return (
-              <div
-                key={item.id}
-                style={{ ...styles.card, ...(item.read ? {} : styles.cardUnread) }}
-                onClick={() => onClickItem(item)}
-              >
-                <div style={styles.cardTop}>
-                  <span style={{ ...styles.typeBadge, background: typeStyle.bg, color: typeStyle.color }}>
-                    {TYPE_LABELS[item.type] ?? 'Info'}
-                  </span>
-                  <span style={styles.cardTime}>{new Date(item.createdAt).toLocaleString()}</span>
-                  {!item.read && (
-                    <button
-                      type="button"
-                      style={styles.readBtn}
-                      onClick={(e) => { e.stopPropagation(); onMarkRead(item.id); }}
-                    >
-                      {t('notifications.markRead')}
-                    </button>
-                  )}
-                </div>
-                <p style={styles.cardTitle}>{item.title}</p>
-                <p style={styles.cardBody}>{item.body}</p>
-                {item.link && <p style={styles.cardLink}>{item.link}</p>}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <NotificationDetailModal
+        notification={selected}
+        onClose={() => setSelected(null)}
+        onGoToLink={(l) => {
+          setSelected(null);
+          window.location.assign(l);
+        }}
+      />
     </main>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 720, margin: '0 auto', padding: '24px 24px 64px' },
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 20 },
-  crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
-  titleRow: { display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },
-  title: { margin: 0, fontSize: 22, fontWeight: 600 },
-  unreadBadge: { background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 700, borderRadius: 10, padding: '2px 8px' },
-  toolbar: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 },
-  checkLabel: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, cursor: 'pointer' },
-  markAllBtn: { background: 'none', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '5px 10px', fontSize: 13, cursor: 'pointer', color: 'var(--color-primary)', marginLeft: 'auto' },
-  error: { color: 'var(--color-danger, #dc2626)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px', marginBottom: 12 },
-  muted: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },
-  list: { display: 'flex', flexDirection: 'column', gap: 8 },
-  card: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '12px 14px', cursor: 'pointer' },
-  cardUnread: { borderLeft: '3px solid var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 3%, transparent)' },
-  cardTop: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 },
-  typeBadge: { display: 'inline-block', padding: '1px 7px', borderRadius: 8, fontSize: 11, fontWeight: 500 },
-  cardTime: { fontSize: 12, color: 'var(--color-muted)', marginLeft: 'auto' },
-  readBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--color-primary)', flexShrink: 0 },
-  cardTitle: { margin: '0 0 4px', fontSize: 14, fontWeight: 600 },
-  cardBody: { margin: 0, fontSize: 13, color: 'var(--color-muted)', lineHeight: 1.5 },
-  cardLink: { margin: '4px 0 0', fontSize: 12, color: 'var(--color-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-};

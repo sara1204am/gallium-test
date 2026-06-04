@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { listNotifications, markRead, markAllRead, type NotificationItem } from '@/lib/api/notifications';
 import { useNotificationSocket } from '@/hooks/useNotificationSocket';
+import { NotificationDetailModal } from '@/components/notifications/NotificationDetailModal';
+import { useToast } from '@/context/ToastContext';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+const UNREAD_COUNT_KEY = ['notifications', 'unread-count'] as const;
 
 const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
   1: { bg: '#dbeafe', color: '#1e40af' },
@@ -18,10 +23,18 @@ const POLL_INTERVAL_MS = 60_000;
 export function NotificationBell() {
   const router = useRouter();
   const t = useTranslations('notificationBell');
-  const [unread, setUnread] = useState(0);
+  const tw = useTranslations('notificationsWatcher');
+  const toast = useToast();
+  // Coalesce a burst of arrivals into one info toast; track unread for the
+  // WS-down fallback toast.
+  const pendingRef = useRef(0);
+  const infoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUnreadRef = useRef<number | null>(null);
+  const queryClient = useQueryClient();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<NotificationItem | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const openRef = useRef(false);
   openRef.current = open;
@@ -36,12 +49,46 @@ export function NotificationBell() {
     return t('daysAgo', { d: Math.floor(hr / 24) });
   }
 
-  const fetchCount = useCallback(async () => {
+  const refreshOpenList = useCallback(async () => {
     try {
-      const r = await listNotifications({ unread: true, limit: 1 });
-      setUnread(r.unreadCount);
+      const r = await listNotifications({ limit: 20 });
+      setItems(r.items);
     } catch { /* silent */ }
   }, []);
+
+  // WS push keeps the shared count + any open list in sync and surfaces toasts.
+  const { status: wsStatus } = useNotificationSocket({
+    onNotification: (event) => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      if (openRef.current) void refreshOpenList();
+      if (event.priority === 3) toast.warn(tw('highPriority'), event.title);
+      pendingRef.current += 1;
+      if (infoTimerRef.current) clearTimeout(infoTimerRef.current);
+      infoTimerRef.current = setTimeout(() => {
+        const count = pendingRef.current;
+        pendingRef.current = 0;
+        if (count > 0) toast.info(tw('newArrived'), tw('newArrivedDetail', { count }));
+      }, 800);
+    },
+  });
+
+  // Unread count is a shared TanStack query (key under 'notifications') so it
+  // stays in sync with the /notifications page and the bell's own mutations —
+  // all of which invalidate ['notifications']. Polls only when the WS is down.
+  const countQuery = useQuery({
+    queryKey: UNREAD_COUNT_KEY,
+    queryFn: () => listNotifications({ unread: true, limit: 1 }).then((r) => r.unreadCount),
+    refetchInterval: wsStatus === 'connected' ? false : POLL_INTERVAL_MS,
+  });
+  const unread = countQuery.data ?? 0;
+
+  // Fallback toast (WS not delivering): announce a polled unread increase.
+  useEffect(() => {
+    if (lastUnreadRef.current !== null && unread > lastUnreadRef.current && wsStatus !== 'connected') {
+      toast.info(tw('newArrived'), tw('newArrivedDetail', { count: unread - lastUnreadRef.current }));
+    }
+    lastUnreadRef.current = unread;
+  }, [unread, wsStatus, toast, tw]);
 
   async function openPanel() {
     setOpen(true);
@@ -49,60 +96,36 @@ export function NotificationBell() {
     try {
       const r = await listNotifications({ limit: 20 });
       setItems(r.items);
-      setUnread(r.unreadCount);
     } catch { /* silent */ } finally {
       setLoading(false);
     }
   }
 
   function toggle() {
-    if (open) {
-      setOpen(false);
-    } else {
-      openPanel();
-    }
+    if (open) setOpen(false);
+    else void openPanel();
   }
 
   async function onMarkRead(id: string) {
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    queryClient.setQueryData<number>(UNREAD_COUNT_KEY, (n) => Math.max(0, (n ?? 1) - 1));
     await markRead(id).catch(() => null);
-    setItems((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
-    setUnread((c) => Math.max(0, c - 1));
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
   }
 
   async function onMarkAllRead() {
-    await markAllRead().catch(() => null);
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    setUnread(0);
+    queryClient.setQueryData<number>(UNREAD_COUNT_KEY, 0);
+    await markAllRead().catch(() => null);
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
   }
 
   function onClickItem(item: NotificationItem) {
-    if (!item.read) onMarkRead(item.id);
-    if (item.link) router.push(item.link);
+    if (!item.read) void onMarkRead(item.id);
+    // Show the detail in a modal instead of navigating away.
+    setSelected(item);
     setOpen(false);
   }
-
-  const refreshOpenList = useCallback(async () => {
-    try {
-      const r = await listNotifications({ limit: 20 });
-      setItems(r.items);
-      setUnread(r.unreadCount);
-    } catch { /* silent */ }
-  }, []);
-
-  const { status: wsStatus } = useNotificationSocket({
-    onNotification: () => {
-      setUnread((c) => c + 1);
-      if (openRef.current) refreshOpenList();
-    },
-  });
-
-  useEffect(() => {
-    fetchCount();
-    // Only fall back to polling when the WS isn't carrying push events.
-    if (wsStatus === 'connected') return;
-    const interval = setInterval(fetchCount, POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [fetchCount, wsStatus]);
 
   // Close on outside click
   useEffect(() => {
@@ -165,6 +188,15 @@ export function NotificationBell() {
           )}
         </div>
       )}
+
+      <NotificationDetailModal
+        notification={selected}
+        onClose={() => setSelected(null)}
+        onGoToLink={(l) => {
+          setSelected(null);
+          router.push(l);
+        }}
+      />
     </div>
   );
 }

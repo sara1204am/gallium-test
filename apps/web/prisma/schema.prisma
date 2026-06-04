@@ -1086,6 +1086,19 @@ model alert_user {
   @@index([userId])
 }
 
+// Reusable alert presets surfaced in the create form's "Start from a template" picker.
+model alert_template {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  name      String   @unique @db.VarChar(100)
+  title     String   @db.VarChar(100)
+  content   String   @db.Text
+  type      Int      @default(1)
+  priority  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@map("alert_template")
+}
+
 // ─── Subject consent ─────────────────────────────────────────────────────────
 // Consent agreements for beneficiaries / subjects (distinct from staff_consent_agreement).
 // Each agreement has per-language translations; acceptances record who accepted which version.
