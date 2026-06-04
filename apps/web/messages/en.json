@@ -4295,7 +4295,10 @@
       "errConversionTimeout": "The conversion is taking too long. Try again.",
       "errAnalyze": "The AI could not analyze the document. Try again.",
       "errRateLimited": "Too many imports. Wait a moment and try again.",
-      "errGeneric": "Could not import the document."
+      "errGeneric": "Could not import the document.",
+      "errForbidden": "You don't have permission to create templates.",
+      "errInvalidSpec": "The edited structure is invalid. Undo your last change and try again.",
+      "errRefine": "The AI could not refine the layout. Try again."
     },
     "dataBuilder": {
       "typeStatic": "Static data",

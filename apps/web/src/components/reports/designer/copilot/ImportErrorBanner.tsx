@@ -72,6 +72,15 @@ function messageFor(code: string | null, t: ReturnType<typeof useTranslations>):
     case 'rate_limited':
     case 'error_429':
       return t('errRateLimited');
+    case 'forbidden':
+    case 'error_403':
+      return t('errForbidden');
+    case 'invalid_body':
+    case 'refine_invalid_json':
+    case 'refine_invalid_shape':
+      return t('errInvalidSpec');
+    case 'refine_failed':
+      return t('errRefine');
     default:
       return t('errGeneric');
   }

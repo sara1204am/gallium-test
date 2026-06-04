@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { recognizedSpecSchema } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
+import { HttpError } from '@/server/http/errors';
 import type { RequestContext } from '@/server/http/context';
 import { generateCanvasFromSpec, createTemplateFromSpec } from '@/server/services/report-import.service';
 
@@ -25,13 +26,21 @@ export async function handleGenerate(
   if (!parsed.success) return error(400, 'invalid_body', parsed.error.flatten());
 
   const { spec, mode, templateName } = parsed.data;
-  const canvasState = generateCanvasFromSpec(spec);
-
-  if (mode === 'create') {
-    const { templateId } = await createTemplateFromSpec(ctx, canvasState, spec, templateName ?? 'Documento importado');
-    return json({ canvasState, templateId });
+  try {
+    const canvasState = generateCanvasFromSpec(spec);
+    if (mode === 'create') {
+      const { templateId } = await createTemplateFromSpec(ctx, canvasState, spec, templateName ?? 'Documento importado');
+      return json({ canvasState, templateId });
+    }
+    return json({ canvasState });
+  } catch (err) {
+    if (err instanceof HttpError) {
+      ctx.logger.warn({ err, code: err.code }, 'reports: template generate rejected');
+      return error(err.status, err.code, process.env.NODE_ENV !== 'production' ? err.details : undefined);
+    }
+    ctx.logger.error({ err }, 'reports: template generate failed');
+    return error(500, 'internal', process.env.NODE_ENV !== 'production' ? (err instanceof Error ? err.message : String(err)) : undefined);
   }
-  return json({ canvasState });
 }
 
 export const POST = withAuth(async ({ req, ctx }) => handleGenerate({ req, ctx }), { csrf: true, roles: [] });

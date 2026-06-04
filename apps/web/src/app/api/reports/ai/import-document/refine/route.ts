@@ -28,8 +28,10 @@ export async function handleRefine(
     return json({ spec });
   } catch (err) {
     if (err instanceof HttpError) {
+      ctx.logger.warn({ err, code: err.code }, 'reports: refine rejected');
       return error(err.status, err.code, process.env.NODE_ENV !== 'production' ? err.details : undefined);
     }
+    ctx.logger.error({ err }, 'reports: refine failed');
     const msg = err instanceof Error ? err.message : 'refine_failed';
     return error(502, 'refine_failed', process.env.NODE_ENV !== 'production' ? msg : undefined);
   }

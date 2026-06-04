@@ -39,12 +39,15 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
   const blocks = spec.pages.flatMap((p) => p.blocks);
 
   return (
-    <div style={{ padding: 12, borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 'min(70vh, 560px)', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0 }}>
         <strong style={{ fontSize: 13 }}>{t('reviewTitle')}</strong>
         <Button text size="small" icon="pi pi-times" aria-label={t('cancel')} onClick={onCancel} disabled={busy} />
       </div>
 
+      {/* Scrollable content: preview + block list + refine. Bounded so the action
+          footer below stays visible no matter how many blocks were detected. */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 12 }}>
       {previewImage && onSetBlockBbox && (
         <div style={{ marginBottom: 10, maxHeight: 280, overflow: 'auto', border: '1px solid var(--color-border)', borderRadius: 6 }}>
           <DocumentPreviewOverlay
@@ -132,7 +135,9 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10 }}>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '10px 12px', borderTop: '1px solid var(--color-border)', flexShrink: 0, flexWrap: 'wrap' }}>
         <Button
           size="small"
           outlined={mode !== 'replace'}

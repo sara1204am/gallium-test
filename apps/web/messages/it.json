@@ -4388,7 +4388,10 @@
       "errConversionTimeout": "La conversione sta impiegando troppo tempo. Riprova.",
       "errAnalyze": "L’IA non è riuscita ad analizzare il documento. Riprova.",
       "errRateLimited": "Troppe importazioni. Attendi un momento e riprova.",
-      "errGeneric": "Impossibile importare il documento."
+      "errGeneric": "Impossibile importare il documento.",
+      "errForbidden": "Non hai i permessi per creare modelli.",
+      "errInvalidSpec": "La struttura modificata non è valida. Annulla l'ultima modifica e riprova.",
+      "errRefine": "L'IA non è riuscita a perfezionare il layout. Riprova."
     }
   }
 }
