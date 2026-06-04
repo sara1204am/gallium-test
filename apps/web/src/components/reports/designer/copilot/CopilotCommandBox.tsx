@@ -2,6 +2,7 @@
 import { type ChangeEvent, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
 import type { CanvasState } from '@ga10/shared';
 import { useDocumentImport, type ApplyMode } from './useDocumentImport';
 import { DocumentImportReviewPanel } from './DocumentImportReviewPanel';
@@ -148,22 +149,34 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onDismiss={clearImport}
         />
       )}
-      {(di.status === 'review' || di.status === 'generating' || di.status === 'refining') && di.spec && (
-        <DocumentImportReviewPanel
-          spec={di.spec}
-          busy={di.status === 'generating' || di.status === 'refining'}
-          onDeleteBlock={di.deleteBlock}
-          onSetBlockType={di.setBlockType}
-          onGenerate={(mode) => void onGenerate(mode)}
-          onCancel={clearImport}
-          onRefine={(instruction) => void di.refine(instruction)}
-          refining={di.status === 'refining'}
-          previewImage={di.previewImage}
-          previewMimeType={di.previewMimeType}
-          onSetBlockBbox={di.setBlockBbox}
-          onSetBlockBinding={di.setBlockBinding}
-        />
-      )}
+      {/* Review UI as a modal so it overlays the whole designer (including the
+          floating bug-report button) instead of fighting it for space inline. */}
+      <Dialog
+        visible={di.status === 'review' || di.status === 'generating' || di.status === 'refining'}
+        onHide={() => { if (di.status !== 'generating' && di.status !== 'refining') clearImport(); }}
+        showHeader={false}
+        modal
+        dismissableMask={false}
+        contentStyle={{ padding: 0, borderRadius: 8, overflow: 'hidden' }}
+        style={{ width: 'min(760px, 94vw)' }}
+      >
+        {di.spec && (
+          <DocumentImportReviewPanel
+            spec={di.spec}
+            busy={di.status === 'generating' || di.status === 'refining'}
+            onDeleteBlock={di.deleteBlock}
+            onSetBlockType={di.setBlockType}
+            onGenerate={(mode) => void onGenerate(mode)}
+            onCancel={clearImport}
+            onRefine={(instruction) => void di.refine(instruction)}
+            refining={di.status === 'refining'}
+            previewImage={di.previewImage}
+            previewMimeType={di.previewMimeType}
+            onSetBlockBbox={di.setBlockBbox}
+            onSetBlockBinding={di.setBlockBinding}
+          />
+        )}
+      </Dialog>
     </>
   );
 }
