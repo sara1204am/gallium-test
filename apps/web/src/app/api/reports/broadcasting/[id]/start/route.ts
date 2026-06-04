@@ -1,5 +1,6 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
+import { safeGetMessages } from '@/server/reports/locale-messages';
 import { NotFoundError, ValidationError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
@@ -24,7 +25,9 @@ export const POST = withAuth(async ({ claims, params }) => {
     throw new ValidationError({ code: 'invalid_state', message: `Cannot start a broadcasting in status: ${broadcasting.status}` });
   }
 
-  await startBroadcast(id);
+  // Option (c): localize authored labels to the broadcast creator's locale (the
+  // catalog next-intl resolved for this request from their cookie/Accept-Language).
+  await startBroadcast(id, await safeGetMessages());
 
   return json({ ok: true, broadcastId: id });
 }, { csrf: true });

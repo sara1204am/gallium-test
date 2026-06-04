@@ -31,6 +31,8 @@ export {
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
+  translateLabel,
+  translateCanvasLabels,
 } from './reports/render-utils';
 export type { BarcodeBar, BarcodeGeometry } from './reports/render-utils';
 export type {

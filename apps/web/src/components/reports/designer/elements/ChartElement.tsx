@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
-import type { CanvasElement } from '@ga10/shared';
+import { useTranslations, useMessages } from 'next-intl';
+import { translateLabel, type CanvasElement } from '@ga10/shared';
 import type { ChartType, ChartData, ChartOptions } from 'chart.js';
 import {
   Chart,
@@ -39,8 +39,9 @@ interface ChartElementProps {
 
 type SupportedChartType = 'bar' | 'line' | 'pie' | 'doughnut' | 'radar' | 'scatter';
 
-export const ChartElement = React.memo(function ChartElement({ element, mockData = {} }: ChartElementProps) {
+export const ChartElement = React.memo(function ChartElement({ element, mode, mockData = {} }: ChartElementProps) {
   const t = useTranslations('reports.designer.elements');
+  const messages = useMessages() as Record<string, unknown>;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart | null>(null);
 
@@ -109,10 +110,14 @@ export const ChartElement = React.memo(function ChartElement({ element, mockData
     }
 
     const isPie = isPieChart;
+    // Resolve an authored series label as an i18n key in preview (no-op for normal
+    // text); fall back to the default label when none is set.
+    const rawLabel = element.props['label'] as string | undefined;
+    const seriesLabel = mode === 'preview' ? translateLabel(rawLabel ?? '', messages) : rawLabel;
     const data: ChartData = {
       labels: isScatter ? undefined : labels,
       datasets: [{
-        label: element.props['label'] as string ?? t('chartSeriesLabel'),
+        label: seriesLabel || t('chartSeriesLabel'),
         data: dataPoints,
         backgroundColor: isPie ? PALETTE : baseColor,
         borderColor: isPie ? PALETTE.map((c) => c.replace('0.8', '1')) : baseColor,
@@ -145,7 +150,7 @@ export const ChartElement = React.memo(function ChartElement({ element, mockData
     });
 
     return () => { chartRef.current?.destroy(); chartRef.current = null; };
-  }, [chartType, element.props, mockData, props.datasourceId, props.xField, props.yField, showLegend, legendPosition, baseColor]);
+  }, [chartType, element.props, mockData, props.datasourceId, props.xField, props.yField, showLegend, legendPosition, baseColor, mode, messages, t]);
 
   return (
     <div style={{ width: '100%', height: '100%', padding: 4, boxSizing: 'border-box' }}>

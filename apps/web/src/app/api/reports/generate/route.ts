@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { translateCanvasLabels } from '@ga10/shared';
+import { safeGetMessages } from '@/server/reports/locale-messages';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error as httpError } from '@/server/http/response';
 import { NotFoundError, ValidationError } from '@/server/http/errors';
@@ -180,7 +182,15 @@ export const POST = withAuth(async ({ req, claims }) => {
     reportId: generatedReport.id,
     verifyUrl: `${process.env.REPORT_VERIFY_BASE_URL ?? ''}/verify/${generatedReport.id}`,
   };
-  const renderCanvas = await resolveCanvasForRender(canvas, { system: sys, data: resolvedData });
+  const resolvedCanvas = await resolveCanvasForRender(canvas, { system: sys, data: resolvedData });
+
+  // Resolve authored labels that are i18n keys against the GENERATOR's locale
+  // (option (c): the message catalog of whoever triggers the generation — the
+  // cookie/Accept-Language resolved by next-intl's request config). Normal text
+  // and {{data tokens}} pass through unchanged. Applied to the render-ready
+  // canvas so BOTH the synchronous frontend engines AND the backend worker
+  // (which receives `renderCanvas` in the job below) emit translated labels.
+  const renderCanvas = translateCanvasLabels(resolvedCanvas, await safeGetMessages());
 
   if (selectedEngine === 'frontend' || localMode) {
     try {

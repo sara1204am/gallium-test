@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
-import { useTranslations } from 'next-intl';
-import type { CanvasElement } from '@ga10/shared';
+import { useTranslations, useMessages } from 'next-intl';
+import { translateLabel, type CanvasElement } from '@ga10/shared';
 
 interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; }
 
@@ -21,6 +21,10 @@ function formatValue(value: unknown, format?: string): string {
 
 export const TableElement = React.memo(function TableElement({ element, mode, mockData = {} }: TableElementProps) {
   const t = useTranslations('reports.designer.elements');
+  const messages = useMessages() as Record<string, unknown>;
+  // In preview, resolve a header authored as an i18n key (no-op for normal text);
+  // design mode shows the raw authored header so it stays editable in Properties.
+  const headerText = (h: string): string => (mode === 'preview' ? translateLabel(h, messages) : h);
   const props = element.props as {
     columns?: TableColumn[];
     datasourceId?: string;   // id of the Datasource config
@@ -124,7 +128,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
                   backgroundColor: col.backgroundColor ?? undefined,
                 }}
               >
-                {col.header}
+                {headerText(col.header)}
               </th>
             ))}
           </tr>

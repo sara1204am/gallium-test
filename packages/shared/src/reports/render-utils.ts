@@ -4,6 +4,8 @@
 // gap (finding C-1): token interpolation, conditional evaluation, page-number
 // formatting and barcode geometry now have ONE implementation each.
 
+import type { CanvasElement, CanvasState, CanvasZone } from '../types/reports';
+
 /** Resolve a dotted field path (e.g. "persona.nombre") against a row object. */
 export function resolvePath(path: string, source: Record<string, unknown>): unknown {
   return path
@@ -114,4 +116,96 @@ export function computeBarcodeGeometry(value: string, height: number): BarcodeGe
     }
   }
   return { bars, barHeight: Math.max(1, height - 16), text: value };
+}
+
+// ─── User-authored label translation (i18n) ─────────────────────────────────────
+//
+// The designer is authored once but its output is viewed/exported/emailed in
+// different languages. To let an author make a label translatable, we resolve
+// the authored string AS A next-intl message key against the active message
+// catalog: if it matches a key, the translated value is used; otherwise the
+// string is returned verbatim. This makes "normal text" pass through untouched
+// while a key like `quickLink.enable` (or nested `login.emailLabel`) resolves.
+//
+// Why a raw catalog lookup instead of next-intl's `t()`: the installed next-intl
+// (3.26) THROWS on a missing key (no onError configured) and lacks `t.has()`, so
+// `t('any literal label')` would crash rendering. A direct nested lookup is safe
+// (never throws), handles dotted keys for free, and treats a miss as the literal.
+
+/**
+ * Resolve `text` as a translation key against `messages`. Returns the translated
+ * string when the key exists, otherwise `text` unchanged. Strings containing a
+ * `{{token}}` are returned as-is (they are data templates, never keys).
+ */
+export function translateLabel(
+  text: string,
+  messages: Record<string, unknown> | undefined,
+): string {
+  if (!messages || !text || text.includes('{{')) return text;
+  const found = resolvePath(text, messages);
+  return typeof found === 'string' ? found : text;
+}
+
+/** Translate every authored label string on one element (recursing children). */
+function translateElementLabels(
+  el: CanvasElement,
+  messages: Record<string, unknown>,
+): CanvasElement {
+  const props: Record<string, unknown> = { ...el.props };
+
+  // Free text / formula output baked into props.text, and the chart series label
+  // (props.label) / signature caption (props.caption).
+  for (const key of ['text', 'content', 'label', 'caption'] as const) {
+    if (typeof props[key] === 'string') {
+      props[key] = translateLabel(props[key] as string, messages);
+    }
+  }
+
+  // Table column headers: columns is {field, header, ...}[] (or legacy string[]).
+  if (Array.isArray(props['columns'])) {
+    props['columns'] = (props['columns'] as unknown[]).map((c) =>
+      c && typeof c === 'object' && typeof (c as { header?: unknown }).header === 'string'
+        ? { ...(c as object), header: translateLabel((c as { header: string }).header, messages) }
+        : c,
+    );
+  }
+
+  // Conditional children are nested elements — recurse so their labels resolve.
+  if (Array.isArray(props['children'])) {
+    props['children'] = (props['children'] as CanvasElement[]).map((child) =>
+      translateElementLabels(child, messages),
+    );
+  }
+
+  return { ...el, props };
+}
+
+function translateZoneLabels(
+  zone: CanvasZone | undefined,
+  messages: Record<string, unknown>,
+): CanvasZone | undefined {
+  if (!zone) return zone;
+  return { ...zone, elements: zone.elements.map((el) => translateElementLabels(el, messages)) };
+}
+
+/**
+ * Return a copy of `canvas` with every authored label string resolved against
+ * the message catalog (see {@link translateLabel}). Pure — does not mutate the
+ * input. A nullish `messages` returns the canvas unchanged (no-op for callers
+ * that have no locale available).
+ */
+export function translateCanvasLabels(
+  canvas: CanvasState,
+  messages: Record<string, unknown> | undefined,
+): CanvasState {
+  if (!messages) return canvas;
+  return {
+    ...canvas,
+    pages: canvas.pages.map((p) => ({
+      ...p,
+      elements: p.elements.map((el) => translateElementLabels(el, messages)),
+    })),
+    header: translateZoneLabels(canvas.header, messages),
+    footer: translateZoneLabels(canvas.footer, messages),
+  };
 }

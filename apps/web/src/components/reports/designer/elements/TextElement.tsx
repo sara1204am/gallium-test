@@ -1,7 +1,7 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import type { CanvasElement } from '@ga10/shared';
+import { useTranslations, useMessages } from 'next-intl';
+import { translateLabel, type CanvasElement } from '@ga10/shared';
 
 // Highlight {{variable}} tokens with a subtle background
 function renderContent(content: string, editing: boolean): React.ReactNode {
@@ -28,6 +28,7 @@ interface TextElementProps {
 
 export const TextElement = React.memo(function TextElement({ element, mode, mockData = {}, onUpdate }: TextElementProps) {
   const t = useTranslations('reports.designer.elements');
+  const messages = useMessages() as Record<string, unknown>;
   const props = element.props as {
     content?: string;
     placeholder?: string;
@@ -47,7 +48,10 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
       displayContent = `{{${element.binding}}}`;
     }
   } else if (mode === 'preview') {
-    displayContent = rawContent.replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? `{{${key}}}`));
+    // Resolve the authored text as an i18n key (no-op for normal text), then fill
+    // any {{data tokens}} — matching how the export/email engines render it.
+    displayContent = translateLabel(rawContent, messages)
+      .replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? `{{${key}}}`));
   }
 
   const isEmpty = !displayContent.trim();

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { translateCanvasLabels } from '@ga10/shared';
+import { safeGetMessages } from '@/server/reports/locale-messages';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { verifyApiKey } from '@/server/services/report-api-key.service';
@@ -95,7 +97,10 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     });
 
     if (engine === 'frontend') {
-      const buffer = await generatePdfBuffer(canvas, resolvedData);
+      // Resolve authored labels that are i18n keys against the API caller's locale
+      // (Accept-Language); normal text and {{data tokens}} pass through unchanged.
+      const localizedCanvas = translateCanvasLabels(canvas, await safeGetMessages());
+      const buffer = await generatePdfBuffer(localizedCanvas, resolvedData);
       const hash = createHash('sha256').update(buffer).digest('hex');
       // P0-7: upload the buffer to object storage before recording filePath so
       // later /download resolves a real object (the PDF is still streamed inline).

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { translateCanvasLabels } from '@ga10/shared';
+import { safeGetMessages } from '@/server/reports/locale-messages';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
@@ -172,7 +174,11 @@ export async function POST(req: NextRequest) {
     // Strip elements the owner marked as hidden for the public surface so they
     // never reach the engine / output PDF.
     const rawCanvas = version.canvasJson as unknown as CanvasState;
-    const canvas = stripHiddenElements(rawCanvas, publicConfig.hiddenFields ?? []);
+    const strippedCanvas = stripHiddenElements(rawCanvas, publicConfig.hiddenFields ?? []);
+    // Resolve authored labels that are i18n keys against the visitor's locale
+    // (Accept-Language, resolved by next-intl's request config); normal text and
+    // {{data tokens}} pass through unchanged.
+    const canvas = translateCanvasLabels(strippedCanvas, await safeGetMessages());
     const buffer = await generatePdfBuffer(canvas, resolvedData, {
       watermark: publicConfig.showWatermark ? WATERMARK_TEXT : undefined,
     });

@@ -6,12 +6,17 @@ import { hub } from '../ws/hub';
 import { prisma } from '../prisma';
 import { env } from '../env';
 import { sendSignedWebhook } from './delivery';
+import type { CanvasState } from '@ga10/shared';
 
 interface BroadcastJobData {
   broadcastId: string;
   recipientId: string;
   templateId: string;
   resolvedData: Record<string, unknown[]>;
+  // Localized, render-ready canvas from the producer (labels resolved to the
+  // creator's locale). Forwarded to report-generate so the worker renders it
+  // instead of the raw DB canvas.
+  canvas?: CanvasState;
   delivery: {
     channel?: string;
     email?: string;
@@ -35,7 +40,7 @@ const transporter = nodemailer.createTransport({
 export const reportBroadcastWorker = new Worker<BroadcastJobData>(
   'report-broadcast',
   async (job) => {
-    const { broadcastId, recipientId, templateId, resolvedData, delivery } = job.data;
+    const { broadcastId, recipientId, templateId, resolvedData, canvas, delivery } = job.data;
 
     const recipient = await prisma.broadcastRecipient.findUnique({ where: { id: recipientId } });
     if (!recipient) {
@@ -70,6 +75,9 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
         output: 'pdf',
         engine: 'backend',
         userId: `broadcast:${broadcastId}`,
+        // Render the localized canvas (labels resolved to the creator's locale)
+        // when present; the worker falls back to the DB canvas otherwise.
+        canvas,
       });
 
       await generateJob.waitUntilFinished(reportGenerateEvents, 300000);

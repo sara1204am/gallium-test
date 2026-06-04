@@ -2,9 +2,19 @@ import { reportBroadcastQueue } from '@/server/queues/report-broadcast.queue';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
-import type { Datasource } from '@ga10/shared';
+import { translateCanvasLabels, type CanvasState, type Datasource } from '@ga10/shared';
 
-export async function startBroadcast(broadcastId: string): Promise<void> {
+/**
+ * Kick off a broadcast: resolve per-recipient data and enqueue one delivery job
+ * each. When `messages` is provided (the creator's i18n catalog, resolved by the
+ * caller via next-intl — option (c)), authored labels that are translation keys
+ * are resolved ONCE here against that locale and the localized canvas is carried
+ * in the job so every recipient's PDF/email shows translated labels.
+ */
+export async function startBroadcast(
+  broadcastId: string,
+  messages?: Record<string, unknown>,
+): Promise<void> {
   await prisma.broadcasting.update({
     where: { id: broadcastId },
     data: { status: 'running', startedAt: new Date() },
@@ -17,10 +27,15 @@ export async function startBroadcast(broadcastId: string): Promise<void> {
 
   const template = await prisma.reportTemplate.findUnique({
     where: { id: broadcasting.templateId },
-    select: { datasources: true },
+    select: { datasources: true, canvasJson: true },
   });
   const datasources = (template?.datasources as unknown as Datasource[]) ?? [];
   const sharedParams = broadcasting.sharedParams as Record<string, Record<string, unknown>>;
+
+  // Localize the template canvas once (same layout for every recipient — only the
+  // data differs). A nullish catalog leaves the canvas untouched.
+  const rawCanvas = template?.canvasJson as unknown as CanvasState | undefined;
+  const canvas = rawCanvas ? translateCanvasLabels(rawCanvas, messages) : undefined;
 
   let enqueued = 0;
   for (const recipient of broadcasting.recipients) {
@@ -42,6 +57,7 @@ export async function startBroadcast(broadcastId: string): Promise<void> {
         recipientId: recipient.id,
         templateId: broadcasting.templateId,
         resolvedData,
+        canvas,
         delivery: {
           ...(broadcasting.delivery as object),
           email: recipient.email,
