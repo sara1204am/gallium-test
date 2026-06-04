@@ -64,6 +64,12 @@ const labelStyle: React.CSSProperties = {
   fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 500,
 };
 
+// The Style tab is text styling (font/weight/color/alignment presets), so it is
+// only shown for text-bearing elements. Other types (table, chart, image, qr,
+// barcode, subreport) style themselves through their Element tab; shapes use the
+// dedicated shape inspector.
+const STYLE_TAB_TYPES = new Set<CanvasElement['type']>(['text', 'page-number', 'signature']);
+
 // ─── Datasource helpers ───────────────────────────────────────────────────────
 
 function dsLabel(ds: Datasource): string {
@@ -1594,9 +1600,11 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
             <TabPanel header={t('tabPosition')}>
               <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
             </TabPanel>
-            <TabPanel header={t('tabStyle')}>
-              <StyleTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
-            </TabPanel>
+            {STYLE_TAB_TYPES.has(el.type) && (
+              <TabPanel header={t('tabStyle')}>
+                <StyleTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
+              </TabPanel>
+            )}
             {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && (
               <TabPanel header={t('tabData')}>
                 <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
