@@ -67,6 +67,8 @@ function messageFor(code: string | null, t: ReturnType<typeof useTranslations>):
     case 'conversion_timeout':
       return t('errConversionTimeout');
     case 'recognition_failed':
+    case 'recognition_invalid_json':
+    case 'recognition_invalid_shape':
     case 'bad_response':
       return t('errAnalyze');
     case 'rate_limited':
