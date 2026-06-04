@@ -8,7 +8,7 @@ import { allParamsValid } from './param-controls';
 import { buildPreviewRequest } from './preview-request';
 import { getCsrfToken } from '@/lib/api/client';
 
-type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error';
+type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error' | 'noDatasource';
 
 function PreviewRows({ rows }: { rows: unknown[] }) {
   const sample = rows.slice(0, 5).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
@@ -54,7 +54,7 @@ export function ParamsStep({
   const complete = allParamsValid(params, values);
 
   const runTest = useCallback(async () => {
-    if (!datasource) { setStatus('error'); return; }
+    if (!datasource) { setStatus('noDatasource'); return; }
     setStatus('testing');
     try {
       const csrf = getCsrfToken();
@@ -113,7 +113,9 @@ export function ParamsStep({
           </div>
         )}
         {status === 'empty' && <p className="text-amber-600">{t('testEmpty')}</p>}
-        {status === 'error' && <p className="text-red-600">{t('testError')}</p>}
+        {status === 'noDatasource' && <p className="text-amber-600">{t('testNoDatasource')}</p>}
+        {/* Only blame the parameters when there actually are some to check. */}
+        {status === 'error' && <p className="text-red-600">{t(params.length > 0 ? 'testErrorParams' : 'testError')}</p>}
       </div>
     </div>
   );

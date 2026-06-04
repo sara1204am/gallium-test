@@ -41,6 +41,19 @@ describe('ParamsStep', () => {
     await waitFor(() => expect(onValidChange).toHaveBeenLastCalledWith(true), { timeout: 3000 });
   });
 
+  it('shows the no-data-source notice (not the parameters error) for a report with no params and no datasource', async () => {
+    const onValidChange = vi.fn();
+    renderStep(
+      <ParamsStep datasource={undefined} params={[]} values={{}} onChange={vi.fn()} onValidChange={onValidChange} />,
+    );
+    // No-params hint and the honest no-datasource notice; never the "check the
+    // parameters" message, since there are none.
+    expect(screen.getByText(w.noParamsHint)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(w.testNoDatasource)).toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.queryByText(w.testErrorParams)).not.toBeInTheDocument();
+    expect(screen.queryByText(w.testError)).not.toBeInTheDocument();
+  });
+
   it('reports invalid when the preview returns no rows', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ rows: [] }) }));
     const onValidChange = vi.fn();
