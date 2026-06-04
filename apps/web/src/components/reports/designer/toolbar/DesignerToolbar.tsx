@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
+import { OverlayPanel } from 'primereact/overlaypanel';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation } from '@ga10/shared';
@@ -88,6 +89,45 @@ function Btn(props: React.ComponentProps<typeof Button>) {
       onMouseUp={() => setPressed(false)}
       onMouseLeave={() => setPressed(false)}
     />
+  );
+}
+
+// A compact toolbar dropdown: one trigger button that opens a small menu of
+// icon+label options. Picking one runs its action and leaves its icon on the
+// trigger (so the last choice is visible) — collapses a row of buttons into one.
+interface ToolMenuOption {
+  icon: string;
+  label: string;
+  onSelect: () => void;
+}
+
+function ToolMenu({ triggerIcon, tooltip, options, disabled }: { triggerIcon: string; tooltip: string; options: ToolMenuOption[]; disabled?: boolean }) {
+  const op = React.useRef<OverlayPanel>(null);
+  const [icon, setIcon] = React.useState(triggerIcon);
+  return (
+    <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+      <Btn icon={icon} severity="secondary" tooltip={tooltip} disabled={disabled} onClick={(e) => op.current?.toggle(e)} />
+      <span style={{ position: 'absolute', bottom: 1, right: 2, pointerEvents: 'none', color: 'var(--color-text-secondary)', lineHeight: 1 }}>
+        <i className="pi pi-chevron-down" style={{ fontSize: 7 }} />
+      </span>
+      <OverlayPanel ref={op} pt={{ content: { style: { padding: 6 } } }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 168 }}>
+          {options.map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              onClick={() => { o.onSelect(); setIcon(o.icon); op.current?.hide(); }}
+              style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', padding: '6px 8px', border: 'none', background: 'transparent', borderRadius: 6, cursor: 'pointer', fontSize: 12, color: 'var(--color-text)' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-secondary, #f3f4f6)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+            >
+              <i className={o.icon} style={{ fontSize: 13, width: 16, textAlign: 'center' }} />
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </OverlayPanel>
+    </span>
   );
 }
 
@@ -230,36 +270,38 @@ export function DesignerToolbar({
 
         <Sep />
 
-        {/* Align H */}
-        {(['left','center-h','right'] as const).map((al, i) => (
-          <Btn key={al} icon={['pi pi-align-left','pi pi-align-center','pi pi-align-right'][i]}
-            severity="secondary" tooltip={['Alinear izquierda','Centrar horizontal','Alinear derecha'][i]}
-            disabled={!hasSelection}
-            onClick={() => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: al })}
-          />
-        ))}
-        {/* Align V */}
-        {(['top','center-v','bottom'] as const).map((al, i) => (
-          <Btn key={al} icon={['pi pi-arrow-up','pi pi-minus','pi pi-arrow-down'][i]}
-            severity="secondary" tooltip={['Alinear arriba','Centrar vertical','Alinear abajo'][i]}
-            disabled={!hasSelection}
-            onClick={() => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: al })}
-          />
-        ))}
-
-        <Sep />
-
-        {/* Z-order */}
-        {([
-          ['pi pi-angle-double-up',   'Traer al frente',  'bring-to-front' ],
-          ['pi pi-angle-up',          'Subir capa',       'bring-forward'  ],
-          ['pi pi-angle-down',        'Bajar capa',       'send-backward'  ],
-          ['pi pi-angle-double-down', 'Enviar al fondo',  'send-to-back'   ],
-        ] as const).map(([icon, tip, dir]) => (
-          <Btn key={dir} icon={icon} severity="secondary" tooltip={tip} disabled={!hasSelection}
-            onClick={() => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: dir })}
-          />
-        ))}
+        {/* Alignment + layers, grouped into compact dropdown menus */}
+        <ToolMenu
+          triggerIcon="pi pi-align-center"
+          tooltip="Alineación horizontal"
+          disabled={!hasSelection}
+          options={[
+            { icon: 'pi pi-align-left', label: 'Alinear izquierda', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'left' }) },
+            { icon: 'pi pi-align-center', label: 'Centrar horizontal', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-h' }) },
+            { icon: 'pi pi-align-right', label: 'Alinear derecha', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'right' }) },
+          ]}
+        />
+        <ToolMenu
+          triggerIcon="pi pi-arrows-v"
+          tooltip="Alineación vertical"
+          disabled={!hasSelection}
+          options={[
+            { icon: 'pi pi-arrow-up', label: 'Alinear arriba', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'top' }) },
+            { icon: 'pi pi-minus', label: 'Centrar vertical', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-v' }) },
+            { icon: 'pi pi-arrow-down', label: 'Alinear abajo', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'bottom' }) },
+          ]}
+        />
+        <ToolMenu
+          triggerIcon="pi pi-images"
+          tooltip="Capas"
+          disabled={!hasSelection}
+          options={[
+            { icon: 'pi pi-angle-double-up', label: 'Traer al frente', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-to-front' }) },
+            { icon: 'pi pi-angle-up', label: 'Subir capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-forward' }) },
+            { icon: 'pi pi-angle-down', label: 'Bajar capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-backward' }) },
+            { icon: 'pi pi-angle-double-down', label: 'Enviar al fondo', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-to-back' }) },
+          ]}
+        />
 
         <Sep />
 
