@@ -9,6 +9,7 @@
 //   - offices → GET /api/offices?search=        (listOffices)
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import {
   type AdminUserRow,
@@ -36,20 +37,25 @@ export interface RecipientPickerProps {
   error?: string;
 }
 
-/** Close-on-outside-click hook. */
+/** Close-on-outside-click hook. Ignores clicks inside either ref (control or the
+ *  portaled dropdown, which lives outside the control in the DOM). */
 function useClickOutside(
   ref: React.RefObject<HTMLElement | null>,
   handler: () => void,
   active: boolean,
+  ref2?: React.RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!active) return;
     function onDown(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) handler();
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (ref2?.current?.contains(target)) return;
+      handler();
     }
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
-  }, [ref, handler, active]);
+  }, [ref, handler, active, ref2]);
 }
 
 export function RecipientPicker({ value, onChange, error }: RecipientPickerProps) {
@@ -65,10 +71,35 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
 
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  useClickOutside(ref, () => setOpen(false), open);
+  // The dropdown is portaled to <body> with fixed positioning so it floats above
+  // the modal (PrimeReact Dialog) instead of being clipped / expanding its body.
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  useClickOutside(ref, () => setOpen(false), open, dropdownRef);
 
   const hasAll = value.some((r) => r.type === 'all');
+
+  // Track the control's viewport rect while the dropdown is open (follows scroll/resize).
+  useEffect(() => {
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const update = () => {
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setPos({ left: r.left, top: r.bottom + 6, width: r.width });
+    };
+    update();
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+    };
+  }, [open]);
 
   // Preload roles once (static list).
   useEffect(() => {
@@ -246,8 +277,13 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
         </div>
       )}
 
-      {open && !hasAll && (
-        <div className="g-rp-dropdown g-scroll">
+      {open && !hasAll && pos &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="g-rp-dropdown g-scroll"
+            style={{ position: 'fixed', left: pos.left, top: pos.top, width: pos.width, right: 'auto', zIndex: 3000 }}
+          >
           {loading ? (
             <div className="g-rp-empty">
               <span className="g-spinner" style={{ margin: '0 auto' }} />
@@ -307,8 +343,9 @@ export function RecipientPicker({ value, onChange, error }: RecipientPickerProps
               ))}
             </>
           )}
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
