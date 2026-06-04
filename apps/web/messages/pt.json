@@ -1775,45 +1775,216 @@
       }
     },
     "alerts": {
-      "metaTitle": "Alertas — Gallium Admin",
-      "breadcrumb": "Alertas",
-      "title": "Alertas",
-      "subtitle": "Notificações, avisos e mensagens do sistema",
-      "createAlert": "Criar alerta",
-      "createTitle": "Criar alerta",
-      "new": "Novo",
-      "loading": "A carregar…",
-      "noAlerts": "Nenhum alerta encontrado.",
-      "allTypes": "Todos os tipos",
-      "alertCount": "{count, plural, one {# alerta} other {# alertas}}",
-      "recipientAll": "Todos",
-      "deleteConfirm": "Eliminar o alerta «{title}»?",
+      "metaTitle": "Alerts — Gallium Admin",
+      "breadcrumb": "Alerts",
+      "breadcrumbAdmin": "Administration",
+      "title": "Alerts",
+      "subtitle": "Broadcast messages, notifications and warnings to users, roles and offices.",
+      "createAlert": "Create alert",
+      "createTitle": "Create alert",
+      "editTitle": "Edit draft",
+      "detailTitle": "Alert detail",
+      "new": "New",
+      "loading": "Loading…",
+      "loadingMore": "Loading more…",
+      "noAlerts": "No alerts found.",
+      "allTypes": "All types",
+      "allPriorities": "All priorities",
+      "allStatuses": "All statuses",
+      "searchPlaceholder": "Search alerts…",
+      "clearFilters": "Clear",
+      "viewTable": "Table",
+      "viewCards": "Cards",
+      "recipientAll": "All users",
+      "alertCount": "{count, plural, one {# alert} other {# alerts}}",
+      "alertCountLoaded": "{count, plural, one {# alert} other {# alerts}}{more}",
+      "filterCount": "{count, plural, one {# filter} other {# filters}}",
+      "deleteConfirm": "Delete alert \"{title}\"?",
       "types": {
-        "message": "Mensagem",
-        "notification": "Notificação",
-        "warning": "Aviso",
-        "error": "Erro"
+        "message": "Message",
+        "notification": "Notification",
+        "warning": "Warning",
+        "error": "Error"
       },
       "priority": {
-        "low": "Baixa",
-        "medium": "Média",
-        "high": "Alta"
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
       },
       "status": {
-        "sent": "Enviado",
-        "draft": "Rascunho"
+        "sent": "Sent",
+        "draft": "Draft",
+        "scheduled": "Scheduled"
       },
       "columns": {
-        "title": "Título",
-        "type": "Tipo",
-        "priority": "Prioridade",
-        "assignedTo": "Atribuído a",
-        "status": "Estado",
-        "created": "Criado"
+        "title": "Title",
+        "type": "Type",
+        "priority": "Priority",
+        "assignedTo": "Assigned to",
+        "status": "Status",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "assigned": {
+        "user": "{count, plural, one {# user} other {# users}}",
+        "role": "{count, plural, one {# role} other {# roles}}",
+        "office": "{count, plural, one {# office} other {# offices}}"
+      },
+      "filter": {
+        "type": "Type",
+        "priority": "Priority",
+        "status": "Status",
+        "search": "Search"
       },
       "actions": {
-        "view": "Ver",
-        "delete": "Eliminar"
+        "view": "View",
+        "delete": "Delete",
+        "edit": "Edit",
+        "markRead": "Mark read",
+        "sendNow": "Send now",
+        "close": "Close"
+      },
+      "bulk": {
+        "selected": "{count, plural, one {# selected} other {# selected}}",
+        "clear": "Clear",
+        "selectAll": "Select all",
+        "selectRow": "Select {title}"
+      },
+      "export": {
+        "label": "Export",
+        "csv": "Export as CSV",
+        "pdf": "Export as PDF",
+        "ready": "Export ready",
+        "readyDetail": "{count, plural, one {# alert exported to alerts.csv} other {# alerts exported to alerts.csv}}",
+        "pdfTitle": "Generating PDF",
+        "pdfDetail": "Your PDF export will download shortly."
+      },
+      "push": {
+        "title": "Enable browser push notifications",
+        "sub": "Get alerts delivered to this device even when Gallium isn't open in a tab.",
+        "notNow": "Not now",
+        "enable": "Enable",
+        "enabledTitle": "Push notifications enabled",
+        "enabledSub": "This device will receive alerts as system notifications.",
+        "manage": "Manage",
+        "enabledToast": "Push notifications enabled",
+        "enabledToastDetail": "This device will now receive alerts."
+      },
+      "empty": {
+        "title": "No alerts yet",
+        "sub": "Create your first alert to broadcast a message, notification or warning to users, roles or offices.",
+        "filteredTitle": "No alerts match your filters",
+        "filteredSub": "Try adjusting or clearing your filters to see more results."
+      },
+      "errors": {
+        "loadTitle": "Couldn't load alerts",
+        "retry": "Retry",
+        "withCode": "Request failed ({code}).",
+        "unknown": "Something went wrong."
+      },
+      "form": {
+        "template": "Template",
+        "startFromTemplate": "Start from a template",
+        "blankAlert": "Blank alert",
+        "titleField": "Title",
+        "titlePlaceholder": "e.g. Scheduled maintenance this weekend",
+        "messageField": "Message",
+        "messagePlaceholder": "Write the alert message. Line breaks are preserved.",
+        "typeField": "Type",
+        "priorityField": "Priority",
+        "recipientsField": "Recipients",
+        "scheduleField": "Schedule",
+        "optional": "optional",
+        "clear": "Clear",
+        "scheduleHelpSet": "Will be sent automatically on {date}.",
+        "scheduleHelpEmpty": "Leave empty to save as a draft and send manually.",
+        "cancel": "Cancel",
+        "saveDraft": "Save as draft",
+        "saveChanges": "Save changes",
+        "saveAndSend": "Save & send",
+        "schedule": "Schedule"
+      },
+      "validation": {
+        "titleRequired": "Title is required",
+        "titleMax": "Title must not exceed 100 characters",
+        "contentRequired": "Message is required",
+        "contentMax": "Message must not exceed 10,000 characters",
+        "recipientsRequired": "At least one recipient is required",
+        "fixHighlighted": "Please fix the highlighted fields"
+      },
+      "picker": {
+        "allChip": "All active users",
+        "lockedNote": "Sending to all active users",
+        "searchPlaceholder": "Search users, roles or offices…",
+        "addMore": "Add more…",
+        "broadcast": "Broadcast",
+        "broadcastSub": "Send to everyone — all active users",
+        "roles": "Roles",
+        "offices": "Offices",
+        "users": "Users",
+        "noMatches": "No matches for “{query}”.",
+        "audience": "{count, plural, one {# recipient group} other {# recipient groups}}",
+        "badge": {
+          "user": "user",
+          "role": "role",
+          "office": "office",
+          "all": "all"
+        }
+      },
+      "detail": {
+        "notFound": "Alert not found.",
+        "notFoundHint": "The alert may have been deleted or you may not have access.",
+        "assignedTo": "Assigned to",
+        "recipientAll": "All active users",
+        "message": "Message",
+        "readReceipts": "Read receipts",
+        "readCount": "{read}/{total} read",
+        "noReadActivity": "No read activity recorded yet.",
+        "unread": "Unread",
+        "columns": {
+          "recipient": "Recipient",
+          "readAt": "Read at"
+        },
+        "meta": {
+          "type": "Type",
+          "priority": "Priority",
+          "status": "Status",
+          "createdBy": "Created by",
+          "created": "Created",
+          "scheduled": "Scheduled"
+        }
+      },
+      "confirm": {
+        "deleteTitle": "Delete alert?",
+        "deleteMessage": "“{title}” will be removed. This action cannot be undone.",
+        "bulkDeleteTitle": "{count, plural, one {Delete # alert?} other {Delete # alerts?}}",
+        "bulkDeleteMessage": "{count, plural, one {The selected alert will be removed. This action cannot be undone.} other {The selected alerts will be removed. This action cannot be undone.}}",
+        "sendTitle": "Send this alert?",
+        "sendNowTitle": "Send now instead of scheduling?",
+        "sendMessage": "“{title}” will be delivered to {count, plural, one {# recipient} other {# recipients}} via notification and email."
+      },
+      "toast": {
+        "templateApplied": "Template applied",
+        "templateAppliedDetail": "“{name}” populated the title, message, type and priority.",
+        "updated": "Alert updated",
+        "createdAndSent": "Alert created & sent",
+        "scheduled": "Alert scheduled",
+        "scheduledDetail": "Will send on {date}.",
+        "draftSaved": "Draft saved",
+        "draftSavedDetail": "Your alert was saved as a draft.",
+        "createFailed": "Failed to create alert",
+        "updateFailed": "Failed to update alert",
+        "deleted": "Alert deleted",
+        "deletedDetail": "“{title}” was removed.",
+        "deleteFailed": "Failed to delete alert",
+        "bulkDeleted": "{count, plural, one {# alert deleted} other {# alerts deleted}}",
+        "bulkDeleteFailed": "Failed to delete alerts",
+        "bulkMarkedRead": "{count, plural, one {Marked # alert as read} other {Marked # alerts as read}}",
+        "bulkReadFailed": "Failed to mark alerts as read",
+        "sent": "Alert sent",
+        "sendFailed": "Failed to send alert",
+        "markedRead": "Marked as read",
+        "markReadFailed": "Failed to mark as read"
       }
     },
     "anonymizer": {
