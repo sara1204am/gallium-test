@@ -9,6 +9,8 @@ import { ToggleButton } from 'primereact/togglebutton';
 import { Tooltip } from 'primereact/tooltip';
 import type { CanvasElement, Datasource } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
+import { CalcColumnDialog } from '@/components/reports/wizard/shared/CalcColumnDialog';
+import type { WizardColumn } from '@/components/reports/wizard/wizard.types';
 import {
   DndContext,
   closestCenter,
@@ -157,6 +159,7 @@ function SortableColumnRow({
   onToggleExpand,
   onUpdate,
   onRemove,
+  onEditCalc,
   t,
 }: {
   col: TableColumn;
@@ -165,6 +168,7 @@ function SortableColumnRow({
   onToggleExpand: () => void;
   onUpdate: (patch: Partial<TableColumn>) => void;
   onRemove: () => void;
+  onEditCalc?: () => void;
   t: T;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: col.id });
@@ -283,15 +287,31 @@ function SortableColumnRow({
           </label>
           {/* Calculated column: when an expression is set the cell value is computed
               per row from it (e.g. {{precio}} - {{costo}}) instead of read from `field`. */}
-          <label style={labelStyle}>
-            <span>{t('calcExpression')}</span>
-            <InputText
-              value={col.expression ?? datasourceExpression ?? ''}
-              onChange={(e) => onUpdate({ expression: e.target.value || undefined })}
-              placeholder={t('calcExpressionPlaceholder')}
-              style={{ ...txtStyle, fontFamily: 'monospace' }}
-            />
-          </label>
+          {/* Calculated column: read-only formula + pencil to edit it in the
+              full dialog (formula / assisted / AI), same as the wizard. */}
+          {(datasourceExpression !== undefined || col.expression) && (
+            <label style={labelStyle}>
+              <span>{t('calcExpression')}</span>
+              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <InputText
+                  value={col.expression ?? datasourceExpression ?? ''}
+                  readOnly
+                  placeholder={t('calcExpressionPlaceholder')}
+                  style={{ ...txtStyle, fontFamily: 'monospace', flex: 1 }}
+                />
+                {onEditCalc && (
+                  <button
+                    type="button"
+                    onClick={onEditCalc}
+                    title={t('calcExpression')}
+                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-primary)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}
+                  >
+                    <i className="pi pi-pencil" style={{ fontSize: 12 }} />
+                  </button>
+                )}
+              </div>
+            </label>
+          )}
           <label style={labelStyle}>
             <span>{t('textColor')}</span>
             <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -336,11 +356,13 @@ function TableColumnEditor({
   columns,
   fieldMeta,
   onChange,
+  onEditCalc,
   t,
 }: {
   columns: TableColumn[];
   fieldMeta: FieldMeta[];
   onChange: (cols: TableColumn[]) => void;
+  onEditCalc?: (field: string) => void;
   t: T;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -385,6 +407,7 @@ function TableColumnEditor({
               onToggleExpand={() => setExpandedId(expandedId === col.id ? null : col.id)}
               onUpdate={(patch) => updateColumn(col.id, patch)}
               onRemove={() => removeColumn(col.id)}
+              onEditCalc={col.field ? () => onEditCalc?.(col.field) : undefined}
               t={t}
             />
           ))}
@@ -1190,6 +1213,8 @@ function ElementTab({
 
   // Local state for explicit response fields (REST/GraphQL/Static with empty JSON)
   const [restFieldsStr, setRestFieldsStr] = useState('');
+  // The datasource calc-column being edited via the full CalcColumnDialog (by key).
+  const [editCalcField, setEditCalcField] = useState<string | null>(null);
   useEffect(() => {
     const needsExplicit =
       selectedDs?.type === 'rest-api' ||
@@ -1342,10 +1367,41 @@ function ElementTab({
                 columns={columns}
                 fieldMeta={fieldMeta}
                 onChange={(cols) => updateProps({ columns: cols })}
+                onEditCalc={setEditCalcField}
                 t={t}
               />
             </div>
           </div>
+
+          {/* Edit a datasource calculated column with the full dialog (formula / assisted / AI). */}
+          {selectedDs && editCalcField && (() => {
+            const dsCols = (selectedDs.columns ?? []) as unknown as WizardColumn[];
+            const editing = dsCols.find((c) => c.key === editCalcField) ?? null;
+            const sample = selectedDs.type === 'static' ? selectedDs.data : selectedDs.sampleData;
+            const sampleData = Array.isArray(sample) ? (sample as Record<string, unknown>[]) : [];
+            return (
+              <CalcColumnDialog
+                open
+                columns={dsCols}
+                sampleData={sampleData}
+                editing={editing}
+                onConfirm={(updated) => {
+                  if (onUpdateDatasource) {
+                    onUpdateDatasource({
+                      ...selectedDs,
+                      columns: (selectedDs.columns ?? []).map((c) =>
+                        c.key === updated.key
+                          ? { ...c, label: updated.label, type: updated.type, currencyCode: updated.currencyCode, expression: updated.expression, isCalculated: true }
+                          : c,
+                      ),
+                    });
+                  }
+                  setEditCalcField(null);
+                }}
+                onHide={() => setEditCalcField(null)}
+              />
+            );
+          })()}
         </div>
       );
     }
