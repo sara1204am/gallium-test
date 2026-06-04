@@ -3309,6 +3309,7 @@
         "dragToReorder": "اسحب لإعادة الترتيب",
         "visibility": "الظهور",
         "deleteColumn": "حذف العمود",
+        "editColumn": "تعديل العمود المحسوب",
         "columnName": "اسم العمود",
         "type": "النوع",
         "sample": "عيّنة",

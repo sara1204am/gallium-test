@@ -2,6 +2,19 @@
 // [WIZ-EPIC]
 import React from 'react';
 import type { WizardColumn } from '../wizard.types';
+import { evaluateCalc } from './calc-eval';
+
+// Resolve a cell's raw value: calculated columns are evaluated per row from
+// their expression (the raw rows only carry the base datasource fields), so the
+// preview shows the same values the report engine produces. Plain columns read
+// the field directly.
+function cellValue(row: Record<string, unknown>, col: WizardColumn): unknown {
+  if (col.isCalculated && col.expression) {
+    const r = evaluateCalc(col.expression, row);
+    return r.ok ? r.value : null;
+  }
+  return row[col.key];
+}
 
 export interface DataPreviewProps {
   columns: WizardColumn[];
@@ -107,7 +120,7 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
                       textAlign: col.type === 'number' || col.type === 'currency' ? 'right' : 'left',
                     }}
                   >
-                    {formatCell(row[col.key], col.type, col.currencyCode)}
+                    {formatCell(cellValue(row, col), col.type, col.currencyCode)}
                   </td>
                 ))}
               </tr>

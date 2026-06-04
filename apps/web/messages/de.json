@@ -3309,6 +3309,7 @@
         "dragToReorder": "Zum Neuordnen ziehen",
         "visibility": "Sichtbarkeit",
         "deleteColumn": "Spalte löschen",
+        "editColumn": "Berechnete Spalte bearbeiten",
         "columnName": "Spaltenname",
         "type": "Typ",
         "sample": "Beispiel",

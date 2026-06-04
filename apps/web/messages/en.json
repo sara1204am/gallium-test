@@ -3309,6 +3309,7 @@
         "dragToReorder": "Drag to reorder",
         "visibility": "Visibility",
         "deleteColumn": "Delete column",
+        "editColumn": "Edit calculated column",
         "columnName": "Column name",
         "type": "Type",
         "sample": "Sample",

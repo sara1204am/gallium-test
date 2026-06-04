@@ -54,6 +54,7 @@ function SortableColumnRow({
   typeOptions,
   onUpdate,
   onDelete,
+  onEdit,
 }: {
   col: WizardColumn;
   sampleData?: Record<string, unknown>[];
@@ -61,6 +62,7 @@ function SortableColumnRow({
   typeOptions: { label: string; value: string }[];
   onUpdate: (patch: Partial<WizardColumn>) => void;
   onDelete: () => void;
+  onEdit?: () => void;
 }) {
   const tc = useTranslations('reports.wizard.columnManager');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: col.key });
@@ -144,8 +146,20 @@ function SortableColumnRow({
         {getSampleValue(col, sampleData)}
       </span>
 
-      {/* Delete (only for static data) */}
-      {showDelete && (
+      {/* Edit expression — calculated columns re-open the dialog to change the formula */}
+      {col.isCalculated && onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6366f1', padding: '0 2px', flexShrink: 0 }}
+          title={tc('editColumn')}
+        >
+          <i className="pi pi-pencil" style={{ fontSize: 11 }} />
+        </button>
+      )}
+
+      {/* Delete — static-data columns, or any calculated column the user added */}
+      {(showDelete || col.isCalculated) && (
         <button
           type="button"
           onClick={onDelete}
@@ -178,6 +192,8 @@ export interface ColumnManagerProps {
 
 export function ColumnManager({ columns, onChange, sampleData, showDelete = false }: ColumnManagerProps) {
   const [calcOpen, setCalcOpen] = useState(false);
+  // The calculated column being edited (null → the dialog creates a new one).
+  const [editingCol, setEditingCol] = useState<WizardColumn | null>(null);
   const t = useTranslations('reports.wizard');
   const tc = useTranslations('reports.wizard.columnManager');
   const typeOptions = TYPE_VALUES.map((v) => ({ label: tc(`types.${v}`), value: v }));
@@ -204,8 +220,28 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
     onChange(columns.filter((c) => c.key !== key));
   }
 
-  function addCalcColumn(col: WizardColumn) {
-    onChange([...columns, col]);
+  // Add a new calculated column, or replace the edited one in place (matched by key).
+  function upsertCalcColumn(col: WizardColumn) {
+    onChange(
+      columns.some((c) => c.key === col.key)
+        ? columns.map((c) => (c.key === col.key ? col : c))
+        : [...columns, col],
+    );
+  }
+
+  function openAddCalc() {
+    setEditingCol(null);
+    setCalcOpen(true);
+  }
+
+  function openEditCalc(col: WizardColumn) {
+    setEditingCol(col);
+    setCalcOpen(true);
+  }
+
+  function closeCalc() {
+    setCalcOpen(false);
+    setEditingCol(null);
   }
 
   const visibleCount = columns.filter((c) => c.visible).length;
@@ -241,6 +277,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
               typeOptions={typeOptions}
               onUpdate={(patch) => updateColumn(col.key, patch)}
               onDelete={() => deleteColumn(col.key)}
+              onEdit={col.isCalculated ? () => openEditCalc(col) : undefined}
             />
           ))}
         </SortableContext>
@@ -256,7 +293,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
           text
           size="small"
           style={{ fontSize: 12 }}
-          onClick={() => setCalcOpen(true)}
+          onClick={openAddCalc}
         />
       </div>
 
@@ -264,8 +301,9 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
         open={calcOpen}
         columns={columns}
         sampleData={sampleData}
-        onConfirm={addCalcColumn}
-        onHide={() => setCalcOpen(false)}
+        editing={editingCol}
+        onConfirm={upsertCalcColumn}
+        onHide={closeCalc}
       />
     </div>
   );

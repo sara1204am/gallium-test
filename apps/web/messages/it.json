@@ -3309,6 +3309,7 @@
         "dragToReorder": "Trascina per riordinare",
         "visibility": "Visibilità",
         "deleteColumn": "Elimina colonna",
+        "editColumn": "Modifica colonna calcolata",
         "columnName": "Nome colonna",
         "type": "Tipo",
         "sample": "Esempio",

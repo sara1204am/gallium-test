@@ -974,6 +974,8 @@ export interface CalcColumnDialogProps {
   open: boolean;
   columns: WizardColumn[];
   sampleData?: Record<string, unknown>[];
+  /** When set, the dialog edits this existing calculated column (keeps its key). */
+  editing?: WizardColumn | null;
   onConfirm: (col: WizardColumn) => void;
   onHide: () => void;
 }
@@ -982,6 +984,7 @@ export function CalcColumnDialog({
   open,
   columns,
   sampleData = [],
+  editing = null,
   onConfirm,
   onHide,
 }: CalcColumnDialogProps) {
@@ -1014,14 +1017,31 @@ export function CalcColumnDialog({
     setTab('formula');
   }
 
+  // Seed the form when the dialog opens: from the column being edited, or empty
+  // for a brand-new calculated column.
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
+      setName(editing.label);
+      setType(editing.type);
+      setCurrency(editing.currencyCode ?? 'USD');
+      setExpr(editing.expression ?? '');
+      setTab('formula');
+    } else {
+      reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editing]);
+
   function handleConfirm() {
     if (!name.trim() || !expr.trim()) return;
     onConfirm({
-      key: `_calc_${Date.now()}`,
+      // Keep the key when editing so the column is replaced in place, not duplicated.
+      key: editing ? editing.key : `_calc_${Date.now()}`,
       label: name.trim(),
       type,
       ...(type === 'currency' ? { currencyCode: currency } : {}),
-      visible: true,
+      visible: editing ? editing.visible : true,
       isCalculated: true,
       expression: expr.trim(),
     });
