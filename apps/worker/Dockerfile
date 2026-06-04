@@ -52,10 +52,21 @@ ENV NODE_ENV=production
 # converter also passes -env:UserInstallation per call (belt-and-suspenders).
 ENV HOME=/tmp
 
+# Puppeteer (report-generate PDF engine, report-generate.job.ts) drives the
+# system Chromium installed below — NOT its own bundled download. Puppeteer's
+# Chrome-for-Testing build is glibc-only and will not run on Alpine/musl, so we
+# skip the download and point Puppeteer at Alpine's chromium (whose major tracks
+# the version Puppeteer expects). CHROMIUM_PATH is read into puppeteer.launch's
+# executablePath; --no-sandbox is already passed at the launch site.
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+ENV CHROMIUM_PATH=/usr/bin/chromium-browser
+
 # System libs:
 #  - tesseract: OCR (tesseract.js)
 #  - libreoffice + fonts: DOCX→PDF conversion for the reports document-import
 #    feature (F2b). `soffice --headless --convert-to pdf` runs in this image.
+#  - chromium + nss/freetype/harfbuzz/ttf-freefont: HTML→PDF report generation
+#    via Puppeteer (report-generate). These are the runtime deps Chromium needs.
 RUN apk add --no-cache \
     tesseract-ocr \
     tesseract-ocr-data-eng \
@@ -63,7 +74,13 @@ RUN apk add --no-cache \
     libc6-compat \
     libreoffice \
     ttf-dejavu \
-    font-noto
+    font-noto \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
 
 EXPOSE 4400
 ENV WORKER_PORT=4400
