@@ -53,9 +53,18 @@ Directory of non-staff contacts (partners, vendors, external collaborators) with
 **Entities:** `address_book`, `address_book_relationship`, `address_book_saved_search`, `comms_log`.
 
 ### 9. Reports
-SQL templates with a hardcoded whitelist, Zod-validated parameters, Handlebars rendering, multi-format export (HTML/CSV/XLSX/PDF), AI-generated summaries. A **Dynamic Query Builder** lets non-SQL users compose queries through a UI. The Report Designer's saved canvases live in `report_definition` (with versioned history in `report_definition_h`), separate from execution records.
+A full **visual report studio**, not just SQL templates. The **Report Designer** is a drag-and-drop canvas: a template is a `CanvasState` (pages → positioned elements) persisted as JSON in `report_template_v2.canvas_json`, with versioned snapshots in `report_template_version`. Elements include text, tables, charts, KPIs, images, QR/barcodes, signatures, page numbers, sub-reports, and **shapes** (rectangle / ellipse / triangle / line / band, each with fill, border, and rotation). A natural-language **AI copilot** edits the canvas, and one-click **header/footer presets** apply shared zones.
 
-**Entities:** `report_template`, `report_execution`, `report_subreport`, `custom_query_definition`, `report_definition`, `report_definition_h`.
+Templates can be **bootstrapped from an existing document**: the user uploads a PDF, image, or Word file and AI **vision** recognizes its structure (rasterize → vision, per brief §19 — never text extraction) into a unified **`RecognizedSpec`**, which a deterministic mapper turns into an editable canvas. Async DOCX conversions are tracked in `report_document_import`.
+
+Data comes from whitelisted datasources (Prisma query, REST, GraphQL, static) with Zod-validated parameters; a **Dynamic Query Builder** lets non-SQL users compose queries (`custom_query_definition`). Rendering/export runs through a frontend engine (@react-pdf) or a backend engine (Puppeteer HTML→PDF, DOCX) in the worker, producing `generated_report` records, optionally **PKI-signed**. Templates can be **published to a marketplace**, and reports **scheduled and broadcast** (email / WhatsApp / Slack) via subscriptions.
+
+**Entities:**
+- *Designer / templates:* `ReportTemplate` (table `report_template_v2`), `ReportTemplateVersion`, `GeneratedReport`, `ReportApiKey`, `custom_query_definition`.
+- *Document-import:* `ReportDocumentImport`.
+- *Signing (PKI):* `PkiCertificate`, `UserCertificate`, `RevokedCertificate`, `SignatureAuditLog`.
+- *Subscriptions & broadcasting:* `ReportSubscription`, `SubscriptionExecution`, `Broadcasting`, `BroadcastRecipient`.
+- *Legacy:* `report_template`, `report_execution`, `report_subreport`, `report_definition`, `report_definition_h`.
 
 ### 10. AI & Semantic Search
 A registry of AI capabilities (`ai_capability`) with per-office overrides (`office_ai_settings`) scoped through Casbin. Semantic search uses pgvector embeddings on beneficiaries and library chunks. A nightly eval harness (`ai_eval`) regression-tests prompt quality. Every LLM call is logged to `ai_prompt_log` with a `surface` field (`web` / `mcp-runtime` / `portal`) for cost attribution and per-office budget enforcement.
@@ -98,6 +107,8 @@ HTTP middleware writes to `system_log` (read-only from UI). Domain events (form 
 | **Standalone form** | A form exposed publicly without login. Reached via a shareable link, a portal landing page (`form_page`), or an embedded widget (`form_placement`). Access controlled by `form_access_token`. |
 | **Offline-first / Sync** | Local Dexie cache + OPFS for files. Operations queued in `sync_op_log` while offline. On reconnect, the worker reconciles via `entity_version_log` and resolves conflicts in `sync_conflict`. |
 | **AI capability** | A registered, scoped AI feature (e.g. `ai:form-suggest`, `ai:autofill`). Centrally managed in `ai_capability`, optionally overridden per office in `office_ai_settings`, and gated by Casbin. |
+| **Report Designer** | The visual, JasperReports-like report studio. A template is a `CanvasState` (pages → elements) stored as JSON in `report_template_v2.canvas_json`. Edited via drag-and-drop, a properties panel, and an AI copilot. |
+| **RecognizedSpec** | The unified, Zod-validated artifact produced when AI vision recognizes an uploaded document (normalized 0..1 bounding boxes). A deterministic mapper turns it into an editable `CanvasState`. The bridge between document-import and the designer. |
 | **Tier / Phase** | The build tracks features by maturity. **Phase 1** is the MVP scope: auth + user + office + catalog + beneficiary. Later phases extend into forms, DMS, reporting, and AI. |
 
 ## Phase / scope boundaries

@@ -97,6 +97,12 @@ Each block follows the same shape: what was decided, the underlying reason, and 
 - **Implication:** Add/edit forms live in two route trees: `(dashboard)/beneficiaries/new/page.tsx` (full page) and `@modal/(.)beneficiaries/new/page.tsx` (intercepted as modal). The pattern is automated by `.claude/skills/convert-form-to-modal/`.
 - **Source:** `apps/web/src/components/modal/AGENTS.md`.
 
+### Decision: Report Designer canvas + AI document-import to template
+- **Why:** Reports outgrew "SQL template + params". The product needs a visual, JasperReports-like designer *and* a way to bootstrap a template from an existing document. The persisted model is a `CanvasState` (pages → positioned elements) stored as JSON in `report_template_v2.canvas_json`; a parallel "bands" model (`packages/shared/src/types/report-canvas.ts`) is **legacy/separate** — always confirm which a file uses.
+- **Document import (brief §19):** an uploaded PDF/image/DOCX is **rasterized to an image and sent to vision** (never text-extracted), producing a unified `RecognizedSpec` (Zod, normalized 0..1 bboxes). A **deterministic mapper** (`recognition-to-canvas.ts`) turns the spec into the canvas — the LLM never emits canvas geometry. AI runs via the provider-policy (`runVision`), is logged to `ai_prompt_log`, and its JSON is coerced + Zod-validated before use. Recognized shapes carry kind + rotation.
+- **Vision provider chain:** `VISION_POLICY` is ordered — Claude (anthropic) primary, OpenAI `gpt-4o` fallback — with a dedicated `AI_VISION_TIMEOUT_MS` (vision is far slower than text). Rasterization uses `pdfjs-dist` + `@napi-rs/canvas`; DOCX→PDF runs in the worker via headless LibreOffice. Vision **always** runs in `apps/web`; the worker only converts/rasterizes.
+- **Source:** `apps/web/src/server/reports/` (`import/`, `ai/`, `engine/`), `apps/web/src/server/ai/providers/policy.ts`, `apps/web/src/components/reports/designer/`.
+
 ## Things the stack does NOT do
 
 These are explicit non-choices, recorded to short-circuit "should we add X" conversations:
@@ -120,6 +126,7 @@ These are explicit non-choices, recorded to short-circuit "should we add X" conv
 | LocalSuggestionEngine first | `src/lib/ai/local-suggestion-engine.ts` |
 | DB-driven i18n | `src/i18n/request.ts` + `translation` table |
 | Modal Forms pattern | `@modal/(.)` parallel route segments |
+| Report canvas + import | `report_template_v2.canvas_json` + `src/server/reports/import/` + `src/server/ai/providers/policy.ts` |
 
 ## Related documents
 

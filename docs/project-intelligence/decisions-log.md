@@ -6,6 +6,39 @@
 
 ---
 
+## ADR-016: Vision provider chain — Claude primary, OpenAI fallback
+
+**Date:** 2026-06-03
+**Status:** accepted
+**Context:** Document recognition needs a multimodal model. OpenAI-only vision was a single point of failure (the configured key was invalid), while a working Anthropic key was already present. Vision calls also routinely take 18-40s — far longer than text — and were tripping the 20s text timeout.
+**Decision:** `VISION_POLICY` (in `src/server/ai/providers/policy.ts`) is an ordered chain: anthropic (`claude-sonnet-4-6`) primary, openai (`gpt-4o`) fallback. `runVision` skips a provider with no key, falls back on error, and throws an aggregate only if every provider fails. Vision uses a dedicated `AI_VISION_TIMEOUT_MS` (default 60s), separate from `AI_TIMEOUT_MS`.
+**Consequences:** Recognition survives a dead/missing provider key and slow pages. Callers still never hardcode a model (the policy owns provider+model); adding a third vision adapter is a one-line policy change.
+**References:** `src/server/ai/providers/policy.ts`, `src/server/ai/env.ts`; `.claude/rules/ai-service.md` (§19).
+
+---
+
+## ADR-015: Document import → editable template via rasterize-then-vision
+
+**Date:** 2026-06-03
+**Status:** accepted
+**Context:** Users want to upload a PDF/image/Word file and get an editable report template. Brief §19.1 mandates AI **vision** (not text extraction) for fidelity to the original layout.
+**Decision:** Every upload is rasterized to a PNG (image as-is; PDF first page via `pdfjs-dist` + `@napi-rs/canvas`; DOCX→PDF via headless LibreOffice in the worker) and sent to `runVision`. The model returns a unified **`RecognizedSpec`** (Zod schema, normalized 0..1 bboxes), which is coerced + Zod-validated; then a **deterministic mapper** (`recognition-to-canvas.ts`) builds the `CanvasState`. The LLM never emits canvas geometry directly. Async DOCX jobs are tracked in `report_document_import`; AI always runs in `apps/web` (the worker only converts/rasterizes).
+**Consequences:** Layout fidelity plus one testable mapping seam. LLM style drift (numeric font weights, extra keys, out-of-range bbox) is absorbed by a coercion pass before validation. Recognized shapes carry kind + rotation.
+**References:** `src/server/reports/import/`, `src/server/reports/ai/`, `packages/shared/src/schemas/recognized-spec.ts`.
+
+---
+
+## ADR-014: Report Designer canvas as the report-template model
+
+**Date:** 2026-06-03
+**Status:** accepted
+**Context:** The original report model (`report_template` + hardcoded SQL + Handlebars) could not express a visual, drag-and-drop studio with shapes, charts, KPIs, and shared header/footer zones.
+**Decision:** A template is a **`CanvasState`** (pages → positioned elements) persisted as JSON in `report_template_v2.canvas_json`, versioned in `report_template_version`. The canonical model is the pages-based `CanvasState` in `packages/shared/src/types/reports.ts`; the bands-based `ReportCanvas` in `report-canvas.ts` is **legacy/separate**. Rendering reuses the same `CanvasState` in both the @react-pdf frontend engine and the shared HTML backend renderer (Puppeteer, worker).
+**Consequences:** One model drives editing, preview, and export. A new element kind (e.g. shapes) is added in one schema + renderer + mapper. Two canvas types coexist in the codebase — always confirm which one a file uses.
+**References:** `packages/shared/src/types/reports.ts`, `src/components/reports/designer/`, `src/server/reports/engine/`.
+
+---
+
 ## ADR-013: `unified_application_log` for centralized monitoring
 
 **Date:** 2026-05-20
