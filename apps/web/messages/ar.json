@@ -1345,7 +1345,10 @@
       "typeInfo": "معلومات",
       "typeSuccess": "نجاح",
       "typeWarning": "تحذير",
-      "typeError": "خطأ"
+      "typeError": "خطأ",
+      "subtitle": "Your messages, alerts and system notifications.",
+      "filterAll": "All",
+      "filterUnread": "Unread"
     },
     "offices": {
       "title": "المكاتب",

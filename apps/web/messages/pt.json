@@ -1345,7 +1345,10 @@
       "typeInfo": "Informação",
       "typeSuccess": "Sucesso",
       "typeWarning": "Aviso",
-      "typeError": "Erro"
+      "typeError": "Erro",
+      "subtitle": "Your messages, alerts and system notifications.",
+      "filterAll": "All",
+      "filterUnread": "Unread"
     },
     "offices": {
       "title": "Delegações",

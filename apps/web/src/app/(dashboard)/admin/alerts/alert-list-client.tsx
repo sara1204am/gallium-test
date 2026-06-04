@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   type AlertListParams,
@@ -41,6 +41,9 @@ import { type ConfirmState, ConfirmDialog, Modal } from './modals';
 
 /** State-driven view: list, or an in-place modal for create / detail / edit. */
 type View = { kind: 'list' } | { kind: 'create' } | { kind: 'detail'; id: string } | { kind: 'edit'; id: string };
+
+/** One page of the alerts infinite query (for optimistic cache edits). */
+type AlertsPage = Awaited<ReturnType<typeof listAlerts>>;
 
 const PAGE_SIZE = 8;
 const PUSH_KEY = 'ga10-alerts-push';
@@ -220,32 +223,55 @@ export function AlertListClient() {
   const activeFilterCount = (['type', 'priority', 'status', 'search'] as const).filter((k) => filters[k]).length;
 
   // ── Mutations ─────────────────────────────────────────────────────────────
+  // Optimistically drop ids from every cached ['alerts', *] page; returns the
+  // prior snapshots so onError can roll back.
+  function optimisticRemove(ids: Set<string>) {
+    const snapshots = queryClient.getQueriesData<InfiniteData<AlertsPage>>({ queryKey: ['alerts'] });
+    queryClient.setQueriesData<InfiniteData<AlertsPage>>({ queryKey: ['alerts'] }, (old) =>
+      old ? { ...old, pages: old.pages.map((p) => ({ ...p, rows: p.rows.filter((r) => !ids.has(r.id)) })) } : old,
+    );
+    return snapshots;
+  }
+  function restoreSnapshots(snapshots: ReturnType<typeof optimisticRemove>) {
+    for (const [key, data] of snapshots) queryClient.setQueryData(key, data);
+  }
+
   const deleteMutation = useMutation({
     mutationFn: (vars: { id: string; title: string }) => deleteAlert(vars.id),
-    onSuccess: (_d, vars) => {
-      toast.success(t('toast.deleted'), t('toast.deletedDetail', { title: vars.title }));
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: ['alerts'] });
+      const snapshots = optimisticRemove(new Set([vars.id]));
       setConfirm(null);
       // If the deleted alert is the one open in the detail modal, close it.
       setRoute((r) => (r.kind === 'detail' && r.id === vars.id ? { kind: 'list' } : r));
-      void queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      return { snapshots };
     },
-    onError: (e) => {
-      setConfirm(null);
+    onSuccess: (_d, vars) => {
+      toast.success(t('toast.deleted'), t('toast.deletedDetail', { title: vars.title }));
+    },
+    onError: (e, _vars, ctx) => {
+      if (ctx?.snapshots) restoreSnapshots(ctx.snapshots);
       toast.error(t('toast.deleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e));
     },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['alerts'] }),
   });
   const bulkDeleteMutation = useMutation({
     mutationFn: (ids: string[]) => bulkDeleteAlerts(ids),
-    onSuccess: (res) => {
-      toast.success(t('toast.bulkDeleted', { count: res.deleted }));
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: ['alerts'] });
+      const snapshots = optimisticRemove(new Set(ids));
       setConfirm(null);
       clearSelection();
-      void queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      return { snapshots };
     },
-    onError: (e) => {
-      setConfirm(null);
+    onSuccess: (res) => {
+      toast.success(t('toast.bulkDeleted', { count: res.deleted }));
+    },
+    onError: (e, _ids, ctx) => {
+      if (ctx?.snapshots) restoreSnapshots(ctx.snapshots);
       toast.error(t('toast.bulkDeleteFailed'), e instanceof ApiError ? `${e.status} ${e.code}` : String(e));
     },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['alerts'] }),
   });
   const bulkReadMutation = useMutation({
     mutationFn: (ids: string[]) => bulkMarkAlertsRead(ids),

@@ -2290,7 +2290,10 @@
       "typeInfo": "Info",
       "typeSuccess": "Success",
       "typeWarning": "Warning",
-      "typeError": "Error"
+      "typeError": "Error",
+      "subtitle": "Your messages, alerts and system notifications.",
+      "filterAll": "All",
+      "filterUnread": "Unread"
     },
     "offices": {
       "title": "Offices",

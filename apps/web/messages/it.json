@@ -1345,7 +1345,10 @@
       "typeInfo": "Informazione",
       "typeSuccess": "Successo",
       "typeWarning": "Avviso",
-      "typeError": "Errore"
+      "typeError": "Errore",
+      "subtitle": "Your messages, alerts and system notifications.",
+      "filterAll": "All",
+      "filterUnread": "Unread"
     },
     "offices": {
       "title": "Uffici",
