@@ -138,10 +138,7 @@ vi.mock('@/server/repositories/browser-preset.repository', () => ({
   deletePreset: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/server/services/alert.service', () => ({
-  listAlertsService: vi.fn().mockResolvedValue([]),
-  createAlertService: vi.fn().mockResolvedValue({ id: 'a1' }),
-}));
+// TODO(alerts-rebuild): @/server/services/alert.service mock removed in Wave 0 teardown; restored in Wave 2.
 
 vi.mock('@/server/services/system-settings.service', () => ({
   getAllSystemSettings: vi.fn().mockResolvedValue({ themes: { defaultId: 'default', mode: 'light', customColors: {} } }),
@@ -547,9 +544,8 @@ describe('Sampled route handlers — 401 when no auth cookie', () => {
     expect(res.status).toBe(401);
   });
 
-  it('GET /api/admin/alerts → 401', async () => {
-    const { GET } = await import('@/app/api/admin/alerts/route');
-    const res = await GET(noCookieReq('http://localhost/api/admin/alerts'), emptyParams);
-    expect(res.status).toBe(401);
+  // TODO(alerts-rebuild): route deleted in Wave 0 teardown; restore this 401 check in Wave 2.
+  it.skip('GET /api/admin/alerts → 401', () => {
+    expect(true).toBe(true);
   });
 });
