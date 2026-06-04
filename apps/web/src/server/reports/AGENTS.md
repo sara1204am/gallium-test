@@ -1,17 +1,22 @@
 # AGENTS.md — apps/web/src/server/reports/
 
-Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled broadcasting, whitelisted Prisma queries for datasources, and public report delivery.
+Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled broadcasting, whitelisted Prisma queries for datasources, public report delivery, and **AI document-import-to-template recognition**.
 
 ## Subdirectories
 
 | Dir | Phase | Purpose |
 |-----|-------|---------|
-| `engine/` | 2 | Render pipeline: frontend (html2canvas→pdf-lib) and backend (puppeteer/docx) engines |
+| `engine/` | 2 | Render pipeline: frontend (@react-pdf) and backend (puppeteer HTML→PDF / docx) engines; `recognition-to-canvas` consumers share the `CanvasState` model |
 | `pki/` | 2 | CA bootstrap, certificate issuance, OCSP-lite, CRL, digital signature via @signpdf |
 | `formula/` | 2 | @formulajs/formulajs expression evaluator for dynamic field values |
+| `queries/` | 4 | Whitelisted Prisma query definitions — never raw SQL, always model+relation select |
 | `scheduler/` | 5 | Cron-based subscription runner, nextRunAt calculator |
 | `delivery/` | 5 | Email/WhatsApp/Slack delivery adapters for broadcast jobs |
-| `queries/` | 4 | Whitelisted Prisma query definitions — never raw SQL, always model+relation select |
+| `broadcasting/` | 5 | Bulk broadcast orchestration (recipient expansion, batching) |
+| `import/` | 6 | Document import: rasterize (PDF first page via `pdfjs-dist` + `@napi-rs/canvas`); `recognition-to-canvas.ts` maps a `RecognizedSpec` → `CanvasState` (deterministic) |
+| `ai/` | 6 | Vision recognizer + spec-refine prompts; recognition routed through the provider-policy `runVision` (§19), output coerced + Zod-validated |
+| `layout/` | 6 | Auto-layout: semantic spec → deterministic placement engine (no overlaps) |
+| `copilot/` | 6 | Natural-language canvas ops, applied as validated edit operations over the current `CanvasState` |
 
 ## Import rules
 
@@ -37,6 +42,21 @@ Route Handler
       → engine/ render → pki/ sign → S3 upload
         → hub.emit('user:<id>', 'report:done', { jobId, filePath })
 ```
+
+## Document-import flow (AI → editable template)
+
+```
+POST /api/reports/ai/import-document   (magic-byte validated upload)
+  ├─ image / PDF  → import/ rasterize → ai/ runVision (Claude→OpenAI chain, §19)
+  │                 → RecognizedSpec (Zod, coerced) → returned to the review panel
+  └─ DOCX         → S3 + reportDocxImportQueue → worker (LibreOffice → PDF)
+                    → hub.emit('user:<id>','job:done') → POST .../recognize-converted
+POST .../refine    → ai/ spec-refine (llm) → RecognizedSpec
+POST .../generate  → import/ recognition-to-canvas (deterministic) → CanvasState
+                     → REPLACE_CANVAS or create a new ReportTemplate
+```
+
+Vision/AI **always** runs in `apps/web` (logged to `ai_prompt_log`); the worker only converts/rasterizes. See `packages/shared/src/schemas/recognized-spec.ts` for the artifact.
 
 ## Casbin resources
 
