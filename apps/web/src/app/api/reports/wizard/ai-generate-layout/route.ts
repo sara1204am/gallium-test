@@ -18,6 +18,9 @@ const bodySchema = z.object({
     key: z.string().min(1),
     label: z.string().min(1),
     type: z.enum(['text', 'number', 'date', 'currency', 'boolean']),
+    // Calculated columns carry an expression evaluated per row at render time.
+    isCalculated: z.boolean().optional(),
+    expression: z.string().optional(),
   })).min(1).max(40),
   // A few real rows: drives chart heuristics + proportional column widths. Capped
   // server-side to bound prompt size.
@@ -55,7 +58,10 @@ export const POST = withAuth(async ({ req, claims }) => {
     // computes non-overlapping geometry + proportional column widths (C-AI-1).
     const spec = outputSchema.parse(JSON.parse(raw));
 
-    const columns: AutoLayoutColumn[] = body.columns.map((c) => ({ key: c.key, label: c.label, type: c.type }));
+    const columns: AutoLayoutColumn[] = body.columns.map((c) => ({
+      key: c.key, label: c.label, type: c.type,
+      ...(c.isCalculated && c.expression ? { isCalculated: true, expression: c.expression } : {}),
+    }));
     const canvas = buildCanvasFromSpec(spec, {
       columns,
       sampleData,

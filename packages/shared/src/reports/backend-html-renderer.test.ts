@@ -122,6 +122,28 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('inactive 25%');
   });
 
+  it('evaluates a calculated table column per row (expression, not a raw field)', () => {
+    const c = canvas([
+      page([
+        el({
+          type: 'table',
+          props: {
+            datasourceId: 'ds1',
+            columns: [
+              { field: 'a', header: 'A' },
+              { field: '_calc_1', header: 'Sum', expression: '{{a}} + {{b}}' },
+            ],
+          },
+        }),
+      ]),
+    ]);
+
+    const html = renderCanvasHtml(c, { ds1: [{ a: 2, b: 3 }, { a: 10, b: 5 }] });
+
+    expect(html).toContain('>5<');  // {{a}}+{{b}} for row 1
+    expect(html).toContain('>15<'); // row 2
+  });
+
   it('renders a qr element with an <img data URI (not empty)', () => {
     const c = canvas([
       page([

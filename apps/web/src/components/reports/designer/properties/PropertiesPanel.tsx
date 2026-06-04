@@ -47,6 +47,8 @@ interface TableColumn {
   visible?: boolean;
   color?: string;
   backgroundColor?: string;
+  /** Calculated columns carry a `{{field}}`-arithmetic expression (evaluated per row). */
+  expression?: string;
 }
 
 // ─── Shared control sizing ────────────────────────────────────────────────────

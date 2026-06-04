@@ -1,9 +1,9 @@
 'use client';
 import React from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, type CanvasElement } from '@ga10/shared';
+import { translateLabel, cellValueFor, type CanvasElement } from '@ga10/shared';
 
-interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; }
+interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; }
 
 interface TableElementProps {
   element: CanvasElement;
@@ -92,7 +92,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
               backgroundColor: col.backgroundColor ?? undefined,
             }}
           >
-            {formatValue(row[col.field], col.format)}
+            {formatValue(cellValueFor(row, col.field, col.expression), col.format)}
           </td>
         ))}
       </tr>

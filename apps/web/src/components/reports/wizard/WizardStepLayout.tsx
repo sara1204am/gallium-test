@@ -32,7 +32,11 @@ export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
           name: data.name || t('defaultReportName'),
           description: data.description,
           rowMode,
-          columns: columns.map((c) => ({ key: c.key, label: c.label, type: c.type })),
+          columns: columns.map((c) => ({
+            key: c.key, label: c.label, type: c.type,
+            // Carry calculated-column metadata so the engine can evaluate it at render time.
+            ...(c.isCalculated && c.expression ? { isCalculated: true, expression: c.expression } : {}),
+          })),
           // Real rows → the AI picks the right columns/charts and the engine sizes
           // table columns proportionally (auto-layout enrichment).
           sampleData: (data.finalData ?? data.rawData ?? []).slice(0, 30),

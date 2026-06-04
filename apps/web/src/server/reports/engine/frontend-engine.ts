@@ -4,6 +4,7 @@ import {
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
+  cellValueFor,
 } from '@ga10/shared';
 import React from 'react';
 import {
@@ -121,7 +122,7 @@ async function renderElement(
       const dsId = el.props['datasourceId'] as string | undefined;
       const rows = ((dsId ? data[dsId] : undefined) ?? []) as Record<string, unknown>[];
 
-      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean };
+      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string };
       const rawCols = (el.props['columns'] as TC[] | undefined) ?? [];
       const columns = rawCols.filter((c) => c.visible !== false);
       if (columns.length === 0) return null;
@@ -189,7 +190,7 @@ async function renderElement(
         View, { key: `r${ri}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: striped && ri % 2 === 1 ? '#f9fafb' : '#fff' } as PDFStyle },
         ...columns.map((col, ci) => React.createElement(
           View, { key: ci, style: cell(colWidths[ci]!) },
-          React.createElement(PDFText, { style: txtCell, }, fmt(row[col.field], col.format)),
+          React.createElement(PDFText, { style: txtCell, }, fmt(cellValueFor(row, col.field, col.expression), col.format)),
         )),
       );
 

@@ -21,6 +21,7 @@ import {
   formatPageNumber,
   computeBarcodeGeometry,
 } from './render-utils';
+import { cellValueFor } from './calc-eval';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
 const PAGE_SIZES: Record<string, [number, number]> = {
@@ -263,7 +264,7 @@ function renderBarcodeSvg(value: string, w: number, h: number): string {
 
 // ─── Table ───────────────────────────────────────────────────────────────────────
 
-type TableColumn = { field: string; header?: string; format?: string; visible?: boolean };
+type TableColumn = { field: string; header?: string; format?: string; visible?: boolean; expression?: string };
 
 function formatCell(raw: unknown, format?: string): string {
   if (raw == null) return '';
@@ -315,7 +316,7 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
     return `<tr>${columns
       .map(
         (c) =>
-          `<td style="border:0.5px solid #e5e7eb;padding:3px 4px">${escapeHtml(formatCell(row[c.field], c.format))}</td>`,
+          `<td style="border:0.5px solid #e5e7eb;padding:3px 4px">${escapeHtml(formatCell(cellValueFor(row, c.field, c.expression), c.format))}</td>`,
       )
       .join('')}</tr>`;
   }

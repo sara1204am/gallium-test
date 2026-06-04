@@ -30,6 +30,9 @@ export interface AutoLayoutColumn {
   key: string;
   label: string;
   type: ColumnKind;
+  /** Calculated columns carry a `{{field}}`-arithmetic expression (evaluated per row). */
+  isCalculated?: boolean;
+  expression?: string;
 }
 
 export interface AutoLayoutOptions {
@@ -114,10 +117,16 @@ export function buildCanvasFromSpec(spec: LayoutSpec, opts: AutoLayoutOptions): 
       block.columns.map((c) => ({ field: c.field, header: c.header, format: c.format })),
       opts.sampleData, PRINT_W,
     );
-    const columns = block.columns.map((c, i) => ({
-      field: c.field, header: c.header, width: widths[i] ?? Math.floor(PRINT_W / block.columns.length),
-      format: c.format ?? 'text', visible: true,
-    }));
+    const colMeta = new Map(opts.columns.map((c) => [c.key, c] as const));
+    const columns = block.columns.map((c, i) => {
+      const meta = colMeta.get(c.field);
+      return {
+        field: c.field, header: c.header, width: widths[i] ?? Math.floor(PRINT_W / block.columns.length),
+        format: c.format ?? 'text', visible: true,
+        // Carry the calc expression so the renderers evaluate it per row.
+        ...(meta?.expression ? { expression: meta.expression } : {}),
+      };
+    });
     const props: Record<string, unknown> = {
       datasourceId: opts.datasourceId, columns, striped: true, showHeader: true,
       ...(block.groupBy ? { groupBy: block.groupBy } : {}),
