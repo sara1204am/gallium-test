@@ -3,6 +3,8 @@ import { useTranslations } from 'next-intl';
 
 interface Props {
   errorCode: string | null;
+  /** Dev-only technical detail (API error.details) shown under the message. */
+  errorDetail?: string | null;
   /** Re-run the import with the same file. Absent if the file is gone. */
   onRetry?: () => void;
   onDismiss: () => void;
@@ -10,15 +12,16 @@ interface Props {
 
 // Surfaces import failures. Previously `status === 'error'` rendered nothing, so
 // a failed upload looked identical to idle — the UI went silent.
-export function ImportErrorBanner({ errorCode, onRetry, onDismiss }: Props) {
+export function ImportErrorBanner({ errorCode, errorDetail, onRetry, onDismiss }: Props) {
   const t = useTranslations('reports.docImport');
+  const isDev = process.env.NODE_ENV !== 'production';
 
   return (
     <div
       role="alert"
       style={{
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 8,
         padding: '8px 10px',
         margin: '6px 10px 0',
@@ -28,8 +31,15 @@ export function ImportErrorBanner({ errorCode, onRetry, onDismiss }: Props) {
         fontSize: 12,
       }}
     >
-      <i className="pi pi-exclamation-triangle" style={{ color: 'var(--color-danger, #ef4444)', fontSize: 15, flexShrink: 0 }} />
-      <span style={{ flex: 1, color: 'var(--color-text)' }}>{messageFor(errorCode, t)}</span>
+      <i className="pi pi-exclamation-triangle" style={{ color: 'var(--color-danger, #ef4444)', fontSize: 15, flexShrink: 0, marginTop: 1 }} />
+      <div style={{ flex: 1, minWidth: 0, color: 'var(--color-text)' }}>
+        <div>{messageFor(errorCode, t)}</div>
+        {isDev && (errorCode || errorDetail) && (
+          <div style={{ marginTop: 2, fontSize: 10, fontFamily: 'monospace', color: 'var(--color-text-secondary)', wordBreak: 'break-word' }}>
+            {errorCode}{errorDetail ? `: ${errorDetail}` : ''}
+          </div>
+        )}
+      </div>
       {onRetry && (
         <button
           type="button"

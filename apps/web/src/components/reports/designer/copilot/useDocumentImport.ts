@@ -7,6 +7,13 @@ import { getCsrfToken } from '@/lib/api/client';
 export type ImportStatus = 'idle' | 'analyzing' | 'converting' | 'review' | 'generating' | 'refining' | 'error';
 export type ApplyMode = 'replace' | 'create';
 
+// Extract the dev-only `error.details` the API returns (a message string or a
+// Zod flatten) so the UI can surface the real cause instead of a generic label.
+function detailOf(error: { details?: unknown } | undefined): string | null {
+  if (error?.details == null) return null;
+  return typeof error.details === 'string' ? error.details : JSON.stringify(error.details);
+}
+
 interface GenerateResult {
   canvasState: CanvasState;
   templateId?: string;
@@ -16,6 +23,7 @@ export interface UseDocumentImport {
   status: ImportStatus;
   spec: RecognizedSpec | null;
   errorCode: string | null;
+  errorDetail: string | null;
   previewImage: string | null;
   previewMimeType: string;
   analyze: (file: File, instruction?: string) => Promise<void>;
@@ -32,6 +40,7 @@ export function useDocumentImport(): UseDocumentImport {
   const [status, setStatus] = useState<ImportStatus>('idle');
   const [spec, setSpec] = useState<RecognizedSpec | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [previewMimeType, setPreviewMimeType] = useState<string>('image/png');
 
@@ -52,7 +61,8 @@ export function useDocumentImport(): UseDocumentImport {
         body: JSON.stringify({ importId }),
       });
       if (!res.ok) {
-        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string; details?: unknown } };
+        setErrorDetail(detailOf(b.error));
         throw new Error(b.error?.code ?? `error_${res.status}`);
       }
       const data = (await res.json()) as { spec: RecognizedSpec; previewImage?: string; previewMimeType?: string };
@@ -91,6 +101,7 @@ export function useDocumentImport(): UseDocumentImport {
   const analyze = useCallback(async (file: File, _instruction?: string) => {
     setStatus('analyzing');
     setErrorCode(null);
+    setErrorDetail(null);
     try {
       const fd = new FormData();
       fd.set('file', file);
@@ -101,7 +112,8 @@ export function useDocumentImport(): UseDocumentImport {
         body: fd,
       });
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+        const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; details?: unknown } };
+        setErrorDetail(detailOf(body.error));
         throw new Error(body.error?.code ?? `error_${res.status}`);
       }
       const data = (await res.json()) as { spec?: RecognizedSpec; previewImage?: string; previewMimeType?: string; async?: boolean; importId?: string; jobId?: string };
@@ -171,6 +183,8 @@ export function useDocumentImport(): UseDocumentImport {
     async (mode: ApplyMode, templateName?: string): Promise<GenerateResult | null> => {
       if (!spec) return null;
       setStatus('generating');
+      setErrorCode(null);
+      setErrorDetail(null);
       try {
         const csrf = getCsrfToken();
         const res = await fetch('/api/reports/ai/import-document/generate', {
@@ -180,7 +194,8 @@ export function useDocumentImport(): UseDocumentImport {
           body: JSON.stringify({ spec, mode, templateName }),
         });
         if (!res.ok) {
-          const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+          const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; details?: unknown } };
+          setErrorDetail(detailOf(body.error));
           throw new Error(body.error?.code ?? `error_${res.status}`);
         }
         const result = (await res.json()) as GenerateResult;
@@ -199,6 +214,7 @@ export function useDocumentImport(): UseDocumentImport {
     if (!spec) return;
     setStatus('refining');
     setErrorCode(null);
+    setErrorDetail(null);
     try {
       const csrf = getCsrfToken();
       const res = await fetch('/api/reports/ai/import-document/refine', {
@@ -208,7 +224,8 @@ export function useDocumentImport(): UseDocumentImport {
         body: JSON.stringify({ spec, instruction }),
       });
       if (!res.ok) {
-        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
+        const b = (await res.json().catch(() => ({}))) as { error?: { code?: string; details?: unknown } };
+        setErrorDetail(detailOf(b.error));
         throw new Error(b.error?.code ?? `error_${res.status}`);
       }
       const data = (await res.json()) as { spec: RecognizedSpec };
@@ -225,9 +242,10 @@ export function useDocumentImport(): UseDocumentImport {
     setStatus('idle');
     setSpec(null);
     setErrorCode(null);
+    setErrorDetail(null);
     setPreviewImage(null);
     setPreviewMimeType('image/png');
   }, [clearPending]);
 
-  return { status, spec, errorCode, previewImage, previewMimeType, analyze, deleteBlock, setBlockType, setBlockBbox, setBlockBinding, generate, refine, reset };
+  return { status, spec, errorCode, errorDetail, previewImage, previewMimeType, analyze, deleteBlock, setBlockType, setBlockBbox, setBlockBinding, generate, refine, reset };
 }

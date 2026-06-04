@@ -145,6 +145,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
       {di.status === 'error' && (
         <ImportErrorBanner
           errorCode={di.errorCode}
+          errorDetail={di.errorDetail}
           onRetry={attached ? () => void di.analyze(attached, command.trim() || undefined) : undefined}
           onDismiss={clearImport}
         />
