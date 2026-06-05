@@ -10,6 +10,7 @@ import { prisma } from '../prisma';
 import { putFile } from '../storage';
 import { env } from '../env';
 import { renderCanvasDocx } from './report-docx-renderer';
+import { createSignatureForReport } from './docuseal/submit';
 
 // Mirrors ReportJobData from apps/web/src/server/queues/report-generate.queue.ts.
 // Kept local so the worker has no cross-app import path dependency.
@@ -157,6 +158,19 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           signerUserId,
         },
       });
+
+      // External DocuSeal signature (PDF only). Self-contained + non-throwing:
+      // a failure here marks the signature `failed` but never affects the
+      // already-persisted, `done` report.
+      if (template.requiresDocusealSignature && extension === 'pdf') {
+        await createSignatureForReport({
+          generatedReportId,
+          templateId,
+          userId,
+          pdfBuffer: fileBuffer,
+          reportName: template.name,
+        });
+      }
 
       await job.updateProgress(100);
       logger.info({ jobId: job.id, generatedReportId, hash }, 'report-generate: done');
