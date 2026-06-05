@@ -12,6 +12,7 @@ import { type Prisma, PrismaClient } from '@prisma/client';
 import type { InputJsonValue } from '@prisma/client/runtime/library';
 import bcrypt from 'bcryptjs';
 import { storage } from '../src/server/storage';
+import { seedSystemViews } from './seed-system-views';
 
 const prisma = new PrismaClient();
 
@@ -2895,6 +2896,7 @@ async function main() {
   await seedDemoData();
   await seedCompleteDemoData();
   await seedAiCapabilities();
+  await seedSystemViews(prisma);
   await seedFormEngine();
   await seedLibrary();
   await seedAlerts();
