@@ -211,3 +211,44 @@ export const UploadOpV2Schema = z
   })
   .strict();
 export type UploadOpV2 = z.infer<typeof UploadOpV2Schema>;
+
+// ─── Upload presign (F5: POST /api/upload/presign) ───────────────────────────
+// The client (online flow + offline upload worker) asks the server for a
+// presigned target before PUTting the bytes directly to MinIO/S3. Files over the
+// multipart threshold get an `uploadId` + `chunkSize` and the client uploads in
+// parts; otherwise a single presigned PUT URL is returned.
+
+/** Threshold (bytes) above which the server initiates a multipart upload. */
+export const PRESIGN_MULTIPART_THRESHOLD = 50 * 1024 * 1024; // 50 MB
+/** Part size (bytes) the client should slice multipart uploads into. */
+export const PRESIGN_CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB
+
+export const PresignRequestSchema = z
+  .object({
+    entityType: SyncEntityTypeV2Schema,
+    entityId: z.string().min(1).max(50),
+    fileName: z.string().min(1).max(255),
+    fileMime: z.string().min(1).max(150),
+    fileSize: z.number().int().nonnegative().max(100 * 1024 * 1024),
+  })
+  .strict();
+export type PresignRequest = z.infer<typeof PresignRequestSchema>;
+
+export const PresignResponseSchema = z
+  .object({
+    /** Object storage key the bytes are written under. */
+    key: z.string().min(1),
+    /** Presigned URL. For multipart this is the part-URL template (ends with `partNumber=`). */
+    url: z.string().min(1),
+    method: z.enum(['PUT', 'POST']),
+    /** Headers the client must echo on the upload request (e.g. content-type). */
+    headers: z.record(z.string(), z.string()),
+    /** ISO timestamp after which the presigned URL is rejected. */
+    expiresAt: z.string(),
+    multipart: z.boolean(),
+    /** Present only when `multipart === true`. */
+    chunkSize: z.number().int().positive().optional(),
+    uploadId: z.string().optional(),
+  })
+  .strict();
+export type PresignResponse = z.infer<typeof PresignResponseSchema>;
