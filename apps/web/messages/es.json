@@ -6939,5 +6939,30 @@
       "icuPlaceholdersMismatch": "Los marcadores ICU no coinciden con el idioma base.",
       "tagsMaxExceeded": "Máximo {max} etiquetas permitidas."
     }
+  },
+  "offline": {
+    "offline": {
+      "title": "Sin conexión",
+      "body": "Los cambios se guardan localmente y se sincronizarán al reconectar."
+    },
+    "syncing": {
+      "title": "Sincronizando cambios",
+      "body": "Tus cambios sin conexión se están enviando al servidor."
+    },
+    "unstable": {
+      "title": "Conexión inestable",
+      "body": "Las actualizaciones en vivo se interrumpieron; seguimos reintentando."
+    },
+    "session_expired": {
+      "title": "Sesión expirada",
+      "body": "Inicia sesión de nuevo para continuar la sincronización."
+    },
+    "error": {
+      "title": "Error de sincronización",
+      "body": "Algo salió mal al sincronizar. Reintentaremos automáticamente."
+    },
+    "pending": "{count, plural, one {# cambio pendiente} other {# cambios pendientes}}",
+    "deadCount": "{count, plural, one {# cambio requiere atención} other {# cambios requieren atención}}",
+    "viewConflicts": "Revisar"
   }
 }

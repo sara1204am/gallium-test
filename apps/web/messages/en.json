@@ -6898,5 +6898,30 @@
         "description": "Surface published forms as public landing pages, widgets, or single-use links."
       }
     }
+  },
+  "offline": {
+    "offline": {
+      "title": "You are offline",
+      "body": "Changes are saved locally and will sync when you reconnect."
+    },
+    "syncing": {
+      "title": "Syncing changes",
+      "body": "Your offline changes are being sent to the server."
+    },
+    "unstable": {
+      "title": "Connection unstable",
+      "body": "Live updates are interrupted; we keep retrying."
+    },
+    "session_expired": {
+      "title": "Session expired",
+      "body": "Please sign in again to continue syncing."
+    },
+    "error": {
+      "title": "Sync error",
+      "body": "Something went wrong while syncing. We will retry automatically."
+    },
+    "pending": "{count, plural, one {# pending change} other {# pending changes}}",
+    "deadCount": "{count, plural, one {# change needs attention} other {# changes need attention}}",
+    "viewConflicts": "Review"
   }
 }

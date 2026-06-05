@@ -6940,5 +6940,30 @@
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
     }
+  },
+  "offline": {
+    "offline": {
+      "title": "أنت غير متصل",
+      "body": "يتم حفظ التغييرات محليًا وستتم المزامنة عند إعادة الاتصال."
+    },
+    "syncing": {
+      "title": "جارٍ مزامنة التغييرات",
+      "body": "يتم إرسال تغييراتك غير المتصلة إلى الخادم."
+    },
+    "unstable": {
+      "title": "اتصال غير مستقر",
+      "body": "توقفت التحديثات المباشرة؛ نواصل المحاولة."
+    },
+    "session_expired": {
+      "title": "انتهت الجلسة",
+      "body": "يرجى تسجيل الدخول مرة أخرى لمتابعة المزامنة."
+    },
+    "error": {
+      "title": "خطأ في المزامنة",
+      "body": "حدث خطأ أثناء المزامنة. سنحاول مرة أخرى تلقائيًا."
+    },
+    "pending": "{count, plural, one {# تغيير معلق} other {# تغييرات معلقة}}",
+    "deadCount": "{count, plural, one {# تغيير يحتاج إلى انتباه} other {# تغييرات تحتاج إلى انتباه}}",
+    "viewConflicts": "مراجعة"
   }
 }

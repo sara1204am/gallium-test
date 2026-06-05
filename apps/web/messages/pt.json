@@ -6940,5 +6940,30 @@
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
     }
+  },
+  "offline": {
+    "offline": {
+      "title": "Você está offline",
+      "body": "As alterações são salvas localmente e serão sincronizadas ao reconectar."
+    },
+    "syncing": {
+      "title": "Sincronizando alterações",
+      "body": "Suas alterações offline estão sendo enviadas ao servidor."
+    },
+    "unstable": {
+      "title": "Conexão instável",
+      "body": "As atualizações ao vivo foram interrompidas; continuamos tentando."
+    },
+    "session_expired": {
+      "title": "Sessão expirada",
+      "body": "Faça login novamente para continuar a sincronização."
+    },
+    "error": {
+      "title": "Erro de sincronização",
+      "body": "Algo deu errado ao sincronizar. Tentaremos novamente automaticamente."
+    },
+    "pending": "{count, plural, one {# alteração pendente} other {# alterações pendentes}}",
+    "deadCount": "{count, plural, one {# alteração precisa de atenção} other {# alterações precisam de atenção}}",
+    "viewConflicts": "Revisar"
   }
 }
