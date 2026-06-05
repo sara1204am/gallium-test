@@ -213,7 +213,7 @@
       "selectRowAriaLabel": "Seleccionar fila",
       "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
       "clear": "Limpiar",
-      "edit": "Edición masiva",
+      "edit": "Editar",
       "copy": "Copiar filas",
       "copyHint": "copiar selección",
       "editDialogTitle": "Editar filas seleccionadas",

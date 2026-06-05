@@ -213,7 +213,7 @@
       "selectRowAriaLabel": "Zeile auswählen",
       "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
       "clear": "Auswahl aufheben",
-      "edit": "Massenbearbeitung",
+      "edit": "Bearbeiten",
       "copy": "Zeilen kopieren",
       "copyHint": "Auswahl kopieren",
       "editDialogTitle": "Ausgewählte Zeilen bearbeiten",

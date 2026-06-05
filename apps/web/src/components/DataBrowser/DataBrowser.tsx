@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardView } from './views/CardView';
 import { KanbanView } from './views/KanbanView';
 import { BackToTop, useScrollBackTop } from './views/scrollBackTop';
+import { Icon } from '../alerts/Icon';
 import { FilterBuilder } from './filters/FilterBuilder';
 import { ActiveFilterChips } from './filters/ActiveFilterChips';
 import { ColumnsPanel } from './panels/ColumnsPanel';
@@ -795,7 +796,7 @@ export function DataBrowser<R extends Row>({
           {/* Edit before destructive actions, matching the prototype's selection bar. */}
           {enableBulkEdit && editableColumns.length > 0 && (
             <button type="button" onClick={() => { setBulkEditField(editableColumns[0]?.key ?? ''); setShowBulkEdit(true); }}>
-              <span className="pi pi-pencil" style={{ fontSize: 11, marginInlineEnd: 4 }} />
+              <Icon name="edit" size={13} style={{ marginInlineEnd: 5 }} />
               {t('bulk.edit')}
             </button>
           )}
@@ -810,11 +811,12 @@ export function DataBrowser<R extends Row>({
               }}
               className={a.danger ? cl.bulkBtnDanger : undefined}
             >
+              {a.icon && <Icon name={a.icon} size={13} style={{ marginInlineEnd: 5 }} />}
               {a.label}
             </button>
           ))}
-          <button type="button" className={cl.bulkClear} onClick={() => setSelected(new Set())} title={t('bulk.clear')}>
-            {t('bulk.clear')}
+          <button type="button" className={cl.bulkClear} onClick={() => setSelected(new Set())} aria-label={t('bulk.clear')} title={t('bulk.clear')}>
+            <Icon name="x" size={15} />
           </button>
         </div>
       )}

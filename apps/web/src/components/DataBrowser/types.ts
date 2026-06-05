@@ -72,6 +72,8 @@ export interface BulkAction {
   label: string;
   onClick: (selectedIds: string[]) => void | Promise<void>;
   danger?: boolean;
+  /** Optional leading icon (friendly name resolved by the `.g-*` Icon set). */
+  icon?: string;
   /**
    * When set, clicking the action opens a `.g-*` ConfirmDialog before `onClick`
    * runs. Labels are already translated by the caller.

@@ -213,7 +213,7 @@
       "selectRowAriaLabel": "تحديد الصف",
       "selected": "{count, plural, one {# محدد} other {# محددة}}",
       "clear": "إلغاء التحديد",
-      "edit": "تعديل جماعي",
+      "edit": "تعديل",
       "copy": "نسخ الصفوف",
       "copyHint": "نسخ التحديد",
       "editDialogTitle": "تعديل الصفوف المحددة",

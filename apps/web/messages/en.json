@@ -1159,7 +1159,7 @@
       "selectRowAriaLabel": "Select row",
       "selected": "{count, plural, one {# selected} other {# selected}}",
       "clear": "Clear",
-      "edit": "Bulk edit",
+      "edit": "Edit",
       "copy": "Copy rows",
       "copyHint": "copy selection",
       "editDialogTitle": "Bulk edit selected rows",

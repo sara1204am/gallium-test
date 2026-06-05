@@ -213,7 +213,7 @@
       "selectRowAriaLabel": "Selecionar linha",
       "selected": "{count, plural, one {# selecionado} other {# selecionados}}",
       "clear": "Limpar",
-      "edit": "Edição em massa",
+      "edit": "Editar",
       "copy": "Copiar linhas",
       "copyHint": "copiar seleção",
       "editDialogTitle": "Editar linhas selecionadas",

@@ -72,8 +72,9 @@ export function BeneficiaryListClient() {
   // confirmation). Matches the prototype's two-action selection bar.
   const bulkActions: BulkAction[] = [
     {
-      label: t('beneficiaries.actions.deleteSelected'),
+      label: t('beneficiaries.actions.delete'),
       danger: true,
+      icon: 'trash',
       confirm: {
         title: t('beneficiaries.deleteConfirm.title'),
         message: t('beneficiaries.deleteConfirm.message'),

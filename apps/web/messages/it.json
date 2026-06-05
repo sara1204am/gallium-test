@@ -213,7 +213,7 @@
       "selectRowAriaLabel": "Seleziona riga",
       "selected": "{count, plural, one {# selezionato} other {# selezionati}}",
       "clear": "Deseleziona",
-      "edit": "Modifica massiva",
+      "edit": "Modifica",
       "copy": "Copia righe",
       "copyHint": "copia selezione",
       "editDialogTitle": "Modifica righe selezionate",
