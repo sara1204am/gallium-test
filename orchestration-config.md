@@ -1396,7 +1396,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
         "apps/worker/src/index.ts"
       ],
       "responsibilities": [
-        "socket.io auth via zn45_token cookie",
+        "socket.io auth via ga10_token cookie",
         "Channels (typed events in `@ga10/shared/types/ws-events`)",
         "toad-scheduler periodic jobs incl. orphan sweep"
       ],

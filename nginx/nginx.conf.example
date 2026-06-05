@@ -8,7 +8,7 @@
 # JWT COEXISTENCE: both Next.js (apps/web) and legacy Fastify read the same
 # JWT_SECRET. Tokens issued by either backend are accepted by the other because
 # they use the same algorithm (HS256) and secret — NGINX just forwards the
-# zn45_token cookie as-is.
+# ga10_token cookie as-is.
 #
 # SETUP:
 #   1. Copy to nginx/nginx.conf and fill CHANGE-ME values.

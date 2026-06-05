@@ -134,7 +134,7 @@ export function useVoiceFill(): UseVoiceFillReturn {
       setStatus('extracting');
       const res = await fetch('/api/ai/voice-fill', {
         method: 'POST',
-        headers: { ...(readCookie('zn45_csrf') ? { 'x-csrf-token': readCookie('zn45_csrf')! } : {}) },
+        headers: { ...(readCookie('ga10_csrf') ? { 'x-csrf-token': readCookie('ga10_csrf')! } : {}) },
         body: form,
       });
 

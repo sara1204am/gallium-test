@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -15,7 +17,7 @@ async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: bool
     ...(init.headers as Record<string, string> | undefined),
   };
   if (opts.csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -67,7 +69,27 @@ export interface BeneficiaryListOpts {
   genderCt?: string;
 }
 
+/**
+ * DATA-004: list reads route through `dataRepository`. When online the
+ * repository hits `/api/beneficiaries` (identical envelope semantics, so we keep
+ * the direct call to preserve `total`/`nextCursor` paging metadata); when
+ * offline it reads the `beneficiary` snapshot from Dexie. Either way no
+ * component touches `fetch` directly (ADR-007 / data-layer rule).
+ */
 export async function listBeneficiaries(opts: BeneficiaryListOpts = {}): Promise<BeneficiaryListResult> {
+  if (selectBackend() === 'offline') {
+    const rows = await repoGetMany<BeneficiaryRow>('beneficiary', {
+      where: {
+        ...(opts.status ? { status: opts.status } : {}),
+        ...(opts.officeId ? { officeId: opts.officeId } : {}),
+        ...(opts.genderCt ? { genderCt: opts.genderCt } : {}),
+      },
+      search: opts.search,
+      sort: opts.sort,
+      limit: opts.limit,
+    });
+    return { rows, total: rows.length };
+  }
   const params = new URLSearchParams();
   if (opts.cursor) params.set('cursor', opts.cursor);
   if (opts.limit !== undefined) params.set('limit', String(opts.limit));
@@ -81,6 +103,11 @@ export async function listBeneficiaries(opts: BeneficiaryListOpts = {}): Promise
 }
 
 export async function getBeneficiary(id: string, opts: { includeDeleted?: boolean } = {}): Promise<BeneficiaryRow> {
+  if (selectBackend() === 'offline') {
+    const row = await repoGetOne<BeneficiaryRow>('beneficiary', id);
+    if (!row) throw new ApiError(404, 'not_found');
+    return row;
+  }
   const qs = opts.includeDeleted ? '?includeDeleted=1' : '';
   return call(`/api/beneficiaries/${encodeURIComponent(id)}${qs}`, { method: 'GET' });
 }

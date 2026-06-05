@@ -19,8 +19,8 @@ Three smoke scripts that exercise the perf-critical paths flagged in
   TOKEN=$(curl -si -X POST http://localhost:3000/api/auth/login \
     -H 'Content-Type: application/json' \
     -d '{"email":"admin@ga10.local","password":"Admin123!Admin"}' \
-    | grep -i 'set-cookie: zn45_token' \
-    | sed 's/.*zn45_token=\([^;]*\).*/\1/')
+    | grep -i 'set-cookie: ga10_token' \
+    | sed 's/.*ga10_token=\([^;]*\).*/\1/')
   ```
 
 ## Run

@@ -20,7 +20,7 @@ export interface ExportParams {
 }
 
 export async function exportCatalogs(params: ExportParams): Promise<void> {
-  const c = readCookie('zn45_csrf');
+  const c = readCookie('ga10_csrf');
 
   const res = await fetch('/api/catalogs/export', {
     method: 'POST',

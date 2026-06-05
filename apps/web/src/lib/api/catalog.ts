@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -15,7 +17,7 @@ async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: bool
     ...(init.headers as Record<string, string> | undefined),
   };
   if (opts.csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -66,11 +68,22 @@ export interface CatalogItemRow {
 
 // ─── Catalog CRUD ─────────────────────────────────────────────────────────────
 
+// DATA-006: catalog is a USEFUL read-only-cache entity. Reads route through
+// `dataRepository` — online to `/api/catalogs`, offline to the `catalog`
+// syncSnapshot. Writes keep their dedicated endpoints (registry: read-only).
 export async function listCatalogs(): Promise<CatalogRow[]> {
+  if (selectBackend() === 'offline') {
+    return repoGetMany<CatalogRow>('catalog');
+  }
   return call('/api/catalogs', { method: 'GET' });
 }
 
 export async function getCatalog(id: string): Promise<CatalogRow> {
+  if (selectBackend() === 'offline') {
+    const row = await repoGetOne<CatalogRow>('catalog', id);
+    if (!row) throw new ApiError(404, 'not_found');
+    return row;
+  }
   return call(`/api/catalogs/${encodeURIComponent(id)}`, { method: 'GET' });
 }
 

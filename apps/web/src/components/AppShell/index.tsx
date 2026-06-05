@@ -12,8 +12,11 @@ import { WsStatusBanner } from '@/components/WsStatusBanner';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
+import { ConnectivityBanner } from '@/components/ConnectivityBanner';
 import { UserAvatar } from '@/components/UserAvatar';
 import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
+import { SessionExpiredModal } from '@/components/SessionExpiredModal';
+import { installForceLogoutHandler } from '@/lib/sync/force-logout';
 
 interface BrandingData {
   logoH: string | null;
@@ -332,6 +335,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { void fetchUser(); }, [fetchUser]);
 
+  /* AUTH-007 — install the WS force_logout handler (wipe + redirect). */
+  useEffect(() => installForceLogoutHandler(), []);
+
   async function onSignOut() {
     try { await logout(); } finally {
       router.replace('/login');
@@ -419,6 +425,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
 
+        {/* Global connectivity / sync banner (UX-003) */}
+        <ConnectivityBanner />
+
         {/* WS connectivity banner */}
         <WsStatusBanner />
 
@@ -427,6 +436,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* AUTH-007 — blocking dialog when the session expires (silent refresh failed) */}
+      <SessionExpiredModal />
     </div>
   );
 }

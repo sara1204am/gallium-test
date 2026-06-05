@@ -10,7 +10,7 @@ function readCookie(name: string): string | null {
 }
 
 async function authedCall<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const res = await fetch(path, {
     ...init,
     credentials: 'include',
@@ -92,7 +92,7 @@ export async function acceptStaffConsent(): Promise<{ ok: boolean }> {
 }
 
 export async function uploadProfilePhoto(file: File): Promise<{ profileImage: string }> {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const formData = new FormData();
   formData.append('file', file);
   const res = await fetch('/api/user/profile/photo', {

@@ -31,7 +31,7 @@ import type {
   ViewMode,
 } from './types';
 import { useSavedViews } from './hooks/useSavedViews';
-import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { useSmartUndo } from './hooks/useSmartUndo';
 import { useVirtualRows } from './hooks/useVirtualRows';
 import { useDerivedRows } from './hooks/useDerivedRows';
@@ -171,7 +171,7 @@ export function DataBrowser<R extends Row>({
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
-  const isOnline = useOnlineStatus();
+  const { isOnline } = useConnectivity();
   const undoStore = useSmartUndo();
   const toast = useToast();
   // Bulk action awaiting confirmation (set when an action carries `confirm`).

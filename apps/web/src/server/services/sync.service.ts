@@ -9,9 +9,17 @@
 //
 // This module is registry-driven: only entity types declared in SYNC_REGISTRY
 // can be synced. Adding a new type means a new entry + its repository hooks.
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../http/context';
-import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
+import { ConflictError, ForbiddenError, NotFoundError, NotImplementedError } from '../http/errors';
+import {
+  type ParentEntityType,
+  SYNC_REGISTRY,
+  isCriticalSyncEntity,
+  isReadOnlySyncEntity,
+  isSyncEntity,
+} from './sync-registry';
+import { recordOpDeadDueToParent } from '../repositories/sync-telemetry.repository';
 import {
   findApplied,
   findSnapshotAtVersion,
@@ -20,71 +28,19 @@ import {
   recordOp,
   recordVersion,
   listConflictsForAuthor,
-  findConflictById,
-  resolveConflict,
   pullBeneficiaries,
 } from '../repositories/sync.repository';
 
 const MAX_VERSION_SKEW = 50;
 
-export type SyncEntityType = 'beneficiary';
-
-export const SYNC_REGISTRY: Record<
-  SyncEntityType,
-  {
-    /** Whitelisted writable fields. Anything else in `op.fields` is dropped. */
-    fields: readonly string[];
-    /** Office-scope predicate — false means the user can't touch this row. */
-    canAccess: (claims: { roles: string[]; officeIds: string[] }, row: { officeId: string | null }) => boolean;
-  }
-> = {
-  beneficiary: {
-    fields: [
-      'firstName',
-      'lastName',
-      'email',
-      'genderCt',
-      'gradeLevel',
-      'cityCt',
-      'teacherCt',
-      'birthDate',
-      'photo',
-      'status',
-      'officeId',
-    ] as const,
-    canAccess: (claims, row) => {
-      if (claims.officeIds.includes('*')) return true;
-      if (!row.officeId) return false;
-      return claims.officeIds.includes(row.officeId);
-    },
-  },
-};
-
-// ─── Client op shape ─────────────────────────────────────────────────────────
-
-export interface SyncOp {
-  opId: string; // UUIDv7 from client
-  entityType: SyncEntityType;
-  entityId: string;
-  kind: 'create' | 'update' | 'delete';
-  fields: Record<string, unknown>;
-  baseVersion: number | null;
-  authorId: string;
-  authoredAt: number; // client clock, advisory only
-  deviceId?: string;
-}
-
-export type OpOutcome =
-  | { opId: string; result: 'applied'; version: number; entityId: string }
-  | { opId: string; result: 'dropped'; reason: string; entityId: string }
-  | { opId: string; result: 'conflict'; conflicts: ConflictRow[]; entityId: string };
-
-export interface ConflictRow {
-  field: string;
-  baseValue: unknown;
-  currentValue: unknown;
-  proposedValue: unknown;
-}
+// The set of entity types this service can apply. Sourced from the server
+// registry (REG-001) so adding an entity means adding it there, not here.
+// The op/outcome contracts live in `sync-apply-types` (to break the
+// registry↔apply-service import cycle); re-exported here for back-compat with
+// callers that import them from this module.
+export type { SyncEntityType, SyncOp, OpOutcome, ConflictRow } from './sync-apply-types';
+import type { ApplyDeps, ConflictRow, OpOutcome, SyncEntityType, SyncOp } from './sync-apply-types';
+export { SYNC_REGISTRY };
 
 // ─── Per-field 3-way merge ───────────────────────────────────────────────────
 
@@ -181,10 +137,54 @@ function rowToSnapshot(row: Record<string, unknown>, entityType: SyncEntityType)
   return snap;
 }
 
-interface ApplyDeps {
-  authorId: string;
-  roles: string[];
-  officeIds: string[];
+/**
+ * SYN-006 — true if the cascade parent row is absent or soft-deleted. Only
+ * `beneficiary` is a sync parent today; the switch keeps the lookup typed.
+ */
+async function isParentMissing(
+  ctx: RequestContext,
+  parentType: ParentEntityType,
+  parentId: string,
+): Promise<boolean> {
+  switch (parentType) {
+    case 'beneficiary': {
+      const parent = await ctx.prisma.beneficiary.findUnique({
+        where: { id: parentId },
+        select: { softDelete: true },
+      });
+      return !parent || parent.softDelete === true;
+    }
+    default:
+      return true;
+  }
+}
+
+/**
+ * SYN-006/007 — persist the dropped op-log row and emit the
+ * `op_dead_due_to_parent` telemetry event atomically.
+ */
+async function recordParentNotFound(
+  ctx: RequestContext,
+  deps: ApplyDeps,
+  op: SyncOp,
+): Promise<void> {
+  await ctx.prisma.$transaction(async (tx) => {
+    await recordOp(tx, {
+      opId: op.opId,
+      entityType: op.entityType,
+      entityId: op.entityId,
+      kind: op.kind,
+      authorId: deps.authorId,
+      deviceId: op.deviceId ?? null,
+      result: 'dropped',
+    });
+    await recordOpDeadDueToParent(tx, {
+      userId: deps.authorId,
+      deviceId: op.deviceId ?? null,
+      entityType: op.entityType,
+      entityId: op.entityId,
+    });
+  });
 }
 
 /**
@@ -222,6 +222,52 @@ export async function applyOp(
     throw new ForbiddenError('sync_author_mismatch');
   }
 
+  // Registry gate (REG-001/REG-006). A write op for a USEFUL read-only cache
+  // entity (library, catalog, …) is dropped — those are pull-only. Unknown types
+  // are rejected with NotImplementedError.
+  if (isReadOnlySyncEntity(op.entityType)) {
+    return { opId: op.opId, result: 'dropped', reason: 'office_scope', entityId: op.entityId };
+  }
+  if (!isSyncEntity(op.entityType) || !isCriticalSyncEntity(op.entityType)) {
+    throw new NotImplementedError('sync_entity_unknown', {
+      message: `Unknown sync entityType '${op.entityType}'`,
+    });
+  }
+  const registryEntry = SYNC_REGISTRY[op.entityType];
+
+  // SYN-006 — cascade dependency check. For child entities (formResponse,
+  // beneficiaryFormAssignment, dms, …) a create/update whose parent row is
+  // missing or soft-deleted on the server is dropped with `parent_not_found`
+  // (the client moves it to syncOpDead). Runs before the `implemented` gate so
+  // an orphaned child is dropped cleanly rather than surfacing NotImplemented.
+  if (op.kind !== 'delete' && registryEntry.parentEntityType && registryEntry.parentEntityIdField) {
+    const parentId = op.fields[registryEntry.parentEntityIdField] as string | undefined;
+    if (parentId) {
+      const parentMissing = await isParentMissing(ctx, registryEntry.parentEntityType, parentId);
+      if (parentMissing) {
+        await recordParentNotFound(ctx, deps, op);
+        return { opId: op.opId, result: 'dropped', reason: 'parent_not_found', entityId: op.entityId };
+      }
+    }
+  }
+
+  if (!registryEntry.implemented) {
+    throw new NotImplementedError('sync_entity_not_implemented', {
+      message: `${op.entityType} sync is implemented in ${registryEntry.implementedBy}`,
+    });
+  }
+
+  // CRITICAL entities other than `beneficiary` delegate to their per-entity
+  // apply function (REG-002..REG-005). Field whitelisting happens here so the
+  // apply function only sees writable fields; the office gate runs inside the
+  // apply function's create/update path via the registry predicate.
+  const apply = registryEntry.apply;
+  if (apply) {
+    const whitelisted: SyncOp = { ...op, fields: whitelistFields(op.entityType, op.fields) };
+    return ctx.prisma.$transaction((tx) => apply(ctx, deps, whitelisted, tx));
+  }
+
+  // beneficiary — bespoke 3-way merge inline.
   if (op.kind === 'create') return applyCreate(ctx, deps, op);
   if (op.kind === 'update') return applyUpdate(ctx, deps, op);
   return applyDelete(ctx, deps, op);
@@ -582,25 +628,6 @@ export async function listConflictsService(
   return listConflictsForAuthor(ctx.prisma, authorId);
 }
 
-/** Resolve a conflict row. Throws if the conflict does not belong to the caller. */
-export type ConflictResolution = 'dropped' | 'kept_current' | 'accepted_proposed' | 'merged';
-
-export async function resolveConflictService(
-  ctx: RequestContext,
-  conflictId: string,
-  callerId: string,
-  resolution: ConflictResolution,
-) {
-  const conflict = await findConflictById(ctx.prisma, conflictId);
-  if (!conflict) throw new NotFoundError('conflict_not_found');
-  if (conflict.authorId !== callerId) throw new ForbiddenError('conflict_not_owned');
-  if (conflict.resolvedAt) {
-    // Idempotent — re-resolving is fine, return current state.
-    return { conflict, alreadyResolved: true };
-  }
-  await resolveConflict(ctx.prisma, conflictId, resolution);
-  return {
-    conflict: { ...conflict, resolvedAt: new Date(), resolution },
-    alreadyResolved: false,
-  };
-}
+// CONFL-001: conflict *resolution* (ownership + idempotency + audit) was
+// extracted to `sync-conflict.service.ts`. This module keeps only the read-side
+// listing; the route imports `resolveConflictService` from the new service.

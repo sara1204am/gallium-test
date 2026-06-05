@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
 import { Providers } from '@/components/Providers';
+import { SyncWorkerProvider } from '@/components/SyncWorkerProvider';
 import { buildContext } from '@/server/http/context';
 import { getSystemBranding } from '@/server/services/system-settings.service';
 // globals.css MUST load before the PrimeReact CSS: it declares the cascade
@@ -75,7 +76,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <NextTopLoader />
-        <Providers locale={locale} messages={messages} timeZone={timeZone ?? 'UTC'}>{children}</Providers>
+        <Providers locale={locale} messages={messages} timeZone={timeZone ?? 'UTC'}>
+          {/* SyncWorkerProvider connects the SharedWorker sync engine but only
+              starts flush/pull once the session is authenticated (SYN-004). */}
+          <SyncWorkerProvider>{children}</SyncWorkerProvider>
+        </Providers>
       </body>
     </html>
   );

@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 export default async function AdminIndexPage() {
   const cookieStore = await cookies();
-  if (!cookieStore.get('zn45_token')) {
+  if (!cookieStore.get('ga10_token')) {
     redirect('/login?next=/admin');
   }
 

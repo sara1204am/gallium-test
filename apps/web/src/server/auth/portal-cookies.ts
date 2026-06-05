@@ -6,8 +6,8 @@ import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 import { env } from '../env';
 
 export const PORTAL_COOKIE_NAMES = {
-  access: 'zn45_portal_token',
-  csrf: 'zn45_portal_csrf',
+  access: 'ga10_portal_token',
+  csrf: 'ga10_portal_csrf',
 } as const;
 
 const baseAttrs = {

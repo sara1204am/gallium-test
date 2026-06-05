@@ -33,7 +33,7 @@ async function tryCall<T>(
     ...(init.headers as Record<string, string>),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });

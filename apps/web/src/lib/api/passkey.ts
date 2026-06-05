@@ -27,7 +27,7 @@ async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: bool
     ...(init.headers as Record<string, string> | undefined),
   };
   if (opts.csrf) {
-    const csrf = readCookie('zn45_csrf');
+    const csrf = readCookie('ga10_csrf');
     if (csrf) headers['x-csrf-token'] = csrf;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });

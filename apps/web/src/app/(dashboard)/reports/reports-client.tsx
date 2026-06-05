@@ -605,7 +605,7 @@ function CreateTemplateForm({
     }
   }
 
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
 
   return (
     <form onSubmit={onSubmit} style={styles.createForm}>

@@ -50,7 +50,11 @@ export async function signAccessToken(claims: SignAccessClaims): Promise<string>
     .setAudience(STAFF_AUD)
     .setJti(randomUUID())
     .setIssuedAt()
-    .setExpirationTime(env.JWT_EXPIRES_IN)
+    // Sync v2 (F4): access tokens are short-lived (15 min default,
+    // ACCESS_TOKEN_TTL_SEC) and silently rotated via the opaque DB-backed
+    // refresh token. `JWT_EXPIRES_IN` is retained only for the legacy
+    // single-cookie flow / portal tokens.
+    .setExpirationTime(`${env.ACCESS_TOKEN_TTL_SEC}s`)
     .sign(secret);
 }
 

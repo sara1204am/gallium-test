@@ -13,6 +13,7 @@
 // `@/lib/api/library`; the server routes are owned by LU-2 and coded against
 // the LU-0 `@ga10/shared` contract.
 
+import type { SyncEntityTypeV2 } from '@ga10/shared';
 import { MULTIPART_PART_SIZE, MULTIPART_THRESHOLD } from '@ga10/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
@@ -27,6 +28,10 @@ import {
   presignMultipartPart,
   replaceFileInit,
 } from '@/lib/api/library';
+import { enqueueUploadOp } from '@/lib/db/upload-db';
+import { writeBlobTransfer } from '@/lib/opfs/worker-bridge';
+import { type UploadState, initialState, transition } from '@/lib/upload/state-machine';
+import { useConnectivityStore } from '@/store/connectivityStore';
 
 /** Concurrency cap — how many files upload at once (design §8.2). */
 export const MAX_CONCURRENT = 5;
@@ -52,7 +57,10 @@ export type UploadFileState =
   | 'scanning'
   | 'clean'
   | 'infected'
-  | 'error';
+  | 'error'
+  // UPL-007: the file was staged offline (written to OPFS + enqueued as an
+  // uploadOp). The upload worker uploads it transparently on reconnect.
+  | 'pending';
 
 /** A translatable error: a `library.upload.error.*` key plus ICU values. */
 export interface UploadError {
@@ -470,10 +478,64 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
     [patch],
   );
 
+  // ── Offline staging (UPL-007) ───────────────────────────────────────────────
+  // When the app is offline, write the file's bytes to OPFS and enqueue an
+  // `uploadOp`; the upload worker (`workers/upload.worker.ts`) drains the queue
+  // on reconnect. The per-file state-machine drives the badge to `pending`.
+  const stageOffline = useCallback(
+    async (entry: UploadFileEntry): Promise<void> => {
+      let machine: UploadState = transition(initialState, {
+        type: 'PICK',
+        file: entry.file,
+        entityType: 'library' satisfies SyncEntityTypeV2,
+        entityId: entry.id,
+      });
+      const uploadOpId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const opfsPath = `uploads/${uploadOpId}-${entry.file.name}`;
+
+      // Persist the bytes off-thread (transfer = zero copy), then enqueue.
+      const buffer = await entry.file.arrayBuffer();
+      await writeBlobTransfer(opfsPath, buffer);
+      await enqueueUploadOp({
+        id: uploadOpId,
+        entityType: 'library',
+        entityId: entry.id,
+        opfsPath,
+        fileName: entry.file.name,
+        fileMime: entry.file.type || 'application/octet-stream',
+        fileSize: entry.file.size,
+      });
+
+      machine = transition(machine, { type: 'OFFLINE_DETECTED', uploadOpId });
+      machine = transition(machine, { type: 'STAGED' });
+      void machine; // machine state mirrored onto the entry badge below
+      patch(entry.id, { state: 'pending', progress: 0, error: null });
+    },
+    [patch],
+  );
+
   // ── Per-file driver ────────────────────────────────────────────────────────
   // biome-ignore lint/correctness/useExhaustiveDependencies: `drain` is declared after `uploadOne` and itself calls `uploadOne` (a deliberate cycle); both are `useCallback`-stable so the forward reference is safe — adding it as a dep is impossible without a TDZ error.
   const uploadOne = useCallback(
     async (entry: UploadFileEntry): Promise<void> => {
+      // Offline branch: stage to OPFS + enqueue rather than hitting the network.
+      // Replace mode is online-only (it mutates an existing item server-side).
+      const offline = useConnectivityStore.getState().status === 'offline';
+      if (offline && !replaceItemId) {
+        try {
+          await stageOffline(entry);
+        } catch (e) {
+          patch(entry.id, { state: 'error', error: toUploadError(e, entry.file.name) });
+        } finally {
+          xhrMapRef.current.delete(entry.id);
+          activeRef.current -= 1;
+          setEntries((prev) => {
+            drain(prev);
+            return prev;
+          });
+        }
+        return;
+      }
       patch(entry.id, { state: 'uploading', progress: 0, error: null });
       try {
         if (entry.file.size > MULTIPART_THRESHOLD) {
@@ -499,7 +561,7 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
         });
       }
     },
-    [patch, uploadMultipart, uploadSinglePut],
+    [patch, uploadMultipart, uploadSinglePut, stageOffline, replaceItemId],
   );
 
   // Pulls queued ids while under the concurrency cap.
@@ -645,12 +707,16 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
   const isUploading = entries.some(
     (e) => e.state === 'uploading' || e.state === 'processing',
   );
-  const terminalStates: UploadFileState[] = ['clean', 'infected', 'error', 'scanning'];
+  // `pending` (staged offline) is terminal-and-successful for this session: the
+  // file is durably queued; the upload worker finishes it on reconnect.
+  const terminalStates: UploadFileState[] = ['clean', 'infected', 'error', 'scanning', 'pending'];
   const allTerminal =
     entries.length > 0 && entries.every((e) => terminalStates.includes(e.state));
-  const succeeded = entries.some((e) => e.state === 'clean' || e.state === 'scanning');
+  const succeeded = entries.some(
+    (e) => e.state === 'clean' || e.state === 'scanning' || e.state === 'pending',
+  );
   const doneCount = entries.filter(
-    (e) => e.state === 'clean' || e.state === 'scanning',
+    (e) => e.state === 'clean' || e.state === 'scanning' || e.state === 'pending',
   ).length;
 
   useEffect(() => {

@@ -22,7 +22,7 @@ import { BENEFICIARY_COLUMNS } from './_browser-schema';
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(rest.join('='));
+    if (k === 'ga10_csrf') return decodeURIComponent(rest.join('='));
   }
   return '';
 }

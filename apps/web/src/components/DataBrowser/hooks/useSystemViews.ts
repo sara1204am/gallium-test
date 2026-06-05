@@ -26,7 +26,7 @@ function readCookie(name: string): string | null {
 }
 
 async function apiFetch(path: string, init?: RequestInit) {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const res = await fetch(path, {
     credentials: 'include',
     headers: {

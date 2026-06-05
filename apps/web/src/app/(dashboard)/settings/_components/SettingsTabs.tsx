@@ -6,13 +6,14 @@ import { useTranslations } from 'next-intl';
 
 interface TabDef {
   href: string;
-  labelKey: 'navProfile' | 'navSecurity' | 'navBugReports';
+  labelKey: 'navProfile' | 'navSecurity' | 'navPushNotifications' | 'navBugReports';
   icon: string;
 }
 
 const TABS: TabDef[] = [
   { href: '/settings/profile', labelKey: 'navProfile', icon: 'pi pi-user' },
   { href: '/settings/security', labelKey: 'navSecurity', icon: 'pi pi-shield' },
+  { href: '/settings/push-notifications', labelKey: 'navPushNotifications', icon: 'pi pi-bell' },
   { href: '/settings/bug-reports', labelKey: 'navBugReports', icon: 'pi pi-bug' },
 ];
 
@@ -26,7 +27,7 @@ export function SettingsTabs() {
   const t = useTranslations('dashboardPages.settings');
 
   function isActive(href: string) {
-    return pathname === href || pathname.startsWith(href + '/');
+    return pathname === href || pathname.startsWith(`${href}/`);
   }
 
   return (

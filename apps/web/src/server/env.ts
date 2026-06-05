@@ -15,6 +15,19 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('1d'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  // Sync v2 (F4) — opaque DB-backed refresh tokens. The access JWT drops to
+  // 15 min and is silently refreshed (lib/auth/refresh-client.ts); the opaque
+  // refresh token lives 30 d and rotates on every use.
+  ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  // Sync v2 (F9 ROLLOUT) — hard cut for legacy v1 sync clients. An ISO 8601
+  // timestamp after which /api/sync/* rejects requests that do not send
+  // `X-Sync-Version: 2` with HTTP 503 `sync_v1_deprecated`. The literal
+  // 'never' (the default — kill switch ON) disables enforcement entirely, so
+  // v1 clients keep working; this is also the instant rollback (15-RUNBOOK §3.1).
+  // Set to deploy-time + 48h during the cutover. Validated as a string here;
+  // `assertSyncV2` (server/http/with-auth.ts) parses it into a cutoff instant.
+  SYNC_VERSION_CUTOFF: z.string().default('never'),
   // CSRF uses double-submit cookie (cookie value echoed in X-CSRF-Token header);
   // no server-side secret is required. CSRF_SECRET has been removed from the
   // schema — any existing .env entries are silently ignored by the app.

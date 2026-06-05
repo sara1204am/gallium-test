@@ -25,6 +25,10 @@ removed and now renders a "moved" notice.
 - `security/` — `security-client.tsx` + `_components/`: `PasskeyList`,
   `PasskeyRemoveDialog` (password re-auth + last-method warning),
   `RecoveryCodesSection` (copy / download / clipboard fallback).
+- `push-notifications/` — `page.tsx` + `push-optin-card.tsx` (PUSH-005). Browser
+  Web Push opt-in via `@/hooks/usePushSubscription` → `POST /api/push/subscribe`
+  (key from `GET /api/push/vapid-public-key`). i18n namespace
+  `dashboardPages.settings.pushNotifications.*`. Enable is online-only.
 - `bug-reports/` — `user-bug-reports-client.tsx` (DataTable + Load-more(5) +
   detail Dialog). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
@@ -39,9 +43,9 @@ removed and now renders a "moved" notice.
   `bugReporter.history.*` for bug reports). Add to `messages/en.json` (+ `es.json`),
   then `pnpm i18n:sync`.
 - Client → `@/lib/api/{user,passkey,client}` → Route Handlers (`withAuth`,
-  CSRF `zn45_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
+  CSRF `ga10_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
   route; never `fetch('/api/…')` from an RSC.
-- Mutations are online-only; controls disable offline via `@/hooks/useOnline`.
+- Mutations are online-only; controls disable offline via `@/hooks/useConnectivity` (`isOnline`).
 - Confirm dialogs use PrimeReact `confirmDialog`/`<ConfirmDialog>` with the
   **`settings-confirm` group** (the app mounts a bare default-group ConfirmDialog
   that otherwise collides).

@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -15,7 +17,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -241,7 +243,36 @@ export function exportUrl(format: ExportFormat, opts: Omit<ListContactsOpts, 'cu
 
 // ─── Contact CRUD ─────────────────────────────────────────────────────────────
 
+// DATA-007: addressBook is a USEFUL read-only-cache entity. Reads route through
+// `dataRepository` — online to `/api/address-book`, offline to the addressBook
+// syncSnapshot. Boolean/tag filters are applied in-memory offline.
 export async function listContacts(opts: ListContactsOpts = {}): Promise<ContactListResult> {
+  if (selectBackend() === 'offline') {
+    const items = await repoGetMany<Contact>('addressBook', {
+      where: {
+        ...(opts.officeId ? { officeId: opts.officeId } : {}),
+        ...(opts.contactTypeCt ? { contactTypeCt: opts.contactTypeCt } : {}),
+        ...(opts.status !== undefined ? { status: opts.status } : {}),
+        ...(opts.consentGiven !== undefined ? { consentGiven: opts.consentGiven } : {}),
+      },
+      search: opts.search,
+      limit: opts.limit,
+    });
+    const tags = opts.tags
+      ? Array.isArray(opts.tags)
+        ? opts.tags
+        : opts.tags.split(',')
+      : [];
+    const filtered = items.filter(
+      (c) =>
+        (tags.length === 0 || tags.every((t) => c.tags?.includes(t))) &&
+        (opts.hasEmail === undefined ||
+          (c.emails?.length > 0 || !!c.email) === opts.hasEmail) &&
+        (opts.hasPhone === undefined ||
+          (c.phones?.length > 0 || !!c.phone) === opts.hasPhone),
+    );
+    return { items: filtered, nextCursor: null };
+  }
   const p = new URLSearchParams();
   if (opts.cursor) p.set('cursor', opts.cursor);
   if (opts.limit) p.set('limit', String(opts.limit));
@@ -259,6 +290,11 @@ export async function listContacts(opts: ListContactsOpts = {}): Promise<Contact
 }
 
 export async function getContact(id: string): Promise<Contact> {
+  if (selectBackend() === 'offline') {
+    const row = await repoGetOne<Contact>('addressBook', id);
+    if (!row) throw new ApiError(404, 'not_found');
+    return row;
+  }
   return call(`/api/address-book/${encodeURIComponent(id)}`);
 }
 
@@ -351,7 +387,7 @@ export async function previewImport(
   if (opts.format) form.append('format', opts.format);
   if (opts.officeId) form.append('officeId', opts.officeId);
   if (opts.encoding) form.append('encoding', opts.encoding);
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const headers: Record<string, string> = {};
   if (csrf) headers['x-csrf-token'] = csrf;
   const res = await fetch('/api/address-book/import/preview', {

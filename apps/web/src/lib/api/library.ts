@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 import type {
   MultipartCompleteInput,
@@ -22,7 +24,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -127,6 +129,25 @@ export async function listLibrary(opts: {
   categoryCt?: string;
   officeId?: string;
 } = {}): Promise<LibraryListResult> {
+  // DATA-005: offline reads come from the `library` syncSnapshot (REG-006).
+  if (selectBackend() === 'offline') {
+    const items = await repoGetMany<LibraryItem>('library', {
+      where: {
+        ...(opts.type ? { type: opts.type } : {}),
+        ...(opts.status ? { status: opts.status } : {}),
+        ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
+        ...(opts.officeId ? { officeId: opts.officeId } : {}),
+      },
+      search: opts.search,
+      limit: opts.limit,
+    });
+    const filtered = items.filter(
+      (it) =>
+        (!opts.types || opts.types.length === 0 || opts.types.includes(it.type)) &&
+        (!opts.statuses || opts.statuses.length === 0 || opts.statuses.includes(it.status)),
+    );
+    return { items: filtered, nextCursor: null, total: filtered.length };
+  }
   const p = new URLSearchParams();
   const { types, statuses, ...scalar } = opts;
   for (const [k, v] of Object.entries(scalar)) {
@@ -185,6 +206,11 @@ export async function bulkTagItems(ids: string[], tags: string[]): Promise<BulkR
 }
 
 export async function getLibraryItem(id: string): Promise<LibraryItem> {
+  if (selectBackend() === 'offline') {
+    const item = await repoGetOne<LibraryItem>('library', id);
+    if (!item) throw new ApiError(404, 'not_found');
+    return item;
+  }
   return call(`/api/library/${encodeURIComponent(id)}`);
 }
 
@@ -336,7 +362,7 @@ export async function getRelatedItems(id: string): Promise<any> {
 
 export async function askLibraryItemStream(id: string, messages: any[]): Promise<Response> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  const c = readCookie('zn45_csrf');
+  const c = readCookie('ga10_csrf');
   if (c) headers['x-csrf-token'] = c;
   
   return fetch(`/api/library/${encodeURIComponent(id)}/ask`, {

@@ -30,7 +30,7 @@ Same hybrid-spec, multi-phase, in-place pattern as the offices and anonymizer re
 - Pagination = "Load more", page size **5** (prototype). Recovery codes: copy-all + download `.txt` + clipboard fallback, `xxxx-xxxx` hex, shown once. **Density skipped** (prototype-only). Auth gate uses a `getCurrentUser()` server helper (create if missing) replacing the cookie-only check.
 
 ## Conventions / gate (inherited)
-- `.claude/rules`: server Controller→Service→Repository; Zod `.strict()` in `src/server/http/schemas/`; `withAuth` + `verifyCsrf` (cookie `zn45_csrf` / header `x-csrf-token`); RHF+Zod forms (no raw useState); next-intl `useTranslations`; logical CSS props for RTL (`ms-/me-/ps-/pe-`); no inline styles; no hardcoded strings/colors.
+- `.claude/rules`: server Controller→Service→Repository; Zod `.strict()` in `src/server/http/schemas/`; `withAuth` + `verifyCsrf` (cookie `ga10_csrf` / header `x-csrf-token`); RHF+Zod forms (no raw useState); next-intl `useTranslations`; logical CSS props for RTL (`ms-/me-/ps-/pe-`); no inline styles; no hardcoded strings/colors.
 - **Gate = `pnpm --filter @ga10/web typecheck` zero NEW errors vs the branch baseline** (baseline TBD — dev is on zod 3.24.1 / @hookform/resolvers 3.9.1, the compatible combo).
 - e2e Playwright (admin@ga10.local / Admin123!Admin); dev server port 3650 → set `E2E_BASE_URL=http://localhost:3650`.
 - Migrations only with explicit OK before each `prisma migrate`.

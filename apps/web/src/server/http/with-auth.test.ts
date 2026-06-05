@@ -193,13 +193,13 @@ function makeRequest(method = 'GET', cookies = '', extraHeaders: Record<string, 
 }
 
 function cookieWith(token: string): string {
-  return `zn45_token=${token}`;
+  return `ga10_token=${token}`;
 }
 
 const csrfToken = 'csrf-test-token-value';
 function csrfCookieAndHeader(): { cookies: string; headers: Record<string, string> } {
   return {
-    cookies: `zn45_token=valid-token; zn45_csrf=${csrfToken}`,
+    cookies: `ga10_token=valid-token; ga10_csrf=${csrfToken}`,
     headers: { 'x-csrf-token': csrfToken },
   };
 }
@@ -226,7 +226,7 @@ beforeEach(() => {
 });
 
 describe('withAuth — no token cookie → 401', () => {
-  it('returns 401 when the zn45_token cookie is absent', async () => {
+  it('returns 401 when the ga10_token cookie is absent', async () => {
     // No cookie at all → requireAuth throws UnauthorizedError('token_missing').
     // verifyAccessToken is never reached, so no need to stub it differently.
     mockVerifyAccessToken.mockRejectedValue(new UnauthorizedError('token_missing'));
@@ -329,7 +329,7 @@ describe('withAuth — CSRF enforcement on mutations', () => {
     });
 
     const handler = withAuth(noopHandler);
-    const req = makeRequest('POST', `zn45_token=valid; zn45_csrf=aaa`, { 'x-csrf-token': 'bbb' });
+    const req = makeRequest('POST', `ga10_token=valid; ga10_csrf=aaa`, { 'x-csrf-token': 'bbb' });
     const res = await handler(req, defaultRouteCtx);
 
     expect(res.status).toBe(403);

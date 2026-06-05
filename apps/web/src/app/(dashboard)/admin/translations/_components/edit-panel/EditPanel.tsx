@@ -1139,7 +1139,7 @@ function KeyHistoryList({ keyId }: { keyId: string | null }) {
 
   const onRevert = async (id: string) => {
     try {
-      const csrf = document.cookie.split(';').find((c) => c.trim().startsWith('zn45_csrf='))?.split('=')[1];
+      const csrf = document.cookie.split(';').find((c) => c.trim().startsWith('ga10_csrf='))?.split('=')[1];
       const res = await fetch(`/api/translations/history/${id}/revert`, {
         method: 'POST',
         credentials: 'include',

@@ -4,6 +4,8 @@
  *
  * Phase 2 — Translation Manager rebuild.
  */
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -23,7 +25,7 @@ interface CallOptions extends Omit<RequestInit, 'body' | 'headers'> {
 }
 
 /**
- * P0-3 (auth timing): immediately after login the access cookie (`zn45_token`)
+ * P0-3 (auth timing): immediately after login the access cookie (`ga10_token`)
  * can momentarily be unreadable by the server when the very first
  * `/api/translations/*` request races the Set-Cookie propagation, yielding a
  * 401 `token_missing` that succeeds on a second attempt. We apply a single,
@@ -42,7 +44,7 @@ async function rawCall<T>(path: string, opts: CallOptions): Promise<T> {
     'content-type': 'application/json',
     ...(opts.headers ?? {}),
   };
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
 
   let url = path;
@@ -202,11 +204,35 @@ export interface SharedGroupRow {
 
 // ─── Keys ────────────────────────────────────────────────────────────────────
 
-export function listKeys(params: ListKeysParams = {}): Promise<ListKeysResponse> {
+// DATA-008: `translationKey` (with its embedded `translationValue`s in
+// `ApiKey.values`) is a USEFUL read-only-cache entity. Reads route through
+// `dataRepository` — online to `/api/translations/keys`, offline to the
+// translationKey syncSnapshot. Server-side filters (namespace/status/missingLang)
+// degrade to the cached set offline; basic search is applied in-memory.
+export async function listKeys(params: ListKeysParams = {}): Promise<ListKeysResponse> {
+  if (selectBackend() === 'offline') {
+    const keys = await repoGetMany<ApiKey>('translationKey', {
+      where: {
+        ...(params.namespace ? { namespace: params.namespace } : {}),
+      },
+      search: params.search,
+    });
+    return {
+      keys,
+      total: keys.length,
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? keys.length,
+    };
+  }
   return call<ListKeysResponse>('/api/translations/keys', { query: params as Record<string, string | number | boolean | undefined | null> });
 }
 
-export function getKey(id: string): Promise<ApiKey> {
+export async function getKey(id: string): Promise<ApiKey> {
+  if (selectBackend() === 'offline') {
+    const row = await repoGetOne<ApiKey>('translationKey', id);
+    if (!row) throw new ApiError(404, 'not_found');
+    return row;
+  }
   return call<ApiKey>(`/api/translations/keys/${id}`);
 }
 
@@ -329,7 +355,7 @@ export async function importAnalyze(files: File[]): Promise<ImportAnalysis> {
   const form = new FormData();
   for (const f of files) form.append(f.name, f);
   const headers: Record<string, string> = {};
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
   const res = await fetch('/api/translations/import', {
     method: 'POST',

@@ -1168,7 +1168,7 @@ export const GET = withAuth(
 - [ ] **Step 2: Smoke test.** Run dev server in another shell (`pnpm --filter @ga10/web dev`), then:
 
 ```bash
-curl -sS -b zn45_token=<superadmin-token> http://localhost:3000/api/admin/system-settings | jq .themes
+curl -sS -b ga10_token=<superadmin-token> http://localhost:3000/api/admin/system-settings | jq .themes
 ```
 
 Expected: returns themes block.

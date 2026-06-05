@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api/client';
 import { uploadProfilePhoto, deleteProfilePhoto, type UserProfile } from '@/lib/api/user';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useToast } from '@/context/ToastContext';
-import { useOnline } from '@/hooks/useOnline';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { SettingsSection } from '../../_components/SettingsSection';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
@@ -18,7 +18,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 export function ProfilePhotoCard({ profile }: { profile: UserProfile }) {
   const t = useTranslations('dashboardPages.settings.profile');
   const toast = useToast();
-  const online = useOnline();
+  const { isOnline: online } = useConnectivity();
   const queryClient = useQueryClient();
 
   const inputRef = useRef<HTMLInputElement>(null);

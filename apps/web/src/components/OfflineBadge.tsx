@@ -1,35 +1,40 @@
 'use client';
 
-import { useOfflineSync } from '@/hooks/useOfflineSync';
+// UX-005 — OfflineBadge v2.
+//
+// Reads the unified `useConnectivity()` snapshot (syncStore + connectivityStore)
+// instead of the legacy `useOfflineSync()` hook. Hidden when online with an
+// empty outbox; otherwise a cloud/sync icon with the pending count and an
+// accessible label.
+import { useTranslations } from 'next-intl';
+import { useConnectivity } from '@/hooks/useConnectivity';
 
 export function OfflineBadge() {
-  const { pendingCount, isOnline } = useOfflineSync();
+  const { status, pendingCount } = useConnectivity();
+  const t = useTranslations('offline');
+  const offline = status === 'offline' || status === 'session_expired';
 
-  if (isOnline && pendingCount === 0) return null;
+  if (!offline && pendingCount === 0) return null;
+
+  const label = t('badgeLabel', { count: pendingCount });
 
   return (
     <div className="relative flex items-center">
       <button
         type="button"
-        title={
-          !isOnline
-            ? `Offline — ${pendingCount} operation${pendingCount !== 1 ? 's' : ''} queued`
-            : `${pendingCount} operation${pendingCount !== 1 ? 's' : ''} syncing`
-        }
+        title={label}
         className={[
           'p-2 rounded-md transition-colors flex items-center gap-1',
-          !isOnline
-            ? 'text-red-500 hover:bg-red-50'
-            : 'text-amber-500 hover:bg-amber-50',
+          offline ? 'text-red-500 hover:bg-red-50' : 'text-amber-500 hover:bg-amber-50',
         ].join(' ')}
-        aria-label={`${pendingCount} pending offline operations`}
+        aria-label={label}
       >
-        <i className={`text-sm ${!isOnline ? 'pi pi-wifi' : 'pi pi-sync'}`} />
+        <i className={`text-sm ${offline ? 'pi pi-cloud' : 'pi pi-sync'}`} aria-hidden="true" />
         {pendingCount > 0 && (
           <span
             className={[
               'text-[10px] font-bold leading-none px-1 py-0.5 rounded-full min-w-[16px] text-center text-white',
-              !isOnline ? 'bg-red-500' : 'bg-amber-500',
+              offline ? 'bg-red-500' : 'bg-amber-500',
             ].join(' ')}
           >
             {pendingCount > 99 ? '99+' : pendingCount}

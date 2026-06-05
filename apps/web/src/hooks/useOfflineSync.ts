@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { startSyncEngine, stopSyncEngine, subscribeSyncPending, flushOfflineQueue } from '@/lib/sync/sync-engine';
-import { enqueueOp } from '@/lib/db/offline-db';
 
-export interface OfflineRequest {
-  url: string;
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  body?: unknown;
-  headers?: Record<string, string>;
-}
-
+/**
+ * Legacy offline-sync hook. Exposes the pending count + online flag and drives
+ * the main-thread sync engine lifecycle.
+ *
+ * UX-002: the dead `queueRequest` helper (a never-called HTTP-replay enqueue
+ * over the old `enqueueOp` ops table) was removed. New code reads connectivity
+ * via `useConnectivity()` and enqueues ops through the sync worker, not here.
+ */
 export function useOfflineSync() {
   const [pendingCount, setPendingCount] = useState(0);
   // Start `true` so SSR and the first client render agree. On the server
@@ -34,30 +34,9 @@ export function useOfflineSync() {
     };
   }, []);
 
-  async function queueRequest(req: OfflineRequest): Promise<void> {
-    const csrfCookie = document.cookie
-      .split(';')
-      .map((c) => c.trim())
-      .find((c) => c.startsWith('zn45_csrf='));
-    const csrf = csrfCookie ? decodeURIComponent(csrfCookie.split('=')[1] ?? '') : '';
-
-    await enqueueOp({
-      url: req.url,
-      method: req.method,
-      body: req.body ? JSON.stringify(req.body) : '',
-      headers: {
-        'content-type': 'application/json',
-        ...(csrf ? { 'x-csrf-token': csrf } : {}),
-        ...req.headers,
-      },
-    });
-    setPendingCount((n) => n + 1);
-  }
-
   return {
     isOnline,
     pendingCount,
-    queueRequest,
     flush: flushOfflineQueue,
   };
 }

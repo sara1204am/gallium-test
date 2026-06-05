@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Tooltip } from 'primereact/tooltip';
-import { useOnlineStatus } from '@/components/DataBrowser/hooks/useOnlineStatus';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { ExportDialog } from './ExportDialog';
 
 export interface ExportButtonProps {
@@ -18,7 +18,7 @@ export interface ExportButtonProps {
 
 export function ExportButton({ formId }: ExportButtonProps) {
   const t = useTranslations('formEngine.export');
-  const isOnline = useOnlineStatus();
+  const { isOnline } = useConnectivity();
   const [dialogVisible, setDialogVisible] = useState(false);
 
   return (

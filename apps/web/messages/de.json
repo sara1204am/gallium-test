@@ -1741,7 +1741,22 @@
         "movedDesc": "Die Darstellungseinstellungen befinden sich jetzt in der oberen Leiste. Verwenden Sie die Themenschaltfläche oben auf jeder Seite.",
         "movedBack": "Zum Profil"
       },
-      "navBugReports": "Meine Fehlerberichte"
+      "navBugReports": "Meine Fehlerberichte",
+      "navPushNotifications": "Notifications",
+      "pushNotifications": {
+        "title": "Push notifications",
+        "subtitle": "Get alerts on this device even when Gallium is closed.",
+        "sectionTitle": "Browser notifications",
+        "sectionDescription": "Enable push notifications to receive alerts on this device.",
+        "enable": "Enable notifications",
+        "enabling": "Enabling…",
+        "disable": "Disable on this device",
+        "statusSubscribed": "Notifications are enabled on this device.",
+        "statusIdle": "Notifications are not enabled on this device.",
+        "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
+        "statusUnsupported": "This browser does not support push notifications.",
+        "statusError": "Something went wrong. Please try again."
+      }
     },
     "sync": {
       "title": "Synchronisierungskonflikte",
@@ -1757,7 +1772,17 @@
       "yourChange": "Ihre vorgeschlagene Änderung",
       "keepServer": "Diese behalten",
       "overwrite": "Mit meiner überschreiben",
-      "baseValue": "Basiswert"
+      "baseValue": "Basiswert",
+      "base": "Base",
+      "server": "Server",
+      "yours": "Yours",
+      "merge": "Merge…",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "mergeHint": "Edit each field, then apply to push your merged values.",
+      "ariaConflict": "Conflict for {entity}",
+      "resolved": "Resolved",
+      "invalidJson": "Invalid value (must be valid JSON)."
     }
   },
   "adminPages": {
@@ -2970,6 +2995,30 @@
         "saving": "Saving…",
         "saved": "Style saved"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     }
   },
   "accessPages": {
@@ -3247,6 +3296,11 @@
       "email": "E-Mail",
       "password": "Passwort",
       "submit": "Anmelden"
+    },
+    "session": {
+      "expiredTitle": "Sitzung abgelaufen",
+      "expiredMessage": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren. Nicht synchronisierte Änderungen bleiben bis dahin erhalten.",
+      "loginAgain": "Erneut anmelden"
     }
   },
   "portal": {
@@ -5523,7 +5577,8 @@
         "scanning": "Wird auf Viren gescannt…",
         "clean": "Bereit",
         "infected": "Bedrohung erkannt",
-        "error": "Fehler"
+        "error": "Fehler",
+        "pending": "Offline in Warteschlange – wird beim Wiederverbinden hochgeladen"
       },
       "progressSummary": "{done} von {total} Dateien hochgeladen",
       "allDone": "Alle Dateien hochgeladen.",
@@ -6939,6 +6994,70 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    }
+  },
+  "offline": {
+    "offline": {
+      "title": "Sie sind offline",
+      "body": "Änderungen werden lokal gespeichert und bei erneuter Verbindung synchronisiert."
+    },
+    "syncing": {
+      "title": "Änderungen werden synchronisiert",
+      "body": "Ihre Offline-Änderungen werden an den Server gesendet."
+    },
+    "unstable": {
+      "title": "Instabile Verbindung",
+      "body": "Live-Updates sind unterbrochen; wir versuchen es weiter."
+    },
+    "session_expired": {
+      "title": "Sitzung abgelaufen",
+      "body": "Bitte melden Sie sich erneut an, um die Synchronisierung fortzusetzen."
+    },
+    "error": {
+      "title": "Synchronisierungsfehler",
+      "body": "Beim Synchronisieren ist ein Fehler aufgetreten. Wir versuchen es automatisch erneut."
+    },
+    "pending": "{count, plural, one {# ausstehende Änderung} other {# ausstehende Änderungen}}",
+    "deadCount": "{count, plural, one {# Änderung erfordert Aufmerksamkeit} other {# Änderungen erfordern Aufmerksamkeit}}",
+    "viewConflicts": "Überprüfen",
+    "badgeLabel": "{count, plural, one {# ausstehender Offline-Vorgang} other {# ausstehende Offline-Vorgänge}}",
+    "ws": {
+      "reconnecting": "Verbindung wird wiederhergestellt…",
+      "disconnected": "Offline — Live-Updates nicht verfügbar. Verbindung wird wiederhergestellt…"
+    },
+    "storage": {
+      "warnMessage": "Der Offline-Speicher wird knapp. Geben Sie Speicher frei, um weiter Dateien offline zu speichern.",
+      "blockMessage": "Der Offline-Speicher ist voll. Geben Sie Speicher frei, um weitere Dateien offline zu speichern.",
+      "freeUpCta": "Speicher freigeben"
+    }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "Eine neue Version ist verfügbar.",
+      "updateNow": "Jetzt aktualisieren",
+      "later": "Später",
+      "blockingTitle": "Nicht synchronisierte Änderungen",
+      "blockingMessage": "Sie haben {count, plural, one {# nicht synchronisierte Änderung} other {# nicht synchronisierte Änderungen}}. Trotzdem aktualisieren?",
+      "updateAnyway": "Trotzdem aktualisieren"
+    },
+    "install": {
+      "title": "Gallium installieren",
+      "description": "Installieren Sie die App für schnelleren Zugriff und Offline-Nutzung.",
+      "installButton": "Installieren",
+      "dismiss": "Jetzt nicht",
+      "iosTitle": "Zum Home-Bildschirm hinzufügen",
+      "iosInstructions": "Tippen Sie auf die Teilen-Schaltfläche und wählen Sie dann \"Zum Home-Bildschirm\"."
+    },
+    "modeBanner": {
+      "title": "Sie verwenden Gallium als App",
+      "description": "Ihre Arbeit wird auf diesem Gerät gespeichert und automatisch synchronisiert, sobald Sie online sind. Einige Bereiche benötigen weiterhin eine Verbindung.",
+      "dismiss": "Verstanden"
+    },
+    "updateRequired": {
+      "title": "Update erforderlich",
+      "message": "Ein erforderliches Update ist bereit. Die App muss neu geladen werden, um weiterzuarbeiten.",
+      "countdown": "Update in {seconds} {seconds, plural, one {Sekunde} other {Sekunden}}…",
+      "updateNow": "Jetzt aktualisieren"
     }
   }
 }

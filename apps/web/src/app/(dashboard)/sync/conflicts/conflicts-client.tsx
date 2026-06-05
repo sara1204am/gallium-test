@@ -1,8 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+// CONFL-002 — conflicts list client.
+//
+// Loads unresolved conflicts, groups the flat per-field rows by entity, and
+// renders one <SyncConflictCard /> per entity (the per-conflict UI was inline
+// here before; it now lives in the extracted card component). On resolve it
+// POSTs to /api/sync/conflicts/:id/resolve and, for overwrite/merge, enqueues a
+// follow-up op via the sync engine that writes the chosen value.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { syncEngine } from '@/lib/sync/sync-engine';
+import { readCsrf } from '@/lib/csrf';
+import type { SyncEntityType } from '@/lib/db/offline-db';
+import {
+  type CardResolution,
+  type FieldConflict,
+  type GroupedConflict,
+  SyncConflictCard,
+} from '@/components/SyncConflictCard';
 
 interface ServerConflict {
   id: string;
@@ -17,19 +32,34 @@ interface ServerConflict {
   resolvedAt: string | null;
 }
 
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
-  }
-  return '';
-}
+// Entity types the local sync engine can currently enqueue a follow-up op for.
+// The engine's queueOp accepts only 'beneficiary' today (offline-db
+// SyncEntityType); other writable entities resolve server-side without a local
+// follow-up until the engine widens. The card still renders every entity type.
+const QUEUEABLE: ReadonlySet<string> = new Set<SyncEntityType>(['beneficiary']);
 
-function format(v: unknown): string {
-  if (v === null || v === undefined) return '∅';
-  if (typeof v === 'string') return v;
-  return JSON.stringify(v);
+function groupConflicts(rows: ServerConflict[]): GroupedConflict[] {
+  const groups = new Map<string, GroupedConflict>();
+  for (const r of rows) {
+    const key = `${r.entityType}::${r.entityId}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = { entityType: r.entityType, entityId: r.entityId, fields: [] };
+      groups.set(key, group);
+    }
+    const field: FieldConflict = {
+      id: r.id,
+      opId: r.opId,
+      field: r.field,
+      baseValue: r.baseValue,
+      currentValue: r.currentValue,
+      proposedValue: r.proposedValue,
+      detectedAt: r.detectedAt,
+      resolvedAt: r.resolvedAt,
+    };
+    group.fields.push(field);
+  }
+  return [...groups.values()];
 }
 
 export function ConflictsClient() {
@@ -47,149 +77,76 @@ export function ConflictsClient() {
     }
     const body = (await res.json()) as { items: ServerConflict[] };
     setItems(body.items);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function resolve(
-    conflict: ServerConflict,
-    resolution: 'kept_current' | 'accepted_proposed',
-  ) {
-    setBusyId(conflict.id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/sync/conflicts/${conflict.id}/resolve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
-        body: JSON.stringify({ resolution, value: conflict.proposedValue }),
-      });
-      if (!res.ok) {
-        setError(t('sync.resolveError'));
-        return;
-      }
-      // For `accepted_proposed`, enqueue a follow-up op that writes the user's
-      // pick. We have to look up the current server version first (in real
-      // use, the snapshot is already in Dexie; here we just refetch).
-      if (resolution === 'accepted_proposed') {
-        try {
-          await syncEngine.queueOp({
-            entityType: 'beneficiary',
-            entityId: conflict.entityId,
-            kind: 'update',
-            fields: { [conflict.field]: conflict.proposedValue },
-            baseVersion: null, // server will re-merge or accept based on current
-          });
-        } catch {
-          // Best-effort follow-up. The user can also retry from the record page.
+  const resolve = useCallback(
+    async (
+      group: GroupedConflict,
+      field: FieldConflict,
+      resolution: CardResolution,
+      value?: unknown,
+    ) => {
+      setBusyId(field.id);
+      setError(null);
+      try {
+        const res = await fetch(`/api/sync/conflicts/${field.id}/resolve`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
+          body: JSON.stringify({ resolution, value }),
+        });
+        if (!res.ok) {
+          setError(t('sync.resolveError'));
+          return;
         }
+        // For overwrite/merge, enqueue a follow-up op that writes the user's pick
+        // (only for writable entity types). Best-effort: the user can also retry
+        // from the record page.
+        if (
+          (resolution === 'accepted_proposed' || resolution === 'merged') &&
+          QUEUEABLE.has(group.entityType)
+        ) {
+          try {
+            await syncEngine.queueOp({
+              entityType: group.entityType as SyncEntityType,
+              entityId: group.entityId,
+              kind: 'update',
+              fields: { [field.field]: value },
+              baseVersion: null,
+            });
+          } catch {
+            // swallow — follow-up is best-effort
+          }
+        }
+        await load();
+      } finally {
+        setBusyId(null);
       }
-      await load();
-    } finally {
-      setBusyId(null);
-    }
-  }
+    },
+    [load, t],
+  );
 
-  if (error) return <p style={styles.error}>{error}</p>;
-  if (items === null) return <p style={styles.muted}>{t('sync.loading')}</p>;
-  if (items.length === 0) return <p style={styles.muted}>{t('sync.empty')}</p>;
+  const grouped = useMemo(() => (items ? groupConflicts(items) : []), [items]);
+
+  if (error) return <p className="text-sm text-[var(--color-danger)]">{error}</p>;
+  if (items === null) return <p className="text-sm text-[var(--color-muted)]">{t('sync.loading')}</p>;
+  if (items.length === 0) return <p className="text-sm text-[var(--color-muted)]">{t('sync.empty')}</p>;
 
   return (
-    <ul style={styles.list}>
-      {items.map((c) => (
-        <li key={c.id} style={styles.card}>
-          <header style={styles.cardHead}>
-            <div>
-              <strong>{c.entityType}</strong>
-              <span style={styles.muted}> · {c.entityId.slice(0, 8)}</span>
-            </div>
-            <span style={styles.muted}>
-              {t('sync.detected', { date: new Date(c.detectedAt).toLocaleString() })}
-            </span>
-          </header>
-          <div style={styles.field}>{t('sync.field')}: <code>{c.field}</code></div>
-          <div style={styles.row}>
-            <div style={styles.col}>
-              <div style={styles.colHead}>{t('sync.serverVersion')}</div>
-              <pre style={styles.value}>{format(c.currentValue)}</pre>
-              <button
-                type="button"
-                disabled={busyId === c.id}
-                onClick={() => resolve(c, 'kept_current')}
-                style={styles.btn}
-              >
-                {t('sync.keepServer')}
-              </button>
-            </div>
-            <div style={styles.col}>
-              <div style={styles.colHead}>{t('sync.yourChange')}</div>
-              <pre style={styles.value}>{format(c.proposedValue)}</pre>
-              <button
-                type="button"
-                disabled={busyId === c.id}
-                onClick={() => resolve(c, 'accepted_proposed')}
-                style={{ ...styles.btn, ...styles.btnPrimary }}
-              >
-                {t('sync.overwrite')}
-              </button>
-            </div>
-          </div>
-          <div style={styles.muted}>
-            {t('sync.baseValue')}: <code>{format(c.baseValue)}</code>
-          </div>
+    <ul className="m-0 flex list-none flex-col gap-4 p-0">
+      {grouped.map((group) => (
+        <li key={`${group.entityType}::${group.entityId}`}>
+          <SyncConflictCard
+            conflict={group}
+            busyId={busyId}
+            onResolve={(field, resolution, value) => void resolve(group, field, resolution, value)}
+          />
         </li>
       ))}
     </ul>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  list: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 16 },
-  card: {
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: 16,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 10,
-  },
-  cardHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  field: { fontSize: 14 },
-  row: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
-  col: {
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: 10,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 6,
-  },
-  colHead: { fontSize: 12, fontWeight: 600, color: 'var(--color-muted)' },
-  value: {
-    background: '#f9fafb',
-    borderRadius: 4,
-    padding: '6px 8px',
-    margin: 0,
-    fontSize: 13,
-    whiteSpace: 'pre-wrap',
-    wordBreak: 'break-word',
-  },
-  btn: {
-    background: 'transparent',
-    color: 'var(--color-fg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '6px 10px',
-    fontSize: 13,
-    cursor: 'pointer',
-  },
-  btnPrimary: {
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-  },
-  muted: { color: 'var(--color-muted)', fontSize: 13 },
-  error: { color: 'var(--color-danger)', fontSize: 14 },
-};

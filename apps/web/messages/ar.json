@@ -1741,7 +1741,22 @@
         "movedDesc": "أصبحت إعدادات المظهر الآن في الشريط العلوي. استخدم زر السمة أعلى أي صفحة.",
         "movedBack": "الانتقال إلى الملف الشخصي"
       },
-      "navBugReports": "تقارير الأخطاء الخاصة بي"
+      "navBugReports": "تقارير الأخطاء الخاصة بي",
+      "navPushNotifications": "Notifications",
+      "pushNotifications": {
+        "title": "Push notifications",
+        "subtitle": "Get alerts on this device even when Gallium is closed.",
+        "sectionTitle": "Browser notifications",
+        "sectionDescription": "Enable push notifications to receive alerts on this device.",
+        "enable": "Enable notifications",
+        "enabling": "Enabling…",
+        "disable": "Disable on this device",
+        "statusSubscribed": "Notifications are enabled on this device.",
+        "statusIdle": "Notifications are not enabled on this device.",
+        "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
+        "statusUnsupported": "This browser does not support push notifications.",
+        "statusError": "Something went wrong. Please try again."
+      }
     },
     "sync": {
       "title": "تعارضات المزامنة",
@@ -1757,7 +1772,17 @@
       "yourChange": "تغييرك المقترح",
       "keepServer": "الاحتفاظ بهذا",
       "overwrite": "الكتابة فوق بنسختي",
-      "baseValue": "القيمة الأساسية"
+      "baseValue": "القيمة الأساسية",
+      "base": "Base",
+      "server": "Server",
+      "yours": "Yours",
+      "merge": "Merge…",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "mergeHint": "Edit each field, then apply to push your merged values.",
+      "ariaConflict": "Conflict for {entity}",
+      "resolved": "Resolved",
+      "invalidJson": "Invalid value (must be valid JSON)."
     }
   },
   "adminPages": {
@@ -2970,6 +2995,30 @@
         "saving": "Saving…",
         "saved": "Style saved"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     }
   },
   "accessPages": {
@@ -3247,6 +3296,11 @@
       "email": "البريد الإلكتروني",
       "password": "كلمة المرور",
       "submit": "دخول"
+    },
+    "session": {
+      "expiredTitle": "انتهت الجلسة",
+      "expiredMessage": "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى للمتابعة. يتم الاحتفاظ بأي تغييرات غير متزامنة حتى ذلك الحين.",
+      "loginAgain": "تسجيل الدخول مرة أخرى"
     }
   },
   "portal": {
@@ -5523,7 +5577,8 @@
         "scanning": "جاري البحث عن الفيروسات…",
         "clean": "جاهز",
         "infected": "تم اكتشاف تهديد",
-        "error": "خطأ"
+        "error": "خطأ",
+        "pending": "في قائمة الانتظار دون اتصال — سيتم الرفع عند إعادة الاتصال"
       },
       "progressSummary": "{done} من {total} ملفات تم تحميلها",
       "allDone": "تم تحميل جميع الملفات.",
@@ -6939,6 +6994,70 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    }
+  },
+  "offline": {
+    "offline": {
+      "title": "أنت غير متصل",
+      "body": "يتم حفظ التغييرات محليًا وستتم المزامنة عند إعادة الاتصال."
+    },
+    "syncing": {
+      "title": "جارٍ مزامنة التغييرات",
+      "body": "يتم إرسال تغييراتك غير المتصلة إلى الخادم."
+    },
+    "unstable": {
+      "title": "اتصال غير مستقر",
+      "body": "توقفت التحديثات المباشرة؛ نواصل المحاولة."
+    },
+    "session_expired": {
+      "title": "انتهت الجلسة",
+      "body": "يرجى تسجيل الدخول مرة أخرى لمتابعة المزامنة."
+    },
+    "error": {
+      "title": "خطأ في المزامنة",
+      "body": "حدث خطأ أثناء المزامنة. سنحاول مرة أخرى تلقائيًا."
+    },
+    "pending": "{count, plural, one {# تغيير معلق} other {# تغييرات معلقة}}",
+    "deadCount": "{count, plural, one {# تغيير يحتاج إلى انتباه} other {# تغييرات تحتاج إلى انتباه}}",
+    "viewConflicts": "مراجعة",
+    "badgeLabel": "{count, plural, one {# عملية معلقة دون اتصال} other {# عمليات معلقة دون اتصال}}",
+    "ws": {
+      "reconnecting": "جارٍ إعادة الاتصال…",
+      "disconnected": "غير متصل — التحديثات المباشرة غير متاحة. جارٍ إعادة الاتصال…"
+    },
+    "storage": {
+      "warnMessage": "مساحة التخزين دون اتصال على وشك النفاد. حرّر بعض المساحة لمتابعة حفظ الملفات دون اتصال.",
+      "blockMessage": "امتلأت مساحة التخزين دون اتصال. حرّر بعض المساحة لحفظ المزيد من الملفات دون اتصال.",
+      "freeUpCta": "تحرير مساحة"
+    }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "يتوفر إصدار جديد.",
+      "updateNow": "تحديث الآن",
+      "later": "لاحقًا",
+      "blockingTitle": "تغييرات غير متزامنة",
+      "blockingMessage": "لديك {count, plural, zero {# تغييرات} one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييرًا} other {# تغيير}} لم تتم مزامنتها بعد. هل تريد التحديث على أي حال؟",
+      "updateAnyway": "تحديث على أي حال"
+    },
+    "install": {
+      "title": "تثبيت Gallium",
+      "description": "ثبّت التطبيق للوصول الأسرع والاستخدام دون اتصال.",
+      "installButton": "تثبيت",
+      "dismiss": "ليس الآن",
+      "iosTitle": "إضافة إلى الشاشة الرئيسية",
+      "iosInstructions": "اضغط على زر المشاركة ثم اختر \"إضافة إلى الشاشة الرئيسية\"."
+    },
+    "modeBanner": {
+      "title": "أنت تستخدم Gallium كتطبيق",
+      "description": "يتم حفظ عملك على هذا الجهاز ويُزامَن تلقائيًا عندما تكون متصلاً بالإنترنت. لا تزال بعض الأقسام بحاجة إلى اتصال.",
+      "dismiss": "حسنًا"
+    },
+    "updateRequired": {
+      "title": "التحديث مطلوب",
+      "message": "يتوفر تحديث مطلوب. يجب إعادة تحميل التطبيق للمتابعة.",
+      "countdown": "التحديث خلال {seconds} {seconds, plural, one {ثانية} other {ثوانٍ}}…",
+      "updateNow": "التحديث الآن"
     }
   }
 }

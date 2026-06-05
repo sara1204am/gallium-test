@@ -2686,6 +2686,21 @@
         "movedTitle": "This page has moved",
         "movedDesc": "Appearance settings now live in the top bar. Use the theme button at the top of any page.",
         "movedBack": "Go to Profile"
+      },
+      "navPushNotifications": "Notifications",
+      "pushNotifications": {
+        "title": "Push notifications",
+        "subtitle": "Get alerts on this device even when Gallium is closed.",
+        "sectionTitle": "Browser notifications",
+        "sectionDescription": "Enable push notifications to receive alerts on this device.",
+        "enable": "Enable notifications",
+        "enabling": "Enabling…",
+        "disable": "Disable on this device",
+        "statusSubscribed": "Notifications are enabled on this device.",
+        "statusIdle": "Notifications are not enabled on this device.",
+        "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
+        "statusUnsupported": "This browser does not support push notifications.",
+        "statusError": "Something went wrong. Please try again."
       }
     },
     "sync": {
@@ -2702,7 +2717,17 @@
       "yourChange": "Your proposed change",
       "keepServer": "Keep this",
       "overwrite": "Overwrite with mine",
-      "baseValue": "Base value"
+      "baseValue": "Base value",
+      "base": "Base",
+      "server": "Server",
+      "yours": "Yours",
+      "merge": "Merge…",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "mergeHint": "Edit each field, then apply to push your merged values.",
+      "ariaConflict": "Conflict for {entity}",
+      "resolved": "Resolved",
+      "invalidJson": "Invalid value (must be valid JSON)."
     }
   },
   "adminLogs": {
@@ -3932,6 +3957,30 @@
         "saving": "Saving…",
         "saved": "Style saved"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     }
   },
   "accessPages": {
@@ -4360,6 +4409,11 @@
       "email": "Email",
       "password": "Password",
       "submit": "Sign in"
+    },
+    "session": {
+      "expiredTitle": "Session expired",
+      "expiredMessage": "Your session has expired. Please sign in again to continue. Any unsynced changes are kept until you do.",
+      "loginAgain": "Sign in again"
     }
   },
   "portal": {
@@ -6473,7 +6527,8 @@
         "scanning": "Scanning for viruses…",
         "clean": "Ready",
         "infected": "Threat detected",
-        "error": "Failed"
+        "error": "Failed",
+        "pending": "Queued offline — will upload when reconnected"
       },
       "progressSummary": "{done} of {total} files uploaded",
       "allDone": "All files uploaded.",
@@ -6897,6 +6952,70 @@
         "label": "Standalone forms",
         "description": "Surface published forms as public landing pages, widgets, or single-use links."
       }
+    }
+  },
+  "offline": {
+    "offline": {
+      "title": "You are offline",
+      "body": "Changes are saved locally and will sync when you reconnect."
+    },
+    "syncing": {
+      "title": "Syncing changes",
+      "body": "Your offline changes are being sent to the server."
+    },
+    "unstable": {
+      "title": "Connection unstable",
+      "body": "Live updates are interrupted; we keep retrying."
+    },
+    "session_expired": {
+      "title": "Session expired",
+      "body": "Please sign in again to continue syncing."
+    },
+    "error": {
+      "title": "Sync error",
+      "body": "Something went wrong while syncing. We will retry automatically."
+    },
+    "pending": "{count, plural, one {# pending change} other {# pending changes}}",
+    "deadCount": "{count, plural, one {# change needs attention} other {# changes need attention}}",
+    "viewConflicts": "Review",
+    "badgeLabel": "{count, plural, one {# pending offline operation} other {# pending offline operations}}",
+    "ws": {
+      "reconnecting": "Reconnecting…",
+      "disconnected": "Offline — live updates unavailable. Reconnecting…"
+    },
+    "storage": {
+      "warnMessage": "Offline storage is running low. Free up space to keep saving files offline.",
+      "blockMessage": "Offline storage is full. Free up space to save more files offline.",
+      "freeUpCta": "Free up space"
+    }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "A new version is available.",
+      "updateNow": "Update now",
+      "later": "Later",
+      "blockingTitle": "Unsynced changes",
+      "blockingMessage": "You have {count, plural, one {# change} other {# changes}} that haven't synced yet. Update anyway?",
+      "updateAnyway": "Update anyway"
+    },
+    "install": {
+      "title": "Install Gallium",
+      "description": "Install the app for faster access and offline use.",
+      "installButton": "Install",
+      "dismiss": "Not now",
+      "iosTitle": "Add to Home Screen",
+      "iosInstructions": "Tap the Share button, then choose \"Add to Home Screen\"."
+    },
+    "modeBanner": {
+      "title": "You're running Gallium as an app",
+      "description": "Your work is saved on this device and syncs automatically when you're online. Some sections still need a connection.",
+      "dismiss": "Got it"
+    },
+    "updateRequired": {
+      "title": "Update required",
+      "message": "A required update is ready. The app must reload to continue working.",
+      "countdown": "Updating in {seconds} {seconds, plural, one {second} other {seconds}}…",
+      "updateNow": "Update now"
     }
   }
 }
