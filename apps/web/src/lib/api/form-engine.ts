@@ -24,6 +24,9 @@ import type {
   PackageWarnings,
   WorkbenchForm,
 } from '@ga10/shared';
+import { repoGetMany } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
+import { getCachedFormDefinition } from '@/lib/db/offline-db';
 import { ApiError } from './client';
 
 function readCookie(name: string): string | null {
@@ -776,11 +779,66 @@ export interface ResolverPayload {
   initialValues: Record<string, unknown> | null;
 }
 
-/** GET /api/form-engine/resolve/:formId — schema + catalogs + i18n + values. */
+// ─── Form-engine i18n cache (DATA-009) ──────────────────────────────────────
+// `formEngineTranslation` is a USEFUL read-only-cache entity with no standalone
+// collection endpoint: online its strings arrive embedded in the resolver
+// payload (`ResolverPayload.i18n`); offline they are read from the
+// `formEngineTranslation` syncSnapshot. Each cached row mirrors the server row:
+// `{ formId, locale, key, value }`.
+interface FormEngineTranslationRow {
+  id: string;
+  formId: string;
+  locale: string;
+  key: string;
+  value: string;
+}
+
+/** Read cached engine translations for a form, shaped as the resolver `i18n`
+ *  map (`locale → key → value`). Offline-only source (DATA-009). */
+export async function getCachedFormEngineI18n(
+  formId: string,
+): Promise<Record<string, Record<string, string>>> {
+  const rows = await repoGetMany<FormEngineTranslationRow>('formEngineTranslation', {
+    where: { formId },
+  });
+  const i18n: Record<string, Record<string, string>> = {};
+  for (const r of rows) {
+    let bucket = i18n[r.locale];
+    if (!bucket) {
+      bucket = {};
+      i18n[r.locale] = bucket;
+    }
+    bucket[r.key] = r.value;
+  }
+  return i18n;
+}
+
+/** GET /api/form-engine/resolve/:formId — schema + catalogs + i18n + values.
+ *
+ *  DATA-010: when offline, the renderer is served from the local cache instead
+ *  of the network: the schema/version come from the dedicated `formDefinition`
+ *  cache and the i18n strings from the `formEngineTranslation` syncSnapshot.
+ *  Catalogs/columns/initialValues are unavailable offline and degrade to empty. */
 export async function resolveForm(
   formId: string,
   opts: { recordId?: string | null; recordModel?: string | null } = {},
 ): Promise<ResolverPayload> {
+  if (selectBackend() === 'offline') {
+    const cached = await getCachedFormDefinition(formId);
+    if (!cached) throw new ApiError(404, 'not_found');
+    const def = cached.definition;
+    const i18n = await getCachedFormEngineI18n(formId);
+    return {
+      formId: def.formId,
+      slug: def.schema.code,
+      version: def.version,
+      schema: def.schema.fields,
+      catalogs: {},
+      columns: [],
+      i18n,
+      initialValues: null,
+    };
+  }
   const params = new URLSearchParams();
   if (opts.recordId) params.set('recordId', opts.recordId);
   if (opts.recordModel) params.set('recordModel', opts.recordModel);

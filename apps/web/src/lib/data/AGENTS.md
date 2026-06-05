@@ -24,6 +24,11 @@ See `.claude/rules/data-layer.md` (authoritative) and
   `navigator.onLine`, then `'online'`.
 - `index.ts` — the public facade: `dataRepository` singleton,
   `createDataRepository()` (DI for tests), `configureDataRepository()`.
+- `repo-helpers.ts` — `repoGetMany<T>` / `repoGetOne<T>` typed read helpers for
+  closed domain row interfaces (`BeneficiaryRow`, `LibraryItem`, `Contact`, …)
+  that have no `DataRecord` index signature. Used by the `@/lib/api/*` wrappers
+  (F6 DATA-004..009) so entity reads route online→API / offline→Dexie without
+  scattering casts at every call site.
 
 ## Conventions
 
