@@ -6975,6 +6975,11 @@
     "ws": {
       "reconnecting": "Reconectando…",
       "disconnected": "Offline — atualizações ao vivo indisponíveis. Reconectando…"
+    },
+    "storage": {
+      "warnMessage": "O armazenamento offline está acabando. Libere espaço para continuar a salvar arquivos offline.",
+      "blockMessage": "O armazenamento offline está cheio. Libere espaço para salvar mais arquivos offline.",
+      "freeUpCta": "Liberar espaço"
     }
   },
   "pwa": {

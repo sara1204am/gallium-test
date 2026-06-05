@@ -6975,6 +6975,11 @@
     "ws": {
       "reconnecting": "Reconnexion…",
       "disconnected": "Hors ligne — mises à jour en direct indisponibles. Reconnexion…"
+    },
+    "storage": {
+      "warnMessage": "Le stockage hors ligne est presque plein. Libérez de l’espace pour continuer à enregistrer des fichiers hors ligne.",
+      "blockMessage": "Le stockage hors ligne est plein. Libérez de l’espace pour enregistrer davantage de fichiers hors ligne.",
+      "freeUpCta": "Libérer de l’espace"
     }
   },
   "pwa": {

@@ -19,6 +19,7 @@ import { Button } from 'primereact/button';
 import { Chips } from 'primereact/chips';
 import { Dialog } from 'primereact/dialog';
 import { ProgressBar } from 'primereact/progressbar';
+import { StorageQuotaBanner } from '@/components/StorageQuotaBanner';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { listOffices, type OfficeRow } from '@/lib/api/office';
 import {
@@ -188,6 +189,11 @@ export function LibraryUploadDialog({
       contentStyle={{ paddingBottom: 0 }}
     >
       <p style={S.subtitle}>{isReplace ? t('replace.confirmBody') : t('dialogSubtitle')}</p>
+
+      {/* UPL-006: surface OPFS storage pressure (offline staging fills OPFS). */}
+      <div style={{ marginBottom: 12 }}>
+        <StorageQuotaBanner refreshKey={entries.length} />
+      </div>
 
       {isReplace && currentFileName && (
         <div style={S.replaceCompare}>

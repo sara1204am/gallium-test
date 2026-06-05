@@ -6933,6 +6933,11 @@
     "ws": {
       "reconnecting": "Reconnecting…",
       "disconnected": "Offline — live updates unavailable. Reconnecting…"
+    },
+    "storage": {
+      "warnMessage": "Offline storage is running low. Free up space to keep saving files offline.",
+      "blockMessage": "Offline storage is full. Free up space to save more files offline.",
+      "freeUpCta": "Free up space"
     }
   },
   "pwa": {

@@ -6974,6 +6974,11 @@
     "ws": {
       "reconnecting": "Reconectando…",
       "disconnected": "Sin conexión — actualizaciones en vivo no disponibles. Reconectando…"
+    },
+    "storage": {
+      "warnMessage": "El almacenamiento sin conexión se está agotando. Libera espacio para seguir guardando archivos sin conexión.",
+      "blockMessage": "El almacenamiento sin conexión está lleno. Libera espacio para guardar más archivos sin conexión.",
+      "freeUpCta": "Liberar espacio"
     }
   },
   "pwa": {

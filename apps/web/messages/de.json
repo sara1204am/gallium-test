@@ -6975,6 +6975,11 @@
     "ws": {
       "reconnecting": "Verbindung wird wiederhergestellt…",
       "disconnected": "Offline — Live-Updates nicht verfügbar. Verbindung wird wiederhergestellt…"
+    },
+    "storage": {
+      "warnMessage": "Der Offline-Speicher wird knapp. Geben Sie Speicher frei, um weiter Dateien offline zu speichern.",
+      "blockMessage": "Der Offline-Speicher ist voll. Geben Sie Speicher frei, um weitere Dateien offline zu speichern.",
+      "freeUpCta": "Speicher freigeben"
     }
   },
   "pwa": {
