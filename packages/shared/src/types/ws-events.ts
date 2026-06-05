@@ -104,6 +104,14 @@ export interface SubscriptionExecutedPayload {
   error?: string;
 }
 
+// Channel: `user:<id>`, event: 'report:signature'
+export interface ReportSignaturePayload {
+  generatedReportId: string;
+  status: 'pending' | 'signed' | 'failed' | 'declined' | 'expired';
+  signUrl?: string;
+  error?: string;
+}
+
 // ─── Form Engine ingest channel ───────────────────────────────────────────────
 // Emitted by the `form-engine-analyze` / `form-engine-translate` worker jobs
 // on channel `user:<id>`. Wire format is the standard { event, payload } JSON.
@@ -165,6 +173,7 @@ export interface ServerToClientEvents {
   'agent:failed': (e: AgentFailedEvent) => void;
   'broadcast:progress': (e: BroadcastProgressPayload) => void;
   'subscription:executed': (e: SubscriptionExecutedPayload) => void;
+  'report:signature': (e: ReportSignaturePayload) => void;
   'form-engine:analyze:progress': (e: FormEngineAnalyzeProgressEvent) => void;
   'form-engine:analyze:done': (e: FormEngineAnalyzeDoneEvent) => void;
   'form-engine:analyze:error': (e: FormEngineAnalyzeErrorEvent) => void;
