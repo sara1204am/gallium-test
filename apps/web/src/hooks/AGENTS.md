@@ -15,7 +15,11 @@ Client hooks. The current set covers:
 - **Data / offline:** `useConnectivity` (unified online/sync status from the Zustand
   `connectivityStore`/`syncStore`; replaced the two legacy online-status hooks deleted in UX-002),
   `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
-- **UI:** `useConfirmDelete`, `useLibraryUpload`.
+- **UI:** `useConfirmDelete`, `useLibraryUpload` (v2/UPL-007: online flow keeps the
+  presign→PUT→confirm→scan path; when `connectivityStore.status === 'offline'` it
+  stages the file to OPFS + enqueues an `uploadOp` and marks the row `pending`,
+  driven by the pure `lib/upload/state-machine.ts`; the upload worker finishes it
+  on reconnect).
 
 ## Conventions
 
