@@ -24,6 +24,7 @@ import type {
 // `undefined` here means "no online backend wired yet" → the repository throws a
 // clear error rather than guessing a path.
 const ENTITY_ENDPOINTS: Partial<Record<SyncEntityTypeV2, EntityEndpoint>> = {
+  // ─── CRITICAL (read + write, F1.5) ───────────────────────────────────────────
   beneficiary: { collection: '/api/beneficiaries', listKey: 'rows', csrf: true },
   formResponse: { collection: '/api/form-responses', listKey: 'rows', csrf: true },
   beneficiaryFormAssignment: {
@@ -37,6 +38,20 @@ const ENTITY_ENDPOINTS: Partial<Record<SyncEntityTypeV2, EntityEndpoint>> = {
     listKey: 'rows',
     csrf: true,
   },
+  // ─── USEFUL (read-only cache, F6 DATA-005..009) ───────────────────────────────
+  // These widen the online backend so `dataRepository.getMany/getOne` route to
+  // the existing Route Handlers when online and to the Dexie snapshot when
+  // offline. Writes still flow through their dedicated `@/lib/api/*` wrappers
+  // (these entities are read-only in the sync registry).
+  library: { collection: '/api/library', listKey: 'items', csrf: true },
+  catalog: { collection: '/api/catalogs', csrf: true },
+  formDefinition: { collection: '/api/forms/definitions', listKey: 'items', csrf: true },
+  addressBook: { collection: '/api/address-book', listKey: 'items', csrf: true },
+  translationKey: { collection: '/api/translations/keys', listKey: 'keys', csrf: true },
+  // NOTE: `formEngineTranslation` has no standalone collection endpoint — engine
+  // i18n is delivered embedded in the form resolver payload online and pulled
+  // into the Dexie snapshot for offline rendering (DATA-009/010). It is read
+  // through `dataRepository` only via the offline backend; no online endpoint.
 };
 
 function endpointFor(entityType: SyncEntityTypeV2): EntityEndpoint {
