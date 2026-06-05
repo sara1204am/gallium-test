@@ -182,7 +182,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
                   { label: t('toggleTheme'), icon: theme === 'dark' ? 'pi-sun' : 'pi-moon', fn: () => { setTheme((v) => v === 'dark' ? 'light' : 'dark'); setShowOverflow(() => false); } },
                 ].map((item) => (
                   <button key={item.label} type="button" onClick={item.fn} className={cl.menuItem}>
-                    <span className={`pi ${item.icon}`} style={{ fontSize: 13, color: 'var(--color-muted)', width: 16, marginRight: 8 }} />
+                    <span className={`pi ${item.icon}`} style={{ fontSize: 13, color: 'var(--g-muted)', width: 16, marginRight: 8 }} />
                     {item.label}
                   </button>
                 ))}
@@ -282,7 +282,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
         {summaryRow !== undefined && (
           <button type="button" onClick={() => setSummaryRowVisible((v) => !v)}
             className={cl.iconBtn}
-            style={{ color: summaryRowVisible ? 'var(--color-primary)' : 'var(--color-muted)', fontWeight: 600, fontSize: 16 }}
+            style={{ color: summaryRowVisible ? 'var(--g-primary)' : 'var(--g-muted)', fontWeight: 600, fontSize: 16 }}
             title={t('settings.summaryRow')}>
             Σ
           </button>
@@ -326,7 +326,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
             title={t('aiAssistantShortcut')}>
             <span className="pi pi-sparkles" style={{ fontSize: 12 }} />
             AI
-            <kbd style={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', borderRadius: 3, padding: '0px 4px', fontSize: 9, marginLeft: 4 }}>⌘K</kbd>
+            <kbd style={{ background: 'var(--g-surface-2)', border: '1px solid var(--g-border)', borderRadius: 3, padding: '0px 4px', fontSize: 9, marginLeft: 4 }}>⌘K</kbd>
           </button>
         )}
 

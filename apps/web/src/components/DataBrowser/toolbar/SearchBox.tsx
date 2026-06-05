@@ -18,7 +18,7 @@ export function SearchBox({ value, onChange, mobile = false }: SearchBoxProps) {
   if (mobile) {
     return (
       <span style={{ position: 'relative', flex: 1 }}>
-        <span className="pi pi-search" style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-muted)', fontSize: 12, pointerEvents: 'none', zIndex: 1 }} />
+        <span className="pi pi-search" style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--g-muted)', fontSize: 12, pointerEvents: 'none', zIndex: 1 }} />
         <input
           type="search"
           placeholder={t('searchPlaceholder')}
@@ -35,7 +35,7 @@ export function SearchBox({ value, onChange, mobile = false }: SearchBoxProps) {
 
   return (
     <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-      <span className="pi pi-search" style={{ position: 'absolute', left: 9, color: 'var(--color-muted)', fontSize: 13, zIndex: 1, pointerEvents: 'none' }} />
+      <span className="pi pi-search" style={{ position: 'absolute', left: 9, color: 'var(--g-muted)', fontSize: 13, zIndex: 1, pointerEvents: 'none' }} />
       <input
         type="search"
         placeholder={t('searchPlaceholder')}
@@ -46,7 +46,7 @@ export function SearchBox({ value, onChange, mobile = false }: SearchBoxProps) {
         aria-label={t('searchAriaLabel')}
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-muted)', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
+        <button type="button" onClick={() => onChange('')} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--g-muted)', fontSize: 14, lineHeight: 1, padding: 0 }}>×</button>
       )}
     </span>
   );

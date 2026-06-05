@@ -20,10 +20,10 @@ export function DensityToggle({ density, setDensity }: DensityToggleProps) {
   };
   return (
     <div className={cl.toggleGroup}>
-      {([['compact', 'pi-minus'], ['normal', 'pi-bars'], ['comfortable', 'pi-align-justify']] as [RowDensity, string][]).map(([d, icon], i) => (
+      {([['compact', 'pi-minus'], ['normal', 'pi-bars'], ['comfortable', 'pi-align-justify']] as [RowDensity, string][]).map(([d, icon]) => (
         <button key={d} type="button" title={labels[d]} aria-label={labels[d]} aria-pressed={density === d} onClick={() => setDensity(d)}
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '5px 8px', border: 'none', borderRight: i < 2 ? '1px solid var(--color-border)' : 'none', background: density === d ? 'rgba(37,99,235,0.08)' : 'var(--color-surface)', cursor: 'pointer', color: density === d ? 'var(--color-primary)' : 'var(--color-muted)' }}>
-          <span className={`pi ${icon}`} style={{ fontSize: 12 }} />
+          className={density === d ? 'active' : ''}>
+          <span className={`pi ${icon}`} style={{ fontSize: 14 }} />
         </button>
       ))}
     </div>
