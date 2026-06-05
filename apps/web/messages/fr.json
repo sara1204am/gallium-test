@@ -1772,7 +1772,17 @@
       "yourChange": "Votre modification proposée",
       "keepServer": "Conserver cette version",
       "overwrite": "Écraser avec la mienne",
-      "baseValue": "Valeur de base"
+      "baseValue": "Valeur de base",
+      "base": "Base",
+      "server": "Server",
+      "yours": "Yours",
+      "merge": "Merge…",
+      "apply": "Apply",
+      "cancel": "Cancel",
+      "mergeHint": "Edit each field, then apply to push your merged values.",
+      "ariaConflict": "Conflict for {entity}",
+      "resolved": "Resolved",
+      "invalidJson": "Invalid value (must be valid JSON)."
     }
   },
   "adminPages": {
