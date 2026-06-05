@@ -29,6 +29,16 @@ declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
     __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
   }
+  // `self` resolves to `Window & typeof globalThis` under the DOM lib (we avoid
+  // the program-wide `webworker` lib reference on purpose — see note above).
+  // Augment Window so the literal `self.__SW_MANIFEST` token below type-checks.
+  // That literal is REQUIRED: Serwist's InjectManifest scans the source for the
+  // exact string `self.__SW_MANIFEST` to splice in the precache list — aliasing
+  // `self` (e.g. `swSelf.__SW_MANIFEST`) makes the build fail with
+  // "Can't find self.__SW_MANIFEST in your SW source".
+  interface Window {
+    __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
+  }
 }
 
 // The push payload shape (title/body/url/tag) is defined in
@@ -92,7 +102,9 @@ interface ServiceWorkerScope {
 const swSelf = self as unknown as ServiceWorkerScope;
 
 const serwist = new Serwist({
-  precacheEntries: swSelf.__SW_MANIFEST,
+  // NOTE: must be the literal `self.__SW_MANIFEST` (not the `swSelf` alias) —
+  // Serwist's InjectManifest replaces this exact token at build time.
+  precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
