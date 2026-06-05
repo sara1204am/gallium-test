@@ -1963,8 +1963,9 @@ model ReportTemplate {
   signatureReason   String?  @map("signature_reason") @db.VarChar(200)
   // Per-template verification UX (brief §8.5): 'preview' shows the document on the
   // public /verify page; 'confirm' only confirms the signature without exposing it.
-  verifyMode        String   @default("preview") @map("verify_mode") @db.VarChar(20)
-  engine            String   @default("auto") @db.VarChar(20)
+  verifyMode                String  @default("preview") @map("verify_mode") @db.VarChar(20)
+  requiresDocusealSignature Boolean @default(false) @map("requires_docuseal_signature")
+  engine                    String  @default("auto") @db.VarChar(20)
   canvasJson        Json     @map("canvas_json")
   datasources       Json
   parameters        Json
@@ -2028,12 +2029,41 @@ model GeneratedReport {
   expiresAt    DateTime? @map("expires_at")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
 
-  template ReportTemplate @relation(fields: [templateId], references: [id])
+  template  ReportTemplate  @relation(fields: [templateId], references: [id])
+  signature ReportSignature?
 
   @@index([templateId])
   @@index([requestedBy])
   @@index([status])
   @@map("generated_report")
+}
+
+model ReportSignature {
+  id                String    @id @default(uuid()) @db.VarChar(50)
+  generatedReportId String    @unique @map("generated_report_id") @db.VarChar(50)
+  templateId        String    @map("template_id") @db.VarChar(50)
+  provider          String    @default("docuseal") @db.VarChar(30)
+  submissionId      String    @unique @map("submission_id") @db.VarChar(100)
+  submitterEmail    String    @map("submitter_email") @db.VarChar(200)
+  submitterName     String    @map("submitter_name") @db.VarChar(200)
+  signUrl           String    @map("sign_url") @db.Text
+  status            String    @default("pending") @db.VarChar(20)
+  signedFilePath    String?   @map("signed_file_path") @db.Text
+  auditLogPath      String?   @map("audit_log_path") @db.Text
+  signedHash        String?   @map("signed_hash") @db.VarChar(64)
+  submissionLog     Json?     @map("submission_log")
+  errorMessage      String?   @map("error_message") @db.Text
+  createdBy         String    @map("created_by") @db.VarChar(50)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamp(0)
+  completedAt       DateTime? @map("completed_at")
+
+  generatedReport GeneratedReport @relation(fields: [generatedReportId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@index([status])
+  @@index([createdBy])
+  @@map("report_signature")
 }
 
 model ReportDocumentImport {
