@@ -28,8 +28,6 @@ import {
   recordOp,
   recordVersion,
   listConflictsForAuthor,
-  findConflictById,
-  resolveConflict,
   pullBeneficiaries,
 } from '../repositories/sync.repository';
 
@@ -630,25 +628,6 @@ export async function listConflictsService(
   return listConflictsForAuthor(ctx.prisma, authorId);
 }
 
-/** Resolve a conflict row. Throws if the conflict does not belong to the caller. */
-export type ConflictResolution = 'dropped' | 'kept_current' | 'accepted_proposed' | 'merged';
-
-export async function resolveConflictService(
-  ctx: RequestContext,
-  conflictId: string,
-  callerId: string,
-  resolution: ConflictResolution,
-) {
-  const conflict = await findConflictById(ctx.prisma, conflictId);
-  if (!conflict) throw new NotFoundError('conflict_not_found');
-  if (conflict.authorId !== callerId) throw new ForbiddenError('conflict_not_owned');
-  if (conflict.resolvedAt) {
-    // Idempotent — re-resolving is fine, return current state.
-    return { conflict, alreadyResolved: true };
-  }
-  await resolveConflict(ctx.prisma, conflictId, resolution);
-  return {
-    conflict: { ...conflict, resolvedAt: new Date(), resolution },
-    alreadyResolved: false,
-  };
-}
+// CONFL-001: conflict *resolution* (ownership + idempotency + audit) was
+// extracted to `sync-conflict.service.ts`. This module keeps only the read-side
+// listing; the route imports `resolveConflictService` from the new service.

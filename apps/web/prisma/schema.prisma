@@ -1862,7 +1862,9 @@ model entity_audit_log {
   id        String   @id @default(uuid()) @db.VarChar(50)
   model     String   @db.VarChar(80)
   entityId  String   @map("entity_id") @db.VarChar(50)
-  operation String   @db.VarChar(20)
+  // Widened 20→30 (CONFL-001) to fit the dotted sync operation
+  // 'sync.conflict.resolve' (21 chars) without truncation.
+  operation String   @db.VarChar(30)
   userId    String?  @map("user_id") @db.VarChar(50)
   diffJson  Json?    @map("diff_json")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
