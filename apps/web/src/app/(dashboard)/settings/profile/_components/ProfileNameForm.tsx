@@ -11,14 +11,14 @@ import { Button } from 'primereact/button';
 import { ApiError } from '@/lib/api/client';
 import { updateProfile, type UserProfile } from '@/lib/api/user';
 import { useToast } from '@/context/ToastContext';
-import { useOnline } from '@/hooks/useOnline';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { SettingsSection } from '../../_components/SettingsSection';
 import { DARK_INPUT } from '../../_components/styles';
 
 export function ProfileNameForm({ profile }: { profile: UserProfile }) {
   const t = useTranslations('dashboardPages.settings.profile');
   const toast = useToast();
-  const online = useOnline();
+  const { isOnline: online } = useConnectivity();
   const queryClient = useQueryClient();
 
   const schema = useMemo(

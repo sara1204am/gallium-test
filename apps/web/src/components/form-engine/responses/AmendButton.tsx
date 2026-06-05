@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Tooltip } from 'primereact/tooltip';
-import { useOnlineStatus } from '@/components/DataBrowser/hooks/useOnlineStatus';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { AmendDialog } from './AmendDialog';
 
 export interface FormFieldMeta {
@@ -35,7 +35,7 @@ export function AmendButton({
 }: AmendButtonProps) {
   const t = useTranslations('formEngine.amendments');
   const [dialogVisible, setDialogVisible] = useState(false);
-  const isOnline = useOnlineStatus();
+  const { isOnline } = useConnectivity();
 
   if (!isAdmin) return null;
 

@@ -8,7 +8,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { generateRecoveryCodes } from '@/lib/api/passkey';
 import { useToast } from '@/context/ToastContext';
-import { useOnline } from '@/hooks/useOnline';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { SettingsSection } from '../../_components/SettingsSection';
 import { DARK_INPUT } from '../../_components/styles';
 
@@ -21,7 +21,7 @@ export function RecoveryCodesSection({
 }) {
   const t = useTranslations('dashboardPages.settings.security');
   const toast = useToast();
-  const online = useOnline();
+  const { isOnline: online } = useConnectivity();
 
   const [codes, setCodes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);

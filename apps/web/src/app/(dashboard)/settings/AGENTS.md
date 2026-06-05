@@ -41,7 +41,7 @@ removed and now renders a "moved" notice.
 - Client → `@/lib/api/{user,passkey,client}` → Route Handlers (`withAuth`,
   CSRF `zn45_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
   route; never `fetch('/api/…')` from an RSC.
-- Mutations are online-only; controls disable offline via `@/hooks/useOnline`.
+- Mutations are online-only; controls disable offline via `@/hooks/useConnectivity` (`isOnline`).
 - Confirm dialogs use PrimeReact `confirmDialog`/`<ConfirmDialog>` with the
   **`settings-confirm` group** (the app mounts a bare default-group ConfirmDialog
   that otherwise collides).

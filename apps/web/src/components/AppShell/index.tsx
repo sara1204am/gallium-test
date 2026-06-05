@@ -12,6 +12,7 @@ import { WsStatusBanner } from '@/components/WsStatusBanner';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
+import { ConnectivityBanner } from '@/components/ConnectivityBanner';
 import { UserAvatar } from '@/components/UserAvatar';
 import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
 
@@ -418,6 +419,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <i className="pi pi-cog" />
           </Link>
         </header>
+
+        {/* Global connectivity / sync banner (UX-003) */}
+        <ConnectivityBanner />
 
         {/* WS connectivity banner */}
         <WsStatusBanner />

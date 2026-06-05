@@ -11,7 +11,7 @@ import { PASSWORD_REGEX_NUMBER, PASSWORD_REGEX_SYMBOL } from '@ga10/shared';
 import { ApiError } from '@/lib/api/client';
 import { changePassword } from '@/lib/api/user';
 import { useToast } from '@/context/ToastContext';
-import { useOnline } from '@/hooks/useOnline';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { SettingsSection } from '../../_components/SettingsSection';
 import { DARK_INPUT } from '../../_components/styles';
 import { PasswordChecklist } from './PasswordChecklist';
@@ -20,7 +20,7 @@ export function ProfilePasswordForm() {
   const t = useTranslations('dashboardPages.settings.profile');
   const tpw = useTranslations('dashboardPages.settings.profile.pw');
   const toast = useToast();
-  const online = useOnline();
+  const { isOnline: online } = useConnectivity();
 
   const schema = useMemo(
     () =>

@@ -8,7 +8,7 @@ import { ConfirmDialog } from 'primereact/confirmdialog';
 import { ApiError } from '@/lib/api/client';
 import { enrollPasskey, getPasskeys } from '@/lib/api/passkey';
 import { useToast } from '@/context/ToastContext';
-import { useOnline } from '@/hooks/useOnline';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { PasskeyList } from './_components/PasskeyList';
 import { RecoveryCodesSection } from './_components/RecoveryCodesSection';
 import { PasskeyRemoveDialog, type RemoveTarget } from './_components/PasskeyRemoveDialog';
@@ -16,7 +16,7 @@ import { PasskeyRemoveDialog, type RemoveTarget } from './_components/PasskeyRem
 export function SecurityClient() {
   const t = useTranslations('dashboardPages.settings.security');
   const toast = useToast();
-  const online = useOnline();
+  const { isOnline: online } = useConnectivity();
 
   const query = useQuery({ queryKey: ['passkeys'], queryFn: getPasskeys });
   const [webauthn, setWebauthn] = useState(true);

@@ -12,7 +12,9 @@ Client hooks. The current set covers:
 - **Bug reporter:** `useBugReporter` (context capture for the in-app reporter),
   `useScreenCapture` (getDisplayMedia + MediaRecorder + html2canvas).
 - **i18n:** `useTranslation`, `useDynamicTranslation`, `useCatalogTranslation`.
-- **Data / offline:** `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
+- **Data / offline:** `useConnectivity` (unified online/sync status from the Zustand
+  `connectivityStore`/`syncStore`; replaced the two legacy online-status hooks deleted in UX-002),
+  `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
 - **UI:** `useConfirmDelete`, `useLibraryUpload`.
 
 ## Conventions

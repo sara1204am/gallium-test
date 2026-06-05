@@ -2,7 +2,7 @@
 
 // UX-001 — the single connectivity hook the whole UI consumes.
 //
-// Replaces the legacy `useOnline()` / `useOnlineStatus()` hooks (UX-002). It is
+// Replaces the legacy online-status hooks deleted in UX-002. It is
 // a thin selector over `connectivityStore` (status) and `syncStore` (outbox
 // counters), so any component re-renders within a tick of a worker event
 // (status / pending_count) writing to those stores.
@@ -23,7 +23,7 @@ export interface ConnectivitySnapshot {
   lastError: string | null;
   /**
    * Convenience boolean for the common "is the network usable" check that the
-   * old `useOnline()` returned. True for every status except a hard `offline`
+   * legacy online-status hook returned. True for every status except a hard `offline`
    * (or an expired session, where writes will be rejected anyway).
    */
   isOnline: boolean;
