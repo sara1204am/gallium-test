@@ -461,8 +461,22 @@
             "maxLength": 100
           },
           "typeId": {
-            "type": "string",
-            "maxLength": 50
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "HQ",
+              "REGIONAL_OFFICE",
+              "HOSPITAL",
+              "CLINIC",
+              "PHARMACY",
+              "LABORATORY",
+              "ADMINISTRATIVE",
+              "WAREHOUSE",
+              "FIELD_OFFICE",
+              "OTHER"
+            ]
           },
           "icon": {
             "type": "string",
@@ -475,6 +489,34 @@
           "address": {
             "type": "string",
             "maxLength": 2000
+          },
+          "addressStreet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "addressPostalCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "addressCity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "addressCountry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
           },
           "regionCt": {
             "type": "string",
@@ -489,8 +531,34 @@
             "maxLength": 50
           },
           "hours": {
-            "type": "string",
-            "maxLength": 50
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "openTime": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                },
+                "closeTime": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                }
+              },
+              "required": [
+                "days",
+                "openTime",
+                "closeTime"
+              ]
+            },
+            "maxItems": 7
           },
           "phone": {
             "type": "string",
@@ -523,8 +591,22 @@
             "maxLength": 100
           },
           "typeId": {
-            "type": "string",
-            "maxLength": 50
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "HQ",
+              "REGIONAL_OFFICE",
+              "HOSPITAL",
+              "CLINIC",
+              "PHARMACY",
+              "LABORATORY",
+              "ADMINISTRATIVE",
+              "WAREHOUSE",
+              "FIELD_OFFICE",
+              "OTHER"
+            ]
           },
           "icon": {
             "type": "string",
@@ -537,6 +619,34 @@
           "address": {
             "type": "string",
             "maxLength": 2000
+          },
+          "addressStreet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "addressPostalCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "addressCity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "addressCountry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
           },
           "regionCt": {
             "type": "string",
@@ -551,8 +661,34 @@
             "maxLength": 50
           },
           "hours": {
-            "type": "string",
-            "maxLength": 50
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "openTime": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                },
+                "closeTime": {
+                  "type": "string",
+                  "pattern": "^\\d{2}:\\d{2}$"
+                }
+              },
+              "required": [
+                "days",
+                "openTime",
+                "closeTime"
+              ]
+            },
+            "maxItems": 7
           },
           "phone": {
             "type": "string",
@@ -1737,8 +1873,22 @@
                     "maxLength": 100
                   },
                   "typeId": {
-                    "type": "string",
-                    "maxLength": 50
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "HQ",
+                      "REGIONAL_OFFICE",
+                      "HOSPITAL",
+                      "CLINIC",
+                      "PHARMACY",
+                      "LABORATORY",
+                      "ADMINISTRATIVE",
+                      "WAREHOUSE",
+                      "FIELD_OFFICE",
+                      "OTHER"
+                    ]
                   },
                   "icon": {
                     "type": "string",
@@ -1751,6 +1901,34 @@
                   "address": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "addressStreet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "addressPostalCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 20
+                  },
+                  "addressCity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100
+                  },
+                  "addressCountry": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100
                   },
                   "regionCt": {
                     "type": "string",
@@ -1765,8 +1943,34 @@
                     "maxLength": 50
                   },
                   "hours": {
-                    "type": "string",
-                    "maxLength": 50
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "days": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "openTime": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "closeTime": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "days",
+                        "openTime",
+                        "closeTime"
+                      ]
+                    },
+                    "maxItems": 7
                   },
                   "phone": {
                     "type": "string",
@@ -1846,8 +2050,22 @@
                     "maxLength": 100
                   },
                   "typeId": {
-                    "type": "string",
-                    "maxLength": 50
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "HQ",
+                      "REGIONAL_OFFICE",
+                      "HOSPITAL",
+                      "CLINIC",
+                      "PHARMACY",
+                      "LABORATORY",
+                      "ADMINISTRATIVE",
+                      "WAREHOUSE",
+                      "FIELD_OFFICE",
+                      "OTHER"
+                    ]
                   },
                   "icon": {
                     "type": "string",
@@ -1860,6 +2078,34 @@
                   "address": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "addressStreet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200
+                  },
+                  "addressPostalCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 20
+                  },
+                  "addressCity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100
+                  },
+                  "addressCountry": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100
                   },
                   "regionCt": {
                     "type": "string",
@@ -1874,8 +2120,34 @@
                     "maxLength": 50
                   },
                   "hours": {
-                    "type": "string",
-                    "maxLength": 50
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "days": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "openTime": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        },
+                        "closeTime": {
+                          "type": "string",
+                          "pattern": "^\\d{2}:\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "days",
+                        "openTime",
+                        "closeTime"
+                      ]
+                    },
+                    "maxItems": 7
                   },
                   "phone": {
                     "type": "string",
