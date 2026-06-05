@@ -9,6 +9,8 @@
     "generate:erd": "dotenv -e ../../.env -- tsx scripts/generate-erd.ts",
     "prebuild": "tsx scripts/generate-openapi.ts",
     "build": "dotenv -e ../../.env -- next build",
+    "postbuild": "tsx scripts/verify-sw.ts",
+    "build:sw": "tsx scripts/verify-sw.ts",
     "start": "dotenv -e ../../.env -- next start -p 3650",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
