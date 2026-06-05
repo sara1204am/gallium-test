@@ -6964,6 +6964,11 @@
     },
     "pending": "{count, plural, one {# changement en attente} other {# changements en attente}}",
     "deadCount": "{count, plural, one {# changement nécessite votre attention} other {# changements nécessitent votre attention}}",
-    "viewConflicts": "Examiner"
+    "viewConflicts": "Examiner",
+    "badgeLabel": "{count, plural, one {# opération hors ligne en attente} other {# opérations hors ligne en attente}}",
+    "ws": {
+      "reconnecting": "Reconnexion…",
+      "disconnected": "Hors ligne — mises à jour en direct indisponibles. Reconnexion…"
+    }
   }
 }

@@ -6964,6 +6964,11 @@
     },
     "pending": "{count, plural, one {# تغيير معلق} other {# تغييرات معلقة}}",
     "deadCount": "{count, plural, one {# تغيير يحتاج إلى انتباه} other {# تغييرات تحتاج إلى انتباه}}",
-    "viewConflicts": "مراجعة"
+    "viewConflicts": "مراجعة",
+    "badgeLabel": "{count, plural, one {# عملية معلقة دون اتصال} other {# عمليات معلقة دون اتصال}}",
+    "ws": {
+      "reconnecting": "جارٍ إعادة الاتصال…",
+      "disconnected": "غير متصل — التحديثات المباشرة غير متاحة. جارٍ إعادة الاتصال…"
+    }
   }
 }

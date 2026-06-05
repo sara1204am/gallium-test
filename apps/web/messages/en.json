@@ -6922,6 +6922,11 @@
     },
     "pending": "{count, plural, one {# pending change} other {# pending changes}}",
     "deadCount": "{count, plural, one {# change needs attention} other {# changes need attention}}",
-    "viewConflicts": "Review"
+    "viewConflicts": "Review",
+    "badgeLabel": "{count, plural, one {# pending offline operation} other {# pending offline operations}}",
+    "ws": {
+      "reconnecting": "Reconnecting…",
+      "disconnected": "Offline — live updates unavailable. Reconnecting…"
+    }
   }
 }

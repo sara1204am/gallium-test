@@ -6964,6 +6964,11 @@
     },
     "pending": "{count, plural, one {# ausstehende Änderung} other {# ausstehende Änderungen}}",
     "deadCount": "{count, plural, one {# Änderung erfordert Aufmerksamkeit} other {# Änderungen erfordern Aufmerksamkeit}}",
-    "viewConflicts": "Überprüfen"
+    "viewConflicts": "Überprüfen",
+    "badgeLabel": "{count, plural, one {# ausstehender Offline-Vorgang} other {# ausstehende Offline-Vorgänge}}",
+    "ws": {
+      "reconnecting": "Verbindung wird wiederhergestellt…",
+      "disconnected": "Offline — Live-Updates nicht verfügbar. Verbindung wird wiederhergestellt…"
+    }
   }
 }

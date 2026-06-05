@@ -6964,6 +6964,11 @@
     },
     "pending": "{count, plural, one {# modifica in sospeso} other {# modifiche in sospeso}}",
     "deadCount": "{count, plural, one {# modifica richiede attenzione} other {# modifiche richiedono attenzione}}",
-    "viewConflicts": "Rivedi"
+    "viewConflicts": "Rivedi",
+    "badgeLabel": "{count, plural, one {# operazione offline in sospeso} other {# operazioni offline in sospeso}}",
+    "ws": {
+      "reconnecting": "Riconnessione…",
+      "disconnected": "Offline — aggiornamenti in tempo reale non disponibili. Riconnessione…"
+    }
   }
 }

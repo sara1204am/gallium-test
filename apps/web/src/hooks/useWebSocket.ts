@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useWsStore } from '@/store/wsStore';
 
 export type WsStatus = 'idle' | 'connecting' | 'connected' | 'disconnected';
 
@@ -26,6 +27,16 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
   const updateStatus = (s: WsStatus) => {
     setStatus(s);
     onStatusRef.current?.(s);
+    // Publish to the shared store (UX-005) so the connectivity reconciler and
+    // <WsStatusBanner /> read WS health without each owning a socket.
+    const store = useWsStore.getState();
+    const wsDisconnectedSince =
+      s === 'disconnected'
+        ? (store.wsDisconnectedSince ?? Date.now())
+        : s === 'connected'
+          ? null
+          : store.wsDisconnectedSince;
+    store.set({ status: s, wsDisconnectedSince });
   };
 
   useEffect(() => {
@@ -61,6 +72,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
           try {
             const msg = JSON.parse(e.data as string) as { event: string; payload: unknown };
             setLastMessage(msg);
+            useWsStore.getState().set({ lastMessage: msg });
             onMessageRef.current?.(msg.event, msg.payload);
           } catch {
             // ignore malformed frames
