@@ -130,6 +130,31 @@ export async function refresh(
   return { user: dto, tokens };
 }
 
+// Sync v2 (F4): mint a fresh access JWT + CSRF token for an already-identified
+// user (the opaque refresh rotation in `/api/auth/refresh` has already proven
+// possession of a valid refresh token). Returns the user DTO so the route can
+// echo it. Throws if the user vanished or was disabled between login and
+// refresh.
+export async function issueAccessForUser(
+  ctx: RequestContext,
+  userId: string,
+): Promise<{ user: AuthUserDto; access: string; csrf: string }> {
+  const user = await findById(ctx.prisma, userId);
+  if (!user) throw new UnauthorizedError('refresh_invalid');
+  if (user.status !== 'active') throw new ForbiddenError('account_disabled');
+  const { roles, officeIds } = extractAuthClaims(user);
+  const access = await signAccessToken({
+    sub: user.id,
+    email: user.email ?? '',
+    roles,
+    officeIds,
+  });
+  const csrf = generateCsrfToken();
+  const dto = toDto(user);
+  await setProfileImageUrl(dto, user.profileImage);
+  return { user: dto, access, csrf };
+}
+
 export async function me(ctx: RequestContext, userId: string): Promise<AuthUserDto> {
   const user = await findById(ctx.prisma, userId);
   if (!user) throw new UnauthorizedError('user_not_found');
