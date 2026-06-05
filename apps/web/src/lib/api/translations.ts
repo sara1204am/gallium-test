@@ -4,6 +4,8 @@
  *
  * Phase 2 — Translation Manager rebuild.
  */
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -202,11 +204,35 @@ export interface SharedGroupRow {
 
 // ─── Keys ────────────────────────────────────────────────────────────────────
 
-export function listKeys(params: ListKeysParams = {}): Promise<ListKeysResponse> {
+// DATA-008: `translationKey` (with its embedded `translationValue`s in
+// `ApiKey.values`) is a USEFUL read-only-cache entity. Reads route through
+// `dataRepository` — online to `/api/translations/keys`, offline to the
+// translationKey syncSnapshot. Server-side filters (namespace/status/missingLang)
+// degrade to the cached set offline; basic search is applied in-memory.
+export async function listKeys(params: ListKeysParams = {}): Promise<ListKeysResponse> {
+  if (selectBackend() === 'offline') {
+    const keys = await repoGetMany<ApiKey>('translationKey', {
+      where: {
+        ...(params.namespace ? { namespace: params.namespace } : {}),
+      },
+      search: params.search,
+    });
+    return {
+      keys,
+      total: keys.length,
+      page: params.page ?? 1,
+      pageSize: params.pageSize ?? keys.length,
+    };
+  }
   return call<ListKeysResponse>('/api/translations/keys', { query: params as Record<string, string | number | boolean | undefined | null> });
 }
 
-export function getKey(id: string): Promise<ApiKey> {
+export async function getKey(id: string): Promise<ApiKey> {
+  if (selectBackend() === 'offline') {
+    const row = await repoGetOne<ApiKey>('translationKey', id);
+    if (!row) throw new ApiError(404, 'not_found');
+    return row;
+  }
   return call<ApiKey>(`/api/translations/keys/${id}`);
 }
 
