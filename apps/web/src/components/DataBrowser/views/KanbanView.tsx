@@ -5,6 +5,22 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/context/ToastContext';
 import type { BrowserColumn, Row, RowAction } from '../types';
+import { BackToTop, useScrollBackTop } from './scrollBackTop';
+
+// A kanban lane's scrollable body with its own back-to-top button. The wrapper
+// (`.g-lane-top-wrap`) is the non-scrolling positioned parent so the absolute
+// back-to-top anchor stays put while the body scrolls.
+function LaneScroll({ children }: { children: ReactNode }) {
+  const { ref, show, onScroll, toTop } = useScrollBackTop(160);
+  return (
+    <div className="g-lane-top-wrap">
+      <div ref={ref} onScroll={onScroll} className="g-lane-body">
+        {children}
+      </div>
+      <BackToTop show={show} onClick={toTop} variant="lane" />
+    </div>
+  );
+}
 
 interface Props<R extends Row> {
   rows: R[];
@@ -116,7 +132,7 @@ export function KanbanView<R extends Row>({
                 <span className="g-lane-count">{laneRows.length}</span>
               </div>
 
-              <div className="g-lane-body">
+              <LaneScroll>
                 {laneRows.map((row) => {
                   const id = String(row[rowKey]);
                   const titleNode: ReactNode = titleCol
@@ -201,7 +217,7 @@ export function KanbanView<R extends Row>({
                   );
                 })}
                 {laneRows.length === 0 && <div style={s.emptyLane}>{t('noResults')}</div>}
-              </div>
+              </LaneScroll>
             </div>
           );
         })}

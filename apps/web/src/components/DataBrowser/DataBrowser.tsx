@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardView } from './views/CardView';
 import { KanbanView } from './views/KanbanView';
+import { BackToTop, useScrollBackTop } from './views/scrollBackTop';
 import { FilterBuilder } from './filters/FilterBuilder';
 import { ActiveFilterChips } from './filters/ActiveFilterChips';
 import { ColumnsPanel } from './panels/ColumnsPanel';
@@ -174,6 +175,8 @@ export function DataBrowser<R extends Row>({
   const toast = useToast();
   // Bulk action awaiting confirmation (set when an action carries `confirm`).
   const [pendingBulk, setPendingBulk] = useState<{ action: BulkAction; ids: string[] } | null>(null);
+  // Scroll + back-to-top for the card view (the table/kanban manage their own).
+  const cardScroll = useScrollBackTop(320);
 
   const s = useDataBrowserState<R>({ initialColumns, defaultRowDensity, pageSizes, viewModes, groupBy });
   const {
@@ -829,36 +832,41 @@ export function DataBrowser<R extends Row>({
           emptyNode={isEmpty ? EmptyState : undefined}
         />
       ) : effectiveViewMode === 'card' ? (
-        renderCard ? (
-          <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-            {isEmpty
-              ? EmptyState
-              : displayedRows.map((r) => {
-                  const id = String(r[rowKey as string]);
-                  return (
-                    <div key={id}>
-                      {renderCard(r, {
-                        selected: selected.has(id),
-                        onToggle: () => toggleRow(id),
-                        onClick: () => onRowClick?.(r),
-                      })}
-                    </div>
-                  );
-                })}
+        <div className="relative flex flex-col flex-1 min-h-0">
+          <div ref={cardScroll.ref} onScroll={cardScroll.onScroll} className="flex-1 min-h-0 overflow-auto">
+            {renderCard ? (
+              <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+                {isEmpty
+                  ? EmptyState
+                  : displayedRows.map((r) => {
+                      const id = String(r[rowKey as string]);
+                      return (
+                        <div key={id}>
+                          {renderCard(r, {
+                            selected: selected.has(id),
+                            onToggle: () => toggleRow(id),
+                            onClick: () => onRowClick?.(r),
+                          })}
+                        </div>
+                      );
+                    })}
+              </div>
+            ) : (
+              <CardView
+                rows={displayedRows}
+                columns={visibleCols}
+                rowKey={rowKey}
+                selected={selected}
+                onSelect={toggleRow}
+                onRowClick={onRowClick}
+                rowActions={rowActions}
+                emptyNode={isEmpty ? EmptyState : undefined}
+                infiniteSentinelRef={scrollMode === 'infinite' ? sentinelRef : undefined}
+              />
+            )}
           </div>
-        ) : (
-          <CardView
-            rows={displayedRows}
-            columns={visibleCols}
-            rowKey={rowKey}
-            selected={selected}
-            onSelect={toggleRow}
-            onRowClick={onRowClick}
-            rowActions={rowActions}
-            emptyNode={isEmpty ? EmptyState : undefined}
-            infiniteSentinelRef={scrollMode === 'infinite' ? sentinelRef : undefined}
-          />
-        )
+          <BackToTop show={cardScroll.show} onClick={cardScroll.toTop} />
+        </div>
       ) : (
         <TableView
           title={title}
