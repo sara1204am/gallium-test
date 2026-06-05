@@ -421,6 +421,130 @@ export async function markConflictResolved(id: string): Promise<void> {
   await getOfflineDb().syncConflict.update(id, { resolvedAt: Date.now() });
 }
 
+// ─── Sync v2 op-log helpers (SYN-003) ────────────────────────────────────────
+// The relocated `SyncEngineCore` (runs inside the SharedWorker) writes the
+// richer `SyncOpRecordV2` shape and drives a backoff queue via `nextAttemptAt`.
+// These live alongside the legacy v1 helpers above so existing main-thread
+// callers (`useOfflineSync`, the old `SyncEngineV3` shim) keep compiling until
+// they are retired. The Dexie tables are the same physical stores; only the
+// declared TS record shape differs (Dexie persists any object shape).
+
+/** Persist a freshly-authored v2 op into the outbox. */
+export async function enqueueSyncOpV2(op: SyncOpRecordV2): Promise<void> {
+  await getOfflineDb().syncOp.put(op as unknown as SyncOpRecord);
+}
+
+/**
+ * Pending v2 ops eligible to flush *now* — status pending/error AND
+ * `nextAttemptAt <= now`. Ordered by `authoredAt` so the server applies them
+ * in causal order. Ops parked by backoff (future `nextAttemptAt`) are skipped.
+ */
+export async function listPendingSyncOpsV2(now: number = Date.now()): Promise<SyncOpRecordV2[]> {
+  const db = getOfflineDb();
+  const rows = (await db.syncOp
+    .where('status')
+    .anyOf(['pending', 'error'])
+    .sortBy('authoredAt')) as unknown as SyncOpRecordV2[];
+  return rows.filter((op) => (op.nextAttemptAt ?? 0) <= now);
+}
+
+/** Count of v2 ops not yet settled (pending/error/in_flight). */
+export async function countUnsettledSyncOpsV2(): Promise<number> {
+  return getOfflineDb()
+    .syncOp.where('status')
+    .anyOf(['pending', 'error', 'in_flight'])
+    .count();
+}
+
+/** Move a successfully-applied v2 op to the done store. */
+export async function markSyncOpDoneV2(opId: string, record: SyncOpRecordV2): Promise<void> {
+  const db = getOfflineDb();
+  await db.transaction('rw', db.syncOp, db.syncOpDone, async () => {
+    await db.syncOpDone.put({ ...record, status: 'done' } as unknown as SyncOpRecord);
+    await db.syncOp.delete(opId);
+  });
+}
+
+/** Record a retryable failure: bump attempts, append history, set backoff. */
+export async function markSyncOpErrorV2(
+  opId: string,
+  error: string,
+  attempts: number,
+  delayMs: number,
+  code?: string,
+): Promise<void> {
+  const db = getOfflineDb();
+  const existing = (await db.syncOp.get(opId)) as unknown as SyncOpRecordV2 | undefined;
+  const history = existing?.attemptHistory ?? [];
+  await db.syncOp.update(opId, {
+    status: 'error',
+    attempts,
+    nextAttemptAt: Date.now() + delayMs,
+    attemptHistory: [...history, { at: Date.now(), error, ...(code ? { code } : {}) }],
+    ...(code ? { lastErrorCode: code } : {}),
+  } as unknown as Partial<SyncOpRecord>);
+}
+
+/** Move an op that exhausted its retries to the dead-letter store. */
+export async function markSyncOpDeadV2(opId: string, error: string): Promise<void> {
+  const db = getOfflineDb();
+  await db.transaction('rw', db.syncOp, db.syncOpDead, async () => {
+    const existing = (await db.syncOp.get(opId)) as unknown as SyncOpRecordV2 | undefined;
+    if (!existing) return;
+    const dead: SyncOpRecordV2 = {
+      ...existing,
+      status: 'dead',
+      attemptHistory: [...(existing.attemptHistory ?? []), { at: Date.now(), error }],
+    };
+    await db.syncOpDead.put(dead);
+    await db.syncOp.delete(opId);
+  });
+}
+
+/** Flag an op as conflicting; it stays in the outbox until the user resolves it. */
+export async function markSyncOpConflictV2(opId: string): Promise<void> {
+  await getOfflineDb().syncOp.update(opId, { status: 'conflict' } as unknown as Partial<SyncOpRecord>);
+}
+
+/** Mark an op in-flight (best-effort; used for the in_flight stall guard). */
+export async function markSyncOpInFlightV2(opId: string): Promise<void> {
+  await getOfflineDb().syncOp.update(opId, {
+    status: 'in_flight',
+    inFlightSince: Date.now(),
+  } as unknown as Partial<SyncOpRecord>);
+}
+
+/** Upsert a v2 snapshot (server-truth mirror the offline UI reads). */
+export async function upsertSnapshotV2(snapshot: SyncSnapshotV2): Promise<void> {
+  await getOfflineDb().syncSnapshot.put(snapshot as unknown as SyncEntitySnapshot);
+}
+
+export async function getSnapshotV2(
+  entityType: SyncEntityTypeV2,
+  entityId: string,
+): Promise<SyncSnapshotV2 | undefined> {
+  return getOfflineDb().syncSnapshot.get([entityType, entityId]) as unknown as Promise<
+    SyncSnapshotV2 | undefined
+  >;
+}
+
+export async function getPullCursorV2(entityType: SyncEntityTypeV2): Promise<string | null> {
+  const row = await getOfflineDb().syncCursor.get(entityType as unknown as SyncEntityType);
+  return row?.since ?? null;
+}
+
+export async function setPullCursorV2(
+  entityType: SyncEntityTypeV2,
+  since: string | null,
+): Promise<void> {
+  await getOfflineDb().syncCursor.put({ entityType: entityType as unknown as SyncEntityType, since });
+}
+
+/** Upsert a v2 conflict row the user must resolve. */
+export async function upsertConflictV2(row: SyncConflictRowV2): Promise<void> {
+  await getOfflineDb().syncConflict.put(row as unknown as SyncConflictRow);
+}
+
 // ─── Deprecated v1 API — kept as no-ops so old callers don't crash ───────────
 //
 // Old code did `enqueueOp({ url, method, body, headers })` to queue a raw
