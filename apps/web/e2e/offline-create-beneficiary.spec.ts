@@ -7,8 +7,15 @@ test('@offline create beneficiary offline, sync on reconnect', async ({ page, co
   const collector = collectConsoleErrors(page);
 
   await page.goto('/beneficiaries/new');
+  // Fill ALL required fields — the BeneficiaryForm's Zod schema requires a valid
+  // email, a username (≥3, [a-z0-9._-]), and a password (≥12 chars, 1 number,
+  // 1 symbol). A partial form never submits, so nothing would be queued.
+  const stamp = Date.now();
   await page.getByLabel(/first.?name|nombre/i).first().fill('Offline');
   await page.getByLabel(/last.?name|apellido/i).first().fill('Created');
+  await page.getByLabel(/email/i).first().fill(`offline.${stamp}@example.com`);
+  await page.getByLabel(/username/i).first().fill(`offline.${stamp}`);
+  await page.getByLabel(/password/i).first().fill('Offline123!secure');
 
   await goOffline(context);
   await page.getByRole('button', { name: /submit|save|guardar|create/i }).click();
