@@ -3247,6 +3247,11 @@
       "email": "E-mail",
       "password": "Senha",
       "submit": "Entrar"
+    },
+    "session": {
+      "expiredTitle": "Sessão expirada",
+      "expiredMessage": "A sua sessão expirou. Inicie sessão novamente para continuar. As alterações não sincronizadas são mantidas até lá.",
+      "loginAgain": "Iniciar sessão novamente"
     }
   },
   "portal": {

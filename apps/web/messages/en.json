@@ -4360,6 +4360,11 @@
       "email": "Email",
       "password": "Password",
       "submit": "Sign in"
+    },
+    "session": {
+      "expiredTitle": "Session expired",
+      "expiredMessage": "Your session has expired. Please sign in again to continue. Any unsynced changes are kept until you do.",
+      "loginAgain": "Sign in again"
     }
   },
   "portal": {

@@ -3247,6 +3247,11 @@
       "email": "Correo electrónico",
       "password": "Contraseña",
       "submit": "Iniciar sesión"
+    },
+    "session": {
+      "expiredTitle": "Sesión caducada",
+      "expiredMessage": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar. Los cambios sin sincronizar se conservan hasta entonces.",
+      "loginAgain": "Iniciar sesión de nuevo"
     }
   },
   "portal": {

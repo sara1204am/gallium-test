@@ -3247,6 +3247,11 @@
       "email": "E-Mail",
       "password": "Passwort",
       "submit": "Anmelden"
+    },
+    "session": {
+      "expiredTitle": "Sitzung abgelaufen",
+      "expiredMessage": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren. Nicht synchronisierte Änderungen bleiben bis dahin erhalten.",
+      "loginAgain": "Erneut anmelden"
     }
   },
   "portal": {

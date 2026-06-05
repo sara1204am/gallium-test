@@ -3247,6 +3247,11 @@
       "email": "E-mail",
       "password": "Mot de passe",
       "submit": "Se connecter"
+    },
+    "session": {
+      "expiredTitle": "Session expirée",
+      "expiredMessage": "Votre session a expiré. Veuillez vous reconnecter pour continuer. Les modifications non synchronisées sont conservées jusque-là.",
+      "loginAgain": "Se reconnecter"
     }
   },
   "portal": {
