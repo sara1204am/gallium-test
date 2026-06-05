@@ -56,6 +56,7 @@
     "casbin-prisma-adapter": "1.9.0",
     "chart.js": "^4.4.7",
     "clamdjs": "1.0.2",
+    "comlink": "^4.4.2",
     "csv-parse": "^6.2.1",
     "d3": "^7.9.0",
     "dexie": "^4.0.10",
