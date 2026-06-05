@@ -7,7 +7,12 @@ vi.mock('@/server/env', () => ({ env: { DOCUSEAL_WEBHOOK_SECRET: 'sek' } }));
 
 import { POST } from './route';
 
-const sign = (body: string) => createHmac('sha256', 'sek').update(body, 'utf8').digest('hex');
+// DocuSeal-style header: `<timestamp>.<signature>` signed over `<timestamp>.<body>`.
+// Uses a current timestamp so it falls inside the route's 5-minute tolerance.
+const sign = (body: string) => {
+  const ts = Math.floor(Date.now() / 1000);
+  return `${ts}.${createHmac('sha256', 'sek').update(`${ts}.${body}`, 'utf8').digest('hex')}`;
+};
 const req = (body: string, sig: string | null) =>
   new Request('http://x/api/reports/docuseal/webhook', {
     method: 'POST',
