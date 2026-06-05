@@ -152,7 +152,7 @@ export function TableView<R extends Row>({
         minWidth: col.minWidth,
         maxWidth: col.maxWidth,
         cursor: col.sortable ? 'pointer' : 'default',
-        ...(pinned ? { left: pinnedLeftOffset, background: 'var(--color-surface)' } : null),
+        ...(pinned ? { left: pinnedLeftOffset, background: 'var(--g-surface-2)' } : null),
       }}
       onClick={col.sortable ? () => toggleSort(col.key) : undefined}
       aria-sort={col.sortable ? (sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
@@ -194,9 +194,9 @@ export function TableView<R extends Row>({
         <div
           role="status"
           aria-label={t('loadingAriaLabel')}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--color-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, zIndex: 10, background: 'var(--g-surface)', overflow: 'hidden', borderRadius: '2px 2px 0 0' }}
         >
-          <div style={{ height: '100%', width: '60%', background: 'var(--color-primary)', borderRadius: 2, animation: 'databrowser-progress 1.2s ease-in-out infinite' }} />
+          <div style={{ height: '100%', width: '60%', background: 'var(--g-primary)', borderRadius: 2, animation: 'databrowser-progress 1.2s ease-in-out infinite' }} />
         </div>
       )}
       <table className={[cl.table, cl[`table_${density}`]].join(' ')} aria-busy={loading}>
@@ -234,8 +234,8 @@ export function TableView<R extends Row>({
             if (item.kind === 'group') {
               const { group } = item;
               return (
-                <tr key={`group-${group.value}`} className={cl.groupRow} style={{ background: 'var(--color-surface-raised)' }}>
-                  <td colSpan={colSpan} className={cl.groupCell} style={{ background: 'var(--color-surface-raised)' }}>
+                <tr key={`group-${group.value}`} className={cl.groupRow} style={{ background: 'var(--g-surface-2)' }}>
+                  <td colSpan={colSpan} className={cl.groupCell} style={{ background: 'var(--g-surface-2)' }}>
                     <button
                       type="button"
                       className={cl.groupToggle}
@@ -268,7 +268,7 @@ export function TableView<R extends Row>({
                     cl.tr,
                     isSelected ? cl.trSelected : '',
                     highlight?.className ?? '',
-                    !isSelected && !highlight ? 'hover:bg-[var(--color-surface)]' : '',
+                    '',
                     onRowClick ? 'cursor-pointer' : 'cursor-default',
                   ].join(' ')}
                   style={{ ...(enableVirtual ? { height: rowHeight } : undefined), ...highlight?.style }}
@@ -318,7 +318,7 @@ export function TableView<R extends Row>({
                       style={{
                         left: pinnedLeftOffset,
                         maxWidth: col.maxWidth ?? col.width ?? 200,
-                        background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)',
+                        background: isSelected ? 'var(--g-primary-soft)' : 'var(--g-surface)',
                       }}
                       onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
                     >
@@ -398,7 +398,7 @@ export function TableView<R extends Row>({
               <tr key={`skeleton-${i}`} aria-hidden>
                 {hasCheckboxCol && (
                   <td className={cl.tdCheck}>
-                    <div className="animate-pulse" style={{ width: 16, height: 16, borderRadius: 3, background: 'var(--color-border)' }} />
+                    <div className="animate-pulse" style={{ width: 16, height: 16, borderRadius: 3, background: 'var(--g-border-2)' }} />
                   </td>
                 )}
                 {hasExpandableRows && <td className={cl.tdCheck} />}
@@ -406,7 +406,7 @@ export function TableView<R extends Row>({
                   <td key={col.key} className={cl.td}>
                     <div
                       className="animate-pulse"
-                      style={{ height: 12, borderRadius: 4, background: 'var(--color-border)', width: `${[70, 55, 45, 60, 40][(i + ci) % 5]}%` }}
+                      style={{ height: 12, borderRadius: 4, background: 'var(--g-border-2)', width: `${[70, 55, 45, 60, 40][(i + ci) % 5]}%` }}
                     />
                   </td>
                 ))}
