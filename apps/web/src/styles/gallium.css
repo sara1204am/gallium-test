@@ -663,10 +663,15 @@ textarea.g-input { resize: vertical; min-height: 110px; line-height: 1.55; }
 .g-th-pin:hover { background: var(--g-neutral-bg); color: var(--g-text-2); }
 .g-th-pin.on { opacity: 1; color: var(--g-primary); }
 
-/* density (DataBrowser row padding) */
-.g-density-compact     .g-table tbody td { padding-top: 4px;  padding-bottom: 4px; }
-.g-density-normal      .g-table tbody td { padding-top: 9px;  padding-bottom: 9px; }
-.g-density-comfortable .g-table tbody td { padding-top: 14px; padding-bottom: 14px; }
+/* density (DataBrowser row padding) — the `g-density-*` class sits ON the table
+   element, so target `.g-table.g-density-*` for higher specificity than the
+   base `.g-table tbody td` / `.g-table thead th` padding rules. */
+.g-table.g-density-compact tbody td { padding-top: 5px; padding-bottom: 5px; }
+.g-table.g-density-compact thead th { padding-top: 7px; padding-bottom: 7px; }
+.g-table.g-density-normal tbody td { padding-top: 11px; padding-bottom: 11px; }
+.g-table.g-density-normal thead th { padding-top: 10px; padding-bottom: 10px; }
+.g-table.g-density-comfortable tbody td { padding-top: 17px; padding-bottom: 17px; }
+.g-table.g-density-comfortable thead th { padding-top: 13px; padding-bottom: 13px; }
 
 /* frozen / pinned columns (sticky-left) */
 .g-table th.g-pincol, .g-table td.g-pincol { position: sticky; z-index: 1; background: var(--g-surface); }

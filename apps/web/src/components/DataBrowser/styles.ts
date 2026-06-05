@@ -83,9 +83,9 @@ export const cl: Record<string, string> = {
   // takes over. Density stays as a Tailwind padding override on top of .g-table.
   tableWrap: 'g-table-wrap flex-1 min-h-0 relative overflow-auto',
   table: 'g-table w-full',
-  table_compact: '[&_td]:py-[4px] [&_th]:py-[6px]',
-  table_normal: '[&_td]:py-[9px] [&_th]:py-[9px]',
-  table_comfortable: '[&_td]:py-[14px] [&_th]:py-[12px]',
+  table_compact: 'g-density-compact',
+  table_normal: 'g-density-normal',
+  table_comfortable: 'g-density-comfortable',
   thCheck: 'relative w-11',
   th: 'relative',
   thInner: 'th-inner',
