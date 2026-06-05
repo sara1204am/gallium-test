@@ -1741,7 +1741,22 @@
         "movedDesc": "Le impostazioni dell'aspetto si trovano ora nella barra superiore. Usa il pulsante del tema in alto in qualsiasi pagina.",
         "movedBack": "Vai al profilo"
       },
-      "navBugReports": "Le mie segnalazioni di bug"
+      "navBugReports": "Le mie segnalazioni di bug",
+      "navPushNotifications": "Notifications",
+      "pushNotifications": {
+        "title": "Push notifications",
+        "subtitle": "Get alerts on this device even when Gallium is closed.",
+        "sectionTitle": "Browser notifications",
+        "sectionDescription": "Enable push notifications to receive alerts on this device.",
+        "enable": "Enable notifications",
+        "enabling": "Enabling…",
+        "disable": "Disable on this device",
+        "statusSubscribed": "Notifications are enabled on this device.",
+        "statusIdle": "Notifications are not enabled on this device.",
+        "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
+        "statusUnsupported": "This browser does not support push notifications.",
+        "statusError": "Something went wrong. Please try again."
+      }
     },
     "sync": {
       "title": "Conflitti di sincronizzazione",

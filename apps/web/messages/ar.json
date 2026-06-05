@@ -1741,7 +1741,22 @@
         "movedDesc": "أصبحت إعدادات المظهر الآن في الشريط العلوي. استخدم زر السمة أعلى أي صفحة.",
         "movedBack": "الانتقال إلى الملف الشخصي"
       },
-      "navBugReports": "تقارير الأخطاء الخاصة بي"
+      "navBugReports": "تقارير الأخطاء الخاصة بي",
+      "navPushNotifications": "Notifications",
+      "pushNotifications": {
+        "title": "Push notifications",
+        "subtitle": "Get alerts on this device even when Gallium is closed.",
+        "sectionTitle": "Browser notifications",
+        "sectionDescription": "Enable push notifications to receive alerts on this device.",
+        "enable": "Enable notifications",
+        "enabling": "Enabling…",
+        "disable": "Disable on this device",
+        "statusSubscribed": "Notifications are enabled on this device.",
+        "statusIdle": "Notifications are not enabled on this device.",
+        "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
+        "statusUnsupported": "This browser does not support push notifications.",
+        "statusError": "Something went wrong. Please try again."
+      }
     },
     "sync": {
       "title": "تعارضات المزامنة",

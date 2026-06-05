@@ -25,6 +25,10 @@ removed and now renders a "moved" notice.
 - `security/` — `security-client.tsx` + `_components/`: `PasskeyList`,
   `PasskeyRemoveDialog` (password re-auth + last-method warning),
   `RecoveryCodesSection` (copy / download / clipboard fallback).
+- `push-notifications/` — `page.tsx` + `push-optin-card.tsx` (PUSH-005). Browser
+  Web Push opt-in via `@/hooks/usePushSubscription` → `POST /api/push/subscribe`
+  (key from `GET /api/push/vapid-public-key`). i18n namespace
+  `dashboardPages.settings.pushNotifications.*`. Enable is online-only.
 - `bug-reports/` — `user-bug-reports-client.tsx` (DataTable + Load-more(5) +
   detail Dialog). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
