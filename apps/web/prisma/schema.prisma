@@ -82,6 +82,8 @@ model user {
   bugReportComments       bug_report_comment[]
   bugReportAssignments    bug_report_assignment[]
   bugReportHistories      bug_report_history[]
+  refreshTokens           refresh_token[]
+  pushSubscriptions       push_subscription[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -2166,6 +2168,9 @@ model sync_op_log {
   appliedAt     DateTime @default(now()) @map("applied_at") @db.Timestamp(3)
   result        String   @db.VarChar(20) // applied | conflict | dropped
   resultVersion Int?     @map("result_version")
+  // Sync v2 additions — client-supplied metadata + app version for telemetry.
+  clientMeta    Json?    @map("client_meta")
+  appVersion    String?  @map("app_version") @db.VarChar(20)
 
   @@index([entityType, entityId, appliedAt(sort: Desc)], map: "sync_op_log_entity_idx")
   @@index([authorId, appliedAt(sort: Desc)], map: "sync_op_log_author_idx")
@@ -2205,6 +2210,76 @@ model sync_conflict {
   @@index([resolvedAt], map: "sync_conflict_resolved_idx")
   @@index([authorId, detectedAt(sort: Desc)], map: "sync_conflict_author_idx")
   @@map("sync_conflict")
+}
+
+// ─── Sync v2 — refresh tokens (rotation + family revocation) ─────────────────
+// AUTH-001. One row per issued refresh token. Rotation issues a new row with the
+// same familyId and revokes the old one. Re-use of a revoked token revokes the
+// whole family (compromise detection). See 04-DATA-MODELS §4.1.
+model refresh_token {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  userId        String    @map("user_id") @db.VarChar(50)
+  familyId      String    @map("family_id") @db.VarChar(50)
+  tokenHash     String    @unique @map("token_hash") @db.VarChar(128)
+  userAgent     String?   @map("user_agent") @db.VarChar(500)
+  ipHash        String?   @map("ip_hash") @db.VarChar(64)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamp(0)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamp(0)
+  revokedReason String?   @map("revoked_reason") @db.VarChar(50)
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "refresh_token_user_idx")
+  @@index([familyId], map: "refresh_token_family_idx")
+  @@index([revokedAt], map: "refresh_token_revoked_idx")
+  @@map("refresh_token")
+}
+
+// ─── Sync v2 — Web Push subscriptions (VAPID) ────────────────────────────────
+// PUSH-001. One row per browser push endpoint. A 410 Gone from the push service
+// marks the row revoked. See 04-DATA-MODELS §4.2.
+model push_subscription {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  userId        String    @map("user_id") @db.VarChar(50)
+  endpoint      String    @unique @db.VarChar(500)
+  p256dh        String    @map("p256dh") @db.Text
+  auth          String    @db.Text
+  userAgent     String?   @map("user_agent") @db.VarChar(500)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  lastSuccessAt DateTime? @map("last_success_at") @db.Timestamp(0)
+  lastFailureAt DateTime? @map("last_failure_at") @db.Timestamp(0)
+  failureCount  Int       @default(0) @map("failure_count")
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamp(0)
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "push_subscription_user_idx")
+  @@index([failureCount], map: "push_subscription_health_idx")
+  @@map("push_subscription")
+}
+
+// ─── Sync v2 — telemetry events (batched client metrics) ─────────────────────
+// TELE-001. Append-only event stream. A daily cleanup job purges rows older than
+// 30 days (sync-telemetry-cleanup producer). userId is nullable to allow
+// anonymous/pre-auth events. See 04-DATA-MODELS §4.3.
+model sync_telemetry_event {
+  id         BigInt   @id @default(autoincrement())
+  userId     String?  @map("user_id") @db.VarChar(50)
+  deviceId   String?  @map("device_id") @db.VarChar(80)
+  appVersion String?  @map("app_version") @db.VarChar(20)
+  event      String   @db.VarChar(50)
+  entityType String?  @map("entity_type") @db.VarChar(50)
+  latencyMs  Int?     @map("latency_ms")
+  valueNum   BigInt?  @map("value_num")
+  valueStr   String?  @map("value_str") @db.VarChar(200)
+  metadata   Json?    @map("metadata")
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamp(3)
+
+  @@index([event, occurredAt(sort: Desc)], map: "sync_telemetry_event_name_idx")
+  @@index([userId, event, occurredAt(sort: Desc)], map: "sync_telemetry_event_user_idx")
+  @@index([occurredAt], map: "sync_telemetry_event_occurred_idx")
+  @@map("sync_telemetry_event")
 }
 
 // ─── Form Engine (authoring studio) ──────────────────────────────────────────
