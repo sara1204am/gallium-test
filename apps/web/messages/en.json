@@ -3957,6 +3957,30 @@
         "saving": "Saving…",
         "saved": "Style saved"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     }
   },
   "accessPages": {

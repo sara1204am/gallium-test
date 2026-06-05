@@ -52,6 +52,32 @@ export async function countOpsDeadDueToParent(
   });
 }
 
+// TELE-003 — health-panel aggregation source.
+
+export interface SyncHealthEventRow {
+  event: string;
+  entityType: string | null;
+  valueStr: string | null;
+  occurredAt: Date;
+}
+
+/**
+ * Fetch the lean event projection used by the /admin/health/sync aggregation
+ * (last 24h by default). Capped to avoid unbounded reads on a busy instance.
+ */
+export async function findEventsSince(
+  prisma: PrismaClient,
+  since: Date,
+  take = 50_000,
+): Promise<SyncHealthEventRow[]> {
+  return prisma.sync_telemetry_event.findMany({
+    where: { occurredAt: { gte: since } },
+    select: { event: true, entityType: true, valueStr: true, occurredAt: true },
+    orderBy: { occurredAt: 'desc' },
+    take,
+  });
+}
+
 // TELE-002 — client telemetry ingest.
 
 export interface TelemetryIngestRow {
