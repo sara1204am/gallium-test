@@ -31,10 +31,37 @@ export default defineConfig({
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
     },
+    // Primary desktop Chromium project (kept as `e2e` so existing CI invocations
+    // and visual baselines keep resolving). TEST-004 adds the cross-browser
+    // matrix below; every project reuses the authenticated storage state.
     {
       name: 'e2e',
       use: {
         ...devices['Desktop Chrome'],
+        storageState: 'e2e/.auth/admin.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        storageState: 'e2e/.auth/admin.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'webkit',
+      use: {
+        ...devices['Desktop Safari'],
+        storageState: 'e2e/.auth/admin.json',
+      },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'mobile-chrome',
+      use: {
+        ...devices['Pixel 5'],
         storageState: 'e2e/.auth/admin.json',
       },
       dependencies: ['setup'],
