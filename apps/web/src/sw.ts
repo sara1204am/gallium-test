@@ -18,6 +18,7 @@ import {
   Serwist,
   StaleWhileRevalidate,
 } from 'serwist';
+import { type EncryptedBlob, deriveKey, encrypt } from '@/lib/crypto/at-rest';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -56,6 +57,21 @@ interface SwNotificationEvent {
 interface SwFetchEvent {
   request: Request;
 }
+// AUTH-006 — main-thread → SW `cache_auth` message. The seed is read from
+// localStorage on the main thread (the SW cannot access it) and passed in.
+interface CacheAuthMessage {
+  type: 'cache_auth';
+  payload: { access: string; refresh: string; expiresAt: number; seed: string };
+}
+interface SwMessageEvent {
+  data: unknown;
+  waitUntil?(promise: Promise<unknown>): void;
+}
+interface SwCache {
+  put(request: Request | string, response: Response): Promise<void>;
+  match(request: Request | string): Promise<Response | undefined>;
+  delete(request: Request | string): Promise<boolean>;
+}
 interface ServiceWorkerScope {
   __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
   registration: {
@@ -65,9 +81,11 @@ interface ServiceWorkerScope {
     matchAll(options?: { type?: string; includeUncontrolled?: boolean }): Promise<SwClient[]>;
     openWindow(url: string): Promise<unknown>;
   };
+  caches: { open(name: string): Promise<SwCache> };
   addEventListener(type: 'push', cb: (event: SwPushEvent) => void): void;
   addEventListener(type: 'notificationclick', cb: (event: SwNotificationEvent) => void): void;
   addEventListener(type: 'fetch', cb: (event: SwFetchEvent) => void): void;
+  addEventListener(type: 'message', cb: (event: SwMessageEvent) => void): void;
 }
 
 const swSelf = self as unknown as ServiceWorkerScope;
@@ -184,6 +202,48 @@ swSelf.addEventListener('notificationclick', (event: SwNotificationEvent) => {
       await swSelf.clients.openWindow(url);
     })(),
   );
+});
+
+// AUTH-006 — encrypted (access, refresh) auth cache. The main thread posts a
+// `cache_auth` message with the tokens + the device KDF seed; the SW encrypts
+// the bundle with an AES-GCM key derived from that seed (lib/crypto/at-rest)
+// and stores the envelope in a dedicated Cache. SCAFFOLD: no v2 caller posts
+// this yet (tokens live in httpOnly cookies); the handler exists so the v2.1
+// rollout is a pure main-thread wiring change.
+const AUTH_CACHE = 'ga10-auth-v1';
+const AUTH_CACHE_KEY = 'https://ga10.local/__auth__';
+
+function isCacheAuthMessage(data: unknown): data is CacheAuthMessage {
+  if (typeof data !== 'object' || data === null) return false;
+  const d = data as { type?: unknown; payload?: unknown };
+  if (d.type !== 'cache_auth' || typeof d.payload !== 'object' || d.payload === null) return false;
+  const p = d.payload as Record<string, unknown>;
+  return (
+    typeof p.access === 'string' &&
+    typeof p.refresh === 'string' &&
+    typeof p.expiresAt === 'number' &&
+    typeof p.seed === 'string'
+  );
+}
+
+async function cacheAuth(msg: CacheAuthMessage): Promise<void> {
+  const { access, refresh, expiresAt, seed } = msg.payload;
+  const key = await deriveKey(seed);
+  const blob: EncryptedBlob = await encrypt(JSON.stringify({ access, refresh, expiresAt }), key);
+  const cache = await swSelf.caches.open(AUTH_CACHE);
+  await cache.put(
+    AUTH_CACHE_KEY,
+    new Response(JSON.stringify(blob), {
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
+}
+
+swSelf.addEventListener('message', (event: SwMessageEvent) => {
+  if (!isCacheAuthMessage(event.data)) return;
+  const work = cacheAuth(event.data);
+  if (event.waitUntil) event.waitUntil(work);
+  else void work;
 });
 
 // Worker→main-thread telemetry hook: the sync/upload workers tag their requests
