@@ -5,6 +5,7 @@ import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
 import { OverlayPanel } from 'primereact/overlaypanel';
+import { InputSwitch } from 'primereact/inputswitch';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation } from '@ga10/shared';
@@ -28,6 +29,8 @@ interface DesignerToolbarProps {
   templateVersion?: string;
   canPublish?: boolean;
   onShowShortcuts: () => void;
+  requiresDocusealSignature?: boolean;
+  onToggleDocusealSignature?: (value: boolean) => void;
 }
 
 const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
@@ -146,10 +149,14 @@ export function DesignerToolbar({
   templateVersion,
   canPublish,
   onShowShortcuts,
+  requiresDocusealSignature,
+  onToggleDocusealSignature,
 }: DesignerToolbarProps) {
   const t = useTranslations('reports.designer');
   const tt = useTranslations('reports.designer.toolbar');
+  const td = useTranslations('reports.docuseal');
   const router = useRouter();
+  const docusealOp = React.useRef<OverlayPanel>(null);
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
@@ -439,6 +446,28 @@ export function DesignerToolbar({
           tooltipOptions={{ position: 'left' }}
           onClick={onPreview}
         />
+        {onToggleDocusealSignature && (
+          <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
+            <Btn
+              icon="pi pi-pencil"
+              severity="secondary"
+              tooltip={td('settingLabel')}
+              tooltipOptions={{ position: 'left' }}
+              style={requiresDocusealSignature ? { color: 'var(--color-primary, #6366f1)' } : undefined}
+              onClick={(e) => docusealOp.current?.toggle(e)}
+            />
+            <OverlayPanel ref={docusealOp} pt={{ content: { style: { padding: 12 } } }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, maxWidth: 280 }}>
+                <InputSwitch
+                  checked={requiresDocusealSignature ?? false}
+                  onChange={(e) => onToggleDocusealSignature(Boolean(e.value))}
+                />
+                <span style={{ fontSize: 12 }}>{td('settingLabel')}</span>
+              </label>
+              <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0', maxWidth: 280 }}>{td('settingHint')}</p>
+            </OverlayPanel>
+          </span>
+        )}
         {canPublish && (
           isPublished ? (
             /* Published state: badge + unpublish option */

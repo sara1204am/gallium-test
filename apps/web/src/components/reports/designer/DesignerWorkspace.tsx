@@ -31,6 +31,8 @@ interface DesignerWorkspaceProps {
   onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
   onPublish?: () => Promise<void>;
   onUnpublish?: () => Promise<void>;
+  requiresDocusealSignature?: boolean;
+  onSaveDocusealSignature?: (value: boolean) => Promise<void>;
 }
 
 export function DesignerWorkspace({
@@ -44,6 +46,8 @@ export function DesignerWorkspace({
   onSaveCanvas,
   onPublish,
   onUnpublish,
+  requiresDocusealSignature,
+  onSaveDocusealSignature,
 }: DesignerWorkspaceProps) {
   const t = useTranslations('reports.designer.workspace');
   const canvas = useReportCanvas(initialCanvasState);
@@ -71,6 +75,7 @@ export function DesignerWorkspace({
   const [showDataSidebar, setShowDataSidebar] = useState(false);
   const [datasources, setDatasources] = useState<Datasource[]>(initialDatasources);
   const [propertiesFirstRender, setPropertiesFirstRender] = useState(true);
+  const [requiresDocuseal, setRequiresDocuseal] = useState(requiresDocusealSignature ?? false);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -166,6 +171,16 @@ export function DesignerWorkspace({
     }
   }, [onUnpublish]);
 
+  const handleToggleDocuseal = useCallback(async (value: boolean) => {
+    setRequiresDocuseal(value);
+    try {
+      await onSaveDocusealSignature?.(value);
+      toastRef.current?.show({ severity: 'success', detail: t('saved'), life: 1500 });
+    } catch {
+      setRequiresDocuseal((v) => !v); // revert on failure
+    }
+  }, [onSaveDocusealSignature, t]);
+
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
     if (multi) {
@@ -223,6 +238,8 @@ export function DesignerWorkspace({
         templateVersion={templateVersion}
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
+        requiresDocusealSignature={requiresDocuseal}
+        onToggleDocusealSignature={handleToggleDocuseal}
       />
 
       {/* AI copilot: natural-language canvas editing (applies validated ops). */}

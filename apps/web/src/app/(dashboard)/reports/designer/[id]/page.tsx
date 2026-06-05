@@ -73,7 +73,7 @@ export default async function DesignerPage(props: {
   // ── Existing template ─────────────────────────────────────────────────────
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true },
+    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true, requiresDocusealSignature: true },
   });
 
   if (!template) notFound();
@@ -87,6 +87,14 @@ export default async function DesignerPage(props: {
         datasources: datasources as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['datasources'],
         updatedAt:   Date.now() / 1000,
       },
+    });
+  }
+
+  async function saveDocusealSignature(value: boolean): Promise<void> {
+    'use server';
+    await prisma.reportTemplate.update({
+      where: { id },
+      data: { requiresDocusealSignature: value, updatedAt: Date.now() / 1000 },
     });
   }
 
@@ -157,6 +165,8 @@ export default async function DesignerPage(props: {
         onSaveCanvas={saveCanvas}
         onPublish={publishTemplate}
         onUnpublish={unpublishTemplate}
+        requiresDocusealSignature={template.requiresDocusealSignature}
+        onSaveDocusealSignature={saveDocusealSignature}
       />
     </div>
   );
