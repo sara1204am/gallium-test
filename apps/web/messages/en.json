@@ -1205,7 +1205,13 @@
       "display": "Display",
       "summaryRow": "Summary row",
       "footerBar": "Footer bar",
-      "autoRefresh": "Auto-refresh (30s)"
+      "autoRefresh": "Auto-refresh",
+      "autoRefreshOption": {
+        "off": "Off",
+        "1m": "Every 1 min",
+        "5m": "Every 5 min",
+        "15m": "Every 15 min"
+      }
     },
     "filter": {
       "builderTitle": "Filter builder",

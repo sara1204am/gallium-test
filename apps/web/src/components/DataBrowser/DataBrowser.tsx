@@ -324,10 +324,12 @@ export function DataBrowser<R extends Row>({
     [queryClient, moduleId],
   );
 
-  // ── Auto-refresh ──
+  // ── Auto-refresh (AR1/AR2: off / 1m / 5m / 15m) ──
   useEffect(() => {
-    if (!autoRefresh) return;
-    const id = setInterval(refreshList, 30_000);
+    const intervalMs: Record<string, number> = { '1m': 60_000, '5m': 300_000, '15m': 900_000 };
+    const ms = intervalMs[autoRefresh];
+    if (!ms) return;
+    const id = setInterval(refreshList, ms);
     return () => clearInterval(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRefresh]);

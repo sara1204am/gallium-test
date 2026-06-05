@@ -303,7 +303,13 @@
       "display": "Affichage",
       "summaryRow": "Ligne de résumé",
       "footerBar": "Barre de pied",
-      "autoRefresh": "Actualisation auto. (30s)"
+      "autoRefresh": "Actualisation auto",
+      "autoRefreshOption": {
+        "off": "Désactivé",
+        "1m": "Toutes les 1 min",
+        "5m": "Toutes les 5 min",
+        "15m": "Toutes les 15 min"
+      }
     },
     "header": {
       "shown": "affichés",

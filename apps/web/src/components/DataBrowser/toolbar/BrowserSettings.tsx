@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { AutoRefresh } from '../types';
 
 // ─── Settings cog dropdown (scroll mode + display toggles) ─────────────────────
 
@@ -14,9 +15,11 @@ interface BrowserSettingsProps {
   hasSummaryRow: boolean;
   showFooter: boolean;
   setShowFooter: (updater: (v: boolean) => boolean) => void;
-  autoRefresh: boolean;
-  setAutoRefresh: (updater: (v: boolean) => boolean) => void;
+  autoRefresh: AutoRefresh;
+  setAutoRefresh: (value: AutoRefresh) => void;
 }
+
+const AUTO_REFRESH_VALUES: AutoRefresh[] = ['off', '1m', '5m', '15m'];
 
 export function BrowserSettings({
   open,
@@ -82,11 +85,25 @@ export function BrowserSettings({
               <span className="grow">{t('settings.footerBar')}</span>
               {showFooter && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
-            <button type="button" role="menuitem" onClick={() => setAutoRefresh((v) => !v)} className="g-menu-item">
-              <span className="pi pi-clock g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
-              <span className="grow">{t('settings.autoRefresh')}</span>
-              {autoRefresh && <span className="pi pi-check check" aria-hidden="true" />}
-            </button>
+            <div className="g-menu-sep" />
+            <div className="g-menu-label">{t('settings.autoRefresh')}</div>
+            {AUTO_REFRESH_VALUES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={autoRefresh === value}
+                onClick={() => setAutoRefresh(value)}
+                className="g-menu-item"
+              >
+                <span
+                  className={`pi ${autoRefresh === value ? 'pi-circle-fill' : 'pi-circle'} g-menu-ico`}
+                  style={{ fontSize: 10, color: autoRefresh === value ? 'var(--g-primary)' : 'var(--g-subtle)' }}
+                  aria-hidden="true"
+                />
+                <span className="grow">{t(`settings.autoRefreshOption.${value}`)}</span>
+              </button>
+            ))}
           </div>
         </>
       )}

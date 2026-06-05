@@ -1,7 +1,7 @@
 'use client';
 
 import { type Dispatch, type RefObject, type SetStateAction, useRef, useState } from 'react';
-import type { BrowserColumn, FilterGroup, Row, RowDensity, ViewMode } from '../types';
+import type { AutoRefresh, BrowserColumn, FilterGroup, Row, RowDensity, ViewMode } from '../types';
 
 // ─── DataBrowser local UI state ────────────────────────────────────────────────
 // Holds every useState/useRef for the browser's UI (selection, overlays,
@@ -83,8 +83,8 @@ export interface DataBrowserState<R extends Row> {
   setShowExport: Dispatch<SetStateAction<boolean>>;
   showGroupByMenu: boolean;
   setShowGroupByMenu: Dispatch<SetStateAction<boolean>>;
-  autoRefresh: boolean;
-  setAutoRefresh: Dispatch<SetStateAction<boolean>>;
+  autoRefresh: AutoRefresh;
+  setAutoRefresh: Dispatch<SetStateAction<AutoRefresh>>;
   theme: 'light' | 'dark';
   setTheme: Dispatch<SetStateAction<'light' | 'dark'>>;
   summaryRowVisible: boolean;
@@ -139,7 +139,7 @@ export function useDataBrowserState<R extends Row>({
   const [showOverflow, setShowOverflow] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showGroupByMenu, setShowGroupByMenu] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState<AutoRefresh>('off');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [summaryRowVisible, setSummaryRowVisible] = useState(true);
   const [showAi, setShowAi] = useState(false);

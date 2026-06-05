@@ -303,7 +303,13 @@
       "display": "Pantalla",
       "summaryRow": "Fila de resumen",
       "footerBar": "Barra inferior",
-      "autoRefresh": "Actualización automática (30s)"
+      "autoRefresh": "Auto-actualización",
+      "autoRefreshOption": {
+        "off": "Desactivado",
+        "1m": "Cada 1 min",
+        "5m": "Cada 5 min",
+        "15m": "Cada 15 min"
+      }
     },
     "header": {
       "shown": "mostrados",

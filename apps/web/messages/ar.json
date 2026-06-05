@@ -303,7 +303,13 @@
       "display": "العرض",
       "summaryRow": "صف الملخص",
       "footerBar": "شريط التذييل",
-      "autoRefresh": "تحديث تلقائي (30 ث)"
+      "autoRefresh": "تحديث تلقائي",
+      "autoRefreshOption": {
+        "off": "إيقاف",
+        "1m": "كل دقيقة",
+        "5m": "كل 5 دقائق",
+        "15m": "كل 15 دقيقة"
+      }
     },
     "header": {
       "shown": "معروضة",

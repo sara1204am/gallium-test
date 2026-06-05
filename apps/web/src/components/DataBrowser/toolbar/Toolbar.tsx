@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ColumnDef, QuickFilterPreset, Row, RowDensity, SavedView, SummaryConfig, ViewMode } from '../types';
+import type { AutoRefresh, ColumnDef, QuickFilterPreset, Row, RowDensity, SavedView, SummaryConfig, ViewMode } from '../types';
 import { cl } from '../styles';
 import { exportToCsv } from '../exportCsv';
 import { exportToPdf } from '../exportPdf';
@@ -49,8 +49,8 @@ interface ToolbarProps<R extends Row> {
   setSummaryRowVisible: (updater: (v: boolean) => boolean) => void;
   showFooter: boolean;
   setShowFooter: (updater: (v: boolean) => boolean) => void;
-  autoRefresh: boolean;
-  setAutoRefresh: (updater: (v: boolean) => boolean) => void;
+  autoRefresh: AutoRefresh;
+  setAutoRefresh: (value: AutoRefresh) => void;
   // grouping
   enableGrouping: boolean;
   groupByOptions: Array<{ label: string; value: string }>;

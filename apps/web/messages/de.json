@@ -303,7 +303,13 @@
       "display": "Anzeige",
       "summaryRow": "Zusammenfassungszeile",
       "footerBar": "Fußzeile",
-      "autoRefresh": "Automatische Aktualisierung (30s)"
+      "autoRefresh": "Auto-Aktualisierung",
+      "autoRefreshOption": {
+        "off": "Aus",
+        "1m": "Alle 1 Min",
+        "5m": "Alle 5 Min",
+        "15m": "Alle 15 Min"
+      }
     },
     "header": {
       "shown": "angezeigt",

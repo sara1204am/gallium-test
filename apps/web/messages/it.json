@@ -303,7 +303,13 @@
       "display": "Visualizzazione",
       "summaryRow": "Riga di riepilogo",
       "footerBar": "Barra a piè di pagina",
-      "autoRefresh": "Aggiornamento automatico (30s)"
+      "autoRefresh": "Aggiornamento automatico",
+      "autoRefreshOption": {
+        "off": "Disattivato",
+        "1m": "Ogni 1 min",
+        "5m": "Ogni 5 min",
+        "15m": "Ogni 15 min"
+      }
     },
     "header": {
       "shown": "visualizzati",

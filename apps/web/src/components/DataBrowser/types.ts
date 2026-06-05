@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 export type ViewMode = 'table' | 'card' | 'kanban';
 export type RowDensity = 'compact' | 'normal' | 'comfortable';
+/** Auto-refresh interval (Spec B AR1). */
+export type AutoRefresh = 'off' | '1m' | '5m' | '15m';
 export type FilterOp = 'eq' | 'neq' | 'contains' | 'not_contains' | 'gt' | 'gte' | 'lt' | 'lte';
 
 export interface ColumnDef<R = Row> {
