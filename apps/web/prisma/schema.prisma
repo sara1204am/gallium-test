@@ -1146,6 +1146,11 @@ model subject_consent_acceptance {
   agreement   subject_consent_agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
   translation subject_consent_translation @relation(fields: [translationId], references: [id], onDelete: Restrict)
 
+  // REG-005 — legal-critical idempotency. Two clients accepting the same consent
+  // (subject + model + agreement version) offline must collapse to ONE row; the
+  // duplicate sync op is dropped with `already_applied`. The unique key is the
+  // natural acceptance identity (translationId pins the agreement version/locale).
+  @@unique([subjectId, model, agreementId, translationId], map: "subject_consent_acceptance_identity_uq")
   @@index([agreementId])
   @@index([subjectId, model])
 }
