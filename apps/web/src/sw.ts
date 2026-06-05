@@ -31,11 +31,11 @@ declare global {
   }
   // `self` resolves to `Window & typeof globalThis` under the DOM lib (we avoid
   // the program-wide `webworker` lib reference on purpose — see note above).
-  // Augment Window so the literal `self.__SW_MANIFEST` token below type-checks.
-  // That literal is REQUIRED: Serwist's InjectManifest scans the source for the
-  // exact string `self.__SW_MANIFEST` to splice in the precache list — aliasing
-  // `self` (e.g. `swSelf.__SW_MANIFEST`) makes the build fail with
-  // "Can't find self.__SW_MANIFEST in your SW source".
+  // Augment Window so the manifest token on the code line below type-checks.
+  // IMPORTANT: Serwist's InjectManifest scans the WHOLE source (comments
+  // included — workbox counts every occurrence) for the injection point and it
+  // must appear EXACTLY ONCE. So no comment here repeats that token; the only
+  // literal lives on the `precacheEntries:` line.
   interface Window {
     __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
   }
@@ -102,8 +102,8 @@ interface ServiceWorkerScope {
 const swSelf = self as unknown as ServiceWorkerScope;
 
 const serwist = new Serwist({
-  // NOTE: must be the literal `self.__SW_MANIFEST` (not the `swSelf` alias) —
-  // Serwist's InjectManifest replaces this exact token at build time.
+  // The injection point below must use the bare `self` (not the `swSelf` alias)
+  // and appear exactly once in the file; Serwist replaces it at build time.
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
