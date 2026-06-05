@@ -15,7 +15,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });

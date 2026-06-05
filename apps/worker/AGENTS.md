@@ -4,7 +4,7 @@ Background-job runner and WebSocket gateway. Separate Node.js process from `apps
 
 ## Responsibilities
 
-1. **socket.io server** — listens on port `WORKER_PORT` (default 4400). Authenticates on `connection` via `zn45_token` cookie.
+1. **socket.io server** — listens on port `WORKER_PORT` (default 4400). Authenticates on `connection` via `ga10_token` cookie.
 2. **BullMQ consumers** — `src/jobs/*.job.ts`. One Worker per queue.
 3. **Scheduler** — `toad-scheduler` runs cron-like tasks in `src/scheduler/`.
 

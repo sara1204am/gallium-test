@@ -48,8 +48,8 @@ const PORTAL_PUBLIC_PATHS = [
   '/api/auth/portal/logout',
 ];
 
-const STAFF_COOKIE = 'zn45_token';
-const PORTAL_COOKIE = 'zn45_portal_token';
+const STAFF_COOKIE = 'ga10_token';
+const PORTAL_COOKIE = 'ga10_portal_token';
 
 // JWT_SECRET is statically inlined at build time by Next.js, so this binding
 // is captured at module init and the edge worker doesn't need to re-read

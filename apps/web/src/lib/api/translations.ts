@@ -25,7 +25,7 @@ interface CallOptions extends Omit<RequestInit, 'body' | 'headers'> {
 }
 
 /**
- * P0-3 (auth timing): immediately after login the access cookie (`zn45_token`)
+ * P0-3 (auth timing): immediately after login the access cookie (`ga10_token`)
  * can momentarily be unreadable by the server when the very first
  * `/api/translations/*` request races the Set-Cookie propagation, yielding a
  * 401 `token_missing` that succeeds on a second attempt. We apply a single,
@@ -44,7 +44,7 @@ async function rawCall<T>(path: string, opts: CallOptions): Promise<T> {
     'content-type': 'application/json',
     ...(opts.headers ?? {}),
   };
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
 
   let url = path;
@@ -355,7 +355,7 @@ export async function importAnalyze(files: File[]): Promise<ImportAnalysis> {
   const form = new FormData();
   for (const f of files) form.append(f.name, f);
   const headers: Record<string, string> = {};
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
   const res = await fetch('/api/translations/import', {
     method: 'POST',

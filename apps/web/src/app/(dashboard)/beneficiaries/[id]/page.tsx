@@ -30,7 +30,7 @@ interface EntityAuditEntry {
 
 async function fetchExplanation(row: BeneficiaryRow): Promise<string> {
   const csrf = typeof document !== 'undefined'
-    ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1]
+    ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('ga10_csrf='))?.split('=')[1]
     : undefined;
   const res = await fetch('/api/ai/explain', {
     method: 'POST',

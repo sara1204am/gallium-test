@@ -43,7 +43,7 @@ removed and now renders a "moved" notice.
   `bugReporter.history.*` for bug reports). Add to `messages/en.json` (+ `es.json`),
   then `pnpm i18n:sync`.
 - Client → `@/lib/api/{user,passkey,client}` → Route Handlers (`withAuth`,
-  CSRF `zn45_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
+  CSRF `ga10_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
   route; never `fetch('/api/…')` from an RSC.
 - Mutations are online-only; controls disable offline via `@/hooks/useConnectivity` (`isOnline`).
 - Confirm dialogs use PrimeReact `confirmDialog`/`<ConfirmDialog>` with the

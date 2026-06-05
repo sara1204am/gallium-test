@@ -75,7 +75,7 @@ async function call(opts: CallOpts): Promise<{ status: number; body: unknown; re
   if (opts.withCookies !== false && jar.size > 0) headers.cookie = cookieHeader();
   if (opts.csrf === undefined) {
     // default: read from jar if present
-    const csrfFromJar = jar.get('zn45_csrf');
+    const csrfFromJar = jar.get('ga10_csrf');
     if (csrfFromJar) headers['x-csrf-token'] = csrfFromJar;
   } else if (opts.csrf !== false) {
     headers['x-csrf-token'] = opts.csrf;
@@ -125,7 +125,7 @@ async function phase1_login() {
     body: { email: EMAIL, password: PASSWORD },
   });
   if (!assertStatus('POST /api/auth/login', r.status, 200, r.body)) return false;
-  const cookieNames = ['zn45_token', 'zn45_refresh', 'zn45_csrf'];
+  const cookieNames = ['ga10_token', 'ga10_refresh', 'ga10_csrf'];
   for (const name of cookieNames) {
     if (jar.has(name)) pass(`Set-Cookie ${name}`);
     else fail(`Set-Cookie ${name}`, 'missing');
@@ -151,12 +151,12 @@ async function phase2_me() {
 
 async function phase3_refresh() {
   phase('3. Refresh round-trip (with CSRF)');
-  const oldAccess = jar.get('zn45_token');
+  const oldAccess = jar.get('ga10_token');
   const r = await call({ path: '/api/auth/refresh' });
   if (!assertStatus('POST /api/auth/refresh', r.status, 200, r.body)) return false;
-  const newAccess = jar.get('zn45_token');
-  if (newAccess && newAccess !== oldAccess) pass('zn45_token rotated');
-  else fail('zn45_token rotated', `old=${oldAccess ?? '<unset>'} new=${newAccess ?? '<unset>'}`);
+  const newAccess = jar.get('ga10_token');
+  if (newAccess && newAccess !== oldAccess) pass('ga10_token rotated');
+  else fail('ga10_token rotated', `old=${oldAccess ?? '<unset>'} new=${newAccess ?? '<unset>'}`);
   return true;
 }
 
@@ -203,7 +203,7 @@ async function phase7_logout() {
   assertStatus('POST /api/auth/logout', r.status, 200, r.body);
   // After logout, jar should be clean of session cookies (response sets
   // expired cookies and applySetCookie deletes them).
-  const lingering = ['zn45_token', 'zn45_refresh', 'zn45_csrf'].filter((n) => jar.has(n));
+  const lingering = ['ga10_token', 'ga10_refresh', 'ga10_csrf'].filter((n) => jar.has(n));
   if (lingering.length === 0) pass('cookies cleared');
   else fail('cookies cleared', `still in jar: ${lingering.join(',')}`);
 }
@@ -216,8 +216,8 @@ async function phase8_recovery_use(code: string) {
     withCookies: false,
   });
   if (!assertStatus('POST recovery/use', r.status, 200, r.body)) return;
-  if (jar.has('zn45_token')) pass('new session issued');
-  else fail('new session issued', 'no zn45_token cookie set');
+  if (jar.has('ga10_token')) pass('new session issued');
+  else fail('new session issued', 'no ga10_token cookie set');
 }
 
 async function phase9_recovery_use_replay(code: string) {
@@ -320,8 +320,8 @@ async function phase12_complete(token: string) {
   } else {
     fail('revokedPasskeyCount returned', `got ${JSON.stringify(body)}`);
   }
-  if (jar.has('zn45_token')) pass('new session issued');
-  else fail('new session issued', 'no zn45_token after complete');
+  if (jar.has('ga10_token')) pass('new session issued');
+  else fail('new session issued', 'no ga10_token after complete');
 }
 
 // ─── DMS read + reports (phases 13–15) ───────────────────────────────────────
@@ -572,7 +572,7 @@ async function main() {
   // unavailable) we don't have a session for the DMS phases. The phase 8
   // session was also valid but logout (phase 7) cleared it. Skip with a
   // soft note in that case.
-  if (jar.has('zn45_token')) {
+  if (jar.has('ga10_token')) {
     const sampleId = await phase13_dms_list();
     await phase14_dms_summary();
     if (sampleId) await phase15_dms_download(sampleId);

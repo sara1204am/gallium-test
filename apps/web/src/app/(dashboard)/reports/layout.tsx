@@ -3,6 +3,6 @@ import { redirect } from 'next/navigation';
 
 export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
   const c = await cookies();
-  if (!c.get('zn45_token')) redirect('/login?next=/reports');
+  if (!c.get('ga10_token')) redirect('/login?next=/reports');
   return <>{children}</>;
 }

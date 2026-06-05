@@ -22,7 +22,7 @@ function send(socket: WebSocket, event: string, payload: unknown): void {
 export async function handleUpgrade(socket: WebSocket, req: IncomingMessage): Promise<void> {
   // 1. Extract and verify JWT from cookie header.
   const cookies = parseCookies(req.headers.cookie);
-  const token = cookies['zn45_token'];
+  const token = cookies['ga10_token'];
 
   if (!token) {
     logger.warn({ ip: req.socket.remoteAddress }, 'ws: no token cookie — closing');

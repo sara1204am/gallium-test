@@ -17,7 +17,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -387,7 +387,7 @@ export async function previewImport(
   if (opts.format) form.append('format', opts.format);
   if (opts.officeId) form.append('officeId', opts.officeId);
   if (opts.encoding) form.append('encoding', opts.encoding);
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const headers: Record<string, string> = {};
   if (csrf) headers['x-csrf-token'] = csrf;
   const res = await fetch('/api/address-book/import/preview', {

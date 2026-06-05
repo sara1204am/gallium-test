@@ -39,7 +39,7 @@ scanning `useWorkbenchForms()`.
   primary button — `HeaderActions`), and the horizontal `FormEngineNav` (ONLY
   Dashboard + Workbench, per the prototype). The Editor is dynamic and reached
   from the Workbench, so it has no static tab.
-- Auth = the Gallium session cookie (`zn45_token`); an unauthenticated visitor is
+- Auth = the Gallium session cookie (`ga10_token`); an unauthenticated visitor is
   redirected to `/login?next=/admin/form-engine`.
 - Casbin gating of the `form-engine` resource happens in the Route Handlers
   (`app/api/form-engine/*` via `enforceFe`/`gateFeAi`), not in these pages.

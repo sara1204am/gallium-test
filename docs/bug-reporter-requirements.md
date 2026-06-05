@@ -600,7 +600,7 @@ packages/shared/src/schemas/bug-report.ts
     - `consoleErrors` (array)
   - `screenshot`: PNG blob (annotated, or original if no annotations) — optional.
   - `video`: WebM blob — optional.
-- CSRF token included as `x-csrf-token` header (from `zn45_csrf` cookie).
+- CSRF token included as `x-csrf-token` header (from `ga10_csrf` cookie).
 - Maximum payload size: 10MB. If the combined payload exceeds 10MB (checked client-side before send), show error: "El archivo es demasiado grande. Máximo 10MB." (i18n).
 - Loading state: panel buttons disabled, Step 4 shows spinner.
 - On success: transition to Step 4 (done).

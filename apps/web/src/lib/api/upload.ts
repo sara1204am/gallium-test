@@ -2,7 +2,7 @@
 //
 // Used by the upload state machine (`lib/upload/state-machine.ts` via the hook)
 // and the offline upload worker (`workers/upload.worker.ts`). Cookies are
-// attached automatically; the CSRF token is echoed from the zn45_csrf cookie.
+// attached automatically; the CSRF token is echoed from the ga10_csrf cookie.
 import type { PresignRequest, PresignResponse } from '@ga10/shared';
 import { ApiError } from './auth';
 
@@ -24,7 +24,7 @@ export async function getUploadPresign(
   opts: { fromWorker?: boolean } = {},
 ): Promise<PresignResponse> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
   if (opts.fromWorker) headers['x-worker-request'] = '1';
 

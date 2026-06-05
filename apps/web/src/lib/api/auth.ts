@@ -1,5 +1,5 @@
 // Client-side wrappers for /api/auth/*. Mutations on authenticated
-// endpoints echo the zn45_csrf cookie back in X-CSRF-Token.
+// endpoints echo the ga10_csrf cookie back in X-CSRF-Token.
 
 import { call, getCsrfToken } from './client';
 

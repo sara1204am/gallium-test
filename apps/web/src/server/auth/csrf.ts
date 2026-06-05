@@ -1,4 +1,4 @@
-// Double-submit CSRF: the `zn45_csrf` cookie value must equal the
+// Double-submit CSRF: the `ga10_csrf` cookie value must equal the
 // `X-CSRF-Token` header on mutation requests. Mismatch → 403.
 import { ForbiddenError } from '../http/errors';
 import { COOKIE_NAMES } from './cookies';

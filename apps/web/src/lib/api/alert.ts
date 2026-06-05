@@ -1,6 +1,6 @@
 // Typed fetch wrappers for the /api/admin/alerts surface, plus the recipient
 // picker's data sources (users / roles / offices search). Mutations attach the
-// `x-csrf-token` header read from the `zn45_csrf` cookie, following the call()
+// `x-csrf-token` header read from the `ga10_csrf` cookie, following the call()
 // idiom used across the api modules.
 
 import { ApiError, call, getCsrfToken } from './client';

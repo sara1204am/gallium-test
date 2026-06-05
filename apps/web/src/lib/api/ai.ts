@@ -32,7 +32,7 @@ export interface SuggestResult {
 }
 
 export async function suggest(input: SuggestInput): Promise<SuggestResult> {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (csrf) headers['x-csrf-token'] = csrf;
 

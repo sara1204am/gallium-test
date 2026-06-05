@@ -31,7 +31,7 @@ The MCP runtime is **disabled by default**. Flip `ai.mcp-runtime` to
 `enabled: true` in `ai_capability` first.
 
 1. **Get a Gallium staff token.** Sign in to the web app and copy the
-   `zn45_token` cookie value. (Staff JWTs are signed with `aud: "staff"`;
+   `ga10_token` cookie value. (Staff JWTs are signed with `aud: "staff"`;
    portal JWTs are rejected at the MCP boundary.)
 
 2. **Edit `~/Library/Application Support/Claude/claude_desktop_config.json`**
@@ -44,7 +44,7 @@ The MCP runtime is **disabled by default**. Flip `ai.mcp-runtime` to
          "transport": "sse",
          "url": "https://worker.gallium.local/mcp",
          "headers": {
-           "Authorization": "Bearer <paste zn45_token>"
+           "Authorization": "Bearer <paste ga10_token>"
          }
        }
      }
@@ -62,7 +62,7 @@ The runtime expects the worker's standard env: `JWT_SECRET`, `DATABASE_URL`,
 with `pnpm --filter @ga10/worker dev` and curl the SSE endpoint:
 
 ```bash
-TOKEN=$(grep zn45_token ~/.cookies)  # however you stored it
+TOKEN=$(grep ga10_token ~/.cookies)  # however you stored it
 curl -N -H "Authorization: Bearer $TOKEN" http://localhost:4400/mcp
 ```
 

@@ -24,7 +24,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -362,7 +362,7 @@ export async function getRelatedItems(id: string): Promise<any> {
 
 export async function askLibraryItemStream(id: string, messages: any[]): Promise<Response> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  const c = readCookie('zn45_csrf');
+  const c = readCookie('ga10_csrf');
   if (c) headers['x-csrf-token'] = c;
   
   return fetch(`/api/library/${encodeURIComponent(id)}/ask`, {

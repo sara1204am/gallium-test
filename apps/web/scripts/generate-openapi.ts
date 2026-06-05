@@ -68,7 +68,7 @@ registry.registerPath({
   tags: ['Auth'],
   request: { body: { content: { 'application/json': { schema: loginInputSchema } } } },
   responses: {
-    200: { description: 'Authenticated; sets zn45_token + zn45_csrf cookies', content: { 'application/json': { schema: TokenResponse } } },
+    200: { description: 'Authenticated; sets ga10_token + ga10_csrf cookies', content: { 'application/json': { schema: TokenResponse } } },
     401: { description: 'Invalid credentials', content: { 'application/json': { schema: ErrorSchema } } },
     429: { description: 'Rate limit exceeded', content: { 'application/json': { schema: ErrorSchema } } },
   },

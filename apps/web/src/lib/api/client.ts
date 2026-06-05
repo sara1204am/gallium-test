@@ -1,5 +1,5 @@
 // Low-level API client utilities shared across all api modules.
-// All requests use same-origin cookies (zn45_token / zn45_refresh are HttpOnly;
+// All requests use same-origin cookies (ga10_token / ga10_refresh are HttpOnly;
 // the browser attaches them automatically with `credentials: 'include'`).
 
 export class ApiError extends Error {
@@ -115,5 +115,5 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 export function getCsrfToken(): string | null {
-  return readCookie('zn45_csrf');
+  return readCookie('ga10_csrf');
 }

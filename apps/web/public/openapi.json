@@ -1294,7 +1294,7 @@
         },
         "responses": {
           "200": {
-            "description": "Authenticated; sets zn45_token + zn45_csrf cookies",
+            "description": "Authenticated; sets ga10_token + ga10_csrf cookies",
             "content": {
               "application/json": {
                 "schema": {

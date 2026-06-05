@@ -45,7 +45,7 @@ export function useAnomalyDetect(): UseAnomalyDetectReturn {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(readCookie('zn45_csrf') ? { 'x-csrf-token': readCookie('zn45_csrf')! } : {}),
+            ...(readCookie('ga10_csrf') ? { 'x-csrf-token': readCookie('ga10_csrf')! } : {}),
           },
           body: JSON.stringify({ entityType, fields, ...(language ? { language } : {}) }),
         });

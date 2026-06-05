@@ -7,7 +7,7 @@
 // Dashboard + Workbench). Renders inside the global dashboard layout (left
 // sidebar + topbar).
 //
-// Auth: the Gallium session cookie (`zn45_token`). An unauthenticated visitor is
+// Auth: the Gallium session cookie (`ga10_token`). An unauthenticated visitor is
 // redirected to `/login?next=/admin/form-engine` (mirrors master + the sibling
 // `/admin` page). Casbin gating of the `form-engine` resource stays in the
 // Route Handlers.
@@ -34,7 +34,7 @@ export default async function FormEngineLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
-  if (!cookieStore.get('zn45_token')) {
+  if (!cookieStore.get('ga10_token')) {
     redirect('/login?next=/admin/form-engine');
   }
 

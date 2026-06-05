@@ -2,8 +2,8 @@
 //
 // Thin, typed wrappers over the `/api/form-engine/*` Route Handlers built in
 // Phase 2c. Auth is the Gallium session cookie — `credentials: 'include'`
-// attaches the HttpOnly `zn45_token`; mutating calls also send the CSRF token
-// (`x-csrf-token` read from the `zn45_csrf` cookie), matching `lib/api/catalog.ts`.
+// attaches the HttpOnly `ga10_token`; mutating calls also send the CSRF token
+// (`x-csrf-token` read from the `ga10_csrf` cookie), matching `lib/api/catalog.ts`.
 //
 // CLIENT FILE: imports nothing from `src/server/*`. Domain types come from
 // `@ga10/shared`. A handful of result shapes that live only on the server
@@ -52,7 +52,7 @@ async function call<T>(
     ...(init.headers as Record<string, string> | undefined),
   };
   if (opts.csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });

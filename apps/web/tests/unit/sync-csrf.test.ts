@@ -110,7 +110,7 @@ describe('sync v2 CSRF behaviour — /api/sync/push', () => {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        cookie: 'zn45_token=valid-token', // valid auth cookie, no zn45_csrf / X-CSRF-Token
+        cookie: 'ga10_token=valid-token', // valid auth cookie, no ga10_csrf / X-CSRF-Token
       },
       body: JSON.stringify({ ops: [], deviceMeta: { deviceId: 'd1' } }),
     });
