@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 import type {
   MultipartCompleteInput,
@@ -127,6 +129,25 @@ export async function listLibrary(opts: {
   categoryCt?: string;
   officeId?: string;
 } = {}): Promise<LibraryListResult> {
+  // DATA-005: offline reads come from the `library` syncSnapshot (REG-006).
+  if (selectBackend() === 'offline') {
+    const items = await repoGetMany<LibraryItem>('library', {
+      where: {
+        ...(opts.type ? { type: opts.type } : {}),
+        ...(opts.status ? { status: opts.status } : {}),
+        ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
+        ...(opts.officeId ? { officeId: opts.officeId } : {}),
+      },
+      search: opts.search,
+      limit: opts.limit,
+    });
+    const filtered = items.filter(
+      (it) =>
+        (!opts.types || opts.types.length === 0 || opts.types.includes(it.type)) &&
+        (!opts.statuses || opts.statuses.length === 0 || opts.statuses.includes(it.status)),
+    );
+    return { items: filtered, nextCursor: null, total: filtered.length };
+  }
   const p = new URLSearchParams();
   const { types, statuses, ...scalar } = opts;
   for (const [k, v] of Object.entries(scalar)) {
@@ -185,6 +206,11 @@ export async function bulkTagItems(ids: string[], tags: string[]): Promise<BulkR
 }
 
 export async function getLibraryItem(id: string): Promise<LibraryItem> {
+  if (selectBackend() === 'offline') {
+    const item = await repoGetOne<LibraryItem>('library', id);
+    if (!item) throw new ApiError(404, 'not_found');
+    return item;
+  }
   return call(`/api/library/${encodeURIComponent(id)}`);
 }
 
