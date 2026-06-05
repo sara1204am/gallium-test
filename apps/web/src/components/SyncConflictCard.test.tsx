@@ -39,6 +39,12 @@ const conflict: GroupedConflict = {
   ],
 };
 
+function first<T>(arr: T[]): T {
+  const v = arr[0];
+  if (v === undefined) throw new Error('expected at least one element');
+  return v;
+}
+
 function renderCard(onResolve = vi.fn()) {
   render(
     <NextIntlClientProvider locale="en" messages={en}>
@@ -66,7 +72,7 @@ describe('SyncConflictCard (CONFL-002)', () => {
     const user = userEvent.setup();
     // First field's "Keep this" button.
     const keepButtons = screen.getAllByRole('button', { name: en.dashboardPages.sync.keepServer });
-    await user.click(keepButtons[0]);
+    await user.click(first(keepButtons));
     expect(onResolve).toHaveBeenCalledWith(conflict.fields[0], 'kept_current');
   });
 
@@ -76,7 +82,7 @@ describe('SyncConflictCard (CONFL-002)', () => {
     const overwriteButtons = screen.getAllByRole('button', {
       name: en.dashboardPages.sync.overwrite,
     });
-    await user.click(overwriteButtons[0]);
+    await user.click(first(overwriteButtons));
     expect(onResolve).toHaveBeenCalledWith(conflict.fields[0], 'accepted_proposed', 'Annie');
   });
 
@@ -84,7 +90,7 @@ describe('SyncConflictCard (CONFL-002)', () => {
     const onResolve = renderCard();
     const user = userEvent.setup();
     const mergeButtons = screen.getAllByRole('button', { name: en.dashboardPages.sync.merge });
-    await user.click(mergeButtons[0]);
+    await user.click(first(mergeButtons));
 
     const editor = screen.getByLabelText(`name ${en.dashboardPages.sync.merge}`);
     await user.clear(editor);

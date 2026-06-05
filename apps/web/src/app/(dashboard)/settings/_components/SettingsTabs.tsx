@@ -27,7 +27,7 @@ export function SettingsTabs() {
   const t = useTranslations('dashboardPages.settings');
 
   function isActive(href: string) {
-    return pathname === href || pathname.startsWith(href + '/');
+    return pathname === href || pathname.startsWith(`${href}/`);
   }
 
   return (
