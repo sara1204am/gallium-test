@@ -46,10 +46,14 @@ describe('at-rest encrypt/decrypt', () => {
   it('fails to decrypt a tampered ciphertext (GCM auth tag)', async () => {
     const key = await deriveKey(SEED);
     const blob: EncryptedBlob = await encrypt('secret', key);
-    // Flip a character in the ciphertext.
+    // Flip the FIRST base64url char of the ciphertext. (Flipping the last char
+    // can be a no-op: in a trailing 1-byte group its low 4 bits are unused
+    // padding, so the decoded bytes — and thus the GCM input — stay identical.
+    // The first char maps to bits of byte 0, so changing it always corrupts the
+    // ciphertext and the GCM auth tag must reject it.)
     const tampered: EncryptedBlob = {
       ...blob,
-      ct: `${blob.ct.slice(0, -1)}${blob.ct.endsWith('A') ? 'B' : 'A'}`,
+      ct: `${blob.ct[0] === 'A' ? 'B' : 'A'}${blob.ct.slice(1)}`,
     };
     await expect(decrypt(tampered, key)).rejects.toBeDefined();
   });
