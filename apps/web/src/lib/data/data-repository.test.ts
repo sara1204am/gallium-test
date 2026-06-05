@@ -1,10 +1,10 @@
-// dataRepository contract tests — online + offline backends (DATA-001 / DATA-002).
+// dataRepository contract tests — online + offline + selector (DATA-001/002/003).
 //
 // Covers:
 //   - DATA-001: status='online' → getMany hits the API.
 //   - DATA-002: status='offline' → getMany reads Dexie syncSnapshot; upsert
 //     stages a syncOp and the snapshot updates optimistically.
-// Selector (DATA-003) cases are added in that ticket.
+//   - DATA-003: connectivity-aware selection picks the right backend per call.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -14,8 +14,9 @@ import {
   listPendingSyncOpsV2,
   upsertSnapshotV2,
 } from '@/lib/db/offline-db';
-import { createDataRepository } from './index';
+import { type DataBackend, createDataRepository } from './index';
 import { OfflineDataBackend } from './offline-backend';
+import { selectBackend, setBackendStatusProvider } from './selector';
 
 const DB_NAME = 'ga10-offline';
 
@@ -27,6 +28,7 @@ async function resetDb(): Promise<void> {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  setBackendStatusProvider(null);
   indexedDB.deleteDatabase(DB_NAME);
 });
 
@@ -216,5 +218,60 @@ describe('OfflineDataBackend', () => {
     });
     await offline.remove('beneficiary', 'b1');
     expect(kinds).toEqual(['delete']);
+  });
+});
+
+// ─── DATA-003: connectivity-aware selection ──────────────────────────────────
+
+describe('selectBackend', () => {
+  it('defaults to online when no status provider is set', () => {
+    setBackendStatusProvider(null);
+    // Provider absent → falls back to navigator.onLine (true in jsdom) → online.
+    expect(selectBackend()).toBe('online');
+  });
+
+  it("returns 'online' only when the provider reports 'online'", () => {
+    setBackendStatusProvider(() => 'online');
+    expect(selectBackend()).toBe('online');
+  });
+
+  it("returns 'offline' for any non-online status", () => {
+    for (const s of ['offline', 'syncing', 'unstable', 'session_expired', 'error'] as const) {
+      setBackendStatusProvider(() => s);
+      expect(selectBackend()).toBe('offline');
+    }
+  });
+
+  it('repository routes getMany to the offline backend when offline', async () => {
+    let onlineCalls = 0;
+    let offlineCalls = 0;
+    const online: DataBackend = {
+      mode: 'online',
+      getOne: async () => null,
+      async getMany<T>() {
+        onlineCalls++;
+        return [] as unknown as T[];
+      },
+      upsert: async (_t, e) => e,
+      remove: async () => {},
+      subscribe: () => () => {},
+    };
+    const offline: DataBackend = {
+      mode: 'offline',
+      getOne: async () => null,
+      async getMany<T>() {
+        offlineCalls++;
+        return [{ id: 'b1' }] as unknown as T[];
+      },
+      upsert: async (_t, e) => e,
+      remove: async () => {},
+      subscribe: () => () => {},
+    };
+    const repo = createDataRepository({ online, offline, selectBackend: () => 'offline' });
+
+    const rows = await repo.getMany('beneficiary');
+    expect(rows).toEqual([{ id: 'b1' }]);
+    expect(offlineCalls).toBe(1);
+    expect(onlineCalls).toBe(0);
   });
 });
