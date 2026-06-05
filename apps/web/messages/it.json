@@ -7052,6 +7052,12 @@
       "title": "Stai usando Gallium come app",
       "description": "Il tuo lavoro viene salvato su questo dispositivo e si sincronizza automaticamente quando sei online. Alcune sezioni richiedono ancora una connessione.",
       "dismiss": "Ho capito"
+    },
+    "updateRequired": {
+      "title": "Aggiornamento richiesto",
+      "message": "È pronto un aggiornamento obbligatorio. L'app deve essere ricaricata per continuare a funzionare.",
+      "countdown": "Aggiornamento tra {seconds} {seconds, plural, one {secondo} other {secondi}}…",
+      "updateNow": "Aggiorna ora"
     }
   }
 }

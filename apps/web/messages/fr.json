@@ -7052,6 +7052,12 @@
       "title": "Vous utilisez Gallium en tant qu'application",
       "description": "Votre travail est enregistré sur cet appareil et se synchronise automatiquement lorsque vous êtes en ligne. Certaines sections nécessitent encore une connexion.",
       "dismiss": "Compris"
+    },
+    "updateRequired": {
+      "title": "Mise à jour requise",
+      "message": "Une mise à jour obligatoire est prête. L'application doit se recharger pour continuer à fonctionner.",
+      "countdown": "Mise à jour dans {seconds} {seconds, plural, one {seconde} other {secondes}}…",
+      "updateNow": "Mettre à jour maintenant"
     }
   }
 }

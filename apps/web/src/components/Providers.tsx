@@ -10,6 +10,7 @@ import { CommandPalette } from './CommandPalette';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { PwaModeBanner } from './PwaModeBanner';
 import { QueryProvider } from './QueryProvider';
+import { UpdateRequiredModal } from './UpdateRequiredModal';
 import { UpdateToast } from './UpdateToast';
 
 interface ProvidersProps {
@@ -33,6 +34,7 @@ export function Providers({ children, locale, messages, timeZone }: ProvidersPro
                 {children}
                 <CommandPalette />
                 <UpdateToast />
+                <UpdateRequiredModal />
                 <PwaInstallPrompt />
                 <PwaModeBanner />
               </AICapabilityProvider>
