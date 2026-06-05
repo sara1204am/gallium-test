@@ -11,7 +11,7 @@
 // SameSite=None, double-submit MUST be re-enabled here (15-RUNBOOK §4).
 import { ValidationError } from '@/server/http/errors';
 import { json } from '@/server/http/response';
-import { withAuth } from '@/server/http/with-auth';
+import { assertSyncV2, withAuth } from '@/server/http/with-auth';
 import { pushSchema } from '@/server/http/schemas/sync';
 import { applyOp, type SyncOp } from '@/server/services/sync.service';
 
@@ -19,6 +19,13 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export const POST = withAuth(async ({ req, ctx, claims }) => {
+  // F9 rollout gate — after the cutover instant, a legacy v1 client (no
+  // `X-Sync-Version: 2` header) is rejected with 503 `sync_v1_deprecated`
+  // so the client SW triggers the blocking force-update modal. Before the
+  // cutoff, or with the kill switch on, this is a no-op (returns null).
+  const blocked = assertSyncV2(req);
+  if (blocked) return blocked;
+
   const raw = await req.json().catch(() => {
     throw new ValidationError('invalid_json');
   });

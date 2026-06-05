@@ -48,6 +48,13 @@ async function assertTokenStillFresh(claims: AccessClaims): Promise<void> {
   }
 }
 
+// ─── Sync v2 rollout gate (F9 ROLLOUT-001 / ROLLOUT-004) ─────────────────────
+// `assertSyncV2` lives in `./sync-version` (a tiny module that imports only
+// `env`, so it is unit-testable without the auth/logger/prisma chain). It is
+// re-exported here so route handlers can import the rollout gate alongside
+// `withAuth` from a single module.
+export { assertSyncV2, resolveSyncCutoffMs } from './sync-version';
+
 export async function requireAuth(req: NextRequest): Promise<AccessClaims> {
   const token = req.cookies.get(COOKIE_NAMES.access)?.value;
   if (!token) throw new UnauthorizedError('token_missing');

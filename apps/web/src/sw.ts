@@ -209,6 +209,34 @@ swSelf.addEventListener('message', (event: SwMessageEvent) => {
   else void work;
 });
 
+// ROLLOUT-001 — Sync v1 deprecation relay. When a tab's sync transport gets a
+// 503 `sync_v1_deprecated` from the server (post-cutover, see
+// server/http/with-auth.ts `assertSyncV2`), it posts `sync_v1_blocked` to the
+// SW. The SW fans the signal out to EVERY window client so all open tabs show
+// the blocking <UpdateRequiredModal /> together — not just the tab that made
+// the failing request. The modal listens for `show_update_required`.
+function isSyncV1BlockedMessage(data: unknown): data is { type: 'sync_v1_blocked' } {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { type?: unknown }).type === 'sync_v1_blocked'
+  );
+}
+
+async function broadcastUpdateRequired(): Promise<void> {
+  const clients = await swSelf.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of clients) {
+    client.postMessage({ type: 'show_update_required' });
+  }
+}
+
+swSelf.addEventListener('message', (event: SwMessageEvent) => {
+  if (!isSyncV1BlockedMessage(event.data)) return;
+  const work = broadcastUpdateRequired();
+  if (event.waitUntil) event.waitUntil(work);
+  else void work;
+});
+
 // Worker→main-thread telemetry hook: the sync/upload workers tag their requests
 // with `X-Worker-Request: 1`; the main thread's telemetry client tracks them.
 swSelf.addEventListener('fetch', (event: SwFetchEvent) => {

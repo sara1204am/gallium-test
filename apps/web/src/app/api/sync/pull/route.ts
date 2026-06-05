@@ -6,7 +6,7 @@
 // officeIds=['*'] see everything.
 import { ValidationError } from '@/server/http/errors';
 import { json } from '@/server/http/response';
-import { withAuth } from '@/server/http/with-auth';
+import { assertSyncV2, withAuth } from '@/server/http/with-auth';
 import { pullQuerySchema } from '@/server/http/schemas/sync';
 import { pullBeneficiariesService } from '@/server/services/sync.service';
 
@@ -14,6 +14,10 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export const GET = withAuth(async ({ req, ctx, claims }) => {
+  // F9 rollout gate — block legacy v1 clients post-cutover (see push route).
+  const blocked = assertSyncV2(req);
+  if (blocked) return blocked;
+
   const url = new URL(req.url);
   const parsed = pullQuerySchema.safeParse({
     entityType: url.searchParams.get('entityType'),
