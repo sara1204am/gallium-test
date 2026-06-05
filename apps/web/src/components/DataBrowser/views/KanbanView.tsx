@@ -87,14 +87,14 @@ export function KanbanView<R extends Row>({
     setOverrides((prev) => new Map(prev).set(id, { [groupBy]: laneValue } as Partial<R>));
     try {
       await onUpdate(id, { [groupBy]: laneValue } as Partial<R>);
-      toast.success(t('edit.saved'));
+      toast.success(t('saveToast.saved'));
     } catch (err) {
       setOverrides((prev) => {
         const next = new Map(prev);
         next.delete(id);
         return next;
       });
-      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
+      toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
     }
   }
 

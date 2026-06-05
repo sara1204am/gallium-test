@@ -13,8 +13,6 @@ interface BrowserSettingsProps {
   summaryRowVisible: boolean;
   setSummaryRowVisible: (updater: (v: boolean) => boolean) => void;
   hasSummaryRow: boolean;
-  showFooter: boolean;
-  setShowFooter: (updater: (v: boolean) => boolean) => void;
   autoRefresh: AutoRefresh;
   setAutoRefresh: (value: AutoRefresh) => void;
 }
@@ -29,8 +27,6 @@ export function BrowserSettings({
   summaryRowVisible,
   setSummaryRowVisible,
   hasSummaryRow,
-  showFooter,
-  setShowFooter,
   autoRefresh,
   setAutoRefresh,
 }: BrowserSettingsProps) {
@@ -79,11 +75,6 @@ export function BrowserSettings({
               <span className="pi pi-chart-bar g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
               <span className="grow">{t('settings.summaryRow')}</span>
               {summaryRowVisible && hasSummaryRow && <span className="pi pi-check check" aria-hidden="true" />}
-            </button>
-            <button type="button" role="menuitem" onClick={() => setShowFooter((v) => !v)} className="g-menu-item">
-              <span className="pi pi-eye g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
-              <span className="grow">{t('settings.footerBar')}</span>
-              {showFooter && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
             <div className="g-menu-sep" />
             <div className="g-menu-label">{t('settings.autoRefresh')}</div>

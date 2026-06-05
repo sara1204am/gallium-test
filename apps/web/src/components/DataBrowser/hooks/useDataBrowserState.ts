@@ -75,8 +75,6 @@ export interface DataBrowserState<R extends Row> {
   setBulkEditField: Dispatch<SetStateAction<string>>;
   bulkEditValue: string;
   setBulkEditValue: Dispatch<SetStateAction<string>>;
-  showFooter: boolean;
-  setShowFooter: Dispatch<SetStateAction<boolean>>;
   showOverflow: boolean;
   setShowOverflow: Dispatch<SetStateAction<boolean>>;
   showExport: boolean;
@@ -85,12 +83,8 @@ export interface DataBrowserState<R extends Row> {
   setShowGroupByMenu: Dispatch<SetStateAction<boolean>>;
   autoRefresh: AutoRefresh;
   setAutoRefresh: Dispatch<SetStateAction<AutoRefresh>>;
-  theme: 'light' | 'dark';
-  setTheme: Dispatch<SetStateAction<'light' | 'dark'>>;
   summaryRowVisible: boolean;
   setSummaryRowVisible: Dispatch<SetStateAction<boolean>>;
-  showAi: boolean;
-  setShowAi: Dispatch<SetStateAction<boolean>>;
   menuRef: RefObject<HTMLDivElement | null>;
   contextMenuRef: RefObject<HTMLDivElement | null>;
   searchDebounceRef: RefObject<ReturnType<typeof setTimeout> | null>;
@@ -135,14 +129,11 @@ export function useDataBrowserState<R extends Row>({
   const [bulkEditField, setBulkEditField] = useState('');
   const [bulkEditValue, setBulkEditValue] = useState('');
 
-  const [showFooter, setShowFooter] = useState(true);
   const [showOverflow, setShowOverflow] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [showGroupByMenu, setShowGroupByMenu] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState<AutoRefresh>('off');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [summaryRowVisible, setSummaryRowVisible] = useState(true);
-  const [showAi, setShowAi] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
@@ -178,14 +169,11 @@ export function useDataBrowserState<R extends Row>({
     showBulkEdit, setShowBulkEdit,
     bulkEditField, setBulkEditField,
     bulkEditValue, setBulkEditValue,
-    showFooter, setShowFooter,
     showOverflow, setShowOverflow,
     showExport, setShowExport,
     showGroupByMenu, setShowGroupByMenu,
     autoRefresh, setAutoRefresh,
-    theme, setTheme,
     summaryRowVisible, setSummaryRowVisible,
-    showAi, setShowAi,
     menuRef, contextMenuRef, searchDebounceRef,
   };
 }

@@ -161,11 +161,7 @@
     "copyTsv": "Copiar",
     "viewsBtn": "Visualizações",
     "clearFilters": "Limpar filtros",
-    "edit": {
-      "saved": "Alteração salva",
-      "saveError": "Não foi possível salvar a alteração",
-      "bulkSaved": "{count} registros atualizados"
-    },
+    "edit": "Editar",
     "filterApply": "Aplicar",
     "exportBtn": "Exportar",
     "explainWithAi": "Explicar com IA",
@@ -193,9 +189,16 @@
       "done": "Concluído",
       "dragSoon": "Drag to reorder (coming soon)",
       "hidden": "Hidden",
-      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "panelHint": "Alternar visibilidade, fixar para congelar à esquerda, arrastar para reordenar",
       "pinnedTag": "pinned",
-      "visible": "Visible"
+      "visible": "Visible",
+      "showAll": "Mostrar todas",
+      "cancel": "Cancelar",
+      "apply": "Aplicar",
+      "freezeLeft": "Fixar à esquerda",
+      "unfreeze": "Liberar coluna",
+      "required": "obrigatória",
+      "dragReorder": "Arraste para reordenar"
     },
     "view": {
       "namePlaceholder": "Nome da visualização…",
@@ -268,7 +271,8 @@
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
-      "matchAny": "match any conditions"
+      "matchAny": "match any conditions",
+      "builderSub": "Combine condições com E / OU"
     },
     "ai": {
       "openBtnTitle": "DataBrowser IA (Cmd+K)",
@@ -357,6 +361,11 @@
       "clear": "Limpar",
       "apply": "Aplicar",
       "noValues": "Sem valores para filtrar"
+    },
+    "saveToast": {
+      "saved": "Alteração salva",
+      "saveError": "Não foi possível salvar a alteração",
+      "bulkSaved": "{count} registros atualizados"
     }
   },
   "contactForm": {

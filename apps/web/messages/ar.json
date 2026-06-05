@@ -161,11 +161,7 @@
     "copyTsv": "نسخ",
     "viewsBtn": "العروض",
     "clearFilters": "مسح الفلاتر",
-    "edit": {
-      "saved": "تم حفظ التغيير",
-      "saveError": "تعذّر حفظ التغيير",
-      "bulkSaved": "تم تحديث {count} سجل"
-    },
+    "edit": "تعديل",
     "filterApply": "تطبيق",
     "exportBtn": "تصدير",
     "explainWithAi": "شرح بالذكاء الاصطناعي",
@@ -193,9 +189,16 @@
       "done": "تم",
       "dragSoon": "Drag to reorder (coming soon)",
       "hidden": "Hidden",
-      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "panelHint": "تبديل الظهور، التثبيت للتجميد لليسار، السحب لإعادة الترتيب",
       "pinnedTag": "pinned",
-      "visible": "Visible"
+      "visible": "Visible",
+      "showAll": "إظهار الكل",
+      "cancel": "إلغاء",
+      "apply": "تطبيق",
+      "freezeLeft": "تثبيت لليسار",
+      "unfreeze": "إلغاء تثبيت العمود",
+      "required": "مطلوب",
+      "dragReorder": "اسحب لإعادة الترتيب"
     },
     "view": {
       "namePlaceholder": "اسم العرض…",
@@ -268,7 +271,8 @@
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
-      "matchAny": "match any conditions"
+      "matchAny": "match any conditions",
+      "builderSub": "اجمع الشروط بـ AND / OR"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -357,6 +361,11 @@
       "clear": "مسح",
       "apply": "تطبيق",
       "noValues": "لا توجد قيم للتصفية"
+    },
+    "saveToast": {
+      "saved": "تم حفظ التغيير",
+      "saveError": "تعذّر حفظ التغيير",
+      "bulkSaved": "تم تحديث {count} سجل"
     }
   },
   "contactForm": {

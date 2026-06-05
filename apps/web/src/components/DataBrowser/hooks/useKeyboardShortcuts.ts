@@ -3,8 +3,6 @@
 import { useEffect, useRef } from 'react';
 
 interface KeyboardShortcutHandlers {
-  /** ⌘K / Ctrl+K — toggle the AI panel. */
-  onToggleAi: () => void;
   /** Escape — close any open overlay/menu. */
   onCloseOverlays: () => void;
   /** ⌘C / Ctrl+C with a non-empty selection (and focus outside a text field). */
@@ -33,11 +31,6 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers): void {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const h = ref.current;
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        h.onToggleAi();
-        return;
-      }
       if (e.key === 'Escape') {
         h.onCloseOverlays();
         return;

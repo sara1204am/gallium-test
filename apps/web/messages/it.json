@@ -161,11 +161,7 @@
     "copyTsv": "Copia",
     "viewsBtn": "Viste",
     "clearFilters": "Cancella filtri",
-    "edit": {
-      "saved": "Modifica salvata",
-      "saveError": "Impossibile salvare la modifica",
-      "bulkSaved": "{count} record aggiornati"
-    },
+    "edit": "Modifica",
     "filterApply": "Applica",
     "exportBtn": "Esporta",
     "explainWithAi": "Spiega con IA",
@@ -193,9 +189,16 @@
       "done": "Fatto",
       "dragSoon": "Drag to reorder (coming soon)",
       "hidden": "Hidden",
-      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "panelHint": "Attiva/disattiva visibilità, fissa per bloccare a sinistra, trascina per riordinare",
       "pinnedTag": "pinned",
-      "visible": "Visible"
+      "visible": "Visible",
+      "showAll": "Mostra tutte",
+      "cancel": "Annulla",
+      "apply": "Applica",
+      "freezeLeft": "Blocca a sinistra",
+      "unfreeze": "Sblocca colonna",
+      "required": "obbligatoria",
+      "dragReorder": "Trascina per riordinare"
     },
     "view": {
       "namePlaceholder": "Nome vista…",
@@ -252,7 +255,7 @@
       "dismissAriaLabel": "Ignora"
     },
     "filter": {
-      "builderTitle": "Generatore di filtri",
+      "builderTitle": "Costruttore di filtri",
       "addGroup": "+ gruppo",
       "noGroupsHint": "Nessun gruppo di filtri. Clicca su \"+ gruppo\" per aggiungerne uno.",
       "toggleOperatorTitle": "Alterna AND / OR",
@@ -268,7 +271,8 @@
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
-      "matchAny": "match any conditions"
+      "matchAny": "match any conditions",
+      "builderSub": "Combina condizioni con E / O"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -357,6 +361,11 @@
       "clear": "Cancella",
       "apply": "Applica",
       "noValues": "Nessun valore da filtrare"
+    },
+    "saveToast": {
+      "saved": "Modifica salvata",
+      "saveError": "Impossibile salvare la modifica",
+      "bulkSaved": "{count} record aggiornati"
     }
   },
   "contactForm": {

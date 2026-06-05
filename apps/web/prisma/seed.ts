@@ -1359,25 +1359,14 @@ const CATALOG_TRANSLATIONS = {
 };
 
 async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
+  // Deterministic output across runs so demo data is stable / reviewable.
+  faker.seed(20260605);
+
   await prisma.beneficiary.deleteMany({
     where: { id: { startsWith: 'seed-beneficiary-' } },
   });
 
-  const firstNames = [
-    'Sofia', 'Maria', 'Juan', 'Carlos', 'Angela', 'Luis', 'Rosa', 'Miguel', 'Isabel', 'Diego',
-    'Ana', 'Pedro', 'Carmen', 'Rafael', 'Elena', 'Jorge', 'Lucia', 'David', 'Patricia', 'Francisco',
-    'Gabriela', 'Alberto', 'Magdalena', 'Ricardo', 'Veronica', 'Claudia', 'Fernando', 'Beatriz',
-    'Alejandro', 'Monica', 'Raul', 'Natalia', 'Sergio', 'Cristina', 'Hugo',
-  ];
-  const lastNames = [
-    'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Sanchez',
-    'Ramirez', 'Torres', 'Rivera', 'Cruz', 'Morales', 'Gutierrez', 'Ortiz', 'Jimenez',
-    'Vargas', 'Castro', 'Reyes', 'Vega', 'Romero', 'Diaz', 'Ruiz', 'Flores', 'Herrera',
-  ];
-  const cities = [
-    'Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante',
-    'Zaragoza', 'Valladolid', 'Murcia', 'Cordoba', 'Granada', 'Las Palmas', 'Santander',
-  ];
+  // Same value domains as before — faker picks from these for realistic variety.
   const genders = ['male', 'female', 'prefer_not_to_say'];
   const gradeLevels = [
     '1st', '2nd', '3rd', '4th', '5th', '6th',
@@ -1399,51 +1388,33 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   const riskLevels = ['low', 'medium', 'high'];
   const programs = ['tutoring', 'mentorship', 'scholarship', 'vocational', 'sports', 'arts'];
 
-  const randomDayOffset = (maxDays: number) => Math.floor(Math.random() * maxDays);
-  const randomPick = <T>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)]!;
-  const randomInt = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
-  const randomSlice = <T>(arr: T[], min: number, max: number): T[] => {
-    const count = randomInt(min, max);
-    const shuffled = [...arr].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, count);
-  };
   const DEMO_PASSWORD_HASH = bcrypt.hashSync('Demo123!', 10);
 
   for (let i = 0; i < 100; i++) {
-    const firstName = randomPick(firstNames);
-    const lastName = randomPick(lastNames);
-    const city = randomPick(cities);
+    const firstName = faker.person.firstName();
+    const lastName = faker.person.lastName();
     // Distribute across both offices; last 10% get HQ for variety.
-    const officeId = i < 90 ? (i % 2 === 0 ? northOfficeId : southOfficeId) : northOfficeId;
-    // Unique slug: append zero-padded index to avoid collisions from the small name pool.
-    const slug = `${firstName.toLowerCase()}.${lastName.toLowerCase()}${String(i).padStart(3, '0')}`;
-    const genderCt = randomPick(genders);
-    const gradeLevel = randomPick(gradeLevels);
-    const teacherCt = randomPick(teachers);
-    // Birth dates spanning 1980–2010 for realistic age distribution.
-    const birthDate = new Date(1980 + randomInt(0, 30), randomInt(0, 11), randomInt(1, 28));
-    const createdAt = new Date(Date.now() - randomDayOffset(730) * 86400000);
-    const lastSyncedAt = Math.random() < 0.4
-      ? new Date(Date.now() - randomDayOffset(30) * 86400000)
-      : null;
+    const officeId = i < 90 ? (i % 2 === 0 ? northOfficeId : southOfficeId) : HQ_OFFICE_ID;
+    // Unique slug: append zero-padded index to avoid collisions from name reuse.
+    const namePart = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, '');
+    const slug = `${namePart}${String(i).padStart(3, '0')}`;
     const objectField = {
-      hobbies: randomSlice(hobbies, 1, 4),
-      languages: randomSlice(languages, 1, 3),
-      program: randomPick(programs),
-      riskLevel: randomPick(riskLevels),
-      score: randomInt(0, 100),
-      attendanceRate: randomInt(50, 100),
-      sessionsCompleted: randomInt(0, 48),
-      notes: Math.random() < 0.7
-        ? `Case notes for ${firstName} ${lastName}: follow-up required.`
+      hobbies: faker.helpers.arrayElements(hobbies, { min: 1, max: 4 }),
+      languages: faker.helpers.arrayElements(languages, { min: 1, max: 3 }),
+      program: faker.helpers.arrayElement(programs),
+      riskLevel: faker.helpers.arrayElement(riskLevels),
+      score: faker.number.int({ min: 0, max: 100 }),
+      attendanceRate: faker.number.int({ min: 50, max: 100 }),
+      sessionsCompleted: faker.number.int({ min: 0, max: 48 }),
+      notes: faker.datatype.boolean(0.7)
+        ? `Case notes for ${firstName} ${lastName}: ${faker.lorem.sentence()}`
         : null,
       emergencyContact: {
-        name: `${randomPick(firstNames)} ${randomPick(lastNames)}`,
-        phone: `+34 6${randomInt(10, 99)} ${randomInt(100, 999)} ${randomInt(100, 999)}`,
-        relation: randomPick(['parent', 'sibling', 'guardian', 'spouse']),
+        name: faker.person.fullName(),
+        phone: faker.phone.number(),
+        relation: faker.helpers.arrayElement(['parent', 'sibling', 'guardian', 'spouse']),
       },
     };
-    const softDelete = Math.random() < 0.05;
 
     await prisma.beneficiary.create({
       data: {
@@ -1453,24 +1424,27 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         email: `${slug}@demo.local`,
         username: slug,
         password: DEMO_PASSWORD_HASH,
-        genderCt,
-        gradeLevel,
-        cityCt: city,
-        teacherCt,
-        birthDate,
+        genderCt: faker.helpers.arrayElement(genders),
+        gradeLevel: faker.helpers.arrayElement(gradeLevels),
+        cityCt: faker.location.city(),
+        teacherCt: faker.helpers.arrayElement(teachers),
+        // School-age beneficiaries (6–18 years old).
+        birthDate: faker.date.birthdate({ min: 6, max: 18, mode: 'age' }),
         photo: `https://i.pravatar.cc/150?u=seed-${String(i).padStart(3, '0')}`,
         objectField,
-        status: Math.random() < 0.1 ? 'inactive' : 'active',
-        softDelete,
+        // ~85% active, the rest inactive.
+        status: faker.datatype.boolean(0.85) ? 'active' : 'inactive',
+        // All 100 visible — never soft-deleted.
+        softDelete: false,
         officeId,
-        createdAt,
-        lastSyncedAt,
+        createdAt: faker.date.recent({ days: 730 }),
+        lastSyncedAt: faker.datatype.boolean(0.4) ? faker.date.recent({ days: 30 }) : null,
         updatedAt: Date.now(),
       },
     });
   }
 
-  console.log('  ✓ Seeded 100 demo beneficiaries (all fields populated)');
+  console.log('  ✓ Seeded 100 demo beneficiaries via faker (softDelete=false for all)');
 }
 
 async function seedDemoData() {

@@ -161,11 +161,7 @@
     "copyTsv": "Kopieren",
     "viewsBtn": "Ansichten",
     "clearFilters": "Filter löschen",
-    "edit": {
-      "saved": "Änderung gespeichert",
-      "saveError": "Änderung konnte nicht gespeichert werden",
-      "bulkSaved": "{count} Datensätze aktualisiert"
-    },
+    "edit": "Bearbeiten",
     "filterApply": "Anwenden",
     "exportBtn": "Exportieren",
     "explainWithAi": "Mit KI erklären",
@@ -193,9 +189,16 @@
       "done": "Fertig",
       "dragSoon": "Drag to reorder (coming soon)",
       "hidden": "Hidden",
-      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "panelHint": "Sichtbarkeit umschalten, zum Fixieren anheften, zum Sortieren ziehen",
       "pinnedTag": "pinned",
-      "visible": "Visible"
+      "visible": "Visible",
+      "showAll": "Alle anzeigen",
+      "cancel": "Abbrechen",
+      "apply": "Anwenden",
+      "freezeLeft": "Links fixieren",
+      "unfreeze": "Spalte lösen",
+      "required": "erforderlich",
+      "dragReorder": "Zum Sortieren ziehen"
     },
     "view": {
       "namePlaceholder": "Ansichtsname…",
@@ -252,7 +255,7 @@
       "dismissAriaLabel": "Schließen"
     },
     "filter": {
-      "builderTitle": "Filterersteller",
+      "builderTitle": "Filter-Builder",
       "addGroup": "+ Gruppe",
       "noGroupsHint": "Noch keine Filtergruppen. Klicken Sie auf \"+ Gruppe\", um eine hinzuzufügen.",
       "toggleOperatorTitle": "UND / ODER umschalten",
@@ -268,7 +271,8 @@
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
-      "matchAny": "match any conditions"
+      "matchAny": "match any conditions",
+      "builderSub": "Bedingungen mit UND / ODER kombinieren"
     },
     "ai": {
       "openBtnTitle": "DataBrowser KI (Cmd+K)",
@@ -357,6 +361,11 @@
       "clear": "Löschen",
       "apply": "Anwenden",
       "noValues": "Keine Werte zum Filtern"
+    },
+    "saveToast": {
+      "saved": "Änderung gespeichert",
+      "saveError": "Änderung konnte nicht gespeichert werden",
+      "bulkSaved": "{count} Datensätze aktualisiert"
     }
   },
   "contactForm": {

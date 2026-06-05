@@ -184,21 +184,10 @@ export function BeneficiaryListClient() {
         rowActions={rowActions}
         bulkActions={bulkActions}
         exportFilename="beneficiaries"
-        viewModes={['table', 'card']}
+        viewModes={['table', 'card', 'kanban']}
+        kanbanGroupBy="status"
         syncUrl
         emptyStateCta={{ label: t('beneficiaries.addBtn'), href: '/beneficiaries/new' }}
-        ai={{
-          module: 'beneficiary',
-          fields: [
-            { name: 'first_name', type: 'text' },
-            { name: 'last_name', type: 'text' },
-            { name: 'email', type: 'text' },
-            { name: 'gender_ct', type: 'enum' },
-            { name: 'city_ct', type: 'text' },
-            { name: 'status', type: 'enum', enumValues: ['active', 'inactive', 'suspended'] },
-            { name: 'birth_date', type: 'date' },
-          ],
-        }}
       />
       <AssignOfficeDialog
         visible={dialogVisible}

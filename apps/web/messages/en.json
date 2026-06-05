@@ -1106,11 +1106,7 @@
     "copyTsv": "Copy",
     "viewsBtn": "Views",
     "clearFilters": "Clear filters",
-    "edit": {
-      "saved": "Change saved",
-      "saveError": "Couldn't save the change",
-      "bulkSaved": "{count} records updated"
-    },
+    "edit": "Edit",
     "filterApply": "Apply",
     "exportBtn": "Export",
     "explainWithAi": "Explain with AI",
@@ -1139,9 +1135,16 @@
       "done": "Done",
       "dragSoon": "Drag to reorder (coming soon)",
       "hidden": "Hidden",
-      "panelHint": "Toggle visibility and pin columns to the left edge. Drag to reorder (coming soon).",
+      "panelHint": "Toggle visibility, pin to freeze left, drag to reorder",
       "pinnedTag": "pinned",
-      "visible": "Visible"
+      "visible": "Visible",
+      "showAll": "Show all",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "freezeLeft": "Freeze to left",
+      "unfreeze": "Unfreeze column",
+      "required": "required",
+      "dragReorder": "Drag to reorder"
     },
     "view": {
       "namePlaceholder": "View name…",
@@ -1234,7 +1237,8 @@
       "chipGroupLabel": "Group {number} ({count})",
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
-      "matchAny": "match any conditions"
+      "matchAny": "match any conditions",
+      "builderSub": "Combine conditions with AND / OR"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -1302,6 +1306,11 @@
       "clear": "Clear",
       "apply": "Apply",
       "noValues": "No values to filter"
+    },
+    "saveToast": {
+      "saved": "Change saved",
+      "saveError": "Couldn't save the change",
+      "bulkSaved": "{count} records updated"
     }
   },
   "contactForm": {

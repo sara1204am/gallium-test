@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Row, RowAction } from '../types';
@@ -23,7 +22,6 @@ interface ContextMenuProps<R extends Row> {
   menuRef: RefObject<HTMLDivElement | null>;
   contextMenuRef: RefObject<HTMLDivElement | null>;
   refreshList: () => void;
-  onShowAi: () => void;
 }
 
 /**
@@ -109,10 +107,7 @@ export function ContextMenu<R extends Row>({
   menuRef,
   contextMenuRef,
   refreshList,
-  onShowAi,
 }: ContextMenuProps<R>) {
-  const t = useTranslations('dataBrowser');
-
   const renderActions = (row: R, close: () => void, visible: RowAction<R>[]) => (
     <>
       {visible.map((a) => (
@@ -130,19 +125,6 @@ export function ContextMenu<R extends Row>({
           {a.label}
         </button>
       ))}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={() => {
-          onShowAi();
-          close();
-        }}
-        className={cl.menuItem}
-        style={{ borderTop: '1px solid var(--g-border)', marginTop: 2, paddingTop: 6 }}
-      >
-        <span className="pi pi-sparkles" style={{ marginInlineEnd: 6, fontSize: 12, color: 'var(--g-primary)' }} />
-        {t('explainWithAi')}
-      </button>
     </>
   );
 

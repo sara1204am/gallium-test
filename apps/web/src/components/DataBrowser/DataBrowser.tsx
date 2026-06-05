@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CardView } from './views/CardView';
 import { KanbanView } from './views/KanbanView';
-import { AiPanel, type AiFieldDescriptor } from './panels/AiPanel';
 import { FilterBuilder } from './filters/FilterBuilder';
 import { ActiveFilterChips } from './filters/ActiveFilterChips';
 import { ColumnsPanel } from './panels/ColumnsPanel';
@@ -40,21 +39,11 @@ import { useStaleRefetch } from './hooks/useStaleRefetch';
 import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
-import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox } from '@/components/databrowser-ui';
+import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
 import { useToast } from '@/context/ToastContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { createPortal } from 'react-dom';
-
-// Reads the double-submit CSRF cookie for authenticated POSTs to AI endpoints.
-function readCsrfToken(): string {
-  if (typeof document === 'undefined') return '';
-  for (const part of document.cookie.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(rest.join('='));
-  }
-  return '';
-}
+import { Paginator, type PaginatorPageChangeEvent } from 'primereact/paginator';
 
 // Client-side evaluation of per-column header filters (FN9). A value is either a
 // single value (equality) or a `{ from, to }` range (numeric when both ends
@@ -137,16 +126,6 @@ interface Props<R extends Row> {
   highlightRules?: RowHighlightRule<R>[];
   enableBulkEdit?: boolean;
   enablePdfExport?: boolean;
-  /**
-   * Opt-in DataBrowser AI integration. When set, renders the Cmd-K panel
-   * (NL → filter, smart columns, smart sort, summary) above the table and
-   * loads quality/anomaly badges for the listed fields. The server-side
-   * `aiModule` must match a whitelisted entry in `databrowser-stats.service.ts`.
-   */
-  ai?: {
-    module: 'beneficiary';
-    fields: AiFieldDescriptor[];
-  };
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -187,7 +166,6 @@ export function DataBrowser<R extends Row>({
   highlightRules = [],
   enableBulkEdit = false,
   enablePdfExport = true,
-  ai,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
@@ -226,14 +204,11 @@ export function DataBrowser<R extends Row>({
     showBulkEdit, setShowBulkEdit,
     bulkEditField, setBulkEditField,
     bulkEditValue, setBulkEditValue,
-    showFooter, setShowFooter,
     showOverflow, setShowOverflow,
     showExport, setShowExport,
     showGroupByMenu, setShowGroupByMenu,
     autoRefresh, setAutoRefresh,
-    theme, setTheme,
     summaryRowVisible, setSummaryRowVisible,
-    showAi, setShowAi,
     menuRef, contextMenuRef, searchDebounceRef,
   } = s;
 
@@ -324,11 +299,6 @@ export function DataBrowser<R extends Row>({
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
     return () => obs.disconnect();
   }, [setIsRtl]);
-
-  // ── Theme ──
-  useEffect(() => {
-    document.documentElement.setAttribute('data-mode', theme === 'dark' ? 'dark' : '');
-  }, [theme]);
 
   // ── Data loading (TanStack Query) ──
   const queryClient = useQueryClient();
@@ -452,27 +422,20 @@ export function DataBrowser<R extends Row>({
     setShowViewsPanel(false);
   }
 
-  // ── Column controls ──
-  function toggleColumnVisibility(key: string) {
-    setColumns((prev) => prev.map((c) => (c.key === key ? { ...c, hidden: !c.hidden } : c)));
-  }
-
-  function toggleColumnPin(key: string) {
-    setColumns((prev) =>
-      prev.map((c) => (c.key === key ? { ...c, pinned: c.pinned === 'left' ? false : 'left' } : c)),
-    );
-  }
-
-  function moveColumn(key: string, direction: -1 | 1) {
+  // ── Column controls ── apply the Columns panel's order/visibility/pin choices.
+  function applyColumnsPanel(orderedKeys: string[], hiddenKeys: string[], pinnedKeys: string[]) {
+    const hiddenSet = new Set(hiddenKeys);
+    const pinnedSet = new Set(pinnedKeys);
     setColumns((prev) => {
-      const index = prev.findIndex((c) => c.key === key);
-      const target = index + direction;
-      if (index < 0 || target < 0 || target >= prev.length) return prev;
-      const next = [...prev];
-      const [moved] = next.splice(index, 1);
-      if (!moved) return prev;
-      next.splice(target, 0, moved);
-      return next;
+      const byKey = new Map(prev.map((c) => [c.key, c]));
+      return orderedKeys
+        .map((k) => byKey.get(k))
+        .filter((c): c is (typeof prev)[number] => c !== undefined)
+        .map((c) => ({
+          ...c,
+          hidden: hiddenSet.has(c.key),
+          pinned: (pinnedSet.has(c.key) ? 'left' : false) as 'left' | false,
+        }));
     });
   }
 
@@ -533,10 +496,10 @@ export function DataBrowser<R extends Row>({
     try {
       await onUpdate(rowId, { [field]: editValue } as Partial<R>);
       refreshList();
-      toast.success(t('edit.saved'));
+      toast.success(t('saveToast.saved'));
     } catch (err) {
       patchRow(prevValue);
-      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
+      toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
     }
   }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, toast, t, setEditingCell]);
 
@@ -545,9 +508,9 @@ export function DataBrowser<R extends Row>({
     const count = selected.size;
     try {
       await Promise.all([...selected].map((id) => onUpdate(id, { [bulkEditField]: bulkEditValue } as Partial<R>)));
-      toast.success(t('edit.bulkSaved', { count }));
+      toast.success(t('saveToast.bulkSaved', { count }));
     } catch (err) {
-      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
+      toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
     } finally {
       setShowBulkEdit(false);
       setBulkEditField('');
@@ -556,49 +519,6 @@ export function DataBrowser<R extends Row>({
       refreshList();
     }
   }
-
-  // ── AI-assisted FilterBuilder ("Suggest with AI") ──
-  // Only wired when the opt-in `ai` prop is set (beneficiary scope). Asks the
-  // filter-extend endpoint for complementary conditions and appends them.
-  const [suggestingFilters, setSuggestingFilters] = useState(false);
-  const handleSuggestFilters = useCallback(async () => {
-    if (!ai) return;
-    setSuggestingFilters(true);
-    try {
-      const res = await fetch('/api/ai/databrowser/filter-extend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrfToken() },
-        body: JSON.stringify({
-          module: ai.module,
-          allowedFields: ai.fields,
-          currentGroups: filterGroups.map((g) => ({
-            operator: g.operator,
-            conditions: g.conditions.map((c) => ({ field: c.field, op: c.op, value: c.value })),
-          })),
-        }),
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        filterGroups?: Array<{ operator: 'AND' | 'OR'; conditions: Array<{ field: string; op: string; value: string }> }>;
-      };
-      const stamp = Date.now();
-      const suggested = (data.filterGroups ?? [])
-        .filter((g) => g.conditions.length > 0)
-        .map((g, gi) => ({
-          id: `ai-${stamp}-${gi}`,
-          operator: g.operator,
-          conditions: g.conditions.map((c, ci) => ({
-            id: `ai-${stamp}-${gi}-${ci}`,
-            field: c.field,
-            op: c.op as FilterGroup['conditions'][number]['op'],
-            value: c.value,
-          })),
-        }));
-      if (suggested.length > 0) setFilterGroups((prev) => [...prev, ...suggested]);
-    } finally {
-      setSuggestingFilters(false);
-    }
-  }, [ai, filterGroups, setFilterGroups]);
 
   const copyRowsToClipboard = useCallback(() => {
     const selectedRows = displayedRows.filter((row) => selected.has(String(row[rowKey])));
@@ -618,9 +538,8 @@ export function DataBrowser<R extends Row>({
     [derivedRows, colFilters],
   );
 
-  // ── Keyboard shortcuts: ⌘K (AI) · Escape (close overlays) · ⌘C (copy TSV) ──
+  // ── Keyboard shortcuts: Escape (close overlays) · ⌘C (copy TSV) ──
   useKeyboardShortcuts({
-    onToggleAi: () => setShowAi((v) => !v),
     onCloseOverlays: () => {
       setOpenMenu(null);
       setContextMenu(null);
@@ -629,18 +548,14 @@ export function DataBrowser<R extends Row>({
       setShowViewsPanel(false);
       setShowSettings(false);
       setShowOverflow(false);
-      setShowAi(false);
       setShowBulkEdit(false);
     },
     onCopySelected: copyRowsToClipboard,
     hasSelection: selected.size > 0,
   });
 
-  // Pagination helpers
+  // Pagination helper — how many cursor pages are currently loaded.
   const loadedPagesCount = dataQuery.data?.pages.length ?? 0;
-  const totalPages = total !== undefined ? Math.ceil(total / pageSize) : undefined;
-  const canGoPrev = currentPage > 0;
-  const canGoNext = currentPage < loadedPagesCount - 1 || !!dataQuery.hasNextPage;
 
   // Notify parent when selection changes (used by external bulk toolbars).
   // Must come after displayedRows so the ref is always current.
@@ -788,22 +703,6 @@ export function DataBrowser<R extends Row>({
         </div>
       )}
 
-      {/* ── AI panel (opt-in via `ai` prop, shown on demand) ── */}
-      {ai && showAi && (
-        <AiPanel
-          aiModule={ai.module}
-          aiFields={ai.fields}
-          columns={columns}
-          visibleRows={rows}
-          onApplyFilters={setFilterGroups}
-          onApplyColumns={(visibleKeys) => {
-            const visibleSet = new Set(visibleKeys);
-            setColumns((prev) => prev.map((c) => ({ ...c, hidden: !visibleSet.has(c.key) })));
-          }}
-          onApplySort={setSort}
-          onClose={() => setShowAi(false)}
-        />
-      )}
 
       {/* ── Toolbar ── */}
       <Toolbar
@@ -829,8 +728,6 @@ export function DataBrowser<R extends Row>({
         summaryRow={summaryRow}
         summaryRowVisible={summaryRowVisible}
         setSummaryRowVisible={setSummaryRowVisible}
-        showFooter={showFooter}
-        setShowFooter={setShowFooter}
         autoRefresh={autoRefresh}
         setAutoRefresh={setAutoRefresh}
         enableGrouping={enableGrouping}
@@ -856,15 +753,9 @@ export function DataBrowser<R extends Row>({
         showExport={showExport}
         setShowExport={setShowExport}
         onCopyTsv={copyRowsToClipboard}
-        hasAi={!!ai}
-        showAi={showAi}
-        setShowAi={setShowAi}
-        theme={theme}
-        setTheme={setTheme}
         showOverflow={showOverflow}
         setShowOverflow={setShowOverflow}
         onOpenColumnPanelMobile={() => setShowColumnPanel(true)}
-        onShowAiMobile={() => setShowAi(true)}
       />
 
       {subToolbar}
@@ -1011,7 +902,6 @@ export function DataBrowser<R extends Row>({
       )}
 
       {/* ── Footer ── */}
-      {showFooter && (
       <div className={cl.footer}>
         {total !== undefined && (
           <span className={cl.footerCount}>{t('footer.total', { count: formatCount(total) })}</span>
@@ -1022,43 +912,30 @@ export function DataBrowser<R extends Row>({
           </span>
         )}
 
-        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' ? (
-          <div className={cl.paginControls}>
-            <button
-              type="button"
-              disabled={!canGoPrev || loading}
-              onClick={() => setCurrentPage((p) => p - 1)}
-              className={cl.paginBtn}
-              aria-label={t('footer.prevPage')}
-            >
-              ‹
-            </button>
-            <span className={cl.paginInfo}>
-              {currentPage + 1}{totalPages !== undefined ? ` / ${totalPages}` : ''}
-            </span>
-            <button
-              type="button"
-              disabled={!canGoNext || loading}
-              onClick={() => {
-                if (currentPage >= loadedPagesCount - 1 && dataQuery.hasNextPage) {
-                  void dataQuery.fetchNextPage().then(() => setCurrentPage((p) => p + 1));
-                } else {
-                  setCurrentPage((p) => p + 1);
-                }
-              }}
-              className={cl.paginBtn}
-              aria-label={t('footer.nextPage')}
-            >
-              ›
-            </button>
-          </div>
-        ) : null}
+        {/* Pagination — PrimeReact Basic paginator (prev / report / next). Data is
+            cursor-loaded sequentially, so advancing fetches the next page. */}
+        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && (
+          <Paginator
+            first={currentPage * pageSize}
+            rows={pageSize}
+            totalRecords={total ?? rows.length + (dataQuery.hasNextPage ? pageSize : 0)}
+            template="PrevPageLink CurrentPageReport NextPageLink"
+            className="ml-auto border-0 bg-transparent p-0"
+            onPageChange={(e: PaginatorPageChangeEvent) => {
+              const target = e.page;
+              if (target > loadedPagesCount - 1 && dataQuery.hasNextPage) {
+                void dataQuery.fetchNextPage().then(() => setCurrentPage(target));
+              } else {
+                setCurrentPage(target);
+              }
+            }}
+          />
+        )}
 
         {loading && rows.length === 0 && (
           <span className={cl.footerLoading}>{t('loadingEllipsis')}</span>
         )}
       </div>
-      )}
 
       {/* ── Row actions menus (dot menu + right-click context menu) ── */}
       <ContextMenu
@@ -1073,52 +950,49 @@ export function DataBrowser<R extends Row>({
         menuRef={menuRef}
         contextMenuRef={contextMenuRef}
         refreshList={refreshList}
-        onShowAi={() => setShowAi(true)}
       />
 
-      {/* ── FilterBuilder modal portal ── */}
-      {showFilterBuilder && typeof document !== 'undefined' && createPortal(
-        <div className={cl.modalBackdrop} role="presentation" onClick={() => setShowFilterBuilder(false)}>
-          <div className={cl.modal} role="dialog" aria-modal="true" aria-label={t('filterBtn')} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <div className={cl.panelTitle} style={{ margin: 0 }}>{t('filterBtn')}</div>
-              <button type="button" onClick={() => setShowFilterBuilder(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--g-muted)', lineHeight: 1 }}>×</button>
-            </div>
-            <FilterBuilder
-              columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
-              groups={filterGroups}
-              onChange={setFilterGroups}
-              onSuggest={ai ? handleSuggestFilters : undefined}
-              suggesting={suggestingFilters}
-            />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 16 }}>
-              <button
-                type="button"
-                onClick={() => setFilterGroups([])}
-                className={cl.clearFilters}
-                disabled={filterGroups.length === 0}
-                style={filterGroups.length === 0 ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
-              >
-                {t('clearAll')}
-              </button>
-              <div style={{ flex: 1 }} />
-              <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-secondary">{t('filterCancel')}</button>
-              <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.primaryBtn}>{t('filterApply')}</button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      {/* ── FilterBuilder modal (gallium Modal primitive) ── */}
+      <Modal
+        open={showFilterBuilder}
+        onClose={() => setShowFilterBuilder(false)}
+        title={t('filter.builderTitle')}
+        sub={t('filter.builderSub')}
+        icon="filter"
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setFilterGroups([])}
+              className="g-btn g-btn-text"
+              disabled={filterGroups.length === 0}
+            >
+              {t('clearAll')}
+            </button>
+            <span className="spacer" />
+            <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-secondary">
+              {t('filterCancel')}
+            </button>
+            <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-primary">
+              {t('filterApply')}
+            </button>
+          </>
+        }
+      >
+        <FilterBuilder
+          columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
+          groups={filterGroups}
+          onChange={setFilterGroups}
+        />
+      </Modal>
 
-      {/* ── ColumnPanel modal portal ── */}
+      {/* ── Columns panel (drag reorder + pin + visibility) ── */}
       {showColumnPanel && (
         <ColumnsPanel
           columns={columns}
           onClose={() => setShowColumnPanel(false)}
-          onToggleVisibility={toggleColumnVisibility}
-          onMoveColumn={moveColumn}
-          onTogglePin={toggleColumnPin}
-          onResetDefaults={() => setColumns(initialColumns)}
+          onApply={applyColumnsPanel}
         />
       )}
 
