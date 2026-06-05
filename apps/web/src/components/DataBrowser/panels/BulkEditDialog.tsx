@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { createPortal } from 'react-dom';
+import { Modal } from '@/components/databrowser-ui';
 import type { BrowserColumn, Row } from '../types';
-import { cl } from '../styles';
 
 // ─── Bulk edit dialog ──────────────────────────────────────────────────────────
 // Field select → value input/select → "Will set X = Y" preview → Apply with
@@ -37,7 +36,6 @@ export function BulkEditDialog<R extends Row>({
   const t = useTranslations('dataBrowser');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  if (typeof document === 'undefined') return null;
 
   const selectedCol = editableColumns.find((c) => c.key === bulkEditField);
   const fieldLabel = selectedCol?.header ?? bulkEditField;
@@ -57,28 +55,34 @@ export function BulkEditDialog<R extends Row>({
     }
   }
 
-  const labelStyle: React.CSSProperties = {
-    fontSize: 11,
-    fontWeight: 600,
-    color: 'var(--color-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-  };
-
-  return createPortal(
-    <div className={cl.modalBackdrop} role="presentation" onClick={busy ? undefined : onClose}>
-      <div
-        className={cl.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-busy={busy}
-        aria-label={t('bulk.editDialogTitle')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={cl.panelTitle}>{t('bulk.editDialogTitle')}</div>
-
-        <label className={cl.filterField}>
-          <span style={labelStyle}>{t('bulk.field')}</span>
+  return (
+    <Modal
+      open
+      onClose={busy ? undefined : onClose}
+      title={t('bulk.editDialogTitle')}
+      icon="edit"
+      size="sm"
+      footer={
+        <>
+          <span className="spacer" />
+          <button type="button" onClick={onClose} disabled={busy} className="g-btn g-btn-sm g-btn-secondary">
+            {t('bulk.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void apply()}
+            disabled={!canApply}
+            className={`g-btn g-btn-sm ${done ? 'g-btn-text' : 'g-btn-primary'}`}
+            style={done ? { background: 'var(--g-success)', color: '#fff' } : undefined}
+          >
+            {done ? t('bulk.done') : busy ? t('bulk.applying') : t('bulk.applyCount', { count: selectedCount })}
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-busy={busy}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <span className="g-field-label">{t('bulk.field')}</span>
           <select
             value={bulkEditField}
             disabled={busy || done}
@@ -86,27 +90,31 @@ export function BulkEditDialog<R extends Row>({
               setBulkEditField(e.target.value);
               setBulkEditValue('');
             }}
-            className={cl.filterInput}
+            className="g-select"
           >
             {editableColumns.map((col) => (
-              <option key={col.key} value={col.key}>{col.header}</option>
+              <option key={col.key} value={col.key}>
+                {col.header}
+              </option>
             ))}
           </select>
         </label>
 
         {bulkEditField && (
-          <label className={cl.filterField}>
-            <span style={labelStyle}>{t('bulk.value')}</span>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <span className="g-field-label">{t('bulk.value')}</span>
             {selectedCol?.editType === 'select' ? (
               <select
                 value={bulkEditValue}
                 disabled={busy || done}
                 onChange={(e) => setBulkEditValue(e.target.value)}
-                className={cl.filterInput}
+                className="g-select"
               >
                 <option value="">{t('bulk.choosePlaceholder')}</option>
                 {(selectedCol.editOptions ?? []).map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             ) : (
@@ -115,7 +123,7 @@ export function BulkEditDialog<R extends Row>({
                 disabled={busy || done}
                 onChange={(e) => setBulkEditValue(e.target.value)}
                 placeholder={t('bulk.valuePlaceholder')}
-                className={cl.filterInput}
+                className="g-input"
               />
             )}
           </label>
@@ -124,42 +132,22 @@ export function BulkEditDialog<R extends Row>({
         {bulkEditField && bulkEditValue.length > 0 && (
           <div
             style={{
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius)',
+              background: 'var(--g-surface-2)',
+              border: '1px solid var(--g-border)',
+              borderRadius: 'var(--g-radius)',
               padding: '8px 12px',
               fontSize: 12,
-              color: 'var(--color-muted)',
+              color: 'var(--g-muted)',
             }}
           >
             {t.rich('bulk.preview', {
               count: selectedCount,
-              field: () => <strong style={{ color: 'var(--color-fg)' }}>{fieldLabel}</strong>,
-              value: () => <strong style={{ color: 'var(--color-primary)' }}>&quot;{bulkEditValue}&quot;</strong>,
+              field: () => <strong style={{ color: 'var(--g-text)' }}>{fieldLabel}</strong>,
+              value: () => <strong style={{ color: 'var(--g-primary)' }}>&quot;{bulkEditValue}&quot;</strong>,
             })}
           </div>
         )}
-
-        <div className={cl.modalActions}>
-          <button type="button" onClick={onClose} disabled={busy} className={cl.toolbarBtn}>
-            {t('bulk.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={() => void apply()}
-            disabled={!canApply}
-            className={cl.primaryBtn}
-            style={done ? { background: '#059669' } : undefined}
-          >
-            {done
-              ? t('bulk.done')
-              : busy
-                ? t('bulk.applying')
-                : t('bulk.applyCount', { count: selectedCount })}
-          </button>
-        </div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }

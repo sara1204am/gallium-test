@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
+import { Segment } from '@/components/databrowser-ui';
 import type { BrowserColumn, FilterCondition, FilterGroup, Row } from '../types';
 
 interface Props<R extends Row> {
@@ -108,17 +109,15 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
           <div key={group.id} style={s.group}>
             {/* Group header */}
             <div style={s.groupHeader}>
-              <button
-                type="button"
-                onClick={() => toggleOperator(group.id)}
-                style={{
-                  ...s.opPill,
-                  background: group.operator === 'AND' ? 'var(--color-primary)' : '#7c3aed',
-                }}
-                title={t('filter.toggleOperatorTitle')}
-              >
-                {group.operator}
-              </button>
+              <Segment
+                value={group.operator}
+                onChange={() => toggleOperator(group.id)}
+                options={[
+                  { value: 'AND', label: 'AND' },
+                  { value: 'OR', label: 'OR' },
+                ]}
+                ariaLabel={t('filter.toggleOperatorTitle')}
+              />
               <span style={s.groupLabel}>
                 {t('filter.groupLabel', { number: gi + 1 })}
                 {' — '}
@@ -127,10 +126,11 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
               <button
                 type="button"
                 onClick={() => removeGroup(group.id)}
-                style={s.removeBtn}
+                className="g-iconbtn"
+                title={t('filter.removeGroupAriaLabel')}
                 aria-label={t('filter.removeGroupAriaLabel')}
               >
-                ×
+                <span className="pi pi-trash" aria-hidden="true" />
               </button>
             </div>
 
@@ -151,6 +151,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                     <select
                       value={cond.field}
                       onChange={(e) => updateCondition(group.id, cond.id, { field: e.target.value })}
+                      className="g-select"
                       style={s.select}
                       aria-label={t('filter.fieldAriaLabel')}
                     >
@@ -166,6 +167,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                       onChange={(e) =>
                         updateCondition(group.id, cond.id, { op: e.target.value as FilterCondition['op'] })
                       }
+                      className="g-select"
                       style={s.selectNarrow}
                       aria-label={t('filter.operatorAriaLabel')}
                     >
@@ -180,6 +182,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                       <select
                         value={cond.value}
                         onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
+                        className="g-select"
                         style={s.value}
                         aria-label={t('filter.valueAriaLabel')}
                       >
@@ -195,6 +198,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                         type={filterType === 'number' ? 'number' : 'text'}
                         value={cond.value}
                         onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
+                        className="g-input"
                         style={s.value}
                         placeholder={t('filter.conditionValuePlaceholder')}
                         aria-label={t('filter.valueAriaLabel')}
@@ -204,10 +208,11 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                     <button
                       type="button"
                       onClick={() => removeCondition(group.id, cond.id)}
-                      style={s.removeBtn}
+                      className="g-iconbtn"
+                      title={t('filter.removeConditionAriaLabel')}
                       aria-label={t('filter.removeConditionAriaLabel')}
                     >
-                      ×
+                      <span className="pi pi-times" aria-hidden="true" />
                     </button>
                   </div>
                 );
@@ -215,7 +220,8 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
 
               {/* Add condition + AI suggest */}
               <div style={s.condActions}>
-                <button type="button" onClick={() => addCondition(group.id)} style={s.linkBtn}>
+                <button type="button" onClick={() => addCondition(group.id)} className="g-btn g-btn-sm g-btn-text">
+                  <span className="pi pi-plus" style={{ fontSize: 11 }} aria-hidden="true" />
                   {t('filter.addCondition')}
                 </button>
                 {canSuggest && (
@@ -223,12 +229,13 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
                     type="button"
                     onClick={() => void onSuggest?.()}
                     disabled={suggesting}
-                    style={{ ...s.suggestBtn, ...(suggesting ? s.suggestBtnBusy : null) }}
+                    className="g-btn g-btn-sm g-btn-text"
+                    style={{ marginInlineStart: 'auto', color: 'var(--g-primary)' }}
                     aria-busy={suggesting}
                   >
                     <span
                       className={suggesting ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
-                      style={{ fontSize: 11, marginRight: 5 }}
+                      style={{ fontSize: 11, marginInlineEnd: 5 }}
                       aria-hidden="true"
                     />
                     {suggesting ? t('ai.thinking') : t('filter.suggestWithAi')}
@@ -242,7 +249,8 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
 
       {/* Add group */}
       <div style={s.addGroupWrap}>
-        <button type="button" onClick={addGroup} style={s.addGroupBtn}>
+        <button type="button" onClick={addGroup} className="g-btn g-btn-sm g-btn-secondary">
+          <span className="pi pi-plus" style={{ fontSize: 11 }} aria-hidden="true" />
           {t('filter.addGroup')}
         </button>
       </div>
@@ -253,41 +261,31 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange, onSugg
 const s: Record<string, CSSProperties> = {
   root: { display: 'flex', flexDirection: 'column', gap: 12 },
 
-  empty: { padding: '24px 0', textAlign: 'center', color: 'var(--color-muted)' },
+  empty: { padding: '24px 0', textAlign: 'center', color: 'var(--g-muted)' },
   emptyIcon: { fontSize: 28, display: 'block', marginBottom: 10, opacity: 0.3 },
   emptyText: { margin: 0, fontSize: 13 },
 
   groups: { display: 'flex', flexDirection: 'column', gap: 12 },
   group: {
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
+    border: '1px solid var(--g-border)',
+    borderRadius: 12,
     overflow: 'hidden',
+    background: 'var(--g-surface-2)',
   },
   groupHeader: {
     display: 'flex',
     alignItems: 'center',
-    gap: 8,
-    padding: '8px 12px',
-    background: 'var(--color-surface-raised)',
-    borderBottom: '1px solid var(--color-border)',
+    gap: 10,
+    padding: '10px 12px',
+    borderBottom: '1px solid var(--g-border)',
   },
-  opPill: {
-    fontWeight: 700,
-    fontSize: 11,
-    padding: '2px 10px',
-    borderRadius: 20,
-    cursor: 'pointer',
-    border: 'none',
-    color: '#fff',
-    minWidth: 40,
-  },
-  groupLabel: { fontSize: 12, color: 'var(--color-muted)', flex: 1 },
+  groupLabel: { fontSize: 12, color: 'var(--g-muted)', flex: 1 },
 
   conds: { padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 },
-  condRow: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' },
+  condRow: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   leadOp: {
     fontSize: 11,
-    color: 'var(--color-muted)',
+    color: 'var(--g-muted)',
     width: 34,
     textAlign: 'center',
     flexShrink: 0,
@@ -295,76 +293,11 @@ const s: Record<string, CSSProperties> = {
   },
   leadOpSpacer: { width: 34, flexShrink: 0 },
 
-  select: {
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '4px 6px',
-    fontSize: 12,
-    background: 'var(--color-bg)',
-    minWidth: 120,
-    flex: '0 0 auto',
-  },
-  selectNarrow: {
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '4px 6px',
-    fontSize: 12,
-    background: 'var(--color-bg)',
-    minWidth: 110,
-    flex: '0 0 auto',
-  },
-  value: {
-    flex: 1,
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '4px 8px',
-    fontSize: 12,
-    background: 'var(--color-bg)',
-    minWidth: 80,
-  },
-
-  removeBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'var(--color-muted)',
-    fontSize: 16,
-    padding: 0,
-    lineHeight: 1,
-  },
+  select: { minWidth: 120, flex: '0 0 auto' },
+  selectNarrow: { minWidth: 110, flex: '0 0 auto' },
+  value: { flex: 1, minWidth: 80 },
 
   condActions: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 2 },
-  linkBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'var(--color-muted)',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: 0,
-  },
-  suggestBtn: {
-    marginLeft: 'auto',
-    display: 'inline-flex',
-    alignItems: 'center',
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'var(--color-primary)',
-    fontSize: 12,
-    fontWeight: 600,
-    padding: 0,
-  },
-  suggestBtnBusy: { opacity: 0.6, cursor: 'wait' },
 
   addGroupWrap: { marginTop: 0 },
-  addGroupBtn: {
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '4px 12px',
-    fontSize: 12,
-    cursor: 'pointer',
-    color: 'var(--color-fg)',
-  },
 };

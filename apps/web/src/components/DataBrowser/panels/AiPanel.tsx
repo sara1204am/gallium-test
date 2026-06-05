@@ -8,10 +8,9 @@
 // current visible rows — never the rows themselves. Row payloads stay
 // inside the client.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { Modal } from '@/components/databrowser-ui';
 import type { BrowserColumn, FilterGroup, Row } from '../types';
-import { cl } from '../styles';
 
 export interface AiFieldDescriptor {
   name: string;
@@ -228,11 +227,11 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
     return map;
   }, [quality]);
 
-  // Severity tint for a data-quality coverage percentage (info ≥95, warning ≥85, danger <85).
-  const qualityTagStyle = (pct: number): React.CSSProperties => {
-    if (pct >= 95) return styles.tagInfo;
-    if (pct >= 85) return styles.tagWarning;
-    return styles.tagDanger;
+  // Severity tone for a data-quality coverage percentage (info ≥95, warning ≥85, danger <85).
+  const qualityTagClass = (pct: number): string => {
+    if (pct >= 95) return 'g-tag g-tag-message';
+    if (pct >= 85) return 'g-tag g-tag-warning';
+    return 'g-tag g-tag-error';
   };
 
   const actions: Array<{ key: typeof busy; label: string; icon: string; fn: () => void; show: boolean }> = [
@@ -245,202 +244,132 @@ export function AiPanel<R extends Row>(props: AiPanelProps<R>) {
   const hasQuality = Object.keys(qualityByCol).length > 0;
   const hasAnomaly = Object.keys(anomalyByCol).length > 0;
 
-  if (typeof document === 'undefined') return null;
+  return (
+    <Modal open onClose={onClose} title={t('ai.queryHeading')} icon="catalogs" size="md">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <input
+          ref={inputRef}
+          value={intent}
+          onChange={(e) => setIntent(e.target.value)}
+          placeholder={t('ai.intentPlaceholder')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && intent.length >= 3) void runFilter();
+          }}
+          className="g-input"
+        />
 
-  return createPortal(
-    <div className={cl.modalBackdrop} role="presentation" onClick={onClose}>
-      <div
-        style={{ ...styles.panel, marginBottom: 0, width: 500, maxWidth: '92vw', maxHeight: '85vh', overflowY: 'auto' }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('ai.panelAriaLabel')}
-        onClick={(e) => e.stopPropagation()}
-      >
-      <div style={styles.header}>
-        <div style={styles.sectionTitle}>{t('ai.queryHeading')}</div>
-        <button type="button" onClick={onClose} style={styles.close} aria-label={t('ai.closeAriaLabel')}>×</button>
-      </div>
-
-      <input
-        ref={inputRef}
-        value={intent}
-        onChange={(e) => setIntent(e.target.value)}
-        placeholder={t('ai.intentPlaceholder')}
-        onKeyDown={(e) => { if (e.key === 'Enter' && intent.length >= 3) void runFilter(); }}
-        style={styles.input}
-      />
-
-      <div style={styles.actionsRow}>
-        {actions.filter((a) => a.show).map((a) => {
-          const isBusy = busy === a.key;
-          const disabled = busy !== null || (a.key !== 'summary' && intent.length < 3);
-          return (
-            <button
-              key={a.key}
-              type="button"
-              onClick={a.fn}
-              disabled={disabled}
-              aria-busy={isBusy}
-              style={{ ...styles.action, ...(disabled ? styles.actionDisabled : null) }}
-            >
-              <span aria-hidden="true" className={isBusy ? 'inline-block animate-spin' : undefined}>{isBusy ? '◴' : a.icon}</span>
-              {isBusy ? t('ai.thinking') : a.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {error && <div role="alert" style={styles.error}>{error}</div>}
-
-      {summary && (
-        <div>
-          <div style={styles.sectionTitle}>{t('ai.summaryHeading')}</div>
-          <div style={styles.summary}>
-            {summary}
-            <button type="button" onClick={() => setSummary(null)} style={styles.dismiss}>
-              {t('ai.dismiss')}
-            </button>
-          </div>
+        <div style={styles.actionsRow}>
+          {actions
+            .filter((a) => a.show)
+            .map((a) => {
+              const isBusy = busy === a.key;
+              const disabled = busy !== null || (a.key !== 'summary' && intent.length < 3);
+              return (
+                <button
+                  key={a.key}
+                  type="button"
+                  onClick={a.fn}
+                  disabled={disabled}
+                  aria-busy={isBusy}
+                  className="g-btn g-btn-sm g-btn-secondary"
+                >
+                  <span aria-hidden="true" className={isBusy ? 'inline-block animate-spin' : undefined}>
+                    {isBusy ? '◴' : a.icon}
+                  </span>
+                  {isBusy ? t('ai.thinking') : a.label}
+                </button>
+              );
+            })}
         </div>
-      )}
 
-      <div>
-        <div style={styles.sectionTitle}>{t('ai.dataQualityHeading')}</div>
-        {statsLoading ? (
-          <div style={styles.badges}>
-            {[0, 1, 2].map((i) => <span key={i} className="animate-pulse" style={styles.skeletonTag} />)}
+        {error && (
+          <div
+            role="alert"
+            style={{
+              background: 'var(--g-danger-bg)',
+              border: '1px solid var(--g-danger)',
+              color: 'var(--g-danger)',
+              borderRadius: 'var(--g-radius)',
+              padding: '6px 10px',
+              fontSize: 12,
+            }}
+          >
+            {error}
           </div>
-        ) : hasQuality || hasAnomaly ? (
-          <div style={styles.badges}>
-            {Object.entries(qualityByCol).map(([col, pct]) => (
-              <span key={`q-${col}`} style={{ ...styles.tagBase, ...qualityTagStyle(pct) }} title={t('ai.qualityBadgeTitle', { pct, col })}>
-                {col}: {pct}%
-              </span>
-            ))}
-            {Object.entries(anomalyByCol).map(([col, n]) => (
-              <span key={`a-${col}`} style={{ ...styles.tagBase, ...styles.tagWarning }} title={t('ai.anomalyBadgeTitle', { n, col })}>
-                ⚠ {col}: {n}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p style={styles.emptyHint}>{t('ai.noQuality')}</p>
         )}
+
+        {summary && (
+          <div>
+            <div className="g-field-label">{t('ai.summaryHeading')}</div>
+            <div
+              style={{
+                background: 'var(--g-success-bg)',
+                border: '1px solid var(--g-success)',
+                color: 'var(--g-success)',
+                borderRadius: 'var(--g-radius)',
+                padding: '10px 14px',
+                fontSize: 13,
+                lineHeight: 1.6,
+              }}
+            >
+              {summary}
+              <button type="button" onClick={() => setSummary(null)} style={styles.dismiss}>
+                {t('ai.dismiss')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div>
+          <div className="g-field-label">{t('ai.dataQualityHeading')}</div>
+          {statsLoading ? (
+            <div style={styles.badges}>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="g-skel" style={styles.skeletonTag} />
+              ))}
+            </div>
+          ) : hasQuality || hasAnomaly ? (
+            <div style={styles.badges}>
+              {Object.entries(qualityByCol).map(([col, pct]) => (
+                <span key={`q-${col}`} className={qualityTagClass(pct)} title={t('ai.qualityBadgeTitle', { pct, col })}>
+                  {col}: {pct}%
+                </span>
+              ))}
+              {Object.entries(anomalyByCol).map(([col, n]) => (
+                <span key={`a-${col}`} className="g-tag g-tag-warning" title={t('ai.anomalyBadgeTitle', { n, col })}>
+                  ⚠ {col}: {n}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p style={styles.emptyHint}>{t('ai.noQuality')}</p>
+          )}
+        </div>
       </div>
-      </div>
-    </div>,
-    document.body,
+    </Modal>
   );
 }
 
 const styles = {
-  openBtn: {
-    background: 'var(--color-bg)',
-    color: 'var(--color-fg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '4px 10px',
-    fontSize: 12,
-    cursor: 'pointer',
-  },
-  panel: {
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: 12,
-    marginBottom: 10,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-  },
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: 'var(--color-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.06em',
-    marginBottom: 6,
-  },
-  input: {
-    width: '100%',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '7px 10px',
-    fontSize: 13,
-    background: 'var(--color-bg)',
-    color: 'var(--color-fg)',
-    boxSizing: 'border-box',
-  },
   actionsRow: { display: 'flex', gap: 6, flexWrap: 'wrap' },
-  action: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    background: 'var(--color-bg)',
-    color: 'var(--color-fg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '5px 10px',
-    fontSize: 12,
-    cursor: 'pointer',
-  },
-  actionDisabled: { opacity: 0.5, cursor: 'not-allowed' },
-  close: {
-    background: 'transparent',
-    color: 'var(--color-muted)',
-    border: 'none',
-    fontSize: 18,
-    cursor: 'pointer',
-    padding: '0 4px',
-    lineHeight: 1,
-  },
-  summary: {
-    background: '#ecfdf5',
-    border: '1px solid #a7f3d0',
-    color: '#065f46',
-    borderRadius: 'var(--radius)',
-    padding: '10px 14px',
-    fontSize: 13,
-    lineHeight: 1.6,
-  },
   dismiss: {
     display: 'block',
     marginTop: 6,
     padding: 0,
     background: 'transparent',
     border: 'none',
-    color: '#065f46',
+    color: 'var(--g-success)',
     fontSize: 12,
     fontWeight: 600,
     cursor: 'pointer',
     textDecoration: 'underline',
   },
-  error: {
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    color: 'var(--color-danger)',
-    borderRadius: 'var(--radius)',
-    padding: '6px 10px',
-    fontSize: 12,
-  },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  tagBase: {
-    borderRadius: 99,
-    padding: '2px 8px',
-    fontSize: 11,
-    border: '1px solid transparent',
-    whiteSpace: 'nowrap',
-  },
-  tagInfo: { background: '#eff6ff', color: '#1e3a8a', borderColor: '#bfdbfe' },
-  tagWarning: { background: '#fef3c7', color: '#92400e', borderColor: '#fde68a' },
-  tagDanger: { background: '#fef2f2', color: '#991b1b', borderColor: '#fecaca' },
   skeletonTag: {
     display: 'inline-block',
     width: 78,
     height: 18,
     borderRadius: 99,
-    background: 'var(--color-surface-raised)',
   },
-  emptyHint: { fontSize: 12, color: 'var(--color-muted)', margin: 0 },
+  emptyHint: { fontSize: 12, color: 'var(--g-muted)', margin: 0 },
 } satisfies Record<string, React.CSSProperties>;

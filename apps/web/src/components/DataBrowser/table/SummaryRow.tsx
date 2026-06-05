@@ -32,7 +32,7 @@ export function SummaryRow<R extends Row>({
       {visibleCols.map((col, index) => (
         <td key={col.key} className={cl.summaryCell}>
           {index === 0 && !summaryCells.get(col.key) ? (
-            <span style={{ color: 'var(--color-muted)' }}>
+            <span style={{ color: 'var(--g-muted)' }}>
               {'Σ '}
               {(typeof summaryRow === 'object' ? summaryRow.label : undefined) ?? t('summary.label')}
             </span>

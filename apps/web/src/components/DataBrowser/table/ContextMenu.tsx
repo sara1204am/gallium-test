@@ -138,9 +138,9 @@ export function ContextMenu<R extends Row>({
           close();
         }}
         className={cl.menuItem}
-        style={{ borderTop: '1px solid var(--color-border)', marginTop: 2, paddingTop: 6 }}
+        style={{ borderTop: '1px solid var(--g-border)', marginTop: 2, paddingTop: 6 }}
       >
-        <span className="pi pi-sparkles" style={{ marginRight: 6, fontSize: 12, color: 'var(--color-primary)' }} />
+        <span className="pi pi-sparkles" style={{ marginInlineEnd: 6, fontSize: 12, color: 'var(--g-primary)' }} />
         {t('explainWithAi')}
       </button>
     </>

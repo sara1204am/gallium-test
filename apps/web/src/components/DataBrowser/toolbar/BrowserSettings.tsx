@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { cl } from '../styles';
 
 // ─── Settings cog dropdown (scroll mode + display toggles) ─────────────────────
 
@@ -35,42 +34,58 @@ export function BrowserSettings({
   const t = useTranslations('dataBrowser');
 
   return (
-    <div className={cl.popoverWrap}>
-      <button type="button" onClick={() => setOpen((v) => !v)}
-        className={[cl.iconBtn, open ? cl.iconBtnActive : ''].join(' ')}
-        title={t('settings.title')} aria-label={t('settings.title')}>
-        <span className="pi pi-cog" style={{ fontSize: 13 }} />
+    <div className="g-menu-wrap">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`g-iconbtn${open ? ' active' : ''}`}
+        title={t('settings.title')}
+        aria-label={t('settings.title')}
+      >
+        <span className="pi pi-cog" style={{ fontSize: 13 }} aria-hidden="true" />
       </button>
       {open && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setOpen(() => false)} />
-          <div className={cl.settingsDropdown}>
-            <div className={cl.settingsSectionTitle}>{t('settings.scrollMode')}</div>
-            {([['paginate', 'pi-list', t('settings.paginate')], ['infinite', 'pi-arrow-down', t('settings.infinite')]] as [string, string, string][]).map(([mode, icon, label]) => (
-              <button key={mode} type="button"
-                onClick={() => { setScrollMode(mode as 'paginate' | 'infinite'); setOpen(() => false); }}
-                className={cl.settingsMenuItem}>
-                <span className={`pi ${icon}`} style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-                {label}
-                {scrollMode === mode && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
+          <div className="g-menu" style={{ right: 0, zIndex: 199, minWidth: 230 }} role="menu">
+            <div className="g-menu-label">{t('settings.scrollMode')}</div>
+            {(
+              [
+                ['paginate', 'pi-list', t('settings.paginate')],
+                ['infinite', 'pi-arrow-down', t('settings.infinite')],
+              ] as [string, string, string][]
+            ).map(([mode, icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setScrollMode(mode as 'paginate' | 'infinite');
+                  setOpen(() => false);
+                }}
+                className="g-menu-item"
+              >
+                <span className={`pi ${icon} g-menu-ico`} style={{ fontSize: 12 }} aria-hidden="true" />
+                <span className="grow">{label}</span>
+                {scrollMode === mode && <span className="pi pi-check check" aria-hidden="true" />}
               </button>
             ))}
-            <div className={cl.settingsDivider} />
-            <div className={cl.settingsSectionTitle}>{t('settings.display')}</div>
-            <button type="button" onClick={() => setSummaryRowVisible((v) => !v)} className={cl.settingsMenuItem}>
-              <span className="pi pi-chart-bar" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-              {t('settings.summaryRow')}
-              {summaryRowVisible && hasSummaryRow && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
+            <div className="g-menu-sep" />
+            <div className="g-menu-label">{t('settings.display')}</div>
+            <button type="button" role="menuitem" onClick={() => setSummaryRowVisible((v) => !v)} className="g-menu-item">
+              <span className="pi pi-chart-bar g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.summaryRow')}</span>
+              {summaryRowVisible && hasSummaryRow && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
-            <button type="button" onClick={() => setShowFooter((v) => !v)} className={cl.settingsMenuItem}>
-              <span className="pi pi-eye" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-              {t('settings.footerBar')}
-              {showFooter && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
+            <button type="button" role="menuitem" onClick={() => setShowFooter((v) => !v)} className="g-menu-item">
+              <span className="pi pi-eye g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.footerBar')}</span>
+              {showFooter && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
-            <button type="button" onClick={() => setAutoRefresh((v) => !v)} className={cl.settingsMenuItem}>
-              <span className="pi pi-clock" style={{ fontSize: 12, color: 'var(--color-muted)', width: 16 }} />
-              {t('settings.autoRefresh')}
-              {autoRefresh && <span className="pi pi-check" style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-primary)' }} />}
+            <button type="button" role="menuitem" onClick={() => setAutoRefresh((v) => !v)} className="g-menu-item">
+              <span className="pi pi-clock g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.autoRefresh')}</span>
+              {autoRefresh && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
           </div>
         </>

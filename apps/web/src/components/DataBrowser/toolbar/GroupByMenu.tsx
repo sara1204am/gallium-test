@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { cl } from '../styles';
 
 // ─── Group-by dropdown ─────────────────────────────────────────────────────────
 
@@ -27,11 +26,16 @@ export function GroupByMenu({
   const t = useTranslations('dataBrowser');
 
   return (
-    <div className={cl.popoverWrap}>
-      <button type="button"
-        onClick={() => { setOpen((v) => !v); closeOthers(); }}
-        className={[cl.toolbarBtnOutlined, activeGroupBy ? cl.toolbarBtnActive : ''].join(' ')}>
-        <span className="pi pi-sitemap" style={{ fontSize: 12 }} />
+    <div className="g-menu-wrap">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+          closeOthers();
+        }}
+        className={`g-btn g-btn-sm ${activeGroupBy ? 'g-btn-primary' : 'g-btn-secondary'}`}
+      >
+        <span className="pi pi-sitemap" style={{ fontSize: 12 }} aria-hidden="true" />
         {activeGroupBy
           ? t('group.activeLabel', { field: groupByOptions.find((o) => o.value === activeGroupBy)?.label ?? activeGroupBy })
           : t('group.by')}
@@ -39,18 +43,34 @@ export function GroupByMenu({
       {open && (
         <>
           <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setOpen(() => false)} />
-          <div className={cl.popover} style={{ minWidth: 170, right: 0, zIndex: 199 }}>
-            <button type="button" onClick={() => { setActiveGroupBy(''); setCollapsedGroups(new Set()); setOpen(() => false); }}
-              className={cl.menuItem}>
-              {!activeGroupBy && <span className="pi pi-check" style={{ fontSize: 11, color: 'var(--color-primary)', marginRight: 6 }} />}
-              {t('group.none')}
+          <div className="g-menu" style={{ right: 0, zIndex: 199, minWidth: 180 }} role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setActiveGroupBy('');
+                setCollapsedGroups(new Set());
+                setOpen(() => false);
+              }}
+              className="g-menu-item"
+            >
+              <span className="grow">{t('group.none')}</span>
+              {!activeGroupBy && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
             {groupByOptions.map((opt) => (
-              <button key={opt.value} type="button"
-                onClick={() => { setActiveGroupBy(opt.value); setCollapsedGroups(new Set()); setOpen(() => false); }}
-                className={cl.menuItem} style={{ fontWeight: activeGroupBy === opt.value ? 600 : 400 }}>
-                {activeGroupBy === opt.value && <span className="pi pi-check" style={{ fontSize: 11, color: 'var(--color-primary)', marginRight: 6 }} />}
-                {opt.label}
+              <button
+                key={opt.value}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setActiveGroupBy(opt.value);
+                  setCollapsedGroups(new Set());
+                  setOpen(() => false);
+                }}
+                className="g-menu-item"
+              >
+                <span className="grow">{opt.label}</span>
+                {activeGroupBy === opt.value && <span className="pi pi-check check" aria-hidden="true" />}
               </button>
             ))}
           </div>

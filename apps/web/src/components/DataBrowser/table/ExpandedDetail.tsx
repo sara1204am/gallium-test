@@ -36,7 +36,7 @@ export function ExpandedDetail<R extends Row>({ row, colSpan, columns, renderExp
                     style={{
                       fontSize: 11,
                       fontWeight: 700,
-                      color: 'var(--color-muted)',
+                      color: 'var(--g-muted)',
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em',
                       marginBottom: 2,

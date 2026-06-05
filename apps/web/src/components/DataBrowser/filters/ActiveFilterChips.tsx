@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { CSSProperties } from 'react';
 import type { BrowserColumn, FilterGroup, Row } from '../types';
 
 // ─── Active filter chips row (below the toolbar) ───────────────────────────────
@@ -29,102 +28,44 @@ export function ActiveFilterChips<R extends Row>({
     // re-announce the whole control set (chips + Edit + Clear all) on every
     // filter change and mislabel the buttons as a status message. The visible
     // "N filters" lead gives sighted context; each chip/button is self-labeled.
-    <div style={s.row}>
-      <span style={s.lead}>
-        <span className="pi pi-filter-fill" style={s.leadIcon} aria-hidden="true" />
+    <div className="g-chips">
+      <span style={{ fontSize: 12, color: 'var(--g-muted)', fontWeight: 500, flexShrink: 0 }}>
+        <span className="pi pi-filter-fill" style={{ marginInlineEnd: 5, fontSize: 11 }} aria-hidden="true" />
         {t('filter.chipsLabel', { count: totalConds })}
       </span>
 
       {filterGroups.map((group, i) => {
         const first = group.conditions[0];
         if (!first) return null;
-        const isAnd = group.operator === 'AND';
+        const isOr = group.operator === 'OR';
         const label =
           group.conditions.length === 1
             ? `${columns.find((c) => c.key === first.field)?.header ?? first.field} ${first.op} "${first.value}"`
             : t('filter.chipGroupLabel', { number: i + 1, count: group.conditions.length });
         return (
-          <span
-            key={group.id}
-            style={{
-              ...s.chip,
-              background: isAnd ? '#eff6ff' : '#f5f3ff',
-              color: isAnd ? '#1e40af' : '#5b21b6',
-              border: `1px solid ${isAnd ? '#bfdbfe' : '#ddd6fe'}`,
-            }}
-          >
-            {label}
+          <span key={group.id} className={`g-chip${isOr ? ' or' : ''}`}>
+            <span>{label}</span>
             <button
               type="button"
-              onClick={() => onRemoveGroup(group.id)}
-              style={s.chipRemove}
+              className="x"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', padding: 0 }}
+              title={t('filter.removeGroupAriaLabel')}
               aria-label={t('filter.removeGroupAriaLabel')}
+              onClick={() => onRemoveGroup(group.id)}
             >
-              ×
+              <span className="pi pi-times" aria-hidden="true" />
             </button>
           </span>
         );
       })}
 
-      <button type="button" onClick={onEdit} style={s.editBtn}>
+      <button type="button" onClick={onEdit} className="g-chip-clear">
+        <span className="pi pi-pencil" style={{ fontSize: 11, marginInlineEnd: 4 }} aria-hidden="true" />
         {t('edit')}
       </button>
-      <button type="button" onClick={onClearAll} style={s.clearBtn}>
+      <button type="button" onClick={onClearAll} className="g-chip-clear">
         {t('clearAll')}
       </button>
     </div>
   );
 }
-
-const s: Record<string, CSSProperties> = {
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-    padding: '4px 0 6px',
-  },
-  lead: {
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    fontWeight: 500,
-    flexShrink: 0,
-  },
-  leadIcon: { marginRight: 5, fontSize: 11 },
-  chip: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 4,
-    padding: '2px 6px 2px 10px',
-    borderRadius: 99,
-    fontSize: 12,
-  },
-  chipRemove: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'inherit',
-    fontSize: 14,
-    lineHeight: 1,
-    padding: '0 0 0 2px',
-    opacity: 0.7,
-  },
-  editBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 12,
-    color: 'var(--color-primary)',
-    textDecoration: 'underline',
-    padding: '2px 4px',
-  },
-  clearBtn: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    textDecoration: 'underline',
-    padding: '2px 4px',
-  },
-};
