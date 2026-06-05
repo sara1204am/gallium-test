@@ -157,13 +157,8 @@ export function LibraryHeader({
               {t('library.header.subtitle')}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onAddResource}
-            className="inline-flex items-center gap-[7px] rounded-[9px] px-[18px] py-[9px] text-[13px] font-extrabold text-white"
-            style={{ background: 'var(--lib-accent)' }}
-          >
-            <Icon name="plus" size={15} color="#fff" />
+          <button type="button" onClick={onAddResource} className="g-btn g-btn-primary">
+            <Icon name="plus" size={15} />
             {t('library.header.addResource')}
           </button>
         </div>
@@ -171,34 +166,21 @@ export function LibraryHeader({
         {/* Toolbar row */}
         <div className="flex items-center gap-2 pb-[10px]">
           {/* Search */}
-          <div className="relative max-w-[380px] flex-1">
-            <Icon
-              name="search"
-              size={14}
-              color="var(--lib-fg-subtle)"
-              className="pointer-events-none"
-              style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
-            />
+          <div className="g-search max-w-[380px] flex-1">
+            <Icon name="search" size={14} color="var(--lib-fg-subtle)" className="pointer-events-none" />
             <input
               type="search"
               value={searchDraft}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('library.header.searchPlaceholder')}
               aria-label={t('library.header.searchPlaceholder')}
-              className="w-full rounded-lg border bg-[var(--lib-surface-2)] py-2 pl-[33px] text-[13px] outline-none focus-visible:[box-shadow:var(--lib-focus-ring)]"
-              style={{
-                borderColor: 'var(--lib-border)',
-                color: 'var(--lib-fg)',
-                paddingRight: searchDraft ? 28 : 9,
-              }}
             />
             {searchDraft && (
               <button
                 type="button"
                 onClick={clearSearch}
                 aria-label={t('library.header.clearSearch')}
-                className="flex items-center p-0.5"
-                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', zIndex: 1 }}
+                className="flex shrink-0 items-center p-0.5"
               >
                 <Icon name="x" size={12} color="var(--lib-fg-subtle)" />
               </button>
@@ -236,16 +218,13 @@ export function LibraryHeader({
           <div className="flex-1" />
 
           {/* Resource count */}
-          <span
-            className="whitespace-nowrap text-xs font-medium"
-            style={{ color: 'var(--lib-fg-subtle)' }}
-          >
+          <span className="g-countline whitespace-nowrap" style={{ marginBottom: 0 }}>
             {t('library.header.resourceCount', { count: resourceCount })}
           </span>
 
           {/* View toggle */}
           <div
-            className="flex gap-[3px]"
+            className="g-segment"
             // biome-ignore lint/a11y/useSemanticElements: an ARIA group with a label is the correct grouping for a two-button view toggle
             role="group"
             aria-label={t('library.header.viewToggle')}
@@ -259,11 +238,7 @@ export function LibraryHeader({
                   onClick={() => setView(v.key)}
                   aria-pressed={active}
                   aria-label={t(`library.header.view.${v.key}`)}
-                  className="flex items-center rounded-[7px] border p-[7px]"
-                  style={{
-                    borderColor: active ? 'var(--lib-accent-border)' : 'var(--lib-border)',
-                    background: active ? 'var(--lib-accent-surf)' : 'var(--lib-surface)',
-                  }}
+                  className={active ? 'active' : undefined}
                 >
                   <Icon name={v.icon} size={15} color={active ? 'var(--lib-accent)' : 'var(--lib-fg-muted)'} />
                 </button>

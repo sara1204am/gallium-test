@@ -20,10 +20,10 @@ export interface ResourceGridProps {
   onView: (item: LibraryItem) => void;
 }
 
+// Tighter column width than the default `.g-cards` (320px) — Library cards are
+// compact tiles, so they override `grid-template-columns` inline.
 const GRID_STYLE = {
-  display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
-  gap: 14,
 } as const;
 
 export function ResourceGrid({ resources, loading, onRowClick, onToggleStar, onDelete, onView }: ResourceGridProps) {
@@ -31,17 +31,13 @@ export function ResourceGrid({ resources, loading, onRowClick, onToggleStar, onD
 
   if (loading) {
     return (
-      <div style={GRID_STYLE}>
+      <div className="g-cards" style={GRID_STYLE}>
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton placeholders, never reordered
             key={i}
-            style={{
-              background: 'var(--lib-surface)',
-              border: '1px solid var(--lib-border)',
-              borderRadius: 12,
-              overflow: 'hidden',
-            }}
+            className="g-card"
+            style={{ overflow: 'hidden' }}
           >
             <Skeleton height={50} radius={0} />
             <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -60,7 +56,7 @@ export function ResourceGrid({ resources, loading, onRowClick, onToggleStar, onD
   }
 
   return (
-    <div style={GRID_STYLE}>
+    <div className="g-cards" style={GRID_STYLE}>
       {resources.map((item) => (
         <ResourceCard
           key={item.id}

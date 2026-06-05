@@ -153,7 +153,7 @@ export function ResourceTable({
   // ── Loading skeleton ─────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ border: '1px solid var(--lib-border)', borderRadius: 12, overflow: 'hidden', background: 'var(--lib-surface)' }}>
+      <div style={{ border: '1px solid var(--lib-border)', borderRadius: 'var(--lib-radius-xl)', overflow: 'hidden', background: 'var(--lib-surface)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 780 }}>
           <thead style={{ background: 'var(--lib-surface-2)' }}>
             <tr style={{ borderBottom: '1px solid var(--lib-border)' }}>
@@ -222,7 +222,7 @@ export function ResourceTable({
       className="lib-dt"
       style={{
         border: '1px solid var(--lib-border)',
-        borderRadius: 12,
+        borderRadius: 'var(--lib-radius-xl)',
         overflow: 'hidden',
         background: 'var(--lib-surface)',
         // Bound the height so `scrollHeight="flex"` scrolls the body and keeps

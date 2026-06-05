@@ -49,18 +49,7 @@ export function SortDropdown({ field, dir, onChange }: SortDropdownProps) {
         onClick={toggleDir}
         aria-label={dirLabel}
         title={dirLabel}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          width: 34,
-          height: 34,
-          background: 'var(--lib-surface)',
-          border: '1px solid var(--lib-border)',
-          borderRadius: 'var(--lib-radius-md)',
-          cursor: 'pointer',
-          color: 'var(--lib-fg-muted)',
-        }}
+        className="g-btn g-btn-secondary g-btn-icon"
       >
         <Icon name={dir === 'asc' ? 'arrowUp' : 'arrowDown'} size={14} />
       </button>

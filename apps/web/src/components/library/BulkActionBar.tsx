@@ -52,8 +52,8 @@ export function BulkActionBar({ onDelete, onExport }: BulkActionBarProps) {
           padding: '10px 16px',
           background: 'var(--lib-fg)',
           color: '#fff',
-          borderRadius: 10,
-          boxShadow: '0 8px 28px rgba(0,0,0,.22)',
+          borderRadius: 'var(--lib-radius-lg)',
+          boxShadow: 'var(--g-shadow-pop)',
           zIndex: 400,
           animation: 'libSlideUp .2s ease both',
         }}

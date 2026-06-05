@@ -52,13 +52,12 @@ export function ResourceCard({ item, onClick, onToggleStar, onDelete, onView }: 
       role="button"
       tabIndex={0}
       aria-label={item.name}
+      className="g-card"
       style={{
-        background: 'var(--lib-surface)',
-        border: `1px solid ${selected ? 'var(--lib-accent)' : 'var(--lib-border)'}`,
-        borderRadius: 12,
+        borderColor: selected ? 'var(--lib-accent)' : undefined,
         overflow: 'hidden',
         cursor: 'pointer',
-        boxShadow: hovered ? '0 4px 16px rgba(0,0,0,.08)' : '0 1px 3px rgba(0,0,0,.04)',
+        boxShadow: hovered ? 'var(--g-shadow-md)' : undefined,
         transform: hovered ? 'translateY(-2px)' : 'none',
         transition: 'box-shadow .15s, transform .15s, border-color .1s',
         display: 'flex',

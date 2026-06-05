@@ -40,47 +40,58 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* ── Library module design tokens (scoped, prefix `--lib-*`) ───────────────
-     Maps the Library redesign palette (tmp/library/CLAUDE.md §3) onto the
-     project token system. CRITICAL: the accent is bound to `--color-primary`
-     so the theme presets and dark variants above keep driving the Library UI.
-     Only the neutral surfaces / borders / text use the design's oklch values.
-     `Plus Jakarta Sans` is referenced with system fallbacks; no external font
-     fetch is declared here — the font is loaded via the app font setup. */
-  --lib-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* ── Library module design tokens (aliased to the gallium `--g-*` system) ──
+     The Library UI was re-skinned to the bespoke gallium `.g-*` design system.
+     These `--lib-*` names are kept as ALIASES onto the gallium tokens so the
+     many inline `var(--lib-*)` usages across `components/library/**` resolve to
+     the gallium palette — and automatically flip in dark mode, since the
+     `--g-*` tokens are themselves redefined under `[data-mode="dark"]` in
+     `src/styles/gallium.css`. No separate dark `--lib-*` overrides are needed.
+     Mapping (per the re-skin task):
+       --lib-bg→--g-bg, --lib-surface→--g-surface, --lib-surface-2→--g-surface-2,
+       --lib-border→--g-border, --lib-fg→--g-text, --lib-fg-muted→--g-muted,
+       --lib-fg-subtle→--g-subtle, --lib-accent→--g-primary,
+       --lib-radius-md→--g-radius, --lib-radius-lg/xl/2xl→--g-radius-lg,
+       --lib-shadow→--g-shadow-sm, --lib-font→--g-font. */
+  --lib-font: var(--g-font);
 
   /* Backgrounds */
-  --lib-bg: oklch(98.5% 0.003 265);       /* page background */
-  --lib-surface: #ffffff;                  /* cards, modals */
-  --lib-surface-2: oklch(97.2% 0.006 265); /* inputs, table headers, hover */
+  --lib-bg: var(--g-bg);
+  --lib-surface: var(--g-surface);
+  --lib-surface-2: var(--g-surface-2);
 
   /* Border */
-  --lib-border: oklch(90% 0.011 265);
+  --lib-border: var(--g-border);
 
   /* Text */
-  --lib-fg: oklch(12% 0.015 265);          /* primary text */
-  --lib-fg-muted: oklch(50% 0.018 265);    /* secondary text */
-  --lib-fg-subtle: oklch(68% 0.012 265);   /* tertiary / placeholders */
+  --lib-fg: var(--g-text);
+  --lib-fg-muted: var(--g-muted);
+  --lib-fg-subtle: var(--g-subtle);
 
-  /* Accent — bound to the project primary so theme presets keep working */
-  --lib-accent: var(--color-primary);
-  --lib-accent-surf: color-mix(in srgb, var(--color-primary) 8%, var(--lib-surface));
-  --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 3%, var(--lib-surface));
-  --lib-accent-border: color-mix(in srgb, var(--color-primary) 35%, var(--lib-border));
+  /* Accent — gallium primary (drives all theme presets + dark mode) */
+  --lib-accent: var(--g-primary);
+  --lib-accent-surf: var(--g-primary-soft);
+  --lib-accent-surf-subtle: var(--g-primary-soft);
+  --lib-accent-border: var(--g-primary-soft-2);
+
+  /* Warning surface (offline banner) — gallium warn tone */
+  --lib-warn-surf: var(--g-type-warning-bg);
+  --lib-warn-border: var(--g-type-warning-bg);
+  --lib-warn-fg: var(--g-warn);
 
   /* Shadow */
-  --lib-shadow: 0 4px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --lib-shadow: var(--g-shadow-sm);
 
   /* Focus ring */
-  --lib-focus-ring: 0 0 0 2px var(--lib-surface), 0 0 0 4px var(--lib-accent);
+  --lib-focus-ring: 0 0 0 2px var(--g-surface), 0 0 0 4px var(--g-ring);
 
-  /* Border radius scale (CLAUDE.md §3) */
-  --lib-radius-xs: 4px;   /* checkboxes, tiny badges */
-  --lib-radius-sm: 6px;   /* small buttons, filter rows */
-  --lib-radius-md: 8px;   /* inputs, buttons, format badges */
-  --lib-radius-lg: 10px;  /* toasts, panels */
-  --lib-radius-xl: 12px;  /* cards, table container, sidebar */
-  --lib-radius-2xl: 16px; /* modals */
+  /* Border radius scale → gallium radii */
+  --lib-radius-xs: var(--g-radius-sm);
+  --lib-radius-sm: var(--g-radius-sm);
+  --lib-radius-md: var(--g-radius);
+  --lib-radius-lg: var(--g-radius-lg);
+  --lib-radius-xl: var(--g-radius-lg);
+  --lib-radius-2xl: var(--g-radius-lg);
 }
 
 /* ── Theme presets — light variants (data-theme on <html>) ─────────────────── */
@@ -138,21 +149,10 @@
   --color-faint: #64748b;
   --color-muted-bg: #1e293b;
 
-  /* ── Library module dark overrides ─────────────────────────────────────────
-     Accent stays bound to `--color-primary` (already overridden above for dark
-     mode and theme variants), so it is intentionally not redefined here. Only
-     the neutral surface / border / text tokens flip to the dark palette. */
-  --lib-bg: oklch(20% 0.02 265);
-  --lib-surface: oklch(24% 0.022 265);
-  --lib-surface-2: oklch(28% 0.024 265);
-  --lib-border: oklch(34% 0.022 265);
-  --lib-fg: oklch(96% 0.012 265);
-  --lib-fg-muted: oklch(72% 0.018 265);
-  --lib-fg-subtle: oklch(58% 0.016 265);
-   --lib-accent-surf: color-mix(in srgb, var(--color-primary) 16%, var(--lib-surface));
-   --lib-accent-surf-subtle: color-mix(in srgb, var(--color-primary) 6%, var(--lib-surface));
-   --lib-accent-border: color-mix(in srgb, var(--color-primary) 45%, var(--lib-border));
-  --lib-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  /* Library dark overrides are no longer needed: the `--lib-*` tokens now alias
+     the gallium `--g-*` tokens, which are themselves redefined for dark mode in
+     `src/styles/gallium.css` ([data-mode="dark"]). The Library flips to dark
+     automatically through those aliases. */
 }
 
 /* ── Dark variants — theme-specific overrides ───────────────────────────────── */
