@@ -48,6 +48,7 @@ import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
 import { broadcastReaperJob } from './scheduler/broadcast-reaper';
 import { initThemeBroadcast } from './channels/theme-broadcast';
+import { initSignatureBroadcast } from './channels/signature-broadcast';
 import { mountMcp } from './mcp-runtime';
 
 const app = express();
@@ -78,6 +79,7 @@ wss.on('connection', (socket, req) => {
 });
 
 initThemeBroadcast();
+initSignatureBroadcast();
 
 export const scheduler = new ToadScheduler();
 if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);
