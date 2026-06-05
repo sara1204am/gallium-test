@@ -36,8 +36,15 @@ export function SyncWorkerProvider({ children, onEvent }: SyncWorkerProviderProp
 
   // One-time client bootstrap: connectivity detection + offline-aware repo.
   // Independent of auth so the banner/outbox work the moment the app loads.
+  // We inject `queueOp` bound to THIS module's `getSyncClient()` so offline
+  // writes stage through the SAME worker instance the provider drives — the
+  // repository's default `lazyQueueOp` does a dynamic `import()` which the
+  // bundler can resolve to a SEPARATE module instance (its own `_remote`),
+  // spawning a second, unmanaged worker that never receives `start()`.
   useEffect(() => {
-    installConnectivityAwareRepository();
+    installConnectivityAwareRepository({
+      queueOp: (input) => getSyncClient().queueOp(input),
+    });
     startConnectivityProbe();
     return () => stopConnectivityProbe();
   }, []);

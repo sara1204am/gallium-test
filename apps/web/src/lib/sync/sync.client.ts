@@ -19,16 +19,15 @@ import type { SyncApi } from '@/workers/shared/worker-protocol';
 let _remote: Comlink.Remote<SyncApi> | null = null;
 let _endpoint: EngineEndpoint | null = null;
 
-/** The bundler rewrites this `new URL(..., import.meta.url)` to the built
- *  worker chunk URL. Kept module-level so it is statically analysable. */
-function workerScriptUrl(): URL {
-  return new URL('../../workers/sync.worker.ts', import.meta.url);
-}
-
-/** Memoised Comlink remote to the sync engine (one per tab; one engine/origin). */
+/** Memoised Comlink remote to the sync engine (one per tab; one engine/origin).
+ *  The worker is constructed inside `createEngineEndpoint` with an INLINE
+ *  `new (Shared)Worker(new URL('…', import.meta.url))` so the bundler emits a
+ *  real worker chunk. Do NOT hoist the URL back out into a variable/function —
+ *  that makes the bundler ship `sync.worker.ts` as a raw `video/mp2t` asset and
+ *  the worker fails to load (see the note in shared-worker-port.ts). */
 export function getSyncClient(): Comlink.Remote<SyncApi> {
   if (_remote) return _remote;
-  _endpoint = createEngineEndpoint(workerScriptUrl());
+  _endpoint = createEngineEndpoint();
   _remote = Comlink.wrap<SyncApi>(_endpoint.endpoint);
   return _remote;
 }
