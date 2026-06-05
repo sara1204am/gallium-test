@@ -157,9 +157,20 @@ describe('SYNC_REGISTRY (REG-001)', () => {
     }
   });
 
-  it('only beneficiary is implemented in F0', () => {
+  it('all 5 CRITICAL entities are implemented in F6', () => {
     expect(SYNC_REGISTRY.beneficiary.implemented).toBe(true);
-    expect(SYNC_REGISTRY.formResponse.implemented).toBe(false);
+    expect(SYNC_REGISTRY.formResponse.implemented).toBe(true);
+    // Non-beneficiary CRITICAL entities wire a per-entity apply function.
+    expect(typeof SYNC_REGISTRY.formResponse.apply).toBe('function');
+    expect(typeof SYNC_REGISTRY.dms.apply).toBe('function');
+    expect(typeof SYNC_REGISTRY.subjectConsentAcceptance.apply).toBe('function');
+  });
+
+  it('the 8 USEFUL entities are read-only (REG-006)', () => {
+    expect(SYNC_REGISTRY.library.readOnly).toBe(true);
+    expect(SYNC_REGISTRY.catalog.readOnly).toBe(true);
+    expect(SYNC_REGISTRY.formDefinition.readOnly).toBe(true);
+    expect(SYNC_REGISTRY.translationKey.readOnly).toBe(true);
   });
 
   it('assertRegistryIntegrity passes for the real registry', () => {
@@ -226,15 +237,29 @@ describe('applyOp registry gate (REG-001)', () => {
     });
   });
 
-  it('formResponse raises NotImplementedError pointing at REG-002', async () => {
+  it('an unknown entity type raises NotImplementedError', async () => {
     const { ctx, prisma } = makeCtx();
     (prisma as unknown as { sync_op_log: { findUnique: ReturnType<typeof vi.fn> } }).sync_op_log = {
       findUnique: vi.fn().mockResolvedValue(null),
     };
-    const promise = applyOp(ctx, deps, op({ entityType: 'formResponse' }));
+    const promise = applyOp(
+      ctx,
+      deps,
+      op({ entityType: 'not_a_real_entity' as unknown as SyncOp['entityType'] }),
+    );
     await expect(promise).rejects.toBeInstanceOf(NotImplementedError);
-    await expect(promise).rejects.toMatchObject({
-      details: { message: expect.stringContaining('REG-002') },
-    });
+  });
+
+  it('a read-only USEFUL entity write op is dropped, not applied (REG-006)', async () => {
+    const { ctx, prisma } = makeCtx();
+    (prisma as unknown as { sync_op_log: { findUnique: ReturnType<typeof vi.fn> } }).sync_op_log = {
+      findUnique: vi.fn().mockResolvedValue(null),
+    };
+    const outcome = await applyOp(
+      ctx,
+      deps,
+      op({ entityType: 'library' as unknown as SyncOp['entityType'], entityId: 'lib-1' }),
+    );
+    expect(outcome).toMatchObject({ result: 'dropped', entityId: 'lib-1' });
   });
 });

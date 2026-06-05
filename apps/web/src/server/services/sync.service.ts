@@ -13,10 +13,11 @@ import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../http/context';
 import { ConflictError, ForbiddenError, NotFoundError, NotImplementedError } from '../http/errors';
 import {
-  type CriticalSyncEntityType,
   type ParentEntityType,
   SYNC_REGISTRY,
   isCriticalSyncEntity,
+  isReadOnlySyncEntity,
+  isSyncEntity,
 } from './sync-registry';
 import { recordOpDeadDueToParent } from '../repositories/sync-telemetry.repository';
 import {
@@ -36,36 +37,12 @@ const MAX_VERSION_SKEW = 50;
 
 // The set of entity types this service can apply. Sourced from the server
 // registry (REG-001) so adding an entity means adding it there, not here.
-// Re-exported for callers that previously imported `SyncEntityType`/`SYNC_REGISTRY`
-// from this module.
-export type SyncEntityType = CriticalSyncEntityType;
+// The op/outcome contracts live in `sync-apply-types` (to break the
+// registry↔apply-service import cycle); re-exported here for back-compat with
+// callers that import them from this module.
+export type { SyncEntityType, SyncOp, OpOutcome, ConflictRow } from './sync-apply-types';
+import type { ApplyDeps, ConflictRow, OpOutcome, SyncEntityType, SyncOp } from './sync-apply-types';
 export { SYNC_REGISTRY };
-
-// ─── Client op shape ─────────────────────────────────────────────────────────
-
-export interface SyncOp {
-  opId: string; // UUIDv7 from client
-  entityType: SyncEntityType;
-  entityId: string;
-  kind: 'create' | 'update' | 'delete';
-  fields: Record<string, unknown>;
-  baseVersion: number | null;
-  authorId: string;
-  authoredAt: number; // client clock, advisory only
-  deviceId?: string;
-}
-
-export type OpOutcome =
-  | { opId: string; result: 'applied'; version: number; entityId: string }
-  | { opId: string; result: 'dropped'; reason: string; entityId: string }
-  | { opId: string; result: 'conflict'; conflicts: ConflictRow[]; entityId: string };
-
-export interface ConflictRow {
-  field: string;
-  baseValue: unknown;
-  currentValue: unknown;
-  proposedValue: unknown;
-}
 
 // ─── Per-field 3-way merge ───────────────────────────────────────────────────
 
@@ -162,12 +139,6 @@ function rowToSnapshot(row: Record<string, unknown>, entityType: SyncEntityType)
   return snap;
 }
 
-interface ApplyDeps {
-  authorId: string;
-  roles: string[];
-  officeIds: string[];
-}
-
 /**
  * SYN-006 — true if the cascade parent row is absent or soft-deleted. Only
  * `beneficiary` is a sync parent today; the switch keeps the lookup typed.
@@ -253,10 +224,13 @@ export async function applyOp(
     throw new ForbiddenError('sync_author_mismatch');
   }
 
-  // Registry gate (REG-001). Unknown types are rejected; declared-but-not-yet-
-  // implemented CRITICAL entities (formResponse, dms, …) raise a clear
-  // NotImplementedError pointing at the F6 ticket that wires them up.
-  if (!isCriticalSyncEntity(op.entityType)) {
+  // Registry gate (REG-001/REG-006). A write op for a USEFUL read-only cache
+  // entity (library, catalog, …) is dropped — those are pull-only. Unknown types
+  // are rejected with NotImplementedError.
+  if (isReadOnlySyncEntity(op.entityType)) {
+    return { opId: op.opId, result: 'dropped', reason: 'office_scope', entityId: op.entityId };
+  }
+  if (!isSyncEntity(op.entityType) || !isCriticalSyncEntity(op.entityType)) {
     throw new NotImplementedError('sync_entity_unknown', {
       message: `Unknown sync entityType '${op.entityType}'`,
     });
@@ -285,6 +259,17 @@ export async function applyOp(
     });
   }
 
+  // CRITICAL entities other than `beneficiary` delegate to their per-entity
+  // apply function (REG-002..REG-005). Field whitelisting happens here so the
+  // apply function only sees writable fields; the office gate runs inside the
+  // apply function's create/update path via the registry predicate.
+  const apply = registryEntry.apply;
+  if (apply) {
+    const whitelisted: SyncOp = { ...op, fields: whitelistFields(op.entityType, op.fields) };
+    return ctx.prisma.$transaction((tx) => apply(ctx, deps, whitelisted, tx));
+  }
+
+  // beneficiary — bespoke 3-way merge inline.
   if (op.kind === 'create') return applyCreate(ctx, deps, op);
   if (op.kind === 'update') return applyUpdate(ctx, deps, op);
   return applyDelete(ctx, deps, op);
