@@ -1,3 +1,4 @@
+import { type DataRecord, dataRepository } from '@/lib/data';
 import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
 import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
@@ -128,6 +129,13 @@ export interface BeneficiaryCreateInput {
 }
 
 export async function createBeneficiary(input: BeneficiaryCreateInput): Promise<BeneficiaryRow> {
+  // Offline: stage a `create` op in the sync outbox via the repository (which
+  // queues through the SharedWorker engine and writes an optimistic snapshot).
+  // The engine flushes on reconnect. No `id` → the offline backend mints one.
+  if (selectBackend() === 'offline') {
+    const row = await dataRepository.upsert('beneficiary', { ...input } as unknown as DataRecord);
+    return row as unknown as BeneficiaryRow;
+  }
   return call('/api/beneficiaries', { method: 'POST', body: JSON.stringify(input) }, { csrf: true });
 }
 
@@ -148,10 +156,20 @@ export interface BeneficiaryUpdateInput {
 }
 
 export async function updateBeneficiary(id: string, input: BeneficiaryUpdateInput): Promise<BeneficiaryRow> {
+  // Offline: stage an `update` op (id present → the backend records kind=update).
+  if (selectBackend() === 'offline') {
+    const row = await dataRepository.upsert('beneficiary', { id, ...input } as unknown as DataRecord);
+    return row as unknown as BeneficiaryRow;
+  }
   return call(`/api/beneficiaries/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(input) }, { csrf: true });
 }
 
 export async function deleteBeneficiary(id: string): Promise<{ ok: boolean }> {
+  // Offline: stage a `delete` op (soft-delete reconciles on reconnect).
+  if (selectBackend() === 'offline') {
+    await dataRepository.remove('beneficiary', id);
+    return { ok: true };
+  }
   return call(`/api/beneficiaries/${encodeURIComponent(id)}`, { method: 'DELETE' }, { csrf: true });
 }
 

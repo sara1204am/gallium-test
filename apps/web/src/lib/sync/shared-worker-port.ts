@@ -30,17 +30,31 @@ export function supportsSharedWorker(): boolean {
 }
 
 /**
- * Create a Comlink endpoint to the sync engine, preferring a single
- * `SharedWorker` per origin and degrading to a dedicated `Worker` when
- * `SharedWorker` is unavailable.
+ * Create a Comlink endpoint to the sync engine via a dedicated module `Worker`.
+ *
+ * Why a dedicated Worker (one engine per tab) and not a `SharedWorker`
+ * (one engine per origin, the original F1 design): Turbopack — and Webpack's
+ * worker-loader — only recognise and bundle `new Worker(new URL('…',
+ * import.meta.url))`. `new SharedWorker(new URL(...))` is NOT bundled: the
+ * worker file is copied verbatim and served as `video/mp2t`, so the browser
+ * rejects the module worker with an opaque load error and every Comlink call
+ * hangs silently. Until the bundler supports SharedWorker entries, the engine
+ * runs per tab; cross-tab safety comes from idempotent `opId`s (the server
+ * dedupes) plus the visible-tab flush gate (`shouldFlushInFallback`).
+ *
+ * The `new Worker(new URL('…', import.meta.url))` below MUST stay inline and
+ * literal — that exact shape is what the bundler statically detects. Do not
+ * hoist the URL into a variable/function.
  */
-export function createEngineEndpoint(scriptUrl: URL): EngineEndpoint {
-  if (supportsSharedWorker()) {
-    const sw = new SharedWorker(scriptUrl, { type: 'module', name: 'ga10-sync' });
-    sw.port.start();
-    return { endpoint: sw.port, mode: 'shared', host: sw };
-  }
-  const worker = new Worker(scriptUrl, { type: 'module', name: `ga10-sync-${crypto.randomUUID()}` });
+export function createEngineEndpoint(): EngineEndpoint {
+  const worker = new Worker(new URL('../../workers/sync.worker.ts', import.meta.url), {
+    type: 'module',
+    name: `ga10-sync-${crypto.randomUUID()}`,
+  });
+  worker.onerror = (e) => {
+    // biome-ignore lint/suspicious/noConsole: surfaces an otherwise-silent worker load failure.
+    console.error('[sync.worker] Worker failed to load', (e as ErrorEvent).message);
+  };
   return { endpoint: worker, mode: 'dedicated', host: worker };
 }
 

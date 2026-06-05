@@ -76,7 +76,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <NextTopLoader />
-        <Providers locale={locale} messages={messages} timeZone={timeZone ?? 'UTC'}>
+        <Providers
+          locale={locale}
+          messages={messages}
+          timeZone={timeZone ?? 'UTC'}
+          enableSw={process.env.ENABLE_SW !== '0'}
+        >
           {/* SyncWorkerProvider connects the SharedWorker sync engine but only
               starts flush/pull once the session is authenticated (SYN-004). */}
           <SyncWorkerProvider>{children}</SyncWorkerProvider>
