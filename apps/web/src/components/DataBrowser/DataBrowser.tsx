@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -39,6 +38,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useDataBrowserState } from './hooks/useDataBrowserState';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
+import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox } from '@/components/databrowser-ui';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
@@ -643,23 +643,27 @@ export function DataBrowser<R extends Row>({
   const filterCount = filterGroups.reduce((n, g) => n + g.conditions.length, 0);
 
   // ── Empty state node ──
-  const EmptyState = (
-    <div className={cl.emptyState}>
-      <div className={cl.emptyIcon} aria-hidden="true">
-        <span className="pi pi-inbox" style={{ fontSize: 32, color: 'var(--color-muted)' }} />
-      </div>
-      <p className={cl.emptyText}>{error ? t('errorLoad') : t('noResults')}</p>
-      {error && (
-        <button type="button" onClick={() => void dataQuery.refetch()} className={cl.retryBtn}>
-          {t('retry')}
-        </button>
-      )}
-      {!error && emptyStateCta && (
-        <Link href={emptyStateCta.href} className={cl.ctaBtn}>
-          {emptyStateCta.label}
-        </Link>
-      )}
-    </div>
+  // Doubles as the error state: when the query failed we surface the gallium
+  // `ErrorBox` with a Retry; otherwise the `EmptyState` primitive (with an
+  // optional CTA link rendered as the action button).
+  const EmptyState = error ? (
+    <ErrorBox
+      title={t('errorLoad')}
+      message={error}
+      retryLabel={t('retry')}
+      onRetry={() => void dataQuery.refetch()}
+    />
+  ) : emptyStateCta ? (
+    <EmptyStatePrimitive
+      icon="inbox"
+      title={t('noResults')}
+      cta={{
+        label: emptyStateCta.label,
+        onClick: () => router.push(emptyStateCta.href),
+      }}
+    />
+  ) : (
+    <EmptyStatePrimitive icon="inbox" title={t('noResults')} />
   );
 
   return (
@@ -667,18 +671,19 @@ export function DataBrowser<R extends Row>({
       {/* ── Offline banner ── */}
       {!isOnline && (
         <div className={cl.offlineBanner} role="status">
-          ⚠ {t('offline')}
+          <Banner icon="alertTriangle" title={t('offline')} />
         </div>
       )}
 
       {/* ── Error banner ── */}
       {error && (
-        <div role="alert" className={cl.errorBanner} style={{ background: '#fef2f2', border: '1px solid #fecaca', color: 'var(--color-danger)' }}>
-          <span className="pi pi-exclamation-triangle" />
-          {error}
-          <button type="button" onClick={() => void dataQuery.refetch()} className={cl.retryInlineBtn} style={{ marginLeft: 'auto' }}>
-            {t('retry')}
-          </button>
+        <div role="alert" className={cl.errorBanner}>
+          <ErrorBox
+            title={t('errorLoad')}
+            message={error}
+            retryLabel={t('retry')}
+            onRetry={() => void dataQuery.refetch()}
+          />
         </div>
       )}
 
@@ -686,8 +691,21 @@ export function DataBrowser<R extends Row>({
         <div className={cl.header}>
           <div>
             <h2 className={cl.title}>{title}</h2>
-            <p className={cl.subtitle}>
-              {displayedRows.length} {t('header.shown')}{total ? ` · ${total.toLocaleString()} ${t('header.total')}` : ''}{filterCount > 0 ? ` · ${filterCount} ${filterCount > 1 ? t('header.filtersActive_plural') : t('header.filtersActive')}` : ''}
+            <p className="g-countline">
+              <span>
+                <b>{displayedRows.length}</b> {t('header.shown')}
+              </span>
+              {total ? (
+                <span>
+                  · <b>{total.toLocaleString()}</b> {t('header.total')}
+                </span>
+              ) : null}
+              {filterCount > 0 ? (
+                <span>
+                  · <b>{filterCount}</b>{' '}
+                  {filterCount > 1 ? t('header.filtersActive_plural') : t('header.filtersActive')}
+                </span>
+              ) : null}
             </p>
           </div>
           {onNew && (
@@ -790,31 +808,28 @@ export function DataBrowser<R extends Row>({
       )}
       {/* ── Bulk action bar ── */}
       {selected.size > 0 && (bulkActions || (enableBulkEdit && editableColumns.length > 0)) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 12px', background: 'rgba(37,99,235,0.06)', border: '1px solid rgba(37,99,235,0.2)', borderRadius: 'var(--radius)', marginBottom: 6, flexWrap: 'wrap' as const }}>
-          <span className="pi pi-check-square" style={{ color: 'var(--color-primary)', fontSize: 14 }} />
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-primary)' }}>
-            {t('bulk.selected', { count: selected.size })}
-          </span>
+        <div className={cl.bulkBar}>
+          <span className={cl.bulkCount}>{t('bulk.selected', { count: selected.size })}</span>
+          <span className="grow" />
           {(bulkActions ?? []).map((a) => (
-            <button key={a.label} type="button"
+            <button
+              key={a.label}
+              type="button"
               onClick={() => void Promise.resolve(a.onClick([...selected])).then(() => { refreshList(); setSelected(new Set()); })}
-              className={a.danger ? cl.bulkBtnDanger : cl.bulkBtn}>
+              className={a.danger ? cl.bulkBtnDanger : undefined}
+            >
               {a.label}
             </button>
           ))}
           {enableBulkEdit && editableColumns.length > 0 && (
-            <button type="button" onClick={() => { setBulkEditField(editableColumns[0]?.key ?? ''); setShowBulkEdit(true); }} className={cl.bulkBtn}>
-              <span className="pi pi-pencil" style={{ fontSize: 11, marginRight: 4 }} />
+            <button type="button" onClick={() => { setBulkEditField(editableColumns[0]?.key ?? ''); setShowBulkEdit(true); }}>
+              <span className="pi pi-pencil" style={{ fontSize: 11, marginInlineEnd: 4 }} />
               {t('bulk.edit')}
             </button>
           )}
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--color-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', borderRadius: 3, padding: '1px 5px', fontSize: 10 }}>⌘C</kbd>
-            {t('bulk.copyHint')}
-          </span>
-          <button type="button" onClick={() => setSelected(new Set())}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, color: 'var(--color-muted)', padding: '0 4px', lineHeight: 1 }}
-            title={t('bulk.clear')}>×</button>
+          <button type="button" className={cl.bulkClear} onClick={() => setSelected(new Set())} title={t('bulk.clear')}>
+            {t('bulk.clear')}
+          </button>
         </div>
       )}
 
@@ -1001,7 +1016,7 @@ export function DataBrowser<R extends Row>({
           <div className={cl.modal} role="dialog" aria-modal="true" aria-label={t('filterBtn')} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <div className={cl.panelTitle} style={{ margin: 0 }}>{t('filterBtn')}</div>
-              <button type="button" onClick={() => setShowFilterBuilder(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--color-muted)', lineHeight: 1 }}>×</button>
+              <button type="button" onClick={() => setShowFilterBuilder(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, color: 'var(--g-muted)', lineHeight: 1 }}>×</button>
             </div>
             <FilterBuilder
               columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
@@ -1021,7 +1036,7 @@ export function DataBrowser<R extends Row>({
                 {t('clearAll')}
               </button>
               <div style={{ flex: 1 }} />
-              <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.bulkBtn}>{t('filterCancel')}</button>
+              <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-secondary">{t('filterCancel')}</button>
               <button type="button" onClick={() => setShowFilterBuilder(false)} className={cl.primaryBtn}>{t('filterApply')}</button>
             </div>
           </div>
