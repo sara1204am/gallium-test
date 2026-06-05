@@ -1,13 +1,36 @@
-// dataRepository contract tests — online backend (DATA-001).
+// dataRepository contract tests — online + offline backends (DATA-001 / DATA-002).
 //
-// Covers the DATA-001 acceptance criterion: with status='online', getMany goes
-// to the API. Offline-backend and selector cases are added in DATA-002/003.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// Covers:
+//   - DATA-001: status='online' → getMany hits the API.
+//   - DATA-002: status='offline' → getMany reads Dexie syncSnapshot; upsert
+//     stages a syncOp and the snapshot updates optimistically.
+// Selector (DATA-003) cases are added in that ticket.
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  enqueueSyncOpV2,
+  getOfflineDb,
+  getSnapshotV2,
+  listPendingSyncOpsV2,
+  upsertSnapshotV2,
+} from '@/lib/db/offline-db';
 import { createDataRepository } from './index';
+import { OfflineDataBackend } from './offline-backend';
 
-afterEach(() => {
+const DB_NAME = 'ga10-offline';
+
+async function resetDb(): Promise<void> {
+  const db = getOfflineDb();
+  await db.delete();
+  await db.open();
+}
+
+afterEach(async () => {
   vi.restoreAllMocks();
+  indexedDB.deleteDatabase(DB_NAME);
 });
+
+// ─── DATA-001: online backend ────────────────────────────────────────────────
 
 describe('OnlineDataBackend (via repository)', () => {
   it('getMany online fetches from the API', async () => {
@@ -53,5 +76,145 @@ describe('OnlineDataBackend (via repository)', () => {
     const repo = createDataRepository({ online: onlineBackend, selectBackend: () => 'online' });
 
     await expect(repo.getOne('beneficiary', 'missing')).resolves.toBeNull();
+  });
+});
+
+// ─── DATA-002: offline backend ───────────────────────────────────────────────
+
+describe('OfflineDataBackend', () => {
+  beforeEach(resetDb);
+
+  it('getMany offline reads from Dexie syncSnapshot', async () => {
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b1',
+      version: 3,
+      lastSyncedAt: Date.now(),
+      data: { firstName: 'Ana' },
+    });
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b2',
+      version: 1,
+      lastSyncedAt: Date.now(),
+      data: { firstName: 'Bob' },
+    });
+
+    const offline = new OfflineDataBackend({ queueOp: async () => 'op-x' });
+    const rows = await offline.getMany('beneficiary');
+
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.id).sort()).toEqual(['b1', 'b2']);
+    expect(rows.find((r) => r.id === 'b1')?.firstName).toBe('Ana');
+  });
+
+  it('getMany offline applies where filters and skips soft-deleted rows', async () => {
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b1',
+      version: 1,
+      lastSyncedAt: Date.now(),
+      data: { firstName: 'Ana', status: 'active' },
+    });
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b2',
+      version: 1,
+      lastSyncedAt: Date.now(),
+      data: { firstName: 'Bob', status: 'inactive' },
+    });
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b3',
+      version: 1,
+      lastSyncedAt: Date.now(),
+      softDeleted: true,
+      data: { firstName: 'Gone', status: 'active' },
+    });
+
+    const offline = new OfflineDataBackend({ queueOp: async () => 'op-x' });
+    const rows = await offline.getMany('beneficiary', { where: { status: 'active' } });
+
+    expect(rows.map((r) => r.id)).toEqual(['b1']);
+  });
+
+  it('getOne offline returns the snapshot, null for soft-deleted/missing', async () => {
+    await upsertSnapshotV2({
+      entityType: 'beneficiary',
+      entityId: 'b1',
+      version: 2,
+      lastSyncedAt: Date.now(),
+      data: { firstName: 'Ana' },
+    });
+    const offline = new OfflineDataBackend({ queueOp: async () => 'op-x' });
+
+    await expect(offline.getOne('beneficiary', 'b1')).resolves.toMatchObject({ id: 'b1' });
+    await expect(offline.getOne('beneficiary', 'nope')).resolves.toBeNull();
+  });
+
+  it('upsert offline stages a syncOp and updates the snapshot optimistically', async () => {
+    const queued: unknown[] = [];
+    const offline = new OfflineDataBackend({
+      queueOp: async (input) => {
+        queued.push(input);
+        // Mimic the engine's optimistic snapshot write.
+        const current = await getSnapshotV2(input.entityType, input.entityId);
+        await upsertSnapshotV2({
+          entityType: input.entityType,
+          entityId: input.entityId,
+          version: current?.version ?? input.baseVersion ?? 0,
+          lastSyncedAt: Date.now(),
+          data: { ...(current?.data ?? {}), ...input.fields },
+        });
+        return 'op-1';
+      },
+    });
+
+    const result = await offline.upsert('beneficiary', { id: 'b1', firstName: 'Carol' });
+
+    expect(result.id).toBe('b1');
+    expect(queued).toHaveLength(1);
+    const snap = await getSnapshotV2('beneficiary', 'b1');
+    expect(snap?.data.firstName).toBe('Carol');
+  });
+
+  it('upsert offline writes to the real outbox when queueOp delegates to the engine helper', async () => {
+    const offline = new OfflineDataBackend({
+      queueOp: async (input) => {
+        await enqueueSyncOpV2({
+          opId: 'op-real',
+          entityType: input.entityType,
+          entityId: input.entityId,
+          kind: input.kind,
+          fields: input.fields,
+          baseVersion: input.baseVersion,
+          authoredAt: Date.now(),
+          deviceId: 'dev-1',
+          status: 'pending',
+          attempts: 0,
+          attemptHistory: [],
+          nextAttemptAt: 0,
+          createdAt: Date.now(),
+          enqueuedFrom: 'ui',
+        });
+        return 'op-real';
+      },
+    });
+
+    await offline.upsert('beneficiary', { id: 'b9', firstName: 'Dan' });
+    const pending = await listPendingSyncOpsV2();
+    expect(pending.map((p) => p.entityId)).toContain('b9');
+  });
+
+  it('remove offline stages a delete op', async () => {
+    const kinds: string[] = [];
+    const offline = new OfflineDataBackend({
+      queueOp: async (input) => {
+        kinds.push(input.kind);
+        return 'op-del';
+      },
+    });
+    await offline.remove('beneficiary', 'b1');
+    expect(kinds).toEqual(['delete']);
   });
 });
