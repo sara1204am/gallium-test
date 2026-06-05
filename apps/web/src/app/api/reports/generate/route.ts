@@ -122,6 +122,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
 
   const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
+  const requiresDocusealSignature = Boolean((template as Record<string, unknown>)['requiresDocusealSignature']);
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
   // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
@@ -134,6 +135,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   const selectedEngine = selectEngine({
     requestedEngine,
     requiresSignature,
+    requiresDocusealSignature,
     hasSubreports,
     hasComplexCharts,
     pageCount,
