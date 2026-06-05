@@ -38,6 +38,22 @@ export function refreshCookie(token: string): ResponseCookie {
   };
 }
 
+// Sync v2 (F4): the opaque DB-backed refresh token. Same httpOnly + SameSite=Lax
+// attributes as the legacy refresh cookie, but carries an explicit `maxAge`
+// derived from the token's own `expiresAt` (30 d) so the browser drops it in
+// lock-step with the server-side row.
+export function opaqueRefreshCookie(token: string, expiresAt: Date): ResponseCookie {
+  const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+  return {
+    name: COOKIE_NAMES.refresh,
+    value: token,
+    httpOnly: true,
+    path: '/api/auth',
+    maxAge,
+    ...baseAttrs,
+  };
+}
+
 // CSRF cookie is NOT httpOnly — the client reads it and echoes it in
 // `X-CSRF-Token`. Double-submit pattern per security.md + auth-acl.md.
 export function csrfCookie(token: string): ResponseCookie {
