@@ -39,16 +39,56 @@ export function redirectOnUnauthorized(): void {
   window.location.replace(`${isPortal ? '/portal/login' : '/login'}?next=${next}`);
 }
 
+// Sync v2 (F4, AUTH-005): coalesced single-flight silent refresh. A 401 from
+// any `call()` triggers at most one `/api/auth/refresh` rotation shared across
+// concurrent callers; on success the original request is retried once. Kept
+// inline here (no worker import) so the generic API client stays light — the
+// richer `authedFetch` (lib/auth/refresh-client.ts) additionally pauses the
+// sync engine and is used by the data layer.
+let refreshing: Promise<boolean> | null = null;
+
+async function refreshOnce(): Promise<boolean> {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      setTimeout(() => {
+        refreshing = null;
+      }, 100);
+    }
+  })();
+  return refreshing;
+}
+
+function isRefreshPath(path: string): boolean {
+  return path.includes('/api/auth/refresh') || path.includes('/api/auth/login');
+}
+
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
-    const res = await fetch(path, {
-      ...init,
-      credentials: 'include',
-      headers: {
-        'content-type': 'application/json',
-        ...(init.headers ?? {}),
-      },
-    });
+    const doFetch = () =>
+      fetch(path, {
+        ...init,
+        credentials: 'include',
+        headers: {
+          'content-type': 'application/json',
+          ...(init.headers ?? {}),
+        },
+      });
+
+    let res = await doFetch();
+
+    // Silent refresh: an expired access JWT yields 401. Try to rotate once and
+    // replay. Never recurse on the refresh/login endpoints themselves.
+    if (res.status === 401 && !isRefreshPath(path)) {
+      const refreshed = await refreshOnce();
+      if (refreshed) res = await doFetch();
+    }
+
     let body: unknown = null;
     const text = await res.text();
     if (text) {
