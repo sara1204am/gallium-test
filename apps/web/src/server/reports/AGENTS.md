@@ -17,6 +17,7 @@ Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled 
 | `ai/` | 6 | Vision recognizer + spec-refine prompts; recognition routed through the provider-policy `runVision` (§19), output coerced + Zod-validated |
 | `layout/` | 6 | Auto-layout: semantic spec → deterministic placement engine (no overlaps) |
 | `copilot/` | 6 | Natural-language canvas ops, applied as validated edit operations over the current `CanvasState` |
+| `docuseal/` | — | External async signature via DocuSeal. `webhook-verify` (HMAC), `service` (`handleWebhook`/`getSignatureStatus`), `types` (zod). Submission CREATION lives in `apps/worker/src/jobs/docuseal/` (it owns the rendered PDF); the web side only handles the webhook + status query. |
 
 ## Import rules
 
@@ -57,6 +58,19 @@ POST .../generate  → import/ recognition-to-canvas (deterministic) → CanvasS
 ```
 
 Vision/AI **always** runs in `apps/web` (logged to `ai_prompt_log`); the worker only converts/rasterizes. See `packages/shared/src/schemas/recognized-spec.ts` for the artifact.
+
+### DocuSeal signature flow
+
+```
+worker report-generate.job → docuseal/submit (createSubmissionFromPdf) → ReportSignature(pending)
+  → hub.emit user:<id> report:signature(pending)
+DocuSeal → POST /api/reports/docuseal/webhook (HMAC) → docuseal/service.handleWebhook
+  → download signed PDF + audit → MinIO reports/<id>.signed.pdf / .audit.pdf
+  → ReportSignature(signed) → redis.publish report:signature:<id>
+  → worker signature-broadcast → hub.emit user:<id> report:signature(signed)
+```
+
+**Dev:** the webhook needs a public URL. Expose the web app via ngrok/cloudflared and set that URL + `DOCUSEAL_WEBHOOK_SECRET` in the DocuSeal dashboard.
 
 ## Casbin resources
 
