@@ -19,6 +19,11 @@ import {
   StaleWhileRevalidate,
 } from 'serwist';
 import { type EncryptedBlob, deriveKey, encrypt } from '@/lib/crypto/at-rest';
+import {
+  handleNotificationClick,
+  handlePushPayload,
+  parsePushPayload,
+} from '@/lib/sw/push-handlers';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -26,12 +31,8 @@ declare global {
   }
 }
 
-interface PushPayload {
-  title: string;
-  body: string;
-  url: string;
-  tag: string;
-}
+// The push payload shape (title/body/url/tag) is defined in
+// `@/lib/sw/push-handlers` (PUSH-004) and reused by both the SW and its tests.
 
 // Minimal local typings for the SW scope and the events we handle. Kept narrow
 // on purpose so the file compiles under the project's DOM lib without pulling
@@ -152,33 +153,9 @@ serwist.addEventListeners();
 // page for an in-app toast and skip the system notification; otherwise show a
 // native notification. The F7 push service produces the payload shape.
 swSelf.addEventListener('push', (event: SwPushEvent) => {
-  if (!event.data) return;
-  let payload: PushPayload;
-  try {
-    payload = event.data.json() as PushPayload;
-  } catch {
-    return;
-  }
-  event.waitUntil(
-    (async () => {
-      const clients = await swSelf.clients.matchAll({
-        type: 'window',
-        includeUncontrolled: true,
-      });
-      const visible = clients.some((c) => c.visibilityState === 'visible');
-      if (visible) {
-        for (const client of clients) {
-          client.postMessage({ type: 'in_app_push', payload });
-        }
-        return;
-      }
-      await swSelf.registration.showNotification(payload.title, {
-        body: payload.body,
-        tag: payload.tag,
-        data: { url: payload.url },
-      });
-    })(),
-  );
+  const payload = parsePushPayload(event.data);
+  if (!payload) return;
+  event.waitUntil(handlePushPayload(swSelf, payload));
 });
 
 // notificationclick (REQ-PUSH-4): focus an existing tab on the target URL or
@@ -187,21 +164,7 @@ swSelf.addEventListener('notificationclick', (event: SwNotificationEvent) => {
   event.notification.close();
   const data = event.notification.data as { url?: string } | null;
   const url = data?.url ?? '/';
-  event.waitUntil(
-    (async () => {
-      const clients = await swSelf.clients.matchAll({
-        type: 'window',
-        includeUncontrolled: true,
-      });
-      for (const client of clients) {
-        if (client.url === url) {
-          await client.focus();
-          return;
-        }
-      }
-      await swSelf.clients.openWindow(url);
-    })(),
-  );
+  event.waitUntil(handleNotificationClick(swSelf, url));
 });
 
 // AUTH-006 — encrypted (access, refresh) auth cache. The main thread posts a

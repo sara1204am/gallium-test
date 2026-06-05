@@ -10,6 +10,9 @@ Client-side libraries — browser-safe code shared across components and hooks.
 - `actions/` — Server Action wrappers and client-callable action helpers.
 - `db/` — Dexie (IndexedDB): offline cache, suggestion cache.
 - `sync/` — offline sync engine client (outbox, conflict handling).
+- `sw/` — service-worker handler logic extracted for unit testing (push +
+  notificationclick branching; sw.ts wires these into the real SW events).
+- `telemetry/` — batched, opt-in client telemetry (track/flush → /api/telemetry/sync).
 - `catalog/` — catalog lookup helpers.
 - `format/` — locale-aware date / number / name / address / phone formatters.
 - Top-level utilities: `theme.ts`, `phone-format.ts`, `vcard.ts`, `contact-*.ts`.
