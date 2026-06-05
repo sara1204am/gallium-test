@@ -14,9 +14,11 @@ import type { RequestContext } from '../http/context';
 import { ConflictError, ForbiddenError, NotFoundError, NotImplementedError } from '../http/errors';
 import {
   type CriticalSyncEntityType,
+  type ParentEntityType,
   SYNC_REGISTRY,
   isCriticalSyncEntity,
 } from './sync-registry';
+import { recordOpDeadDueToParent } from '../repositories/sync-telemetry.repository';
 import {
   findApplied,
   findSnapshotAtVersion,
@@ -167,6 +169,56 @@ interface ApplyDeps {
 }
 
 /**
+ * SYN-006 — true if the cascade parent row is absent or soft-deleted. Only
+ * `beneficiary` is a sync parent today; the switch keeps the lookup typed.
+ */
+async function isParentMissing(
+  ctx: RequestContext,
+  parentType: ParentEntityType,
+  parentId: string,
+): Promise<boolean> {
+  switch (parentType) {
+    case 'beneficiary': {
+      const parent = await ctx.prisma.beneficiary.findUnique({
+        where: { id: parentId },
+        select: { softDelete: true },
+      });
+      return !parent || parent.softDelete === true;
+    }
+    default:
+      return true;
+  }
+}
+
+/**
+ * SYN-006/007 — persist the dropped op-log row and emit the
+ * `op_dead_due_to_parent` telemetry event atomically.
+ */
+async function recordParentNotFound(
+  ctx: RequestContext,
+  deps: ApplyDeps,
+  op: SyncOp,
+): Promise<void> {
+  await ctx.prisma.$transaction(async (tx) => {
+    await recordOp(tx, {
+      opId: op.opId,
+      entityType: op.entityType,
+      entityId: op.entityId,
+      kind: op.kind,
+      authorId: deps.authorId,
+      deviceId: op.deviceId ?? null,
+      result: 'dropped',
+    });
+    await recordOpDeadDueToParent(tx, {
+      userId: deps.authorId,
+      deviceId: op.deviceId ?? null,
+      entityType: op.entityType,
+      entityId: op.entityId,
+    });
+  });
+}
+
+/**
  * Apply one op end-to-end. Wraps the DB writes in a transaction so an op
  * either succeeds completely (entity update + version log + op log) or
  * leaves nothing behind for the next retry to pick up.
@@ -210,6 +262,23 @@ export async function applyOp(
     });
   }
   const registryEntry = SYNC_REGISTRY[op.entityType];
+
+  // SYN-006 — cascade dependency check. For child entities (formResponse,
+  // beneficiaryFormAssignment, dms, …) a create/update whose parent row is
+  // missing or soft-deleted on the server is dropped with `parent_not_found`
+  // (the client moves it to syncOpDead). Runs before the `implemented` gate so
+  // an orphaned child is dropped cleanly rather than surfacing NotImplemented.
+  if (op.kind !== 'delete' && registryEntry.parentEntityType && registryEntry.parentEntityIdField) {
+    const parentId = op.fields[registryEntry.parentEntityIdField] as string | undefined;
+    if (parentId) {
+      const parentMissing = await isParentMissing(ctx, registryEntry.parentEntityType, parentId);
+      if (parentMissing) {
+        await recordParentNotFound(ctx, deps, op);
+        return { opId: op.opId, result: 'dropped', reason: 'parent_not_found', entityId: op.entityId };
+      }
+    }
+  }
+
   if (!registryEntry.implemented) {
     throw new NotImplementedError('sync_entity_not_implemented', {
       message: `${op.entityType} sync is implemented in ${registryEntry.implementedBy}`,

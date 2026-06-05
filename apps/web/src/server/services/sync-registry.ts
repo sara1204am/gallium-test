@@ -35,7 +35,22 @@ export interface SyncEntityServerConfig {
   implemented: boolean;
   /** Ticket that wires up the apply path (for the NotImplementedError message). */
   implementedBy: string;
+  /**
+   * SYN-006 — cascade dependency. When set, a create/update op for this entity
+   * is dropped with reason `parent_not_found` if the referenced parent row does
+   * not exist (or is soft-deleted) on the server. FIFO ordering by `authoredAt`
+   * normally applies the parent first; this guards the race where it does not.
+   */
+  parentEntityType?: ParentEntityType;
+  /** The field in `op.fields` that holds the parent's id (e.g. `beneficiaryId`). */
+  parentEntityIdField?: string;
 }
+
+/**
+ * Parent entity types a cascade check can reference. Today only `beneficiary`
+ * is a sync parent; kept as a named type so adding parents is type-checked.
+ */
+export type ParentEntityType = 'beneficiary';
 
 /**
  * The 5 CRITICAL syncable entities. `library`, `catalog`, etc. (the USEFUL
@@ -78,18 +93,24 @@ export const SYNC_REGISTRY: Record<CriticalSyncEntityType, SyncEntityServerConfi
     canAccess: officeScoped,
     implemented: false,
     implementedBy: 'F6 — see REG-002',
+    parentEntityType: 'beneficiary',
+    parentEntityIdField: 'beneficiaryId',
   },
   beneficiaryFormAssignment: {
     fields: ['beneficiaryId', 'formDefinitionId', 'status', 'assignedAt', 'officeId'] as const,
     canAccess: officeScoped,
     implemented: false,
     implementedBy: 'F6 — see REG-003',
+    parentEntityType: 'beneficiary',
+    parentEntityIdField: 'beneficiaryId',
   },
   dms: {
     fields: ['beneficiaryId', 'fileName', 'fileMime', 'fileSize', 'fileKey', 'parseStatus', 'officeId'] as const,
     canAccess: officeScoped,
     implemented: false,
     implementedBy: 'F6 — see REG-004',
+    parentEntityType: 'beneficiary',
+    parentEntityIdField: 'beneficiaryId',
   },
   subjectConsentAcceptance: {
     fields: ['subjectId', 'consentVersion', 'acceptedAt', 'channel', 'officeId'] as const,
