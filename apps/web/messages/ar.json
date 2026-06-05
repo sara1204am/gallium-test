@@ -343,7 +343,27 @@
       "card": "Cards",
       "table": "Table"
     },
-    "filterCancel": "Cancel"
+    "filterCancel": "Cancel",
+    "pin": {
+      "pinRow": "تثبيت الصف",
+      "unpinRow": "إلغاء تثبيت الصف"
+    },
+    "infiniteAllLoaded": "تم تحميل كل الصفوف",
+    "colFilter": {
+      "title": "تصفية · {column}",
+      "all": "الكل",
+      "from": "من",
+      "to": "إلى",
+      "clear": "مسح",
+      "apply": "تطبيق",
+      "noValues": "لا توجد قيم للتصفية"
+    },
+    "pinned": {
+      "heading": "مثبتة ({count})",
+      "moveUp": "تحريك لأعلى",
+      "moveDown": "تحريك لأسفل",
+      "unpin": "إلغاء التثبيت"
+    }
   },
   "contactForm": {
     "fields": {

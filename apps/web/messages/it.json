@@ -343,7 +343,27 @@
       "card": "Cards",
       "table": "Table"
     },
-    "filterCancel": "Cancel"
+    "filterCancel": "Cancel",
+    "pin": {
+      "pinRow": "Fissa riga",
+      "unpinRow": "Rimuovi fissaggio"
+    },
+    "infiniteAllLoaded": "Tutte le righe caricate",
+    "colFilter": {
+      "title": "Filtra · {column}",
+      "all": "Tutti",
+      "from": "Da",
+      "to": "A",
+      "clear": "Cancella",
+      "apply": "Applica",
+      "noValues": "Nessun valore da filtrare"
+    },
+    "pinned": {
+      "heading": "Fissate ({count})",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù",
+      "unpin": "Rimuovi"
+    }
   },
   "contactForm": {
     "fields": {

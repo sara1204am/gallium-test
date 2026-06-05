@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { BrowserColumn, Row, RowAction } from '../types';
@@ -14,6 +14,7 @@ interface Props<R extends Row> {
   onRowClick?: (row: R) => void;
   rowActions?: RowAction<R>[];
   emptyNode?: ReactNode;
+  infiniteSentinelRef?: RefObject<HTMLDivElement | null>;
 }
 
 /** Status-derived palette (matches the prototype STATUS_DOT map; neutral fallback). */
@@ -59,6 +60,7 @@ export function CardView<R extends Row>({
   onRowClick,
   rowActions,
   emptyNode,
+  infiniteSentinelRef,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -79,8 +81,9 @@ export function CardView<R extends Row>({
   const fieldCols = nonStatus.slice(2);
 
   return (
-    <div className="g-cards" style={{ padding: '14px 0' }}>
-      {rows.map((row) => {
+    <>
+      <div className="g-cards" style={{ padding: '14px 0' }}>
+        {rows.map((row) => {
         const id = String(row[rowKey]);
         const isSelected = selected.has(id);
 
@@ -228,7 +231,9 @@ export function CardView<R extends Row>({
           </div>
         );
       })}
-    </div>
+      </div>
+      {infiniteSentinelRef && <div ref={infiniteSentinelRef} className="g-loadmore" />}
+    </>
   );
 }
 

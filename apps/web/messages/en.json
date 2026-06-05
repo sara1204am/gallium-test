@@ -1288,7 +1288,27 @@
       "card": "Cards",
       "table": "Table"
     },
-    "filterCancel": "Cancel"
+    "filterCancel": "Cancel",
+    "pin": {
+      "pinRow": "Pin row",
+      "unpinRow": "Unpin row"
+    },
+    "infiniteAllLoaded": "All rows loaded",
+    "colFilter": {
+      "title": "Filter · {column}",
+      "all": "All",
+      "from": "From",
+      "to": "To",
+      "clear": "Clear",
+      "apply": "Apply",
+      "noValues": "No values to filter"
+    },
+    "pinned": {
+      "heading": "Pinned ({count})",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "unpin": "Unpin"
+    }
   },
   "contactForm": {
     "fields": {

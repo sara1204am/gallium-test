@@ -36,9 +36,13 @@ import { useVirtualRows } from './hooks/useVirtualRows';
 import { useDerivedRows } from './hooks/useDerivedRows';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useDataBrowserState } from './hooks/useDataBrowserState';
+import { usePinnedRows } from './hooks/usePinnedRows';
+import { useStaleRefetch } from './hooks/useStaleRefetch';
+import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
+import { PinnedSection } from './views/PinnedSection';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
-import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox } from '@/components/databrowser-ui';
+import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox, safeGet } from '@/components/databrowser-ui';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
@@ -51,6 +55,34 @@ function readCsrfToken(): string {
     if (k === 'zn45_csrf') return decodeURIComponent(rest.join('='));
   }
   return '';
+}
+
+// Client-side evaluation of per-column header filters (FN9). A value is either a
+// single value (equality) or a `{ from, to }` range (numeric when both ends
+// parse as numbers, else lexical — works for ISO dates).
+function matchesColFilters(row: Row, colFilters: Record<string, unknown>): boolean {
+  for (const [key, value] of Object.entries(colFilters)) {
+    if (value == null || value === '') continue;
+    const cell = row[key];
+    if (typeof value === 'object') {
+      const { from, to } = value as { from?: string; to?: string };
+      const cs = cell == null ? '' : String(cell);
+      const cn = Number(cs);
+      const numeric =
+        cs !== '' && Number.isFinite(cn) &&
+        (!from || Number.isFinite(Number(from))) && (!to || Number.isFinite(Number(to)));
+      if (numeric) {
+        if (from && cn < Number(from)) return false;
+        if (to && cn > Number(to)) return false;
+      } else {
+        if (from && cs < from) return false;
+        if (to && cs > to) return false;
+      }
+    } else if (String(cell ?? '') !== String(value)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -209,6 +241,17 @@ export function DataBrowser<R extends Row>({
   const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
 
   const { views, saveView, deleteView } = useSavedViews(moduleId);
+  const pins = usePinnedRows(moduleId);
+  // Per-column header filters (FN9) — applied client-side over the derived rows.
+  const [colFilters, setColFilters] = useState<Record<string, unknown>>({});
+  const onColFilter = useCallback((key: string, value: unknown) => {
+    setColFilters((prev) => {
+      const next = { ...prev };
+      if (value == null || value === '') delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  }, []);
 
   // ── Parse initial state from URL if syncUrl ──
   function readUrl(): {
@@ -323,6 +366,16 @@ export function DataBrowser<R extends Row>({
     () => void queryClient.invalidateQueries({ queryKey: [moduleId, 'list'] }),
     [queryClient, moduleId],
   );
+
+  // ── Stale-data bar (FN3) — true when a background refetch runs > 500ms ──
+  const isStale = useStaleRefetch([moduleId, 'list']);
+
+  // ── Infinite-scroll sentinel (IS1/IS5) — replaces the "Load more" button ──
+  const { sentinelRef } = useInfiniteScrollSentinel({
+    hasMore: scrollMode === 'infinite' && !!dataQuery.hasNextPage,
+    isFetching: dataQuery.isFetchingNextPage,
+    onLoadMore: () => void dataQuery.fetchNextPage(),
+  });
 
   // ── Auto-refresh (AR1/AR2: off / 1m / 5m / 15m) ──
   useEffect(() => {
@@ -551,7 +604,25 @@ export function DataBrowser<R extends Row>({
   const pageRows = scrollMode === 'paginate'
     ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
     : rows;
-  const displayedRows = useDerivedRows(pageRows, filterGroups);
+  const derivedRows = useDerivedRows(pageRows, filterGroups);
+  // Apply per-column header filters (FN9), then split pinned rows (FN2) out of
+  // the main list — pinned rows render in their own section above the views.
+  const colFilteredRows = useMemo(
+    () => (Object.keys(colFilters).length === 0 ? derivedRows : derivedRows.filter((r) => matchesColFilters(r, colFilters))),
+    [derivedRows, colFilters],
+  );
+  const pinnedSet = useMemo(() => new Set(pins.pinnedIds), [pins.pinnedIds]);
+  const pinnedDisplayRows = useMemo(
+    () =>
+      pins.pinnedIds
+        .map((id) => colFilteredRows.find((r) => String(r[rowKey]) === id))
+        .filter((r): r is R => r !== undefined),
+    [pins.pinnedIds, colFilteredRows, rowKey],
+  );
+  const displayedRows = useMemo(
+    () => (pinnedSet.size === 0 ? colFilteredRows : colFilteredRows.filter((r) => !pinnedSet.has(String(r[rowKey])))),
+    [colFilteredRows, pinnedSet, rowKey],
+  );
 
   // ── Keyboard shortcuts: ⌘K (AI) · Escape (close overlays) · ⌘C (copy TSV) ──
   useKeyboardShortcuts({
@@ -840,6 +911,20 @@ export function DataBrowser<R extends Row>({
         </div>
       )}
 
+      {/* ── Pinned rows (FN2) — above the main list, not in kanban ── */}
+      {effectiveViewMode !== 'kanban' && (
+        <PinnedSection
+          pinnedRows={pinnedDisplayRows}
+          columns={visibleCols as ColumnDef[]}
+          rowKey={rowKey as keyof Row}
+          renderCell={(row, col) => (col.render ? col.render(row[col.key], row) : safeGet(row, col.key))}
+          onUnpin={pins.unpin}
+          onMoveUp={(id) => pins.move(id, -1)}
+          onMoveDown={(id) => pins.move(id, 1)}
+          onRowClick={onRowClick as ((row: Row) => void) | undefined}
+        />
+      )}
+
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
         <KanbanView
@@ -880,6 +965,7 @@ export function DataBrowser<R extends Row>({
             onRowClick={onRowClick}
             rowActions={rowActions}
             emptyNode={isEmpty ? EmptyState : undefined}
+            infiniteSentinelRef={scrollMode === 'infinite' ? sentinelRef : undefined}
           />
         )
       ) : (
@@ -911,6 +997,12 @@ export function DataBrowser<R extends Row>({
           loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
           hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
           onLoadMore={() => void dataQuery.fetchNextPage()}
+          infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
+          pinnedIds={pinnedSet}
+          onTogglePin={(id) => (pins.isPinned(id) ? pins.unpin(id) : pins.pin(id))}
+          colFilters={colFilters}
+          onColFilter={onColFilter}
+          isStale={isStale}
           enableVirtual={enableVirtual}
           containerRef={containerRef}
           paddingTop={paddingTop}
@@ -982,18 +1074,7 @@ export function DataBrowser<R extends Row>({
               ›
             </button>
           </div>
-        ) : (
-          dataQuery.hasNextPage && effectiveViewMode !== 'kanban' && (
-            <button
-              type="button"
-              onClick={() => void dataQuery.fetchNextPage()}
-              disabled={loading}
-              className={cl.loadMore}
-            >
-              {dataQuery.isFetchingNextPage ? t('loadingEllipsis') : t('loadMore')}
-            </button>
-          )
-        )}
+        ) : null}
 
         {loading && rows.length === 0 && (
           <span className={cl.footerLoading}>{t('loadingEllipsis')}</span>
