@@ -49,10 +49,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-// PWA / service worker is its own stream.
-// Enabled by default (PWA-005). The SW now registers in development too so the
-// offline/sync engine can be exercised locally; set ENABLE_SW=0 to opt out
-// (e.g. when a flow misbehaves against a cached shell).
+// PWA / service worker (PWA-002). Enabled by default in every environment,
+// including development, so the offline/sync engine and PWA features can be
+// exercised locally with no env change (REQ-PWA-6). The only opt-out is the
+// `ENABLE_SW=0` kill switch documented in the F3 rollback section.
 const enableSw = process.env.ENABLE_SW !== '0';
 const config = enableSw
   ? withSerwist({
