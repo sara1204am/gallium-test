@@ -51,3 +51,45 @@ export async function countOpsDeadDueToParent(
     },
   });
 }
+
+// TELE-002 — client telemetry ingest.
+
+export interface TelemetryIngestRow {
+  event: string;
+  entityType?: string;
+  latencyMs?: number;
+  valueStr?: string;
+  occurredAt: Date;
+}
+
+export interface TelemetryIngestContext {
+  userId?: string | null;
+  deviceId?: string | null;
+  appVersion?: string | null;
+}
+
+/**
+ * Bulk-insert a batch of client telemetry events. The (userId/deviceId/
+ * appVersion) context is stamped onto every row. Uses createMany for one
+ * round-trip.
+ */
+export async function insertTelemetryEvents(
+  prisma: PrismaClient,
+  ctx: TelemetryIngestContext,
+  rows: TelemetryIngestRow[],
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const result = await prisma.sync_telemetry_event.createMany({
+    data: rows.map((r) => ({
+      userId: ctx.userId ?? null,
+      deviceId: ctx.deviceId ?? null,
+      appVersion: ctx.appVersion ?? null,
+      event: r.event.slice(0, 50),
+      entityType: r.entityType?.slice(0, 50) ?? null,
+      latencyMs: r.latencyMs ?? null,
+      valueStr: r.valueStr?.slice(0, 200) ?? null,
+      occurredAt: r.occurredAt,
+    })),
+  });
+  return result.count;
+}
