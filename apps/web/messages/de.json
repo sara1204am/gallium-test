@@ -4412,22 +4412,22 @@
       "errRefine": "Die KI konnte das Layout nicht verfeinern. Versuche es erneut."
     },
     "docuseal": {
-      "settingLabel": "[TODO] Require digital signature (DocuSeal)",
-      "settingHint": "[TODO] When on, generating this report creates a DocuSeal signature request for the person who generated it.",
-      "modalTitle": "[TODO] Sign report",
-      "instructions": "[TODO] Review and sign the document below. You can also open it in a new tab.",
-      "openInTab": "[TODO] Open to sign",
-      "statusPending": "[TODO] Waiting for your signature…",
-      "statusSigned": "[TODO] Signed",
-      "statusFailed": "[TODO] Signature could not be started",
-      "statusDeclined": "[TODO] Signature was declined",
-      "statusExpired": "[TODO] Signature request expired",
-      "downloadSigned": "[TODO] Download signed PDF",
-      "downloadAudit": "[TODO] Download audit log",
-      "retry": "[TODO] Regenerate report",
-      "close": "[TODO] Close",
-      "completedTitle": "[TODO] Signature received",
-      "completedBody": "[TODO] Thanks — you can close this window and return to the app."
+      "settingLabel": "Digitale Signatur erforderlich (DocuSeal)",
+      "settingHint": "Wenn aktiviert, erstellt die Berichtsgenerierung eine DocuSeal-Signaturanfrage für die Person, die ihn generiert hat.",
+      "modalTitle": "Bericht signieren",
+      "instructions": "Prüfen und signieren Sie das Dokument unten. Sie können es auch in einem neuen Tab öffnen.",
+      "openInTab": "Zum Signieren öffnen",
+      "statusPending": "Warten auf Ihre Unterschrift…",
+      "statusSigned": "Signiert",
+      "statusFailed": "Signatur konnte nicht gestartet werden",
+      "statusDeclined": "Die Signatur wurde abgelehnt",
+      "statusExpired": "Signaturanfrage abgelaufen",
+      "downloadSigned": "Signiertes PDF herunterladen",
+      "downloadAudit": "Prüfprotokoll herunterladen",
+      "retry": "Bericht neu generieren",
+      "close": "Schließen",
+      "completedTitle": "Signatur erhalten",
+      "completedBody": "Danke — Sie können dieses Fenster schließen und zur App zurückkehren."
     }
   }
 }

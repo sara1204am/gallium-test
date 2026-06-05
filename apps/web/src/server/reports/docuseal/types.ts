@@ -27,6 +27,7 @@ export function mapEventToStatus(
     case 'form.declined':
       return 'declined';
     case 'submission.expired':
+    case 'form.expired':
       return 'expired';
     default:
       return null;
