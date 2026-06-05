@@ -72,6 +72,7 @@ interface ToolbarProps<R extends Row> {
   exportFilename?: string;
   columns: ColumnDef[];
   displayedRows: R[];
+  selectedRows: R[];
   enablePdfExport: boolean;
   showExport: boolean;
   setShowExport: (updater: (v: boolean) => boolean) => void;
@@ -136,6 +137,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     exportFilename,
     columns,
     displayedRows,
+    selectedRows,
     enablePdfExport,
     showExport,
     setShowExport,
@@ -310,6 +312,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
             exportFilename={exportFilename}
             columns={columns}
             displayedRows={displayedRows}
+            selectedRows={selectedRows}
             enablePdfExport={enablePdfExport}
             open={showExport}
             setOpen={setShowExport}

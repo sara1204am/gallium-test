@@ -332,7 +332,12 @@
       "filtersSub": "Current filters & visible columns",
       "pdfLabel": "Export PDF",
       "pdfSub": "Table layout, current filters",
-      "xlsxLabel": "Export Excel (.xlsx)"
+      "xlsxLabel": "Export Excel (.xlsx)",
+      "scopeVisible": "Visíveis ({count})",
+      "scopeSelected": "Selecionadas ({count})",
+      "softLimitTitle": "Exportação grande",
+      "softLimitMessage": "Você vai exportar {count} linhas, o que pode demorar. Continuar?",
+      "softLimitConfirm": "Exportar"
     },
     "viewMode": {
       "card": "Cards",

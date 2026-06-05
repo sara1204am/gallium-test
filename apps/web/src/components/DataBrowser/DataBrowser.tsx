@@ -589,6 +589,10 @@ export function DataBrowser<R extends Row>({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
+  const selectedRows = useMemo(
+    () => displayedRows.filter((r) => selected.has(String(r[rowKey]))),
+    [displayedRows, selected, rowKey],
+  );
   const visibleCols = columns.filter((c) => !c.hidden);
   const pinnedCols = visibleCols.filter((c) => c.pinned === 'left');
   const unpinnedCols = visibleCols.filter((c) => c.pinned !== 'left');
@@ -782,6 +786,7 @@ export function DataBrowser<R extends Row>({
         exportFilename={exportFilename}
         columns={columns as ColumnDef[]}
         displayedRows={displayedRows}
+        selectedRows={selectedRows}
         enablePdfExport={enablePdfExport}
         showExport={showExport}
         setShowExport={setShowExport}

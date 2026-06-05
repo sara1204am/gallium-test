@@ -332,7 +332,12 @@
       "filtersSub": "Current filters & visible columns",
       "pdfLabel": "Export PDF",
       "pdfSub": "Table layout, current filters",
-      "xlsxLabel": "Export Excel (.xlsx)"
+      "xlsxLabel": "Export Excel (.xlsx)",
+      "scopeVisible": "المرئية ({count})",
+      "scopeSelected": "المحددة ({count})",
+      "softLimitTitle": "تصدير كبير",
+      "softLimitMessage": "أنت على وشك تصدير {count} صفًا، وقد يستغرق ذلك وقتًا. متابعة؟",
+      "softLimitConfirm": "تصدير"
     },
     "viewMode": {
       "card": "Cards",
