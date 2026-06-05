@@ -18,3 +18,17 @@ describe('selectEngine', () => {
     expect(selectEngine({ requestedEngine: 'frontend', requiresSignature: true })).toBe('frontend');
   });
 });
+
+describe('selectEngine — DocuSeal', () => {
+  it('forces backend when requiresDocusealSignature is true', () => {
+    expect(selectEngine({ requiresDocusealSignature: true })).toBe('backend');
+  });
+
+  it('stays frontend for a simple report without the flag', () => {
+    expect(selectEngine({ requiresDocusealSignature: false })).toBe('frontend');
+  });
+
+  it('still honors an explicit requestedEngine override', () => {
+    expect(selectEngine({ requiresDocusealSignature: true, requestedEngine: 'frontend' })).toBe('frontend');
+  });
+});
