@@ -366,7 +366,8 @@
       "saved": "Alteração salva",
       "saveError": "Não foi possível salvar a alteração",
       "bulkSaved": "{count} registros atualizados"
-    }
+    },
+    "backToTop": "Voltar ao topo"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "A pensar…",
         "aiExplain": "Explicar este registo",
         "aiClear": "Limpar"
+      },
+      "deleteConfirm": {
+        "title": "Excluir beneficiários",
+        "message": "Os beneficiários selecionados serão excluídos permanentemente. Esta ação não pode ser desfeita.",
+        "confirm": "Excluir",
+        "cancel": "Cancelar"
       }
     },
     "catalogs": {

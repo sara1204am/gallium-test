@@ -1311,7 +1311,8 @@
       "saved": "Change saved",
       "saveError": "Couldn't save the change",
       "bulkSaved": "{count} records updated"
-    }
+    },
+    "backToTop": "Back to top"
   },
   "contactForm": {
     "fields": {
@@ -1648,6 +1649,12 @@
         "aiThinking": "Thinking…",
         "aiExplain": "Explain this record",
         "aiClear": "Clear"
+      },
+      "deleteConfirm": {
+        "title": "Delete beneficiaries",
+        "message": "The selected beneficiaries will be permanently deleted. This action cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel"
       }
     },
     "catalogs": {

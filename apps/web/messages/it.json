@@ -366,7 +366,8 @@
       "saved": "Modifica salvata",
       "saveError": "Impossibile salvare la modifica",
       "bulkSaved": "{count} record aggiornati"
-    }
+    },
+    "backToTop": "Torna su"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "Elaborazione…",
         "aiExplain": "Spiega questo record",
         "aiClear": "Cancella"
+      },
+      "deleteConfirm": {
+        "title": "Elimina beneficiari",
+        "message": "I beneficiari selezionati verranno eliminati definitivamente. Questa azione non può essere annullata.",
+        "confirm": "Elimina",
+        "cancel": "Annulla"
       }
     },
     "catalogs": {

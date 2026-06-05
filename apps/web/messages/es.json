@@ -366,7 +366,8 @@
       "saved": "Cambio guardado",
       "saveError": "No se pudo guardar el cambio",
       "bulkSaved": "{count} registros actualizados"
-    }
+    },
+    "backToTop": "Volver arriba"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "Pensando…",
         "aiExplain": "Explicar este registro",
         "aiClear": "Borrar"
+      },
+      "deleteConfirm": {
+        "title": "Eliminar beneficiarios",
+        "message": "Los beneficiarios seleccionados se eliminarán permanentemente. Esta acción no se puede deshacer.",
+        "confirm": "Eliminar",
+        "cancel": "Cancelar"
       }
     },
     "catalogs": {

@@ -366,7 +366,8 @@
       "saved": "تم حفظ التغيير",
       "saveError": "تعذّر حفظ التغيير",
       "bulkSaved": "تم تحديث {count} سجل"
-    }
+    },
+    "backToTop": "العودة للأعلى"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "جارٍ التفكير…",
         "aiExplain": "اشرح هذا السجل",
         "aiClear": "مسح"
+      },
+      "deleteConfirm": {
+        "title": "حذف المستفيدين",
+        "message": "سيتم حذف المستفيدين المحددين نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+        "confirm": "حذف",
+        "cancel": "إلغاء"
       }
     },
     "catalogs": {

@@ -1,14 +1,27 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Fragment, type ReactNode, type RefObject } from 'react';
+import {
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { formatCount } from '@/lib/format/datetime';
+import { Icon } from '../../alerts/Icon';
 import type { BrowserColumn, Row, RowAction, RowHighlightRule, SummaryConfig } from '../types';
 import { cl } from '../styles';
 import { ColumnHeaderFilter } from '../toolbar/ColumnHeaderFilter';
 import { CellContent } from './CellContent';
 import { ExpandedDetail } from './ExpandedDetail';
 import { SummaryRow } from './SummaryRow';
+
+// useLayoutEffect on the client (measure before paint to avoid a freeze-offset
+// flash), useEffect on the server (no DOM) to silence the SSR warning.
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 // ─── Table view (header, body, grouping, summary, states) ──────────────────────
 
@@ -151,19 +164,89 @@ export function TableView<R extends Row>({
 }: TableViewProps<R>) {
   const t = useTranslations('dataBrowser');
 
-  // Sticky-left offset for pinned columns: checkbox (42px) + expand chevron (30px).
-  const pinnedLeftOffset = (hasCheckboxCol ? 42 : 0) + (hasExpandableRows ? 30 : 0);
+  // ── Frozen (pinned-left) columns ──
+  // When at least one column is pinned, freeze a contiguous block on the left:
+  // the checkbox + expand lead columns followed by every pinned column. Each
+  // frozen cell needs a cumulative `left` (the sum of the widths of the frozen
+  // cells before it), so we measure the rendered header widths after layout.
+  // The `.g-pincol` class supplies the sticky position, z-index layering (above
+  // the sticky header) and per-state background; `.g-pincol-edge` adds the
+  // drop-shadow on the rightmost frozen column.
+  const hasPinned = pinnedCols.length > 0;
+  const leadCount = (hasCheckboxCol ? 1 : 0) + (hasExpandableRows ? 1 : 0);
+  const frozenCount = hasPinned ? leadCount + pinnedCols.length : 0;
+  const checkboxFrozenIdx = 0;
+  const expandFrozenIdx = hasCheckboxCol ? 1 : 0;
+  const pinnedFrozenIdx = (j: number) => leadCount + j;
+  const lastPinnedIdx = pinnedCols.length - 1;
 
-  const renderHeaderCol = (col: BrowserColumn<R>, pinned: boolean) => (
+  const headRowRef = useRef<HTMLTableRowElement>(null);
+  const [frozenLefts, setFrozenLefts] = useState<number[]>([]);
+  const pinnedKeys = pinnedCols.map((c) => c.key).join(',');
+
+  useIsoLayoutEffect(() => {
+    if (frozenCount === 0) {
+      setFrozenLefts([]);
+      return;
+    }
+    const measure = () => {
+      const cells = headRowRef.current?.children;
+      if (!cells) return;
+      const lefts: number[] = [];
+      let acc = 0;
+      for (let i = 0; i < frozenCount; i++) {
+        lefts.push(acc);
+        acc += (cells[i] as HTMLElement | undefined)?.offsetWidth ?? 0;
+      }
+      setFrozenLefts(lefts);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [frozenCount, density, pinnedKeys, hasCheckboxCol, hasExpandableRows, displayedRows.length]);
+
+  // ── Scroll container ref + back-to-top button ──
+  // The scroll container is the inner `.g-table-wrap`. We mirror its node into
+  // `containerRef` (used by the virtualiser) and into a local ref so the
+  // back-to-top button can scroll it. The button lives in a non-scrolling
+  // relative wrapper so its absolute bottom-right anchor stays put.
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [showBackTop, setShowBackTop] = useState(false);
+  const setWrapRef = (node: HTMLDivElement | null) => {
+    wrapRef.current = node;
+    if (enableVirtual) (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+  };
+  const handleWrapScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    setShowBackTop(el.scrollTop > 320);
+    if (hasMore && onLoadMore && !loadingMore && el.scrollHeight - el.scrollTop - el.clientHeight < 120) {
+      onLoadMore();
+    }
+  };
+
+  // Class + style for a frozen cell (returns the bare base when not frozen).
+  const frozenCell = (frozenIdx: number, base: string | undefined, edge = false) => {
+    const b = base ?? '';
+    if (!hasPinned) return { className: b, style: undefined as React.CSSProperties | undefined };
+    return {
+      className: `${b} g-pincol${edge ? ' g-pincol-edge' : ''}`.trim(),
+      style: { left: frozenLefts[frozenIdx] ?? 0 } as React.CSSProperties,
+    };
+  };
+
+  const renderHeaderCol = (col: BrowserColumn<R>, pinnedIndex: number) => {
+    const pinned = pinnedIndex >= 0 && hasPinned;
+    const frozen = frozenCell(pinnedFrozenIdx(pinnedIndex), cl.th, pinnedIndex === lastPinnedIdx);
+    return (
     <th
       key={col.key}
-      className={pinned ? `${cl.th} sticky z-[4]` : cl.th}
+      className={pinned ? frozen.className : cl.th}
       style={{
         width: col.width,
         minWidth: col.minWidth,
         maxWidth: col.maxWidth,
         cursor: col.sortable ? 'pointer' : 'default',
-        ...(pinned ? { left: pinnedLeftOffset, background: 'var(--g-surface-2)' } : null),
+        ...(pinned ? frozen.style : null),
       }}
       onClick={col.sortable ? () => toggleSort(col.key) : undefined}
       aria-sort={col.sortable ? (sort?.field === col.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
@@ -191,23 +274,15 @@ export function TableView<R extends Row>({
         />
       )}
     </th>
-  );
+    );
+  };
 
   return (
+    <div className="relative flex flex-col flex-1 min-h-0">
     <div
-      ref={enableVirtual ? containerRef : undefined}
+      ref={setWrapRef}
       className={cl.tableWrap}
-      style={{ position: 'relative' }}
-      onScroll={
-        hasMore && onLoadMore
-          ? (e) => {
-              const el = e.currentTarget;
-              if (el.scrollHeight - el.scrollTop - el.clientHeight < 120 && !loadingMore) {
-                onLoadMore();
-              }
-            }
-          : undefined
-      }
+      onScroll={handleWrapScroll}
     >
       {isStale && <div className="g-stalebar" />}
       {loading && (
@@ -224,9 +299,12 @@ export function TableView<R extends Row>({
           {title ?? moduleId} — {t('tableCaption', { count: displayedRows.length })}
         </caption>
         <thead>
-          <tr>
+          <tr ref={headRowRef}>
             {hasCheckboxCol && (
-              <th className={cl.thCheck}>
+              <th
+                className={frozenCell(checkboxFrozenIdx, cl.thCheck).className}
+                style={frozenCell(checkboxFrozenIdx, cl.thCheck).style}
+              >
                 {displayedRows.length > 0 && (
                   <input
                     type="checkbox"
@@ -237,9 +315,15 @@ export function TableView<R extends Row>({
                 )}
               </th>
             )}
-            {hasExpandableRows && <th className={cl.thCheck} aria-label={t('expand.columnAriaLabel')} />}
-            {pinnedCols.map((col) => renderHeaderCol(col, true))}
-            {unpinnedCols.map((col) => renderHeaderCol(col, false))}
+            {hasExpandableRows && (
+              <th
+                className={frozenCell(expandFrozenIdx, cl.thCheck).className}
+                style={frozenCell(expandFrozenIdx, cl.thCheck).style}
+                aria-label={t('expand.columnAriaLabel')}
+              />
+            )}
+            {pinnedCols.map((col, j) => renderHeaderCol(col, j))}
+            {unpinnedCols.map((col) => renderHeaderCol(col, -1))}
             {rowActions && <th className={cl.th} />}
           </tr>
         </thead>
@@ -300,7 +384,8 @@ export function TableView<R extends Row>({
                 >
                   {hasCheckboxCol && (
                     <td
-                      className={cl.tdCheck}
+                      className={frozenCell(checkboxFrozenIdx, cl.tdCheck).className}
+                      style={frozenCell(checkboxFrozenIdx, cl.tdCheck).style}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <input
@@ -312,7 +397,11 @@ export function TableView<R extends Row>({
                     </td>
                   )}
                   {hasExpandableRows && (
-                    <td className={cl.tdCheck} onClick={(e) => e.stopPropagation()}>
+                    <td
+                      className={frozenCell(expandFrozenIdx, cl.tdCheck).className}
+                      style={frozenCell(expandFrozenIdx, cl.tdCheck).style}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <button
                         type="button"
                         className={cl.expandBtn}
@@ -331,14 +420,17 @@ export function TableView<R extends Row>({
                       </button>
                     </td>
                   )}
-                  {pinnedCols.map((col) => (
+                  {pinnedCols.map((col, j) => (
                     <td
                       key={col.key}
-                      className={[cl.td, 'sticky z-[1] overflow-hidden whitespace-nowrap text-ellipsis'].join(' ')}
+                      className={[
+                        cl.td,
+                        'overflow-hidden whitespace-nowrap text-ellipsis g-pincol',
+                        j === lastPinnedIdx ? 'g-pincol-edge' : '',
+                      ].join(' ').trim()}
                       style={{
-                        left: pinnedLeftOffset,
+                        left: frozenLefts[pinnedFrozenIdx(j)] ?? 0,
                         maxWidth: col.maxWidth ?? col.width ?? 200,
-                        background: isSelected ? 'var(--g-primary-soft)' : 'var(--g-surface)',
                       }}
                       onClick={col.disableCellEvents ? (e) => e.stopPropagation() : undefined}
                     >
@@ -474,6 +566,16 @@ export function TableView<R extends Row>({
           {loadingMore ? t('loadingEllipsis') : !hasMore ? t('infiniteAllLoaded') : ''}
         </div>
       )}
+    </div>
+      <button
+        type="button"
+        className={`g-back-top${showBackTop ? ' visible' : ''}`}
+        onClick={() => wrapRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label={t('backToTop')}
+        title={t('backToTop')}
+      >
+        <Icon name="arrowUp" />
+      </button>
     </div>
   );
 }

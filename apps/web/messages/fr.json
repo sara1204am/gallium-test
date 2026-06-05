@@ -366,7 +366,8 @@
       "saved": "Modification enregistrée",
       "saveError": "Impossible d'enregistrer la modification",
       "bulkSaved": "{count} enregistrements mis à jour"
-    }
+    },
+    "backToTop": "Retour en haut"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "Réflexion…",
         "aiExplain": "Expliquer cet enregistrement",
         "aiClear": "Effacer"
+      },
+      "deleteConfirm": {
+        "title": "Supprimer les bénéficiaires",
+        "message": "Les bénéficiaires sélectionnés seront définitivement supprimés. Cette action est irréversible.",
+        "confirm": "Supprimer",
+        "cancel": "Annuler"
       }
     },
     "catalogs": {

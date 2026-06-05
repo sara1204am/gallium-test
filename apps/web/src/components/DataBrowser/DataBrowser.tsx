@@ -39,7 +39,7 @@ import { useStaleRefetch } from './hooks/useStaleRefetch';
 import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
-import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
+import { Banner, ConfirmDialog, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
 import { useToast } from '@/context/ToastContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
@@ -172,6 +172,8 @@ export function DataBrowser<R extends Row>({
   const isOnline = useOnlineStatus();
   const undoStore = useSmartUndo();
   const toast = useToast();
+  // Bulk action awaiting confirmation (set when an action carries `confirm`).
+  const [pendingBulk, setPendingBulk] = useState<{ action: BulkAction; ids: string[] } | null>(null);
 
   const s = useDataBrowserState<R>({ initialColumns, defaultRowDensity, pageSizes, viewModes, groupBy });
   const {
@@ -334,6 +336,17 @@ export function DataBrowser<R extends Row>({
   const refreshList = useCallback(
     () => void queryClient.invalidateQueries({ queryKey: [moduleId, 'list'] }),
     [queryClient, moduleId],
+  );
+
+  // Run a bulk action then refresh the list and clear the selection.
+  const runBulkAction = useCallback(
+    (action: BulkAction, ids: string[]) => {
+      void Promise.resolve(action.onClick(ids)).then(() => {
+        refreshList();
+        setSelected(new Set());
+      });
+    },
+    [refreshList, setSelected],
   );
 
   // ── Stale-data bar (FN3) — true when a background refetch runs > 500ms ──
@@ -652,6 +665,8 @@ export function DataBrowser<R extends Row>({
     <EmptyStatePrimitive icon="inbox" title={t('noResults')} />
   );
 
+  const bulkConfirm = pendingBulk?.action.confirm;
+
   return (
     <div className={cl.root} style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
       {/* ── Offline banner ── */}
@@ -774,22 +789,27 @@ export function DataBrowser<R extends Row>({
         <div className={cl.bulkBar}>
           <span className={cl.bulkCount}>{t('bulk.selected', { count: selected.size })}</span>
           <span className="grow" />
-          {(bulkActions ?? []).map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              onClick={() => void Promise.resolve(a.onClick([...selected])).then(() => { refreshList(); setSelected(new Set()); })}
-              className={a.danger ? cl.bulkBtnDanger : undefined}
-            >
-              {a.label}
-            </button>
-          ))}
+          {/* Edit before destructive actions, matching the prototype's selection bar. */}
           {enableBulkEdit && editableColumns.length > 0 && (
             <button type="button" onClick={() => { setBulkEditField(editableColumns[0]?.key ?? ''); setShowBulkEdit(true); }}>
               <span className="pi pi-pencil" style={{ fontSize: 11, marginInlineEnd: 4 }} />
               {t('bulk.edit')}
             </button>
           )}
+          {(bulkActions ?? []).map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={() => {
+                const ids = [...selected];
+                if (a.confirm) setPendingBulk({ action: a, ids });
+                else runBulkAction(a, ids);
+              }}
+              className={a.danger ? cl.bulkBtnDanger : undefined}
+            >
+              {a.label}
+            </button>
+          ))}
           <button type="button" className={cl.bulkClear} onClick={() => setSelected(new Set())} title={t('bulk.clear')}>
             {t('bulk.clear')}
           </button>
@@ -1006,6 +1026,23 @@ export function DataBrowser<R extends Row>({
           selectedCount={selected.size}
           onClose={() => setShowBulkEdit(false)}
           onApply={() => void applyBulkEdit()}
+        />
+      )}
+
+      {/* ── Bulk action confirmation ── */}
+      {pendingBulk && bulkConfirm && (
+        <ConfirmDialog
+          open
+          tone={pendingBulk.action.danger ? 'danger' : 'default'}
+          title={bulkConfirm.title}
+          message={bulkConfirm.message}
+          confirmLabel={bulkConfirm.confirmLabel}
+          cancelLabel={bulkConfirm.cancelLabel}
+          onConfirm={() => {
+            runBulkAction(pendingBulk.action, pendingBulk.ids);
+            setPendingBulk(null);
+          }}
+          onCancel={() => setPendingBulk(null)}
         />
       )}
 

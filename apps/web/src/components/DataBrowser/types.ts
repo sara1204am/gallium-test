@@ -72,6 +72,11 @@ export interface BulkAction {
   label: string;
   onClick: (selectedIds: string[]) => void | Promise<void>;
   danger?: boolean;
+  /**
+   * When set, clicking the action opens a `.g-*` ConfirmDialog before `onClick`
+   * runs. Labels are already translated by the caller.
+   */
+  confirm?: { title: string; message: string; confirmLabel: string; cancelLabel: string };
 }
 
 export interface DataParams {

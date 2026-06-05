@@ -366,7 +366,8 @@
       "saved": "Änderung gespeichert",
       "saveError": "Änderung konnte nicht gespeichert werden",
       "bulkSaved": "{count} Datensätze aktualisiert"
-    }
+    },
+    "backToTop": "Nach oben"
   },
   "contactForm": {
     "fields": {
@@ -703,6 +704,12 @@
         "aiThinking": "Wird verarbeitet…",
         "aiExplain": "Diesen Datensatz erklären",
         "aiClear": "Löschen"
+      },
+      "deleteConfirm": {
+        "title": "Begünstigte löschen",
+        "message": "Die ausgewählten Begünstigten werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
+        "confirm": "Löschen",
+        "cancel": "Abbrechen"
       }
     },
     "catalogs": {
