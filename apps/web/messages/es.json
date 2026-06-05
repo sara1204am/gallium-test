@@ -4422,6 +4422,7 @@
       "statusFailed": "No se pudo iniciar la firma",
       "statusDeclined": "La firma fue rechazada",
       "statusExpired": "La solicitud de firma expiró",
+      "statusNone": "Sin firma digital",
       "downloadSigned": "Descargar PDF firmado",
       "downloadAudit": "Descargar registro de auditoría",
       "retry": "Regenerar reporte",

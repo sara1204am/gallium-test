@@ -36,6 +36,7 @@ interface Props {
 // generated without first publishing or touching the designer.
 export function GenerateReportDialog({ templateId, templateName, visible, onHide }: Props) {
   const t = useTranslations('reports.generate');
+  const td = useTranslations('reports.docuseal');
   const [values, setValues] = useState<Record<string, string>>({});
 
   const { data: detail, isLoading } = useQuery({
@@ -65,10 +66,17 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
   //   'open-pdf' → no pending signature → safe to auto-open the unsigned PDF
   //   'sign'     → signature pending → modal shown, do NOT auto-open the PDF
   const [sigGate, setSigGate] = useState<'idle' | 'checking' | 'open-pdf' | 'sign'>('idle');
+  // DocuSeal signature status of the just-generated document, surfaced as an
+  // indicator once generation completes: 'none' (no digital signature) | 'pending'
+  // | 'signed' | 'failed' | 'declined' | 'expired'. null while not yet known.
+  const [sigStatus, setSigStatus] = useState<string | null>(null);
 
-  // Reset the gate whenever a fresh generation starts.
+  // Reset the gate (and the indicator) whenever a fresh generation starts.
   useEffect(() => {
-    if (status === 'generating') setSigGate('idle');
+    if (status === 'generating') {
+      setSigGate('idle');
+      setSigStatus(null);
+    }
   }, [status]);
 
   // When a finished report has a pending external signature, surface the DocuSeal
@@ -86,6 +94,7 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
         if (cancelled) return;
         const data = res.ok ? ((await res.json()) as { status: string; signUrl?: string }) : null;
         if (cancelled) return;
+        setSigStatus(data?.status ?? 'none');
         if (data?.status === 'pending') {
           setSigModal({ open: true, signUrl: data.signUrl });
           setSigGate('sign');
@@ -142,6 +151,26 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
               {t('open')}
             </a>
           )}
+
+          {/* Digital-signature (DocuSeal) indicator for the generated document. */}
+          {status === 'done' && sigStatus && (() => {
+            const none = { color: '#6b7280', icon: 'pi pi-minus-circle', label: td('statusNone') };
+            const map: Record<string, { color: string; icon: string; label: string }> = {
+              none,
+              pending:  { color: '#d97706', icon: 'pi pi-clock',        label: td('statusPending') },
+              signed:   { color: '#16a34a', icon: 'pi pi-verified',     label: td('statusSigned') },
+              failed:   { color: '#dc2626', icon: 'pi pi-times-circle', label: td('statusFailed') },
+              declined: { color: '#dc2626', icon: 'pi pi-ban',          label: td('statusDeclined') },
+              expired:  { color: '#dc2626', icon: 'pi pi-history',      label: td('statusExpired') },
+            };
+            const e = map[sigStatus] ?? none;
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: e.color }}>
+                <i className={e.icon} aria-hidden="true" />
+                <span>{e.label}</span>
+              </div>
+            );
+          })()}
 
           <div className="flex justify-end">
             <Button

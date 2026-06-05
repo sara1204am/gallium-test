@@ -4422,6 +4422,7 @@
       "statusFailed": "Impossible de démarrer la signature",
       "statusDeclined": "La signature a été refusée",
       "statusExpired": "La demande de signature a expiré",
+      "statusNone": "Pas de signature numérique",
       "downloadSigned": "Télécharger le PDF signé",
       "downloadAudit": "Télécharger le journal d'audit",
       "retry": "Régénérer le rapport",

@@ -4422,6 +4422,7 @@
       "statusFailed": "تعذَّر بدء التوقيع",
       "statusDeclined": "تم رفض التوقيع",
       "statusExpired": "انتهت صلاحية طلب التوقيع",
+      "statusNone": "بدون توقيع رقمي",
       "downloadSigned": "تنزيل PDF الموقَّع",
       "downloadAudit": "تنزيل سجل التدقيق",
       "retry": "إعادة إنشاء التقرير",

@@ -4422,6 +4422,7 @@
       "statusFailed": "Não foi possível iniciar a assinatura",
       "statusDeclined": "A assinatura foi recusada",
       "statusExpired": "A solicitação de assinatura expirou",
+      "statusNone": "Sem assinatura digital",
       "downloadSigned": "Baixar PDF assinado",
       "downloadAudit": "Baixar registro de auditoria",
       "retry": "Regenerar relatório",

@@ -4329,6 +4329,7 @@
       "statusFailed": "Signature could not be started",
       "statusDeclined": "Signature was declined",
       "statusExpired": "Signature request expired",
+      "statusNone": "No digital signature",
       "downloadSigned": "Download signed PDF",
       "downloadAudit": "Download audit log",
       "retry": "Regenerate report",

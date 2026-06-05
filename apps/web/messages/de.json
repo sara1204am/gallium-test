@@ -4422,6 +4422,7 @@
       "statusFailed": "Signatur konnte nicht gestartet werden",
       "statusDeclined": "Die Signatur wurde abgelehnt",
       "statusExpired": "Signaturanfrage abgelaufen",
+      "statusNone": "Keine digitale Signatur",
       "downloadSigned": "Signiertes PDF herunterladen",
       "downloadAudit": "Prüfprotokoll herunterladen",
       "retry": "Bericht neu generieren",
