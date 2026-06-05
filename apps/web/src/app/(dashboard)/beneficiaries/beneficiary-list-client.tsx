@@ -10,7 +10,13 @@ import {
   updateBeneficiary,
   type BeneficiaryRow,
 } from '@/lib/api/beneficiary';
-import type { DataParams, DataPage, RowAction, BulkAction } from '@/components/DataBrowser/types';
+import type {
+  DataParams,
+  DataPage,
+  RowAction,
+  BulkAction,
+  SummaryConfig,
+} from '@/components/DataBrowser/types';
 import { BENEFICIARY_COLUMNS } from './_browser-schema';
 
 function getCsrf(): string {
@@ -85,6 +91,16 @@ export function BeneficiaryListClient() {
     },
   ];
 
+  // Sticky summary row (toggled from the settings cog): totals over the loaded
+  // rows — count of beneficiaries and how many are active.
+  const summaryRow: SummaryConfig<BeneficiaryRow> = {
+    columns: {
+      firstName: (rows) => `Σ  ${t('beneficiaries.summary.total', { count: rows.length })}`,
+      status: (rows) =>
+        t('beneficiaries.summary.active', { count: rows.filter((r) => r.status === 'active').length }),
+    },
+  };
+
   return (
     <DataBrowser<BeneficiaryRow>
       moduleId="beneficiaries"
@@ -95,6 +111,7 @@ export function BeneficiaryListClient() {
       rowActions={rowActions}
       bulkActions={bulkActions}
       enableBulkEdit
+      summaryRow={summaryRow}
       exportFilename="beneficiaries"
       viewModes={['table', 'card', 'kanban']}
       kanbanGroupBy="status"

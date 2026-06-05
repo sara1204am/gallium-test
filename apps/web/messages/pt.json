@@ -710,6 +710,10 @@
         "message": "Os beneficiários selecionados serão excluídos permanentemente. Esta ação não pode ser desfeita.",
         "confirm": "Excluir",
         "cancel": "Cancelar"
+      },
+      "summary": {
+        "total": "{count} exibidos",
+        "active": "{count} ativos"
       }
     },
     "catalogs": {

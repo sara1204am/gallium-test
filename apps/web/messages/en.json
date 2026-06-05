@@ -1655,6 +1655,10 @@
         "message": "The selected beneficiaries will be permanently deleted. This action cannot be undone.",
         "confirm": "Delete",
         "cancel": "Cancel"
+      },
+      "summary": {
+        "total": "{count} shown",
+        "active": "{count} active"
       }
     },
     "catalogs": {

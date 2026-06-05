@@ -710,6 +710,10 @@
         "message": "Les bénéficiaires sélectionnés seront définitivement supprimés. Cette action est irréversible.",
         "confirm": "Supprimer",
         "cancel": "Annuler"
+      },
+      "summary": {
+        "total": "{count} affichés",
+        "active": "{count} actifs"
       }
     },
     "catalogs": {

@@ -505,8 +505,10 @@ export function TableView<R extends Row>({
             </tr>
           )}
 
-          {loadingMore &&
-            [0, 1, 2].map((i) => (
+          {/* Skeleton rows: a fuller set on the initial load (blank table is
+              jarring), a short set when appending more via infinite scroll. */}
+          {(loadingMore || (loading && displayedRows.length === 0)) &&
+            Array.from({ length: loading && displayedRows.length === 0 ? 8 : 3 }, (_, i) => i).map((i) => (
               <tr key={`skeleton-${i}`} aria-hidden>
                 {hasCheckboxCol && (
                   <td className={cl.tdCheck}>

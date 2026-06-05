@@ -710,6 +710,10 @@
         "message": "Los beneficiarios seleccionados se eliminarán permanentemente. Esta acción no se puede deshacer.",
         "confirm": "Eliminar",
         "cancel": "Cancelar"
+      },
+      "summary": {
+        "total": "{count} mostrados",
+        "active": "{count} activos"
       }
     },
     "catalogs": {

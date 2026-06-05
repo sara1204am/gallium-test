@@ -710,6 +710,10 @@
         "message": "Die ausgewählten Begünstigten werden dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
         "confirm": "Löschen",
         "cancel": "Abbrechen"
+      },
+      "summary": {
+        "total": "{count} angezeigt",
+        "active": "{count} aktiv"
       }
     },
     "catalogs": {

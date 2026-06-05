@@ -710,6 +710,10 @@
         "message": "I beneficiari selezionati verranno eliminati definitivamente. Questa azione non può essere annullata.",
         "confirm": "Elimina",
         "cancel": "Annulla"
+      },
+      "summary": {
+        "total": "{count} mostrati",
+        "active": "{count} attivi"
       }
     },
     "catalogs": {

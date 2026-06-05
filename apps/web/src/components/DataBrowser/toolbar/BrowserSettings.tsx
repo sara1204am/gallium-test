@@ -69,13 +69,17 @@ export function BrowserSettings({
                 {scrollMode === mode && <span className="pi pi-check check" aria-hidden="true" />}
               </button>
             ))}
-            <div className="g-menu-sep" />
-            <div className="g-menu-label">{t('settings.display')}</div>
-            <button type="button" role="menuitem" onClick={() => setSummaryRowVisible((v) => !v)} className="g-menu-item">
-              <span className="pi pi-chart-bar g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
-              <span className="grow">{t('settings.summaryRow')}</span>
-              {summaryRowVisible && hasSummaryRow && <span className="pi pi-check check" aria-hidden="true" />}
-            </button>
+            {hasSummaryRow && (
+              <>
+                <div className="g-menu-sep" />
+                <div className="g-menu-label">{t('settings.display')}</div>
+                <button type="button" role="menuitem" onClick={() => setSummaryRowVisible((v) => !v)} className="g-menu-item">
+                  <span className="pi pi-chart-bar g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+                  <span className="grow">{t('settings.summaryRow')}</span>
+                  {summaryRowVisible && <span className="pi pi-check check" aria-hidden="true" />}
+                </button>
+              </>
+            )}
             <div className="g-menu-sep" />
             <div className="g-menu-label">{t('settings.autoRefresh')}</div>
             {AUTO_REFRESH_VALUES.map((value) => (
