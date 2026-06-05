@@ -636,8 +636,8 @@ model form_response {
   schemaVersion    Int?     @map("schema_version")
   status           String   @default("submitted") @db.VarChar(20)
 
-  formDefinition form_definition    @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
-  user           user?              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  formDefinition form_definition           @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
+  user           user?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
   fieldValues    form_field_value[]
   amendments     form_response_amendment[]
 
@@ -1794,7 +1794,47 @@ model user_browser_preset {
   isDefault     Boolean  @default(false) @map("is_default")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
 
+  // DataBrowser redesign (Spec B SV2) — per-user, per-module UI preferences.
+  // Additive + nullable; defaults are applied at the application level (PD15).
+  density     String? @map("density") @db.VarChar(20)
+  viewMode    String? @map("view_mode") @db.VarChar(20)
+  scrollMode  String? @map("scroll_mode") @db.VarChar(20)
+  autoRefresh String? @map("auto_refresh") @db.VarChar(10)
+  pageSize    Int?    @map("page_size")
+
   @@index([userId, moduleId])
+}
+
+// DataBrowser redesign (Spec B SV1) — read-only, role-driven system views.
+// The highest-priority row matching (moduleId, role) is auto-applied; a null
+// role matches every role. Seed-managed (no UI delete).
+model system_browser_view {
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  moduleId      String   @map("module_id") @db.VarChar(100)
+  role          String?  @db.VarChar(50)
+  priority      Int      @default(0)
+  name          String   @db.VarChar(100)
+  filters       Json     @default("{}")
+  sort          Json?
+  hiddenColumns Json     @default("[]") @map("hidden_columns")
+  isLocked      Boolean  @default(true) @map("is_locked")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@index([moduleId, role, priority])
+}
+
+// DataBrowser redesign (Spec B FN2) — rows a user has pinned to the top of a
+// module's list. Reorder via position. Private to the user.
+model pinned_row {
+  id        String   @id @default(uuid()) @db.VarChar(50)
+  userId    String   @map("user_id") @db.VarChar(50)
+  moduleId  String   @map("module_id") @db.VarChar(100)
+  rowId     String   @map("row_id") @db.VarChar(50)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@unique([userId, moduleId, rowId])
+  @@index([userId, moduleId, position])
 }
 
 // ─── AI Prompt Log ─────────────────────────────────────────────────────────────
@@ -1866,11 +1906,11 @@ model bug_report {
   createdAt     DateTime                     @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt     DateTime                     @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  duplicateOfReport bug_report?              @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  duplicates        bug_report[]             @relation("BugReportDuplicate")
-  comments          bug_report_comment[]     @relation("BugReportComments")
-  assignments       bug_report_assignment[]  @relation("BugReportAssignments")
-  history           bug_report_history[]     @relation("BugReportHistory")
+  duplicateOfReport bug_report?             @relation("BugReportDuplicate", fields: [duplicateOf], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  duplicates        bug_report[]            @relation("BugReportDuplicate")
+  comments          bug_report_comment[]    @relation("BugReportComments")
+  assignments       bug_report_assignment[] @relation("BugReportAssignments")
+  history           bug_report_history[]    @relation("BugReportHistory")
 
   @@index([userId, createdAt(sort: Desc)], map: "bug_report_user_idx")
   @@index([status], map: "bug_report_status_idx")
@@ -1889,8 +1929,8 @@ model bug_report_comment {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  bugReport  bug_report @relation("BugReportComments", fields: [bugReportId], references: [id], onDelete: Cascade)
-  user       user       @relation(fields: [userId], references: [id])
+  bugReport bug_report @relation("BugReportComments", fields: [bugReportId], references: [id], onDelete: Cascade)
+  user      user       @relation(fields: [userId], references: [id])
 
   @@index([bugReportId, createdAt(sort: Desc)], map: "bug_report_comment_report_idx")
   @@map("bug_report_comment")
@@ -1918,8 +1958,8 @@ model bug_report_history {
   toStatus    String   @map("to_status") @db.VarChar(20)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
 
-  bugReport  bug_report @relation("BugReportHistory", fields: [bugReportId], references: [id], onDelete: Cascade)
-  user       user       @relation(fields: [userId], references: [id])
+  bugReport bug_report @relation("BugReportHistory", fields: [bugReportId], references: [id], onDelete: Cascade)
+  user      user       @relation(fields: [userId], references: [id])
 
   @@index([bugReportId, createdAt(sort: Desc)], map: "bug_report_history_report_idx")
   @@map("bug_report_history")
