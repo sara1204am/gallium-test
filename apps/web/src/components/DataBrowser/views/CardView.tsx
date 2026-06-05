@@ -33,7 +33,7 @@ function dotColor(statusVal: string | undefined): string {
 /** Translucent fill from a hex dot color, for the avatar background. */
 function dotTint(hex: string): string {
   const clean = hex.replace(/^#/, '');
-  if (clean.length < 6) return 'var(--color-surface)';
+  if (clean.length < 6) return 'var(--g-surface-2)';
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
   const b = Number.parseInt(clean.slice(4, 6), 16);
@@ -79,7 +79,7 @@ export function CardView<R extends Row>({
   const fieldCols = nonStatus.slice(2);
 
   return (
-    <div style={s.grid}>
+    <div className="g-cards" style={{ padding: '14px 0' }}>
       {rows.map((row) => {
         const id = String(row[rowKey]);
         const isSelected = selected.has(id);
@@ -103,12 +103,8 @@ export function CardView<R extends Row>({
         return (
           <div
             key={id}
-            style={{
-              ...s.card,
-              borderColor: isSelected ? 'var(--color-primary)' : 'var(--color-border)',
-              boxShadow: isSelected ? '0 0 0 3px rgba(37,99,235,0.1)' : '0 1px 3px rgba(0,0,0,0.05)',
-              cursor: onRowClick ? 'pointer' : 'default',
-            }}
+            className={`g-card g-card--data${isSelected ? ' selected' : ''}`}
+            style={{ borderInlineStartColor: dot, cursor: onRowClick ? 'pointer' : 'default' }}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
             onKeyDown={
               onRowClick
@@ -120,18 +116,6 @@ export function CardView<R extends Row>({
                   }
                 : undefined
             }
-            onMouseEnter={(e) => {
-              if (!isSelected) {
-                e.currentTarget.style.borderColor = 'var(--color-primary)';
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isSelected) {
-                e.currentTarget.style.borderColor = 'var(--color-border)';
-                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.05)';
-              }
-            }}
             role={onRowClick ? 'button' : undefined}
             tabIndex={onRowClick ? 0 : undefined}
           >
@@ -223,10 +207,10 @@ export function CardView<R extends Row>({
                             }}
                             style={{
                               ...s.menuItem,
-                              color: a.danger ? 'var(--color-danger)' : 'var(--color-fg)',
+                              color: a.danger ? 'var(--g-danger)' : 'var(--g-text)',
                             }}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.background = 'var(--color-surface)';
+                              e.currentTarget.style.background = 'var(--g-surface-2)';
                             }}
                             onMouseLeave={(e) => {
                               e.currentTarget.style.background = 'none';
@@ -256,8 +240,8 @@ const s: Record<string, CSSProperties> = {
     padding: '14px 0',
   },
   card: {
-    background: 'var(--color-bg)',
-    border: '1.5px solid var(--color-border)',
+    background: 'var(--g-surface)',
+    border: '1.5px solid var(--g-border)',
     borderRadius: 8,
     padding: 14,
     position: 'relative',
@@ -285,7 +269,7 @@ const s: Record<string, CSSProperties> = {
   },
   subtitle: {
     fontSize: 12,
-    color: 'var(--color-muted)',
+    color: 'var(--g-muted)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -293,10 +277,10 @@ const s: Record<string, CSSProperties> = {
   check: { flexShrink: 0, display: 'flex', alignItems: 'center' },
   fields: { display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 10 },
   fieldRow: { display: 'flex', alignItems: 'center', gap: 6 },
-  fieldLabel: { fontSize: 11, color: 'var(--color-muted)', width: 56, flexShrink: 0 },
+  fieldLabel: { fontSize: 11, color: 'var(--g-muted)', width: 56, flexShrink: 0 },
   fieldValue: {
     fontSize: 12,
-    color: 'var(--color-fg)',
+    color: 'var(--g-text)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -313,7 +297,7 @@ const s: Record<string, CSSProperties> = {
   },
   statusDot: { width: 6, height: 6, borderRadius: '50%', flexShrink: 0 },
   footer: {
-    borderTop: '1px solid var(--color-border)',
+    borderTop: '1px solid var(--g-border)',
     paddingTop: 8,
     display: 'flex',
     justifyContent: 'flex-end',
@@ -323,13 +307,13 @@ const s: Record<string, CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 6,
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
+    background: 'var(--g-surface)',
+    border: '1px solid var(--g-border)',
     borderRadius: 'var(--radius)',
     padding: '4px 10px',
     fontSize: 12,
     cursor: 'pointer',
-    color: 'var(--color-fg)',
+    color: 'var(--g-text)',
   },
   menuBackdrop: { position: 'fixed', inset: 0, zIndex: 50 },
   menu: {
@@ -338,8 +322,8 @@ const s: Record<string, CSSProperties> = {
     bottom: '100%',
     marginBottom: 4,
     zIndex: 51,
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
+    background: 'var(--g-surface)',
+    border: '1px solid var(--g-border)',
     borderRadius: 8,
     boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
     minWidth: 160,
@@ -360,5 +344,5 @@ const s: Record<string, CSSProperties> = {
     fontSize: 13,
   },
   emptyWrap: { display: 'flex', justifyContent: 'center', padding: '48px 0' },
-  emptyText: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },
+  emptyText: { color: 'var(--g-muted)', fontSize: 14, margin: 0 },
 };
