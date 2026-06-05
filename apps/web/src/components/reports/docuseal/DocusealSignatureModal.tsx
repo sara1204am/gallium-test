@@ -1,0 +1,153 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Dialog } from 'primereact/dialog';
+import { Button } from 'primereact/button';
+import type { ReportSignaturePayload } from '@ga10/shared';
+
+interface SignatureState {
+  status: 'pending' | 'signed' | 'failed' | 'declined' | 'expired' | 'none';
+  signUrl?: string;
+  signedDownloadUrl?: string;
+  auditDownloadUrl?: string;
+  error?: string;
+}
+
+interface DocusealSignatureModalProps {
+  generatedReportId: string;
+  initialSignUrl?: string;
+  visible: boolean;
+  onHide: () => void;
+  onRetry?: () => void;
+}
+
+const POLL_INTERVAL_MS = 5000;
+
+export function DocusealSignatureModal({
+  generatedReportId,
+  initialSignUrl,
+  visible,
+  onHide,
+  onRetry,
+}: DocusealSignatureModalProps) {
+  const t = useTranslations('reports.docuseal');
+  const [state, setState] = useState<SignatureState>({ status: 'pending', signUrl: initialSignUrl });
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/reports/signature/${generatedReportId}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as SignatureState;
+      setState((prev) => ({ ...prev, ...data }));
+    } catch {
+      // ignore — WS or the next poll will catch up
+    }
+  }, [generatedReportId]);
+
+  useEffect(() => {
+    if (!visible) return;
+    void refresh();
+    const id = setInterval(() => {
+      setState((prev) => {
+        if (prev.status !== 'pending' && prev.status !== 'none') return prev;
+        void refresh();
+        return prev;
+      });
+    }, POLL_INTERVAL_MS);
+    return () => clearInterval(id);
+  }, [visible, refresh]);
+
+  useEffect(() => {
+    if (!visible) return;
+    // Match the pattern used by useWebSocket / useNotificationSocket:
+    // NEXT_PUBLIC_WS_URL is the full WS URL (e.g. ws://host/ws or wss://host/ws).
+    // Auth is cookie-based — no token query param needed.
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
+    if (!wsUrl || typeof window === 'undefined') return;
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch {
+      return;
+    }
+    wsRef.current = ws;
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data as string) as { event: string; payload: unknown };
+        if (msg.event !== 'report:signature') return;
+        const p = msg.payload as ReportSignaturePayload;
+        if (p.generatedReportId !== generatedReportId) return;
+        setState((prev) => ({ ...prev, status: p.status, signUrl: p.signUrl ?? prev.signUrl, error: p.error }));
+        if (p.status === 'signed') void refresh();
+      } catch {
+        // ignore malformed frames
+      }
+    };
+    return () => {
+      ws.close();
+      wsRef.current = null;
+    };
+  }, [visible, generatedReportId, refresh]);
+
+  const isPending = state.status === 'pending' || state.status === 'none';
+  const isError = state.status === 'failed' || state.status === 'declined' || state.status === 'expired';
+
+  const footer = (
+    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+      {state.status === 'signed' && state.signedDownloadUrl && (
+        <Button label={t('downloadSigned')} icon="pi pi-download" onClick={() => window.open(state.signedDownloadUrl, '_blank')} />
+      )}
+      {state.status === 'signed' && state.auditDownloadUrl && (
+        <Button label={t('downloadAudit')} icon="pi pi-file" text onClick={() => window.open(state.auditDownloadUrl, '_blank')} />
+      )}
+      {isError && onRetry && <Button label={t('retry')} icon="pi pi-refresh" onClick={onRetry} />}
+      <Button label={t('close')} text onClick={onHide} />
+    </div>
+  );
+
+  return (
+    <Dialog
+      header={t('modalTitle')}
+      visible={visible}
+      onHide={onHide}
+      style={{ width: 720, maxWidth: '96vw' }}
+      modal
+      draggable={false}
+      footer={footer}
+    >
+      {isPending && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>{t('instructions')}</p>
+          {state.signUrl ? (
+            <>
+              <iframe
+                src={state.signUrl}
+                title={t('modalTitle')}
+                style={{ width: '100%', height: 460, border: '1px solid #e2e8f0', borderRadius: 8 }}
+              />
+              <a href={state.signUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
+                {t('openInTab')}
+              </a>
+            </>
+          ) : (
+            <p style={{ margin: 0 }}>{t('statusPending')}</p>
+          )}
+        </div>
+      )}
+      {state.status === 'signed' && (
+        <p style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#16a34a', fontSize: 14, margin: 0 }}>
+          <i className="pi pi-check-circle" /> {t('statusSigned')}
+        </p>
+      )}
+      {isError && (
+        <p style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#dc2626', fontSize: 14, margin: 0 }}>
+          <i className="pi pi-exclamation-triangle" />
+          {state.status === 'failed' && t('statusFailed')}
+          {state.status === 'declined' && t('statusDeclined')}
+          {state.status === 'expired' && t('statusExpired')}
+        </p>
+      )}
+    </Dialog>
+  );
+}
