@@ -16,26 +16,16 @@ interface Props<R extends Row> {
   emptyNode?: ReactNode;
 }
 
-/** Prototype lane palette keyed by lowercased lane value; neutral fallback for others. */
-interface LanePalette {
-  bg: string;
-  border: string;
-  color: string;
-}
-const LANE_PALETTE: Record<string, LanePalette> = {
-  active: { bg: '#f0fdf4', border: '#bbf7d0', color: '#16a34a' },
-  inactive: { bg: '#f9fafb', border: '#e5e7eb', color: '#6b7280' },
-  pending: { bg: '#fffbeb', border: '#fde68a', color: '#d97706' },
-  suspended: { bg: '#fef2f2', border: '#fecaca', color: '#dc2626' },
-};
-const NEUTRAL_PALETTE: LanePalette = {
-  bg: 'var(--color-surface)',
-  border: 'var(--color-border)',
-  color: 'var(--color-muted)',
+/** Lane dot color keyed by lowercased lane value; neutral fallback for others. */
+const LANE_COLOR: Record<string, string> = {
+  active: '#16a34a',
+  inactive: '#9ca3af',
+  pending: '#d97706',
+  suspended: '#dc2626',
 };
 
-function palette(laneVal: string): LanePalette {
-  return LANE_PALETTE[laneVal.toLowerCase()] ?? NEUTRAL_PALETTE;
+function laneColor(laneVal: string): string {
+  return LANE_COLOR[laneVal.toLowerCase()] ?? 'var(--g-muted)';
 }
 
 export function KanbanView<R extends Row>({
@@ -109,260 +99,116 @@ export function KanbanView<R extends Row>({
   }
 
   return (
-    <div style={s.board}>
-      {laneValues.map((laneVal) => {
-        const pal = palette(laneVal);
-        const laneRows = displayRows.filter((r) => String(r[groupBy] ?? 'Unknown') === laneVal);
-        return (
-          <div
-            key={laneVal}
-            style={s.lane}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => void onDrop(laneVal)}
-          >
-            <div
-              style={{ ...s.laneHeader, background: pal.bg, border: `1px solid ${pal.border}`, borderBottom: 'none' }}
-            >
-              <span style={{ ...s.laneDot, background: pal.color }} />
-              <span style={{ ...s.laneTitle, color: pal.color }}>{laneVal}</span>
-              <span style={{ ...s.laneCount, background: pal.color }}>{laneRows.length}</span>
-            </div>
+    <div className="g-lanes-scroll">
+      <div className="g-lanes" style={{ gridTemplateColumns: `repeat(${laneValues.length}, minmax(280px, 1fr))` }}>
+        {laneValues.map((laneVal) => {
+          const color = laneColor(laneVal);
+          const laneRows = displayRows.filter((r) => String(r[groupBy] ?? 'Unknown') === laneVal);
+          return (
+            <div key={laneVal} className="g-lane" onDragOver={(e) => e.preventDefault()} onDrop={() => void onDrop(laneVal)}>
+              <div className="g-lane-head">
+                <span className="g-lane-dot" style={{ background: color }} />
+                <span style={{ textTransform: 'capitalize', flex: '1 1 auto' }}>{laneVal}</span>
+                <span className="g-lane-count">{laneRows.length}</span>
+              </div>
 
-            <ul style={{ ...s.cards, border: `1px solid ${pal.border}`, borderTop: 'none' }}>
-              {laneRows.map((row) => {
-                const id = String(row[rowKey]);
-                const titleNode: ReactNode = titleCol
-                  ? titleCol.render
-                    ? titleCol.render(row[titleCol.key], row)
-                    : String(row[titleCol.key] ?? id)
-                  : id;
-                const subtitleNode: ReactNode | null = subtitleCol
-                  ? subtitleCol.render
-                    ? subtitleCol.render(row[subtitleCol.key], row)
-                    : String(row[subtitleCol.key] ?? '')
-                  : null;
-                const actions = rowActions?.filter((a) => !a.hidden?.(row)) ?? [];
-                return (
-                  <li
-                    key={id}
-                    draggable={!!onUpdate}
-                    onDragStart={() => onDragStart(id)}
-                    style={{ ...s.card, borderBottom: `1px solid ${pal.border}`, cursor: onUpdate ? 'grab' : onRowClick ? 'pointer' : 'default' }}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = pal.bg;
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'var(--color-bg)';
-                    }}
-                  >
-                    <div style={s.cardRow}>
-                      <div style={s.cardMain}>
-                        <div style={s.cardTitle} title={typeof titleNode === 'string' ? titleNode : undefined}>
+              <div className="g-lane-body">
+                {laneRows.map((row) => {
+                  const id = String(row[rowKey]);
+                  const titleNode: ReactNode = titleCol
+                    ? titleCol.render
+                      ? titleCol.render(row[titleCol.key], row)
+                      : String(row[titleCol.key] ?? id)
+                    : id;
+                  const subtitleNode: ReactNode | null = subtitleCol
+                    ? subtitleCol.render
+                      ? subtitleCol.render(row[subtitleCol.key], row)
+                      : String(row[subtitleCol.key] ?? '')
+                    : null;
+                  const actions = rowActions?.filter((a) => !a.hidden?.(row)) ?? [];
+                  return (
+                    <div
+                      key={id}
+                      className="g-kcard"
+                      draggable={!!onUpdate}
+                      onDragStart={() => onDragStart(id)}
+                      style={{ cursor: onUpdate ? 'grab' : onRowClick ? 'pointer' : 'default' }}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    >
+                      <div className="g-kcard-top">
+                        <span className="g-kcard-name" title={typeof titleNode === 'string' ? titleNode : undefined}>
                           {titleNode}
-                        </div>
-                        {subtitleNode != null && subtitleNode !== '' && (
-                          <div style={s.cardSubtitle}>{subtitleNode}</div>
-                        )}
-                        {chipCols.length > 0 && (
-                          <div style={s.chipRow}>
-                            {chipCols.map((col) => {
-                              const val = col.render
-                                ? col.render(row[col.key], row)
-                                : String(row[col.key] ?? '');
-                              if (val == null || val === '') return null;
-                              return (
-                                <span key={col.key} style={s.chip}>
-                                  {val}
-                                </span>
-                              );
-                            })}
+                        </span>
+                        {actions.length > 0 && (
+                          <div style={{ position: 'relative', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="g-rowbtn"
+                              aria-label={t('rowActionsAriaLabel')}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenu === id}
+                              onClick={() => setOpenMenu(openMenu === id ? null : id)}
+                            >
+                              <span aria-hidden>⋮</span>
+                            </button>
+                            {openMenu === id && (
+                              <>
+                                <div style={s.menuBackdrop} onClick={() => setOpenMenu(null)} />
+                                <div className="g-menu" role="menu" style={{ top: '100%', right: 0 }}>
+                                  {actions.map((a) => (
+                                    <button
+                                      key={a.label}
+                                      type="button"
+                                      role="menuitem"
+                                      className={`g-menu-item${a.danger ? ' danger' : ''}`}
+                                      disabled={a.disabled?.(row)}
+                                      onClick={() => {
+                                        void a.onClick(row);
+                                        setOpenMenu(null);
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Escape') setOpenMenu(null);
+                                      }}
+                                    >
+                                      {a.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              </>
+                            )}
                           </div>
                         )}
                       </div>
-                      {actions.length > 0 && (
-                        <div style={s.menuWrap} onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            style={s.actionsBtn}
-                            aria-label={t('rowActionsAriaLabel')}
-                            aria-haspopup="menu"
-                            aria-expanded={openMenu === id}
-                            onClick={() => setOpenMenu(openMenu === id ? null : id)}
-                          >
-                            <span aria-hidden>⋮</span>
-                          </button>
-                          {openMenu === id && (
-                            <>
-                              <div style={s.menuBackdrop} onClick={() => setOpenMenu(null)} />
-                              <div style={s.menu} role="menu">
-                                {actions.map((a) => (
-                                  <button
-                                    key={a.label}
-                                    type="button"
-                                    role="menuitem"
-                                    disabled={a.disabled?.(row)}
-                                    onClick={() => {
-                                      void a.onClick(row);
-                                      setOpenMenu(null);
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Escape') setOpenMenu(null);
-                                    }}
-                                    style={{
-                                      ...s.menuItem,
-                                      color: a.danger ? 'var(--color-danger)' : 'var(--color-fg)',
-                                    }}
-                                    onMouseEnter={(e) => {
-                                      e.currentTarget.style.background = 'var(--color-surface)';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                      e.currentTarget.style.background = 'none';
-                                    }}
-                                  >
-                                    {a.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </>
-                          )}
+                      {subtitleNode != null && subtitleNode !== '' && <div className="g-kcard-meta">{subtitleNode}</div>}
+                      {chipCols.length > 0 && (
+                        <div className="g-kcard-chips">
+                          {chipCols.map((col) => {
+                            const val = col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '');
+                            if (val == null || val === '') return null;
+                            return (
+                              <span key={col.key} className="g-tag g-tag-outline">
+                                {val}
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
-                  </li>
-                );
-              })}
-              {laneRows.length === 0 && <li style={s.emptyLane}>{t('noResults')}</li>}
-            </ul>
-          </div>
-        );
-      })}
+                  );
+                })}
+                {laneRows.length === 0 && <div style={s.emptyLane}>{t('noResults')}</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 const s: Record<string, CSSProperties> = {
-  board: {
-    display: 'flex',
-    gap: 12,
-    overflowX: 'auto',
-    minWidth: 640,
-    minHeight: 400,
-    padding: '12px 0',
-    alignItems: 'flex-start',
-  },
-  lane: { flex: '1 1 0', minWidth: 180, display: 'flex', flexDirection: 'column' },
-  laneHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: '8px 12px',
-    borderRadius: 'var(--radius) var(--radius) 0 0',
-  },
-  laneDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
-  laneTitle: { fontWeight: 600, fontSize: 13, flex: 1, textTransform: 'capitalize' },
-  laneCount: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 18,
-    height: 18,
-    padding: '0 6px',
-    borderRadius: 999,
-    fontSize: 11,
-    fontWeight: 700,
-    color: '#fff',
-  },
-  cards: {
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    flex: 1,
-    background: 'var(--color-bg)',
-    borderRadius: '0 0 var(--radius) var(--radius)',
-    minHeight: 80,
-  },
-  card: {
-    padding: '10px 12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 5,
-    transition: 'background 0.1s',
-    userSelect: 'none',
-  },
-  cardRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 },
-  cardMain: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, flex: 1 },
-  menuWrap: { position: 'relative', flexShrink: 0 },
-  actionsBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'transparent',
-    border: 0,
-    borderRadius: 'var(--radius)',
-    padding: '2px 6px',
-    fontSize: 16,
-    lineHeight: 1,
-    cursor: 'pointer',
-    color: 'var(--color-muted)',
-  },
   menuBackdrop: { position: 'fixed', inset: 0, zIndex: 50 },
-  menu: {
-    position: 'absolute',
-    right: 0,
-    top: '100%',
-    zIndex: 51,
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 8,
-    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
-    minWidth: 150,
-    overflow: 'hidden',
-    paddingTop: 4,
-    paddingBottom: 4,
-  },
-  menuItem: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    width: '100%',
-    padding: '7px 12px',
-    background: 'none',
-    border: 0,
-    textAlign: 'left',
-    cursor: 'pointer',
-    fontSize: 12,
-  },
-  cardTitle: {
-    fontWeight: 500,
-    fontSize: 13,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  cardSubtitle: {
-    fontSize: 11,
-    color: 'var(--color-muted)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  chipRow: { display: 'flex', gap: 4, flexWrap: 'wrap' },
-  chip: {
-    fontSize: 11,
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 20,
-    padding: '1px 7px',
-    color: 'var(--color-muted)',
-  },
-  emptyLane: {
-    listStyle: 'none',
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    textAlign: 'center',
-    padding: '20px 12px',
-  },
+  emptyLane: { fontSize: 12.5, color: 'var(--g-subtle)', textAlign: 'center', padding: '16px 0' },
   emptyWrap: { display: 'flex', justifyContent: 'center', padding: '48px 0' },
-  emptyText: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },
+  emptyText: { color: 'var(--g-muted)', fontSize: 14, margin: 0 },
 };
