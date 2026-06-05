@@ -6928,5 +6928,28 @@
       "reconnecting": "Reconnecting…",
       "disconnected": "Offline — live updates unavailable. Reconnecting…"
     }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "A new version is available.",
+      "updateNow": "Update now",
+      "later": "Later",
+      "blockingTitle": "Unsynced changes",
+      "blockingMessage": "You have {count, plural, one {# change} other {# changes}} that haven't synced yet. Update anyway?",
+      "updateAnyway": "Update anyway"
+    },
+    "install": {
+      "title": "Install Gallium",
+      "description": "Install the app for faster access and offline use.",
+      "installButton": "Install",
+      "dismiss": "Not now",
+      "iosTitle": "Add to Home Screen",
+      "iosInstructions": "Tap the Share button, then choose \"Add to Home Screen\"."
+    },
+    "modeBanner": {
+      "title": "You're running Gallium as an app",
+      "description": "Your work is saved on this device and syncs automatically when you're online. Some sections still need a connection.",
+      "dismiss": "Got it"
+    }
   }
 }

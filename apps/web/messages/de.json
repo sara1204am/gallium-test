@@ -6970,5 +6970,28 @@
       "reconnecting": "Verbindung wird wiederhergestellt…",
       "disconnected": "Offline — Live-Updates nicht verfügbar. Verbindung wird wiederhergestellt…"
     }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "Eine neue Version ist verfügbar.",
+      "updateNow": "Jetzt aktualisieren",
+      "later": "Später",
+      "blockingTitle": "Nicht synchronisierte Änderungen",
+      "blockingMessage": "Sie haben {count, plural, one {# nicht synchronisierte Änderung} other {# nicht synchronisierte Änderungen}}. Trotzdem aktualisieren?",
+      "updateAnyway": "Trotzdem aktualisieren"
+    },
+    "install": {
+      "title": "Gallium installieren",
+      "description": "Installieren Sie die App für schnelleren Zugriff und Offline-Nutzung.",
+      "installButton": "Installieren",
+      "dismiss": "Jetzt nicht",
+      "iosTitle": "Zum Home-Bildschirm hinzufügen",
+      "iosInstructions": "Tippen Sie auf die Teilen-Schaltfläche und wählen Sie dann \"Zum Home-Bildschirm\"."
+    },
+    "modeBanner": {
+      "title": "Sie verwenden Gallium als App",
+      "description": "Ihre Arbeit wird auf diesem Gerät gespeichert und automatisch synchronisiert, sobald Sie online sind. Einige Bereiche benötigen weiterhin eine Verbindung.",
+      "dismiss": "Verstanden"
+    }
   }
 }

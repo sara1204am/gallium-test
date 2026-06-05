@@ -6970,5 +6970,28 @@
       "reconnecting": "Riconnessione…",
       "disconnected": "Offline — aggiornamenti in tempo reale non disponibili. Riconnessione…"
     }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "È disponibile una nuova versione.",
+      "updateNow": "Aggiorna ora",
+      "later": "Più tardi",
+      "blockingTitle": "Modifiche non sincronizzate",
+      "blockingMessage": "Hai {count, plural, one {# modifica} other {# modifiche}} non ancora sincronizzata/e. Aggiornare comunque?",
+      "updateAnyway": "Aggiorna comunque"
+    },
+    "install": {
+      "title": "Installa Gallium",
+      "description": "Installa l'app per un accesso più rapido e l'uso offline.",
+      "installButton": "Installa",
+      "dismiss": "Non ora",
+      "iosTitle": "Aggiungi alla schermata Home",
+      "iosInstructions": "Tocca il pulsante Condividi, quindi scegli \"Aggiungi alla schermata Home\"."
+    },
+    "modeBanner": {
+      "title": "Stai usando Gallium come app",
+      "description": "Il tuo lavoro viene salvato su questo dispositivo e si sincronizza automaticamente quando sei online. Alcune sezioni richiedono ancora una connessione.",
+      "dismiss": "Ho capito"
+    }
   }
 }

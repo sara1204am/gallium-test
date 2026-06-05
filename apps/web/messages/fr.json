@@ -6970,5 +6970,28 @@
       "reconnecting": "Reconnexion…",
       "disconnected": "Hors ligne — mises à jour en direct indisponibles. Reconnexion…"
     }
+  },
+  "pwa": {
+    "updateToast": {
+      "message": "Une nouvelle version est disponible.",
+      "updateNow": "Mettre à jour",
+      "later": "Plus tard",
+      "blockingTitle": "Modifications non synchronisées",
+      "blockingMessage": "Vous avez {count, plural, one {# modification} other {# modifications}} non synchronisée(s). Mettre à jour quand même ?",
+      "updateAnyway": "Mettre à jour quand même"
+    },
+    "install": {
+      "title": "Installer Gallium",
+      "description": "Installez l'application pour un accès plus rapide et une utilisation hors ligne.",
+      "installButton": "Installer",
+      "dismiss": "Pas maintenant",
+      "iosTitle": "Ajouter à l'écran d'accueil",
+      "iosInstructions": "Appuyez sur le bouton Partager, puis choisissez \"Sur l'écran d'accueil\"."
+    },
+    "modeBanner": {
+      "title": "Vous utilisez Gallium en tant qu'application",
+      "description": "Votre travail est enregistré sur cet appareil et se synchronise automatiquement lorsque vous êtes en ligne. Certaines sections nécessitent encore une connexion.",
+      "dismiss": "Compris"
+    }
   }
 }
