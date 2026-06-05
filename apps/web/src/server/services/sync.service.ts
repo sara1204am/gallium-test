@@ -9,9 +9,14 @@
 //
 // This module is registry-driven: only entity types declared in SYNC_REGISTRY
 // can be synced. Adding a new type means a new entry + its repository hooks.
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../http/context';
-import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
+import { ConflictError, ForbiddenError, NotFoundError, NotImplementedError } from '../http/errors';
+import {
+  type CriticalSyncEntityType,
+  SYNC_REGISTRY,
+  isCriticalSyncEntity,
+} from './sync-registry';
 import {
   findApplied,
   findSnapshotAtVersion,
@@ -27,38 +32,12 @@ import {
 
 const MAX_VERSION_SKEW = 50;
 
-export type SyncEntityType = 'beneficiary';
-
-export const SYNC_REGISTRY: Record<
-  SyncEntityType,
-  {
-    /** Whitelisted writable fields. Anything else in `op.fields` is dropped. */
-    fields: readonly string[];
-    /** Office-scope predicate — false means the user can't touch this row. */
-    canAccess: (claims: { roles: string[]; officeIds: string[] }, row: { officeId: string | null }) => boolean;
-  }
-> = {
-  beneficiary: {
-    fields: [
-      'firstName',
-      'lastName',
-      'email',
-      'genderCt',
-      'gradeLevel',
-      'cityCt',
-      'teacherCt',
-      'birthDate',
-      'photo',
-      'status',
-      'officeId',
-    ] as const,
-    canAccess: (claims, row) => {
-      if (claims.officeIds.includes('*')) return true;
-      if (!row.officeId) return false;
-      return claims.officeIds.includes(row.officeId);
-    },
-  },
-};
+// The set of entity types this service can apply. Sourced from the server
+// registry (REG-001) so adding an entity means adding it there, not here.
+// Re-exported for callers that previously imported `SyncEntityType`/`SYNC_REGISTRY`
+// from this module.
+export type SyncEntityType = CriticalSyncEntityType;
+export { SYNC_REGISTRY };
 
 // ─── Client op shape ─────────────────────────────────────────────────────────
 
@@ -220,6 +199,21 @@ export async function applyOp(
     // The client must not impersonate another author. The route already
     // pins authorId from the JWT before calling us; this is defence in depth.
     throw new ForbiddenError('sync_author_mismatch');
+  }
+
+  // Registry gate (REG-001). Unknown types are rejected; declared-but-not-yet-
+  // implemented CRITICAL entities (formResponse, dms, …) raise a clear
+  // NotImplementedError pointing at the F6 ticket that wires them up.
+  if (!isCriticalSyncEntity(op.entityType)) {
+    throw new NotImplementedError('sync_entity_unknown', {
+      message: `Unknown sync entityType '${op.entityType}'`,
+    });
+  }
+  const registryEntry = SYNC_REGISTRY[op.entityType];
+  if (!registryEntry.implemented) {
+    throw new NotImplementedError('sync_entity_not_implemented', {
+      message: `${op.entityType} sync is implemented in ${registryEntry.implementedBy}`,
+    });
   }
 
   if (op.kind === 'create') return applyCreate(ctx, deps, op);

@@ -6,8 +6,16 @@
 //   base != current && proposed == base    → drop (this client never changed it)
 //   base != current && current != proposed → CONFLICT
 //   all three equal                         → drop (no-op)
-import { describe, expect, it } from 'vitest';
-import { threeWayMerge } from './sync.service';
+import { describe, expect, it, vi } from 'vitest';
+import type { RequestContext } from '../http/context';
+import { NotImplementedError } from '../http/errors';
+import { applyOp, threeWayMerge, type SyncOp } from './sync.service';
+import {
+  assertRegistryIntegrity,
+  CRITICAL_ENTITY_TYPES,
+  SYNC_REGISTRY,
+  isCriticalSyncEntity,
+} from './sync-registry';
 
 describe('threeWayMerge', () => {
   it('accepts a clean change (no concurrent edit)', () => {
@@ -123,5 +131,110 @@ describe('threeWayMerge', () => {
     );
     expect(out.accept).toEqual({ lastName: 'Smith' });
     expect(out.conflicts).toEqual([]);
+  });
+});
+
+// ─── REG-001: server-side sync registry ──────────────────────────────────────
+
+describe('SYNC_REGISTRY (REG-001)', () => {
+  it('declares the 5 CRITICAL entities', () => {
+    expect(CRITICAL_ENTITY_TYPES.sort()).toEqual(
+      [
+        'beneficiary',
+        'beneficiaryFormAssignment',
+        'dms',
+        'formResponse',
+        'subjectConsentAcceptance',
+      ].sort(),
+    );
+  });
+
+  it('every entity declares writable fields and an access predicate', () => {
+    for (const type of CRITICAL_ENTITY_TYPES) {
+      const entry = SYNC_REGISTRY[type];
+      expect(entry.fields.length).toBeGreaterThan(0);
+      expect(typeof entry.canAccess).toBe('function');
+    }
+  });
+
+  it('only beneficiary is implemented in F0', () => {
+    expect(SYNC_REGISTRY.beneficiary.implemented).toBe(true);
+    expect(SYNC_REGISTRY.formResponse.implemented).toBe(false);
+  });
+
+  it('assertRegistryIntegrity passes for the real registry', () => {
+    expect(() => assertRegistryIntegrity()).not.toThrow();
+  });
+
+  it('isCriticalSyncEntity narrows known/unknown types', () => {
+    expect(isCriticalSyncEntity('beneficiary')).toBe(true);
+    expect(isCriticalSyncEntity('not_a_real_entity')).toBe(false);
+  });
+
+  it('beneficiary canAccess honours office scope and the * wildcard', () => {
+    const can = SYNC_REGISTRY.beneficiary.canAccess;
+    expect(can({ roles: [], officeIds: ['*'] }, { officeId: 'o1' })).toBe(true);
+    expect(can({ roles: [], officeIds: ['o1'] }, { officeId: 'o1' })).toBe(true);
+    expect(can({ roles: [], officeIds: ['o2'] }, { officeId: 'o1' })).toBe(false);
+    expect(can({ roles: [], officeIds: ['o1'] }, { officeId: null })).toBe(false);
+  });
+});
+
+describe('applyOp registry gate (REG-001)', () => {
+  function makeCtx() {
+    const tx = {
+      beneficiary: { findUnique: vi.fn().mockResolvedValue(null) },
+      sync_op_log: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      $transaction: vi.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
+    };
+    return {
+      ctx: { prisma } as unknown as RequestContext,
+      prisma,
+      findUnique: tx.beneficiary.findUnique,
+    };
+  }
+
+  const deps = { authorId: 'u1', roles: [], officeIds: ['*'] };
+
+  function op(overrides: Partial<SyncOp>): SyncOp {
+    return {
+      opId: 'op-12345678',
+      entityType: 'beneficiary',
+      entityId: 'ben-1',
+      kind: 'update',
+      fields: { firstName: 'Ana' },
+      baseVersion: 1,
+      authorId: 'u1',
+      authoredAt: 1_700_000_000_000,
+      ...overrides,
+    };
+  }
+
+  it('beneficiary passes the gate and reaches the DB transaction (flow unchanged)', async () => {
+    // findApplied reads sync_op_log; provide it on the prisma mock used by the
+    // repository. The repository imports prisma from ctx, so stub the call.
+    const { ctx, prisma } = makeCtx();
+    (prisma as unknown as { sync_op_log: { findUnique: ReturnType<typeof vi.fn> } }).sync_op_log = {
+      findUnique: vi.fn().mockResolvedValue(null),
+    };
+    // A clean update on a missing row throws NotFoundError (entity_not_found) —
+    // that proves we reached applyUpdate's DB read, not the registry gate.
+    await expect(applyOp(ctx, deps, op({ kind: 'update' }))).rejects.toMatchObject({
+      code: 'entity_not_found',
+    });
+  });
+
+  it('formResponse raises NotImplementedError pointing at REG-002', async () => {
+    const { ctx, prisma } = makeCtx();
+    (prisma as unknown as { sync_op_log: { findUnique: ReturnType<typeof vi.fn> } }).sync_op_log = {
+      findUnique: vi.fn().mockResolvedValue(null),
+    };
+    const promise = applyOp(ctx, deps, op({ entityType: 'formResponse' }));
+    await expect(promise).rejects.toBeInstanceOf(NotImplementedError);
+    await expect(promise).rejects.toMatchObject({
+      details: { message: expect.stringContaining('REG-002') },
+    });
   });
 });
