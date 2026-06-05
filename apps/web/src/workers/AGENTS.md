@@ -9,8 +9,16 @@ on the main thread and **not** on the server.
   (`src/lib/sync/sync-engine.core.ts`). Serves two runtimes from one compiled
   module: a `SharedWorker` (one engine per origin; preferred) and a dedicated
   `Worker` (one engine per tab; fallback). Exposes the `SyncApi` via Comlink.
-- `shared/worker-protocol.ts` — the Comlink `SyncApi` contract shared by the
-  worker and the main-thread shim (`src/lib/sync/sync.client.ts`).
+- `opfs.worker.ts` — the OPFS file-blob host (UPL-002). Reads/writes blobs in
+  the Origin Private File System using the synchronous
+  `FileSystemSyncAccessHandle` (worker-only) with an async writable fallback.
+  Exposes `OpfsApi` via Comlink; the bridge is `src/lib/opfs/worker-bridge.ts`.
+- `upload.worker.ts` — the upload retry loop (UPL-004). Drains the `uploadOp`
+  queue: presign → XHR PUT (from the OPFS blob) → mark done → prune blob, with
+  exponential backoff and a dead-letter after 5 attempts.
+- `shared/worker-protocol.ts` — the Comlink `SyncApi` + `OpfsApi` contracts
+  shared by the workers and their main-thread shims
+  (`src/lib/sync/sync.client.ts`, `src/lib/opfs/worker-bridge.ts`).
 
 ## Conventions
 

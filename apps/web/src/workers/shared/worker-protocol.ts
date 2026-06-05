@@ -40,3 +40,32 @@ export interface SyncApi {
    */
   on(cb: (event: SyncEvent) => void): Promise<() => void>;
 }
+
+// ─── OPFS worker contract (UPL-002) ──────────────────────────────────────────
+// The OPFS worker (`workers/opfs.worker.ts`) reads/writes file blobs in the
+// Origin Private File System off the main thread, using the synchronous
+// `FileSystemSyncAccessHandle` when available (only valid inside a worker) and
+// falling back to the async writable stream otherwise. Bytes cross the Comlink
+// boundary as `ArrayBuffer` (transferable / structured-cloneable); the bridge
+// (`lib/opfs/worker-bridge.ts`) wraps a dedicated Worker with `Comlink.wrap`.
+
+/** One blob entry returned by {@link OpfsApi.listBlobs}. */
+export interface OpfsBlobEntry {
+  path: string;
+  size: number;
+}
+
+export interface OpfsApi {
+  /**
+   * Write `data` at `path` (POSIX-style, '/'-separated). Intermediate
+   * directories are created. Prefers `FileSystemSyncAccessHandle`; falls back to
+   * the async writable stream (and warns once) when the sync handle is absent.
+   */
+  writeBlob(path: string, data: ArrayBuffer): Promise<void>;
+  /** Read the blob at `path`; rejects if it does not exist. */
+  readBlob(path: string): Promise<ArrayBuffer>;
+  /** Delete the blob at `path`; no-op if it does not exist. */
+  deleteBlob(path: string): Promise<void>;
+  /** List file blobs directly under `prefix` (non-recursive). */
+  listBlobs(prefix: string): Promise<OpfsBlobEntry[]>;
+}
