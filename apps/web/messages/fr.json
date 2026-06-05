@@ -5528,7 +5528,8 @@
         "scanning": "Analyse des virus…",
         "clean": "Prêt",
         "infected": "Menace détectée",
-        "error": "Erreur"
+        "error": "Erreur",
+        "pending": "En file d’attente hors ligne — sera téléversé à la reconnexion"
       },
       "progressSummary": "{done} sur {total} fichiers téléchargés",
       "allDone": "Tous les fichiers téléchargés.",

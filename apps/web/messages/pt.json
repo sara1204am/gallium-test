@@ -5528,7 +5528,8 @@
         "scanning": "Verificando vírus…",
         "clean": "Pronto",
         "infected": "Ameaça detectada",
-        "error": "Erro"
+        "error": "Erro",
+        "pending": "Na fila offline — será enviado ao reconectar"
       },
       "progressSummary": "{done} de {total} arquivos enviados",
       "allDone": "Todos os arquivos foram enviados.",

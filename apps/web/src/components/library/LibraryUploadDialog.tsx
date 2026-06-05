@@ -339,6 +339,8 @@ function stateKey(state: UploadFileState): string {
       return 'infected';
     case 'error':
       return 'error';
+    case 'pending':
+      return 'pending';
   }
 }
 

@@ -5528,7 +5528,8 @@
         "scanning": "Scansione dei virus…",
         "clean": "Pronto",
         "infected": "Minaccia rilevata",
-        "error": "Errore"
+        "error": "Errore",
+        "pending": "In coda offline: verrà caricato alla riconnessione"
       },
       "progressSummary": "{done} di {total} file caricati",
       "allDone": "Tutti i file caricati.",

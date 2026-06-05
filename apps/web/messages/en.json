@@ -6478,7 +6478,8 @@
         "scanning": "Scanning for viruses…",
         "clean": "Ready",
         "infected": "Threat detected",
-        "error": "Failed"
+        "error": "Failed",
+        "pending": "Queued offline — will upload when reconnected"
       },
       "progressSummary": "{done} of {total} files uploaded",
       "allDone": "All files uploaded.",

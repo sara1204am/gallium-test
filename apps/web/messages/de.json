@@ -5528,7 +5528,8 @@
         "scanning": "Wird auf Viren gescannt…",
         "clean": "Bereit",
         "infected": "Bedrohung erkannt",
-        "error": "Fehler"
+        "error": "Fehler",
+        "pending": "Offline in Warteschlange – wird beim Wiederverbinden hochgeladen"
       },
       "progressSummary": "{done} von {total} Dateien hochgeladen",
       "allDone": "Alle Dateien hochgeladen.",

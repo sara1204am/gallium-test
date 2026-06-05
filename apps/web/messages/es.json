@@ -5528,7 +5528,8 @@
         "scanning": "Escaneando virus…",
         "clean": "Listo",
         "infected": "Amenaza detectada",
-        "error": "Error"
+        "error": "Error",
+        "pending": "En cola sin conexión: se subirá al reconectar"
       },
       "progressSummary": "{done} de {total} archivos subidos",
       "allDone": "Todos los archivos subidos.",
