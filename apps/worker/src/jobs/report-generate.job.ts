@@ -147,6 +147,22 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       await putFile(s3Key, fileBuffer, contentType);
       await job.updateProgress(90);
 
+      // External DocuSeal signature (PDF only). Runs BEFORE we mark the report
+      // `done` so the ReportSignature row (pending/failed) already exists when the
+      // web sees status='done' and queries the signature — otherwise the client's
+      // status check races ahead of the row and reports "no signature".
+      // Self-contained + non-throwing: a DocuSeal failure marks the signature
+      // `failed` but never blocks the already-rendered report from completing.
+      if (template.requiresDocusealSignature && extension === 'pdf') {
+        await createSignatureForReport({
+          generatedReportId,
+          templateId,
+          userId,
+          pdfBuffer: fileBuffer,
+          reportName: template.name,
+        });
+      }
+
       await prisma.generatedReport.update({
         where: { id: generatedReportId },
         data: {
@@ -158,19 +174,6 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           signerUserId,
         },
       });
-
-      // External DocuSeal signature (PDF only). Self-contained + non-throwing:
-      // a failure here marks the signature `failed` but never affects the
-      // already-persisted, `done` report.
-      if (template.requiresDocusealSignature && extension === 'pdf') {
-        await createSignatureForReport({
-          generatedReportId,
-          templateId,
-          userId,
-          pdfBuffer: fileBuffer,
-          reportName: template.name,
-        });
-      }
 
       await job.updateProgress(100);
       logger.info({ jobId: job.id, generatedReportId, hash }, 'report-generate: done');

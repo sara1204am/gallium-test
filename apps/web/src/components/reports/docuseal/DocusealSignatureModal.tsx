@@ -19,6 +19,9 @@ interface DocusealSignatureModalProps {
   visible: boolean;
   onHide: () => void;
   onRetry?: () => void;
+  // Fired whenever the live signature status changes (so a parent can mirror it,
+  // e.g. an indicator in the generation dialog).
+  onStatusChange?: (status: SignatureState['status']) => void;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -29,10 +32,23 @@ export function DocusealSignatureModal({
   visible,
   onHide,
   onRetry,
+  onStatusChange,
 }: DocusealSignatureModalProps) {
   const t = useTranslations('reports.docuseal');
   const [state, setState] = useState<SignatureState>({ status: 'pending', signUrl: initialSignUrl });
   const wsRef = useRef<WebSocket | null>(null);
+
+  // Notify the parent on each real status transition (ref-guarded to avoid loops
+  // when the parent passes a fresh callback identity every render).
+  const onStatusChangeRef = useRef(onStatusChange);
+  onStatusChangeRef.current = onStatusChange;
+  const prevStatusRef = useRef<SignatureState['status'] | null>(null);
+  useEffect(() => {
+    if (prevStatusRef.current !== state.status) {
+      prevStatusRef.current = state.status;
+      onStatusChangeRef.current?.(state.status);
+    }
+  }, [state.status]);
 
   const refresh = useCallback(async () => {
     try {

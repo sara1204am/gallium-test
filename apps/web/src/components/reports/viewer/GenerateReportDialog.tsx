@@ -15,6 +15,7 @@ interface TemplateDetail {
   name: string;
   datasources?: Datasource[];
   parameters?: ParameterDef[];
+  requiresDocusealSignature?: boolean;
 }
 
 async function fetchTemplateDetail(id: string): Promise<TemplateDetail | null> {
@@ -50,6 +51,10 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
   );
   const declaredParams: ParameterDef[] = detail?.parameters ?? [];
   const datasource = datasources[0];
+  // Whether this template routes through the DocuSeal signature flow. The
+  // authoritative signal is the template flag — the per-report signature row is
+  // written by the worker and may not exist the instant the report turns 'done'.
+  const requiresDocuseal = detail?.requiresDocusealSignature ?? false;
 
   // Match the generate route's ParamsMap shape (keyed by datasource id); the
   // resolver also accepts a flat map for templates without a declared datasource.
@@ -94,21 +99,35 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
         if (cancelled) return;
         const data = res.ok ? ((await res.json()) as { status: string; signUrl?: string }) : null;
         if (cancelled) return;
-        setSigStatus(data?.status ?? 'none');
-        if (data?.status === 'pending') {
-          setSigModal({ open: true, signUrl: data.signUrl });
+        // For a DocuSeal-required template, a missing/none row means the worker
+        // hasn't written it yet (timing) — treat it as 'pending' and let the
+        // modal's WS/poll resolve the real state, instead of opening the PDF.
+        const fetched = data?.status ?? 'none';
+        const effective = requiresDocuseal && fetched === 'none' ? 'pending' : fetched;
+        setSigStatus(effective);
+        if (effective === 'pending') {
+          setSigModal({ open: true, signUrl: data?.signUrl });
           setSigGate('sign');
         } else {
           setSigGate('open-pdf');
         }
       } catch {
-        if (!cancelled) setSigGate('open-pdf');
+        if (cancelled) return;
+        // Network error on the check: don't surface the unsigned PDF for a
+        // signature-required report — open the modal (it retries) instead.
+        if (requiresDocuseal) {
+          setSigStatus('pending');
+          setSigModal({ open: true });
+          setSigGate('sign');
+        } else {
+          setSigGate('open-pdf');
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [status, generatedReportId]);
+  }, [status, generatedReportId, requiresDocuseal]);
 
   // Auto-open the PDF tab on completion — but only once the signature gate has
   // cleared it (no pending signature). When signing is required the modal is
@@ -195,6 +214,7 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
             setSigModal({ open: false });
             void generate();
           }}
+          onStatusChange={(s) => setSigStatus(requiresDocuseal && s === 'none' ? 'pending' : s)}
         />
       )}
     </Dialog>
