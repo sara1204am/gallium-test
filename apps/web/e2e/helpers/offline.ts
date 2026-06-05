@@ -10,11 +10,27 @@ import type { BrowserContext, Page } from '@playwright/test';
 /** Cut the browser context off the network (emulates losing connectivity). */
 export async function goOffline(ctx: BrowserContext): Promise<void> {
   await ctx.setOffline(true);
+  // CDP setOffline does not reliably flip `navigator.onLine` or fire the
+  // `offline` event in headless Chromium, so the app's connectivity layer may
+  // not enter offline mode. Force it on every open page so `selectBackend()`
+  // routes writes to the outbox and the connectivity banner appears.
+  for (const page of ctx.pages()) {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+      window.dispatchEvent(new Event('offline'));
+    });
+  }
 }
 
 /** Restore the browser context's network (emulates reconnecting). */
 export async function goOnline(ctx: BrowserContext): Promise<void> {
   await ctx.setOffline(false);
+  for (const page of ctx.pages()) {
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+      window.dispatchEvent(new Event('online'));
+    });
+  }
 }
 
 /**
