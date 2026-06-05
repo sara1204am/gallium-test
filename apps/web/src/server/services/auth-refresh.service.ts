@@ -1,0 +1,170 @@
+// Refresh-token service (Sync v2 / F4, AUTH-002).
+//
+// Opaque, DB-backed refresh tokens with rotation + family (reuse) revocation.
+// This replaces the stateless JWT refresh flow (`auth.service.refresh`) for the
+// new `/api/auth/refresh` endpoint: on every use the presented token is
+// revoked (`revokedReason='rotated'`) and a fresh token is issued in the same
+// `familyId`. Re-using an already-revoked token is treated as theft — the
+// whole family is revoked (`revokedReason='compromised'`) and a
+// `CompromiseDetectedError` is thrown.
+//
+// Concurrency: the rotate path runs the find→revoke→create sequence inside a
+// single transaction and gates the new token on an optimistic
+// `revokeIfActive` (UPDATE ... WHERE revoked_at IS NULL) count. If two requests
+// race with the same token, only one observes count===1 and issues a new
+// token; the other observes count===0, treats it as reuse, and revokes the
+// family.
+import type { Prisma, PrismaClient } from '@prisma/client';
+import {
+  createRefreshToken,
+  findByTokenHash,
+  revokeAllForUser as revokeAllForUserRepo,
+  revokeFamily,
+  revokeIfActive,
+} from '../repositories/refresh-token.repository';
+import {
+  generateFamilyId,
+  generateOpaqueToken,
+  hashIp,
+  hashToken,
+} from '../auth/refresh';
+import { env } from '../env';
+import { logger } from '../logger';
+
+const REFRESH_TTL_MS = env.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
+
+export interface RefreshTokenInput {
+  userId: string;
+  userAgent: string;
+  ip: string;
+  /** Reuse an existing family (rotation). Omit to start a new family (login). */
+  familyId?: string;
+}
+
+export interface RefreshTokenOutput {
+  token: string; // opaque; sent to the client (cookie value)
+  familyId: string; // for cascade revocation
+  expiresAt: Date;
+}
+
+export interface RotateResult extends RefreshTokenOutput {
+  userId: string;
+}
+
+export class CompromiseDetectedError extends Error {
+  constructor(msg = 'refresh_compromised') {
+    super(msg);
+    this.name = 'CompromiseDetectedError';
+  }
+}
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+interface IssueCtx {
+  userId: string;
+  userAgent: string;
+  ip: string;
+  familyId: string;
+}
+
+async function issue(db: Db, ctx: IssueCtx): Promise<RefreshTokenOutput> {
+  const token = generateOpaqueToken();
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
+  await createRefreshToken(db, {
+    userId: ctx.userId,
+    familyId: ctx.familyId,
+    tokenHash: hashToken(token),
+    userAgent: ctx.userAgent.slice(0, 500) || null,
+    ipHash: ctx.ip ? hashIp(ctx.ip) : null,
+    expiresAt,
+  });
+  return { token, familyId: ctx.familyId, expiresAt };
+}
+
+/**
+ * Mint a brand-new refresh token in a fresh family. Called at login/signup.
+ */
+export async function generateRefreshToken(
+  prisma: PrismaClient,
+  input: RefreshTokenInput,
+): Promise<RefreshTokenOutput> {
+  return issue(prisma, {
+    userId: input.userId,
+    userAgent: input.userAgent,
+    ip: input.ip,
+    familyId: input.familyId ?? generateFamilyId(),
+  });
+}
+
+/**
+ * Rotate a refresh token. Revokes the presented token and issues a new one in
+ * the same family. Throws `CompromiseDetectedError` (and cascade-revokes the
+ * family) if the presented token is missing, expired, or already revoked.
+ */
+export async function rotateRefreshToken(
+  prisma: PrismaClient,
+  oldToken: string,
+  ctx: { userAgent: string; ip: string },
+): Promise<RotateResult> {
+  const oldHash = hashToken(oldToken);
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await findByTokenHash(tx, oldHash);
+    const now = new Date();
+
+    // Missing token → nothing to revoke, but still suspicious. Reject.
+    if (!existing) {
+      logger.warn('refresh: token not found, rejecting');
+      throw new CompromiseDetectedError();
+    }
+
+    // Expired or already-revoked → reuse-detection. Revoke the whole family.
+    if (existing.expiresAt < now || existing.revokedAt) {
+      await revokeFamily(tx, existing.familyId, 'compromised', now);
+      logger.error(
+        { familyId: existing.familyId, userId: existing.userId },
+        'refresh: reuse detected, family revoked',
+      );
+      throw new CompromiseDetectedError();
+    }
+
+    // Optimistic-concurrency revoke: only one racing caller flips revoked_at.
+    const revoked = await revokeIfActive(tx, oldHash, 'rotated', now);
+    if (revoked === 0) {
+      // Lost the race — another request already rotated this exact token.
+      // Treat as reuse and revoke the family.
+      await revokeFamily(tx, existing.familyId, 'compromised', now);
+      logger.error(
+        { familyId: existing.familyId, userId: existing.userId },
+        'refresh: concurrent reuse detected, family revoked',
+      );
+      throw new CompromiseDetectedError();
+    }
+
+    const fresh = await issue(tx, {
+      userId: existing.userId,
+      userAgent: ctx.userAgent,
+      ip: ctx.ip,
+      familyId: existing.familyId,
+    });
+    return { ...fresh, userId: existing.userId };
+  });
+}
+
+/** Revoke every live refresh token for a user (logout-all / force-logout). */
+export async function revokeAllForUser(
+  prisma: PrismaClient,
+  userId: string,
+  reason: string,
+): Promise<void> {
+  await revokeAllForUserRepo(prisma, userId, reason, new Date());
+}
+
+/** Revoke a single presented refresh token (logout). Best-effort. */
+export async function revokeRefreshToken(
+  prisma: PrismaClient,
+  token: string,
+  reason: string,
+): Promise<void> {
+  await revokeIfActive(prisma, hashToken(token), reason, new Date());
+}

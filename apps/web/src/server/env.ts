@@ -15,6 +15,11 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('1d'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  // Sync v2 (F4) — opaque DB-backed refresh tokens. The access JWT drops to
+  // 15 min and is silently refreshed (lib/auth/refresh-client.ts); the opaque
+  // refresh token lives 30 d and rotates on every use.
+  ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   // CSRF uses double-submit cookie (cookie value echoed in X-CSRF-Token header);
   // no server-side secret is required. CSRF_SECRET has been removed from the
   // schema — any existing .env entries are silently ignored by the app.

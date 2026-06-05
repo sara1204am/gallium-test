@@ -1,0 +1,168 @@
+// AUTH-002 — refresh-token rotation + family revocation.
+//
+// Unit-level: the repository layer is mocked, so these tests exercise the
+// service's rotation / reuse-detection / concurrency logic without a DB.
+// The `prisma.$transaction(cb)` is stubbed to invoke its callback with a fake
+// `tx` (the same mocked repo functions ignore the client arg).
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// ─── Mocks (hoisted before the source import) ─────────────────────────────────
+
+vi.mock('@/server/logger', () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), child: vi.fn().mockReturnThis() },
+}));
+
+const repo = {
+  createRefreshToken: vi.fn(),
+  findByTokenHash: vi.fn(),
+  revokeIfActive: vi.fn(),
+  revokeFamily: vi.fn(),
+  revokeAllForUser: vi.fn(),
+};
+vi.mock('@/server/repositories/refresh-token.repository', () => ({
+  createRefreshToken: (...a: unknown[]) => repo.createRefreshToken(...a),
+  findByTokenHash: (...a: unknown[]) => repo.findByTokenHash(...a),
+  revokeIfActive: (...a: unknown[]) => repo.revokeIfActive(...a),
+  revokeFamily: (...a: unknown[]) => repo.revokeFamily(...a),
+  revokeAllForUser: (...a: unknown[]) => repo.revokeAllForUser(...a),
+}));
+
+import {
+  CompromiseDetectedError,
+  generateRefreshToken,
+  revokeAllForUser,
+  rotateRefreshToken,
+} from '@/server/services/auth-refresh.service';
+import { hashToken } from '@/server/auth/refresh';
+
+// Fake prisma whose $transaction simply runs the callback with a sentinel tx.
+const tx = { __tx: true };
+const prisma = {
+  $transaction: vi.fn(async (cb: (t: unknown) => Promise<unknown>) => cb(tx)),
+} as never;
+
+const ctx = { userAgent: 'jest', ip: '10.0.0.1' };
+
+function liveRow(over: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: 'rt-1',
+    userId: 'user-1',
+    familyId: 'fam-1',
+    tokenHash: 'hash',
+    userAgent: 'jest',
+    ipHash: 'iphash',
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + 86_400_000),
+    revokedAt: null,
+    revokedReason: null,
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  repo.createRefreshToken.mockResolvedValue(liveRow());
+});
+
+describe('generateRefreshToken', () => {
+  it('issues a token in a new family with an expiry ~30 days out', async () => {
+    const out = await generateRefreshToken(prisma, {
+      userId: 'user-1',
+      userAgent: 'jest',
+      ip: '10.0.0.1',
+    });
+    expect(out.token).toMatch(/^[A-Za-z0-9_-]+$/); // base64url
+    expect(out.familyId).toMatch(/^[0-9a-f]{32}$/);
+    const days = (out.expiresAt.getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29);
+    expect(days).toBeLessThanOrEqual(30.001);
+    // The stored hash must equal SHA-256 of the returned token.
+    const created = repo.createRefreshToken.mock.calls[0]?.[1] as { tokenHash: string };
+    expect(created.tokenHash).toBe(hashToken(out.token));
+  });
+});
+
+describe('rotateRefreshToken — happy path', () => {
+  it('revokes the old token (reason=rotated) and issues a new one in the same family', async () => {
+    repo.findByTokenHash.mockResolvedValue(liveRow());
+    repo.revokeIfActive.mockResolvedValue(1); // won the race
+
+    const out = await rotateRefreshToken(prisma, 'old-token', ctx);
+
+    expect(out.userId).toBe('user-1');
+    expect(out.familyId).toBe('fam-1');
+    expect(repo.revokeIfActive).toHaveBeenCalledWith(
+      tx,
+      hashToken('old-token'),
+      'rotated',
+      expect.any(Date),
+    );
+    expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+    expect(repo.revokeFamily).not.toHaveBeenCalled();
+  });
+});
+
+describe('rotateRefreshToken — reuse detection', () => {
+  it('throws + revokes the family (compromised) when the token is already revoked', async () => {
+    repo.findByTokenHash.mockResolvedValue(liveRow({ revokedAt: new Date() }));
+
+    await expect(rotateRefreshToken(prisma, 'reused', ctx)).rejects.toBeInstanceOf(
+      CompromiseDetectedError,
+    );
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('throws + revokes the family when the token is expired', async () => {
+    repo.findByTokenHash.mockResolvedValue(
+      liveRow({ expiresAt: new Date(Date.now() - 1000) }),
+    );
+
+    await expect(rotateRefreshToken(prisma, 'stale', ctx)).rejects.toBeInstanceOf(
+      CompromiseDetectedError,
+    );
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+  });
+
+  it('throws (no family known) when the token does not exist at all', async () => {
+    repo.findByTokenHash.mockResolvedValue(null);
+
+    await expect(rotateRefreshToken(prisma, 'ghost', ctx)).rejects.toBeInstanceOf(
+      CompromiseDetectedError,
+    );
+    expect(repo.revokeFamily).not.toHaveBeenCalled();
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('rotateRefreshToken — concurrency', () => {
+  it('the loser of a same-token race gets a compromise + family revocation', async () => {
+    // Both callers see a live row...
+    repo.findByTokenHash.mockResolvedValue(liveRow());
+    // ...but only the winner flips revoked_at (count===1); loser sees count===0.
+    repo.revokeIfActive.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+
+    const winner = await rotateRefreshToken(prisma, 'shared', ctx);
+    expect(winner.token).toBeTruthy();
+
+    await expect(rotateRefreshToken(prisma, 'shared', ctx)).rejects.toBeInstanceOf(
+      CompromiseDetectedError,
+    );
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    // Only the winner created a new token.
+    expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('revokeAllForUser', () => {
+  it('delegates to the repository with the given reason', async () => {
+    repo.revokeAllForUser.mockResolvedValue(3);
+    await revokeAllForUser(prisma, 'user-9', 'force_logout');
+    expect(repo.revokeAllForUser).toHaveBeenCalledWith(
+      prisma,
+      'user-9',
+      'force_logout',
+      expect.any(Date),
+    );
+  });
+});
