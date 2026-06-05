@@ -546,25 +546,20 @@ export function AlertListClient() {
       {selCount > 0 && (
         <div className="g-bulkbar">
           <span className="count">{t('bulk.selected', { count: selCount })}</span>
+          <span className="grow" />
           <button
             type="button"
-            className="g-btn g-btn-secondary g-btn-sm"
             onClick={() => bulkReadMutation.mutate(Array.from(selected))}
             disabled={bulkReadMutation.isPending}
           >
             <Icon name="checkCircle" size={15} />
             {t('actions.markRead')}
           </button>
-          <button
-            type="button"
-            className="g-btn g-btn-danger-soft g-btn-sm"
-            onClick={confirmBulkDelete}
-            disabled={bulkDeleteMutation.isPending}
-          >
+          <button type="button" className="danger" onClick={confirmBulkDelete} disabled={bulkDeleteMutation.isPending}>
             <Icon name="trash" size={15} />
             {t('actions.delete')}
           </button>
-          <button type="button" className="g-btn g-btn-text g-btn-sm" onClick={clearSelection}>
+          <button type="button" className="clear" onClick={clearSelection}>
             {t('bulk.clear')}
           </button>
         </div>

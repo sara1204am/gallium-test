@@ -314,8 +314,8 @@
    ============================================================ */
 .g-tag {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11.5px; font-weight: 600; line-height: 1;
-  padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; line-height: 1.5;
+  padding: 2px 9px; border-radius: 99px; white-space: nowrap;
 }
 .g-tag .g-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .g-tag-message      { color: var(--g-type-message); background: var(--g-type-message-bg); }
@@ -397,12 +397,30 @@ textarea.g-input { resize: vertical; min-height: 110px; line-height: 1.55; }
 .g-check.checked { background: var(--g-primary); border-color: var(--g-primary); color: #fff; }
 .g-check.indeterminate { background: var(--g-primary); border-color: var(--g-primary); color: #fff; }
 
+/* Bulk bar — dark floating pill, sticky bottom-center (evolved to the
+   prototype; single source of truth across Alerts + DataBrowser). */
 .g-bulkbar {
-  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
-  background: var(--g-primary-soft); border: 1px solid var(--g-primary-soft-2);
-  border-radius: var(--g-radius); margin-bottom: 12px; animation: gSlideDown .18s var(--g-ease);
+  position: sticky; bottom: 16px; z-index: 50; margin: 14px auto 0; max-width: 680px;
+  background: var(--g-text); color: #fff; border-radius: 99px; box-shadow: var(--g-shadow-lg);
+  display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 18px;
+  animation: gSlideDown .18s var(--g-ease);
 }
-.g-bulkbar .count { font-size: 13px; font-weight: 600; color: var(--g-primary); margin-right: auto; }
+[data-mode="dark"] .g-bulkbar { background: var(--g-surface-raised); border: 1px solid var(--g-border); }
+.g-bulkbar .count { font-size: 13.5px; font-weight: 600; }
+.g-bulkbar .grow { flex: 1 1 auto; }
+.g-bulkbar button {
+  height: 32px; padding-inline: 13px; border-radius: 99px; border: none; cursor: pointer;
+  font-size: 13px; font-weight: 600; background: rgba(255,255,255,.14); color: #fff;
+  display: inline-flex; align-items: center; gap: 7px; transition: background .12s;
+}
+.g-bulkbar button:hover { background: rgba(255,255,255,.24); }
+.g-bulkbar button:disabled { opacity: .5; cursor: not-allowed; }
+.g-bulkbar button.primary { background: var(--g-primary); }
+.g-bulkbar button.primary:hover { background: var(--g-primary-hover); }
+.g-bulkbar button.danger { background: var(--g-danger); }
+.g-bulkbar button.danger:hover { filter: brightness(.94); }
+.g-bulkbar .clear { background: none; color: rgba(255,255,255,.7); padding: 6px; }
+.g-bulkbar .clear:hover { background: rgba(255,255,255,.14); color: #fff; }
 @keyframes gSlideDown { from { transform: translateY(-6px); } to { transform: none; } }
 
 /* ============================================================
