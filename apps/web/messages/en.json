@@ -1106,7 +1106,11 @@
     "copyTsv": "Copy",
     "viewsBtn": "Views",
     "clearFilters": "Clear filters",
-    "edit": "Edit",
+    "edit": {
+      "saved": "Change saved",
+      "saveError": "Couldn't save the change",
+      "bulkSaved": "{count} records updated"
+    },
     "filterApply": "Apply",
     "exportBtn": "Export",
     "explainWithAi": "Explain with AI",
@@ -1289,10 +1293,6 @@
       "table": "Table"
     },
     "filterCancel": "Cancel",
-    "pin": {
-      "pinRow": "Pin row",
-      "unpinRow": "Unpin row"
-    },
     "infiniteAllLoaded": "All rows loaded",
     "colFilter": {
       "title": "Filter · {column}",
@@ -1302,12 +1302,6 @@
       "clear": "Clear",
       "apply": "Apply",
       "noValues": "No values to filter"
-    },
-    "pinned": {
-      "heading": "Pinned ({count})",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
-      "unpin": "Unpin"
     }
   },
   "contactForm": {

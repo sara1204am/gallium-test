@@ -50,9 +50,6 @@ interface TableViewProps<R extends Row> {
   hasMore?: boolean;
   onLoadMore?: () => void;
   infiniteSentinelRef?: RefObject<HTMLDivElement | null>;
-  // row pinning
-  pinnedIds?: Set<string>;
-  onTogglePin?: (id: string) => void;
   // per-column header filters
   colFilters?: Record<string, unknown>;
   onColFilter?: (key: string, value: unknown) => void;
@@ -122,8 +119,6 @@ export function TableView<R extends Row>({
   hasMore,
   onLoadMore,
   infiniteSentinelRef,
-  pinnedIds,
-  onTogglePin,
   colFilters,
   onColFilter,
   isStale,
@@ -245,7 +240,7 @@ export function TableView<R extends Row>({
             {hasExpandableRows && <th className={cl.thCheck} aria-label={t('expand.columnAriaLabel')} />}
             {pinnedCols.map((col) => renderHeaderCol(col, true))}
             {unpinnedCols.map((col) => renderHeaderCol(col, false))}
-            {(rowActions || onTogglePin) && <th className={cl.th} />}
+            {rowActions && <th className={cl.th} />}
           </tr>
         </thead>
         <tbody>
@@ -382,49 +377,26 @@ export function TableView<R extends Row>({
                       />
                     </td>
                   ))}
-                  {(rowActions || onTogglePin) && (
+                  {rowActions && (
                     <td
                       className={cl.tdAction}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {onTogglePin && (() => {
-                        const isPinned = pinnedIds?.has(id) ?? false;
-                        return (
-                          <button
-                            type="button"
-                            className={`g-rowbtn${isPinned ? ' pinned' : ''}`}
-                            title={isPinned ? t('pin.unpinRow') : t('pin.pinRow')}
-                            aria-label={isPinned ? t('pin.unpinRow') : t('pin.pinRow')}
-                            aria-pressed={isPinned}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onTogglePin(id);
-                            }}
-                          >
-                            <span
-                              className={`pi ${isPinned ? 'pi-bookmark-fill' : 'pi-bookmark'}`}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        );
-                      })()}
-                      {rowActions && (
-                        <button
-                          type="button"
-                          className={cl.menuBtn}
-                          aria-label={t('rowActionsAriaLabel')}
-                          onClick={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setOpenMenu((prev) =>
-                              prev?.id === id
-                                ? null
-                                : { id, x: rect.right - 140, y: rect.bottom + 4 }
-                            );
-                          }}
-                        >
-                          ⋮
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className={cl.menuBtn}
+                        aria-label={t('rowActionsAriaLabel')}
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setOpenMenu((prev) =>
+                            prev?.id === id
+                              ? null
+                              : { id, x: rect.right - 140, y: rect.bottom + 4 }
+                          );
+                        }}
+                      >
+                        ⋮
+                      </button>
                     </td>
                   )}
                 </tr>
@@ -458,7 +430,7 @@ export function TableView<R extends Row>({
                     />
                   </td>
                 ))}
-                {(rowActions || onTogglePin) && <td className={cl.tdAction} />}
+                {rowActions && <td className={cl.tdAction} />}
               </tr>
             ))}
 
@@ -469,7 +441,7 @@ export function TableView<R extends Row>({
               summaryCells={summaryCells}
               hasCheckboxCol={hasCheckboxCol}
               hasExpandableRows={hasExpandableRows}
-              hasRowActions={!!rowActions || !!onTogglePin}
+              hasRowActions={!!rowActions}
             />
           )}
 

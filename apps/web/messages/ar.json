@@ -161,7 +161,11 @@
     "copyTsv": "نسخ",
     "viewsBtn": "العروض",
     "clearFilters": "مسح الفلاتر",
-    "edit": "تعديل",
+    "edit": {
+      "saved": "تم حفظ التغيير",
+      "saveError": "تعذّر حفظ التغيير",
+      "bulkSaved": "تم تحديث {count} سجل"
+    },
     "filterApply": "تطبيق",
     "exportBtn": "تصدير",
     "explainWithAi": "شرح بالذكاء الاصطناعي",
@@ -344,10 +348,6 @@
       "table": "Table"
     },
     "filterCancel": "Cancel",
-    "pin": {
-      "pinRow": "تثبيت الصف",
-      "unpinRow": "إلغاء تثبيت الصف"
-    },
     "infiniteAllLoaded": "تم تحميل كل الصفوف",
     "colFilter": {
       "title": "تصفية · {column}",
@@ -357,12 +357,6 @@
       "clear": "مسح",
       "apply": "تطبيق",
       "noValues": "لا توجد قيم للتصفية"
-    },
-    "pinned": {
-      "heading": "مثبتة ({count})",
-      "moveUp": "تحريك لأعلى",
-      "moveDown": "تحريك لأسفل",
-      "unpin": "إلغاء التثبيت"
     }
   },
   "contactForm": {

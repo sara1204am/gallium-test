@@ -161,7 +161,11 @@
     "copyTsv": "Kopieren",
     "viewsBtn": "Ansichten",
     "clearFilters": "Filter löschen",
-    "edit": "Bearbeiten",
+    "edit": {
+      "saved": "Änderung gespeichert",
+      "saveError": "Änderung konnte nicht gespeichert werden",
+      "bulkSaved": "{count} Datensätze aktualisiert"
+    },
     "filterApply": "Anwenden",
     "exportBtn": "Exportieren",
     "explainWithAi": "Mit KI erklären",
@@ -344,10 +348,6 @@
       "table": "Table"
     },
     "filterCancel": "Cancel",
-    "pin": {
-      "pinRow": "Zeile anheften",
-      "unpinRow": "Zeile lösen"
-    },
     "infiniteAllLoaded": "Alle Zeilen geladen",
     "colFilter": {
       "title": "Filtern · {column}",
@@ -357,12 +357,6 @@
       "clear": "Löschen",
       "apply": "Anwenden",
       "noValues": "Keine Werte zum Filtern"
-    },
-    "pinned": {
-      "heading": "Angeheftet ({count})",
-      "moveUp": "Nach oben",
-      "moveDown": "Nach unten",
-      "unpin": "Lösen"
     }
   },
   "contactForm": {

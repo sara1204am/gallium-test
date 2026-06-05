@@ -1823,20 +1823,6 @@ model system_browser_view {
   @@index([moduleId, role, priority])
 }
 
-// DataBrowser redesign (Spec B FN2) — rows a user has pinned to the top of a
-// module's list. Reorder via position. Private to the user.
-model pinned_row {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  userId    String   @map("user_id") @db.VarChar(50)
-  moduleId  String   @map("module_id") @db.VarChar(100)
-  rowId     String   @map("row_id") @db.VarChar(50)
-  position  Int      @default(0)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-
-  @@unique([userId, moduleId, rowId])
-  @@index([userId, moduleId, position])
-}
-
 // ─── AI Prompt Log ─────────────────────────────────────────────────────────────
 // Every LLM call writes a row here (fire-and-forget). Used for cost tracking,
 // per-user token budgets, and abuse detection. No PII — only metadata.

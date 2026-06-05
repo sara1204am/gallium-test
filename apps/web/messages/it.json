@@ -161,7 +161,11 @@
     "copyTsv": "Copia",
     "viewsBtn": "Viste",
     "clearFilters": "Cancella filtri",
-    "edit": "Modifica",
+    "edit": {
+      "saved": "Modifica salvata",
+      "saveError": "Impossibile salvare la modifica",
+      "bulkSaved": "{count} record aggiornati"
+    },
     "filterApply": "Applica",
     "exportBtn": "Esporta",
     "explainWithAi": "Spiega con IA",
@@ -344,10 +348,6 @@
       "table": "Table"
     },
     "filterCancel": "Cancel",
-    "pin": {
-      "pinRow": "Fissa riga",
-      "unpinRow": "Rimuovi fissaggio"
-    },
     "infiniteAllLoaded": "Tutte le righe caricate",
     "colFilter": {
       "title": "Filtra · {column}",
@@ -357,12 +357,6 @@
       "clear": "Cancella",
       "apply": "Applica",
       "noValues": "Nessun valore da filtrare"
-    },
-    "pinned": {
-      "heading": "Fissate ({count})",
-      "moveUp": "Sposta su",
-      "moveDown": "Sposta giù",
-      "unpin": "Rimuovi"
     }
   },
   "contactForm": {

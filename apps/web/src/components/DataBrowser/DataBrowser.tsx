@@ -36,13 +36,12 @@ import { useVirtualRows } from './hooks/useVirtualRows';
 import { useDerivedRows } from './hooks/useDerivedRows';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useDataBrowserState } from './hooks/useDataBrowserState';
-import { usePinnedRows } from './hooks/usePinnedRows';
 import { useStaleRefetch } from './hooks/useStaleRefetch';
 import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
-import { PinnedSection } from './views/PinnedSection';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
-import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox, safeGet } from '@/components/databrowser-ui';
+import { Banner, EmptyState as EmptyStatePrimitive, ErrorBox } from '@/components/databrowser-ui';
+import { useToast } from '@/context/ToastContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
@@ -194,6 +193,7 @@ export function DataBrowser<R extends Row>({
   const router = useRouter();
   const isOnline = useOnlineStatus();
   const undoStore = useSmartUndo();
+  const toast = useToast();
 
   const s = useDataBrowserState<R>({ initialColumns, defaultRowDensity, pageSizes, viewModes, groupBy });
   const {
@@ -241,7 +241,6 @@ export function DataBrowser<R extends Row>({
   const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
 
   const { views, saveView, deleteView } = useSavedViews(moduleId);
-  const pins = usePinnedRows(moduleId);
   // Per-column header filters (FN9) — applied client-side over the derived rows.
   const [colFilters, setColFilters] = useState<Record<string, unknown>>({});
   const onColFilter = useCallback((key: string, value: unknown) => {
@@ -534,20 +533,28 @@ export function DataBrowser<R extends Row>({
     try {
       await onUpdate(rowId, { [field]: editValue } as Partial<R>);
       refreshList();
-    } catch {
+      toast.success(t('edit.saved'));
+    } catch (err) {
       patchRow(prevValue);
-      undoStore.push(`Revert edit on ${field}`, () => {});
+      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
     }
-  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, undoStore, setEditingCell]);
+  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, toast, t, setEditingCell]);
 
   async function applyBulkEdit() {
     if (!onUpdate || !bulkEditField || selected.size === 0) return;
-    await Promise.all([...selected].map((id) => onUpdate(id, { [bulkEditField]: bulkEditValue } as Partial<R>)));
-    setShowBulkEdit(false);
-    setBulkEditField('');
-    setBulkEditValue('');
-    setSelected(new Set());
-    refreshList();
+    const count = selected.size;
+    try {
+      await Promise.all([...selected].map((id) => onUpdate(id, { [bulkEditField]: bulkEditValue } as Partial<R>)));
+      toast.success(t('edit.bulkSaved', { count }));
+    } catch (err) {
+      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
+    } finally {
+      setShowBulkEdit(false);
+      setBulkEditField('');
+      setBulkEditValue('');
+      setSelected(new Set());
+      refreshList();
+    }
   }
 
   // ── AI-assisted FilterBuilder ("Suggest with AI") ──
@@ -605,23 +612,10 @@ export function DataBrowser<R extends Row>({
     ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
     : rows;
   const derivedRows = useDerivedRows(pageRows, filterGroups);
-  // Apply per-column header filters (FN9), then split pinned rows (FN2) out of
-  // the main list — pinned rows render in their own section above the views.
-  const colFilteredRows = useMemo(
+  // Apply per-column header filters (FN9) client-side over the derived rows.
+  const displayedRows = useMemo(
     () => (Object.keys(colFilters).length === 0 ? derivedRows : derivedRows.filter((r) => matchesColFilters(r, colFilters))),
     [derivedRows, colFilters],
-  );
-  const pinnedSet = useMemo(() => new Set(pins.pinnedIds), [pins.pinnedIds]);
-  const pinnedDisplayRows = useMemo(
-    () =>
-      pins.pinnedIds
-        .map((id) => colFilteredRows.find((r) => String(r[rowKey]) === id))
-        .filter((r): r is R => r !== undefined),
-    [pins.pinnedIds, colFilteredRows, rowKey],
-  );
-  const displayedRows = useMemo(
-    () => (pinnedSet.size === 0 ? colFilteredRows : colFilteredRows.filter((r) => !pinnedSet.has(String(r[rowKey])))),
-    [colFilteredRows, pinnedSet, rowKey],
   );
 
   // ── Keyboard shortcuts: ⌘K (AI) · Escape (close overlays) · ⌘C (copy TSV) ──
@@ -911,20 +905,6 @@ export function DataBrowser<R extends Row>({
         </div>
       )}
 
-      {/* ── Pinned rows (FN2) — above the main list, not in kanban ── */}
-      {effectiveViewMode !== 'kanban' && (
-        <PinnedSection
-          pinnedRows={pinnedDisplayRows}
-          columns={visibleCols as ColumnDef[]}
-          rowKey={rowKey as keyof Row}
-          renderCell={(row, col) => (col.render ? col.render(row[col.key], row) : safeGet(row, col.key))}
-          onUnpin={pins.unpin}
-          onMoveUp={(id) => pins.move(id, -1)}
-          onMoveDown={(id) => pins.move(id, 1)}
-          onRowClick={onRowClick as ((row: Row) => void) | undefined}
-        />
-      )}
-
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
         <KanbanView
@@ -998,8 +978,6 @@ export function DataBrowser<R extends Row>({
           hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
           onLoadMore={() => void dataQuery.fetchNextPage()}
           infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
-          pinnedIds={pinnedSet}
-          onTogglePin={(id) => (pins.isPinned(id) ? pins.unpin(id) : pins.pin(id))}
           colFilters={colFilters}
           onColFilter={onColFilter}
           isStale={isStale}

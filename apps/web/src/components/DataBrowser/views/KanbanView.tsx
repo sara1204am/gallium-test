@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
 import type { BrowserColumn, Row, RowAction } from '../types';
 
 interface Props<R extends Row> {
@@ -39,6 +40,7 @@ export function KanbanView<R extends Row>({
   emptyNode,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
+  const toast = useToast();
   // Track optimistic overrides so drag updates render instantly
   const [overrides, setOverrides] = useState<Map<string, Partial<R>>>(new Map());
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -85,12 +87,14 @@ export function KanbanView<R extends Row>({
     setOverrides((prev) => new Map(prev).set(id, { [groupBy]: laneValue } as Partial<R>));
     try {
       await onUpdate(id, { [groupBy]: laneValue } as Partial<R>);
-    } catch {
+      toast.success(t('edit.saved'));
+    } catch (err) {
       setOverrides((prev) => {
         const next = new Map(prev);
         next.delete(id);
         return next;
       });
+      toast.error(t('edit.saveError'), err instanceof Error ? err.message : undefined);
     }
   }
 
