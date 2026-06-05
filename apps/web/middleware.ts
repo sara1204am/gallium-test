@@ -45,6 +45,12 @@ const PUBLIC_PATHS = [
   '/public-reports',
   '/api/reports/generate/public',
   '/api/reports/download/public',
+  // DocuSeal signature-completed landing — the `completed_redirect_url` is
+  // opened by an unauthenticated external browser after the signer finishes
+  // the embedded flow, so the page must be reachable without a staff token.
+  // It only shows a success message; the real signed state is confirmed by
+  // the webhook + WS/polling, never by this redirect.
+  '/reports/signature-completed',
   // Trusted worker→web server-to-server endpoints (sign, resolve). These are
   // called by the worker with only an x-internal-secret header (no staff
   // cookie), so the edge gate must let them through; each route handler runs
