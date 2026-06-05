@@ -565,7 +565,11 @@ export function TableView<R extends Row>({
       </table>
       {infiniteSentinelRef && (
         <div ref={infiniteSentinelRef} className="g-loadmore">
-          {loadingMore ? t('loadingEllipsis') : !hasMore ? t('infiniteAllLoaded') : ''}
+          {loadingMore
+            ? t('loadingEllipsis')
+            : !loading && !hasMore && displayedRows.length > 0
+              ? t('infiniteAllLoaded')
+              : ''}
         </div>
       )}
     </div>
