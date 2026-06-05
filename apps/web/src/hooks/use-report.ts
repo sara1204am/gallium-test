@@ -20,6 +20,7 @@ export interface UseReportResult {
   progress: number | null;
   downloadUrl: string | null;
   error: string | null;
+  generatedReportId: string | null;
 }
 
 const MAX_POLL_ATTEMPTS = 120;
@@ -37,12 +38,14 @@ export function useReport({
   const [progress, setProgress] = useState<number | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [generatedReportId, setGeneratedReportId] = useState<string | null>(null);
 
   const generate = useCallback(async () => {
     setStatus('generating');
     setProgress(null);
     setDownloadUrl(null);
     setError(null);
+    setGeneratedReportId(null);
 
     try {
       let templateId = templateIdProp;
@@ -87,6 +90,11 @@ export function useReport({
         contentType?: string;
         contentBase64?: string;
       };
+
+      // Surface the persisted report id for every engine branch (frontend +
+      // backend both carry it on genData; local mode persists too). Consumers
+      // use it to look up signature status once generation is done.
+      setGeneratedReportId(genData.generatedReportId ?? null);
 
       // Local mode: bytes returned inline — expose them as a blob URL (no storage).
       if (genData.local && genData.contentBase64) {
@@ -150,5 +158,5 @@ export function useReport({
     }
   }, [templateIdProp, reportSlug, params, output, engine, local]);
 
-  return { generate, status, progress, downloadUrl, error };
+  return { generate, status, progress, downloadUrl, error, generatedReportId };
 }

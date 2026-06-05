@@ -5,6 +5,7 @@ import { Sidebar } from 'primereact/sidebar';
 import { Button } from 'primereact/button';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { useReport } from '@/hooks/use-report';
+import { DocusealSignatureModal } from '@/components/reports/docuseal/DocusealSignatureModal';
 import { useTranslations } from 'next-intl';
 import type { ReportEngine, ReportOutput } from '@ga10/shared';
 
@@ -33,15 +34,33 @@ export function ReportViewer({
 }: ReportViewerProps) {
   const t = useTranslations('reports.viewer');
   const [visible, setVisible] = useState(false);
-  const { generate, status, progress, downloadUrl, error } = useReport({
+  const { generate, status, progress, downloadUrl, error, generatedReportId } = useReport({
     templateId,
     reportSlug,
     params,
     output,
     engine,
   });
+  const [sigModal, setSigModal] = useState<{ open: boolean; signUrl?: string }>({ open: false });
 
   const isInline = mode === 'inline';
+
+  // When a finished report has a pending external signature, surface the
+  // DocuSeal modal. We query the signature status once on completion; the modal
+  // itself then takes over with its own WS/polling refresh loop.
+  useEffect(() => {
+    if (status !== 'done' || !generatedReportId) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(`/api/reports/signature/${generatedReportId}`);
+      if (!res.ok || cancelled) return;
+      const data = (await res.json()) as { status: string; signUrl?: string };
+      if (data.status === 'pending') setSigModal({ open: true, signUrl: data.signUrl });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [status, generatedReportId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: generate/status are intentionally excluded — this fires on open (visible) or on mount (inline), not on every status change.
   useEffect(() => {
@@ -83,10 +102,26 @@ export function ReportViewer({
     />
   );
 
+  // Signature modal — rendered in every branch so a pending external signature
+  // surfaces regardless of the viewer's display mode (inline/panel/modal).
+  const sigModalEl = generatedReportId ? (
+    <DocusealSignatureModal
+      generatedReportId={generatedReportId}
+      initialSignUrl={sigModal.signUrl}
+      visible={sigModal.open}
+      onHide={() => setSigModal({ open: false })}
+      onRetry={() => {
+        setSigModal({ open: false });
+        void generate();
+      }}
+    />
+  ) : null;
+
   if (isInline) {
     return (
       <div className="w-full" style={{ height }}>
         {content}
+        {sigModalEl}
       </div>
     );
   }
@@ -104,6 +139,7 @@ export function ReportViewer({
         >
           {content}
         </Sidebar>
+        {sigModalEl}
       </>
     );
   }
@@ -124,6 +160,7 @@ export function ReportViewer({
       >
         {content}
       </Dialog>
+      {sigModalEl}
     </>
   );
 }
