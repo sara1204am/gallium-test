@@ -4318,6 +4318,24 @@
       "errInvalidSpec": "The edited structure is invalid. Undo your last change and try again.",
       "errRefine": "The AI could not refine the layout. Try again."
     },
+    "docuseal": {
+      "settingLabel": "Require digital signature (DocuSeal)",
+      "settingHint": "When on, generating this report creates a DocuSeal signature request for the person who generated it.",
+      "modalTitle": "Sign report",
+      "instructions": "Review and sign the document below. You can also open it in a new tab.",
+      "openInTab": "Open to sign",
+      "statusPending": "Waiting for your signature…",
+      "statusSigned": "Signed",
+      "statusFailed": "Signature could not be started",
+      "statusDeclined": "Signature was declined",
+      "statusExpired": "Signature request expired",
+      "downloadSigned": "Download signed PDF",
+      "downloadAudit": "Download audit log",
+      "retry": "Regenerate report",
+      "close": "Close",
+      "completedTitle": "Signature received",
+      "completedBody": "Thanks — you can close this window and return to the app."
+    },
     "dataBuilder": {
       "typeStatic": "Static data",
       "typeInternal": "Internal (whitelisted query)",

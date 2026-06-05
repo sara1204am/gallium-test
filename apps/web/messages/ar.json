@@ -4410,6 +4410,24 @@
       "errForbidden": "ليس لديك إذن لإنشاء القوالب.",
       "errInvalidSpec": "البنية المعدّلة غير صالحة. تراجع عن آخر تغيير وحاول مرة أخرى.",
       "errRefine": "تعذّر على الذكاء الاصطناعي تحسين التخطيط. حاول مرة أخرى."
+    },
+    "docuseal": {
+      "settingLabel": "[TODO] Require digital signature (DocuSeal)",
+      "settingHint": "[TODO] When on, generating this report creates a DocuSeal signature request for the person who generated it.",
+      "modalTitle": "[TODO] Sign report",
+      "instructions": "[TODO] Review and sign the document below. You can also open it in a new tab.",
+      "openInTab": "[TODO] Open to sign",
+      "statusPending": "[TODO] Waiting for your signature…",
+      "statusSigned": "[TODO] Signed",
+      "statusFailed": "[TODO] Signature could not be started",
+      "statusDeclined": "[TODO] Signature was declined",
+      "statusExpired": "[TODO] Signature request expired",
+      "downloadSigned": "[TODO] Download signed PDF",
+      "downloadAudit": "[TODO] Download audit log",
+      "retry": "[TODO] Regenerate report",
+      "close": "[TODO] Close",
+      "completedTitle": "[TODO] Signature received",
+      "completedBody": "[TODO] Thanks — you can close this window and return to the app."
     }
   }
 }

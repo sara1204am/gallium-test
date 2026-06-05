@@ -4410,6 +4410,24 @@
       "errForbidden": "No tienes permiso para crear plantillas.",
       "errInvalidSpec": "La estructura editada no es válida. Deshaz el último cambio e inténtalo de nuevo.",
       "errRefine": "La IA no pudo refinar el diseño. Inténtalo de nuevo."
+    },
+    "docuseal": {
+      "settingLabel": "[TODO] Require digital signature (DocuSeal)",
+      "settingHint": "[TODO] When on, generating this report creates a DocuSeal signature request for the person who generated it.",
+      "modalTitle": "[TODO] Sign report",
+      "instructions": "[TODO] Review and sign the document below. You can also open it in a new tab.",
+      "openInTab": "[TODO] Open to sign",
+      "statusPending": "[TODO] Waiting for your signature…",
+      "statusSigned": "[TODO] Signed",
+      "statusFailed": "[TODO] Signature could not be started",
+      "statusDeclined": "[TODO] Signature was declined",
+      "statusExpired": "[TODO] Signature request expired",
+      "downloadSigned": "[TODO] Download signed PDF",
+      "downloadAudit": "[TODO] Download audit log",
+      "retry": "[TODO] Regenerate report",
+      "close": "[TODO] Close",
+      "completedTitle": "[TODO] Signature received",
+      "completedBody": "[TODO] Thanks — you can close this window and return to the app."
     }
   }
 }
