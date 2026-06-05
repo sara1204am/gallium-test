@@ -15,6 +15,10 @@ import type { SyncEntityTypeV2 } from '@ga10/shared';
 import type { UploadOpRecordV2 } from './offline-db';
 import { getOfflineDb } from './offline-db';
 
+// Re-export the record type so the upload state machine, worker, and queue can
+// import it from the helper module they already depend on.
+export type { UploadOpRecordV2 } from './offline-db';
+
 /** Input to {@link enqueueUploadOp} — everything except the queue bookkeeping. */
 export interface EnqueueUploadOpInput {
   id: string;
