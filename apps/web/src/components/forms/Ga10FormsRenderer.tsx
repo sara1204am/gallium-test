@@ -37,7 +37,16 @@ interface Props {
    * auto-saves periodically and offers to restore the draft on reopen.
    */
   formKey?: string;
-  /** When true, render a subtle "Offline — showing cached form" banner. */
+  /**
+   * When true, render a subtle "Offline — showing cached form" banner.
+   *
+   * DATA-010: the renderer is prop-driven; its `fields`/`catalogs`/`i18n` data
+   * source is `resolveForm` (`@/lib/api/form-engine`), which is now
+   * connectivity-aware — offline it serves the schema from the `formDefinition`
+   * cache and engine strings from the `formEngineTranslation` syncSnapshot. Set
+   * this flag from the same connectivity status so the banner reflects that the
+   * form is being rendered from the local cache rather than the network.
+   */
   isOffline?: boolean;
   /**
    * REQ-14: render mode. `form` (default) is interactive; everything else
