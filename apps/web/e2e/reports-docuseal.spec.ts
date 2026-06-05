@@ -3,24 +3,19 @@ import { test, expect } from '@playwright/test';
 // Route-mocked E2E for the DocuSeal external signature flow.
 //
 // This test verifies the full generate → signature-status contract from the
-// templates list using the "Generate" button (GenerateReportDialog / useReport).
-// The DocusealSignatureModal is rendered by ReportViewer (inline mode), which
-// is the full-viewer component; the dialog uses useReport directly. Because the
-// modal only opens when ReportViewer's post-generate signature check returns
-// pending, we assert the API contract (generate + signature poll) and, where
-// the modal IS reachable (via ReportViewer on a route that embeds it), the
-// modal text assertions apply.
+// templates list using the "Generate" button. The "Generate" button in
+// TemplatesTable opens GenerateReportDialog (useReport), which — once a finished
+// report reports a pending external signature — renders DocusealSignatureModal.
 //
 // Route-mocked contract (invariant across refactors):
 //   generate   → { jobId, generatedReportId, engine:'backend' }
 //   status     → { status:'done', progress:100, error:null }
 //   download   → { downloadUrl, expiresInSeconds }
-//   signature  → pending (first) → signed + download URLs (subsequent)
+//   signature  → pending (first poll) → signed + download URLs (subsequent polls)
 //
-// The "Sign report" / "Signed" / "Download signed PDF" assertions are guarded
-// so the test passes cleanly when the modal is not yet reachable via navigation
-// (ReportViewer not embedded at the current route), but will auto-activate once
-// a route embeds ReportViewer in inline mode.
+// Assertions are REAL (no silent guards): the modal MUST open in the pending
+// state, then flip to "Signed" with a "Download signed PDF" button once the
+// signature poll returns signed.
 //
 // Prerequisites (per .claude/rules/testing.md E2E):
 //   docker compose up -d && pnpm --filter @ga10/web db:seed && pnpm dev
@@ -46,9 +41,9 @@ test.describe('Reports — DocuSeal signature (route-mocked)', () => {
       r.fulfill({ json: { downloadUrl: 'about:blank', expiresInSeconds: 300 } }),
     );
 
-    // Signature endpoint: first call returns pending (ReportViewer's initial
-    // check after generate completes → opens the modal). Subsequent calls from
-    // the modal's own polling loop return signed + download URLs.
+    // Signature endpoint: the first poll (GenerateReportDialog's one-shot check
+    // after generate completes) returns pending → opens the modal. Subsequent
+    // polls (the modal's own refresh loop) return signed + download URLs.
     let signaturePollCount = 0;
     await page.route(`**/api/reports/signature/${reportId}`, (r) => {
       signaturePollCount += 1;
@@ -72,55 +67,40 @@ test.describe('Reports — DocuSeal signature (route-mocked)', () => {
     await page.goto('/reports/templates');
     await expect(page.locator('body')).toBeVisible();
 
-    // Find and click the "Generate" button for the first template row.
-    // The button label is translated (reports.templates.generate key).
-    const generateBtn = page.getByRole('button', { name: /Generate|Generar/i }).first();
-    const generateBtnVisible = await generateBtn.isVisible().catch(() => false);
+    // Click the "Generate" button for the first template row
+    // (TemplatesTable.tsx → reports.templates.generate i18n key = "Generate").
+    const generateBtn = page.getByRole('button', { name: /^Generate$|^Generar$/i }).first();
+    await expect(generateBtn).toBeVisible({ timeout: 15_000 });
+    await generateBtn.click();
 
-    if (generateBtnVisible) {
-      await generateBtn.click();
+    // GenerateReportDialog opens — its header is reports.generate.title
+    // ("Generate report"). The run button inside it is reports.generate.run,
+    // whose English label is also "Generate" — so scope the lookup to the dialog.
+    const dialog = page.getByRole('dialog', { name: /Generate report|Generar reporte/i });
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    const runBtn = dialog.getByRole('button', { name: /^Generate$|^Generar$/i }).last();
+    await expect(runBtn).toBeEnabled({ timeout: 10_000 });
+    await runBtn.click();
 
-      // GenerateReportDialog opens — find and click the "Run" / generate button
-      // inside it (reports.generate.run key).
-      const runBtn = page.getByRole('button', { name: /Generate report|Generar reporte|Run|Ejecutar/i }).last();
-      const runBtnVisible = await runBtn.isVisible({ timeout: 5000 }).catch(() => false);
-      if (runBtnVisible) {
-        await runBtn.dispatchEvent('click');
-        // Wait for the mocked generate endpoint to be called.
-        await expect.poll(() => generateCalls, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
-      }
-    }
+    // Generate endpoint must be hit exactly once.
+    await expect.poll(() => generateCalls, { timeout: 10_000 }).toBe(1);
 
-    // ── Signature modal assertions (ReportViewer inline route) ───────────────
-    // The DocusealSignatureModal is rendered by ReportViewer (not by
-    // GenerateReportDialog). The assertions below activate when a route that
-    // embeds ReportViewer in inline mode is reachable. They are written as
-    // conditional checks so the spec stays green in both states:
-    //   - ReportViewer not yet on a navigable route → assertions skipped
-    //   - ReportViewer embedded inline → full modal assertion runs
-    //
-    // To exercise the full flow manually: mount a test page with
-    //   <ReportViewer mode="inline" templateId="<seeded-id>" />
-    // and navigate to it. The route mocks above intercept all API calls.
+    // ── Signature modal assertions (REAL) ────────────────────────────────────
+    // i18n: reports.docuseal.modalTitle = "Sign report".
+    await expect(page.getByText(/Sign report|Firmar reporte/i).first()).toBeVisible({ timeout: 15_000 });
 
-    // i18n key reports.docuseal.modalTitle = "Sign report"
-    const signModalTitle = page.getByText(/Sign report|Firmar reporte/i);
-    if (await signModalTitle.isVisible({ timeout: 2000 }).catch(() => false)) {
-      // Modal is open in pending state — wait for it to flip to signed.
-      // i18n key reports.docuseal.statusSigned = "Signed"
-      await expect(page.getByText(/^Signed$|^Firmado$/i)).toBeVisible({ timeout: 15000 });
+    // The modal polls signature status; the next poll returns signed.
+    // i18n: reports.docuseal.statusSigned = "Signed".
+    await expect(page.getByText(/^Signed$|^Firmado$/i).first()).toBeVisible({ timeout: 20_000 });
 
-      // "Download signed PDF" button (reports.docuseal.downloadSigned key).
-      await expect(
-        page.getByRole('button', { name: /Download signed PDF|Descargar PDF firmado/i }),
-      ).toBeVisible();
-    }
+    // i18n: reports.docuseal.downloadSigned = "Download signed PDF".
+    await expect(
+      page.getByRole('button', { name: /Download signed PDF|Descargar PDF firmado/i }),
+    ).toBeVisible({ timeout: 5_000 });
 
-    // Core contract assertion: the generate endpoint was NOT called more than
-    // once (no phantom retries from the mocked status flow).
-    // If no template was present the count is 0; if one was clicked it is ≥1.
-    // Either way, no runaway polling.
-    expect(generateCalls).toBeLessThanOrEqual(1);
-    expect(signaturePollCount).toBeLessThanOrEqual(2);
+    // Contract guard: generate fired once; signature was polled at least twice
+    // (one-shot check returning pending, then the modal poll returning signed).
+    expect(generateCalls).toBe(1);
+    expect(signaturePollCount).toBeGreaterThanOrEqual(2);
   });
 });
