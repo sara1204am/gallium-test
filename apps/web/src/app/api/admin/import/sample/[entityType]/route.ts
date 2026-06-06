@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { ForbiddenError, ValidationError } from '@/server/http/errors';
+import { enforce } from '@/server/auth/acl';
 import { discoverEntityFields, discoverImportableModelNames } from '@/server/services/data-import-autodiscovery.service';
 
 export const runtime = 'nodejs';
@@ -51,7 +52,9 @@ function generateSampleValue(fieldName: string, fieldType: string, rowIndex: num
 }
 
 export const GET = withAuth<{ entityType: string }>(async ({ claims, params }) => {
-  if (!claims.roles.includes('super_admin') && !claims.roles.includes('admin')) throw new ForbiddenError();
+  if (!(await enforce(claims.roles, `data_import:${params.entityType}`, 'read'))) {
+    throw new ForbiddenError('data_import_read_denied');
+  }
 
   const { entityType } = params;
   const importableModels = discoverImportableModelNames();

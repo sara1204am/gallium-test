@@ -1,44 +1,52 @@
 import { z } from 'zod';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
-import { ValidationError, ForbiddenError, NotFoundError } from '@/server/http/errors';
-import { prisma } from '@/server/prisma';
-import { dataImportQueue } from '@/server/queues/data-import.queue';
+import { ValidationError, ForbiddenError, NotFoundError, ConflictError } from '@/server/http/errors';
+import { enforce } from '@/server/auth/acl';
+import { dataImportExecuteQueue } from '@/server/queues/data-import-execute.queue';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const confirmSchema = z.object({
   mapping: z.record(z.string(), z.string()),
-  upsertKey: z.string().optional(),
+  upsertKey: z.string().max(50).optional(),
+  childMapping: z.record(z.string(), z.string()).optional(),
+  duplicateStrategy: z.enum(['skip', 'overwrite', 'merge', 'error']).optional(),
 });
 
-export const POST = withAuth<{ batchId: string }>(async ({ req, claims, params }) => {
+export const POST = withAuth<{ batchId: string }>(async ({ req, ctx, claims, params }) => {
   const { batchId } = params;
-  if (!claims.roles.includes('super_admin') && !claims.roles.includes('admin')) throw new ForbiddenError();
 
-  const batch = await prisma.data_import_batch.findUnique({ where: { id: batchId } });
-  if (!batch) throw new NotFoundError();
-  if (batch.userId !== claims.sub) throw new ForbiddenError();
-  if (batch.status !== 'MAPPING') {
-    return json({ error: { code: 'batch_already_confirmed' } }, 409);
+  const batch = await ctx.prisma.data_import_batch.findUnique({ where: { id: batchId } });
+  if (!batch) throw new NotFoundError('batch_not_found');
+  if (batch.userId !== claims.sub) throw new ForbiddenError('not_owner');
+
+  if (!(await enforce(claims.roles, `data_import:${batch.entityType}`, 'write'))) {
+    throw new ForbiddenError('data_import_write_denied');
+  }
+
+  if (batch.status !== 'MAPPING' && batch.status !== 'VALIDATED') {
+    throw new ConflictError('batch_not_confirmable');
   }
 
   const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
-  const { mapping, upsertKey } = confirmSchema.parse(raw);
+  const input = confirmSchema.parse(raw);
 
-  const storedMapping = upsertKey
-    ? { ...mapping, _upsertKey: upsertKey }
-    : mapping;
-
-  await prisma.data_import_batch.update({
+  await ctx.prisma.data_import_batch.update({
     where: { id: batchId },
-    data: { mapping: storedMapping, status: 'QUEUED', updatedAt: Date.now() },
+    data: {
+      mapping: input.mapping,
+      upsertKey: input.upsertKey ?? null,
+      status: 'QUEUED',
+      duplicateStrategy: input.duplicateStrategy ?? batch.duplicateStrategy,
+      updatedAt: Date.now(),
+    },
   });
 
-  const job = await dataImportQueue.add('import', { batchId, userId: claims.sub });
+  const job = await dataImportExecuteQueue.add('execute', { batchId, userId: claims.sub });
 
-  await prisma.data_import_batch.update({
+  await ctx.prisma.data_import_batch.update({
     where: { id: batchId },
     data: { jobId: job.id, updatedAt: Date.now() },
   });
