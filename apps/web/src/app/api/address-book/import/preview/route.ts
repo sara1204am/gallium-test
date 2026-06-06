@@ -1,39 +1,44 @@
+import { z } from 'zod';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
-import { ValidationError } from '@/server/http/errors';
-import { importPreviewSchema } from '@/server/http/schemas/address-book';
-import { parseContactFile, detectFormat } from '@/lib/contact-import';
+import { ValidationError, ForbiddenError } from '@/server/http/errors';
+import { enforce } from '@/server/auth/acl';
+import { parseContactFile, detectFileFormat } from '@/server/services/data-import-parser.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Max upload size: 10 MB */
+const metaSchema = z.object({
+  format: z.enum(['csv', 'xlsx']).optional(),
+  officeId: z.string().max(50).optional(),
+  encoding: z.enum(['utf-8', 'latin1', 'windows-1252']).default('utf-8'),
+  fileName: z.string().max(255).optional(),
+});
+
 const MAX_BYTES = 10 * 1024 * 1024;
 
-export const POST = withAuth(async ({ req }) => {
-  const contentType = req.headers.get('content-type') ?? '';
-  if (!contentType.includes('multipart/form-data')) {
-    throw new ValidationError('expected multipart/form-data');
+export const POST = withAuth(async ({ req, claims }) => {
+  if (!(await enforce(claims.roles, 'data_import:address_book', 'write'))) {
+    throw new ForbiddenError('data_import_write_denied');
   }
 
-  const form = await req.formData();
+  const form = await req.formData().catch(() => { throw new ValidationError('invalid_form'); });
   const file = form.get('file');
   if (!file || typeof file === 'string') throw new ValidationError('file_required');
 
-  // Size guard
   const arrayBuf = await file.arrayBuffer();
   if (arrayBuf.byteLength > MAX_BYTES) throw new ValidationError('file_too_large');
   const buf = Buffer.from(arrayBuf);
 
-  const meta = importPreviewSchema.parse({
-    format: form.get('format') ?? undefined,
-    officeId: form.get('officeId') ?? undefined,
-    encoding: form.get('encoding') ?? undefined,
+  const meta = metaSchema.parse({
+    format: (form.get('format') as string) ?? undefined,
+    officeId: (form.get('officeId') as string) ?? undefined,
+    encoding: (form.get('encoding') as string) ?? undefined,
+    fileName: (form.get('fileName') as string) ?? undefined,
   });
 
-  const format = meta.format ?? detectFormat(file.name ?? '', file.type ?? '');
-  const encoding = (meta.encoding ?? 'utf-8') as BufferEncoding;
-
-  const result = parseContactFile(buf, format, encoding);
+  const fileName = meta.fileName ?? (file instanceof File ? file.name : '');
+  const format = meta.format ?? detectFileFormat(fileName);
+  const result = parseContactFile(buf, format, meta.encoding);
   return json(result);
 });

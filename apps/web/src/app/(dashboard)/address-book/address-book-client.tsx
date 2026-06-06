@@ -816,7 +816,7 @@ export function AddressBookClient() {
             severity="secondary"
             outlined
             size="small"
-            onClick={() => router.push('/address-book/import')}
+            onClick={() => router.push('/admin/import?entityType=address_book')}
           />
           <Button
             label={t('addressBook.qualityAction')}
