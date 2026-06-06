@@ -349,3 +349,7 @@ export async function getAiUsage(days = 30, officeId?: string): Promise<AiUsageR
 export function sampleCsvUrl(entityType: string): string {
   return `/api/admin/import/sample/${encodeURIComponent(entityType)}`;
 }
+
+export function sampleMultiCsvUrl(parentType: string, childType: string): string {
+  return `/api/admin/import/sample/${encodeURIComponent(parentType)}?childEntityType=${encodeURIComponent(childType)}`;
+}
