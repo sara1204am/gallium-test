@@ -23,7 +23,8 @@ import { useImportQuality } from '@/hooks/useImportQuality';
 import { useImportErrorExplainer } from '@/hooks/useImportErrorExplainer';
 import { useImportTemplates } from '@/hooks/useImportTemplates';
 import type { DuplicateStrategy, FileEncoding, ImportLevel, WizardStep } from '@ga10/shared/schemas/import-registry';
-import { sampleCsvUrl, type ImportEntityDef, type ImportTemplate, type UploadBatchResult } from '@/lib/api/admin-import';
+import { IMPORT_PARENT_CHILD_PAIRS } from '@ga10/shared/schemas/import-registry';
+import { sampleCsvUrl, sampleMultiCsvUrl, type ImportEntityDef, type ImportTemplate, type UploadBatchResult } from '@/lib/api/admin-import';
 import { ImportWizard } from './_components/ImportWizard';
 import { ImportDropzone } from './_components/ImportDropzone';
 import { ImportPreviewTable, type ImportPreviewRow } from './_components/ImportPreviewTable';
@@ -385,6 +386,7 @@ function SelectStep({
             key={entity.entityType}
             entity={entity}
             selected={entityDef?.entityType === entity.entityType}
+            level={level}
             onSelect={() => onEntityChange(entity)}
           />
         ))}
@@ -414,13 +416,20 @@ function SelectStep({
 function EntityCard({
   entity,
   selected,
+  level,
   onSelect,
 }: {
   entity: ImportEntityDef;
   selected: boolean;
+  level: ImportLevel;
   onSelect: () => void;
 }) {
   const t = useTranslations('dashboardPages.adminImport');
+
+  const childPairs = level === 'MULTI'
+    ? IMPORT_PARENT_CHILD_PAIRS.filter((p) => p.parent.entityType === entity.entityType)
+    : [];
+
   return (
     <div
       onClick={onSelect}
@@ -445,22 +454,44 @@ function EntityCard({
           )}
         </div>
       </div>
-      <a
-        href={sampleCsvUrl(entity.entityType)}
-        download
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: 'transparent',
-          border: '1px solid var(--color-border)',
-          borderRadius: 'var(--radius)',
-          padding: '5px 12px',
-          fontSize: 12,
-          color: 'var(--color-muted)',
-          textDecoration: 'none',
-        }}
-      >
-        {t('downloadCsv')}
-      </a>
+      <div className="flex items-center" style={{ gap: 8 }}>
+        <a
+          href={sampleCsvUrl(entity.entityType)}
+          download
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            background: 'transparent',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius)',
+            padding: '5px 12px',
+            fontSize: 12,
+            color: 'var(--color-muted)',
+            textDecoration: 'none',
+          }}
+        >
+          {t('downloadCsv')}
+        </a>
+        {childPairs.map((pair) => (
+          <a
+            key={pair.child.entityType}
+            href={sampleMultiCsvUrl(entity.entityType, pair.child.entityType)}
+            download
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'transparent',
+              border: '1px solid var(--color-primary)',
+              borderRadius: 'var(--radius)',
+              padding: '5px 12px',
+              fontSize: 12,
+              color: 'var(--color-primary)',
+              textDecoration: 'none',
+            }}
+            title={pair.label}
+          >
+            {t('downloadMultiCsv', { child: pair.child.label })}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

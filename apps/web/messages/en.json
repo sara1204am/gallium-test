@@ -2737,6 +2737,7 @@
       "loadingTables": "Loading tables…",
       "noTablesDesc": "No importable tables found.",
       "downloadCsv": "Download sample CSV",
+      "downloadMultiCsv": "Multi-level (+ {child})",
       "nav": {
         "history": "History",
         "templates": "Templates"

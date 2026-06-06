@@ -2029,7 +2029,8 @@
       },
       "totalRowsResult": "[TODO-PT] Total rows: {count}",
       "uploadAndDetect": "[TODO-PT] Upload & detect columns",
-      "uploading": "[TODO-PT] Uploading…"
+      "uploading": "[TODO-PT] Uploading…",
+      "downloadMultiCsv": "[TODO-PT] Multi-level (+ {child})"
     }
   },
   "adminPages": {
