@@ -19,7 +19,8 @@ import { ocrWorker } from './jobs/ocr.job';
 import { whisperWorker } from './jobs/whisper.job';
 import { parseDocWorker } from './jobs/parse-doc.job';
 import { anonymizerWorker } from './jobs/anonymizer.job';
-import { dataImportWorker } from './jobs/data-import.job';
+import { dataImportValidateWorker } from './jobs/data-import-validate.job';
+import { dataImportExecuteWorker } from './jobs/data-import-execute.job';
 import { reportPdfWorker } from './jobs/report-pdf.job';
 import { reportSummaryWorker } from './jobs/report-summary.job';
 import { aiEvalWorker } from './jobs/ai-eval.job';
@@ -33,7 +34,6 @@ import { formEnginePivotRefreshWorker } from './jobs/form-engine-pivot-refresh.j
 import { formEngineExportWorker } from './jobs/form-engine-export.job';
 // TODO(form-redesign): form-webhook worker removed in Phase 0 teardown; rebuilt in a later phase.
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
-import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
 import { contactEmbedWorker } from './jobs/contact-embed.job';
 import { contactEnrichWorker } from './jobs/contact-enrich.job';
@@ -123,7 +123,8 @@ const shutdown = async (signal: string) => {
     whisperWorker.close(),
     parseDocWorker.close(),
     anonymizerWorker.close(),
-    dataImportWorker.close(),
+    dataImportValidateWorker.close(),
+    dataImportExecuteWorker.close(),
     reportPdfWorker.close(),
     reportSummaryWorker.close(),
     aiEvalWorker.close(),
@@ -137,7 +138,6 @@ const shutdown = async (signal: string) => {
     formEngineExportWorker.close(),
     // TODO(form-redesign): form-webhook worker close() call removed in Phase 0 teardown; rebuilt in a later phase.
     contactFollowupScoreWorker.close(),
-    contactImportBulkWorker.close(),
     contactSmartTagWorker.close(),
     contactEmbedWorker.close(),
     contactEnrichWorker.close(),

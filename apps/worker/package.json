@@ -25,6 +25,7 @@
     "@types/nodemailer": "^6.4.17",
     "bullmq": "^5.34.0",
     "clamdjs": "1.0.2",
+    "csv-parse": "^6.2.1",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "ioredis": "^5.4.1",
