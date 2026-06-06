@@ -3507,6 +3507,253 @@
         "done": "5. Import"
       }
     },
+    "adminImport": {
+      "metaTitle": "Data Import — Gallium Admin",
+      "breadcrumb": "Unified Import",
+      "title": "Data Import",
+      "subtitle": "Upload a CSV or Excel file to bulk-import records. AI helps map columns, validate data, and explain errors.",
+      "loadingTables": "Loading tables…",
+      "noTablesDesc": "No importable tables found.",
+      "downloadCsv": "Download sample CSV",
+      "nav": {
+        "history": "History",
+        "templates": "Templates"
+      },
+      "steps": {
+        "select": "1. Select table",
+        "upload": "2. Upload",
+        "mapping": "3. Map columns",
+        "preview": "4. Preview & validate",
+        "done": "5. Done"
+      },
+      "stepSelect": {
+        "title": "Select target table",
+        "continue": "Continue →"
+      },
+      "stepUpload": {
+        "title": "Upload file for {entity}",
+        "desc": "Select a CSV or Excel file to import.",
+        "skipToPreview": "Skip to preview (use template mapping)",
+        "file": "Data file",
+        "parentFile": "Parent data file",
+        "childFile": "Child data file"
+      },
+      "stepMapping": {
+        "title": "Map columns to fields",
+        "desc": "Map each CSV column to a field. Unmapped fields are skipped."
+      },
+      "stepPreview": {
+        "title": "Preview & validate",
+        "totalRows": "Total rows: {count}",
+        "batchStatus": "Batch status: {status}"
+      },
+      "stepDone": {
+        "title": "Import result",
+        "waitingProgress": "Waiting for progress updates…",
+        "jobError": "Job failed: {error}",
+        "viewDetail": "View batch detail"
+      },
+      "levelToggle": {
+        "label": "Import level",
+        "single": "Single",
+        "multi": "Multi (parent + child)"
+      },
+      "level": {
+        "single": "Single",
+        "multi": "Multi"
+      },
+      "status": {
+        "queued": "Queued",
+        "mapping": "Mapping",
+        "validated": "Validated",
+        "validating": "Validating…",
+        "executing": "Executing…",
+        "done": "Done",
+        "partial": "Partial",
+        "failed": "Failed",
+        "rolled_back": "Rolled back"
+      },
+      "back": "Back",
+      "cancel": "Cancel",
+      "uploading": "Uploading…",
+      "uploadAndDetect": "Upload & detect columns",
+      "skipField": "(skip)",
+      "submitting": "Submitting…",
+      "confirmImport": "Confirm import",
+      "importFailed": "Import failed",
+      "importComplete": "Import complete",
+      "totalRowsResult": "Total rows: {count}",
+      "createdCount": "Created: {count}",
+      "failedCount": "Failed: {count}",
+      "batchId": "Batch ID",
+      "importAnotherFile": "Import another file",
+      "inProgress": "Import in progress",
+      "jobRunning": "Job {jobId} is running. {entityType} records are being processed.",
+      "mapping": {
+        "upsertKeyLabel": "Upsert key field (optional)",
+        "upsertKeyDesc": "Select a field to match existing records.",
+        "noUpsert": "No upsert (create all)",
+        "validationPassed": "✓ Validation passed. All rows are valid.",
+        "validationFailed": "Validation errors found:",
+        "validating": "Validating…",
+        "validate": "Validate mapping",
+        "preview": "Preview"
+      },
+      "toast": {
+        "uploadSuccess": "Uploaded {count} rows",
+        "uploadFailed": "Upload failed",
+        "validateStarted": "Validation started",
+        "validateFailed": "Validation failed",
+        "confirmFailed": "Confirm failed"
+      },
+      "template": {
+        "label": "Saved template (optional)",
+        "loading": "Loading…",
+        "placeholder": "Select a template…",
+        "deleteTooltip": "Delete template",
+        "saveAs": "Save as",
+        "createTitle": "Save as template",
+        "nameLabel": "Template name",
+        "create": "Save"
+      },
+      "strategy": {
+        "label": "Duplicate strategy",
+        "skip": "Skip duplicates",
+        "skipDesc": "Existing records are left unchanged.",
+        "overwrite": "Overwrite duplicates",
+        "overwriteDesc": "Existing records are replaced.",
+        "merge": "Merge duplicates",
+        "mergeDesc": "Non-empty imported fields are merged into existing records.",
+        "error": "Error on duplicate",
+        "errorDesc": "Duplicate records cause a validation error."
+      },
+      "encoding": {
+        "label": "File encoding"
+      },
+      "quality": {
+        "title": "AI Quality Report",
+        "generate": "Generate report",
+        "regenerate": "Regenerate",
+        "empty": "Click Generate to get an AI quality report.",
+        "completeness": "Completeness by field",
+        "anomaliesTitle": "Anomalies ({count})",
+        "affected": "affected"
+      },
+      "progress": {
+        "label": "Processed",
+        "rate": "{value} rows/s",
+        "eta": "ETA: {value}"
+      },
+      "errors": {
+        "title": "Error explanations",
+        "refresh": "Refresh",
+        "empty": "Run validation to see error explanations.",
+        "patternCount": "{count} patterns",
+        "affected": "{count} rows affected",
+        "row": "Row {n}",
+        "autoFixable": "Auto-fixable: {fix}"
+      },
+      "diff": {
+        "from": "Old value",
+        "to": "New value",
+        "unchanged": "Unchanged"
+      },
+      "preview": {
+        "statusFailed": "Failed",
+        "statusUpdated": "Updated",
+        "statusCreated": "Created",
+        "statusError": "Error",
+        "statusPending": "Pending",
+        "empty": "No rows to preview.",
+        "statusHeader": "Status"
+      },
+      "dropzone": {
+        "title": "Drop file here or click to browse",
+        "hint": "Supports {formats} formats",
+        "multiHint": "Up to {count} files",
+        "tooManyFiles": "Max {max} files allowed",
+        "tooLarge": "{name} exceeds the size limit",
+        "browse": "Browse files"
+      },
+      "history": {
+        "metaTitle": "Import History — Gallium Admin",
+        "breadcrumb": "History",
+        "title": "Import History",
+        "subtitle": "Past batch imports, their status, and results.",
+        "entityFilter": "Entity type",
+        "allEntities": "All entities",
+        "statusFilter": "Status",
+        "allStatuses": "All statuses",
+        "levelFilter": "Level",
+        "allLevels": "All levels",
+        "levelSingle": "Single only",
+        "levelMulti": "Multi only",
+        "dateRange": "Date range",
+        "newImport": "New import",
+        "empty": "No imports found.",
+        "columns": {
+          "batch": "Batch",
+          "entity": "Entity",
+          "level": "Level",
+          "status": "Status",
+          "total": "Total",
+          "imported": "Imported",
+          "failed": "Failed",
+          "file": "File",
+          "created": "Created"
+        }
+      },
+      "detail": {
+        "loadError": "Could not load batch details.",
+        "backToHistory": "← Back to history",
+        "title": "Batch detail",
+        "entity": "Entity",
+        "level": "Level",
+        "status": "Status",
+        "totalRows": "Total rows",
+        "imported": "Imported",
+        "failed": "Failed",
+        "file": "File",
+        "strategy": "Strategy",
+        "runningTitle": "Running ({status})",
+        "wsNotConnected": "WebSocket not connected — progress may be delayed.",
+        "rollback": "Rollback batch",
+        "rollbackTitle": "Confirm rollback",
+        "rollbackConfirm": "Roll back all imported {entity} rows from batch {batchId}?",
+        "rollbackConfirmBtn": "Rollback",
+        "rowsTitle": "Import rows",
+        "diffTitle": "Field diffs",
+        "diffEntityId": "Entity ID",
+        "diffChanges": "Changes"
+      },
+      "templates": {
+        "metaTitle": "Import Templates — Gallium Admin",
+        "breadcrumb": "Templates",
+        "title": "Import Templates",
+        "subtitle": "Saved column mappings that you can reuse.",
+        "entityFilter": "Entity type",
+        "allEntities": "All entities",
+        "new": "New template",
+        "empty": "No templates yet.",
+        "columns": {
+          "name": "Name",
+          "entity": "Entity",
+          "level": "Level",
+          "shared": "Shared",
+          "created": "Created"
+        },
+        "sharedYes": "Shared with office",
+        "deleteConfirm": "Delete template \"{name}\"?",
+        "deleted": "Template deleted",
+        "deleteFailed": "Delete failed",
+        "createTitle": "Create template",
+        "nameLabel": "Template name",
+        "shareWithOffice": "Share with office",
+        "create": "Create",
+        "created": "Template created",
+        "createFailed": "Create failed"
+      }
+    },
     "logs": {
       "metaTitle": "Logs — Gallium Admin",
       "breadcrumb": "Logs",

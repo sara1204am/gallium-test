@@ -1786,80 +1786,252 @@
     }
   },
   "adminPages": {
-    "index": {
-      "metaTitle": "Administración — Gallium",
-      "title": "Panel de Administración",
-      "subtitle": "Herramientas de gestión del sistema y configuración avanzada.",
-      "sections": {
-        "users": {
-          "label": "Usuarios",
-          "description": "Gestión de cuentas y permisos"
+    "adminImport": {
+      "back": "[TODO-ES] Back",
+      "batchId": "[TODO-ES] Batch ID",
+      "breadcrumb": "[TODO-ES] Unified Import",
+      "cancel": "[TODO-ES] Cancel",
+      "confirmImport": "[TODO-ES] Confirm import",
+      "createdCount": "[TODO-ES] Created: {count}",
+      "detail": {
+        "backToHistory": "[TODO-ES] ← Back to history",
+        "diffChanges": "[TODO-ES] Changes",
+        "diffEntityId": "[TODO-ES] Entity ID",
+        "diffTitle": "[TODO-ES] Field diffs",
+        "entity": "[TODO-ES] Entity",
+        "failed": "[TODO-ES] Failed",
+        "file": "[TODO-ES] File",
+        "imported": "[TODO-ES] Imported",
+        "level": "[TODO-ES] Level",
+        "loadError": "[TODO-ES] Could not load batch details.",
+        "rollback": "[TODO-ES] Rollback batch",
+        "rollbackConfirm": "[TODO-ES] Roll back all imported {entity} rows from batch {batchId}?",
+        "rollbackConfirmBtn": "[TODO-ES] Rollback",
+        "rollbackTitle": "[TODO-ES] Confirm rollback",
+        "rowsTitle": "[TODO-ES] Import rows",
+        "runningTitle": "[TODO-ES] Running ({status})",
+        "status": "[TODO-ES] Status",
+        "strategy": "[TODO-ES] Strategy",
+        "title": "[TODO-ES] Batch detail",
+        "totalRows": "[TODO-ES] Total rows",
+        "wsNotConnected": "[TODO-ES] WebSocket not connected — progress may be delayed."
+      },
+      "diff": {
+        "from": "[TODO-ES] Old value",
+        "to": "[TODO-ES] New value",
+        "unchanged": "[TODO-ES] Unchanged"
+      },
+      "downloadCsv": "[TODO-ES] Download sample CSV",
+      "dropzone": {
+        "browse": "[TODO-ES] Browse files",
+        "hint": "[TODO-ES] Supports {formats} formats",
+        "multiHint": "[TODO-ES] Up to {count} files",
+        "title": "[TODO-ES] Drop file here or click to browse",
+        "tooLarge": "[TODO-ES] {name} exceeds the size limit",
+        "tooManyFiles": "[TODO-ES] Max {max} files allowed"
+      },
+      "encoding": {
+        "label": "[TODO-ES] File encoding"
+      },
+      "errors": {
+        "affected": "[TODO-ES] {count} rows affected",
+        "autoFixable": "[TODO-ES] Auto-fixable: {fix}",
+        "empty": "[TODO-ES] Run validation to see error explanations.",
+        "patternCount": "[TODO-ES] {count} patterns",
+        "refresh": "[TODO-ES] Refresh",
+        "row": "[TODO-ES] Row {n}",
+        "title": "[TODO-ES] Error explanations"
+      },
+      "failedCount": "[TODO-ES] Failed: {count}",
+      "history": {
+        "allEntities": "[TODO-ES] All entities",
+        "allLevels": "[TODO-ES] All levels",
+        "allStatuses": "[TODO-ES] All statuses",
+        "breadcrumb": "[TODO-ES] History",
+        "columns": {
+          "batch": "[TODO-ES] Batch",
+          "created": "[TODO-ES] Created",
+          "entity": "[TODO-ES] Entity",
+          "failed": "[TODO-ES] Failed",
+          "file": "[TODO-ES] File",
+          "imported": "[TODO-ES] Imported",
+          "level": "[TODO-ES] Level",
+          "status": "[TODO-ES] Status",
+          "total": "[TODO-ES] Total"
         },
-        "alerts": {
-          "label": "Alertas",
-          "description": "Configuración de alertas del sistema"
+        "dateRange": "[TODO-ES] Date range",
+        "empty": "[TODO-ES] No imports found.",
+        "entityFilter": "[TODO-ES] Entity type",
+        "levelFilter": "[TODO-ES] Level",
+        "levelMulti": "[TODO-ES] Multi only",
+        "levelSingle": "[TODO-ES] Single only",
+        "metaTitle": "[TODO-ES] Import History — Gallium Admin",
+        "newImport": "[TODO-ES] New import",
+        "statusFilter": "[TODO-ES] Status",
+        "subtitle": "[TODO-ES] Past batch imports, their status, and results.",
+        "title": "[TODO-ES] Import History"
+      },
+      "importAnotherFile": "[TODO-ES] Import another file",
+      "importComplete": "[TODO-ES] Import complete",
+      "importFailed": "[TODO-ES] Import failed",
+      "inProgress": "[TODO-ES] Import in progress",
+      "jobRunning": "[TODO-ES] Job {jobId} is running. {entityType} records are being processed.",
+      "level": {
+        "multi": "[TODO-ES] Multi",
+        "single": "[TODO-ES] Single"
+      },
+      "levelToggle": {
+        "label": "[TODO-ES] Import level",
+        "multi": "[TODO-ES] Multi (parent + child)",
+        "single": "[TODO-ES] Single"
+      },
+      "loadingTables": "[TODO-ES] Loading tables…",
+      "mapping": {
+        "noUpsert": "[TODO-ES] No upsert (create all)",
+        "preview": "[TODO-ES] Preview",
+        "upsertKeyDesc": "[TODO-ES] Select a field to match existing records.",
+        "upsertKeyLabel": "[TODO-ES] Upsert key field (optional)",
+        "validate": "[TODO-ES] Validate mapping",
+        "validating": "[TODO-ES] Validating…",
+        "validationFailed": "[TODO-ES] Validation errors found:",
+        "validationPassed": "[TODO-ES] ✓ Validation passed. All rows are valid."
+      },
+      "metaTitle": "[TODO-ES] Data Import — Gallium Admin",
+      "nav": {
+        "history": "[TODO-ES] History",
+        "templates": "[TODO-ES] Templates"
+      },
+      "noTablesDesc": "[TODO-ES] No importable tables found.",
+      "preview": {
+        "empty": "[TODO-ES] No rows to preview.",
+        "statusCreated": "[TODO-ES] Created",
+        "statusError": "[TODO-ES] Error",
+        "statusFailed": "[TODO-ES] Failed",
+        "statusHeader": "[TODO-ES] Status",
+        "statusPending": "[TODO-ES] Pending",
+        "statusUpdated": "[TODO-ES] Updated"
+      },
+      "progress": {
+        "eta": "[TODO-ES] ETA: {value}",
+        "label": "[TODO-ES] Processed",
+        "rate": "[TODO-ES] {value} rows/s"
+      },
+      "quality": {
+        "affected": "[TODO-ES] affected",
+        "anomaliesTitle": "[TODO-ES] Anomalies ({count})",
+        "completeness": "[TODO-ES] Completeness by field",
+        "empty": "[TODO-ES] Click Generate to get an AI quality report.",
+        "generate": "[TODO-ES] Generate report",
+        "regenerate": "[TODO-ES] Regenerate",
+        "title": "[TODO-ES] AI Quality Report"
+      },
+      "skipField": "[TODO-ES] (skip)",
+      "status": {
+        "done": "[TODO-ES] Done",
+        "executing": "[TODO-ES] Executing…",
+        "failed": "[TODO-ES] Failed",
+        "mapping": "[TODO-ES] Mapping",
+        "partial": "[TODO-ES] Partial",
+        "queued": "[TODO-ES] Queued",
+        "rolled_back": "[TODO-ES] Rolled back",
+        "validated": "[TODO-ES] Validated",
+        "validating": "[TODO-ES] Validating…"
+      },
+      "stepDone": {
+        "jobError": "[TODO-ES] Job failed: {error}",
+        "title": "[TODO-ES] Import result",
+        "viewDetail": "[TODO-ES] View batch detail",
+        "waitingProgress": "[TODO-ES] Waiting for progress updates…"
+      },
+      "stepMapping": {
+        "desc": "[TODO-ES] Map each CSV column to a field. Unmapped fields are skipped.",
+        "title": "[TODO-ES] Map columns to fields"
+      },
+      "stepPreview": {
+        "batchStatus": "[TODO-ES] Batch status: {status}",
+        "title": "[TODO-ES] Preview & validate",
+        "totalRows": "[TODO-ES] Total rows: {count}"
+      },
+      "stepSelect": {
+        "continue": "[TODO-ES] Continue →",
+        "title": "[TODO-ES] Select target table"
+      },
+      "stepUpload": {
+        "childFile": "[TODO-ES] Child data file",
+        "desc": "[TODO-ES] Select a CSV or Excel file to import.",
+        "file": "[TODO-ES] Data file",
+        "parentFile": "[TODO-ES] Parent data file",
+        "skipToPreview": "[TODO-ES] Skip to preview (use template mapping)",
+        "title": "[TODO-ES] Upload file for {entity}"
+      },
+      "steps": {
+        "done": "[TODO-ES] 5. Done",
+        "mapping": "[TODO-ES] 3. Map columns",
+        "preview": "[TODO-ES] 4. Preview & validate",
+        "select": "[TODO-ES] 1. Select table",
+        "upload": "[TODO-ES] 2. Upload"
+      },
+      "strategy": {
+        "error": "[TODO-ES] Error on duplicate",
+        "errorDesc": "[TODO-ES] Duplicate records cause a validation error.",
+        "label": "[TODO-ES] Duplicate strategy",
+        "merge": "[TODO-ES] Merge duplicates",
+        "mergeDesc": "[TODO-ES] Non-empty imported fields are merged into existing records.",
+        "overwrite": "[TODO-ES] Overwrite duplicates",
+        "overwriteDesc": "[TODO-ES] Existing records are replaced.",
+        "skip": "[TODO-ES] Skip duplicates",
+        "skipDesc": "[TODO-ES] Existing records are left unchanged."
+      },
+      "submitting": "[TODO-ES] Submitting…",
+      "subtitle": "[TODO-ES] Upload a CSV or Excel file to bulk-import records. AI helps map columns, validate data, and explain errors.",
+      "template": {
+        "create": "[TODO-ES] Save",
+        "createTitle": "[TODO-ES] Save as template",
+        "deleteTooltip": "[TODO-ES] Delete template",
+        "label": "[TODO-ES] Saved template (optional)",
+        "loading": "[TODO-ES] Loading…",
+        "nameLabel": "[TODO-ES] Template name",
+        "placeholder": "[TODO-ES] Select a template…",
+        "saveAs": "[TODO-ES] Save as"
+      },
+      "templates": {
+        "allEntities": "[TODO-ES] All entities",
+        "breadcrumb": "[TODO-ES] Templates",
+        "columns": {
+          "created": "[TODO-ES] Created",
+          "entity": "[TODO-ES] Entity",
+          "level": "[TODO-ES] Level",
+          "name": "[TODO-ES] Name",
+          "shared": "[TODO-ES] Shared"
         },
-        "consent": {
-          "label": "Consentimientos",
-          "description": "Registros de consentimiento del personal"
-        },
-        "import": {
-          "label": "Importación",
-          "description": "Carga masiva de datos"
-        },
-        "logs": {
-          "label": "Logs de Auditoría",
-          "description": "Registro de actividad del sistema"
-        },
-        "anonymizer": {
-          "label": "Anonymizer",
-          "description": "Anonimización de datos sensibles"
-        },
-        "retention": {
-          "label": "Retención",
-          "description": "Políticas de retención de datos"
-        },
-        "queues": {
-          "label": "Colas de Jobs",
-          "description": "Estado de procesos en segundo plano"
-        },
-        "formEngine": {
-          "label": "Form Engine",
-          "description": "Estudio de autoría de formularios con IA"
-        },
-        "forge": {
-          "label": "Forge",
-          "description": "Herramientas de configuración avanzada"
-        },
-        "schemaStudio": {
-          "label": "Schema Studio",
-          "description": "Explorador del modelo de datos"
-        },
-        "marketplace": {
-          "label": "Marketplace",
-          "description": "Extensiones y plantillas"
-        },
-        "roles": {
-          "label": "Roles y Permisos",
-          "description": "Control de acceso por roles (RBAC)"
-        },
-        "aiSettings": {
-          "label": "Config. de IA",
-          "description": "Presupuesto y ajustes de modelos"
-        },
-        "i18n": {
-          "label": "Traducciones",
-          "description": "Gestión de internacionalización"
-        },
-        "bugReports": {
-          "label": "Reportes de bugs",
-          "description": "Revisar y triar reportes enviados por usuarios"
-        },
-        "systemSettings": {
-          "label": "Configuración del sistema",
-          "description": "Configuración global de la plataforma (solo superadmin)"
-        }
-      }
+        "create": "[TODO-ES] Create",
+        "createFailed": "[TODO-ES] Create failed",
+        "createTitle": "[TODO-ES] Create template",
+        "created": "[TODO-ES] Template created",
+        "deleteConfirm": "[TODO-ES] Delete template \"{name}\"?",
+        "deleteFailed": "[TODO-ES] Delete failed",
+        "deleted": "[TODO-ES] Template deleted",
+        "empty": "[TODO-ES] No templates yet.",
+        "entityFilter": "[TODO-ES] Entity type",
+        "metaTitle": "[TODO-ES] Import Templates — Gallium Admin",
+        "nameLabel": "[TODO-ES] Template name",
+        "new": "[TODO-ES] New template",
+        "shareWithOffice": "[TODO-ES] Share with office",
+        "sharedYes": "[TODO-ES] Shared with office",
+        "subtitle": "[TODO-ES] Saved column mappings that you can reuse.",
+        "title": "[TODO-ES] Import Templates"
+      },
+      "title": "[TODO-ES] Data Import",
+      "toast": {
+        "confirmFailed": "[TODO-ES] Confirm failed",
+        "uploadFailed": "[TODO-ES] Upload failed",
+        "uploadSuccess": "[TODO-ES] Uploaded {count} rows",
+        "validateFailed": "[TODO-ES] Validation failed",
+        "validateStarted": "[TODO-ES] Validation started"
+      },
+      "totalRowsResult": "[TODO-ES] Total rows: {count}",
+      "uploadAndDetect": "[TODO-ES] Upload & detect columns",
+      "uploading": "[TODO-ES] Uploading…"
     },
     "alerts": {
       "metaTitle": "Alertas — Gallium Admin",
@@ -2387,22 +2559,6 @@
         "manage": "Gestionar"
       }
     },
-    "forge": {
-      "metaTitle": "Forge — Gallium Admin",
-      "breadcrumb": "Forge",
-      "title": "Forge",
-      "subtitle": "Convierte un brief en un Draft PR con migración Prisma, seed y parches de i18n. Por ADR-025, ningún Draft Forge se mergea automáticamente — un CODEOWNER humano debe aplicar la etiqueta schema-review:approved tras revisar el SQL.",
-      "brief": "Brief",
-      "briefPlaceholder": "Pega aquí un brief de funcionalidad…",
-      "sampleBrief": "Brief de ejemplo",
-      "running": "Ejecutando…",
-      "runForge": "Ejecutar Forge",
-      "timeline": "Línea de tiempo",
-      "noMessage": "(sin mensaje)",
-      "outcome": "Resultado",
-      "draftPr": "Draft PR:",
-      "manifestWritten": "Manifiesto escrito para la rama {branch} (modo: {mode})"
-    },
     "fieldHealth": {
       "metaTitle": "Estado de campos · {entity} — Gallium Admin",
       "breadcrumbForms": "Formularios",
@@ -2425,6 +2581,22 @@
         "blocksActive": "Bloques activos",
         "issues": "Problemas"
       }
+    },
+    "forge": {
+      "metaTitle": "Forge — Gallium Admin",
+      "breadcrumb": "Forge",
+      "title": "Forge",
+      "subtitle": "Convierte un brief en un Draft PR con migración Prisma, seed y parches de i18n. Por ADR-025, ningún Draft Forge se mergea automáticamente — un CODEOWNER humano debe aplicar la etiqueta schema-review:approved tras revisar el SQL.",
+      "brief": "Brief",
+      "briefPlaceholder": "Pega aquí un brief de funcionalidad…",
+      "sampleBrief": "Brief de ejemplo",
+      "running": "Ejecutando…",
+      "runForge": "Ejecutar Forge",
+      "timeline": "Línea de tiempo",
+      "noMessage": "(sin mensaje)",
+      "outcome": "Resultado",
+      "draftPr": "Draft PR:",
+      "manifestWritten": "Manifiesto escrito para la rama {branch} (modo: {mode})"
     },
     "health": {
       "breadcrumb": "Estado del sistema",
@@ -2452,6 +2624,30 @@
         "failed": "Fallidos",
         "completed": "Completados"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     },
     "i18n": {
       "metaTitle": "Traducciones — Gallium Admin",
@@ -2543,6 +2739,81 @@
         "mapping": "3. Mapear columnas",
         "confirm": "4. Importar",
         "done": "5. Importar"
+      }
+    },
+    "index": {
+      "metaTitle": "Administración — Gallium",
+      "title": "Panel de Administración",
+      "subtitle": "Herramientas de gestión del sistema y configuración avanzada.",
+      "sections": {
+        "users": {
+          "label": "Usuarios",
+          "description": "Gestión de cuentas y permisos"
+        },
+        "alerts": {
+          "label": "Alertas",
+          "description": "Configuración de alertas del sistema"
+        },
+        "consent": {
+          "label": "Consentimientos",
+          "description": "Registros de consentimiento del personal"
+        },
+        "import": {
+          "label": "Importación",
+          "description": "Carga masiva de datos"
+        },
+        "logs": {
+          "label": "Logs de Auditoría",
+          "description": "Registro de actividad del sistema"
+        },
+        "anonymizer": {
+          "label": "Anonymizer",
+          "description": "Anonimización de datos sensibles"
+        },
+        "retention": {
+          "label": "Retención",
+          "description": "Políticas de retención de datos"
+        },
+        "queues": {
+          "label": "Colas de Jobs",
+          "description": "Estado de procesos en segundo plano"
+        },
+        "formEngine": {
+          "label": "Form Engine",
+          "description": "Estudio de autoría de formularios con IA"
+        },
+        "forge": {
+          "label": "Forge",
+          "description": "Herramientas de configuración avanzada"
+        },
+        "schemaStudio": {
+          "label": "Schema Studio",
+          "description": "Explorador del modelo de datos"
+        },
+        "marketplace": {
+          "label": "Marketplace",
+          "description": "Extensiones y plantillas"
+        },
+        "roles": {
+          "label": "Roles y Permisos",
+          "description": "Control de acceso por roles (RBAC)"
+        },
+        "aiSettings": {
+          "label": "Config. de IA",
+          "description": "Presupuesto y ajustes de modelos"
+        },
+        "i18n": {
+          "label": "Traducciones",
+          "description": "Gestión de internacionalización"
+        },
+        "bugReports": {
+          "label": "Reportes de bugs",
+          "description": "Revisar y triar reportes enviados por usuarios"
+        },
+        "systemSettings": {
+          "label": "Configuración del sistema",
+          "description": "Configuración global de la plataforma (solo superadmin)"
+        }
       }
     },
     "logs": {
@@ -2812,69 +3083,6 @@
         "tokenFailed": "Error con el token: {msg}"
       }
     },
-    "users": {
-      "metaTitle": "Usuarios — Gallium Admin",
-      "breadcrumb": "Usuarios",
-      "title": "Usuarios",
-      "subtitle": "Cuentas de la plataforma, roles y pertenencia a oficinas",
-      "inviteUser": "Invitar usuario",
-      "actions": {
-        "edit": "Editar",
-        "deactivate": "Desactivar",
-        "deactivateSelected": "Desactivar seleccionados",
-        "activateSelected": "Activar seleccionados"
-      },
-      "invite": {
-        "breadcrumb": "Invitar",
-        "title": "Invitar usuario"
-      },
-      "detail": {
-        "loading": "Cargando…",
-        "notFound": "Usuario no encontrado.",
-        "backToUsers": "← Volver a usuarios",
-        "tabs": {
-          "profile": "Perfil",
-          "roles": "Roles",
-          "offices": "Oficinas"
-        },
-        "profile": {
-          "identity": "Identidad",
-          "firstName": "Nombre",
-          "lastName": "Apellido",
-          "email": "Correo electrónico",
-          "statusLabel": "Estado",
-          "deactivateAccount": "Desactivar cuenta",
-          "confirmDeactivation": "¿Confirmar desactivación?",
-          "yesDeactivate": "Sí, desactivar",
-          "cancel": "Cancelar",
-          "saving": "Guardando…",
-          "saveChanges": "Guardar cambios"
-        },
-        "roles": {
-          "assignedRoles": "Roles asignados",
-          "noRoles": "No hay roles asignados.",
-          "remove": "Eliminar",
-          "selectRole": "— seleccionar rol para añadir —",
-          "adding": "Añadiendo…",
-          "addRole": "Añadir rol"
-        },
-        "offices": {
-          "assignedOffices": "Oficinas asignadas",
-          "noOffices": "No hay oficinas asignadas.",
-          "remove": "Eliminar",
-          "officeUuidPlaceholder": "UUID de la oficina",
-          "adding": "Añadiendo…",
-          "addOffice": "Añadir oficina"
-        },
-        "errors": {
-          "noPermission": "No tienes permiso.",
-          "cannotDeactivateSelf": "No puedes desactivar tu propia cuenta.",
-          "notFound": "No encontrado.",
-          "generic": "Error: {code} ({status}).",
-          "unknown": "Error desconocido."
-        }
-      }
-    },
     "systemSettings": {
       "metaTitle": "Configuración del sistema",
       "breadcrumb": "Configuración del sistema",
@@ -2996,29 +3204,68 @@
         "saved": "Estilo guardado"
       }
     },
-    "healthSync": {
-      "breadcrumb": "Sync health",
-      "title": "Sync health",
-      "subtitle": "Offline sync activity over the last 24 hours.",
-      "backToHealth": "Back to system health",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "loading": "Loading…",
-      "loadError": "Could not load sync health.",
-      "lastRefreshed": "Last refreshed {time}",
-      "countersTitle": "Operations by entity (24h)",
-      "colEntity": "Entity",
-      "colApplied": "Applied",
-      "colConflict": "Conflicts",
-      "colDead": "Dead",
-      "colDropped": "Dropped",
-      "topConflictsTitle": "Top conflicts",
-      "deadOps": "Dead ops (24h)",
-      "opsDeadDueToParent": "Dropped: missing parent",
-      "transitionsTitle": "Connectivity transitions",
-      "noData": "No sync activity in the last 24 hours.",
-      "noTransitions": "No connectivity transitions recorded.",
-      "conflictCount": "{count} conflicts"
+    "users": {
+      "metaTitle": "Usuarios — Gallium Admin",
+      "breadcrumb": "Usuarios",
+      "title": "Usuarios",
+      "subtitle": "Cuentas de la plataforma, roles y pertenencia a oficinas",
+      "inviteUser": "Invitar usuario",
+      "actions": {
+        "edit": "Editar",
+        "deactivate": "Desactivar",
+        "deactivateSelected": "Desactivar seleccionados",
+        "activateSelected": "Activar seleccionados"
+      },
+      "invite": {
+        "breadcrumb": "Invitar",
+        "title": "Invitar usuario"
+      },
+      "detail": {
+        "loading": "Cargando…",
+        "notFound": "Usuario no encontrado.",
+        "backToUsers": "← Volver a usuarios",
+        "tabs": {
+          "profile": "Perfil",
+          "roles": "Roles",
+          "offices": "Oficinas"
+        },
+        "profile": {
+          "identity": "Identidad",
+          "firstName": "Nombre",
+          "lastName": "Apellido",
+          "email": "Correo electrónico",
+          "statusLabel": "Estado",
+          "deactivateAccount": "Desactivar cuenta",
+          "confirmDeactivation": "¿Confirmar desactivación?",
+          "yesDeactivate": "Sí, desactivar",
+          "cancel": "Cancelar",
+          "saving": "Guardando…",
+          "saveChanges": "Guardar cambios"
+        },
+        "roles": {
+          "assignedRoles": "Roles asignados",
+          "noRoles": "No hay roles asignados.",
+          "remove": "Eliminar",
+          "selectRole": "— seleccionar rol para añadir —",
+          "adding": "Añadiendo…",
+          "addRole": "Añadir rol"
+        },
+        "offices": {
+          "assignedOffices": "Oficinas asignadas",
+          "noOffices": "No hay oficinas asignadas.",
+          "remove": "Eliminar",
+          "officeUuidPlaceholder": "UUID de la oficina",
+          "adding": "Añadiendo…",
+          "addOffice": "Añadir oficina"
+        },
+        "errors": {
+          "noPermission": "No tienes permiso.",
+          "cannotDeactivateSelf": "No puedes desactivar tu propia cuenta.",
+          "notFound": "No encontrado.",
+          "generic": "Error: {code} ({status}).",
+          "unknown": "Error desconocido."
+        }
+      }
     }
   },
   "accessPages": {

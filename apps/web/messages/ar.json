@@ -1786,80 +1786,252 @@
     }
   },
   "adminPages": {
-    "index": {
-      "metaTitle": "الإدارة — Gallium",
-      "title": "لوحة الإدارة",
-      "subtitle": "أدوات إدارة النظام والإعداد المتقدم.",
-      "sections": {
-        "users": {
-          "label": "المستخدمون",
-          "description": "إدارة الحسابات والصلاحيات"
+    "adminImport": {
+      "back": "[TODO-AR] Back",
+      "batchId": "[TODO-AR] Batch ID",
+      "breadcrumb": "[TODO-AR] Unified Import",
+      "cancel": "[TODO-AR] Cancel",
+      "confirmImport": "[TODO-AR] Confirm import",
+      "createdCount": "[TODO-AR] Created: {count}",
+      "detail": {
+        "backToHistory": "[TODO-AR] ← Back to history",
+        "diffChanges": "[TODO-AR] Changes",
+        "diffEntityId": "[TODO-AR] Entity ID",
+        "diffTitle": "[TODO-AR] Field diffs",
+        "entity": "[TODO-AR] Entity",
+        "failed": "[TODO-AR] Failed",
+        "file": "[TODO-AR] File",
+        "imported": "[TODO-AR] Imported",
+        "level": "[TODO-AR] Level",
+        "loadError": "[TODO-AR] Could not load batch details.",
+        "rollback": "[TODO-AR] Rollback batch",
+        "rollbackConfirm": "[TODO-AR] Roll back all imported {entity} rows from batch {batchId}?",
+        "rollbackConfirmBtn": "[TODO-AR] Rollback",
+        "rollbackTitle": "[TODO-AR] Confirm rollback",
+        "rowsTitle": "[TODO-AR] Import rows",
+        "runningTitle": "[TODO-AR] Running ({status})",
+        "status": "[TODO-AR] Status",
+        "strategy": "[TODO-AR] Strategy",
+        "title": "[TODO-AR] Batch detail",
+        "totalRows": "[TODO-AR] Total rows",
+        "wsNotConnected": "[TODO-AR] WebSocket not connected — progress may be delayed."
+      },
+      "diff": {
+        "from": "[TODO-AR] Old value",
+        "to": "[TODO-AR] New value",
+        "unchanged": "[TODO-AR] Unchanged"
+      },
+      "downloadCsv": "[TODO-AR] Download sample CSV",
+      "dropzone": {
+        "browse": "[TODO-AR] Browse files",
+        "hint": "[TODO-AR] Supports {formats} formats",
+        "multiHint": "[TODO-AR] Up to {count} files",
+        "title": "[TODO-AR] Drop file here or click to browse",
+        "tooLarge": "[TODO-AR] {name} exceeds the size limit",
+        "tooManyFiles": "[TODO-AR] Max {max} files allowed"
+      },
+      "encoding": {
+        "label": "[TODO-AR] File encoding"
+      },
+      "errors": {
+        "affected": "[TODO-AR] {count} rows affected",
+        "autoFixable": "[TODO-AR] Auto-fixable: {fix}",
+        "empty": "[TODO-AR] Run validation to see error explanations.",
+        "patternCount": "[TODO-AR] {count} patterns",
+        "refresh": "[TODO-AR] Refresh",
+        "row": "[TODO-AR] Row {n}",
+        "title": "[TODO-AR] Error explanations"
+      },
+      "failedCount": "[TODO-AR] Failed: {count}",
+      "history": {
+        "allEntities": "[TODO-AR] All entities",
+        "allLevels": "[TODO-AR] All levels",
+        "allStatuses": "[TODO-AR] All statuses",
+        "breadcrumb": "[TODO-AR] History",
+        "columns": {
+          "batch": "[TODO-AR] Batch",
+          "created": "[TODO-AR] Created",
+          "entity": "[TODO-AR] Entity",
+          "failed": "[TODO-AR] Failed",
+          "file": "[TODO-AR] File",
+          "imported": "[TODO-AR] Imported",
+          "level": "[TODO-AR] Level",
+          "status": "[TODO-AR] Status",
+          "total": "[TODO-AR] Total"
         },
-        "alerts": {
-          "label": "التنبيهات",
-          "description": "تهيئة تنبيهات النظام"
+        "dateRange": "[TODO-AR] Date range",
+        "empty": "[TODO-AR] No imports found.",
+        "entityFilter": "[TODO-AR] Entity type",
+        "levelFilter": "[TODO-AR] Level",
+        "levelMulti": "[TODO-AR] Multi only",
+        "levelSingle": "[TODO-AR] Single only",
+        "metaTitle": "[TODO-AR] Import History — Gallium Admin",
+        "newImport": "[TODO-AR] New import",
+        "statusFilter": "[TODO-AR] Status",
+        "subtitle": "[TODO-AR] Past batch imports, their status, and results.",
+        "title": "[TODO-AR] Import History"
+      },
+      "importAnotherFile": "[TODO-AR] Import another file",
+      "importComplete": "[TODO-AR] Import complete",
+      "importFailed": "[TODO-AR] Import failed",
+      "inProgress": "[TODO-AR] Import in progress",
+      "jobRunning": "[TODO-AR] Job {jobId} is running. {entityType} records are being processed.",
+      "level": {
+        "multi": "[TODO-AR] Multi",
+        "single": "[TODO-AR] Single"
+      },
+      "levelToggle": {
+        "label": "[TODO-AR] Import level",
+        "multi": "[TODO-AR] Multi (parent + child)",
+        "single": "[TODO-AR] Single"
+      },
+      "loadingTables": "[TODO-AR] Loading tables…",
+      "mapping": {
+        "noUpsert": "[TODO-AR] No upsert (create all)",
+        "preview": "[TODO-AR] Preview",
+        "upsertKeyDesc": "[TODO-AR] Select a field to match existing records.",
+        "upsertKeyLabel": "[TODO-AR] Upsert key field (optional)",
+        "validate": "[TODO-AR] Validate mapping",
+        "validating": "[TODO-AR] Validating…",
+        "validationFailed": "[TODO-AR] Validation errors found:",
+        "validationPassed": "[TODO-AR] ✓ Validation passed. All rows are valid."
+      },
+      "metaTitle": "[TODO-AR] Data Import — Gallium Admin",
+      "nav": {
+        "history": "[TODO-AR] History",
+        "templates": "[TODO-AR] Templates"
+      },
+      "noTablesDesc": "[TODO-AR] No importable tables found.",
+      "preview": {
+        "empty": "[TODO-AR] No rows to preview.",
+        "statusCreated": "[TODO-AR] Created",
+        "statusError": "[TODO-AR] Error",
+        "statusFailed": "[TODO-AR] Failed",
+        "statusHeader": "[TODO-AR] Status",
+        "statusPending": "[TODO-AR] Pending",
+        "statusUpdated": "[TODO-AR] Updated"
+      },
+      "progress": {
+        "eta": "[TODO-AR] ETA: {value}",
+        "label": "[TODO-AR] Processed",
+        "rate": "[TODO-AR] {value} rows/s"
+      },
+      "quality": {
+        "affected": "[TODO-AR] affected",
+        "anomaliesTitle": "[TODO-AR] Anomalies ({count})",
+        "completeness": "[TODO-AR] Completeness by field",
+        "empty": "[TODO-AR] Click Generate to get an AI quality report.",
+        "generate": "[TODO-AR] Generate report",
+        "regenerate": "[TODO-AR] Regenerate",
+        "title": "[TODO-AR] AI Quality Report"
+      },
+      "skipField": "[TODO-AR] (skip)",
+      "status": {
+        "done": "[TODO-AR] Done",
+        "executing": "[TODO-AR] Executing…",
+        "failed": "[TODO-AR] Failed",
+        "mapping": "[TODO-AR] Mapping",
+        "partial": "[TODO-AR] Partial",
+        "queued": "[TODO-AR] Queued",
+        "rolled_back": "[TODO-AR] Rolled back",
+        "validated": "[TODO-AR] Validated",
+        "validating": "[TODO-AR] Validating…"
+      },
+      "stepDone": {
+        "jobError": "[TODO-AR] Job failed: {error}",
+        "title": "[TODO-AR] Import result",
+        "viewDetail": "[TODO-AR] View batch detail",
+        "waitingProgress": "[TODO-AR] Waiting for progress updates…"
+      },
+      "stepMapping": {
+        "desc": "[TODO-AR] Map each CSV column to a field. Unmapped fields are skipped.",
+        "title": "[TODO-AR] Map columns to fields"
+      },
+      "stepPreview": {
+        "batchStatus": "[TODO-AR] Batch status: {status}",
+        "title": "[TODO-AR] Preview & validate",
+        "totalRows": "[TODO-AR] Total rows: {count}"
+      },
+      "stepSelect": {
+        "continue": "[TODO-AR] Continue →",
+        "title": "[TODO-AR] Select target table"
+      },
+      "stepUpload": {
+        "childFile": "[TODO-AR] Child data file",
+        "desc": "[TODO-AR] Select a CSV or Excel file to import.",
+        "file": "[TODO-AR] Data file",
+        "parentFile": "[TODO-AR] Parent data file",
+        "skipToPreview": "[TODO-AR] Skip to preview (use template mapping)",
+        "title": "[TODO-AR] Upload file for {entity}"
+      },
+      "steps": {
+        "done": "[TODO-AR] 5. Done",
+        "mapping": "[TODO-AR] 3. Map columns",
+        "preview": "[TODO-AR] 4. Preview & validate",
+        "select": "[TODO-AR] 1. Select table",
+        "upload": "[TODO-AR] 2. Upload"
+      },
+      "strategy": {
+        "error": "[TODO-AR] Error on duplicate",
+        "errorDesc": "[TODO-AR] Duplicate records cause a validation error.",
+        "label": "[TODO-AR] Duplicate strategy",
+        "merge": "[TODO-AR] Merge duplicates",
+        "mergeDesc": "[TODO-AR] Non-empty imported fields are merged into existing records.",
+        "overwrite": "[TODO-AR] Overwrite duplicates",
+        "overwriteDesc": "[TODO-AR] Existing records are replaced.",
+        "skip": "[TODO-AR] Skip duplicates",
+        "skipDesc": "[TODO-AR] Existing records are left unchanged."
+      },
+      "submitting": "[TODO-AR] Submitting…",
+      "subtitle": "[TODO-AR] Upload a CSV or Excel file to bulk-import records. AI helps map columns, validate data, and explain errors.",
+      "template": {
+        "create": "[TODO-AR] Save",
+        "createTitle": "[TODO-AR] Save as template",
+        "deleteTooltip": "[TODO-AR] Delete template",
+        "label": "[TODO-AR] Saved template (optional)",
+        "loading": "[TODO-AR] Loading…",
+        "nameLabel": "[TODO-AR] Template name",
+        "placeholder": "[TODO-AR] Select a template…",
+        "saveAs": "[TODO-AR] Save as"
+      },
+      "templates": {
+        "allEntities": "[TODO-AR] All entities",
+        "breadcrumb": "[TODO-AR] Templates",
+        "columns": {
+          "created": "[TODO-AR] Created",
+          "entity": "[TODO-AR] Entity",
+          "level": "[TODO-AR] Level",
+          "name": "[TODO-AR] Name",
+          "shared": "[TODO-AR] Shared"
         },
-        "consent": {
-          "label": "الموافقات",
-          "description": "سجلات موافقة الموظفين"
-        },
-        "import": {
-          "label": "الاستيراد",
-          "description": "رفع البيانات بشكل مجمّع"
-        },
-        "logs": {
-          "label": "سجلات التدقيق",
-          "description": "سجل نشاط النظام"
-        },
-        "anonymizer": {
-          "label": "الإخفاء",
-          "description": "إخفاء هوية البيانات الحساسة"
-        },
-        "retention": {
-          "label": "الاحتفاظ",
-          "description": "سياسات الاحتفاظ بالبيانات"
-        },
-        "queues": {
-          "label": "قوائم المهام",
-          "description": "حالة العمليات في الخلفية"
-        },
-        "formEngine": {
-          "label": "محرك النماذج",
-          "description": "استوديو إنشاء النماذج بالذكاء الاصطناعي"
-        },
-        "forge": {
-          "label": "Forge",
-          "description": "أدوات الإعداد المتقدم"
-        },
-        "schemaStudio": {
-          "label": "Schema Studio",
-          "description": "مستكشف نموذج البيانات"
-        },
-        "marketplace": {
-          "label": "السوق",
-          "description": "الإضافات والقوالب"
-        },
-        "roles": {
-          "label": "الأدوار والصلاحيات",
-          "description": "التحكم في الوصول المستند إلى الأدوار (RBAC)"
-        },
-        "aiSettings": {
-          "label": "إعدادات الذكاء الاصطناعي",
-          "description": "الميزانية وإعداد النماذج"
-        },
-        "i18n": {
-          "label": "الترجمات",
-          "description": "إدارة التدويل"
-        },
-        "bugReports": {
-          "label": "[TODO] Bug reports",
-          "description": "[TODO] Review and triage user-submitted issues"
-        },
-        "systemSettings": {
-          "label": "إعدادات النظام",
-          "description": "إعدادات على مستوى المنصة (للمسؤول الأعلى فقط)"
-        }
-      }
+        "create": "[TODO-AR] Create",
+        "createFailed": "[TODO-AR] Create failed",
+        "createTitle": "[TODO-AR] Create template",
+        "created": "[TODO-AR] Template created",
+        "deleteConfirm": "[TODO-AR] Delete template \"{name}\"?",
+        "deleteFailed": "[TODO-AR] Delete failed",
+        "deleted": "[TODO-AR] Template deleted",
+        "empty": "[TODO-AR] No templates yet.",
+        "entityFilter": "[TODO-AR] Entity type",
+        "metaTitle": "[TODO-AR] Import Templates — Gallium Admin",
+        "nameLabel": "[TODO-AR] Template name",
+        "new": "[TODO-AR] New template",
+        "shareWithOffice": "[TODO-AR] Share with office",
+        "sharedYes": "[TODO-AR] Shared with office",
+        "subtitle": "[TODO-AR] Saved column mappings that you can reuse.",
+        "title": "[TODO-AR] Import Templates"
+      },
+      "title": "[TODO-AR] Data Import",
+      "toast": {
+        "confirmFailed": "[TODO-AR] Confirm failed",
+        "uploadFailed": "[TODO-AR] Upload failed",
+        "uploadSuccess": "[TODO-AR] Uploaded {count} rows",
+        "validateFailed": "[TODO-AR] Validation failed",
+        "validateStarted": "[TODO-AR] Validation started"
+      },
+      "totalRowsResult": "[TODO-AR] Total rows: {count}",
+      "uploadAndDetect": "[TODO-AR] Upload & detect columns",
+      "uploading": "[TODO-AR] Uploading…"
     },
     "alerts": {
       "metaTitle": "Alerts — Gallium Admin",
@@ -2387,22 +2559,6 @@
         "manage": "إدارة"
       }
     },
-    "forge": {
-      "metaTitle": "Forge — Gallium Admin",
-      "breadcrumb": "Forge",
-      "title": "Forge",
-      "subtitle": "يحوّل موجزاً إلى Draft PR مع ترحيل Prisma وبيانات البذر وتصحيحات i18n. وفقاً للـ ADR-025، لا يُدمج أي Draft Forge تلقائياً — يجب على CODEOWNER بشري تطبيق تسمية schema-review:approved بعد مراجعة SQL.",
-      "brief": "الموجز",
-      "briefPlaceholder": "الصق هنا موجز الميزة…",
-      "sampleBrief": "موجز نموذجي",
-      "running": "جارٍ التنفيذ…",
-      "runForge": "تشغيل Forge",
-      "timeline": "الجدول الزمني",
-      "noMessage": "(لا توجد رسالة)",
-      "outcome": "النتيجة",
-      "draftPr": "Draft PR:",
-      "manifestWritten": "تم كتابة البيان للفرع {branch} (الوضع: {mode})"
-    },
     "fieldHealth": {
       "metaTitle": "صحة الحقول · {entity} — Gallium Admin",
       "breadcrumbForms": "النماذج",
@@ -2425,6 +2581,22 @@
         "blocksActive": "الكتل النشطة",
         "issues": "المشكلات"
       }
+    },
+    "forge": {
+      "metaTitle": "Forge — Gallium Admin",
+      "breadcrumb": "Forge",
+      "title": "Forge",
+      "subtitle": "يحوّل موجزاً إلى Draft PR مع ترحيل Prisma وبيانات البذر وتصحيحات i18n. وفقاً للـ ADR-025، لا يُدمج أي Draft Forge تلقائياً — يجب على CODEOWNER بشري تطبيق تسمية schema-review:approved بعد مراجعة SQL.",
+      "brief": "الموجز",
+      "briefPlaceholder": "الصق هنا موجز الميزة…",
+      "sampleBrief": "موجز نموذجي",
+      "running": "جارٍ التنفيذ…",
+      "runForge": "تشغيل Forge",
+      "timeline": "الجدول الزمني",
+      "noMessage": "(لا توجد رسالة)",
+      "outcome": "النتيجة",
+      "draftPr": "Draft PR:",
+      "manifestWritten": "تم كتابة البيان للفرع {branch} (الوضع: {mode})"
     },
     "health": {
       "breadcrumb": "صحة النظام",
@@ -2452,6 +2624,30 @@
         "failed": "فاشل",
         "completed": "مكتمل"
       }
+    },
+    "healthSync": {
+      "breadcrumb": "Sync health",
+      "title": "Sync health",
+      "subtitle": "Offline sync activity over the last 24 hours.",
+      "backToHealth": "Back to system health",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "loading": "Loading…",
+      "loadError": "Could not load sync health.",
+      "lastRefreshed": "Last refreshed {time}",
+      "countersTitle": "Operations by entity (24h)",
+      "colEntity": "Entity",
+      "colApplied": "Applied",
+      "colConflict": "Conflicts",
+      "colDead": "Dead",
+      "colDropped": "Dropped",
+      "topConflictsTitle": "Top conflicts",
+      "deadOps": "Dead ops (24h)",
+      "opsDeadDueToParent": "Dropped: missing parent",
+      "transitionsTitle": "Connectivity transitions",
+      "noData": "No sync activity in the last 24 hours.",
+      "noTransitions": "No connectivity transitions recorded.",
+      "conflictCount": "{count} conflicts"
     },
     "i18n": {
       "metaTitle": "الترجمات — Gallium Admin",
@@ -2543,6 +2739,81 @@
         "mapping": "3. تعيين الأعمدة",
         "confirm": "4. الاستيراد",
         "done": "5. الاستيراد"
+      }
+    },
+    "index": {
+      "metaTitle": "الإدارة — Gallium",
+      "title": "لوحة الإدارة",
+      "subtitle": "أدوات إدارة النظام والإعداد المتقدم.",
+      "sections": {
+        "users": {
+          "label": "المستخدمون",
+          "description": "إدارة الحسابات والصلاحيات"
+        },
+        "alerts": {
+          "label": "التنبيهات",
+          "description": "تهيئة تنبيهات النظام"
+        },
+        "consent": {
+          "label": "الموافقات",
+          "description": "سجلات موافقة الموظفين"
+        },
+        "import": {
+          "label": "الاستيراد",
+          "description": "رفع البيانات بشكل مجمّع"
+        },
+        "logs": {
+          "label": "سجلات التدقيق",
+          "description": "سجل نشاط النظام"
+        },
+        "anonymizer": {
+          "label": "الإخفاء",
+          "description": "إخفاء هوية البيانات الحساسة"
+        },
+        "retention": {
+          "label": "الاحتفاظ",
+          "description": "سياسات الاحتفاظ بالبيانات"
+        },
+        "queues": {
+          "label": "قوائم المهام",
+          "description": "حالة العمليات في الخلفية"
+        },
+        "formEngine": {
+          "label": "محرك النماذج",
+          "description": "استوديو إنشاء النماذج بالذكاء الاصطناعي"
+        },
+        "forge": {
+          "label": "Forge",
+          "description": "أدوات الإعداد المتقدم"
+        },
+        "schemaStudio": {
+          "label": "Schema Studio",
+          "description": "مستكشف نموذج البيانات"
+        },
+        "marketplace": {
+          "label": "السوق",
+          "description": "الإضافات والقوالب"
+        },
+        "roles": {
+          "label": "الأدوار والصلاحيات",
+          "description": "التحكم في الوصول المستند إلى الأدوار (RBAC)"
+        },
+        "aiSettings": {
+          "label": "إعدادات الذكاء الاصطناعي",
+          "description": "الميزانية وإعداد النماذج"
+        },
+        "i18n": {
+          "label": "الترجمات",
+          "description": "إدارة التدويل"
+        },
+        "bugReports": {
+          "label": "[TODO] Bug reports",
+          "description": "[TODO] Review and triage user-submitted issues"
+        },
+        "systemSettings": {
+          "label": "إعدادات النظام",
+          "description": "إعدادات على مستوى المنصة (للمسؤول الأعلى فقط)"
+        }
       }
     },
     "logs": {
@@ -2812,69 +3083,6 @@
         "tokenFailed": "فشل الرمز: {msg}"
       }
     },
-    "users": {
-      "metaTitle": "المستخدمون — Gallium Admin",
-      "breadcrumb": "المستخدمون",
-      "title": "المستخدمون",
-      "subtitle": "حسابات المنصة والأدوار والانتماء إلى المكاتب",
-      "inviteUser": "دعوة مستخدم",
-      "actions": {
-        "edit": "تعديل",
-        "deactivate": "تعطيل",
-        "deactivateSelected": "تعطيل المحددين",
-        "activateSelected": "تفعيل المحددين"
-      },
-      "invite": {
-        "breadcrumb": "دعوة",
-        "title": "دعوة مستخدم"
-      },
-      "detail": {
-        "loading": "جارٍ التحميل…",
-        "notFound": "لم يتم العثور على المستخدم.",
-        "backToUsers": "← العودة إلى المستخدمين",
-        "tabs": {
-          "profile": "الملف الشخصي",
-          "roles": "الأدوار",
-          "offices": "المكاتب"
-        },
-        "profile": {
-          "identity": "الهوية",
-          "firstName": "الاسم الأول",
-          "lastName": "اسم العائلة",
-          "email": "البريد الإلكتروني",
-          "statusLabel": "الحالة",
-          "deactivateAccount": "تعطيل الحساب",
-          "confirmDeactivation": "تأكيد التعطيل؟",
-          "yesDeactivate": "نعم، تعطيل",
-          "cancel": "إلغاء",
-          "saving": "جارٍ الحفظ…",
-          "saveChanges": "حفظ التغييرات"
-        },
-        "roles": {
-          "assignedRoles": "الأدوار المعيّنة",
-          "noRoles": "لا توجد أدوار معيّنة.",
-          "remove": "إزالة",
-          "selectRole": "— اختر دوراً للإضافة —",
-          "adding": "جارٍ الإضافة…",
-          "addRole": "إضافة دور"
-        },
-        "offices": {
-          "assignedOffices": "المكاتب المعيّنة",
-          "noOffices": "لا توجد مكاتب معيّنة.",
-          "remove": "إزالة",
-          "officeUuidPlaceholder": "UUID المكتب",
-          "adding": "جارٍ الإضافة…",
-          "addOffice": "إضافة مكتب"
-        },
-        "errors": {
-          "noPermission": "ليس لديك الصلاحية.",
-          "cannotDeactivateSelf": "لا يمكنك تعطيل حسابك الخاص.",
-          "notFound": "غير موجود.",
-          "generic": "خطأ: {code} ({status}).",
-          "unknown": "خطأ غير معروف."
-        }
-      }
-    },
     "systemSettings": {
       "metaTitle": "System settings",
       "breadcrumb": "System settings",
@@ -2996,29 +3204,68 @@
         "saved": "Style saved"
       }
     },
-    "healthSync": {
-      "breadcrumb": "Sync health",
-      "title": "Sync health",
-      "subtitle": "Offline sync activity over the last 24 hours.",
-      "backToHealth": "Back to system health",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing…",
-      "loading": "Loading…",
-      "loadError": "Could not load sync health.",
-      "lastRefreshed": "Last refreshed {time}",
-      "countersTitle": "Operations by entity (24h)",
-      "colEntity": "Entity",
-      "colApplied": "Applied",
-      "colConflict": "Conflicts",
-      "colDead": "Dead",
-      "colDropped": "Dropped",
-      "topConflictsTitle": "Top conflicts",
-      "deadOps": "Dead ops (24h)",
-      "opsDeadDueToParent": "Dropped: missing parent",
-      "transitionsTitle": "Connectivity transitions",
-      "noData": "No sync activity in the last 24 hours.",
-      "noTransitions": "No connectivity transitions recorded.",
-      "conflictCount": "{count} conflicts"
+    "users": {
+      "metaTitle": "المستخدمون — Gallium Admin",
+      "breadcrumb": "المستخدمون",
+      "title": "المستخدمون",
+      "subtitle": "حسابات المنصة والأدوار والانتماء إلى المكاتب",
+      "inviteUser": "دعوة مستخدم",
+      "actions": {
+        "edit": "تعديل",
+        "deactivate": "تعطيل",
+        "deactivateSelected": "تعطيل المحددين",
+        "activateSelected": "تفعيل المحددين"
+      },
+      "invite": {
+        "breadcrumb": "دعوة",
+        "title": "دعوة مستخدم"
+      },
+      "detail": {
+        "loading": "جارٍ التحميل…",
+        "notFound": "لم يتم العثور على المستخدم.",
+        "backToUsers": "← العودة إلى المستخدمين",
+        "tabs": {
+          "profile": "الملف الشخصي",
+          "roles": "الأدوار",
+          "offices": "المكاتب"
+        },
+        "profile": {
+          "identity": "الهوية",
+          "firstName": "الاسم الأول",
+          "lastName": "اسم العائلة",
+          "email": "البريد الإلكتروني",
+          "statusLabel": "الحالة",
+          "deactivateAccount": "تعطيل الحساب",
+          "confirmDeactivation": "تأكيد التعطيل؟",
+          "yesDeactivate": "نعم، تعطيل",
+          "cancel": "إلغاء",
+          "saving": "جارٍ الحفظ…",
+          "saveChanges": "حفظ التغييرات"
+        },
+        "roles": {
+          "assignedRoles": "الأدوار المعيّنة",
+          "noRoles": "لا توجد أدوار معيّنة.",
+          "remove": "إزالة",
+          "selectRole": "— اختر دوراً للإضافة —",
+          "adding": "جارٍ الإضافة…",
+          "addRole": "إضافة دور"
+        },
+        "offices": {
+          "assignedOffices": "المكاتب المعيّنة",
+          "noOffices": "لا توجد مكاتب معيّنة.",
+          "remove": "إزالة",
+          "officeUuidPlaceholder": "UUID المكتب",
+          "adding": "جارٍ الإضافة…",
+          "addOffice": "إضافة مكتب"
+        },
+        "errors": {
+          "noPermission": "ليس لديك الصلاحية.",
+          "cannotDeactivateSelf": "لا يمكنك تعطيل حسابك الخاص.",
+          "notFound": "غير موجود.",
+          "generic": "خطأ: {code} ({status}).",
+          "unknown": "خطأ غير معروف."
+        }
+      }
     }
   },
   "accessPages": {
