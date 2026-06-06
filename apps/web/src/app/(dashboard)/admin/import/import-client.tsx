@@ -1,578 +1,924 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useWebSocket } from '@/hooks/useWebSocket';
+import { Button } from 'primereact/button';
+import { Dropdown } from 'primereact/dropdown';
+import { Checkbox } from 'primereact/checkbox';
+import { ProgressSpinner } from 'primereact/progressspinner';
+import { useToast } from '@/context/ToastContext';
+import {
+  useImportTables,
+  useImportUpload,
+  useImportConfirm,
+  useImportValidate,
+  useImportBatch,
+  useImportBatchDiff,
+} from '@/hooks/useImportWizard';
+import { useImportExecution } from '@/hooks/useImportExecution';
+import { useImportValidateJob } from '@/hooks/useImportValidate';
+import { useImportQuality } from '@/hooks/useImportQuality';
+import { useImportErrorExplainer } from '@/hooks/useImportErrorExplainer';
+import { useImportTemplates } from '@/hooks/useImportTemplates';
+import type { DuplicateStrategy, FileEncoding, ImportLevel, WizardStep } from '@ga10/shared/schemas/import-registry';
+import { sampleCsvUrl, type ImportEntityDef, type ImportTemplate, type UploadBatchResult } from '@/lib/api/admin-import';
+import { ImportWizard } from './_components/ImportWizard';
+import { ImportDropzone } from './_components/ImportDropzone';
+import { ImportPreviewTable, type ImportPreviewRow } from './_components/ImportPreviewTable';
+import { ImportErrorPanel } from './_components/ImportErrorPanel';
+import { ImportProgressBar } from './_components/ImportProgressBar';
+import { QualityReportPanel } from './_components/QualityReportPanel';
+import { TemplatePicker } from './_components/TemplatePicker';
+import { EncodingSelector } from './_components/EncodingSelector';
+import { StrategySelector } from './_components/StrategySelector';
+import { fullWidthPage } from '@/components/full-width-page';
 
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...v] = p.trim().split('=');
-    if (k === 'ga10_csrf') return decodeURIComponent(v.join('='));
-  }
-  return '';
+export function ImportClient() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center" style={{ padding: 40 }}>
+          <ProgressSpinner />
+        </div>
+      }
+    >
+      <ImportClientInner />
+    </Suspense>
+  );
 }
 
-interface EntityDef {
-  entityType: string;
-  label: string;
-  description?: string;
-  fields: Array<{ name: string; label: string; type: string; required?: boolean; unique?: boolean }>;
-}
+function ImportClientInner() {
+  const t = useTranslations('dashboardPages.adminImport');
+  const toast = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-interface UploadResult {
-  batchId: string;
-  columns: string[];
-  mapping: Record<string, string>;
-  totalRows: number;
-  previewRows: Array<Record<string, string>>;
-  entityType: string;
-  entityFields: string[];
-}
+  const urlEntityType = searchParams.get('entityType');
+  const urlLevel = (searchParams.get('level') as ImportLevel | null) ?? null;
+  const urlTemplateId = searchParams.get('templateId') ?? null;
 
-interface ConfirmResult {
-  batchId: string;
-  jobId: string;
-  status: string;
-}
+  const tables = useImportTables();
 
-type Step = 'select' | 'upload' | 'mapping' | 'confirm' | 'done';
-
-interface TablesResponse {
-  entities: EntityDef[];
-}
-
-// ─── Step 0: Select entity ─────────────────────────────────────────────────────
-function EntitySelectStep({
-  selected,
-  onSelected,
-}: {
-  selected: string | null;
-  onSelected: (entity: EntityDef) => void;
-}) {
-  const t = useTranslations('adminPages');
-  const [entities, setEntities] = useState<EntityDef[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<WizardStep>('select');
+  const [entityDef, setEntityDef] = useState<ImportEntityDef | null>(null);
+  const [level, setLevel] = useState<ImportLevel>(urlLevel ?? 'SINGLE');
+  const [template, setTemplate] = useState<ImportTemplate | null>(null);
+  const [encoding, setEncoding] = useState<FileEncoding>('utf-8');
+  const [strategy, setStrategy] = useState<DuplicateStrategy>('skip');
+  const [upsertKey, setUpsertKey] = useState<string>('');
+  const [parentFile, setParentFile] = useState<File | null>(null);
+  const [childFile, setChildFile] = useState<File | null>(null);
+  const [upload, setUpload] = useState<UploadBatchResult | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [validateJobId, setValidateJobId] = useState<string | null>(null);
+  const [skipToPreview, setSkipToPreview] = useState(false);
 
   useEffect(() => {
-    fetch('/api/admin/import/tables')
-      .then((r) => r.json() as Promise<TablesResponse>)
-      .then((d) => setEntities(d.entities))
-      .catch(() => setEntities([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return <section style={styles.section}><p style={styles.muted}>{t('import.loadingTables')}</p></section>;
-
-  if (entities.length === 0) {
-    return (
-      <section style={styles.section}>
-        <h2 style={styles.stepTitle}>{t('import.noTablesTitle')}</h2>
-        <p style={styles.muted}>{t('import.noTablesDesc')}</p>
-      </section>
-    );
-  }
-
-  return (
-    <section style={styles.section}>
-      <h2 style={styles.stepTitle}>{t('import.step0Title')}</h2>
-      <p style={styles.muted}>{t('import.step0Desc')}</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {entities.map((entity) => (
-          <div
-            key={entity.entityType}
-            style={{
-              ...styles.radioCard,
-              ...(selected === entity.entityType ? styles.radioCardActive : {}),
-            }}
-          >
-            <label style={{ display: 'flex', alignItems: 'center', flex: 1, cursor: 'pointer' }}>
-              <input
-                type="radio"
-                name="entityType"
-                value={entity.entityType}
-                checked={selected === entity.entityType}
-                onChange={() => onSelected(entity)}
-                style={{ marginRight: 10 }}
-              />
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{entity.label}</div>
-                {entity.description && <div style={{ fontSize: 12, color: 'var(--color-muted)' }}>{entity.description}</div>}
-              </div>
-            </label>
-            <a
-              href={`/api/admin/import/sample/${entity.entityType}`}
-              download
-              style={styles.sampleBtn}
-              onClick={(e) => e.stopPropagation()}
-              title={t('import.downloadSampleCsv')}
-            >
-              {t('import.downloadCsv')}
-            </a>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-// ─── Step 1: Upload ───────────────────────────────────────────────────────────
-function UploadStep({
-  entityType,
-  onUploaded,
-  onBack,
-}: {
-  entityType: string;
-  onUploaded: (r: UploadResult) => void;
-  onBack: () => void;
-}) {
-  const t = useTranslations('adminPages');
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('entityType', entityType);
-    const res = await fetch('/api/admin/import', {
-      method: 'POST',
-      headers: { 'X-CSRF-Token': readCsrf() },
-      body: fd,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      const b = await res.json() as { error?: { code?: string } };
-      setError(b?.error?.code ?? 'upload_failed');
-      return;
+    if (!tables.data) return;
+    if (urlEntityType) {
+      const def = tables.data.entities.find((e) => e.entityType === urlEntityType);
+      if (def && (!entityDef || entityDef.entityType !== def.entityType)) {
+        setEntityDef(def);
+      }
     }
-    const data = await res.json() as UploadResult;
-    onUploaded(data);
-  }
+  }, [tables.data, urlEntityType, entityDef]);
 
-  return (
-    <section style={styles.section}>
-      <h2 style={styles.stepTitle}>{t('import.step1Title')}</h2>
-      <p style={styles.muted}>{t('import.targetLabel')}: <strong>{entityType}</strong></p>
-      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <label style={styles.fieldLabel}>
-          {t('import.csvFileLabel')}
-          <input
-            type="file"
-            accept=".csv"
-            required
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            style={styles.fileInput}
-          />
-        </label>
-        {error && <p style={styles.error}>{error}</p>}
-        <div style={styles.actions}>
-          <button type="button" style={styles.secondaryBtn} onClick={onBack}>{t('import.back')}</button>
-          <button type="submit" style={styles.primaryBtn} disabled={busy || !file}>
-            {busy ? t('import.uploading') : t('import.uploadAndDetect')}
-          </button>
-        </div>
-      </form>
-    </section>
+  useEffect(() => {
+    if (!urlTemplateId || !template || template.id !== urlTemplateId) {
+      if (!urlTemplateId) {
+        if (template && !urlTemplateId) setTemplate(null);
+        return;
+      }
+    }
+  }, [urlTemplateId, template]);
+
+  useEffect(() => {
+    if (!upload || !tables.data) return;
+    const fields = tables.data.entities.find((e) => e.entityType === upload.entityType)?.fields ?? [];
+    if (fields.length === 0) return;
+    setMapping((prev) => {
+      if (Object.keys(prev).length > 0) return prev;
+      const initial: Record<string, string> = { ...upload.mapping };
+      if (template?.parentMapping) {
+        for (const [k, v] of Object.entries(template.parentMapping)) initial[k] = v;
+      }
+      return initial;
+    });
+  }, [upload, tables.data, template]);
+
+  const uploadMut = useImportUpload();
+  const validateMut = useImportValidate(upload?.batchId ?? null);
+  const confirmMut = useImportConfirm(upload?.batchId ?? null);
+  const batchQ = useImportBatch(upload?.batchId ?? null, { include: 'rows' });
+  const diffQ = useImportBatchDiff(upload?.batchId ?? null);
+  const quality = useImportQuality(upload?.batchId ?? null);
+  const explainer = useImportErrorExplainer(upload?.batchId ?? null);
+  const exec = useImportExecution(jobId);
+  const validateJob = useImportValidateJob(validateJobId);
+
+  const uniqueFields = useMemo(
+    () => (entityDef?.fields ?? []).filter((f) => f.unique),
+    [entityDef],
   );
-}
 
-// ─── Step 2: Review mapping ───────────────────────────────────────────────────
-function MappingStep({
-  result,
-  entityDef,
-  onConfirmed,
-  onBack,
-}: {
-  result: UploadResult;
-  entityDef: EntityDef;
-  onConfirmed: (mapping: Record<string, string>, upsertKey: string | undefined, r: ConfirmResult) => void;
-  onBack: () => void;
-}) {
-  const t = useTranslations('adminPages');
-  const [mapping, setMapping] = useState<Record<string, string>>(result.mapping);
-  const [upsertKey, setUpsertKey] = useState<string>('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const effectiveMapping = upload ? mapping : {};
 
-  const uniqueFields = entityDef.fields.filter((f) => f.unique);
+  useEffect(() => {
+    if (exec.done && step !== 'done') setStep('done');
+  }, [exec.done, step]);
 
-  const setField = (field: string, col: string) => {
+  useEffect(() => {
+    if (validateJob.done && step === 'mapping') {
+      batchQ.refetch();
+    }
+  }, [validateJob.done, step, batchQ]);
+
+  function setFieldMapping(field: string, col: string) {
     setMapping((prev) => {
       if (!col) {
-        const { [field]: _, ...rest } = prev;
+        const { [field]: _drop, ...rest } = prev;
         return rest;
       }
       return { ...prev, [field]: col };
     });
-  };
-
-  async function confirm() {
-    setBusy(true);
-    setError(null);
-    const res = await fetch(`/api/admin/import/${result.batchId}/confirm`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
-      body: JSON.stringify({ mapping, upsertKey: upsertKey || undefined }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      const b = await res.json() as { error?: { code?: string } };
-      setError(b?.error?.code ?? 'confirm_failed');
-      return;
-    }
-    const data = await res.json() as ConfirmResult;
-    onConfirmed(mapping, upsertKey || undefined, data);
   }
 
-  return (
-    <section style={styles.section}>
-      <h2 style={styles.stepTitle}>{t('import.step2Title')}</h2>
-      <p style={styles.muted}>{t('import.step2Desc')}</p>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-        {entityDef.fields.map((field) => (
-          <div key={field.name} style={styles.mappingRow}>
-            <span style={styles.fieldName}>{field.name}</span>
-            {field.required && <span style={{ color: '#dc2626', fontSize: 11 }}>*</span>}
-            <span style={styles.arrow}>←</span>
-            <select
-              value={mapping[field.name] ?? ''}
-              onChange={(e) => setField(field.name, e.target.value)}
-              style={styles.select}
-            >
-              <option value="">{t('import.skipField')}</option>
-              {result.columns.map((col) => (
-                <option key={col} value={col}>{col}</option>
-              ))}
-            </select>
-          </div>
-        ))}
-      </div>
-
-      {uniqueFields.length > 0 && (
-        <div style={{ marginBottom: 16, padding: '12px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)' }}>
-          <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 6 }}>
-            {t('import.upsertKeyLabel')}
-          </label>
-          <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: '0 0 8px' }}>
-            {t('import.upsertKeyDesc')}
-          </p>
-          <select
-            value={upsertKey}
-            onChange={(e) => setUpsertKey(e.target.value)}
-            style={styles.select}
-          >
-            <option value="">{t('import.noUpsert')}</option>
-            {uniqueFields.map((f) => (
-              <option key={f.name} value={f.name}>{f.label} ({f.name})</option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 8px' }}>{t('import.csvPreview')}</h3>
-      <div style={{ overflowX: 'auto', marginBottom: 16 }}>
-        <table style={styles.table}>
-          <thead>
-            <tr>{result.columns.map((c) => <th key={c} style={styles.th}>{c}</th>)}</tr>
-          </thead>
-          <tbody>
-            {result.previewRows.map((row, i) => (
-              <tr key={i}>
-                {result.columns.map((c) => <td key={c} style={styles.td}>{row[c] ?? ''}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p style={styles.muted}>{t('import.totalRows', { count: result.totalRows })}</p>
-
-      {error && <p style={styles.error}>{error}</p>}
-
-      <div style={styles.actions}>
-        <button type="button" style={styles.secondaryBtn} onClick={onBack} disabled={busy}>{t('import.back')}</button>
-        <button type="button" style={styles.primaryBtn} onClick={confirm} disabled={busy}>
-          {busy ? t('import.submitting') : t('import.confirmImport')}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-// ─── Step 3: Done ─────────────────────────────────────────────────────────────
-function DoneStep({
-  batchId,
-  jobId,
-  entityType,
-  onRollback,
-  onReset,
-}: {
-  batchId: string;
-  jobId: string;
-  entityType: string;
-  onRollback: () => void;
-  onReset: () => void;
-}) {
-  const t = useTranslations('adminPages');
-  const [rolling, setRolling] = useState(false);
-  const [rolled, setRolled] = useState(false);
-  const [completed, setCompleted] = useState<{
-    importedCount: number;
-    updatedCount?: number;
-    failedCount: number;
-    total: number;
-  } | null>(null);
-  const [wsConnected, setWsConnected] = useState(false);
-  const completedRef = useRef(completed);
-  completedRef.current = completed;
-
-  useWebSocket({
-    onMessage: (event, payload) => {
-      if (completedRef.current) return;
-      const p = payload as Record<string, unknown>;
-      if (event === 'job:done' && p?.jobId === jobId) {
-        setCompleted(p?.result as typeof completed);
+  async function handleUpload() {
+    if (!entityDef || !parentFile) return;
+    try {
+      const result = await uploadMut.mutateAsync({
+        file: parentFile,
+        entityType: entityDef.entityType,
+        level,
+        encoding,
+        ...(level === 'MULTI' && childFile
+          ? { childEntityType: tables.data?.parentChildPairs.find((p) => p.parent.entityType === entityDef.entityType)?.child.entityType }
+          : {}),
+      });
+      setUpload(result);
+      if (template?.parentMapping) {
+        setMapping(template.parentMapping);
+      } else {
+        setMapping(result.mapping);
       }
-    },
-    onStatusChange: (status) => {
-      setWsConnected(status === 'connected');
-    },
-  });
-
-  useEffect(() => {
-    if (completed) return;
-    let dead = false;
-    async function poll() {
-      try {
-        const res = await fetch('/api/admin/import');
-        const data = await res.json() as { batches: Array<{ id: string; status: string; importedCount: number; failedCount: number; totalRows: number }> };
-        const batch = data.batches?.find((b) => b.id === batchId);
-        if (batch && ['DONE', 'PARTIAL', 'FAILED'].includes(batch.status)) {
-          if (!dead) {
-            setCompleted({
-              importedCount: batch.importedCount,
-              failedCount: batch.failedCount,
-              total: batch.totalRows,
-            });
-          }
-        }
-      } catch { /* ignore */ }
+      toast.success(t('toast.uploadSuccess', { count: result.totalRows }));
+      if (skipToPreview) {
+        setStep('preview');
+      } else {
+        setStep('mapping');
+      }
+    } catch (e) {
+      toast.error(t('toast.uploadFailed'), (e as Error).message);
     }
-    poll();
-    const interval = setInterval(poll, 5000);
-    return () => { dead = true; clearInterval(interval); };
-  }, [batchId, completed]);
-
-  async function rollback() {
-    if (!confirm(t('import.rollbackConfirm', { entityType, batchId }))) return;
-    setRolling(true);
-    await fetch(`/api/admin/import/${batchId}/rollback`, {
-      method: 'POST',
-      headers: { 'X-CSRF-Token': readCsrf() },
-    });
-    setRolling(false);
-    setRolled(true);
-    onRollback();
   }
 
-  if (completed) {
-    const ok = completed.total - completed.failedCount;
-    return (
-      <section style={styles.section}>
-        <h2 style={{ ...styles.stepTitle, color: completed.failedCount === completed.total ? 'var(--color-danger)' : '#065f46' }}>
-          {completed.failedCount === completed.total ? t('import.importFailed') : t('import.importComplete')}
-        </h2>
-        <div style={{ fontSize: 13, lineHeight: 1.7 }}>
-          <p style={{ margin: '0 0 4px' }}>
-            {t('import.totalRowsResult', { count: completed.total })}
-          </p>
-          <p style={{ margin: '0 0 4px', color: '#065f46' }}>
-            {t('import.createdCount', { count: completed.importedCount })}
-          </p>
-          {completed.updatedCount != null && completed.updatedCount > 0 && (
-            <p style={{ margin: '0 0 4px', color: '#2563eb' }}>
-              {t('import.updatedCount', { count: completed.updatedCount })}
-            </p>
-          )}
-          {completed.failedCount > 0 && (
-            <p style={{ margin: '0 0 4px', color: '#dc2626' }}>
-              {t('import.failedCount', { count: completed.failedCount })}
-            </p>
-          )}
-        </div>
-        <p style={styles.muted}>{t('import.batchId')}: <code>{batchId}</code></p>
-        {rolled && <p style={{ color: '#065f46', fontSize: 13 }}>{t('import.rollbackComplete')}</p>}
-        <div style={{ ...styles.actions, marginTop: 12 }}>
-          {ok > 0 && (
-            <button type="button" style={styles.dangerBtn} onClick={rollback} disabled={rolling || rolled}>
-              {rolling ? t('import.rollingBack') : t('import.rollbackBatch')}
-            </button>
-          )}
-          <button type="button" style={styles.primaryBtn} onClick={onReset}>{t('import.importAnotherFile')}</button>
-        </div>
-      </section>
-    );
+  async function handleValidate() {
+    if (!upload) return;
+    try {
+      const res = await validateMut.mutateAsync();
+      setValidateJobId(res.jobId);
+      toast.info(t('toast.validateStarted'));
+    } catch (e) {
+      toast.error(t('toast.validateFailed'), (e as Error).message);
+    }
+  }
+
+  async function handleConfirm() {
+    if (!upload) return;
+    try {
+      const res = await confirmMut.mutateAsync({
+        mapping: effectiveMapping,
+        upsertKey: upsertKey || undefined,
+        duplicateStrategy: strategy,
+      });
+      setJobId(res.jobId);
+      setStep('done');
+    } catch (e) {
+      toast.error(t('toast.confirmFailed'), (e as Error).message);
+    }
+  }
+
+  function reset() {
+    setStep('select');
+    setEntityDef(null);
+    setLevel('SINGLE');
+    setTemplate(null);
+    setEncoding('utf-8');
+    setStrategy('skip');
+    setUpsertKey('');
+    setParentFile(null);
+    setChildFile(null);
+    setUpload(null);
+    setMapping({});
+    setJobId(null);
+    setValidateJobId(null);
+    setSkipToPreview(false);
   }
 
   return (
-    <section style={styles.section}>
-      <h2 style={styles.stepTitle}>{t('import.inProgress')}</h2>
-      <p style={styles.muted}>
-        {t('import.jobRunning', { jobId, entityType })}
-      </p>
-      <p style={styles.muted}>
-        {wsConnected
-          ? <span style={{ color: '#065f46' }}>{t('import.wsConnected')}</span>
-          : <span style={{ color: '#a16207' }}>{t('import.wsConnecting')}</span>
-        }
-      </p>
-      <p style={styles.muted}>{t('import.batchId')}: <code>{batchId}</code></p>
-      {rolled && <p style={{ color: '#065f46', fontSize: 13 }}>{t('import.rollbackComplete')}</p>}
-      <div style={styles.actions}>
-        <button type="button" style={styles.primaryBtn} onClick={onReset}>{t('import.importAnotherFile')}</button>
+    <main style={fullWidthPage}>
+      <div className="flex flex-col gap-6">
+        <header
+          className="flex flex-col gap-1"
+          style={{ paddingBottom: 16, borderBottom: '1px solid var(--color-border)' }}
+        >
+          <p style={{ margin: 0, color: 'var(--color-muted)', fontSize: 13 }}>
+            <Link href="/admin">Admin</Link> / {t('breadcrumb')}
+            {urlEntityType && <span> · {urlEntityType}</span>}
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>{t('title')}</h1>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>{t('subtitle')}</p>
+            </div>
+            <div className="flex gap-2">
+              <Link href="/admin/import/history">
+                <Button type="button" label={t('nav.history')} icon="pi pi-history" size="small" outlined />
+              </Link>
+              <Link href="/admin/import/templates">
+                <Button type="button" label={t('nav.templates')} icon="pi pi-bookmark" size="small" outlined />
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <ImportWizard step={step} onStepChange={setStep}>
+          {step === 'select' && (
+            <SelectStep
+              entityDef={entityDef}
+              level={level}
+              onEntityChange={setEntityDef}
+              onLevelChange={setLevel}
+              template={template}
+              onTemplateChange={setTemplate}
+              onNext={() => setStep('upload')}
+              entities={tables.data?.entities ?? []}
+              loading={tables.isLoading}
+            />
+          )}
+
+          {step === 'upload' && entityDef && (
+            <UploadStep
+              entityDef={entityDef}
+              level={level}
+              encoding={encoding}
+              onEncodingChange={setEncoding}
+              parentFile={parentFile}
+              childFile={childFile}
+              onParentFile={setParentFile}
+              onChildFile={setChildFile}
+              skipToPreview={skipToPreview}
+              onSkipToPreviewChange={setSkipToPreview}
+              onBack={() => setStep('select')}
+              onSubmit={handleUpload}
+              busy={uploadMut.isPending}
+            />
+          )}
+
+          {step === 'mapping' && upload && entityDef && (
+            <MappingStep
+              upload={upload}
+              entityDef={entityDef}
+              mapping={effectiveMapping}
+              onMappingChange={setFieldMapping}
+              strategy={strategy}
+              onStrategyChange={setStrategy}
+              upsertKey={upsertKey}
+              onUpsertKeyChange={setUpsertKey}
+              uniqueFields={uniqueFields}
+              validation={batchQ.data?.batch?.validationStatus ?? null}
+              validationErrors={batchQ.data?.batch?.validationErrors ?? null}
+              validating={validateMut.isPending || Boolean(validateJobId && !validateJob.done)}
+              onValidate={handleValidate}
+              onBack={() => setStep('upload')}
+              onPreview={() => setStep('preview')}
+              onConfirm={handleConfirm}
+              confirming={confirmMut.isPending}
+            />
+          )}
+
+          {step === 'preview' && upload && (
+            <PreviewStep
+              upload={upload}
+              rows={(batchQ.data?.rows ?? []).map((r) => ({
+                rowIndex: r.rowIndex,
+                status: r.status,
+                operation: r.operation,
+                fieldErrors: r.fieldErrors,
+                data: r.diffJson
+                  ? Object.fromEntries(
+                      Object.entries(r.diffJson as Record<string, { from: unknown; to: unknown }>).map(([k, v]) => [k, String(v.to ?? '')]),
+                    )
+                  : {},
+                diff: (r.diffJson as Record<string, { from: unknown; to: unknown }>) ?? undefined,
+              })) as ImportPreviewRow[]}
+              diffs={diffQ.data?.diffs ?? []}
+              qualityData={quality.data ?? null}
+              qualityLoading={quality.isPending}
+              qualityError={quality.isError ? (quality.error as Error).message : null}
+              onQuality={() => quality.mutate()}
+              explainData={explainer.data ?? null}
+              explainLoading={explainer.isPending}
+              explainError={explainer.isError ? (explainer.error as Error).message : null}
+              onExplain={() => explainer.mutate()}
+              onBack={() => setStep('mapping')}
+              onConfirm={handleConfirm}
+              confirming={confirmMut.isPending}
+              batchStatus={batchQ.data?.batch?.status ?? null}
+              totalRows={upload.totalRows}
+            />
+          )}
+
+          {step === 'done' && upload && (
+            <DoneStep
+              batchId={upload.batchId}
+              jobId={jobId}
+              entityTypeLabel={entityDef?.label ?? upload.entityType}
+              progress={exec.progress}
+              done={exec.done}
+              doneResult={batchQ.data?.batch ?? null}
+              onHistory={() => router.push(`/admin/import/history/${upload.batchId}`)}
+              onReset={reset}
+            />
+          )}
+        </ImportWizard>
+      </div>
+    </main>
+  );
+}
+
+function SelectStep({
+  entityDef,
+  level,
+  onEntityChange,
+  onLevelChange,
+  template,
+  onTemplateChange,
+  onNext,
+  entities,
+  loading,
+}: {
+  entityDef: ImportEntityDef | null;
+  level: ImportLevel;
+  onEntityChange: (e: ImportEntityDef) => void;
+  onLevelChange: (l: ImportLevel) => void;
+  template: ImportTemplate | null;
+  onTemplateChange: (t: ImportTemplate | null) => void;
+  onNext: () => void;
+  entities: ImportEntityDef[];
+  loading: boolean;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('stepSelect.title')}</h2>
+      {loading && <p style={{ color: 'var(--color-muted)' }}>{t('loadingTables')}</p>}
+      {!loading && entities.length === 0 && (
+        <p style={{ color: 'var(--color-muted)' }}>{t('noTablesDesc')}</p>
+      )}
+      <div className="flex flex-col gap-2">
+        {entities.map((entity) => (
+          <EntityCard
+            key={entity.entityType}
+            entity={entity}
+            selected={entityDef?.entityType === entity.entityType}
+            onSelect={() => onEntityChange(entity)}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <LevelToggle value={level} onChange={onLevelChange} />
+        {entityDef && (
+          <div style={{ flex: 1, minWidth: 280 }}>
+            <TemplatePicker entityType={entityDef.entityType} value={template} onChange={onTemplateChange} />
+          </div>
+        )}
+      </div>
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          label={t('stepSelect.continue')}
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          disabled={!entityDef}
+          onClick={onNext}
+        />
       </div>
     </section>
   );
 }
 
-// ─── Wizard ───────────────────────────────────────────────────────────────────
-export function ImportClient() {
-  const t = useTranslations('adminPages');
-  const [step, setStep] = useState<Step>('select');
-  const [selectedEntity, setSelectedEntity] = useState<EntityDef | null>(null);
-  const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
-  const [confirmResult, setConfirmResult] = useState<ConfirmResult | null>(null);
-
-  const stepLabels: Record<Step, string> = {
-    select: t('import.steps.select'),
-    upload: t('import.steps.upload'),
-    mapping: t('import.steps.mapping'),
-    confirm: t('import.steps.confirm'),
-    done: t('import.steps.done'),
-  };
-
+function EntityCard({
+  entity,
+  selected,
+  onSelect,
+}: {
+  entity: ImportEntityDef;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div style={styles.stepBar}>
-        {([
-          { key: 'select', label: stepLabels.select },
-          { key: 'upload', label: stepLabels.upload },
-          { key: 'mapping', label: stepLabels.mapping },
-          { key: 'confirm', label: stepLabels.confirm },
-        ] as { key: Step; label: string }[]).map(({ key, label }) => (
-          <span
-            key={key}
-            style={{
-              ...styles.stepDot,
-              ...(step === key || (step === 'done' && key === 'confirm') ? styles.stepDotActive : {}),
-            }}
-          >
-            {label}
-          </span>
-        ))}
+    <div
+      onClick={onSelect}
+      className="flex items-center"
+      style={{
+        padding: '12px 16px',
+        border: `1px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
+        borderRadius: 'var(--radius)',
+        cursor: 'pointer',
+        background: selected ? 'var(--color-primary-bg, #eff6ff)' : 'var(--color-bg)',
+      }}
+    >
+      <div className="flex items-center" style={{ flex: 1, gap: 10 }}>
+        <i
+          className={selected ? 'pi pi-check-circle' : 'pi pi-circle'}
+          style={{ color: selected ? 'var(--color-primary)' : 'var(--color-muted)' }}
+        />
+        <div className="flex flex-col">
+          <span style={{ fontWeight: 600, fontSize: 14 }}>{entity.label}</span>
+          {entity.description && (
+            <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>{entity.description}</span>
+          )}
+        </div>
       </div>
-
-      {step === 'select' && (
-        <EntitySelectStep
-          selected={selectedEntity?.entityType ?? null}
-          onSelected={(entity) => {
-            setSelectedEntity(entity);
-            setStep('upload');
-          }}
-        />
-      )}
-
-      {step === 'upload' && selectedEntity && (
-        <UploadStep
-          entityType={selectedEntity.entityType}
-          onUploaded={(r) => {
-            setUploadResult(r);
-            setStep('mapping');
-          }}
-          onBack={() => setStep('select')}
-        />
-      )}
-
-      {step === 'mapping' && uploadResult && selectedEntity && (
-        <MappingStep
-          result={uploadResult}
-          entityDef={selectedEntity}
-          onConfirmed={(_, __, r) => {
-            setConfirmResult(r);
-            setStep('done');
-          }}
-          onBack={() => setStep('upload')}
-        />
-      )}
-
-      {step === 'done' && confirmResult && selectedEntity && (
-        <DoneStep
-          batchId={confirmResult.batchId}
-          jobId={confirmResult.jobId}
-          entityType={selectedEntity.label}
-          onRollback={() => undefined}
-          onReset={() => {
-            setStep('select');
-            setSelectedEntity(null);
-            setUploadResult(null);
-            setConfirmResult(null);
-          }}
-        />
-      )}
+      <a
+        href={sampleCsvUrl(entity.entityType)}
+        download
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: 'transparent',
+          border: '1px solid var(--color-border)',
+          borderRadius: 'var(--radius)',
+          padding: '5px 12px',
+          fontSize: 12,
+          color: 'var(--color-muted)',
+          textDecoration: 'none',
+        }}
+      >
+        {t('downloadCsv')}
+      </a>
     </div>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  section: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '20px 24px', background: 'var(--color-bg)' },
-  stepTitle: { margin: '0 0 14px', fontSize: 17, fontWeight: 600 },
-  stepBar: { display: 'flex', gap: 24, padding: '10px 0', borderBottom: '1px solid var(--color-border)', marginBottom: 8 },
-  stepDot: { fontSize: 13, color: 'var(--color-muted)', padding: '4px 12px', borderRadius: 20 },
-  stepDotActive: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', fontWeight: 600 },
-  fieldLabel: { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, color: 'var(--color-muted)' },
-  fileInput: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '7px 10px', fontSize: 14 },
-  mappingRow: { display: 'flex', alignItems: 'center', gap: 12, fontSize: 14 },
-  fieldName: { width: 140, fontWeight: 500, fontFamily: 'monospace', fontSize: 13 },
-  arrow: { color: 'var(--color-muted)', flexShrink: 0 },
-  select: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '5px 8px', fontSize: 14, flex: 1, maxWidth: 280 },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
-  th: { textAlign: 'left', padding: '6px 8px', borderBottom: '2px solid var(--color-border)', fontWeight: 600, color: 'var(--color-muted)', whiteSpace: 'nowrap' },
-  td: { padding: '5px 8px', borderBottom: '1px solid var(--color-border)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  actions: { display: 'flex', gap: 12, marginTop: 4 },
-  primaryBtn: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', padding: '8px 20px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
-  secondaryBtn: { background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '8px 16px', fontSize: 14, cursor: 'pointer' },
-  dangerBtn: { background: '#dc2626', color: 'white', border: 'none', borderRadius: 'var(--radius)', padding: '8px 16px', fontSize: 14, cursor: 'pointer' },
-  muted: { color: 'var(--color-muted)', fontSize: 13, margin: '0 0 8px' },
-  error: { color: 'var(--color-danger)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px', margin: 0 },
-  radioCard: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '12px 16px',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    cursor: 'pointer',
-    transition: 'border-color 0.15s',
-  },
-  radioCardActive: {
-    borderColor: 'var(--color-primary)',
-    background: 'var(--color-primary-bg)',
-  },
-  sampleBtn: {
-    background: 'transparent',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '5px 12px',
-    fontSize: 12,
-    cursor: 'pointer',
-    textDecoration: 'none',
-    color: 'var(--color-muted)',
-    flexShrink: 0,
-    whiteSpace: 'nowrap',
-  },
-};
+function LevelToggle({ value, onChange }: { value: ImportLevel; onChange: (l: ImportLevel) => void }) {
+  const t = useTranslations('dashboardPages.adminImport');
+  return (
+    <div className="flex flex-col gap-1">
+      <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)' }}>{t('levelToggle.label')}</label>
+      <div className="flex items-center" style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', overflow: 'hidden' }}>
+        {(['SINGLE', 'MULTI'] as ImportLevel[]).map((lvl) => (
+          <button
+            key={lvl}
+            type="button"
+            onClick={() => onChange(lvl)}
+            style={{
+              padding: '6px 14px',
+              fontSize: 13,
+              border: 'none',
+              background: value === lvl ? 'var(--color-primary)' : 'transparent',
+              color: value === lvl ? 'var(--color-primary-fg)' : 'var(--color-fg)',
+              cursor: 'pointer',
+            }}
+          >
+            {t(`levelToggle.${lvl.toLowerCase()}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function UploadStep({
+  entityDef,
+  level,
+  encoding,
+  onEncodingChange,
+  parentFile,
+  childFile,
+  onParentFile,
+  onChildFile,
+  skipToPreview,
+  onSkipToPreviewChange,
+  onBack,
+  onSubmit,
+  busy,
+}: {
+  entityDef: ImportEntityDef;
+  level: ImportLevel;
+  encoding: FileEncoding;
+  onEncodingChange: (e: FileEncoding) => void;
+  parentFile: File | null;
+  childFile: File | null;
+  onParentFile: (f: File | null) => void;
+  onChildFile: (f: File | null) => void;
+  skipToPreview: boolean;
+  onSkipToPreviewChange: (s: boolean) => void;
+  onBack: () => void;
+  onSubmit: () => void;
+  busy: boolean;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
+  const toast = useToast();
+  const [childError, setChildError] = useState<string | null>(null);
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+        {t('stepUpload.title', { entity: entityDef.label })}
+      </h2>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>{t('stepUpload.desc')}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <EncodingSelector value={encoding} onChange={onEncodingChange} />
+        <div className="flex items-center gap-2">
+          <Checkbox
+            inputId="skipToPreview"
+            checked={skipToPreview}
+            onChange={(e) => onSkipToPreviewChange(Boolean(e.checked))}
+          />
+          <label htmlFor="skipToPreview" style={{ fontSize: 13 }}>
+            {t('stepUpload.skipToPreview')}
+          </label>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span style={{ fontSize: 13, fontWeight: 500 }}>
+          {level === 'MULTI' ? t('stepUpload.parentFile') : t('stepUpload.file')}
+        </span>
+        <ImportDropzone
+          multiple={false}
+          accept=".csv,.xlsx"
+          maxFiles={1}
+          onFiles={(files) => onParentFile(files[0] ?? null)}
+          onError={(m) => toast.error(m)}
+        />
+        {parentFile && (
+          <div className="flex items-center justify-between" style={{ fontSize: 12, color: 'var(--color-muted)' }}>
+            <span>
+              {parentFile.name} · {(parentFile.size / 1024).toFixed(1)} KB
+            </span>
+            <Button type="button" icon="pi pi-times" text size="small" onClick={() => onParentFile(null)} />
+          </div>
+        )}
+      </div>
+      {level === 'MULTI' && (
+        <div className="flex flex-col gap-2">
+          <span style={{ fontSize: 13, fontWeight: 500 }}>{t('stepUpload.childFile')}</span>
+          <ImportDropzone
+            multiple={false}
+            accept=".csv,.xlsx"
+            maxFiles={1}
+            onFiles={(files) => {
+              setChildError(null);
+              onChildFile(files[0] ?? null);
+            }}
+            onError={(m) => setChildError(m)}
+          />
+          {childError && <p style={{ color: 'var(--color-danger, #dc2626)', fontSize: 12 }}>{childError}</p>}
+          {childFile && (
+            <div className="flex items-center justify-between" style={{ fontSize: 12, color: 'var(--color-muted)' }}>
+              <span>
+                {childFile.name} · {(childFile.size / 1024).toFixed(1)} KB
+              </span>
+              <Button type="button" icon="pi pi-times" text size="small" onClick={() => onChildFile(null)} />
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex justify-between">
+        <Button type="button" label={t('back')} severity="secondary" outlined onClick={onBack} />
+        <Button
+          type="button"
+          label={busy ? t('uploading') : t('uploadAndDetect')}
+          icon="pi pi-cloud-upload"
+          disabled={!parentFile || (level === 'MULTI' && !childFile) || busy}
+          loading={busy}
+          onClick={onSubmit}
+        />
+      </div>
+    </section>
+  );
+}
+
+function MappingStep({
+  upload,
+  entityDef,
+  mapping,
+  onMappingChange,
+  strategy,
+  onStrategyChange,
+  upsertKey,
+  onUpsertKeyChange,
+  uniqueFields,
+  validation,
+  validationErrors,
+  validating,
+  onValidate,
+  onBack,
+  onPreview,
+  onConfirm,
+  confirming,
+}: {
+  upload: UploadBatchResult;
+  entityDef: ImportEntityDef;
+  mapping: Record<string, string>;
+  onMappingChange: (field: string, col: string) => void;
+  strategy: DuplicateStrategy;
+  onStrategyChange: (s: DuplicateStrategy) => void;
+  upsertKey: string;
+  onUpsertKeyChange: (k: string) => void;
+  uniqueFields: Array<{ name: string; label: string }>;
+  validation: 'PENDING' | 'VALIDATED' | 'FAILED' | null;
+  validationErrors: Array<{ field: string; message: string; code: string }> | null;
+  validating: boolean;
+  onValidate: () => void;
+  onBack: () => void;
+  onPreview: () => void;
+  onConfirm: () => void;
+  confirming: boolean;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('stepMapping.title')}</h2>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>{t('stepMapping.desc')}</p>
+      <div className="flex flex-wrap items-end gap-4">
+        <StrategySelector value={strategy} onChange={onStrategyChange} />
+        {uniqueFields.length > 0 && (
+          <div className="flex flex-col gap-1" style={{ minWidth: 200 }}>
+            <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--color-muted)' }}>{t('mapping.upsertKeyLabel')}</label>
+            <Dropdown
+              value={upsertKey}
+              options={[
+                { label: t('mapping.noUpsert'), value: '' },
+                ...uniqueFields.map((f) => ({ label: `${f.label} (${f.name})`, value: f.name })),
+              ]}
+              optionLabel="label"
+              optionValue="value"
+              onChange={(e) => onUpsertKeyChange(e.value)}
+            />
+            <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{t('mapping.upsertKeyDesc')}</span>
+          </div>
+        )}
+      </div>
+      <div
+        className="flex flex-col gap-2"
+        style={{
+          border: '1px solid var(--color-border)',
+          borderRadius: 'var(--radius)',
+          padding: 12,
+          maxHeight: 320,
+          overflowY: 'auto',
+        }}
+      >
+        {entityDef.fields.map((field) => (
+          <div
+            key={field.name}
+            className="flex items-center"
+            style={{ gap: 12, fontSize: 14, padding: '6px 0', borderBottom: '1px solid var(--color-border)' }}
+          >
+            <span style={{ width: 160, fontWeight: 500, fontFamily: 'monospace', fontSize: 13 }}>
+              {field.name}
+              {field.required && <span style={{ color: 'var(--color-danger, #dc2626)', marginLeft: 4 }}>*</span>}
+            </span>
+            <span style={{ color: 'var(--color-muted)' }}>←</span>
+            <Dropdown
+              value={mapping[field.name] ?? ''}
+              options={[{ label: t('skipField'), value: '' }, ...upload.columns.map((c) => ({ label: c, value: c }))]}
+              optionLabel="label"
+              optionValue="value"
+              onChange={(e) => onMappingChange(field.name, e.value)}
+              style={{ flex: 1 }}
+            />
+            {field.helpText && (
+              <span style={{ fontSize: 11, color: 'var(--color-muted)' }} title={field.helpText}>
+                <i className="pi pi-info-circle" />
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      {validation === 'VALIDATED' && (
+        <div
+          style={{ background: '#d1fae5', color: '#065f46', padding: '8px 12px', borderRadius: 'var(--radius)', fontSize: 13 }}
+        >
+          {t('mapping.validationPassed')}
+        </div>
+      )}
+      {validation === 'FAILED' && validationErrors && validationErrors.length > 0 && (
+        <div style={{ background: '#fee2e2', color: '#991b1b', padding: '8px 12px', borderRadius: 'var(--radius)', fontSize: 13 }}>
+          <strong>{t('mapping.validationFailed')}</strong>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {validationErrors.slice(0, 5).map((e, i) => (
+              <li key={i}>
+                {e.field}: {e.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="flex justify-between">
+        <Button type="button" label={t('back')} severity="secondary" outlined onClick={onBack} />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            label={validating ? t('mapping.validating') : t('mapping.validate')}
+            icon="pi pi-check-circle"
+            severity="secondary"
+            outlined
+            loading={validating}
+            onClick={onValidate}
+          />
+          <Button type="button" label={t('mapping.preview')} icon="pi pi-eye" outlined onClick={onPreview} />
+          <Button
+            type="button"
+            label={confirming ? t('submitting') : t('confirmImport')}
+            icon="pi pi-check"
+            loading={confirming}
+            onClick={onConfirm}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PreviewStep({
+  upload,
+  rows,
+  diffs,
+  qualityData,
+  qualityLoading,
+  qualityError,
+  onQuality,
+  explainData,
+  explainLoading,
+  explainError,
+  onExplain,
+  onBack,
+  onConfirm,
+  confirming,
+  batchStatus,
+  totalRows,
+}: {
+  upload: UploadBatchResult;
+  rows: ImportPreviewRow[];
+  diffs: Array<{ rowIndex: number; diff: Record<string, { from: unknown; to: unknown }> }>;
+  qualityData: import('@ga10/shared/schemas/import-registry').DataImportQualityReport | null;
+  qualityLoading: boolean;
+  qualityError: string | null;
+  onQuality: () => void;
+  explainData: import('@ga10/shared/schemas/import-registry').DataImportErrorExplanation | null;
+  explainLoading: boolean;
+  explainError: string | null;
+  onExplain: () => void;
+  onBack: () => void;
+  onConfirm: () => void;
+  confirming: boolean;
+  batchStatus: string | null;
+  totalRows: number;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
+  const enrichedRows: ImportPreviewRow[] = rows.length > 0
+    ? rows
+    : upload.previewRows.map((row, i) => ({
+        rowIndex: i,
+        status: 'PENDING',
+        data: row,
+        diff: diffs.find((d) => d.rowIndex === i)?.diff,
+      }));
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('stepPreview.title')}</h2>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>
+        {t('stepPreview.totalRows', { count: totalRows })}
+      </p>
+      {batchStatus && (
+        <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: 0 }}>
+          {t('stepPreview.batchStatus', { status: batchStatus })}
+        </p>
+      )}
+      <div className="grid gap-4" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+        <QualityReportPanel
+          report={qualityData}
+          loading={qualityLoading}
+          error={qualityError}
+          onRefresh={onQuality}
+        />
+        <ImportErrorPanel
+          explanation={explainData}
+          loading={explainLoading}
+          error={explainError}
+          onRefresh={onExplain}
+        />
+      </div>
+      <ImportPreviewTable
+        rows={enrichedRows}
+        columns={upload.columns}
+        showDiff={diffs.length > 0}
+        pageSize={20}
+      />
+      <div className="flex justify-between">
+        <Button type="button" label={t('back')} severity="secondary" outlined onClick={onBack} />
+        <Button
+          type="button"
+          label={confirming ? t('submitting') : t('confirmImport')}
+          icon="pi pi-check"
+          loading={confirming}
+          onClick={onConfirm}
+        />
+      </div>
+    </section>
+  );
+}
+
+function DoneStep({
+  batchId,
+  jobId,
+  entityTypeLabel,
+  progress,
+  done,
+  doneResult,
+  onHistory,
+  onReset,
+}: {
+  batchId: string;
+  jobId: string | null;
+  entityTypeLabel: string;
+  progress: { processed: number; total: number; rate?: number; etaSeconds?: number } | null;
+  done: { result?: unknown; error?: string } | null;
+  doneResult: {
+    status: string;
+    importedCount: number;
+    failedCount: number;
+    totalRows: number;
+  } | null;
+  onHistory: () => void;
+  onReset: () => void;
+}) {
+  const t = useTranslations('dashboardPages.adminImport');
+  const result = doneResult;
+  const isDone = result?.status === 'DONE' || result?.status === 'PARTIAL' || result?.status === 'FAILED';
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('stepDone.title')}</h2>
+      {jobId && !isDone && (
+        <div className="flex flex-col gap-3">
+          <p style={{ fontSize: 13, color: 'var(--color-muted)', margin: 0 }}>
+            {t('inProgress')} · {t('jobRunning', { jobId, entityType: entityTypeLabel })}
+          </p>
+          {progress ? (
+            <ImportProgressBar
+              processed={progress.processed}
+              total={progress.total}
+              rate={progress.rate}
+              etaSeconds={progress.etaSeconds}
+            />
+          ) : (
+            <div className="flex items-center gap-2" style={{ color: 'var(--color-muted)', fontSize: 13 }}>
+              <i className="pi pi-spin pi-spinner" />
+              {t('stepDone.waitingProgress')}
+            </div>
+          )}
+        </div>
+      )}
+      {done?.error && (
+        <p style={{ color: 'var(--color-danger, #dc2626)', fontSize: 13 }}>{t('stepDone.jobError', { error: done.error })}</p>
+      )}
+      {isDone && result && (
+        <div
+          className="flex flex-col gap-2"
+          style={{
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius)',
+            padding: '14px 16px',
+            background: 'var(--color-bg)',
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+            {result.status === 'FAILED' ? t('importFailed') : t('importComplete')}
+          </h3>
+          <div className="flex flex-wrap gap-4" style={{ fontSize: 13 }}>
+            <span>{t('totalRowsResult', { count: result.totalRows })}</span>
+            <span style={{ color: '#065f46' }}>{t('createdCount', { count: result.importedCount })}</span>
+            <span style={{ color: 'var(--color-danger, #dc2626)' }}>{t('failedCount', { count: result.failedCount })}</span>
+          </div>
+          <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: 0 }}>
+            {t('batchId')}: <code>{batchId}</code>
+          </p>
+        </div>
+      )}
+      <div className="flex justify-end gap-2">
+        {isDone && (
+          <Button type="button" label={t('stepDone.viewDetail')} icon="pi pi-external-link" outlined onClick={onHistory} />
+        )}
+        <Button type="button" label={t('importAnotherFile')} icon="pi pi-refresh" onClick={onReset} />
+      </div>
+    </section>
+  );
+}
