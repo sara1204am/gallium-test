@@ -63,8 +63,7 @@ interface FieldInfo {
 }
 
 function discoverFieldInfo(entityType: string): FieldInfo[] {
-  const { Prisma: PrismaNS } = require('@prisma/client') as { Prisma: typeof Prisma };
-  const model = PrismaNS.dmmf.datamodel.models.find((m) => m.name === entityType);
+  const model = Prisma.dmmf.datamodel.models.find((m) => m.name === entityType);
   if (!model) return [];
 
   const result: FieldInfo[] = [];
