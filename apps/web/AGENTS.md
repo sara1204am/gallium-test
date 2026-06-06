@@ -43,6 +43,15 @@ Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI.
 - `/admin/translations` — Translation Manager. Draft/publish workflow, AI-assisted authoring, version history, glossary, shared groups, post-publish sync to `messages/*.json`. See `src/app/(dashboard)/admin/translations/AGENTS.md`. New BullMQ queue: `translation-ai`.
 - `/admin/bug-reports` — User-submitted bug reports with admin triage.
 - `/admin/i18n` — **Deprecated** flat-table editor. Superseded by `/admin/translations`. Underlying `translation` table has been renamed to `form_engine_translation` and is reserved for form-engine runtime chrome.
+- `/admin/import` — **Unified Import v2**. Single wizard for all bulk CSV/XLSX imports (admin + address-book flows merged). Supports multi-level (parent + 1 child) and three AI features. See `src/app/(dashboard)/admin/import/AGENTS.md`. New BullMQ queues: `data-import-validate` (concurrency 1, dry-run) + `data-import-execute` (concurrency 2, real).
+
+## Casbin resource keys (Import v2)
+
+The unified import surface uses `data_import:<entityType>` as the Casbin resource key, where `<entityType>` matches the Prisma model name (e.g. `data_import:beneficiary`, `data_import:address_book`, `data_import:user`, `data_import:office`, `data_import:catalog_item`). Enforce at the entry point of every unified endpoint — do not split check + mutate, always check first.
+
+## PII in AI calls (Import v2)
+
+The three import AI features (header normalization, quality report, error explanation) send sample rows and failing-row payloads to the LLM. Respect the per-batch `optOutPii` flag in `DataImportAiSettings` at the prompt-construction layer (`apps/web/src/server/services/data-import-ai-*.service.ts`): when `optOutPii=true`, prompts must use field names and aggregated patterns only — never actual row data. Treat LLM traffic as a data-exfiltration surface.
 
 ## Status
 

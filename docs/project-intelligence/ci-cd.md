@@ -271,3 +271,13 @@ Then push to `master` to trigger a deploy that uses the new value.
 | Redis `allkeys-lru` eviction policy | Low | Worker logs a warning on startup. Should be `noeviction` for BullMQ. Change with `redis-cli CONFIG SET maxmemory-policy noeviction` on the Redis host. |
 | No automated rollback | Medium | A failed deploy does not revert the previous version. Rollback: `git revert HEAD && git push origin master`. |
 | Single container for web + worker | Medium | Both processes share the same PM2 supervisor. A worker crash does not affect the web process (separate PM2 entries), but a container crash kills both. |
+
+---
+
+## 15. Pending migrations
+
+Migrations queued for the next deploy (run automatically by `prisma migrate deploy` at step 11):
+
+| Migration | What it does | Deploy impact |
+|---|---|---|
+| `20260605233804_unified_import_v2` | Adds Import v2 columns to `data_import_batch` / `data_import_row`, new `data_import_template` table, `import_batch_id` columns on `entity_audit_log` / `entity_version_log`, and the `_upsertKey` backfill. | Adds ~14 columns, 1 new table, 5 new indexes. Backfill is two `UPDATE` statements scoped to the `mapping` JSON. All statements are idempotent. No data loss; the address-book legacy rows keep their original meaning. |

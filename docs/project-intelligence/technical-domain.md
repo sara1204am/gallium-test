@@ -97,6 +97,17 @@ Each block follows the same shape: what was decided, the underlying reason, and 
 - **Implication:** Add/edit forms live in two route trees: `(dashboard)/beneficiaries/new/page.tsx` (full page) and `@modal/(.)beneficiaries/new/page.tsx` (intercepted as modal). The pattern is automated by `.claude/skills/convert-form-to-modal/`.
 - **Source:** `apps/web/src/components/modal/AGENTS.md`.
 
+### Decision: Import v2 — unified 2-queue engine with snapshot-based undo
+- **Why:** Three parallel import flows (admin, address-book, catalog) had drifted apart in state shape, undo story, and AI surface. The unified engine is one wizard, one Casbin namespace (`data_import:<entityType>`), one undo path.
+- **Two-queue topology:** `data-import-validate` (concurrency 1, dry-run, repeatable) and `data-import-execute` (concurrency 2, real, rate-limited by DB unique-key conflicts). Splitting them keeps the validate / re-map / validate-again loop deterministic and lets the executor stream from MinIO without piling up.
+- **Streaming from MinIO:** the worker uses `getObjectStream` for both queues — no full-file buffering. Files can be hundreds of MB; memory pressure would otherwise kill the worker.
+- **Multi-level registry:** exactly 2 levels (parent + 1 child). The pair registry (`IMPORT_PARENT_CHILD_PAIRS` in `@ga10/shared`) lists the 3 supported pairs. The schema and worker are written to leave room for a third level later, but the engine is intentionally bounded.
+- **Snapshot-based undo:** rollback uses `entity_version_log` (the same store the sync engine writes). The new `entity_version_log.import_batch_id` and `entity_audit_log.import_batch_id` columns make rollback a single indexed lookup; no separate undo table, no second source of truth.
+- **AI features with opt-out:** three features ship — header normalization (A), quality report (B), error explanation (C). All three are read-only or first-pass normalization; **AI auto-fix is explicitly excluded** (Tier 2, deferred). Every batch carries `DataImportAiSettings` with `optOutPii`; when true, prompts must use field names and patterns only — never actual row data. Cost is ~$0.05/import with all features on.
+- **PII in AI calls is a real risk.** Header strings, sample rows, and failing-row payloads are sent to the LLM. The opt-out must be respected at the prompt-construction layer in `apps/web/src/server/services/data-import-ai-*.service.ts`. Treat LLM traffic as a data-exfiltration surface in your threat model.
+- **Implication:** New Prisma columns on `data_import_batch` / `data_import_row`, new `data_import_template` table, two new BullMQ queues, two new worker jobs, ~10 new services, and the dead `contact-import-bulk` queue + job are removed.
+- **Source:** `docs/project-intelligence/decisions/2026-06-05-unified-import-v2.md` (ADR-016), `apps/web/src/app/(dashboard)/admin/import/AGENTS.md`, `apps/worker/AGENTS.md`.
+
 ## Things the stack does NOT do
 
 These are explicit non-choices, recorded to short-circuit "should we add X" conversations:
@@ -120,6 +131,7 @@ These are explicit non-choices, recorded to short-circuit "should we add X" conv
 | LocalSuggestionEngine first | `src/lib/ai/local-suggestion-engine.ts` |
 | DB-driven i18n | `src/i18n/request.ts` + `translation` table |
 | Modal Forms pattern | `@modal/(.)` parallel route segments |
+| Unified Import v2 | `apps/web/src/server/services/data-import-*.service.ts` + `apps/worker/src/jobs/data-import-{validate,execute}.job.ts` + migration `20260605233804_unified_import_v2` |
 
 ## Related documents
 

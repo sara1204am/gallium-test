@@ -4,6 +4,8 @@
 
 **Note on ADR-001 through ADR-010:** these entries are a **best-effort retroactive reconstruction** from `.claude/rules/`, `AGENTS.md` files, and existing code patterns at the time of writing (2026-05-21). Dates are approximate. Only ADRs added after this point are recorded in real time.
 
+> **ADR-016+ live in [`decisions/`](./decisions/)** as standalone files, one per decision, with this file carrying a one-line pointer. The first such file is [`decisions/2026-06-05-unified-import-v2.md`](./decisions/2026-06-05-unified-import-v2.md) (Unified Import v2).
+
 ---
 
 ## ADR-015: Translation Manager rebuild
