@@ -1783,9 +1783,7 @@
       "ariaConflict": "Conflict for {entity}",
       "resolved": "Resolved",
       "invalidJson": "Invalid value (must be valid JSON)."
-    }
-  },
-  "adminPages": {
+    },
     "adminImport": {
       "back": "[TODO-FR] Back",
       "batchId": "[TODO-FR] Batch ID",
@@ -2032,7 +2030,9 @@
       "totalRowsResult": "[TODO-FR] Total rows: {count}",
       "uploadAndDetect": "[TODO-FR] Upload & detect columns",
       "uploading": "[TODO-FR] Uploading…"
-    },
+    }
+  },
+  "adminPages": {
     "alerts": {
       "metaTitle": "Alerts — Gallium Admin",
       "breadcrumb": "Alerts",
