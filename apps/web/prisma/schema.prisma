@@ -84,6 +84,7 @@ model user {
   bugReportHistories      bug_report_history[]
   refreshTokens           refresh_token[]
   pushSubscriptions       push_subscription[]
+  importTemplates         data_import_template[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -136,6 +137,7 @@ model office {
   children      office[]      @relation("offices")
   parent        office?       @relation("offices", fields: [officeDependencyId], references: [id])
   beneficiaries beneficiary[]
+  importTemplates data_import_template[]
 
   @@unique([code])
   @@index([typeId], map: "office_type_id")
@@ -1859,19 +1861,23 @@ model ai_prompt_log {
 // Every Prisma write (create/update/delete) is captured here async via BullMQ.
 // Never blocks the request path. Lossy by design — audit failure ≠ request failure.
 model entity_audit_log {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  model     String   @db.VarChar(80)
-  entityId  String   @map("entity_id") @db.VarChar(50)
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  model         String   @db.VarChar(80)
+  entityId      String   @map("entity_id") @db.VarChar(50)
   // Widened 20→30 (CONFL-001) to fit the dotted sync operation
   // 'sync.conflict.resolve' (21 chars) without truncation.
-  operation String   @db.VarChar(30)
-  userId    String?  @map("user_id") @db.VarChar(50)
-  diffJson  Json?    @map("diff_json")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  operation     String   @db.VarChar(30)
+  userId        String?  @map("user_id") @db.VarChar(50)
+  diffJson      Json?    @map("diff_json")
+  // Import-Import v2: links audit rows back to the batch that produced them
+  // (null for non-import writes). Indexed for fast rollback lookups.
+  importBatchId String?  @map("import_batch_id") @db.VarChar(50)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
 
   @@index([model, entityId, createdAt(sort: Desc)], map: "entity_audit_log_model_entity_idx")
   @@index([userId, createdAt(sort: Desc)], map: "entity_audit_log_user_idx")
   @@index([createdAt(sort: Desc)], map: "entity_audit_log_created_at_idx")
+  @@index([importBatchId], map: "entity_audit_log_import_batch_idx")
   @@map("entity_audit_log")
 }
 
@@ -2050,11 +2056,28 @@ model data_import_batch {
   entityType    String   @default("beneficiary") @map("entity_type") @db.VarChar(50)
   fileName      String   @map("file_name") @db.VarChar(255)
   status        String   @default("MAPPING") @db.VarChar(20)
+  // mapping retains the {fieldName: csvColumn} shape only. _upsertKey has been
+  // promoted to its own column (see upsertKey below). For MULTI level batches,
+  // this is the parent mapping; child mapping lives in childMapping.
   mapping       Json     @default("{}")
   importedCount Int      @default(0) @map("imported_count")
   failedCount   Int      @default(0) @map("failed_count")
   totalRows     Int      @default(0) @map("total_rows")
   jobId         String?  @map("job_id") @db.VarChar(100)
+  // Import v2 — multi-level + state machine + AI + audit
+  upsertKey         String?  @map("upsert_key")  @db.VarChar(50)
+  level             String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
+  fileKeyParent     String?  @map("file_key_parent")  @db.VarChar(500)
+  fileKeyChild      String?  @map("file_key_child")   @db.VarChar(500)
+  parentEntityType  String?  @map("parent_entity_type")  @db.VarChar(50)
+  childEntityType   String?  @map("child_entity_type")   @db.VarChar(50)
+  parentKeyColumn   String?  @map("parent_key_column")   @db.VarChar(50)
+  childFkColumn     String?  @map("child_fk_column")     @db.VarChar(50)
+  childFkLookup     String?  @map("child_fk_lookup")     @db.VarChar(20)  // byId | bySlug | byCode
+  validationStatus  String   @default("PENDING")  @db.VarChar(20)  // PENDING | VALIDATED | FAILED
+  validationErrors  Json?    @map("validation_errors")
+  duplicateStrategy String   @default("skip")     @db.VarChar(20)  // skip | overwrite | merge | error
+  fileEncoding      String?  @map("file_encoding")  @db.VarChar(20)  // utf-8 | latin1 | windows-1252
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt     Float    @default(0) @map("updated_at")
 
@@ -2063,24 +2086,55 @@ model data_import_batch {
   @@index([userId])
   @@index([status])
   @@index([createdAt(sort: Desc)])
+  @@index([validationStatus])
   @@map("data_import_batch")
 }
 
 model data_import_row {
-  id        String  @id @default(uuid()) @db.VarChar(50)
-  batchId   String  @map("batch_id") @db.VarChar(50)
-  rowIndex  Int     @map("row_index")
-  entityId  String? @map("entity_id") @db.VarChar(50)
-  status    String  @default("PENDING") @db.VarChar(20)
-  operation String  @default("CREATE") @db.VarChar(10)
-  error     String? @db.Text
-  rawData   Json    @default("{}") @map("raw_data")
+  id          String  @id @default(uuid()) @db.VarChar(50)
+  batchId     String  @map("batch_id") @db.VarChar(50)
+  rowIndex    Int     @map("row_index")
+  entityId    String? @map("entity_id") @db.VarChar(50)
+  status      String  @default("PENDING") @db.VarChar(20)
+  operation   String  @default("CREATE") @db.VarChar(10)
+  error       String? @db.Text
+  rawData     Json    @default("{}") @map("raw_data")
+  // Import v2 — multi-level + diff + structured error
+  level       String  @default("PARENT")  @db.VarChar(10)  // PARENT | CHILD
+  parentRowId String? @map("parent_row_id") @db.VarChar(50)
+  diffJson    Json?   @map("diff_json")
+  // Structured field-level errors populated by data-import-validate.
+  fieldErrors Json?   @map("field_errors")
 
   batch data_import_batch @relation(fields: [batchId], references: [id], onDelete: Cascade)
 
   @@index([batchId])
   @@index([status])
+  @@index([batchId, level])
+  @@index([parentRowId])
   @@map("data_import_row")
+}
+
+model data_import_template {
+  id                 String   @id @default(uuid()) @db.VarChar(50)
+  ownerId            String   @map("owner_id") @db.VarChar(50)
+  officeId           String?  @map("office_id") @db.VarChar(50)
+  name               String   @db.VarChar(255)
+  entityType         String   @map("entity_type") @db.VarChar(50)
+  level              String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
+  parentMapping      Json?    @map("parent_mapping")
+  childMapping       Json?    @map("child_mapping")
+  isSharedWithOffice Boolean  @default(false) @map("is_shared_with_office")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt          Float    @default(0) @map("updated_at")
+
+  owner  user    @relation(fields: [ownerId], references: [id])
+  office office? @relation(fields: [officeId], references: [id])
+
+  @@index([ownerId])
+  @@index([officeId, isSharedWithOffice])
+  @@index([entityType, level])
+  @@map("data_import_template")
 }
 
 // ─── Report sub-reports + PDF output (Tier 3 Wave 1) ─────────────────────────
@@ -2186,16 +2240,20 @@ model sync_op_log {
 }
 
 model entity_version_log {
-  id         String   @id @default(uuid()) @db.VarChar(50)
-  entityType String   @map("entity_type") @db.VarChar(50)
-  entityId   String   @map("entity_id") @db.VarChar(50)
-  version    Int
-  snapshot   Json
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  entityType    String   @map("entity_type") @db.VarChar(50)
+  entityId      String   @map("entity_id") @db.VarChar(50)
+  version       Int
+  snapshot      Json
+  // Import v2 — links snapshot back to the batch that produced or pre-dated it.
+  // null for sync engine writes. Indexed for fast rollback lookups.
+  importBatchId String?  @map("import_batch_id") @db.VarChar(50)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(3)
 
   @@unique([entityType, entityId, version], map: "entity_version_log_entity_version_uq")
   @@index([entityType, entityId], map: "entity_version_log_entity_idx")
   @@index([createdAt(sort: Desc)], map: "entity_version_log_created_idx")
+  @@index([importBatchId], map: "entity_version_log_import_batch_idx")
   @@map("entity_version_log")
 }
 
