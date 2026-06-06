@@ -1,62 +1,50 @@
-import OpenAI from 'openai';
-import { aiEnv } from '@/server/ai/env';
+import type { RequestContext } from '../http/context';
+import { hasAiKey } from '@/server/ai/env';
 import type { ImportFieldDef } from '@ga10/shared/schemas/import-registry';
+import type { DataImportAiSettings } from '@ga10/shared/schemas/import-registry';
+import { DEFAULT_AI_SETTINGS } from '@ga10/shared/schemas/import-registry';
+import {
+  heuristicAutoMap,
+  normalizeHeaders as aiNormalizeHeaders,
+} from './data-import-ai-helper.service';
 
-function getFieldNames(fields: ImportFieldDef[]): string[] {
-  return fields.map((f) => f.name);
+export function autoMap(columns: string[], fields: ImportFieldDef[]): Record<string, string> {
+  return heuristicAutoMap(columns, fields);
 }
 
-function autoMap(columns: string[], fields: ImportFieldDef[]): Record<string, string> {
-  const mapping: Record<string, string> = {};
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-  for (const field of fields) {
-    const fn = norm(field.name);
-    const match = columns.find(
-      (c) => norm(c) === fn || norm(c).includes(fn.slice(0, 4)),
-    );
-    if (match) mapping[field.name] = match;
-  }
-  return mapping;
+export interface AiMapOptions {
+  settings?: DataImportAiSettings;
+  sampleRow?: Record<string, string>;
 }
 
 export async function aiMapColumns(
-  csvColumns: string[],
-  fields: ImportFieldDef[],
+  ctxOrColumns: RequestContext | string[],
+  columnsOrFields?: string[] | ImportFieldDef[],
+  fieldsOrOpts?: ImportFieldDef[] | AiMapOptions,
+  maybeOpts?: AiMapOptions,
 ): Promise<Record<string, string>> {
-  const fieldNames = getFieldNames(fields);
+  let ctx: RequestContext | undefined;
+  let columns: string[];
+  let fields: ImportFieldDef[];
+  let opts: AiMapOptions;
 
-  // Unified AI config (AI_KEY/AI_BASE_URL/AI_MODEL). Without a key, fall back
-  // to the heuristic auto-mapper so imports keep working offline.
-  if (!aiEnv.AI_KEY) {
-    return autoMap(csvColumns, fields);
+  if (Array.isArray(ctxOrColumns)) {
+    ctx = undefined;
+    columns = ctxOrColumns;
+    fields = (columnsOrFields as ImportFieldDef[]) ?? [];
+    opts = (fieldsOrOpts as AiMapOptions | undefined) ?? {};
+  } else {
+    ctx = ctxOrColumns;
+    columns = (columnsOrFields as string[]) ?? [];
+    fields = (fieldsOrOpts as ImportFieldDef[]) ?? [];
+    opts = maybeOpts ?? {};
   }
 
-  const client = new OpenAI({
-    apiKey: aiEnv.AI_KEY,
-    ...(aiEnv.AI_BASE_URL ? { baseURL: aiEnv.AI_BASE_URL } : {}),
-  });
-  const prompt = `Map CSV column names to target fields. Return a JSON object where keys are target field names and values are CSV column names. Only include fields you are ≥80% confident about. Target fields: ${fieldNames.join(', ')}. CSV columns: ${csvColumns.join(', ')}.`;
-
-  const response = await client.chat.completions.create({
-    model: aiEnv.AI_MODEL,
-    messages: [{ role: 'user', content: prompt }],
-    response_format: { type: 'json_object' },
-    temperature: 0,
-  });
-
-  const raw = response.choices[0]?.message?.content ?? '{}';
-  try {
-    const parsed = JSON.parse(raw) as Record<string, string>;
-    const valid: Record<string, string> = {};
-    for (const [field, col] of Object.entries(parsed)) {
-      if (fieldNames.includes(field) && csvColumns.includes(col)) {
-        valid[field] = col;
-      }
-    }
-    return valid;
-  } catch {
-    return autoMap(csvColumns, fields);
+  const settings = opts.settings ?? DEFAULT_AI_SETTINGS;
+  if (!settings.headerNormalization || !hasAiKey() || !ctx) {
+    return autoMap(columns, fields);
   }
+  return aiNormalizeHeaders(ctx, columns, fields, opts.sampleRow ?? {});
 }
 
 export function convertValue(raw: string, type: ImportFieldDef['type']): unknown {
