@@ -32,6 +32,7 @@ import type {
   ViewMode,
 } from './types';
 import { useSavedViews } from './hooks/useSavedViews';
+import { useLanes } from './hooks/useLanes';
 import { useConnectivity } from '@/hooks/useConnectivity';
 import { useSmartUndo } from './hooks/useSmartUndo';
 import { useVirtualRows } from './hooks/useVirtualRows';
@@ -620,6 +621,20 @@ export function DataBrowser<R extends Row>({
     : tableRows.map((row) => ({ kind: 'row' as const, row }));
   const rowHeight = density === 'compact' ? 32 : density === 'comfortable' ? 64 : 48;
   const enableVirtual = effectiveViewMode === 'table' && !effectiveGroupBy && !hasExpandableRows && displayedRows.length > 100;
+  // ── Kanban lane pagination ──────────────────────────────
+  const isKanban = effectiveViewMode === 'kanban' && !!kanbanGroupBy;
+  const { visibleLanes, hasMoreLanes, loadMoreLanes } = useLanes(
+    isKanban ? displayedRows : [],
+    kanbanGroupBy ?? '',
+    pageSize,
+  );
+  // For kanban: only show rows that belong to visible lanes
+  const kanbanRows = useMemo(() => {
+    if (!isKanban) return displayedRows;
+    if (!hasMoreLanes && visibleLanes.length === 0) return displayedRows;
+    const laneValues = new Set(visibleLanes.map((l) => l.value));
+    return displayedRows.filter((r) => laneValues.has(String(r[kanbanGroupBy!])));
+  }, [isKanban, displayedRows, visibleLanes, hasMoreLanes, kanbanGroupBy]);
   const hasCheckboxCol = !!(bulkActions || showCheckboxes || enableBulkEdit);
   const editableColumns = visibleCols.filter((c) => c.editable && onUpdate);
   const summaryCells = useMemo(() => {
@@ -828,7 +843,7 @@ export function DataBrowser<R extends Row>({
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
         <KanbanView
-          rows={displayedRows}
+          rows={kanbanRows}
           columns={visibleCols}
           rowKey={rowKey}
           groupBy={kanbanGroupBy}
@@ -836,6 +851,10 @@ export function DataBrowser<R extends Row>({
           onUpdate={onUpdate}
           onRowClick={onRowClick}
           emptyNode={isEmpty ? EmptyState : undefined}
+          hasMoreLanes={hasMoreLanes}
+          loadMoreLanes={loadMoreLanes}
+          scrollMode={scrollMode}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
         />
       ) : effectiveViewMode === 'card' ? (
         <div className="relative flex flex-col flex-1 min-h-0">

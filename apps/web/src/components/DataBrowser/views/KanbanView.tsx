@@ -31,6 +31,14 @@ interface Props<R extends Row> {
   onUpdate?: (id: string, updates: Partial<R>) => Promise<void>;
   onRowClick?: (row: R) => void;
   emptyNode?: ReactNode;
+  /** For lane pagination: whether there are more lanes to show */
+  hasMoreLanes?: boolean;
+  /** For lane pagination: callback to load more lanes */
+  loadMoreLanes?: () => void;
+  /** Current scroll mode (determines paginate vs infinite lane loading) */
+  scrollMode?: 'paginate' | 'infinite';
+  /** For per-lane infinite scroll: fetch next page of rows */
+  onLoadMore?: () => void;
 }
 
 /** Lane dot color keyed by lowercased lane value; neutral fallback for others. */
@@ -54,6 +62,10 @@ export function KanbanView<R extends Row>({
   onUpdate,
   onRowClick,
   emptyNode,
+  hasMoreLanes,
+  loadMoreLanes,
+  scrollMode,
+  onLoadMore,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const toast = useToast();
@@ -222,6 +234,34 @@ export function KanbanView<R extends Row>({
           );
         })}
       </div>
+
+      {/* Lane pagination */}
+      {hasMoreLanes && loadMoreLanes && (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '16px 0' }}>
+          {scrollMode === 'infinite' ? (
+            <div
+              ref={(el) => {
+                if (!el) return;
+                const obs = new IntersectionObserver(
+                  (entries: IntersectionObserverEntry[]) => {
+                    if (entries[0]?.isIntersecting) loadMoreLanes();
+                  },
+                  { rootMargin: '200px' },
+                );
+                obs.observe(el);
+                return () => obs.disconnect();
+              }}
+              style={{ color: 'var(--g-muted)', fontSize: 13, padding: 8 }}
+            >
+              Loading more...
+            </div>
+          ) : (
+            <button type="button" onClick={loadMoreLanes} className="g-btn g-btn-secondary g-btn-sm">
+              Load more lanes
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
