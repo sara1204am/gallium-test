@@ -91,6 +91,17 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'form-engine:profile-config', 'admin'],
   ['role:editor', 'form-engine:export', 'write'],
 
+  // data_import v2 — unified import
+  ['role:admin', 'data_import:*', 'admin'],
+  ['role:admin', 'data_import:rollback', 'write'],
+  ['role:editor', 'data_import:address_book', 'write'],
+  ['role:editor', 'data_import:beneficiary', 'write'],
+  ['role:editor', 'data_import:history', 'read'],
+  ['role:editor', 'data_import:templates', 'read'],
+  ['role:editor', 'data_import:templates', 'write'],
+  ['role:viewer', 'data_import:history', 'read'],
+  ['role:viewer', 'data_import:templates', 'read'],
+
   // editor
   ['role:editor', 'user:self', 'write'],
   ['role:editor', 'beneficiary:*', 'write'],
