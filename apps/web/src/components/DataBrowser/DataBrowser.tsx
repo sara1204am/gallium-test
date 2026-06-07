@@ -13,6 +13,7 @@ import { ColumnsPanel } from './panels/ColumnsPanel';
 import { BulkEditDialog } from './panels/BulkEditDialog';
 import { Toolbar } from './toolbar/Toolbar';
 import { TableView } from './table/TableView';
+import { DataTablePrimeView } from './table/DataTablePrimeView';
 import { ContextMenu } from './table/ContextMenu';
 import type {
   BrowserColumn,
@@ -128,6 +129,8 @@ interface Props<R extends Row> {
   highlightRules?: RowHighlightRule<R>[];
   enableBulkEdit?: boolean;
   enablePdfExport?: boolean;
+  /** Use PrimeReact DataTable instead of the custom table view. */
+  usePrimeDataTable?: boolean;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -168,6 +171,7 @@ export function DataBrowser<R extends Row>({
   highlightRules = [],
   enableBulkEdit = false,
   enablePdfExport = true,
+  usePrimeDataTable = false,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
@@ -869,6 +873,67 @@ export function DataBrowser<R extends Row>({
           </div>
           <BackToTop show={cardScroll.show} onClick={cardScroll.toTop} />
         </div>
+      ) : usePrimeDataTable ? (
+        <DataTablePrimeView
+          title={title}
+          moduleId={moduleId}
+          density={density}
+          rowKey={rowKey}
+          pinnedCols={pinnedCols}
+          unpinnedCols={unpinnedCols}
+          visibleCols={visibleCols}
+          colSpan={colSpan}
+          displayedRows={displayedRows}
+          tableItems={tableItems}
+          virtualRows={virtualRows}
+          sort={sort}
+          toggleSort={toggleSort}
+          selected={selected}
+          allSelected={allSelected}
+          toggleRow={toggleRow}
+          toggleAll={toggleAll}
+          hasCheckboxCol={hasCheckboxCol}
+          hasExpandableRows={hasExpandableRows}
+          rowActions={rowActions}
+          highlightRules={highlightRules}
+          loading={loading}
+          isEmpty={isEmpty}
+          error={error}
+          loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
+          hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
+          infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
+          colFilters={colFilters}
+          onColFilter={onColFilter}
+          isStale={isStale}
+          enableVirtual={enableVirtual}
+          containerRef={containerRef}
+          paddingTop={paddingTop}
+          paddingBottom={paddingBottom}
+          rowHeight={rowHeight}
+          collapsedGroups={collapsedGroups}
+          setCollapsedGroups={setCollapsedGroups}
+          expandedRows={expandedRows}
+          setExpandedRows={setExpandedRows}
+          renderExpandedRow={renderExpandedRow}
+          summaryRow={summaryRow}
+          summaryRowVisible={summaryRowVisible}
+          summaryCells={summaryCells}
+          editingCell={editingCell}
+          editValue={editValue}
+          setEditValue={setEditValue}
+          startEdit={startEdit}
+          commitEdit={commitEdit}
+          cancelEdit={() => setEditingCell(null)}
+          hasOnUpdate={!!onUpdate}
+          onRowClick={onRowClick}
+          startColumnResize={startColumnResize}
+          setContextMenu={setContextMenu}
+          setOpenMenu={setOpenMenu}
+          emptyState={EmptyState}
+          onRetry={() => void dataQuery.refetch()}
+          setSelected={setSelected}
+        />
       ) : (
         <TableView
           title={title}

@@ -12,6 +12,8 @@ import './globals.css';
 import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primereact/resources/primereact.css';
 import 'primeicons/primeicons.css';
+// DataTable re-skin — must come AFTER the PrimeReact theme so overrides win.
+import '../styles/prime-datatable-gallium.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = buildContext({ ip: 'system' });
