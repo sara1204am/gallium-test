@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * @deprecated Use DataTablePrimeView instead. This component is the legacy
+ * hand-rolled table view kept for backward compatibility. New features and
+ * consumers should use DataTablePrimeView via the usePrimeDataTable prop on
+ * DataBrowser.
+ */
 import { useTranslations } from 'next-intl';
 import {
   Fragment,
