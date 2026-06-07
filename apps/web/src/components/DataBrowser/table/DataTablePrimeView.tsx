@@ -13,6 +13,7 @@ import type {
   SummaryConfig,
 } from '../types';
 import { EmptyState, ErrorBox } from '@/components/databrowser-ui';
+import { CellContent } from './CellContent';
 
 // ─── Props (must match TableViewProps exactly for drop-in compatibility) ─────
 
@@ -268,25 +269,24 @@ export function DataTablePrimeView<R extends Row>({
 
   // ── Render column body ───────────────────────────────────
   const colBody = (col: BrowserColumn<R>) => (row: R) => {
-    const rawValue = row[col.key];
+    const rowId = String(row[rowKey]);
     if (col.editable && hasOnUpdate) {
       return (
-        <button
-          type="button"
-          className="cursor-text border-0 border-b border-dashed border-[var(--g-border)] bg-transparent p-0 text-left text-inherit w-full"
-          onClick={() => startEdit(String(row[rowKey]), col.key, rawValue)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === 'F2') {
-              e.preventDefault();
-              startEdit(String(row[rowKey]), col.key, rawValue);
-            }
-          }}
-        >
-          {col.render ? col.render(rawValue, row) : String(rawValue ?? '—')}
-        </button>
+        <CellContent
+          row={row}
+          col={col}
+          rowId={rowId}
+          editingCell={editingCell}
+          editValue={editValue}
+          setEditValue={setEditValue}
+          onStartEdit={startEdit}
+          onCommitEdit={commitEdit}
+          onCancelEdit={cancelEdit}
+          hasOnUpdate={hasOnUpdate}
+        />
       );
     }
-    return col.render ? col.render(rawValue, row) : String(rawValue ?? '—');
+    return col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '—');
   };
 
   // ── Density ──────────────────────────────────────────────
