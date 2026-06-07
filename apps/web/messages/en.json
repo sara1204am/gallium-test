@@ -4236,17 +4236,53 @@
   },
   "accessPages": {
     "login": {
-      "subtitle": "Sign in to your account",
+      "title": "Sign in",
+      "subtitle": "Welcome back to your Gallium workspace.",
       "loading": "Loading…",
       "emailLabel": "Email",
+      "emailPlaceholder": "you@organization.org",
       "passwordLabel": "Password",
+      "forgotShort": "Forgot?",
+      "rememberMe": "Remember me",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
       "signIn": "Sign in",
-      "signingIn": "Signing in…",
+      "signingIn": "Please wait…",
       "or": "or",
       "signInPasskey": "Sign in with a passkey",
-      "waitingDevice": "Waiting for device…",
+      "waitingDevice": "Waiting for passkey…",
       "forgotPassword": "Forgot your password?",
       "lostPasskey": "Lost passkey access?",
+      "signInFailed": "Sign-in failed",
+      "beneficiaryQuestion": "Are you a beneficiary?",
+      "beneficiarySignIn": "Sign in here",
+      "successTitle": "Welcome back",
+      "successBody": "You're signed in. Taking you to your workspace…",
+      "redirecting": "Redirecting in {seconds}s…",
+      "banner": {
+        "invalidCredentials": "Wrong email or password.",
+        "accountDisabledTitle": "Account disabled",
+        "accountDisabledBody": "Your account is disabled. Contact your administrator.",
+        "networkErrorTitle": "Sign-in failed (network error)",
+        "networkErrorBody": "Couldn't reach the server. Your details were kept — try again.",
+        "rateLimitedTitle": "Too many attempts",
+        "rateLimitedTry": "Try again in <b>{time}</b>.",
+        "rateLimitedNow": "You can try again now.",
+        "resetInstead": "Reset your password instead?"
+      },
+      "passkey": {
+        "cancelled": "Passkey sign-in was cancelled.",
+        "unknownTitle": "Passkey not recognized",
+        "unknownBody": "We couldn't match that passkey to an account.",
+        "setupCta": "Don't have a passkey? Set one up now"
+      },
+      "already": {
+        "message": "You're already signed in as <b>{email}</b>.",
+        "dashboard": "Go to dashboard",
+        "signOut": "Sign out",
+        "signedOutTitle": "Signed out",
+        "signedOutBody": "Session cleared."
+      },
       "errors": {
         "emailFirst": "Enter your email first, then choose passkey.",
         "invalid_credentials": "Wrong email or password.",
@@ -4261,15 +4297,31 @@
     },
     "signup": {
       "title": "Create your account",
+      "subtitle": "Join your organization's Gallium workspace.",
       "firstNameLabel": "First name",
+      "firstNamePlaceholder": "Ada",
       "lastNameLabel": "Last name",
+      "lastNamePlaceholder": "Lovelace",
       "emailLabel": "Email",
       "passwordLabel": "Password",
+      "passwordPlaceholder": "Create a strong password",
       "passwordHint": "At least 12 characters, one number, one symbol.",
       "createAccount": "Create account",
-      "creating": "Creating account…",
+      "creating": "Please wait…",
       "alreadyHaveAccount": "Already have an account?",
       "signIn": "Sign in",
+      "backToSignIn": "Back to sign in",
+      "signupFailed": "Couldn't create account",
+      "successTitle": "Account created",
+      "successBody": "We're setting up your workspace. Next, review your consent preferences.",
+      "continueConsent": "Continue to consent",
+      "banner": {
+        "emailTakenTitle": "Email already registered",
+        "emailTakenBody": "An account with that email already exists.",
+        "signInInstead": "Sign in instead",
+        "rateLimitedTitle": "Too many requests",
+        "rateLimitedBody": "Too many sign-up attempts. Try again in an hour."
+      },
       "errors": {
         "email_taken": "An account with that email already exists.",
         "rate_limited": "Too many sign-up attempts. Try again in an hour.",
@@ -4279,30 +4331,78 @@
     },
     "forgotPassword": {
       "title": "Reset your password",
-      "subtitle": "Enter your email and we'll send you a reset link.",
-      "emailLabel": "Email address",
+      "subtitle": "Enter the email for your account and we'll send a link to set a new password.",
+      "emailLabel": "Email",
       "sendLink": "Send reset link",
-      "sending": "Sending…",
+      "sending": "Please wait…",
       "backToSignIn": "Back to sign in",
+      "sentTitle": "Check your inbox",
+      "sentBody": "If an account exists for <b>{email}</b>, we've sent a link to reset your password. It expires in 60 minutes.",
+      "useDifferentEmail": "Use a different email",
       "sentMessage": "If an account with that email exists, you'll receive a password reset link shortly. Check your inbox (and spam folder).",
+      "banner": {
+        "rateLimitedTitle": "Too many requests",
+        "rateLimitedBody": "Too many requests. Try again in an hour."
+      },
       "errors": {
         "rateLimited": "Too many requests. Try again in an hour."
       }
     },
     "resetPassword": {
       "title": "Set a new password",
+      "subtitle": "Choose something you haven't used before.",
       "linkExpired": "Link expired?",
       "requestNew": "Request a new one",
       "newPasswordLabel": "New password",
       "confirmPasswordLabel": "Confirm password",
+      "passwordPlaceholder": "Create a strong password",
+      "confirmPlaceholder": "Re-enter your password",
       "passwordHint": "At least 12 characters, one number, one symbol.",
       "setPassword": "Set new password",
-      "resetting": "Resetting…",
+      "updatePassword": "Update password",
+      "resetting": "Please wait…",
+      "invalid": {
+        "title": "This link is no longer valid",
+        "body": "Reset links expire after 60 minutes and can only be used once.",
+        "requestNew": "Request a new one",
+        "backToSignIn": "Back to sign in"
+      },
+      "success": {
+        "title": "Your password was updated",
+        "body": "You can now sign in with your new password.",
+        "goDashboard": "Go to dashboard"
+      },
+      "banner": {
+        "rateLimitedTitle": "Too many requests",
+        "rateLimitedBody": "Too many requests. Try again in an hour."
+      },
       "errors": {
         "token_invalid": "This reset link is invalid or has expired. Request a new one.",
         "invalid": "Please check the form and try again.",
         "generic": "Reset failed ({code})."
       }
+    },
+    "passwordRules": {
+      "length": "At least 12 characters",
+      "number": "Contains a number",
+      "symbol": "Contains a symbol"
+    },
+    "steps": {
+      "email": "Email",
+      "newPassword": "New password",
+      "ariaLabel": "Step {current} of {total}"
+    },
+    "brandPanel": {
+      "staffWorkspace": "Staff workspace",
+      "pill": "Field operations platform",
+      "headline": "One workspace for every field operation.",
+      "sub": "Beneficiaries, documents, reports and consents — unified for NGO teams, secured end to end.",
+      "stat1Value": "40+",
+      "stat1Label": "field offices",
+      "stat2Value": "SOC 2",
+      "stat2Label": "Type II",
+      "stat3Value": "7",
+      "stat3Label": "languages"
     },
     "recover": {
       "title": "Recover access",

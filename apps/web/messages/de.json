@@ -3295,6 +3295,42 @@
         "challenge_expired": "Die Anmeldesitzung ist abgelaufen. Versuchen Sie es erneut.",
         "passkeyCancelled": "Die Passkey-Anmeldung wurde abgebrochen.",
         "generic": "Anmeldung fehlgeschlagen ({code})."
+      },
+      "title": "[TODO] Sign in",
+      "emailPlaceholder": "[TODO] you@organization.org",
+      "forgotShort": "[TODO] Forgot?",
+      "rememberMe": "[TODO] Remember me",
+      "showPassword": "[TODO] Show password",
+      "hidePassword": "[TODO] Hide password",
+      "signInFailed": "[TODO] Sign-in failed",
+      "beneficiaryQuestion": "[TODO] Are you a beneficiary?",
+      "beneficiarySignIn": "[TODO] Sign in here",
+      "successTitle": "[TODO] Welcome back",
+      "successBody": "[TODO] You're signed in. Taking you to your workspace…",
+      "redirecting": "[TODO] Redirecting in {seconds}s…",
+      "banner": {
+        "invalidCredentials": "[TODO] Wrong email or password.",
+        "accountDisabledTitle": "[TODO] Account disabled",
+        "accountDisabledBody": "[TODO] Your account is disabled. Contact your administrator.",
+        "networkErrorTitle": "[TODO] Sign-in failed (network error)",
+        "networkErrorBody": "[TODO] Couldn't reach the server. Your details were kept — try again.",
+        "rateLimitedTitle": "[TODO] Too many attempts",
+        "rateLimitedTry": "[TODO] Try again in <b>{time}</b>.",
+        "rateLimitedNow": "[TODO] You can try again now.",
+        "resetInstead": "[TODO] Reset your password instead?"
+      },
+      "passkey": {
+        "cancelled": "[TODO] Passkey sign-in was cancelled.",
+        "unknownTitle": "[TODO] Passkey not recognized",
+        "unknownBody": "[TODO] We couldn't match that passkey to an account.",
+        "setupCta": "[TODO] Don't have a passkey? Set one up now"
+      },
+      "already": {
+        "message": "[TODO] You're already signed in as <b>{email}</b>.",
+        "dashboard": "[TODO] Go to dashboard",
+        "signOut": "[TODO] Sign out",
+        "signedOutTitle": "[TODO] Signed out",
+        "signedOutBody": "[TODO] Session cleared."
       }
     },
     "signup": {
@@ -3313,6 +3349,22 @@
         "rate_limited": "Zu viele Registrierungsversuche. Versuchen Sie es in einer Stunde erneut.",
         "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
         "generic": "Registrierung fehlgeschlagen ({code})."
+      },
+      "subtitle": "[TODO] Join your organization's Gallium workspace.",
+      "firstNamePlaceholder": "[TODO] Ada",
+      "lastNamePlaceholder": "[TODO] Lovelace",
+      "passwordPlaceholder": "[TODO] Create a strong password",
+      "backToSignIn": "[TODO] Back to sign in",
+      "signupFailed": "[TODO] Couldn't create account",
+      "successTitle": "[TODO] Account created",
+      "successBody": "[TODO] We're setting up your workspace. Next, review your consent preferences.",
+      "continueConsent": "[TODO] Continue to consent",
+      "banner": {
+        "emailTakenTitle": "[TODO] Email already registered",
+        "emailTakenBody": "[TODO] An account with that email already exists.",
+        "signInInstead": "[TODO] Sign in instead",
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many sign-up attempts. Try again in an hour."
       }
     },
     "forgotPassword": {
@@ -3325,6 +3377,13 @@
       "sentMessage": "Falls ein Konto mit dieser E-Mail existiert, erhalten Sie in Kürze einen Passwort-Reset-Link. Prüfen Sie Ihren Posteingang (und Spam-Ordner).",
       "errors": {
         "rateLimited": "Zu viele Anfragen. Versuchen Sie es in einer Stunde erneut."
+      },
+      "sentTitle": "[TODO] Check your inbox",
+      "sentBody": "[TODO] If an account exists for <b>{email}</b>, we've sent a link to reset your password. It expires in 60 minutes.",
+      "useDifferentEmail": "[TODO] Use a different email",
+      "banner": {
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many requests. Try again in an hour."
       }
     },
     "resetPassword": {
@@ -3340,6 +3399,25 @@
         "token_invalid": "Dieser Reset-Link ist ungültig oder abgelaufen. Fordern Sie einen neuen an.",
         "invalid": "Bitte prüfen Sie das Formular und versuchen Sie es erneut.",
         "generic": "Zurücksetzen fehlgeschlagen ({code})."
+      },
+      "subtitle": "[TODO] Choose something you haven't used before.",
+      "passwordPlaceholder": "[TODO] Create a strong password",
+      "confirmPlaceholder": "[TODO] Re-enter your password",
+      "updatePassword": "[TODO] Update password",
+      "invalid": {
+        "title": "[TODO] This link is no longer valid",
+        "body": "[TODO] Reset links expire after 60 minutes and can only be used once.",
+        "requestNew": "[TODO] Request a new one",
+        "backToSignIn": "[TODO] Back to sign in"
+      },
+      "success": {
+        "title": "[TODO] Your password was updated",
+        "body": "[TODO] You can now sign in with your new password.",
+        "goDashboard": "[TODO] Go to dashboard"
+      },
+      "banner": {
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many requests. Try again in an hour."
       }
     },
     "recover": {
@@ -3528,6 +3606,28 @@
         "portal_account_suspended": "Ihr Konto ist gesperrt. Kontaktieren Sie Ihr Büro.",
         "generic": "Versuchen Sie es erneut oder fordern Sie einen neuen Link an."
       }
+    },
+    "passwordRules": {
+      "length": "[TODO] At least 12 characters",
+      "number": "[TODO] Contains a number",
+      "symbol": "[TODO] Contains a symbol"
+    },
+    "steps": {
+      "email": "[TODO] Email",
+      "newPassword": "[TODO] New password",
+      "ariaLabel": "[TODO] Step {current} of {total}"
+    },
+    "brandPanel": {
+      "staffWorkspace": "[TODO] Staff workspace",
+      "pill": "[TODO] Field operations platform",
+      "headline": "[TODO] One workspace for every field operation.",
+      "sub": "[TODO] Beneficiaries, documents, reports and consents — unified for NGO teams, secured end to end.",
+      "stat1Value": "[TODO] 40+",
+      "stat1Label": "[TODO] field offices",
+      "stat2Value": "[TODO] SOC 2",
+      "stat2Label": "[TODO] Type II",
+      "stat3Value": "[TODO] 7",
+      "stat3Label": "[TODO] languages"
     }
   },
   "common": {

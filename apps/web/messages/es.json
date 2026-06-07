@@ -3274,17 +3274,53 @@
   },
   "accessPages": {
     "login": {
-      "subtitle": "Inicia sesión en tu cuenta",
+      "title": "Iniciar sesión",
+      "subtitle": "Bienvenido de nuevo a tu espacio de Gallium.",
       "loading": "Cargando…",
       "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@organizacion.org",
       "passwordLabel": "Contraseña",
+      "forgotShort": "¿Olvidaste?",
+      "rememberMe": "Recordarme",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
       "signIn": "Iniciar sesión",
-      "signingIn": "Iniciando sesión…",
+      "signingIn": "Espera…",
       "or": "o",
       "signInPasskey": "Iniciar sesión con passkey",
-      "waitingDevice": "Esperando al dispositivo…",
+      "waitingDevice": "Esperando la passkey…",
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "lostPasskey": "¿Perdiste el acceso con passkey?",
+      "signInFailed": "Error al iniciar sesión",
+      "beneficiaryQuestion": "¿Eres beneficiario?",
+      "beneficiarySignIn": "Inicia sesión aquí",
+      "successTitle": "Bienvenido de nuevo",
+      "successBody": "Has iniciado sesión. Te llevamos a tu espacio de trabajo…",
+      "redirecting": "Redirigiendo en {seconds}s…",
+      "banner": {
+        "invalidCredentials": "Correo o contraseña incorrectos.",
+        "accountDisabledTitle": "Cuenta desactivada",
+        "accountDisabledBody": "Tu cuenta está desactivada. Contacta con tu administrador.",
+        "networkErrorTitle": "Error al iniciar sesión (error de red)",
+        "networkErrorBody": "No se pudo contactar con el servidor. Tus datos se conservaron — inténtalo de nuevo.",
+        "rateLimitedTitle": "Demasiados intentos",
+        "rateLimitedTry": "Inténtalo de nuevo en <b>{time}</b>.",
+        "rateLimitedNow": "Ya puedes intentarlo de nuevo.",
+        "resetInstead": "¿Prefieres restablecer tu contraseña?"
+      },
+      "passkey": {
+        "cancelled": "El inicio de sesión con passkey fue cancelado.",
+        "unknownTitle": "Passkey no reconocida",
+        "unknownBody": "No pudimos asociar esa passkey a una cuenta.",
+        "setupCta": "¿No tienes una passkey? Configura una ahora"
+      },
+      "already": {
+        "message": "Ya has iniciado sesión como <b>{email}</b>.",
+        "dashboard": "Ir al panel",
+        "signOut": "Cerrar sesión",
+        "signedOutTitle": "Sesión cerrada",
+        "signedOutBody": "Sesión eliminada."
+      },
       "errors": {
         "emailFirst": "Introduce tu correo primero y luego elige passkey.",
         "invalid_credentials": "Correo o contraseña incorrectos.",
@@ -3299,15 +3335,31 @@
     },
     "signup": {
       "title": "Crea tu cuenta",
+      "subtitle": "Únete al espacio de Gallium de tu organización.",
       "firstNameLabel": "Nombre",
+      "firstNamePlaceholder": "Ada",
       "lastNameLabel": "Apellidos",
+      "lastNamePlaceholder": "Lovelace",
       "emailLabel": "Correo electrónico",
       "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Crea una contraseña segura",
       "passwordHint": "Al menos 12 caracteres, un número y un símbolo.",
       "createAccount": "Crear cuenta",
-      "creating": "Creando cuenta…",
+      "creating": "Espera…",
       "alreadyHaveAccount": "¿Ya tienes una cuenta?",
       "signIn": "Inicia sesión",
+      "backToSignIn": "Volver al inicio de sesión",
+      "signupFailed": "No se pudo crear la cuenta",
+      "successTitle": "Cuenta creada",
+      "successBody": "Estamos preparando tu espacio de trabajo. A continuación, revisa tus preferencias de consentimiento.",
+      "continueConsent": "Continuar al consentimiento",
+      "banner": {
+        "emailTakenTitle": "Correo ya registrado",
+        "emailTakenBody": "Ya existe una cuenta con ese correo.",
+        "signInInstead": "Inicia sesión en su lugar",
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiados intentos de registro. Inténtalo en una hora."
+      },
       "errors": {
         "email_taken": "Ya existe una cuenta con ese correo.",
         "rate_limited": "Demasiados intentos de registro. Inténtalo en una hora.",
@@ -3317,30 +3369,78 @@
     },
     "forgotPassword": {
       "title": "Restablecer contraseña",
-      "subtitle": "Introduce tu correo y te enviaremos un enlace de restablecimiento.",
+      "subtitle": "Introduce el correo de tu cuenta y te enviaremos un enlace para establecer una nueva contraseña.",
       "emailLabel": "Correo electrónico",
       "sendLink": "Enviar enlace",
-      "sending": "Enviando…",
+      "sending": "Espera…",
       "backToSignIn": "Volver al inicio de sesión",
+      "sentTitle": "Revisa tu bandeja de entrada",
+      "sentBody": "Si existe una cuenta para <b>{email}</b>, te hemos enviado un enlace para restablecer tu contraseña. Caduca en 60 minutos.",
+      "useDifferentEmail": "Usar otro correo",
       "sentMessage": "Si existe una cuenta con ese correo, recibirás un enlace de restablecimiento en breve. Revisa tu bandeja de entrada (y la carpeta de spam).",
+      "banner": {
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiadas solicitudes. Inténtalo en una hora."
+      },
       "errors": {
         "rateLimited": "Demasiadas solicitudes. Inténtalo en una hora."
       }
     },
     "resetPassword": {
       "title": "Establecer nueva contraseña",
+      "subtitle": "Elige una que no hayas usado antes.",
       "linkExpired": "¿El enlace ha caducado?",
       "requestNew": "Solicita uno nuevo",
       "newPasswordLabel": "Nueva contraseña",
       "confirmPasswordLabel": "Confirmar contraseña",
+      "passwordPlaceholder": "Crea una contraseña segura",
+      "confirmPlaceholder": "Vuelve a escribir tu contraseña",
       "passwordHint": "Al menos 12 caracteres, un número y un símbolo.",
       "setPassword": "Establecer nueva contraseña",
-      "resetting": "Restableciendo…",
+      "updatePassword": "Actualizar contraseña",
+      "resetting": "Espera…",
+      "invalid": {
+        "title": "Este enlace ya no es válido",
+        "body": "Los enlaces de restablecimiento caducan a los 60 minutos y solo se pueden usar una vez.",
+        "requestNew": "Solicita uno nuevo",
+        "backToSignIn": "Volver al inicio de sesión"
+      },
+      "success": {
+        "title": "Tu contraseña se ha actualizado",
+        "body": "Ya puedes iniciar sesión con tu nueva contraseña.",
+        "goDashboard": "Ir al panel"
+      },
+      "banner": {
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiadas solicitudes. Inténtalo en una hora."
+      },
       "errors": {
         "token_invalid": "Este enlace es inválido o ha caducado. Solicita uno nuevo.",
         "invalid": "Comprueba el formulario e inténtalo de nuevo.",
         "generic": "Error al restablecer ({code})."
       }
+    },
+    "passwordRules": {
+      "length": "Al menos 12 caracteres",
+      "number": "Contiene un número",
+      "symbol": "Contiene un símbolo"
+    },
+    "steps": {
+      "email": "Correo",
+      "newPassword": "Nueva contraseña",
+      "ariaLabel": "Paso {current} de {total}"
+    },
+    "brandPanel": {
+      "staffWorkspace": "Espacio del personal",
+      "pill": "Plataforma de operaciones de campo",
+      "headline": "Un único espacio para cada operación de campo.",
+      "sub": "Beneficiarios, documentos, informes y consentimientos — unificados para equipos de ONG, protegidos de extremo a extremo.",
+      "stat1Value": "40+",
+      "stat1Label": "oficinas de campo",
+      "stat2Value": "SOC 2",
+      "stat2Label": "Tipo II",
+      "stat3Value": "7",
+      "stat3Label": "idiomas"
     },
     "recover": {
       "title": "Recuperar acceso",
