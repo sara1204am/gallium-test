@@ -972,6 +972,188 @@
     "lockedText": "This AI feature is not enabled for your organization.",
     "lockedSub": "Contact your administrator to enable it."
   },
+  "aiAssistant": {
+    "launcher": {
+      "open": "Open AI assistant",
+      "label": "Ask the assistant",
+      "support": "Help & support",
+      "supportToast": "Support centre — opening help & contact options",
+      "toggleOn": "Show AI assistant",
+      "toggleOff": "Hide AI assistant"
+    },
+    "panel": {
+      "title": "Assistant",
+      "ariaLabel": "AI Assistant"
+    },
+    "status": {
+      "connected": "Connected",
+      "reconnecting": "Reconnecting…",
+      "offline": "Offline"
+    },
+    "header": {
+      "new": "New conversation",
+      "history": "History",
+      "settings": "Settings",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "close": "Close"
+    },
+    "empty": {
+      "greeting": "Hi, {name}",
+      "greetingPortal": "Welcome, {name}",
+      "subWrite": "Ask about the platform, jump to any screen, or start a task — I'll prefill the form for you to review.",
+      "subRead": "I can help you navigate the platform and answer how-to questions.",
+      "subPortal": "Ask me how to use the portal — I'll point you to the right place."
+    },
+    "suggestions": {
+      "createAlert": "Create an alert for the North office team",
+      "addBeneficiary": "Add a beneficiary named María López",
+      "takeMeBeneficiaries": "Take me to Beneficiaries",
+      "openRecord": "Open the record for Juan Pérez",
+      "reorganiseOffices": "How do I reorganise the office hierarchy?",
+      "takeMeReports": "Take me to Reports",
+      "findRecord": "Find the record for Juan Pérez",
+      "exportReport": "How do I export a report?",
+      "reviewConsents": "Where can I review consents?",
+      "updateContact": "How do I update my contact details?",
+      "myDocuments": "Take me to my documents",
+      "giveConsent": "How do I give consent?"
+    },
+    "bubble": {
+      "typing": "Assistant is typing"
+    },
+    "citations": {
+      "label": "Sources"
+    },
+    "cards": {
+      "navigate": "Navigate",
+      "record": "Record",
+      "reportReady": "Report ready",
+      "prefilled": "Prefilled form",
+      "formSub": "Review & save — the assistant won't submit for you",
+      "go": "Go",
+      "open": "Open",
+      "download": "Download",
+      "openForm": "Open form"
+    },
+    "feedback": {
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "thanks": "Thanks for the feedback",
+      "notePlaceholder": "What was wrong? (optional)",
+      "noteLabel": "Feedback comment",
+      "send": "Send"
+    },
+    "cost": {
+      "title": "Token usage this session",
+      "tokens": "tokens",
+      "yourKey": "your key"
+    },
+    "privacy": {
+      "textShared": "Messages are sent to the AI model. Personal data is redacted before sending.",
+      "textByo": "Messages are sent to your configured model endpoint. Personal data is redacted before sending.",
+      "learnMore": "Learn more",
+      "dismiss": "Dismiss"
+    },
+    "banner": {
+      "limit": "You've reached this session's turn/cost limit. Start a new conversation or adjust your limits in settings.",
+      "errorTitle": "Couldn't complete the response",
+      "errorText": "The model request timed out. Your message is kept — try again.",
+      "retry": "Retry"
+    },
+    "input": {
+      "placeholder": "Type your message…",
+      "limitReached": "Message limit reached",
+      "transcribing": "Transcribing…",
+      "ariaLabel": "Message the assistant",
+      "send": "Send",
+      "dictate": "Dictate",
+      "stop": "Stop recording",
+      "recording": "Recording",
+      "voiceOff": "Voice input is turned off in settings"
+    },
+    "history": {
+      "title": "Conversations",
+      "new": "New conversation",
+      "empty": "You don't have any conversations yet.",
+      "back": "Back to chat"
+    },
+    "toast": {
+      "navigating": "Navigating to {title}",
+      "reportDownloaded": "Report downloaded",
+      "alertScheduled": "Alert scheduled",
+      "beneficiarySaved": "Beneficiary saved",
+      "settingsSaved": "Assistant settings saved",
+      "historyCleared": "Conversation history cleared"
+    },
+    "prefill": {
+      "newAlert": "New alert",
+      "newBeneficiary": "New beneficiary",
+      "subtitle": "Prefilled by the assistant · review & save",
+      "cancel": "Cancel",
+      "scheduleAlert": "Schedule alert",
+      "saveBeneficiary": "Save beneficiary",
+      "close": "Close"
+    },
+    "settings": {
+      "title": "Assistant settings",
+      "subtitle": "Provider, capabilities, privacy & learning",
+      "close": "Close",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "unsaved": "Unsaved changes",
+      "discardPrompt": "Discard unsaved changes?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard",
+      "provider": {
+        "title": "Provider (bring your own key)",
+        "desc": "OpenAI-compatible endpoints only. Leave the key empty to use the system's shared key — the assistant works out of the box.",
+        "apiKey": "API key",
+        "apiKeyOpt": "· write-only, never shown after saving",
+        "baseUrl": "Base URL",
+        "baseUrlHint": "Must be an OpenAI-compatible endpoint.",
+        "model": "Model",
+        "embeddingModel": "Embedding model",
+        "embeddingOpt": "· optional",
+        "test": "Test connection",
+        "testing": "Pinging endpoint…",
+        "testOk": "Connection successful",
+        "testFail": "Couldn't reach a valid endpoint",
+        "testFailHint": "You can still save, but the assistant will fall back to the shared key until the connection is valid."
+      },
+      "features": {
+        "title": "Capabilities",
+        "desc": "Turn assistant tools on or off. Actions you don't have permission for are locked.",
+        "navigation": "Navigation",
+        "navigationDesc": "\"Take me to…\" shortcuts across the app",
+        "search": "Search & record lookup",
+        "searchDesc": "Find records by name and open them",
+        "help": "Help & sources (RAG)",
+        "helpDesc": "Answer how-to questions with citations",
+        "prefillBeneficiary": "Prefill: create beneficiary",
+        "prefillBeneficiaryDesc": "Opens the beneficiary form prefilled",
+        "prefillAlert": "Prefill: create alert",
+        "prefillAlertDesc": "Opens the alert form prefilled",
+        "voice": "Voice input",
+        "voiceDesc": "Dictate messages with Whisper",
+        "requires": "Requires {perm}"
+      },
+      "privacy": {
+        "title": "Privacy & learning",
+        "desc": "Personal data is redacted in the backend before any model request.",
+        "feedback": "Response feedback",
+        "feedbackDesc": "Show 👍 / 👎 on assistant replies",
+        "memory": "Memory & personalisation",
+        "memoryDesc": "Let the assistant remember context across sessions",
+        "history": "Save conversation history",
+        "historyDesc": "Keep past conversations. Off = each session is ephemeral",
+        "clear": "Clear conversation history",
+        "clearConfirm": "Delete all saved conversations? This can't be undone.",
+        "clearCancel": "Cancel",
+        "clearYes": "Yes, delete everything"
+      }
+    }
+  },
   "suggestButton": {
     "tooltip": "Suggest values from AI",
     "suggest": "✨ Suggest",
