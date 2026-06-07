@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import type { RefObject, ReactNode } from 'react';
+import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
 import { DataTable } from 'primereact/datatable';
-import type { DataTableSelectionMultipleChangeEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import type {
   BrowserColumn,
@@ -78,8 +77,8 @@ interface DataTablePrimeViewProps<R extends Row> {
   setOpenMenu: (updater: (prev: { id: string; x: number; y: number } | null) => { id: string; x: number; y: number } | null) => void;
   emptyState: ReactNode;
   onRetry: () => void;
-  /** Direct setter for selection (needed by PrimeReact view for bulk select). */
   setSelected: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
+  setColumns: Dispatch<SetStateAction<BrowserColumn<R>[]>>;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -139,6 +138,7 @@ export function DataTablePrimeView<R extends Row>({
   emptyState,
   onRetry,
   setSelected,
+  setColumns,
 }: DataTablePrimeViewProps<R>) {
 
   // ── Sort ──────────────────────────────────────────────────
@@ -153,7 +153,6 @@ export function DataTablePrimeView<R extends Row>({
   );
 
   // ── Selection ─────────────────────────────────────────────
-  // Convert Set<string> → array of row objects for PrimeReact
   const selection = useMemo(
     () => displayedRows.filter((r) => selected.has(String(r[rowKey]))),
     [displayedRows, selected, rowKey],
@@ -168,14 +167,44 @@ export function DataTablePrimeView<R extends Row>({
     [rowKey, setSelected],
   );
 
-  // ── Density class mapping ────────────────────────────────
-  const densityClass = density === 'compact' ? 'p-datatable-sm' : density === 'comfortable' ? 'p-datatable-lg' : '';
+  // ── Column resize ─────────────────────────────────────────
+  const handleResizeEnd = useCallback(
+    (e: { element: HTMLElement; column: { props: { field?: string } } }) => {
+      const field = e.column.props.field;
+      const newWidth = e.element.getBoundingClientRect().width;
+      if (!field || !newWidth) return;
+      setColumns((prev) =>
+        prev.map((c) =>
+          c.key === field ? { ...c, width: Math.round(newWidth) } : c,
+        ),
+      );
+    },
+    [setColumns],
+  );
 
   // ── Render column body ───────────────────────────────────
   const colBody = (col: BrowserColumn<R>) => (row: R) => {
     const rawValue = row[col.key];
     return col.render ? col.render(rawValue, row) : String(rawValue ?? '—');
   };
+
+  // ── Density class mapping ────────────────────────────────
+  const densityClass = density === 'compact' ? 'p-datatable-sm' : density === 'comfortable' ? 'p-datatable-lg' : '';
+
+  // ── Compute frozen width from pinned columns ─────────────
+  const frozenWidth = useMemo(() => {
+    if (pinnedCols.length === 0) return undefined;
+    const total = pinnedCols.reduce((sum, col) => sum + (typeof col.width === 'number' ? col.width : 150), 0);
+    const checkboxWidth = hasCheckboxCol ? 44 : 0;
+    return `${total + checkboxWidth}px`;
+  }, [pinnedCols, hasCheckboxCol]);
+
+  const hasPinned = pinnedCols.length > 0;
+
+  // ── Determine which columns get the frozen treatment ─────
+  // PrimeReact frozen columns must be contiguous children; we render
+  // pinned columns first with the frozen flag.
+  const pinnedKeys = useMemo(() => new Set(pinnedCols.map((c) => c.key)), [pinnedCols]);
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0">
@@ -204,15 +233,17 @@ export function DataTablePrimeView<R extends Row>({
         stripedRows={false}
         loading={loading && displayedRows.length === 0}
         emptyMessage={isEmpty ? emptyState : undefined}
-        // Sort
         sortField={sortField}
         sortOrder={sortOrder}
         onSort={handleSort}
         sortMode="single"
-        // Selection
         selectionMode="multiple"
         selection={selection}
         onSelectionChange={handleSelectionChange}
+        resizableColumns
+        columnResizeMode="fit"
+        onColumnResizeEnd={handleResizeEnd}
+        frozenWidth={frozenWidth}
       >
         {hasCheckboxCol && (
           <Column
@@ -220,6 +251,18 @@ export function DataTablePrimeView<R extends Row>({
             selectionMode="multiple"
             headerStyle={{ width: 44, minWidth: 44 }}
             bodyStyle={{ textAlign: 'center' }}
+            frozen={hasPinned}
+            alignFrozen="left"
+          />
+        )}
+
+        {hasExpandableRows && (
+          <Column
+            key="__expand"
+            headerStyle={{ width: 44, minWidth: 44 }}
+            bodyStyle={{ textAlign: 'center' }}
+            frozen={hasPinned}
+            alignFrozen="left"
           />
         )}
 
@@ -230,6 +273,8 @@ export function DataTablePrimeView<R extends Row>({
             header={col.header}
             body={colBody(col)}
             sortable={col.sortable}
+            frozen={pinnedKeys.has(col.key) || undefined}
+            alignFrozen={pinnedKeys.has(col.key) ? 'left' : undefined}
             style={{
               width: col.width,
               minWidth: col.minWidth,

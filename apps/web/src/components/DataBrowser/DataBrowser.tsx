@@ -933,6 +933,7 @@ export function DataBrowser<R extends Row>({
           emptyState={EmptyState}
           onRetry={() => void dataQuery.refetch()}
           setSelected={setSelected}
+          setColumns={setColumns}
         />
       ) : (
         <TableView
