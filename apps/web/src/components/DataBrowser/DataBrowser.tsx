@@ -172,7 +172,7 @@ export function DataBrowser<R extends Row>({
   highlightRules = [],
   enableBulkEdit = false,
   enablePdfExport = true,
-  usePrimeDataTable = false,
+  usePrimeDataTable = true,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();

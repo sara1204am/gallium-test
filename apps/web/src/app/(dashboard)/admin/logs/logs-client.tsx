@@ -76,7 +76,6 @@ function SystemLogBrowser() {
       fetchData={fetchData}
       viewModes={['table']}
       exportFilename="system-logs"
-      usePrimeDataTable={true}
     />
   );
 }
