@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState, useRef } from 'react';
 import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
 import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { DataTable } from 'primereact/datatable';
@@ -309,6 +309,16 @@ export function DataTablePrimeView<R extends Row>({
     [pinnedCols],
   );
 
+  // ── Back to top ────────────────────────────────────────────
+  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  const [showBackTop, setShowBackTop] = useState(false);
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    setShowBackTop(e.currentTarget.scrollTop > 320);
+  }, []);
+  const scrollToTop = useCallback(() => {
+    scrollWrapperRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   // ── Virtual scroll ─────────────────────────────────────────
   const virtualScrollerOptions = useMemo(() => {
     if (!enableVirtual) return undefined;
@@ -338,6 +348,11 @@ export function DataTablePrimeView<R extends Row>({
         </div>
       )}
 
+      <div
+        ref={scrollWrapperRef}
+        onScroll={handleScroll}
+        className="relative flex-1 min-h-0 overflow-auto"
+      >
       <DataTable
         value={displayedRows}
         className={`${densityClass}`}
@@ -425,9 +440,38 @@ export function DataTablePrimeView<R extends Row>({
             key="__actions"
             headerStyle={{ width: 60, minWidth: 60 }}
             bodyStyle={{ textAlign: 'right' }}
+            body={(row: R) => (
+              <button
+                type="button"
+                className="g-rowbtn"
+                onClick={(e) => {
+                  const id = String(row[rowKey]);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setOpenMenu((prev) =>
+                    prev?.id === id
+                      ? null
+                      : { id, x: rect.right - 140, y: rect.bottom + 4 },
+                  );
+                }}
+                aria-label="Row actions"
+              >
+                ⋮
+              </button>
+            )}
           />
         )}
       </DataTable>
+      </div>
+
+      <button
+        type="button"
+        className={`g-back-top${showBackTop ? ' visible' : ''}`}
+        onClick={scrollToTop}
+        aria-label="Back to top"
+        title="Back to top"
+      >
+        ▲
+      </button>
     </div>
   );
 }
