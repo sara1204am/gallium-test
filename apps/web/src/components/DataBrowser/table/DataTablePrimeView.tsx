@@ -309,6 +309,20 @@ export function DataTablePrimeView<R extends Row>({
     [pinnedCols],
   );
 
+  // ── Virtual scroll ─────────────────────────────────────────
+  const virtualScrollerOptions = useMemo(() => {
+    if (!enableVirtual) return undefined;
+    return {
+      itemSize: rowHeight,
+      delay: 150,
+      showLoader: false,
+      lazy: hasMore && !!onLoadMore,
+      onLazyLoad: hasMore && onLoadMore
+        ? () => { onLoadMore(); }
+        : undefined,
+    };
+  }, [enableVirtual, rowHeight, hasMore, onLoadMore]);
+
   return (
     <div className="relative flex flex-col flex-1 min-h-0">
       {isStale && <div className="g-stalebar" />}
@@ -361,6 +375,7 @@ export function DataTablePrimeView<R extends Row>({
           hasExpandableRows ? rowExpansionTemplate : undefined
         }
         rowClassName={rowClassName}
+        virtualScrollerOptions={virtualScrollerOptions}
       >
         {hasCheckboxCol && (
           <Column
