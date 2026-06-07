@@ -16,6 +16,7 @@ import { ConnectivityBanner } from '@/components/ConnectivityBanner';
 import { UserAvatar } from '@/components/UserAvatar';
 import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
 import { SessionExpiredModal } from '@/components/SessionExpiredModal';
+import { AssistantFabToggle } from '@/components/ai/assistant/AssistantFabToggle';
 import { installForceLogoutHandler } from '@/lib/sync/force-logout';
 
 interface BrandingData {
@@ -85,7 +86,9 @@ const NAV: NavEntry[] = [
   { kind: 'link', href: '/admin/system-settings', icon: 'pi pi-sliders-h', labelKey: 'systemSettings', superadminOnly: true },
 
   { kind: 'divider' },
-  { kind: 'link', href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
+  // The AI assistant is now reached via the floating launcher + topbar star
+  // toggle (consolidated from the old sidebar link). `/ai` remains a deep-link
+  // that opens the assistant in expanded mode.
   { kind: 'link', href: '/notifications', icon: 'pi pi-bell', labelKey: 'notifications' },
   { kind: 'link', href: '/settings/profile', icon: 'pi pi-cog', labelKey: 'settings' },
 ];
@@ -406,14 +409,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Language selector */}
           <LanguageSelector />
 
-          {/* AI Agent shortcut */}
-          <Link
-            href="/ai"
-            title={t('items.aiAgent')}
-            className="p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 transition-colors no-underline"
-          >
-            <i className="pi pi-star" />
-          </Link>
+          {/* AI assistant — toggle the floating launcher's visibility */}
+          <AssistantFabToggle />
 
           {/* Settings shortcut */}
           <Link

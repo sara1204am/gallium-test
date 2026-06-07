@@ -12,6 +12,10 @@
    Imported after Tailwind so the g-* utility classes are always available.
    The `g-` prefix prevents collisions with the app's existing utilities. */
 @import "../styles/gallium.css";
+/* Global AI Assistant widget — FAB, slide-over panel, cards, settings, toasts.
+   Ported onto the --color-*/--g-* token layer via a scoped bridge on
+   `.ai-assistant-root` (see the file header). */
+@import "../styles/ai-assistant.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.
