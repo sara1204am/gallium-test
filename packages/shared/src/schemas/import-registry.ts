@@ -148,11 +148,12 @@ export interface DataImportRowError {
 
 export interface DataImportRowResult {
   rowIndex: number;
-  status: 'PENDING' | 'DONE' | 'FAILED';
+  status: 'PENDING' | 'VALIDATED' | 'INVALID' | 'DONE' | 'FAILED';
   operation?: 'CREATE' | 'UPDATE';
   entityId?: string;
   error?: string;
   fieldErrors?: DataImportRowError[];
+  rawData?: Record<string, unknown> | null;
   diffJson?: Record<string, { from: unknown; to: unknown }>;
 }
 

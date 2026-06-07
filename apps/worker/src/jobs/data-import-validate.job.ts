@@ -296,14 +296,16 @@ export const dataImportValidateWorker = new Worker<DataImportValidateJobData>(
       if (!row) continue;
       const parsed = parentParsed[i] ?? {};
       const { errors } = mapRowToEntity(parsed, mapping, fields);
+      const hasErrors = Object.keys(errors).length > 0;
       await prisma.data_import_row.update({
         where: { id: row.id },
         data: {
           rawData: parsed as unknown as Prisma.InputJsonValue,
           fieldErrors: applyErrors(errors),
+          status: hasErrors ? 'INVALID' : 'VALIDATED',
         },
       });
-      if (Object.keys(errors).length > 0) {
+      if (hasErrors) {
         aggregateErrors.push({ rowIndex: row.rowIndex, errors });
       }
       processed++;
@@ -330,14 +332,16 @@ export const dataImportValidateWorker = new Worker<DataImportValidateJobData>(
           errors[batch.parentKeyColumn] = 'parent_key_missing';
         }
       }
+      const hasErrors = Object.keys(errors).length > 0;
       await prisma.data_import_row.update({
         where: { id: row.id },
         data: {
           rawData: parsed as unknown as Prisma.InputJsonValue,
           fieldErrors: applyErrors(errors),
+          status: hasErrors ? 'INVALID' : 'VALIDATED',
         },
       });
-      if (Object.keys(errors).length > 0) {
+      if (hasErrors) {
         aggregateErrors.push({ rowIndex: row.rowIndex, errors });
       }
       processed++;
