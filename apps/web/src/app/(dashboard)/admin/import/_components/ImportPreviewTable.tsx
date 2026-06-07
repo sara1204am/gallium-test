@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 
 export interface ImportPreviewRow {
   rowIndex: number;
-  status?: 'PENDING' | 'DONE' | 'FAILED';
+  status?: 'PENDING' | 'VALIDATED' | 'INVALID' | 'DONE' | 'FAILED';
   operation?: 'CREATE' | 'UPDATE';
   fieldErrors?: DataImportRowError[];
   data: Record<string, string>;
@@ -38,6 +38,12 @@ export function ImportPreviewTable({ rows, columns, showDiff = false, pageSize =
   const statusTemplate = (row: ImportPreviewRow) => {
     if (row.status === 'FAILED') {
       return <span style={statusBadge('var(--color-danger, #dc2626)', '#fee2e2')}>{t('preview.statusFailed')}</span>;
+    }
+    if (row.status === 'INVALID') {
+      return <span style={statusBadge('var(--color-danger, #dc2626)', '#fee2e2')}>{t('preview.statusInvalid')}</span>;
+    }
+    if (row.status === 'VALIDATED') {
+      return <span style={statusBadge('#065f46', '#d1fae5')}>{t('preview.statusValidated')}</span>;
     }
     if (row.status === 'DONE' && row.operation === 'UPDATE') {
       return <span style={statusBadge('#2563eb', '#dbeafe')}>{t('preview.statusUpdated')}</span>;

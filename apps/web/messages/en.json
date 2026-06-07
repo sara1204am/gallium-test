@@ -2768,7 +2768,8 @@
       "stepPreview": {
         "title": "Preview & validate",
         "totalRows": "Total rows: {count}",
-        "batchStatus": "Batch status: {status}"
+        "batchStatus": "Batch status: {status}",
+        "validationStatus": "Validation: {validation}"
       },
       "stepDone": {
         "title": "Import result",
@@ -2887,6 +2888,8 @@
         "statusCreated": "Created",
         "statusError": "Error",
         "statusPending": "Pending",
+        "statusValidated": "Validated",
+        "statusInvalid": "Has errors",
         "empty": "No rows to preview.",
         "statusHeader": "Status"
       },

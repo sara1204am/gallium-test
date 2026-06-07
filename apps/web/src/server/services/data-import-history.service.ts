@@ -200,6 +200,7 @@ export async function getBatchRows(
       error: r.error,
       level: r.level,
       parentRowId: r.parentRowId,
+      rawData: (r.rawData as Record<string, unknown> | null) ?? null,
       diffJson: (r.diffJson as Record<string, unknown> | null) ?? null,
       fieldErrors: (r.fieldErrors as Array<{ field: string; code: string; message: string }> | null) ?? null,
     })),

@@ -1907,7 +1907,9 @@
         "statusFailed": "[TODO-FR] Failed",
         "statusHeader": "[TODO-FR] Status",
         "statusPending": "[TODO-FR] Pending",
-        "statusUpdated": "[TODO-FR] Updated"
+        "statusUpdated": "[TODO-FR] Updated",
+        "statusValidated": "[TODO-FR] Validated",
+        "statusInvalid": "[TODO-FR] Has errors"
       },
       "progress": {
         "eta": "[TODO-FR] ETA: {value}",
@@ -1948,7 +1950,8 @@
       "stepPreview": {
         "batchStatus": "[TODO-FR] Batch status: {status}",
         "title": "[TODO-FR] Preview & validate",
-        "totalRows": "[TODO-FR] Total rows: {count}"
+        "totalRows": "[TODO-FR] Total rows: {count}",
+        "validationStatus": "[TODO-FR] Validation: {validation}"
       },
       "stepSelect": {
         "continue": "[TODO-FR] Continue →",

@@ -309,7 +309,9 @@ function ImportClientInner() {
                 status: r.status,
                 operation: r.operation,
                 fieldErrors: r.fieldErrors,
-                data: r.diffJson
+                data: r.rawData
+                  ? Object.fromEntries(Object.entries(r.rawData).map(([k, v]) => [k, String(v ?? '')]))
+                  : r.diffJson
                   ? Object.fromEntries(
                       Object.entries(r.diffJson as Record<string, { from: unknown; to: unknown }>).map(([k, v]) => [k, String(v.to ?? '')]),
                     )
@@ -329,6 +331,7 @@ function ImportClientInner() {
               onConfirm={handleConfirm}
               confirming={confirmMut.isPending}
               batchStatus={batchQ.data?.batch?.status ?? null}
+              validationStatus={batchQ.data?.batch?.validationStatus ?? null}
               totalRows={upload.totalRows}
             />
           )}
@@ -787,6 +790,7 @@ function PreviewStep({
   onQuality,
   explainData,
   explainLoading,
+  validationStatus,
   explainError,
   onExplain,
   onBack,
@@ -810,6 +814,7 @@ function PreviewStep({
   onConfirm: () => void;
   confirming: boolean;
   batchStatus: string | null;
+  validationStatus: string | null;
   totalRows: number;
 }) {
   const t = useTranslations('dashboardPages.adminImport');
@@ -830,7 +835,11 @@ function PreviewStep({
       </p>
       {batchStatus && (
         <p style={{ fontSize: 12, color: 'var(--color-muted)', margin: 0 }}>
-          {t('stepPreview.batchStatus', { status: batchStatus })}
+          {validationStatus
+            ? t('stepPreview.validationStatus', {
+                validation: t(`status.${validationStatus.toLowerCase()}` as 'status.validated'),
+              })
+            : t('stepPreview.batchStatus', { status: batchStatus })}
         </p>
       )}
       <div className="grid gap-4" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
