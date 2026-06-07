@@ -50,6 +50,15 @@ interface DataTablePrimeViewProps<R extends Row> {
   hasMore?: boolean;
   onLoadMore?: () => void;
   infiniteSentinelRef?: RefObject<HTMLDivElement | null>;
+  // Native DataTable paginator (scrollMode === 'paginate').
+  paginated?: boolean;
+  first?: number;
+  rowsPerPage?: number;
+  totalRecords?: number;
+  totalKnown?: boolean;
+  onPageChange?: (page: number) => void;
+  rowsPerPageOptions?: number[];
+  onRowsPerPageChange?: (rows: number) => void;
   colFilters?: Record<string, unknown>;
   onColFilter?: (key: string, value: unknown) => void;
   isStale?: boolean;
@@ -127,6 +136,14 @@ export function DataTablePrimeView<R extends Row>({
   hasMore,
   onLoadMore,
   infiniteSentinelRef,
+  paginated = false,
+  first = 0,
+  rowsPerPage = 25,
+  totalRecords,
+  totalKnown = false,
+  onPageChange,
+  rowsPerPageOptions,
+  onRowsPerPageChange,
   colFilters,
   onColFilter,
   isStale,
@@ -309,9 +326,13 @@ export function DataTablePrimeView<R extends Row>({
     [pinnedCols],
   );
 
-  // ── Back to top ────────────────────────────────────────────
+  // ── Back to top + infinite scroll ──────────────────────────
   const dataTableRef = useRef<DataTable<R[]>>(null);
   const [showBackTop, setShowBackTop] = useState(false);
+  // Keep latest load-more state in a ref so the scroll listener (bound once)
+  // always reads fresh values without re-attaching on every render.
+  const loadMoreRef = useRef({ hasMore, loadingMore, onLoadMore });
+  loadMoreRef.current = { hasMore, loadingMore, onLoadMore };
   const scrollToTop = useCallback(() => {
     const el = dataTableRef.current?.getElement();
     if (!el) return;
@@ -322,16 +343,33 @@ export function DataTablePrimeView<R extends Row>({
       el.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
-  // Listen for scroll inside the DataTable wrapper
+  // Listen for scroll inside the DataTable wrapper for both the back-to-top
+  // button and infinite-scroll loading. Re-binds when rows first appear so the
+  // listener attaches to the real `.p-datatable-wrapper` scroll container
+  // (which only exists once `scrollHeight="flex"` has a bounded height — see
+  // the `.p-datatable.g-db-table` flex rule in prime-datatable-gallium.css).
+  const hasRows = displayedRows.length > 0;
   useEffect(() => {
     const el = dataTableRef.current?.getElement();
     if (!el) return;
     const wrapper = el.querySelector('.p-datatable-wrapper') as HTMLElement | null;
     const target = wrapper || el;
-    const handler = () => setShowBackTop(target.scrollTop > 320);
+    const handler = () => {
+      setShowBackTop(target.scrollTop > 320);
+      // Infinite scroll: only load the next page once the user has scrolled
+      // through the already-loaded rows and reached the bottom (no early
+      // prefetch, so the remaining loaded records are shown first).
+      const atBottom =
+        target.scrollHeight - target.scrollTop - target.clientHeight <= 8;
+      if (!atBottom) return;
+      const { hasMore: more, loadingMore: busy, onLoadMore: load } = loadMoreRef.current;
+      if (more && !busy && load) load();
+    };
+    // Run once in case the first page is shorter than the viewport.
+    handler();
     target.addEventListener('scroll', handler, { passive: true });
     return () => target.removeEventListener('scroll', handler);
-  }, []);
+  }, [hasRows]);
 
   // ── Virtual scroll ─────────────────────────────────────────
   const virtualScrollerOptions = useMemo(() => {
@@ -365,7 +403,7 @@ export function DataTablePrimeView<R extends Row>({
       <DataTable
         ref={dataTableRef}
         value={displayedRows}
-        className={`${densityClass}`}
+        className={`g-db-table ${densityClass}`}
         dataKey={String(rowKey)}
         scrollable
         scrollHeight="flex"
@@ -401,6 +439,27 @@ export function DataTablePrimeView<R extends Row>({
         }
         rowClassName={rowClassName}
         virtualScrollerOptions={virtualScrollerOptions}
+        paginator={paginated}
+        lazy={paginated || undefined}
+        first={paginated ? first : undefined}
+        rows={paginated ? rowsPerPage : undefined}
+        totalRecords={paginated ? totalRecords : undefined}
+        rowsPerPageOptions={paginated ? rowsPerPageOptions : undefined}
+        onPage={
+          paginated
+            ? (e: { page?: number; rows?: number }) => {
+                if (e.rows != null && e.rows !== rowsPerPage) onRowsPerPageChange?.(e.rows);
+                else onPageChange?.(e.page ?? 0);
+              }
+            : undefined
+        }
+        paginatorTemplate={
+          paginated
+            ? totalKnown
+              ? 'FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown'
+              : 'FirstPageLink PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown'
+            : undefined
+        }
       >
         {hasCheckboxCol && (
           <Column
@@ -471,6 +530,53 @@ export function DataTablePrimeView<R extends Row>({
           />
         )}
       </DataTable>
+
+      {/* Infinite-scroll skeleton: ghost rows aligned to the columns, shown
+          while the next page is fetched (mirrors the legacy TableView loading
+          affordance). Rendered as a shrink-0 sibling so it stays visible below
+          the flex:1 table, continuing the row grid. */}
+      {loadingMore && (
+        <div className="shrink-0 overflow-hidden" style={{ background: 'var(--g-surface)' }} aria-hidden>
+          {Array.from({ length: 3 }, (_, i) => (
+            <div
+              key={`skeleton-${i}`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                height: rowHeight,
+                borderBottom: '1px solid var(--g-border-2)',
+              }}
+            >
+              {hasCheckboxCol && (
+                <div style={{ flex: '0 0 44px', display: 'flex', justifyContent: 'center' }}>
+                  <div className="animate-pulse" style={{ width: 16, height: 16, borderRadius: 3, background: 'var(--g-border-2)' }} />
+                </div>
+              )}
+              {hasExpandableRows && <div style={{ flex: '0 0 44px' }} />}
+              {visibleCols.map((col, ci) => {
+                const w = typeof col.width === 'number' ? col.width : undefined;
+                return (
+                  <div
+                    key={col.key}
+                    style={{ flex: w ? `0 0 ${w}px` : '1 1 0', minWidth: col.minWidth, padding: '0 16px' }}
+                  >
+                    <div
+                      className="animate-pulse"
+                      style={{
+                        height: 12,
+                        borderRadius: 4,
+                        background: 'var(--g-border-2)',
+                        width: `${[62, 78, 48, 84, 56, 68, 52][(i + ci) % 7]}%`,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+              {rowActions && <div style={{ flex: '0 0 60px' }} />}
+            </div>
+          ))}
+        </div>
+      )}
 
       <button
         type="button"

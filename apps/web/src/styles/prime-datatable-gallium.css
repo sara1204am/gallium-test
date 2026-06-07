@@ -11,6 +11,18 @@
     font-size: 13.5px;
   }
 
+  /* DataBrowser tables fill the flex view height so `scrollHeight="flex"`
+     yields a bounded, internally-scrolling `.p-datatable-wrapper`. Without
+     this the table grows to full content height: infinite-scroll has no
+     scroll container to fire from and the footer paginator gets pushed out
+     of view. */
+  .p-datatable.g-db-table {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
   .p-datatable .p-datatable-header {
     display: none;
   }

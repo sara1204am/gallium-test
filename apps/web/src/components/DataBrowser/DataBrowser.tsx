@@ -193,7 +193,7 @@ export function DataBrowser<R extends Row>({
     search, setSearch,
     debouncedSearch, setDebouncedSearch,
     selected, setSelected,
-    pageSize,
+    pageSize, setPageSize,
     openMenu, setOpenMenu,
     contextMenu, setContextMenu,
     showViewsPanel, setShowViewsPanel,
@@ -579,6 +579,28 @@ export function DataBrowser<R extends Row>({
   // Pagination helper — how many cursor pages are currently loaded.
   const loadedPagesCount = dataQuery.data?.pages.length ?? 0;
 
+  // Jump to an arbitrary page for the Prime DataTable's native paginator.
+  // Cursor data loads sequentially, so we fetch intermediate pages until the
+  // target is available (or there are no more).
+  const goToPage = useCallback(
+    async (target: number) => {
+      if (target < 0) return;
+      let loaded = dataQuery.data?.pages.length ?? 0;
+      let canFetchMore = dataQuery.hasNextPage;
+      let guard = 0;
+      while (target > loaded - 1 && canFetchMore && guard < 1000) {
+        const res = await dataQuery.fetchNextPage();
+        const next = res.data?.pages.length ?? loaded;
+        if (next <= loaded) break; // no progress — stop to avoid a loop
+        loaded = next;
+        canFetchMore = res.hasNextPage ?? false;
+        guard += 1;
+      }
+      setCurrentPage(Math.max(0, Math.min(target, loaded - 1)));
+    },
+    [dataQuery, setCurrentPage],
+  );
+
   // Notify parent when selection changes (used by external bulk toolbars).
   // Must come after displayedRows so the ref is always current.
   const displayedRowsRef = useRef(displayedRows);
@@ -620,7 +642,7 @@ export function DataBrowser<R extends Row>({
       ])
     : tableRows.map((row) => ({ kind: 'row' as const, row }));
   const rowHeight = density === 'compact' ? 32 : density === 'comfortable' ? 64 : 48;
-  const enableVirtual = effectiveViewMode === 'table' && !effectiveGroupBy && !hasExpandableRows && displayedRows.length > 100;
+  const enableVirtual = effectiveViewMode === 'table' && !effectiveGroupBy && !hasExpandableRows && scrollMode !== 'paginate' && displayedRows.length > 100;
   // ── Kanban lane pagination ──────────────────────────────
   const isKanban = effectiveViewMode === 'kanban' && !!kanbanGroupBy;
   const { visibleLanes, hasMoreLanes, loadMoreLanes } = useLanes(
@@ -951,6 +973,14 @@ export function DataBrowser<R extends Row>({
           setOpenMenu={setOpenMenu}
           emptyState={EmptyState}
           onRetry={() => void dataQuery.refetch()}
+          paginated={scrollMode === 'paginate' && effectiveViewMode !== 'kanban'}
+          first={currentPage * pageSize}
+          rowsPerPage={pageSize}
+          totalRecords={total ?? loadedPagesCount * pageSize + (dataQuery.hasNextPage ? pageSize : 0)}
+          totalKnown={total !== undefined}
+          onPageChange={goToPage}
+          rowsPerPageOptions={pageSizes}
+          onRowsPerPageChange={(rows) => setPageSize(rows)}
           setSelected={setSelected}
           setColumns={setColumns}
         />
@@ -1029,7 +1059,7 @@ export function DataBrowser<R extends Row>({
 
         {/* Pagination — PrimeReact Basic paginator (prev / report / next). Data is
             cursor-loaded sequentially, so advancing fetches the next page. */}
-        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && (
+        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && !usePrimeDataTable && (
           <Paginator
             first={currentPage * pageSize}
             rows={pageSize}
