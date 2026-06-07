@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
+import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import type {
@@ -77,8 +78,24 @@ interface DataTablePrimeViewProps<R extends Row> {
   setOpenMenu: (updater: (prev: { id: string; x: number; y: number } | null) => { id: string; x: number; y: number } | null) => void;
   emptyState: ReactNode;
   onRetry: () => void;
-  setSelected: (updater: Set<string> | ((prev: Set<string>) => Set<string>)) => void;
+  setSelected: Dispatch<SetStateAction<Set<string>>>;
   setColumns: Dispatch<SetStateAction<BrowserColumn<R>[]>>;
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function filterMatchMode(filterType?: string): string {
+  switch (filterType) {
+    case 'select': return 'equals';
+    case 'number': return 'gte';
+    case 'date-range': return 'gte';
+    default: return 'contains';
+  }
+}
+
+function getFilterType(col: BrowserColumn): string | undefined {
+  if (!col.filterable) return undefined;
+  return col.filterType;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -91,7 +108,7 @@ export function DataTablePrimeView<R extends Row>({
   pinnedCols,
   unpinnedCols,
   visibleCols,
-  displayedRows,
+  displayedRows: unfilteredDisplayedRows,
   sort,
   toggleSort,
   selected,
@@ -140,7 +157,6 @@ export function DataTablePrimeView<R extends Row>({
   setSelected,
   setColumns,
 }: DataTablePrimeViewProps<R>) {
-
   // ── Sort ──────────────────────────────────────────────────
   const sortField = sort?.field;
   const sortOrder = sort ? (sort.dir === 'asc' ? 1 : -1) : 0;
@@ -154,15 +170,14 @@ export function DataTablePrimeView<R extends Row>({
 
   // ── Selection ─────────────────────────────────────────────
   const selection = useMemo(
-    () => displayedRows.filter((r) => selected.has(String(r[rowKey]))),
-    [displayedRows, selected, rowKey],
+    () => unfilteredDisplayedRows.filter((r) => selected.has(String(r[rowKey]))),
+    [unfilteredDisplayedRows, selected, rowKey],
   );
 
   const handleSelectionChange = useCallback(
     (e: { value: R[] }) => {
-      setSelected(
-        new Set((e.value as R[]).map((r) => String(r[rowKey]))),
-      );
+      const ids = (e.value as R[]).map((r) => String(r[rowKey]));
+      setSelected(() => new Set(ids));
     },
     [rowKey, setSelected],
   );
@@ -182,35 +197,122 @@ export function DataTablePrimeView<R extends Row>({
     [setColumns],
   );
 
+  // ── Row expansion ─────────────────────────────────────────
+  // Convert Set<string> → array of row objects for PrimeReact
+  const primeExpandedRows = useMemo(
+    () => unfilteredDisplayedRows.filter((r) => expandedRows.has(String(r[rowKey]))),
+    [unfilteredDisplayedRows, expandedRows, rowKey],
+  );
+
+  const handleRowToggle = useCallback(
+    (e: { data: R[] }) => {
+      const ids = (e.data as R[]).map((r) => String(r[rowKey]));
+      setExpandedRows(() => new Set(ids));
+    },
+    [rowKey, setExpandedRows],
+  );
+
+  // ── Row expansion template ────────────────────────────────
+  const rowExpansionTemplate = useCallback(
+    (row: R) => {
+      if (renderExpandedRow) return renderExpandedRow(row);
+      // Default: show all columns in a detail grid
+      return (
+        <div className="p-4" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 16px', fontSize: 13 }}>
+          {visibleCols.map((col) => (
+            <div key={col.key} style={{ display: 'contents' }}>
+              <span style={{ fontWeight: 600, color: 'var(--g-muted)' }}>{col.header}</span>
+              <span style={{ color: 'var(--g-text-2)' }}>
+                {col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '—')}
+              </span>
+            </div>
+          ))}
+        </div>
+      );
+    },
+    [renderExpandedRow, visibleCols],
+  );
+
+  // ── Grouping ──────────────────────────────────────────────
+  // For collapsed groups: filter them out from the displayed data.
+  // The orchestrator provides `effectiveGroupBy` through the `collapsedGroups`
+  // prop and the data already reflects the grouping via `tableItems`.
+  // If collapsed groups exist, we filter rows OUT of the data sent to DataTable.
+  const displayedRows = useMemo(() => {
+    if (collapsedGroups.size === 0) return unfilteredDisplayedRows;
+    return unfilteredDisplayedRows.filter((row) => {
+      for (const col of visibleCols) {
+        const val = String(row[col.key] ?? '');
+        if (collapsedGroups.has(val)) return false;
+      }
+      return true;
+    });
+  }, [unfilteredDisplayedRows, collapsedGroups, visibleCols]);
+
+  // ── Highlight rules ───────────────────────────────────────
+  const rowClassName = useCallback(
+    (row: R) => {
+      const rule = highlightRules.find((r) => r.predicate(row));
+      return rule?.className ?? '';
+    },
+    [highlightRules],
+  );
+
+  // ── Row click ─────────────────────────────────────────────
+  const handleRowClick = useCallback(
+    (e: DataTableRowClickEvent) => {
+      onRowClick?.(e.data as R);
+    },
+    [onRowClick],
+  );
+
   // ── Render column body ───────────────────────────────────
   const colBody = (col: BrowserColumn<R>) => (row: R) => {
     const rawValue = row[col.key];
+    if (col.editable && hasOnUpdate) {
+      return (
+        <button
+          type="button"
+          className="cursor-text border-0 border-b border-dashed border-[var(--g-border)] bg-transparent p-0 text-left text-inherit w-full"
+          onClick={() => startEdit(String(row[rowKey]), col.key, rawValue)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === 'F2') {
+              e.preventDefault();
+              startEdit(String(row[rowKey]), col.key, rawValue);
+            }
+          }}
+        >
+          {col.render ? col.render(rawValue, row) : String(rawValue ?? '—')}
+        </button>
+      );
+    }
     return col.render ? col.render(rawValue, row) : String(rawValue ?? '—');
   };
 
-  // ── Density class mapping ────────────────────────────────
+  // ── Density ──────────────────────────────────────────────
   const densityClass = density === 'compact' ? 'p-datatable-sm' : density === 'comfortable' ? 'p-datatable-lg' : '';
 
-  // ── Compute frozen width from pinned columns ─────────────
+  // ── Frozen width ─────────────────────────────────────────
   const frozenWidth = useMemo(() => {
     if (pinnedCols.length === 0) return undefined;
-    const total = pinnedCols.reduce((sum, col) => sum + (typeof col.width === 'number' ? col.width : 150), 0);
+    const total = pinnedCols.reduce(
+      (sum, col) => sum + (typeof col.width === 'number' ? col.width : 150),
+      0,
+    );
     const checkboxWidth = hasCheckboxCol ? 44 : 0;
     return `${total + checkboxWidth}px`;
   }, [pinnedCols, hasCheckboxCol]);
 
   const hasPinned = pinnedCols.length > 0;
-
-  // ── Determine which columns get the frozen treatment ─────
-  // PrimeReact frozen columns must be contiguous children; we render
-  // pinned columns first with the frozen flag.
-  const pinnedKeys = useMemo(() => new Set(pinnedCols.map((c) => c.key)), [pinnedCols]);
+  const pinnedKeys = useMemo(
+    () => new Set(pinnedCols.map((c) => c.key)),
+    [pinnedCols],
+  );
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0">
       {isStale && <div className="g-stalebar" />}
 
-      {/* Error state */}
       {error && !isEmpty && (
         <div className="p-4 shrink-0" role="alert">
           <ErrorBox
@@ -228,7 +330,13 @@ export function DataTablePrimeView<R extends Row>({
         dataKey={String(rowKey)}
         scrollable
         scrollHeight="flex"
-        size={density === 'compact' ? 'small' : density === 'comfortable' ? 'large' : 'normal'}
+        size={
+          density === 'compact'
+            ? 'small'
+            : density === 'comfortable'
+              ? 'large'
+              : 'normal'
+        }
         showGridlines={false}
         stripedRows={false}
         loading={loading && displayedRows.length === 0}
@@ -244,6 +352,15 @@ export function DataTablePrimeView<R extends Row>({
         columnResizeMode="fit"
         onColumnResizeEnd={handleResizeEnd}
         frozenWidth={frozenWidth}
+        onRowClick={handleRowClick}
+        expandedRows={
+          hasExpandableRows && renderExpandedRow ? primeExpandedRows : undefined
+        }
+        onRowToggle={hasExpandableRows ? handleRowToggle : undefined}
+        rowExpansionTemplate={
+          hasExpandableRows ? rowExpansionTemplate : undefined
+        }
+        rowClassName={rowClassName}
       >
         {hasCheckboxCol && (
           <Column
@@ -275,6 +392,11 @@ export function DataTablePrimeView<R extends Row>({
             sortable={col.sortable}
             frozen={pinnedKeys.has(col.key) || undefined}
             alignFrozen={pinnedKeys.has(col.key) ? 'left' : undefined}
+            filter={col.filterable || undefined}
+            filterMatchMode={
+              col.filterable ? filterMatchMode(col.filterType) : undefined
+            }
+            filterPlaceholder={col.filterable ? `Filter ${col.header}` : undefined}
             style={{
               width: col.width,
               minWidth: col.minWidth,
