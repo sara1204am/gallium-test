@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useMemo, useState, useRef } from 'react';
+import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
-import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { DataTable } from 'primereact/datatable';
+import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import type {
   BrowserColumn,
@@ -310,13 +310,27 @@ export function DataTablePrimeView<R extends Row>({
   );
 
   // ── Back to top ────────────────────────────────────────────
-  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  const dataTableRef = useRef<DataTable<R[]>>(null);
   const [showBackTop, setShowBackTop] = useState(false);
-  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    setShowBackTop(e.currentTarget.scrollTop > 320);
-  }, []);
   const scrollToTop = useCallback(() => {
-    scrollWrapperRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    const el = dataTableRef.current?.getElement();
+    if (!el) return;
+    const wrapper = el.querySelector('.p-datatable-wrapper') as HTMLElement | null;
+    if (wrapper) {
+      wrapper.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      el.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+  // Listen for scroll inside the DataTable wrapper
+  useEffect(() => {
+    const el = dataTableRef.current?.getElement();
+    if (!el) return;
+    const wrapper = el.querySelector('.p-datatable-wrapper') as HTMLElement | null;
+    const target = wrapper || el;
+    const handler = () => setShowBackTop(target.scrollTop > 320);
+    target.addEventListener('scroll', handler, { passive: true });
+    return () => target.removeEventListener('scroll', handler);
   }, []);
 
   // ── Virtual scroll ─────────────────────────────────────────
@@ -335,7 +349,7 @@ export function DataTablePrimeView<R extends Row>({
 
   return (
     <div className="relative flex flex-col flex-1 min-h-0">
-      {isStale && <div className="g-stalebar" />}
+      {isStale && <div className="g-stalebar shrink-0" />}
 
       {error && !isEmpty && (
         <div className="p-4 shrink-0" role="alert">
@@ -348,12 +362,8 @@ export function DataTablePrimeView<R extends Row>({
         </div>
       )}
 
-      <div
-        ref={scrollWrapperRef}
-        onScroll={handleScroll}
-        className="relative flex-1 min-h-0 overflow-auto"
-      >
       <DataTable
+        ref={dataTableRef}
         value={displayedRows}
         className={`${densityClass}`}
         dataKey={String(rowKey)}
@@ -461,7 +471,6 @@ export function DataTablePrimeView<R extends Row>({
           />
         )}
       </DataTable>
-      </div>
 
       <button
         type="button"
