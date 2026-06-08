@@ -7310,5 +7310,187 @@
       "countdown": "Atualizando em {seconds} {seconds, plural, one {segundo} other {segundos}}…",
       "updateNow": "Atualizar agora"
     }
+  },
+  "aiAssistant": {
+    "launcher": {
+      "open": "[TODO] Open AI assistant",
+      "label": "[TODO] Ask the assistant",
+      "support": "[TODO] Help & support",
+      "supportToast": "[TODO] Support centre — opening help & contact options",
+      "toggleOn": "[TODO] Show AI assistant",
+      "toggleOff": "[TODO] Hide AI assistant"
+    },
+    "panel": {
+      "title": "[TODO] Assistant",
+      "ariaLabel": "[TODO] AI Assistant"
+    },
+    "status": {
+      "connected": "[TODO] Connected",
+      "reconnecting": "[TODO] Reconnecting…",
+      "offline": "[TODO] Offline"
+    },
+    "header": {
+      "new": "[TODO] New conversation",
+      "history": "[TODO] History",
+      "settings": "[TODO] Settings",
+      "expand": "[TODO] Expand",
+      "collapse": "[TODO] Collapse",
+      "close": "[TODO] Close"
+    },
+    "empty": {
+      "greeting": "[TODO] Hi, {name}",
+      "greetingPortal": "[TODO] Welcome, {name}",
+      "subWrite": "[TODO] Ask about the platform, jump to any screen, or start a task — I'll prefill the form for you to review.",
+      "subRead": "[TODO] I can help you navigate the platform and answer how-to questions.",
+      "subPortal": "[TODO] Ask me how to use the portal — I'll point you to the right place."
+    },
+    "suggestions": {
+      "createAlert": "[TODO] Create an alert for the North office team",
+      "addBeneficiary": "[TODO] Add a beneficiary named María López",
+      "takeMeBeneficiaries": "[TODO] Take me to Beneficiaries",
+      "openRecord": "[TODO] Open the record for Juan Pérez",
+      "reorganiseOffices": "[TODO] How do I reorganise the office hierarchy?",
+      "takeMeReports": "[TODO] Take me to Reports",
+      "findRecord": "[TODO] Find the record for Juan Pérez",
+      "exportReport": "[TODO] How do I export a report?",
+      "reviewConsents": "[TODO] Where can I review consents?",
+      "updateContact": "[TODO] How do I update my contact details?",
+      "myDocuments": "[TODO] Take me to my documents",
+      "giveConsent": "[TODO] How do I give consent?"
+    },
+    "bubble": {
+      "typing": "[TODO] Assistant is typing"
+    },
+    "citations": {
+      "label": "[TODO] Sources"
+    },
+    "cards": {
+      "navigate": "[TODO] Navigate",
+      "record": "[TODO] Record",
+      "reportReady": "[TODO] Report ready",
+      "prefilled": "[TODO] Prefilled form",
+      "formSub": "[TODO] Review & save — the assistant won't submit for you",
+      "go": "[TODO] Go",
+      "open": "[TODO] Open",
+      "download": "[TODO] Download",
+      "openForm": "[TODO] Open form"
+    },
+    "feedback": {
+      "helpful": "[TODO] Helpful",
+      "notHelpful": "[TODO] Not helpful",
+      "thanks": "[TODO] Thanks for the feedback",
+      "notePlaceholder": "[TODO] What was wrong? (optional)",
+      "noteLabel": "[TODO] Feedback comment",
+      "send": "[TODO] Send"
+    },
+    "cost": {
+      "title": "[TODO] Token usage this session",
+      "tokens": "[TODO] tokens",
+      "yourKey": "[TODO] your key"
+    },
+    "privacy": {
+      "textShared": "[TODO] Messages are sent to the AI model. Personal data is redacted before sending.",
+      "textByo": "[TODO] Messages are sent to your configured model endpoint. Personal data is redacted before sending.",
+      "learnMore": "[TODO] Learn more",
+      "dismiss": "[TODO] Dismiss"
+    },
+    "banner": {
+      "limit": "[TODO] You've reached this session's turn/cost limit. Start a new conversation or adjust your limits in settings.",
+      "errorTitle": "[TODO] Couldn't complete the response",
+      "errorText": "[TODO] The model request timed out. Your message is kept — try again.",
+      "retry": "[TODO] Retry"
+    },
+    "input": {
+      "placeholder": "[TODO] Type your message…",
+      "limitReached": "[TODO] Message limit reached",
+      "transcribing": "[TODO] Transcribing…",
+      "ariaLabel": "[TODO] Message the assistant",
+      "send": "[TODO] Send",
+      "dictate": "[TODO] Dictate",
+      "stop": "[TODO] Stop recording",
+      "recording": "[TODO] Recording",
+      "voiceOff": "[TODO] Voice input is turned off in settings"
+    },
+    "history": {
+      "title": "[TODO] Conversations",
+      "new": "[TODO] New conversation",
+      "empty": "[TODO] You don't have any conversations yet.",
+      "back": "[TODO] Back to chat"
+    },
+    "toast": {
+      "navigating": "[TODO] Navigating to {title}",
+      "reportDownloaded": "[TODO] Report downloaded",
+      "alertScheduled": "[TODO] Alert scheduled",
+      "beneficiarySaved": "[TODO] Beneficiary saved",
+      "settingsSaved": "[TODO] Assistant settings saved",
+      "historyCleared": "[TODO] Conversation history cleared"
+    },
+    "prefill": {
+      "newAlert": "[TODO] New alert",
+      "newBeneficiary": "[TODO] New beneficiary",
+      "subtitle": "[TODO] Prefilled by the assistant · review & save",
+      "cancel": "[TODO] Cancel",
+      "scheduleAlert": "[TODO] Schedule alert",
+      "saveBeneficiary": "[TODO] Save beneficiary",
+      "close": "[TODO] Close"
+    },
+    "settings": {
+      "title": "[TODO] Assistant settings",
+      "subtitle": "[TODO] Provider, capabilities, privacy & learning",
+      "close": "[TODO] Close",
+      "cancel": "[TODO] Cancel",
+      "save": "[TODO] Save changes",
+      "unsaved": "[TODO] Unsaved changes",
+      "discardPrompt": "[TODO] Discard unsaved changes?",
+      "keepEditing": "[TODO] Keep editing",
+      "discard": "[TODO] Discard",
+      "provider": {
+        "title": "[TODO] Provider (bring your own key)",
+        "desc": "[TODO] OpenAI-compatible endpoints only. Leave the key empty to use the system's shared key — the assistant works out of the box.",
+        "apiKey": "[TODO] API key",
+        "apiKeyOpt": "[TODO] · write-only, never shown after saving",
+        "baseUrl": "[TODO] Base URL",
+        "baseUrlHint": "[TODO] Must be an OpenAI-compatible endpoint.",
+        "model": "[TODO] Model",
+        "embeddingModel": "[TODO] Embedding model",
+        "embeddingOpt": "[TODO] · optional",
+        "test": "[TODO] Test connection",
+        "testing": "[TODO] Pinging endpoint…",
+        "testOk": "[TODO] Connection successful",
+        "testFail": "[TODO] Couldn't reach a valid endpoint",
+        "testFailHint": "[TODO] You can still save, but the assistant will fall back to the shared key until the connection is valid."
+      },
+      "features": {
+        "title": "[TODO] Capabilities",
+        "desc": "[TODO] Turn assistant tools on or off. Actions you don't have permission for are locked.",
+        "navigation": "[TODO] Navigation",
+        "navigationDesc": "[TODO] \"Take me to…\" shortcuts across the app",
+        "search": "[TODO] Search & record lookup",
+        "searchDesc": "[TODO] Find records by name and open them",
+        "help": "[TODO] Help & sources (RAG)",
+        "helpDesc": "[TODO] Answer how-to questions with citations",
+        "prefillBeneficiary": "[TODO] Prefill: create beneficiary",
+        "prefillBeneficiaryDesc": "[TODO] Opens the beneficiary form prefilled",
+        "prefillAlert": "[TODO] Prefill: create alert",
+        "prefillAlertDesc": "[TODO] Opens the alert form prefilled",
+        "voice": "[TODO] Voice input",
+        "voiceDesc": "[TODO] Dictate messages with Whisper",
+        "requires": "[TODO] Requires {perm}"
+      },
+      "privacy": {
+        "title": "[TODO] Privacy & learning",
+        "desc": "[TODO] Personal data is redacted in the backend before any model request.",
+        "feedback": "[TODO] Response feedback",
+        "feedbackDesc": "[TODO] Show 👍 / 👎 on assistant replies",
+        "memory": "[TODO] Memory & personalisation",
+        "memoryDesc": "[TODO] Let the assistant remember context across sessions",
+        "history": "[TODO] Save conversation history",
+        "historyDesc": "[TODO] Keep past conversations. Off = each session is ephemeral",
+        "clear": "[TODO] Clear conversation history",
+        "clearConfirm": "[TODO] Delete all saved conversations? This can't be undone.",
+        "clearCancel": "[TODO] Cancel",
+        "clearYes": "[TODO] Yes, delete everything"
+      }
+    }
   }
 }
