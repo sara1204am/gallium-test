@@ -29,11 +29,11 @@ export function Prose({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  // biome-ignore lint/security/noDangerouslySetInnerHtml: content is sanitized via DOMPurify (sanitizeConsentHtml)
   return (
     <div
       className={`cx-prose ${className}`}
       style={style}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: content is sanitized via DOMPurify (sanitizeConsentHtml)
       dangerouslySetInnerHTML={{ __html: sanitizeConsentHtml(html) }}
     />
   );
