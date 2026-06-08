@@ -78,12 +78,43 @@ export async function startBroadcast(
   }
 
   // If not one recipient could be enqueued, no worker will ever run for this
-  // broadcast — finalize it here so it can't hang in "running" forever.
+  // broadcast — finalize it here so it can't hang in "running" forever. Every
+  // recipient failed to resolve, so the batch as a whole is `failed`, not `done`.
   if (enqueued === 0) {
     await prisma.broadcasting
-      .update({ where: { id: broadcastId }, data: { status: 'done', completedAt: new Date() } })
+      .update({ where: { id: broadcastId }, data: { status: 'failed', completedAt: new Date() } })
       .catch(() => undefined);
   }
+}
+
+/**
+ * Re-run only the `failed` recipients of a finished broadcast: reset them to
+ * `pending`, clear their error, decrement the failed counter, and kick off the
+ * batch again (startBroadcast only enqueues `pending` recipients). Returns the
+ * number of recipients re-queued (0 if there were none).
+ */
+export async function retryFailedBroadcast(
+  broadcastId: string,
+  messages?: Record<string, unknown>,
+): Promise<number> {
+  const failed = await prisma.broadcastRecipient.count({
+    where: { broadcastingId: broadcastId, status: 'failed' },
+  });
+  if (failed === 0) return 0;
+
+  await prisma.$transaction([
+    prisma.broadcastRecipient.updateMany({
+      where: { broadcastingId: broadcastId, status: 'failed' },
+      data: { status: 'pending', errorMessage: null, processedAt: null },
+    }),
+    prisma.broadcasting.update({
+      where: { id: broadcastId },
+      data: { failedCount: { decrement: failed }, status: 'pending', completedAt: null },
+    }),
+  ]);
+
+  await startBroadcast(broadcastId, messages);
+  return failed;
 }
 
 export async function updateBroadcastProgress(
@@ -112,9 +143,10 @@ export async function updateBroadcastProgress(
   );
 
   if (isDone) {
+    // `done` only if at least one report was delivered; an all-failed batch is `failed`.
     await prisma.broadcasting.update({
       where: { id: broadcastId },
-      data: { status: 'done', completedAt: new Date() },
+      data: { status: updated.sentCount > 0 ? 'done' : 'failed', completedAt: new Date() },
     });
   }
 }

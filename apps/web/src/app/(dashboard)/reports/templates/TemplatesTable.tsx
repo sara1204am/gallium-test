@@ -7,6 +7,7 @@ import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { GenerateReportDialog } from '@/components/reports/viewer/GenerateReportDialog';
+import { TemplateActivityDialog } from '@/components/reports/viewer/TemplateActivityDialog';
 
 type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
 type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
@@ -52,6 +53,13 @@ export default function TemplatesTable({ templates }: Props) {
   const [transitioningId, setTransitioningId] = useState<string | null>(null);
   // Template being generated via the on-demand param dialog.
   const [genFor, setGenFor] = useState<TemplateRow | null>(null);
+  // Template whose generation/signature activity log is open.
+  const [activityFor, setActivityFor] = useState<TemplateRow | null>(null);
+
+  // True while ANY row action is in flight. We lock every button across the table
+  // until it resolves, so the user can't fire a second action (e.g. approve another
+  // row) before the first completes — the list re-fetches on success.
+  const anyBusy = deletingId !== null || togglingId !== null || transitioningId !== null;
 
   async function handleTogglePublish(tmpl: TemplateRow) {
     setTogglingId(tmpl.id);
@@ -172,6 +180,14 @@ export default function TemplatesTable({ templates }: Props) {
           onHide={() => setGenFor(null)}
         />
       )}
+      {activityFor && (
+        <TemplateActivityDialog
+          templateId={activityFor.id}
+          templateName={activityFor.name}
+          visible={!!activityFor}
+          onHide={() => setActivityFor(null)}
+        />
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left text-xs text-gray-500">
@@ -205,8 +221,13 @@ export default function TemplatesTable({ templates }: Props) {
                 </td>
                 <td className="py-2">
                   <div className="flex items-center gap-2">
-                    <Link href={`/reports/designer/${tmpl.id}`}>
-                      <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined />
+                    <Link
+                      href={`/reports/designer/${tmpl.id}`}
+                      aria-disabled={anyBusy}
+                      tabIndex={anyBusy ? -1 : undefined}
+                      style={anyBusy ? { pointerEvents: 'none' } : undefined}
+                    >
+                      <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined disabled={anyBusy} />
                     </Link>
 
                     {/* On-demand generation with a parameter prompt — available for
@@ -217,9 +238,22 @@ export default function TemplatesTable({ templates }: Props) {
                         label={t('generate')}
                         icon="pi pi-file-pdf"
                         size="small"
+                        disabled={anyBusy}
                         onClick={() => setGenFor(tmpl)}
                       />
                     </div>
+
+                    {/* Generation + signature activity log */}
+                    <Button
+                      type="button"
+                      icon="pi pi-history"
+                      size="small"
+                      severity="secondary"
+                      text
+                      disabled={anyBusy}
+                      onClick={() => setActivityFor(tmpl)}
+                      tooltip={t('activity.open')}
+                    />
 
                     {/* draft → send to review (author) or direct publish (report:publish) */}
                     {tmpl.lifecycleStatus === 'draft' && (
@@ -230,6 +264,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="info"
                           text
                           loading={busy}
+                          disabled={anyBusy}
                           onClick={() => handleLifecycle(tmpl, 'submit_review')}
                           tooltip={t('submitReview')}
                         />
@@ -239,6 +274,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="success"
                           text
                           loading={togglingId === tmpl.id}
+                          disabled={anyBusy}
                           onClick={() => handleTogglePublish(tmpl)}
                           tooltip={t('publish')}
                         />
@@ -254,6 +290,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="success"
                           text
                           loading={busy}
+                          disabled={anyBusy}
                           onClick={() => handleLifecycle(tmpl, 'approve')}
                           tooltip={t('approve')}
                         />
@@ -263,6 +300,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="warning"
                           text
                           loading={busy}
+                          disabled={anyBusy}
                           onClick={() => handleLifecycle(tmpl, 'reject')}
                           tooltip={t('reject')}
                         />
@@ -278,6 +316,7 @@ export default function TemplatesTable({ templates }: Props) {
                         severity="danger"
                         text
                         loading={busy}
+                        disabled={anyBusy}
                         onClick={() => handleLifecycle(tmpl, 'deprecate')}
                         tooltip={t('deprecate')}
                       />
@@ -291,6 +330,7 @@ export default function TemplatesTable({ templates }: Props) {
                         severity="success"
                         text
                         loading={busy}
+                        disabled={anyBusy}
                         onClick={() => handleLifecycle(tmpl, 'restore')}
                         tooltip={t('restore')}
                       />
@@ -305,6 +345,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="info"
                           text
                           loading={busy}
+                          disabled={anyBusy}
                           onClick={() => handleSourceSync(tmpl, 'sync')}
                           tooltip={t('sync')}
                         />
@@ -314,6 +355,7 @@ export default function TemplatesTable({ templates }: Props) {
                           severity="secondary"
                           text
                           loading={busy}
+                          disabled={anyBusy}
                           onClick={() => handleSourceSync(tmpl, 'ignore')}
                           tooltip={t('ignoreUpdate')}
                         />
@@ -326,6 +368,7 @@ export default function TemplatesTable({ templates }: Props) {
                       severity="danger"
                       text
                       loading={deletingId === tmpl.id}
+                      disabled={anyBusy}
                       onClick={() => handleDelete(tmpl)}
                       title={t('deleteHeader')}
                     />

@@ -527,11 +527,26 @@ function NaturalTab({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AiResult | null>(null);
+  const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearError = useCallback(() => {
+    if (errorTimer.current) { clearTimeout(errorTimer.current); errorTimer.current = null; }
+    setError(null);
+  }, []);
+
+  // Short, friendly error that auto-dismisses after 5s (also cleared on re-type).
+  const showError = useCallback((msg: string) => {
+    if (errorTimer.current) clearTimeout(errorTimer.current);
+    setError(msg);
+    errorTimer.current = setTimeout(() => { setError(null); errorTimer.current = null; }, 5000);
+  }, []);
+
+  useEffect(() => () => { if (errorTimer.current) clearTimeout(errorTimer.current); }, []);
 
   async function generate() {
     if (!prompt.trim()) return;
     setLoading(true);
-    setError(null);
+    clearError();
     setResult(null);
     try {
       const res = await fetch('/api/reports/wizard/ai-calc-expression', {
@@ -544,19 +559,14 @@ function NaturalTab({
         }),
       });
       if (!res.ok) {
-        const data = await res.json() as { error?: { code?: string; details?: unknown } };
-        const details = data.error?.details;
-        const msg = typeof details === 'string'
-          ? details
-          : typeof details === 'object' && details !== null && 'message' in details
-            ? String((details as { message: string }).message)
-            : data.error?.code || `Error ${res.status}`;
-        throw new Error(msg);
+        // Keep it short: a generic "invalid form" message, or a rate-limit hint.
+        showError(res.status === 429 ? t('naturalRateLimited') : t('naturalInvalid'));
+        return;
       }
       const data = await res.json() as AiResult;
       setResult(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch {
+      showError(t('naturalInvalid'));
     } finally {
       setLoading(false);
     }
@@ -567,7 +577,7 @@ function NaturalTab({
       <div style={{ position: 'relative' }}>
         <textarea
           value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
+          onChange={(e) => { setPrompt(e.target.value); if (error) clearError(); }}
           placeholder={t('naturalPlaceholder')}
           spellCheck
           style={{

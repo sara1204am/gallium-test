@@ -26,16 +26,27 @@ export * from './dsl/index';
 export { renderCanvasHtml } from './reports/backend-html-renderer';
 export type { RenderCanvasHtmlOptions } from './reports/backend-html-renderer';
 export {
+  flattenCanvasElements,
+  hasDocusealSignature,
+  findDocusealSignaturePlacement,
+  canvasPageSizePx,
+  toDocusealArea,
+  PAGE_SIZES_PT,
+} from './reports/canvas-elements';
+export type { DocusealSignaturePlacement, DocusealArea } from './reports/canvas-elements';
+export {
   resolvePath,
   interpolateTokens,
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
+  fitTextFontSize,
   translateLabel,
   translateCanvasLabels,
 } from './reports/render-utils';
 export type { BarcodeBar, BarcodeGeometry } from './reports/render-utils';
 export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
+export { paginateCanvasTables, tableRowSlice } from './reports/table-pagination';
 export type { CalcResult } from './reports/calc-eval';
 export type {
   ReportOutput,

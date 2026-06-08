@@ -1,7 +1,7 @@
 import { Worker } from 'bullmq';
 import crypto from 'node:crypto';
 import puppeteer from 'puppeteer';
-import { renderCanvasHtml } from '@ga10/shared';
+import { renderCanvasHtml, findDocusealSignaturePlacement, toDocusealArea, canvasPageSizePx } from '@ga10/shared';
 import type { CanvasState } from '@ga10/shared';
 import { redis } from '../redis';
 import { logger } from '../logger';
@@ -57,6 +57,13 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       const canvas = canvasSource as unknown as CanvasState;
       await job.updateProgress(15);
 
+      // Locate the placed DocuSeal signature field (if any) up front: it drives
+      // both the PDF page sizing (WYSIWYG so the overlay lands correctly) and the
+      // DocuSeal field area sent at submission.
+      const docusealPlacement = template.requiresDocusealSignature
+        ? findDocusealSignaturePlacement(canvas)
+        : null;
+
       let fileBuffer: Buffer;
       let contentType: string;
       let extension: string;
@@ -87,7 +94,16 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           await page.setContent(html, { waitUntil: 'load' });
           await job.updateProgress(60);
 
-          const pdfBuffer = await page.pdf({ format: 'A4', printBackground: true });
+          // When a DocuSeal field is placed, size the PDF page to the canvas page
+          // (in px) so the rendered content fills the page exactly and the field
+          // fraction maps 1:1 onto the PDF. Otherwise keep the standard A4 box.
+          const pdfOptions = docusealPlacement
+            ? (() => {
+                const { width, height } = canvasPageSizePx(docusealPlacement.page);
+                return { width: `${width}px`, height: `${height}px`, printBackground: true };
+              })()
+            : { format: 'A4' as const, printBackground: true };
+          const pdfBuffer = await page.pdf(pdfOptions);
           fileBuffer = Buffer.from(pdfBuffer);
           contentType = 'application/pdf';
           extension = 'pdf';
@@ -160,6 +176,15 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           userId,
           pdfBuffer: fileBuffer,
           reportName: template.name,
+          // Field placement → DocuSeal area. Absent for legacy flag-only templates
+          // with no placed field (submission then has no signature widget).
+          signatureField: docusealPlacement
+            ? {
+                area: toDocusealArea(docusealPlacement),
+                role: String(docusealPlacement.element.props?.['signerRole'] ?? ''),
+                required: docusealPlacement.element.props?.['required'] !== false,
+              }
+            : undefined,
         });
       }
 

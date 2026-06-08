@@ -3,6 +3,8 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { prisma } from '@/server/prisma';
+import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
+import type { Datasource } from '@ga10/shared';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -31,6 +33,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   }
 
   const newId = crypto.randomUUID();
+  const datasources = (body.datasource ? [body.datasource] : []) as unknown as Datasource[];
   const template = await prisma.reportTemplate.create({
     data: {
       id: newId,
@@ -42,8 +45,11 @@ export const POST = withAuth(async ({ req, claims }) => {
       version: '1.0',
       engine: 'auto',
       canvasJson: (body.canvasJson ?? BLANK_CANVAS) as Parameters<typeof prisma.reportTemplate.create>[0]['data']['canvasJson'],
-      datasources: (body.datasource ? [body.datasource] : []) as Parameters<typeof prisma.reportTemplate.create>[0]['data']['datasources'],
-      parameters: [],
+      datasources: datasources as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['datasources'],
+      // Derived from each datasource's declared params + the intrinsic params of
+      // any internal whitelisted query, so the generation prompt (which reads
+      // template.parameters) matches what the query needs.
+      parameters: effectiveTemplateParameters(datasources) as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['parameters'],
       ownerId: claims.sub,
       updatedAt: Date.now() / 1000,
     },

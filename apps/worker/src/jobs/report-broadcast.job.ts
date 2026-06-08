@@ -90,7 +90,10 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
         throw new Error(completed.errorMessage ?? 'Report generation failed');
       }
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+      // Recipient-facing link — use the public base URL (browser-reachable),
+      // NOT NEXT_PUBLIC_APP_URL (which points at host.docker.internal for the
+      // worker's own internal calls and won't resolve in the recipient's browser).
+      const appUrl = env.REPORT_PUBLIC_URL || env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
       // Public, token-based link (works without an app session — the recipient
       // is not the requester). Falls back to the authed id route if no hash.
       const downloadUrl = completed.hash
@@ -170,9 +173,10 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
     });
 
     if (isDone) {
+      // `done` only if at least one report was delivered; an all-failed batch is `failed`.
       await prisma.broadcasting.update({
         where: { id: broadcastId },
-        data: { status: 'done', completedAt: new Date() },
+        data: { status: updated.sentCount > 0 ? 'done' : 'failed', completedAt: new Date() },
       });
     }
 

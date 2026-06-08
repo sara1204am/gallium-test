@@ -47,10 +47,24 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
   });
 
   const datasources = (detail?.datasources ?? []).filter(
-    (ds) => ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api',
+    (ds) => ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api' || ds.type === 'static',
   );
-  const declaredParams: ParameterDef[] = detail?.parameters ?? [];
-  const datasource = datasources[0];
+  // Parameters to prompt for = the template's declared params UNION each
+  // datasource's own `params` (deduped by name, datasource wins — same precedence
+  // as the server's deriveTemplateParameters). This is resilient when a template's
+  // `parameters` column is stale/empty but its datasource still declares params
+  // (e.g. older reports), without affecting static sources (which declare none, so
+  // the dialog stays param-free and shows the preview).
+  const declaredParams: ParameterDef[] = (() => {
+    const byName = new Map<string, ParameterDef>();
+    for (const p of detail?.parameters ?? []) if (p?.name) byName.set(p.name, p);
+    for (const ds of datasources) for (const p of ds.params ?? []) if (p?.name) byName.set(p.name, p);
+    return [...byName.values()];
+  })();
+  // Prefer a queryable source (it's the one that consumes the runtime params);
+  // fall back to a static source so its embedded rows preview instead of showing
+  // the misleading "no data source to test" message.
+  const datasource = datasources.find((ds) => ds.type !== 'static') ?? datasources[0];
   // Whether this template routes through the DocuSeal signature flow. The
   // authoritative signal is the template flag — the per-report signature row is
   // written by the worker and may not exist the instant the report turns 'done'.
@@ -131,12 +145,14 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
 
   // Auto-open the PDF tab on completion — but only once the signature gate has
   // cleared it (no pending signature). When signing is required the modal is
-  // shown instead, so the unsigned PDF is never surfaced.
+  // shown instead, so the unsigned PDF is never surfaced. For an unsigned report
+  // we also close this dialog right after opening the PDF (nothing left to do here).
   useEffect(() => {
     if (status === 'done' && downloadUrl && sigGate === 'open-pdf') {
       window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      onHide();
     }
-  }, [status, downloadUrl, sigGate]);
+  }, [status, downloadUrl, sigGate, onHide]);
 
   const setValue = useCallback((name: string, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -197,7 +213,11 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
               label={generating ? `${t('running')}${progress !== null ? ` ${progress}%` : ''}` : t('run')}
               icon={generating ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'}
               loading={generating}
-              disabled={!ready || generating}
+              // While a digital signature is pending ("Esperando tu firma…") — or the
+              // post-generation signature check is still in flight — keep Generate
+              // disabled so the user can't fire another generation until they open
+              // the signing page (which closes this dialog).
+              disabled={!ready || generating || sigGate === 'checking' || sigStatus === 'pending'}
               onClick={() => void generate()}
             />
           </div>
@@ -215,6 +235,13 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
             void generate();
           }}
           onStatusChange={(s) => setSigStatus(requiresDocuseal && s === 'none' ? 'pending' : s)}
+          onOpenedForSigning={() => {
+            // Clicking "Open to sign" dismisses BOTH the signature modal and the
+            // parent generate dialog — the user signs in the new window and finds
+            // the signed PDF later in the template Activity log.
+            setSigModal({ open: false });
+            onHide();
+          }}
         />
       )}
     </Dialog>

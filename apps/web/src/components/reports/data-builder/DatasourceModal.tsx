@@ -9,10 +9,11 @@ import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
-import type { Datasource } from '@ga10/shared';
+import type { Datasource, ParameterDef } from '@ga10/shared';
 import type { WizardColumn } from '../wizard/wizard.types';
 import { ColumnManager } from '../wizard/shared/ColumnManager';
 import { DataPreview } from '../wizard/shared/DataPreview';
+import { WhereBuilder } from '../wizard/shared/WhereBuilder';
 
 interface Props {
   visible: boolean;
@@ -64,14 +65,20 @@ function originLabel(ds: Datasource, t: T): string {
 function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & { datasource: Datasource }) {
   const t = useTranslations('reports.dataBuilder');
   const [columns,    setColumns]    = useState<WizardColumn[]>(() => deriveColumns(datasource));
-  const [whereStr,   setWhereStr]   = useState(() =>
-    datasource.where ? JSON.stringify(datasource.where, null, 2) : '{}',
+  const [where,      setWhere]      = useState<Record<string, unknown>>(() =>
+    (datasource.where as Record<string, unknown>) ?? {},
   );
+  const [whereParams, setWhereParams] = useState<ParameterDef[]>(() => datasource.params ?? []);
   const [orderByStr, setOrderByStr] = useState(() =>
     datasource.orderBy ? JSON.stringify(datasource.orderBy, null, 2) : '{}',
   );
-  const [whereError,   setWhereError]   = useState<string | null>(null);
   const [orderByError, setOrderByError] = useState<string | null>(null);
+
+  // Available fields for the WHERE builder — model columns/fields (not calculated).
+  const whereFields = useMemo(
+    () => deriveColumns(datasource).filter((c) => !c.isCalculated).map((c) => c.key),
+    [datasource],
+  );
 
   const sampleRows = useMemo((): Record<string, unknown>[] =>
     Array.isArray(datasource.sampleData)
@@ -81,19 +88,17 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
   );
 
   function handleSave() {
-    let where = datasource.where;
     let orderBy = datasource.orderBy;
 
     if (datasource.type === 'prisma-query') {
-      try { where = JSON.parse(whereStr) as Record<string, unknown>; setWhereError(null); }
-      catch { setWhereError(t('invalidJson')); return; }
       try { orderBy = JSON.parse(orderByStr) as Record<string, 'asc' | 'desc'>; setOrderByError(null); }
       catch { setOrderByError(t('invalidJson')); return; }
     }
 
     onSave({
       ...datasource,
-      where,
+      where: datasource.type === 'prisma-query' ? where : datasource.where,
+      params: datasource.type === 'prisma-query' ? whereParams : datasource.params,
       orderBy,
       columns: columns as Datasource['columns'],
       fields: columns.filter((c) => !c.isCalculated && c.visible).map((c) => c.key),
@@ -153,18 +158,17 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
           )}
         </div>
 
-        {/* prisma-query: WHERE + ORDER BY */}
+        {/* prisma-query: WHERE (visual builder, value = fixed or parameter) + ORDER BY */}
         {datasource.type === 'prisma-query' && (
-          <div style={{ display: 'flex', gap: 12 }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('filtersWhere')}</label>
-              <InputTextarea
-                value={whereStr}
-                onChange={(e) => { setWhereStr(e.target.value); setWhereError(null); }}
-                rows={5}
-                style={{ fontFamily: 'monospace', fontSize: 11, width: '100%', resize: 'vertical' }}
+              <WhereBuilder
+                fields={whereFields}
+                value={where}
+                params={whereParams}
+                onChange={(w, p) => { setWhere(w); setWhereParams(p); }}
               />
-              {whereError && <span style={{ fontSize: 11, color: '#dc2626' }}>{whereError}</span>}
             </div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
               <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('orderingOrderBy')}</label>

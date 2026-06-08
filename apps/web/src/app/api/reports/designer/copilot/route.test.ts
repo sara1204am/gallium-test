@@ -63,6 +63,33 @@ describe('POST /api/reports/designer/copilot', () => {
     expect(els[0].props.content).toBe('Reporte');                          // content preserved
   });
 
+  it('normalizes AI props.text into the canonical props.content when ADDING a text element', async () => {
+    const longText = 'El margen mínimo representa el umbral base de rentabilidad de la operación.';
+    complete.mockResolvedValue({ text: JSON.stringify({ ops: [
+      { op: 'add', zone: 'page', element: { type: 'text', x: 40, y: 300, w: 400, h: 60, props: { text: longText } } },
+    ] }) });
+
+    const res = await POST(req({ command: 'agrega un texto explicativo', canvasState: baseCanvas }), rctx);
+    const out = await res.json();
+    expect(out.applied).toBe(1);
+    const added = out.canvasState.pages[0].elements.at(-1);
+    expect(added.type).toBe('text');
+    expect(added.props.content).toBe(longText); // designer/preview read `content`
+    expect(added.props.text).toBeUndefined();   // legacy key folded away
+  });
+
+  it('folds props.text into props.content when UPDATING a text element', async () => {
+    complete.mockResolvedValue({ text: JSON.stringify({ ops: [
+      { op: 'update', id: 'title', patch: { props: { text: 'Nuevo título' } } },
+    ] }) });
+
+    const res = await POST(req({ command: 'cambia el título', canvasState: baseCanvas }), rctx);
+    const out = await res.json();
+    const title = out.canvasState.pages[0].elements.find((e: { id: string }) => e.id === 'title');
+    expect(title.props.content).toBe('Nuevo título');
+    expect(title.props.text).toBeUndefined();
+  });
+
   it('reports skipped ops for unknown ids without failing', async () => {
     complete.mockResolvedValue({ text: JSON.stringify({ ops: [{ op: 'update', id: 'ghost', patch: { x: 1 } }] }) });
     const res = await POST(req({ command: 'x', canvasState: baseCanvas }), rctx);
@@ -70,6 +97,39 @@ describe('POST /api/reports/designer/copilot', () => {
     expect(res.status).toBe(200);
     expect(out.applied).toBe(0);
     expect(out.skipped[0].reason).toBe('element_not_found');
+  });
+
+  it('tolerates extra keys the AI adds (strips them) instead of failing the command', async () => {
+    complete.mockResolvedValue({ text: JSON.stringify({ ops: [
+      { op: 'add', zone: 'page', element: {
+        type: 'text', x: 40, y: 300, w: 200, h: 40,
+        props: { content: 'Hola' },
+        style: { fontSize: 12, fontFamily: 'Arial', lineHeight: 1.5 }, // fontFamily/lineHeight not in schema
+        id: 'bogus', rotation: 10,                                      // extra element keys
+      } },
+    ] }) });
+
+    const res = await POST(req({ command: 'agrega un texto', canvasState: baseCanvas }), rctx);
+    const out = await res.json();
+    expect(res.status).toBe(200);
+    expect(out.applied).toBe(1);
+    const added = out.canvasState.pages[0].elements.at(-1);
+    expect(added.props.content).toBe('Hola');
+    expect(added.style.fontSize).toBe(12);
+    expect(added.style.fontFamily).toBeUndefined(); // unknown style key stripped
+  });
+
+  it('skips a single invalid op and still applies the valid ones (no 500)', async () => {
+    complete.mockResolvedValue({ text: JSON.stringify({ ops: [
+      { op: 'update', id: 'title', patch: { style: { fontSize: 20 } } },
+      { op: 'add', zone: 'page', element: { type: 'not-a-real-type', x: 0, y: 0, w: 10, h: 10 } },
+    ] }) });
+
+    const res = await POST(req({ command: 'mix', canvasState: baseCanvas }), rctx);
+    const out = await res.json();
+    expect(res.status).toBe(200);
+    expect(out.applied).toBe(1); // only the valid update
+    expect(out.skipped.some((s: { reason: string }) => s.reason === 'invalid_op')).toBe(true);
   });
 
   it('400s on an invalid body (missing command)', async () => {

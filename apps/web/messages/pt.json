@@ -3223,7 +3223,8 @@
         "rowModeAlertTitle": "Modo alterado para \"Múltiplos registros\"",
         "rowModeAlertBody": "— a consulta retornou {count} registros. Registro único exige exatamente um.",
         "previewLabel": "Pré-visualização",
-        "noRecordsForParams": "A consulta não retornou registros para os parâmetros informados."
+        "noRecordsForParams": "A consulta não retornou registros para os parâmetros informados.",
+        "paramTestValues": "Valores de teste para parâmetros"
       },
       "rest": {
         "title": "Configurar API REST",
@@ -3296,7 +3297,26 @@
         "valuePlaceholder": "Valor...",
         "addFilter": "+ Adicionar filtro",
         "tooComplex": "O JSON é complexo demais para o modo visual. Edite-o manualmente ou limpe o filtro para voltar.",
-        "interpolationHint": "Suporta interpolação com {syntax}. Por exemplo: {example}"
+        "interpolationHint": "Suporta interpolação com {syntax}. Por exemplo: {example}",
+        "modeFixed": "Valor fixo — clique para usar um parâmetro",
+        "modeParam": "Parâmetro — clique para usar um valor fixo",
+        "paramNamePlaceholder": "nome do parâmetro",
+        "paramOptionsPlaceholder": "opção1, opção2",
+        "matchLabel": "Corresponder a",
+        "matchAll": "Todas as condições",
+        "matchAny": "Qualquer condição",
+        "connectorAnd": "E",
+        "connectorOr": "OU",
+        "paramBadge": "Parâmetro",
+        "required": "Obrigatório",
+        "removeFilter": "Remover filtro",
+        "paramTypes": {
+          "string": "Texto",
+          "number": "Número",
+          "date": "Data",
+          "boolean": "Booleano",
+          "enum": "Lista"
+        }
       },
       "columnManager": {
         "types": {
@@ -3386,6 +3406,8 @@
         "naturalPlaceholder": "Descreva o que você quer calcular…\nEx.: \"quero o lucro total\", \"calcular a idade a partir de birth_date\", \"preço × quantidade com 16% de imposto\"",
         "generating": "Gerando…",
         "generateFormula": "✨ Gerar fórmula",
+        "naturalInvalid": "Não é possível processar essa fórmula — forma inválida.",
+        "naturalRateLimited": "Muitas tentativas. Tente novamente em um instante.",
         "formulaGenerated": "Fórmula gerada",
         "explanationLabel": "Explicação:",
         "suggestedName": "Nome sugerido:",
@@ -3468,7 +3490,20 @@
       "deleteLabel": "Excluir",
       "cancel": "Cancelar",
       "deleteError": "Não foi possível excluir o modelo. Tente novamente.",
-      "publishError": "Não foi possível alterar o status de publicação do modelo."
+      "publishError": "Não foi possível alterar o status de publicação do modelo.",
+      "activity": {
+        "open": "Registro de atividade",
+        "title": "Atividade",
+        "loading": "Carregando atividade…",
+        "empty": "Ainda não há gerações.",
+        "columns": {
+          "date": "Data",
+          "user": "Usuário",
+          "status": "Status",
+          "signature": "Assinatura",
+          "actions": "Ações"
+        }
+      }
     },
     "subscriptions": {
       "title": "Assinaturas",
@@ -3609,7 +3644,9 @@
         "start": "Iniciar",
         "starting": "Iniciando…",
         "pause": "Pausar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "retry": "[TODO] Retry {count} failed",
+        "retrying": "[TODO] Retrying…"
       },
       "toastStarted": "Disparo iniciado",
       "toastCancelled": "Disparo cancelado",
@@ -3709,7 +3746,8 @@
         "optionalSuffix": "(Opcional)",
         "manualEmailPlaceholder": "email@example.com",
         "addToListButton": "Adicionar à lista"
-      }
+      },
+      "toastRetried": "[TODO] Retrying failed recipients"
     },
     "designer": {
       "title": "Editor de relatório",
@@ -3720,7 +3758,8 @@
         "publishError": "Falha ao publicar",
         "unpublished": "Modelo despublicado",
         "unpublishError": "Falha ao despublicar",
-        "previewHeader": "PRÉ-VISUALIZAÇÃO"
+        "previewHeader": "PRÉ-VISUALIZAÇÃO",
+        "docusealSignatureOnlyOne": "Apenas um campo de assinatura DocuSeal é permitido por modelo."
       },
       "toolbar": {
         "statusSaved": "Salvo",
@@ -3729,6 +3768,16 @@
         "toggleGrid": "Mostrar/ocultar grade",
         "sharedFooter": "Rodapé compartilhado",
         "changeOrientation": "Alterar orientação",
+        "margins": "Margens da página",
+        "marginsTitle": "Margens (pt)",
+        "marginTop": "Superior",
+        "marginRight": "Direita",
+        "marginBottom": "Inferior",
+        "marginLeft": "Esquerda",
+        "marginNormal": "Normal",
+        "marginNarrow": "Estreita",
+        "marginWide": "Larga",
+        "marginNone": "Nenhuma",
         "fitToPage": "Ajustar à página (Ctrl+0)"
       },
       "onboarding": {
@@ -3768,7 +3817,9 @@
         "elementConditionalLabel": "Condicional",
         "elementConditionalDesc": "Mostra ou oculta conteúdo com base em uma condição",
         "elementShapeLabel": "Forma",
-        "elementShapeDesc": "Caixa, faixa, linha ou elipse"
+        "elementShapeDesc": "Caixa, faixa, linha ou elipse",
+        "elementDocusealSignatureLabel": "Assinatura DocuSeal",
+        "elementDocusealSignatureDesc": "Campo de assinatura eletrônica (DocuSeal). Apenas um por modelo."
       },
       "shortcuts": {
         "title": "Atalhos de teclado",
@@ -3934,7 +3985,14 @@
         "visibilityConditionTable": "Condição de exibição (tabela)",
         "content": "Conteúdo",
         "placeholderLabel": "Placeholder",
+        "placeholderHint": "Texto de ajuda exibido na tela apenas enquanto o elemento está vazio. Não é impresso no relatório gerado.",
         "imageUrl": "URL da imagem",
+        "imageUpload": "Escolher do computador",
+        "imageFromFile": "Imagem de arquivo",
+        "imageClear": "Remover",
+        "imageInvalidType": "Esse arquivo não é uma imagem.",
+        "imageTooLarge": "Imagem muito grande (máx. 2 MB).",
+        "imageReadError": "Não foi possível ler o arquivo.",
         "fit": "Ajuste",
         "fitContain": "Conter",
         "fitCover": "Cobrir",
@@ -3970,6 +4028,10 @@
         "mainColor": "Cor principal",
         "showLegend": "Mostrar legenda",
         "legendText": "Texto da legenda (Série)",
+        "legendPosition": "Posição da legenda",
+        "legendBottom": "Abaixo",
+        "legendRight": "Direita",
+        "legendLeft": "Esquerda",
         "seriesNamePlaceholder": "Nome da série",
         "defaultValue": "Valor padrão",
         "qrDefaultValueTooltip": "Se você usar a aba 'Dados' para tornar o QR dinâmico, este é usado como valor temporário. Caso contrário, este é o valor que o QR conterá.",
@@ -3983,7 +4045,9 @@
         "value": "Valor",
         "signerName": "Nome do signatário",
         "signerRole": "Cargo",
-        "noSpecificProperties": "Nenhuma propriedade específica para «{type}»"
+        "noSpecificProperties": "Nenhuma propriedade específica para «{type}»",
+        "docusealRequired": "Obrigatório",
+        "docusealFieldHint": "O nome e o e-mail do signatário vêm de quem gera o relatório."
       },
       "canvas": {
         "pageN": "Página {n}",
@@ -4054,7 +4118,9 @@
         "subreportDefaultName": "Subrelatório",
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Apenas motor de backend",
-        "chartSeriesLabel": "Série"
+        "chartSeriesLabel": "Série",
+        "docusealSignatureLabel": "Assinatura DocuSeal",
+        "docusealSignatureHint": "Solte onde o signatário deve assinar"
       },
       "lineage": {
         "title": "LINHAGEM DE DADOS",
@@ -4415,7 +4481,7 @@
       "settingLabel": "Exigir assinatura digital (DocuSeal)",
       "settingHint": "Quando ativado, a geração deste relatório cria uma solicitação de assinatura DocuSeal para a pessoa que o gerou.",
       "modalTitle": "Assinar relatório",
-      "instructions": "Revise e assine o documento abaixo. Você também pode abri-lo em uma nova aba.",
+      "instructions": "Clique no botão para abrir o documento em uma nova janela e assiná-lo.",
       "openInTab": "Abrir para assinar",
       "statusPending": "Aguardando a sua assinatura…",
       "statusSigned": "Assinado",
@@ -4428,7 +4494,8 @@
       "retry": "Regenerar relatório",
       "close": "Fechar",
       "completedTitle": "Assinatura recebida",
-      "completedBody": "Obrigado — você pode fechar esta janela e retornar ao app."
+      "completedBody": "Obrigado — você pode fechar esta janela e retornar ao app.",
+      "closeWindow": "Fechar janela"
     }
   }
 }

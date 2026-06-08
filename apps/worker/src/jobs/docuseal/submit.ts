@@ -1,8 +1,15 @@
+import type { DocusealArea } from '@ga10/shared';
 import { prisma } from '../../prisma';
 import { logger } from '../../logger';
 import { hub } from '../../ws/hub';
 import { env } from '../../env';
 import { createSubmissionFromPdf } from './client';
+
+export interface SignatureFieldInput {
+  area: DocusealArea;
+  role: string;
+  required: boolean;
+}
 
 export interface CreateSignatureInput {
   generatedReportId: string;
@@ -10,6 +17,9 @@ export interface CreateSignatureInput {
   userId: string;
   pdfBuffer: Buffer;
   reportName: string;
+  /** Placed signature field → DocuSeal area. When absent, the submission is
+   *  created without a signature widget (legacy flag-only templates). */
+  signatureField?: SignatureFieldInput;
 }
 
 // Creates a DocuSeal submission for a freshly rendered report PDF. Fully
@@ -37,6 +47,7 @@ export async function createSignatureForReport(input: CreateSignatureInput): Pro
       submitterEmail,
       submitterName,
       completedRedirectUrl,
+      field: input.signatureField,
     });
 
     await prisma.reportSignature.create({

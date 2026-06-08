@@ -1,4 +1,5 @@
 // [WIZ-EPIC]
+import type { ParameterDef } from '@ga10/shared';
 
 export interface WizardColumn {
   key: string;
@@ -40,6 +41,8 @@ export interface WizardData {
     orderBy?: { field: string; dir: 'asc' | 'desc' }[];
     rowMode: 'single' | 'multiple';
     take?: number;
+    // Parameters declared by {{tokens}} in the where clause (value = parameter).
+    params?: ParameterDef[];
   };
 
   restConfig?: {

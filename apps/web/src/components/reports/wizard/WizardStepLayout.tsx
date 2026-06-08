@@ -1,6 +1,6 @@
 'use client';
 // [WIZ-EPIC]
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
 import type { WizardData } from './wizard.types';
@@ -9,12 +9,17 @@ interface Props {
   data: WizardData;
   onUpdate: (patch: Partial<WizardData>) => void;
   onFinish: (canvasJson: unknown | null) => Promise<void>;
+  /** Notifies the parent while a template is being created (blocks navigation). */
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function WizardStepLayout({ data, onUpdate, onFinish }: Props) {
+export function WizardStepLayout({ data, onUpdate, onFinish, onBusyChange }: Props) {
   const t = useTranslations('reports.wizard.layout');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Surface the creating state so the modal can lock its Back/Cancel/close controls.
+  useEffect(() => { onBusyChange?.(loading); }, [loading, onBusyChange]);
 
   const columns = data.columns ?? [];
   const rowMode = data.prismaConfig?.rowMode ?? data.internalConfig?.rowMode ?? 'multiple';

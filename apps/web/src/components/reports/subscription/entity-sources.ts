@@ -18,6 +18,13 @@ export const entitySources: Record<string, EntitySource> = {
     // GET /api/beneficiaries returns { rows: BeneficiaryRow[]; nextCursor?: string; total: number }
     // 'rows' is the default so responseKey is omitted.
   },
+  office: {
+    url: '/api/offices',
+    searchParam: 'search',
+    valueField: 'id',
+    labelTemplate: '{name}',
+    // GET /api/offices returns { rows: OfficeRow[]; nextCursor?: string; total: number }.
+  },
 };
 
 export function getEntitySource(key: string | undefined): EntitySource | null {

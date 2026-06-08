@@ -5,7 +5,6 @@ import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
 import { OverlayPanel } from 'primereact/overlaypanel';
-import { InputSwitch } from 'primereact/inputswitch';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation } from '@ga10/shared';
@@ -29,8 +28,6 @@ interface DesignerToolbarProps {
   templateVersion?: string;
   canPublish?: boolean;
   onShowShortcuts: () => void;
-  requiresDocusealSignature?: boolean;
-  onToggleDocusealSignature?: (value: boolean) => void;
 }
 
 const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
@@ -134,6 +131,70 @@ function ToolMenu({ triggerIcon, tooltip, options, disabled }: { triggerIcon: st
   );
 }
 
+type MarginSide = 'top' | 'right' | 'bottom' | 'left';
+const MARGIN_PRESETS: { key: string; v: number }[] = [
+  { key: 'marginNormal', v: 36 },
+  { key: 'marginNarrow', v: 18 },
+  { key: 'marginWide',   v: 72 },
+  { key: 'marginNone',   v: 0 },
+];
+
+// Page margins editor (pt) — opens a small panel with the four sides + presets.
+// Margins are a design guide: the canvas + live preview draw them as a dashed
+// safe-area, and the render engines lay tables/zones out within them.
+function MarginsControl({
+  margins,
+  onChange,
+  tt,
+}: {
+  margins: { top: number; right: number; bottom: number; left: number };
+  onChange: (patch: Partial<Record<MarginSide, number>>) => void;
+  tt: ReturnType<typeof useTranslations>;
+}) {
+  const op = React.useRef<OverlayPanel>(null);
+  const field = (side: MarginSide, labelKey: string) => (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: 'var(--color-text-secondary)' }}>
+      {tt(labelKey)}
+      <InputNumber
+        value={margins[side]}
+        onValueChange={(e) => onChange({ [side]: Math.max(0, e.value ?? 0) })}
+        min={0} max={300} suffix=" pt"
+        inputStyle={{ width: 78, fontSize: 12, padding: '4px 6px', textAlign: 'center' }}
+      />
+    </label>
+  );
+  return (
+    <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+      <Btn icon="pi pi-clone" severity="secondary" tooltip={tt('margins')} onClick={(e) => op.current?.toggle(e)} />
+      <OverlayPanel ref={op} pt={{ content: { style: { padding: 12 } } }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 210 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)' }}>{tt('marginsTitle')}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {field('top', 'marginTop')}
+            {field('right', 'marginRight')}
+            {field('bottom', 'marginBottom')}
+            {field('left', 'marginLeft')}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {MARGIN_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => onChange({ top: p.v, right: p.v, bottom: p.v, left: p.v })}
+                style={{ fontSize: 11, padding: '3px 9px', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 99, background: 'var(--color-surface)', cursor: 'pointer', color: 'var(--color-text)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-secondary, #f3f4f6)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--color-surface)'; }}
+              >
+                {tt(p.key)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </OverlayPanel>
+    </span>
+  );
+}
+
 export function DesignerToolbar({
   canvas,
   zoom,
@@ -149,14 +210,10 @@ export function DesignerToolbar({
   templateVersion,
   canPublish,
   onShowShortcuts,
-  requiresDocusealSignature,
-  onToggleDocusealSignature,
 }: DesignerToolbarProps) {
   const t = useTranslations('reports.designer');
   const tt = useTranslations('reports.designer.toolbar');
-  const td = useTranslations('reports.docuseal');
   const router = useRouter();
-  const docusealOp = React.useRef<OverlayPanel>(null);
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
@@ -367,6 +424,13 @@ export function DesignerToolbar({
           }}
         />
 
+        {/* Page margins */}
+        <MarginsControl
+          margins={currentPage?.margins ?? { top: 36, right: 36, bottom: 36, left: 36 }}
+          onChange={(patch) => { if (pageId) dispatch({ type: 'SET_PAGE_MARGINS', pageId, margins: patch }); }}
+          tt={tt}
+        />
+
         <Sep />
 
         {/* Zoom */}
@@ -446,28 +510,6 @@ export function DesignerToolbar({
           tooltipOptions={{ position: 'left' }}
           onClick={onPreview}
         />
-        {onToggleDocusealSignature && (
-          <span style={{ position: 'relative', display: 'inline-flex', flexShrink: 0 }}>
-            <Btn
-              icon="pi pi-pencil"
-              severity="secondary"
-              tooltip={td('settingLabel')}
-              tooltipOptions={{ position: 'left' }}
-              style={requiresDocusealSignature ? { color: 'var(--color-primary, #6366f1)' } : undefined}
-              onClick={(e) => docusealOp.current?.toggle(e)}
-            />
-            <OverlayPanel ref={docusealOp} pt={{ content: { style: { padding: 12 } } }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, maxWidth: 280 }}>
-                <InputSwitch
-                  checked={requiresDocusealSignature ?? false}
-                  onChange={(e) => onToggleDocusealSignature(Boolean(e.value))}
-                />
-                <span style={{ fontSize: 12 }}>{td('settingLabel')}</span>
-              </label>
-              <p style={{ fontSize: 11, color: '#64748b', margin: '8px 0 0', maxWidth: 280 }}>{td('settingHint')}</p>
-            </OverlayPanel>
-          </span>
-        )}
         {canPublish && (
           isPublished ? (
             /* Published state: badge + unpublish option */

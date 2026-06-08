@@ -183,6 +183,7 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
     case 'qr':
     case 'barcode':
     case 'signature':
+    case 'docuseal-signature': // DocuSeal signing is PDF-only; DOCX can't carry the field
     case 'subreport':
       throw new UnsupportedElementError(el.type);
 

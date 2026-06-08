@@ -118,6 +118,43 @@ export function computeBarcodeGeometry(value: string, height: number): BarcodeGe
   return { bars, barHeight: Math.max(1, height - 16), text: value };
 }
 
+// ─── Text auto-fit ───────────────────────────────────────────────────────────────
+
+/**
+ * Shrink a font size just enough that `text` fits inside a box of `width`×`height`
+ * (in px/pt) without clipping. Returns the original size when it already fits, and
+ * never grows it. Multi-line content (explicit `\n`) and natural wrapping are both
+ * accounted for. Used so a title that fit on one line in the designer doesn't wrap
+ * into a clipped second row under the PDF engines' (wider) fallback font.
+ *
+ * It's a metrics-free estimate: average glyph advance ≈ 0.52em for proportional
+ * sans-serif, line height ≈ 1.3. Approximate by design — it only ever reduces the
+ * size, so a slightly conservative guess just yields marginally smaller text.
+ */
+export function fitTextFontSize(
+  text: string,
+  opts: { width: number; height: number; fontSize: number; padding?: number; min?: number },
+): number {
+  const base = opts.fontSize;
+  const pad = opts.padding ?? 0;
+  const min = opts.min ?? 6;
+  const availW = opts.width - pad * 2 - 2; // small fudge for borders/rounding
+  const availH = opts.height - pad * 2;
+  if (!text || availW <= 0 || availH <= 0) return base;
+
+  const CHAR_W = 0.52; // average glyph advance per em
+  const LINE_H = 1.3;
+  const hardLines = text.split('\n');
+
+  for (let fs = base; fs >= min; fs -= 0.5) {
+    const charsPerLine = Math.max(1, Math.floor(availW / (fs * CHAR_W)));
+    let lines = 0;
+    for (const hl of hardLines) lines += Math.max(1, Math.ceil((hl.length || 1) / charsPerLine));
+    if (lines * fs * LINE_H <= availH) return fs;
+  }
+  return min;
+}
+
 // ─── User-authored label translation (i18n) ─────────────────────────────────────
 //
 // The designer is authored once but its output is viewed/exported/emailed in

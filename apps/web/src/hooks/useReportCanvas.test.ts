@@ -111,6 +111,30 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
   });
 });
 
+function sigEl(id: string): CanvasElement {
+  return { id, type: 'docuseal-signature', x: 0, y: 0, w: 180, h: 70, locked: false, visible: true, props: {} };
+}
+
+describe('useReportCanvas — DocuSeal signature is unique', () => {
+  it('ADD_ELEMENT ignores a second docuseal-signature', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s1') }));
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s2') }));
+    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'docuseal-signature');
+    expect(sigs.map((e) => e.id)).toEqual(['s1']);
+  });
+
+  it('DUPLICATE_ELEMENT is a no-op for the signature field', () => {
+    const { result } = renderHook(() => useReportCanvas());
+    const pageId = result.current.canvasState.pages[0]!.id;
+    act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s1') }));
+    act(() => result.current.dispatch({ type: 'DUPLICATE_ELEMENT', pageId, elementId: 's1' }));
+    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'docuseal-signature');
+    expect(sigs).toHaveLength(1);
+  });
+});
+
 function presetZone(presetId: string): CanvasZone {
   return { enabled: true, height: 60, elements: [
     { id: 'h1', type: 'text', x: 40, y: 16, w: 300, h: 24, locked: false, visible: true, props: { content: 'T' } },

@@ -9,6 +9,7 @@ import type {
   PageSize,
   PageOrientation,
 } from '@ga10/shared';
+import { hasDocusealSignature } from '@ga10/shared';
 
 // ─── Config types (UI-only, not persisted) ────────────────────────────────────
 
@@ -63,6 +64,7 @@ export type CanvasAction =
   | { type: 'SET_BOUNDING_BOX_SELECTION'; pageId: string; x: number; y: number; w: number; h: number }
   | { type: 'SET_PAGE_SIZE'; pageId: string; size: PageSize }
   | { type: 'SET_ORIENTATION'; pageId: string; orientation: PageOrientation }
+  | { type: 'SET_PAGE_MARGINS'; pageId: string; margins: Partial<{ top: number; right: number; bottom: number; left: number }> }
   | { type: 'ADD_PAGE'; page?: Partial<CanvasPage> }
   | { type: 'DELETE_PAGE'; pageId: string }
   | { type: 'DUPLICATE_PAGE'; pageId: string }
@@ -216,6 +218,9 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     }
 
     case 'ADD_ELEMENT': {
+      // Only one DocuSeal signature field per template — a second add is a no-op
+      // (the palette/drop handlers surface the toast).
+      if (action.element.type === 'docuseal-signature' && hasDocusealSignature(present)) return state;
       const zone = zoneFromPageId(action.pageId);
       if (zone) return pushHistory(state, mapZoneElements(present, zone, (els) => [...els, action.element]));
       return pushHistory(state, mapElements(present, action.pageId, (els) => [...els, action.element]));
@@ -271,6 +276,8 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       const page = present.pages.find((p) => p.id === action.pageId);
       const src = page?.elements.find((e) => e.id === action.elementId);
       if (!src) return state;
+      // The signature field is unique — duplicating it is a no-op (one already exists).
+      if (src.type === 'docuseal-signature') return state;
       const copy: CanvasElement = { ...src, id: uuid(), x: src.x + 16, y: src.y + 16 };
       return pushHistory(
         state,
@@ -458,12 +465,17 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
 
     case 'PASTE_ELEMENTS': {
       if (!state.clipboard?.length) return state;
-      const copies = state.clipboard.map((el) => ({
-        ...el,
-        id: uuid(),
-        x: el.x + 16,
-        y: el.y + 16,
-      }));
+      // Never paste a second DocuSeal signature field if one already exists.
+      const dropSignature = hasDocusealSignature(present);
+      const copies = state.clipboard
+        .filter((el) => !(dropSignature && el.type === 'docuseal-signature'))
+        .map((el) => ({
+          ...el,
+          id: uuid(),
+          x: el.x + 16,
+          y: el.y + 16,
+        }));
+      if (!copies.length) return state;
       return pushHistory(
         state,
         {
@@ -510,6 +522,20 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       return pushHistory(
         state,
         mapPage(present, action.pageId, (p) => ({ ...p, orientation: action.orientation })),
+      );
+
+    case 'SET_PAGE_MARGINS':
+      return pushHistory(
+        state,
+        mapPage(present, action.pageId, (p) => ({
+          ...p,
+          margins: {
+            top: Math.max(0, action.margins.top ?? p.margins.top),
+            right: Math.max(0, action.margins.right ?? p.margins.right),
+            bottom: Math.max(0, action.margins.bottom ?? p.margins.bottom),
+            left: Math.max(0, action.margins.left ?? p.margins.left),
+          },
+        })),
       );
 
     case 'ADD_PAGE': {

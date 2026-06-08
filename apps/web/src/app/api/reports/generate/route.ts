@@ -16,7 +16,8 @@ import { readReportCache, writeReportCache, reportCacheKey } from '@/server/repo
 import type { SystemContext } from '@/server/reports/formula/functions';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
-import { buildParamsValidator } from '@/server/reports/params-validator';
+import { buildParamsValidator, coerceParams } from '@/server/reports/params-validator';
+import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
 import { createHash } from 'node:crypto';
 import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 
@@ -82,13 +83,30 @@ export const POST = withAuth(async ({ req, claims }) => {
 
   // §22.2: validate incoming params against the template's declared parameters
   // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
-  const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+  // Effective params = template.parameters UNION each datasource's own `params`
+  // (deriveTemplateParameters precedence), so a template whose `parameters` column
+  // is stale/empty still validates + coerces + resolves the params its datasources
+  // declare. Static sources declare none, so nothing changes for them.
+  const datasources = (template.datasources as unknown as Datasource[]) ?? [];
+  const paramDefs = effectiveTemplateParameters(datasources, (template.parameters as unknown as ParameterDef[]) ?? []);
   try {
     validateParams(paramDefs, body.params);
   } catch (e) {
     if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
     throw e;
   }
+
+  // Coerce the (string) param values to their declared types so `{{token}}`
+  // interpolation in a datasource `where` yields values Prisma accepts (a number
+  // param on an Int field must become a number, not the string "123").
+  const typedParams: Record<string, unknown> = isParamsMap(body.params)
+    ? Object.fromEntries(
+        Object.entries(body.params).map(([dsId, slice]) => [
+          dsId,
+          coerceParams(paramDefs, slice as Record<string, unknown>),
+        ]),
+      )
+    : coerceParams(paramDefs, body.params);
 
   // Always use the template's current canvasJson (the designer's last saved state).
   // Version snapshots are audit history only; using them would serve stale data when
@@ -115,8 +133,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   // flat params { key: val } and a ParamsMap { dsId: { key: val } }. System vars
   // (currentUser/currentDate) are injected so datasource `where` templates that
   // reference {{currentUser.id}} resolve (P1-5).
-  const datasources = (template.datasources as unknown as Datasource[]) ?? [];
-  const resolvedData = await resolveTemplateData(datasources, body.params, claims.sub, {
+  const resolvedData = await resolveTemplateData(datasources, typedParams, claims.sub, {
     currentUser: { id: claims.sub, email: claims.email },
     currentDate: new Date(),
   });

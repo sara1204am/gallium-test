@@ -1,10 +1,14 @@
-import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
+import type { CanvasElement, CanvasPage, CanvasState, CanvasZone } from '@ga10/shared';
 import {
+  PAGE_SIZES_PT,
   interpolateTokens,
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
   cellValueFor,
+  fitTextFontSize,
+  paginateCanvasTables,
+  tableRowSlice,
 } from '@ga10/shared';
 import React from 'react';
 import {
@@ -62,6 +66,8 @@ function sourceRow(el: CanvasElement, data: Record<string, unknown[]>): Record<s
 
 function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string {
   const source = sourceRow(el, data);
+  // A bound element ALWAYS shows the data (value, or empty when missing) — it must
+  // NOT fall back to the literal `content`/`text` (often a leftover "Texto nuevo").
   if (el.binding) {
     const val = el.binding
       .split('.')
@@ -72,7 +78,7 @@ function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string
             : undefined,
         source,
       );
-    if (val != null) return String(val);
+    return val != null ? String(val) : '';
   }
   // Resolve any {{token}} placeholders in the text against the datasource row so
   // dynamic text matches the backend renderer (finding C-1). System tokens were
@@ -111,16 +117,28 @@ async function renderElement(
 
   switch (el.type) {
     case 'text': {
+      // Auto-fit the font so a one-line title doesn't wrap into a clipped second
+      // row under the PDF font (parity with the backend HTML renderer).
+      const txt = resolveText(el, data);
+      const st = el.style ?? {};
+      const fitted = fitTextFontSize(txt, {
+        width: el.w,
+        height: el.h,
+        fontSize: st.fontSize ?? 12,
+        padding: typeof st.padding === 'number' ? st.padding : 0,
+      });
       return React.createElement(
         PDFText,
-        { key: el.id, style: s },
-        resolveText(el, data),
+        { key: el.id, style: { ...s, fontSize: fitted } as PDFStyle },
+        txt,
       );
     }
 
     case 'table': {
       const dsId = el.props['datasourceId'] as string | undefined;
-      const rows = ((dsId ? data[dsId] : undefined) ?? []) as Record<string, unknown>[];
+      const allRows = ((dsId ? data[dsId] : undefined) ?? []) as Record<string, unknown>[];
+      // Honour the pagination pass: render this slice's rows; totals once, last slice.
+      const { rows, isLastSlice } = tableRowSlice(el, allRows);
 
       type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string };
       const rawCols = (el.props['columns'] as TC[] | undefined) ?? [];
@@ -221,14 +239,15 @@ async function renderElement(
         for (const row of g.rows) bodyRows.push(dataRow(row, ri++));
       }
 
-      // showTotals: a totals row summing numeric/currency columns (real sum).
+      // showTotals: a totals row summing numeric/currency columns (real sum over the
+      // WHOLE dataset), printed once on the last slice.
       const showTotals = Boolean(el.props['showTotals']);
-      const totalsRow = showTotals && rows.length > 0 ? React.createElement(
+      const totalsRow = showTotals && isLastSlice && allRows.length > 0 ? React.createElement(
         View, { key: 'totals', style: { flexDirection: 'row', borderLeftWidth: 0.5, borderTopWidth: 1, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9' } as PDFStyle },
         ...columns.map((col, ci) => {
           const isNum = col.format === 'number' || col.format === 'currency';
           const text = isNum
-            ? fmt(rows.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0), col.format)
+            ? fmt(allRows.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0), col.format)
             : ci === 0 ? 'Total' : '';
           return React.createElement(View, { key: ci, style: cell(colWidths[ci]!) },
             React.createElement(PDFText, { style: txtHdr }, text));
@@ -281,6 +300,21 @@ async function renderElement(
       );
     }
 
+    case 'docuseal-signature': {
+      // Placeholder box for the interactive DocuSeal field — matches the dashed
+      // marker DocuSeal overlays on its signing page (the real widget is added
+      // server-side at submission, not here).
+      const role = String(el.props['signerRole'] ?? '');
+      return React.createElement(
+        View,
+        { key: el.id, style: { ...s, borderWidth: 1.5, borderColor: '#ef4444', borderStyle: 'dashed' } as PDFStyle },
+        React.createElement(PDFText, { key: 'label', style: { fontSize: 10, color: '#b91c1c', position: 'absolute', top: 4, left: 4 } as PDFStyle }, 'Firma'),
+        ...(role
+          ? [React.createElement(PDFText, { key: 'role', style: { fontSize: 8, color: '#9ca3af', position: 'absolute', bottom: 2, left: 4 } as PDFStyle }, role)]
+          : []),
+      );
+    }
+
     case 'shape': {
       return React.createElement(View, { key: el.id, style: s });
     }
@@ -315,7 +349,9 @@ async function renderElement(
       const cW = W - PAD.left - PAD.right;
       const cH = H - PAD.top - PAD.bottom;
 
-      if (rows.length === 0 || !xField || !yField) {
+      // Pie/doughnut can render by counting per category, so they don't require yField.
+      const isPieType = type === 'pie' || type === 'doughnut';
+      if (rows.length === 0 || !xField || (!isPieType && !yField)) {
         return React.createElement(
           View, { key: el.id, style: { ...s, borderWidth: 1, borderColor: '#e5e7eb' } as PDFStyle },
           React.createElement(PDFText, { style: { fontSize: 9, color: '#9ca3af', textAlign: 'center', marginTop: 10 } as PDFStyle }, 'Gráfico — sin datos'),
@@ -490,26 +526,57 @@ async function renderElement(
       // ── Pie / Doughnut ───────────────────────────────────────────────────
       if (type === 'pie' || type === 'doughnut') {
         const grouped = new Map<string, number>();
+        let anyPositive = false;
         for (const r of rows) {
           const k   = String(r[xField] ?? '?');
-          const raw = yField ? Number(r[yField] ?? 0) : 1;
-          grouped.set(k, (grouped.get(k) ?? 0) + (isNaN(raw) ? 1 : raw));
+          const raw = yField ? Number(r[yField]) : NaN;
+          const add = Number.isFinite(raw) ? raw : 0;
+          if (add > 0) anyPositive = true;
+          grouped.set(k, (grouped.get(k) ?? 0) + add);
+        }
+        // No usable numeric yField (empty / non-numeric / all-zero) → count
+        // occurrences per category so the pie still renders.
+        if (!anyPositive) {
+          grouped.clear();
+          for (const r of rows) {
+            const k = String(r[xField] ?? '?');
+            grouped.set(k, (grouped.get(k) ?? 0) + 1);
+          }
         }
         const pieLabels = [...grouped.keys()];
         const pieNums   = [...grouped.values()];
         const total     = pieNums.reduce((a, b) => a + b, 0) || 1;
 
-        // Reserve bottom strip for legend (2-column, ~12pt per row)
-        const legendRows = Math.ceil(pieLabels.length / 2);
-        const legendH    = legendRows * 12 + 8;
-        const pieH       = Math.max(40, H - legendH);
-        const cx = W / 2; const cy = pieH / 2;
-        const R  = Math.min(W, pieH) / 2 - 8;
+        // Legend sits BELOW the pie (default, 2 cols) or BESIDE it (right/left),
+        // and props.showLegend toggles it off. Geometry follows the chosen layout.
+        const showLegend = el.props['showLegend'] !== false;
+        const legendPos = String(el.props['legendPosition'] ?? 'bottom');
+        const sideLegend = showLegend && (legendPos === 'right' || legendPos === 'left');
+        const legendW = Math.min(Math.max(60, W * 0.4), 140);
+        let pieW: number; let pieH: number; let cx: number; let cy: number; let R: number;
+        if (sideLegend) {
+          pieW = Math.max(40, W - legendW); pieH = H;
+          cx = pieW / 2; cy = H / 2;
+          R = Math.min(pieW, H) / 2 - 8;
+        } else if (showLegend) {
+          const legendRows = Math.ceil(pieLabels.length / 2);
+          const legendH = legendRows * 12 + 8;
+          pieW = W; pieH = Math.max(40, H - legendH);
+          cx = W / 2; cy = pieH / 2;
+          R = Math.min(W, pieH) / 2 - 8;
+        } else {
+          pieW = W; pieH = H;
+          cx = W / 2; cy = H / 2;
+          R = Math.min(W, H) / 2 - 8;
+        }
         const inner = type === 'doughnut' ? R * 0.5 : 0;
 
         let angle = -Math.PI / 2;
+        // A slice covering the whole circle becomes an arc that ends where it
+        // starts → renders nothing. Flag it so we draw a real circle instead.
         const slices = pieNums.map((v, i) => {
           const sweep = (v / total) * 2 * Math.PI;
+          const fullCircle = sweep >= 2 * Math.PI - 1e-6;
           const x1 = cx + R * Math.cos(angle);
           const y1 = cy + R * Math.sin(angle);
           const x2 = cx + R * Math.cos(angle + sweep);
@@ -523,28 +590,41 @@ async function renderElement(
             ? `M ${xi1} ${yi1} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} L ${xi2} ${yi2} A ${inner} ${inner} 0 ${large} 0 ${xi1} ${yi1} Z`
             : `M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} Z`;
           angle += sweep;
-          return { d, fill: palette[i % palette.length]!, label: pieLabels[i] ?? '', pct: Math.round((v / total) * 100) };
+          return { d, fullCircle, fill: palette[i % palette.length]!, label: pieLabels[i] ?? '', pct: Math.round((v / total) * 100) };
         });
 
+        const pieSvg = React.createElement(
+          Svg, { key: 'pie', width: pieW, height: pieH },
+          ...slices.map((sl, i) => sl.fullCircle
+            ? React.createElement(SvgCircle, { key: i, cx, cy, r: R, fill: sl.fill, stroke: '#fff', strokeWidth: 0.5 })
+            : React.createElement(Path, { key: i, d: sl.d, fill: sl.fill, stroke: '#fff', strokeWidth: 0.5 })),
+          ...(type === 'doughnut' ? [React.createElement(SvgText, { x: cx, y: cy + 3, fontSize: 8, fill: '#374151', textAnchor: 'middle' as string }, String(rows.length))] : []),
+        );
+
+        const legendView = showLegend ? React.createElement(
+          View, { key: 'legend', style: {
+            flexDirection: sideLegend ? 'column' : 'row',
+            flexWrap: sideLegend ? 'nowrap' : 'wrap',
+            ...(sideLegend ? { width: legendW, justifyContent: 'center' } : { paddingHorizontal: 6, paddingBottom: 4 }),
+          } as PDFStyle },
+          ...slices.map((sl, i) =>
+            React.createElement(
+              View, { key: i, style: { flexDirection: 'row', alignItems: 'center', width: sideLegend ? '100%' : W / 2 - 6, marginBottom: 2 } as PDFStyle },
+              React.createElement(View, { style: { width: 7, height: 7, backgroundColor: sl.fill, borderRadius: 1, marginRight: 3, flexShrink: 0 } as PDFStyle }),
+              React.createElement(PDFText, { style: { fontSize: 7, color: '#374151', flex: 1 } as PDFStyle }, `${sl.label.slice(0, 14)} ${sl.pct}%`),
+            )
+          ),
+        ) : null;
+
+        // Order children by position: left → [legend, pie]; right/bottom → [pie, legend].
+        const pieChildren = sideLegend && legendPos === 'left'
+          ? [legendView, pieSvg]
+          : [pieSvg, ...(legendView ? [legendView] : [])];
+
         return React.createElement(
-          View, { key: el.id, style: { ...s, flexDirection: 'column' } as PDFStyle },
-          // Pie SVG
-          React.createElement(
-            Svg, { width: W, height: pieH },
-            ...slices.map((sl, i) => React.createElement(Path, { key: i, d: sl.d, fill: sl.fill, stroke: '#fff', strokeWidth: 0.5 })),
-            ...(type === 'doughnut' ? [React.createElement(SvgText, { x: cx, y: cy + 3, fontSize: 8, fill: '#374151', textAnchor: 'middle' as string }, String(rows.length))] : []),
-          ),
-          // Legend
-          React.createElement(
-            View, { style: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 6, paddingBottom: 4 } as PDFStyle },
-            ...slices.map((sl) =>
-              React.createElement(
-                View, { key: sl.label, style: { flexDirection: 'row', alignItems: 'center', width: W / 2 - 6, marginBottom: 2 } as PDFStyle },
-                React.createElement(View, { style: { width: 7, height: 7, backgroundColor: sl.fill, borderRadius: 1, marginRight: 3, flexShrink: 0 } as PDFStyle }),
-                React.createElement(PDFText, { style: { fontSize: 7, color: '#374151', flex: 1 } as PDFStyle }, `${sl.label.slice(0, 14)} ${sl.pct}%`),
-              )
-            ),
-          ),
+          View,
+          { key: el.id, style: { ...s, flexDirection: sideLegend ? 'row' : 'column', alignItems: sideLegend ? 'center' : undefined } as PDFStyle },
+          ...pieChildren,
         );
       }
 
@@ -643,14 +723,46 @@ function renderWatermark(text: string): React.ReactElement {
   );
 }
 
+// A header/footer band printed on every page (full width, top or bottom). Zone
+// elements use x/y relative to the band, mirroring the designer's zone rendering.
+async function renderZone(
+  zone: CanvasZone | undefined,
+  data: Record<string, unknown[]>,
+  pageW: number,
+  pageH: number,
+  where: 'header' | 'footer',
+): Promise<React.ReactElement | null> {
+  if (!zone || zone.enabled === false || !zone.elements?.length) return null;
+  const rendered = await Promise.all(zone.elements.map((el) => renderElement(el, data)));
+  const kids = rendered.filter((c): c is React.ReactElement => c !== null);
+  if (kids.length === 0) return null;
+  const h = zone.height ?? 40;
+  const top = where === 'footer' ? pageH - h : 0;
+  return React.createElement(
+    View,
+    { key: where, style: { position: 'absolute', top, left: 0, width: pageW, height: h, overflow: 'hidden' } as PDFStyle },
+    ...kids,
+  );
+}
+
 async function renderPage(
   page: CanvasPage,
   data: Record<string, unknown[]>,
   index: number,
   options: RenderOptions,
+  header: CanvasZone | undefined,
+  footer: CanvasZone | undefined,
 ): Promise<React.ReactElement> {
   const rendered = await Promise.all(page.elements.map((el) => renderElement(el, data)));
   const children = rendered.filter((c): c is React.ReactElement => c !== null);
+
+  const [pwPt, phPt] = PAGE_SIZES_PT[page.size] ?? PAGE_SIZES_PT.A4;
+  const pageW = page.orientation === 'landscape' ? phPt : pwPt;
+  const pageH = page.orientation === 'landscape' ? pwPt : phPt;
+  const headerEl = await renderZone(header, data, pageW, pageH, 'header');
+  const footerEl = await renderZone(footer, data, pageW, pageH, 'footer');
+  if (headerEl) children.push(headerEl);
+  if (footerEl) children.push(footerEl);
 
   if (options.watermark) {
     children.push(renderWatermark(options.watermark));
@@ -673,8 +785,10 @@ export async function generatePdfBuffer(
   resolvedData: Record<string, unknown[]> = {},
   options: RenderOptions = {},
 ): Promise<Buffer> {
+  // Split overflowing tables onto continuation pages first.
+  const paged = paginateCanvasTables(canvas, resolvedData);
   const pages = await Promise.all(
-    canvas.pages.map((page, i) => renderPage(page, resolvedData, i, options)),
+    paged.pages.map((page, i) => renderPage(page, resolvedData, i, options, canvas.header, canvas.footer)),
   );
 
   const doc = React.createElement(Document, null, ...pages);

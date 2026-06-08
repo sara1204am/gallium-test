@@ -245,13 +245,28 @@ services:
       MINIO_BUCKET: ga10-dms
       MINIO_REGION: us-east-1
       # Worker→web internal calls (report-data resolution) reach the host web.
-      NEXT_PUBLIC_APP_URL: http://host.docker.internal:3000
+      # Used both for internal calls AND for the public download link embedded in
+      # delivered emails — on Windows host.docker.internal also resolves from the
+      # host browser, so a single value works for both. Port matches `next dev` (3650).
+      NEXT_PUBLIC_APP_URL: http://host.docker.internal:3650
+      # Browser-reachable base URL for download links in delivered emails. In dev
+      # the recipient opens the mail on the host machine, so localhost:3650 works.
+      # For real external recipients set this to your public domain / tunnel URL.
+      REPORT_PUBLIC_URL: ${REPORT_PUBLIC_URL:-http://localhost:3650}
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-}
       # AI (optional; the F2b docx job does NOT call AI — vision stays in web).
       AI_MODEL: ${AI_MODEL:-}
       AI_KEY: ${AI_KEY:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # SMTP — broadcast/subscription email delivery. Read from the root .env
+      # (Gmail by default). The container reaches Gmail directly; for a local
+      # mailpit sink instead, set SMTP_HOST=host.docker.internal and SMTP_PORT=1026.
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@ga10.local}
     depends_on:
       postgres:
         condition: service_healthy
@@ -264,9 +279,43 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # ------------------------------------------------------------------
+  # DocuSeal — self-hosted e-signature (opt-in).
+  #
+  # The hosted cloud FREE tier (api.docuseal.com) is sandbox-only: it both
+  # BLOCKS iframe embedding AND won't let you actually sign — the signer page
+  # shows only a "Sandbox / Upgrade to Production" wall. Self-hosting removes
+  # both limits (full signing, embeddable, no banner) and is free. Uses the
+  # image's built-in SQLite, so no external DB is needed.
+  #
+  # Usage:
+  #   docker compose --profile docuseal up -d docuseal
+  # Then open http://localhost:3250, create the admin user, copy the API token
+  # (Settings → API) and set it in the root .env:
+  #   DOCUSEAL_URL=http://localhost:3250
+  #   DOCUSEAL_API_KEY=<token from the self-host UI>
+  # The worker runs on the host, so it reaches DocuSeal at localhost:3250, and
+  # the browser loads the returned embed_src from that same origin.
+  docuseal:
+    image: docuseal/docuseal:latest
+    container_name: ga10-docuseal
+    profiles: [docuseal]
+    restart: unless-stopped
+    environment:
+      # Absolute-URL base DocuSeal uses to build signing/embed links.
+      HOST: localhost:3250
+      # Fixed dev key so admin sessions survive container restarts (Rails
+      # secret_key_base — dev-only value, NOT a production secret).
+      SECRET_KEY_BASE: ga10-docuseal-dev-secret-key-base-0000000000000000000000000000000000000000000000000000000000000000
+    ports:
+      - "3250:3000"  # signer UI + API (ga10-namespaced host port; 3000 inside)
+    volumes:
+      - docuseal-data:/data  # SQLite DB + uploaded/signed documents
+
 volumes:
   postgres-data:
   redis-data:
   minio-data:
   tempo-data:
   clamav-data:
+  docuseal-data:

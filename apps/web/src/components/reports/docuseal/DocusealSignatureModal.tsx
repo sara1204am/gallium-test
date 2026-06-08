@@ -22,6 +22,10 @@ interface DocusealSignatureModalProps {
   // Fired whenever the live signature status changes (so a parent can mirror it,
   // e.g. an indicator in the generation dialog).
   onStatusChange?: (status: SignatureState['status']) => void;
+  // Fired right after the signing window is opened (the "Open to sign" button).
+  // Lets a parent dismiss the modal stack — the signed PDF is then recovered via
+  // the template Activity log (pull-reconcile), not this modal.
+  onOpenedForSigning?: () => void;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -33,6 +37,7 @@ export function DocusealSignatureModal({
   onHide,
   onRetry,
   onStatusChange,
+  onOpenedForSigning,
 }: DocusealSignatureModalProps) {
   const t = useTranslations('reports.docuseal');
   const [state, setState] = useState<SignatureState>({ status: 'pending', signUrl: initialSignUrl });
@@ -133,19 +138,25 @@ export function DocusealSignatureModal({
       footer={footer}
     >
       {isPending && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <p style={{ margin: 0, color: '#475569', fontSize: 13 }}>{t('instructions')}</p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center', padding: '8px 0' }}>
+          <p style={{ margin: 0, color: '#475569', fontSize: 13, textAlign: 'center' }}>{t('instructions')}</p>
           {state.signUrl ? (
-            <>
-              <iframe
-                src={state.signUrl}
-                title={t('modalTitle')}
-                style={{ width: '100%', height: 460, border: '1px solid #e2e8f0', borderRadius: 8 }}
-              />
-              <a href={state.signUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
-                {t('openInTab')}
-              </a>
-            </>
+            // DocuSeal's hosted signing page refuses to be embedded in an iframe
+            // (X-Frame-Options / CSP frame-ancestors) unless the account is on a
+            // paid plan with the embedding domain whitelisted. So we open the
+            // signing URL in a new window instead — same approach as the zn45
+            // reference. Status still updates live via WS + polling above.
+            <Button
+              label={t('openInTab')}
+              icon="pi pi-external-link"
+              onClick={() => {
+                if (!state.signUrl) return;
+                window.open(state.signUrl, '_blank', 'noopener,noreferrer,width=1360,height=768');
+                // Dismiss the modal stack — the signer continues in the new window;
+                // the signed PDF surfaces later in the template Activity log.
+                onOpenedForSigning?.();
+              }}
+            />
           ) : (
             <p style={{ margin: 0 }}>{t('statusPending')}</p>
           )}

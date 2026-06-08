@@ -3223,7 +3223,8 @@
         "rowModeAlertTitle": "Mode changed to \"Multiple records\"",
         "rowModeAlertBody": "— the query returned {count} records. Single record requires exactly one.",
         "previewLabel": "Preview",
-        "noRecordsForParams": "The query returned no records for the entered parameters."
+        "noRecordsForParams": "The query returned no records for the entered parameters.",
+        "paramTestValues": "Test values for parameters"
       },
       "rest": {
         "title": "Configure REST API",
@@ -3296,7 +3297,26 @@
         "valuePlaceholder": "Value...",
         "addFilter": "+ Add filter",
         "tooComplex": "The JSON is too complex for visual mode. Edit it manually or clear the filter to go back.",
-        "interpolationHint": "Supports interpolation with {syntax}. For example: {example}"
+        "interpolationHint": "Supports interpolation with {syntax}. For example: {example}",
+        "modeFixed": "Fixed value — click to use a parameter",
+        "modeParam": "Parameter — click to use a fixed value",
+        "paramNamePlaceholder": "parameter name",
+        "paramOptionsPlaceholder": "option1, option2",
+        "matchLabel": "Match",
+        "matchAll": "All conditions",
+        "matchAny": "Any condition",
+        "connectorAnd": "AND",
+        "connectorOr": "OR",
+        "paramBadge": "Parameter",
+        "required": "Required",
+        "removeFilter": "Remove filter",
+        "paramTypes": {
+          "string": "Text",
+          "number": "Number",
+          "date": "Date",
+          "boolean": "Boolean",
+          "enum": "List"
+        }
       },
       "columnManager": {
         "types": {
@@ -3386,6 +3406,8 @@
         "naturalPlaceholder": "Describe what you want to calculate…\nE.g.: \"I want the total profit\", \"calculate the age from birth_date\", \"price × quantity with 16% tax\"",
         "generating": "Generating…",
         "generateFormula": "✨ Generate formula",
+        "naturalInvalid": "That formula can't be processed — invalid form.",
+        "naturalRateLimited": "Too many attempts. Please try again in a moment.",
         "formulaGenerated": "Formula generated",
         "explanationLabel": "Explanation:",
         "suggestedName": "Suggested name:",
@@ -3452,6 +3474,19 @@
         "status": "Status",
         "updated": "Updated",
         "actions": "Actions"
+      },
+      "activity": {
+        "open": "Activity log",
+        "title": "Activity",
+        "loading": "Loading activity…",
+        "empty": "No generations yet.",
+        "columns": {
+          "date": "Date",
+          "user": "User",
+          "status": "Status",
+          "signature": "Signature",
+          "actions": "Actions"
+        }
       },
       "createDialog": {
         "title": "New template",
@@ -3609,10 +3644,13 @@
         "start": "Start",
         "starting": "Starting…",
         "pause": "Pause",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "retry": "Retry {count} failed",
+        "retrying": "Retrying…"
       },
       "toastStarted": "Broadcast started",
       "toastCancelled": "Broadcast cancelled",
+      "toastRetried": "Retrying failed recipients",
       "toastError": "Action failed. Please try again.",
       "confirmCancelTitle": "Cancel broadcast?",
       "confirmCancelMessage": "This stops generating and sending the remaining reports.",
@@ -3738,7 +3776,8 @@
         "publishError": "Failed to publish",
         "unpublished": "Template unpublished",
         "unpublishError": "Failed to unpublish",
-        "previewHeader": "PREVIEW"
+        "previewHeader": "PREVIEW",
+        "docusealSignatureOnlyOne": "Only one DocuSeal signature field is allowed per template."
       },
       "toolbar": {
         "statusSaved": "Saved",
@@ -3747,6 +3786,16 @@
         "toggleGrid": "Show/hide grid",
         "sharedFooter": "Shared footer",
         "changeOrientation": "Change orientation",
+        "margins": "Page margins",
+        "marginsTitle": "Margins (pt)",
+        "marginTop": "Top",
+        "marginRight": "Right",
+        "marginBottom": "Bottom",
+        "marginLeft": "Left",
+        "marginNormal": "Normal",
+        "marginNarrow": "Narrow",
+        "marginWide": "Wide",
+        "marginNone": "None",
         "fitToPage": "Fit to page (Ctrl+0)"
       },
       "onboarding": {
@@ -3779,6 +3828,8 @@
         "elementBarcodeDesc": "CODE128 barcode or other formats",
         "elementSignatureLabel": "Signature",
         "elementSignatureDesc": "Signature block with name and role",
+        "elementDocusealSignatureLabel": "DocuSeal Signature",
+        "elementDocusealSignatureDesc": "Electronic signature field (DocuSeal). Only one per template.",
         "elementPageNumberLabel": "Page number",
         "elementPageNumberDesc": "Automatic page numbering",
         "elementSubreportLabel": "Subreport",
@@ -3952,7 +4003,14 @@
         "visibilityConditionTable": "Display condition (table)",
         "content": "Content",
         "placeholderLabel": "Placeholder",
+        "placeholderHint": "Guide text shown on the canvas only while this element is empty. It is not printed in the generated report.",
         "imageUrl": "Image URL",
+        "imageUpload": "Choose from your computer",
+        "imageFromFile": "Image from file",
+        "imageClear": "Remove",
+        "imageInvalidType": "That file is not an image.",
+        "imageTooLarge": "Image too large (max 2 MB).",
+        "imageReadError": "Could not read the file.",
         "fit": "Fit",
         "fitContain": "Contain",
         "fitCover": "Cover",
@@ -3988,6 +4046,10 @@
         "mainColor": "Main color",
         "showLegend": "Show legend",
         "legendText": "Legend text (Series)",
+        "legendPosition": "Legend position",
+        "legendBottom": "Bottom",
+        "legendRight": "Right",
+        "legendLeft": "Left",
         "seriesNamePlaceholder": "Series name",
         "defaultValue": "Default value",
         "qrDefaultValueTooltip": "If you use the 'Data' tab to make the QR dynamic, this is used as a temporary value. Otherwise, this is the value the QR will hold.",
@@ -4001,6 +4063,8 @@
         "value": "Value",
         "signerName": "Signer name",
         "signerRole": "Role",
+        "docusealRequired": "Required",
+        "docusealFieldHint": "The signer's name and email come from whoever generates the report.",
         "noSpecificProperties": "No specific properties for «{type}»"
       },
       "canvas": {
@@ -4069,6 +4133,8 @@
         "tableMoreRows": "+{count} more rows",
         "signerNamePlaceholder": "Signer Name",
         "signaturePending": "Signature pending",
+        "docusealSignatureLabel": "DocuSeal Signature",
+        "docusealSignatureHint": "Drop where the signer should sign",
         "subreportDefaultName": "Subreport",
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Backend engine only",
@@ -4322,7 +4388,7 @@
       "settingLabel": "Require digital signature (DocuSeal)",
       "settingHint": "When on, generating this report creates a DocuSeal signature request for the person who generated it.",
       "modalTitle": "Sign report",
-      "instructions": "Review and sign the document below. You can also open it in a new tab.",
+      "instructions": "Click the button to open the document in a new window and sign it.",
       "openInTab": "Open to sign",
       "statusPending": "Waiting for your signature…",
       "statusSigned": "Signed",
@@ -4335,7 +4401,8 @@
       "retry": "Regenerate report",
       "close": "Close",
       "completedTitle": "Signature received",
-      "completedBody": "Thanks — you can close this window and return to the app."
+      "completedBody": "Thanks — you can close this window and return to the app.",
+      "closeWindow": "Close window"
     },
     "dataBuilder": {
       "typeStatic": "Static data",

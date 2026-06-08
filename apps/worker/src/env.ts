@@ -25,6 +25,12 @@ const schema = z.object({
   // Worker→web internal calls (resolve report data). Must match web's value.
   INTERNAL_API_SECRET: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().optional(),
+  // Public base URL used ONLY for download links embedded in delivered emails
+  // (broadcast/subscription). Decoupled from NEXT_PUBLIC_APP_URL because that
+  // one must be reachable FROM the worker (host.docker.internal) for internal
+  // calls, whereas this one must be reachable from the RECIPIENT's browser
+  // (e.g. localhost in dev, or the public domain / tunnel URL in prod).
+  REPORT_PUBLIC_URL: z.string().optional(),
   // HMAC secret for outbound report webhooks (subscriptions + broadcasts).
   // Recipients verify the `X-Ga10-Signature` header with this. Falls back to
   // JWT_SECRET if unset so deliveries are always signed.

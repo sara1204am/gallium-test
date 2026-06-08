@@ -237,7 +237,9 @@ export async function runSubscriptionJob(subscriptionId: string): Promise<void> 
 
     // Deliver over the configured channel(s).
     const delivery = sub.delivery as unknown as SubscriptionDelivery;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+    // Recipient-facing link — use the public (browser-reachable) base URL, not
+    // NEXT_PUBLIC_APP_URL (host.docker.internal, only reachable by the worker).
+    const appUrl = process.env.REPORT_PUBLIC_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
     // Public, token-based link (works without an app session — the recipient
     // is not the requester). Falls back to the authed id route if no hash.
     const downloadUrl = completed.hash

@@ -7,6 +7,11 @@ import type { CanvasElement, CanvasState } from '@ga10/shared';
 // Nothing the AI doesn't mention is touched — that's what preserves the user's
 // work. Unknown ids are skipped (reported), never throw.
 
+// NOTE: these inner schemas intentionally do NOT use `.strict()`. The AI commonly
+// emits extra keys (an `id`, a `rotation`, a style like `fontFamily`/`lineHeight`),
+// and a strict schema would reject the WHOLE command with a 500 ("no se pudo
+// aplicar el comando"). Zod's default behaviour STRIPS unknown keys, so we keep
+// the known/typed fields and drop the rest — the applier only reads known fields.
 const elementStyleSchema = z.object({
   fontSize: z.number().optional(),
   fontWeight: z.enum(['normal', 'bold']).optional(),
@@ -18,7 +23,7 @@ const elementStyleSchema = z.object({
   borderColor: z.string().optional(),
   borderRadius: z.number().optional(),
   padding: z.number().optional(),
-}).strict();
+});
 
 // A partial element patch. props/style MERGE; scalar fields REPLACE.
 const elementPatchSchema = z.object({
@@ -31,7 +36,7 @@ const elementPatchSchema = z.object({
   binding: z.string().nullable().optional(),
   props: z.record(z.unknown()).optional(),
   style: elementStyleSchema.optional(),
-}).strict();
+});
 
 const newElementSchema = z.object({
   type: z.enum(['text', 'table', 'chart', 'qr', 'signature', 'page-number', 'image', 'shape', 'barcode', 'subreport', 'conditional']),
@@ -39,17 +44,18 @@ const newElementSchema = z.object({
   props: z.record(z.unknown()).default({}),
   style: elementStyleSchema.optional(),
   binding: z.string().optional(),
-}).strict();
+});
 
 export const canvasOpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('update'), id: z.string().min(1), patch: elementPatchSchema }),
   z.object({ op: z.literal('remove'), id: z.string().min(1) }),
   z.object({ op: z.literal('add'), element: newElementSchema, zone: z.enum(['page', 'header', 'footer']).default('page') }),
-  z.object({ op: z.literal('setTheme'), patch: z.object({ primaryColor: z.string().optional(), fontFamily: z.string().optional() }).strict() }),
+  z.object({ op: z.literal('setTheme'), patch: z.object({ primaryColor: z.string().optional(), fontFamily: z.string().optional() }) }),
 ]);
 export type CanvasOp = z.infer<typeof canvasOpSchema>;
 
-export const canvasOpsSchema = z.object({ ops: z.array(canvasOpSchema).max(50) }).strict();
+// Lenient on extra top-level keys (the AI sometimes adds an `explanation`/`notes`).
+export const canvasOpsSchema = z.object({ ops: z.array(canvasOpSchema).max(50) });
 
 export interface ApplyResult {
   canvas: CanvasState;
@@ -77,6 +83,19 @@ function mapZone(canvas: CanvasState, zone: Zone, fn: (els: CanvasElement[]) => 
   return { ...canvas, [zone]: { ...z, elements: fn(z.elements) } };
 }
 
+// The canvas summary surfaces a text element's value under a `text` key, so the
+// AI tends to write `props.text`. The canonical designer prop is `props.content`
+// (that's what the canvas + live preview read), while the render engines accept
+// both. Fold a freshly-authored `text` into `content` for text elements so the
+// designer/preview show it — otherwise the text was invisible until generation.
+function normalizeTextProps(type: string, props: Record<string, unknown>): Record<string, unknown> {
+  if (type !== 'text' || typeof props['text'] !== 'string') return props;
+  const next = { ...props };
+  next['content'] = next['text'];
+  delete next['text'];
+  return next;
+}
+
 function applyPatch(el: CanvasElement, patch: z.infer<typeof elementPatchSchema>): CanvasElement {
   const next: CanvasElement = { ...el };
   if (patch.x != null) next.x = patch.x;
@@ -86,7 +105,7 @@ function applyPatch(el: CanvasElement, patch: z.infer<typeof elementPatchSchema>
   if (patch.visible != null) next.visible = patch.visible;
   if (patch.locked != null) next.locked = patch.locked;
   if (patch.binding !== undefined) next.binding = patch.binding ?? undefined;
-  if (patch.props) next.props = { ...el.props, ...patch.props };
+  if (patch.props) next.props = normalizeTextProps(el.type, { ...el.props, ...patch.props });
   if (patch.style) next.style = { ...el.style, ...patch.style };
   return next;
 }
@@ -113,7 +132,9 @@ export function applyCanvasOps(canvas: CanvasState, ops: CanvasOp[]): ApplyResul
       const el: CanvasElement = {
         id: `copilot-${Date.now().toString(36)}-${++addCounter}`,
         type: op.element.type, x: op.element.x, y: op.element.y, w: op.element.w, h: op.element.h,
-        locked: false, visible: true, props: op.element.props, style: op.element.style ?? {},
+        locked: false, visible: true,
+        props: normalizeTextProps(op.element.type, op.element.props),
+        style: op.element.style ?? {},
         ...(op.element.binding ? { binding: op.element.binding } : {}),
       };
       next = mapZone(next, op.zone, (els) => [...els, el]);

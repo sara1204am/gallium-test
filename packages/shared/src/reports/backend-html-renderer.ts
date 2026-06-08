@@ -13,24 +13,21 @@
 // long, multi-page reports — no longer drops everything after page 0.
 
 import QRCode from 'qrcode';
-import type { CanvasElement, CanvasPage, CanvasState } from '../types/reports';
+import type { CanvasElement, CanvasPage, CanvasState, CanvasZone } from '../types/reports';
 import {
   resolvePath,
   interpolateTokens,
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
+  fitTextFontSize,
 } from './render-utils';
 import { cellValueFor } from './calc-eval';
+import { paginateCanvasTables, tableRowSlice } from './table-pagination';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
-const PAGE_SIZES: Record<string, [number, number]> = {
-  A3: [841.89, 1190.55],
-  A4: [595.28, 841.89],
-  A5: [419.53, 595.28],
-  Letter: [612, 792],
-  Legal: [612, 1008],
-};
+// Single source of truth shared with the DocuSeal field-area math.
+import { PAGE_SIZES_PT as PAGE_SIZES } from './canvas-elements';
 
 const CHART_PALETTE = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#9333ea'];
 
@@ -73,9 +70,12 @@ function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string
   const dsId = el.props['datasourceId'] as string | undefined;
   const source = firstRow(dsId, data);
 
+  // A bound element ALWAYS shows the data: the resolved value, or empty when it's
+  // missing. It must NOT fall back to the literal `content` (which is often a
+  // leftover default like "Texto nuevo") — data always wins over placeholder text.
   if (el.binding) {
     const val = resolvePath(el.binding, source);
-    if (val != null) return String(val);
+    return val != null ? String(val) : '';
   }
 
   const raw = String(el.props['text'] ?? el.props['content'] ?? '');
@@ -124,7 +124,10 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
   const cW = W - PAD.left - PAD.right;
   const cH = H - PAD.top - PAD.bottom;
 
-  if (rows.length === 0 || !xField || !yField) {
+  // Pie/doughnut can render by counting occurrences per category, so they don't
+  // require a numeric yField (mirrors the designer's chart.js behaviour).
+  const isPieType = type === 'pie' || type === 'doughnut';
+  if (rows.length === 0 || !xField || (!isPieType && !yField)) {
     return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"><text x="${W / 2}" y="${H / 2}" font-size="9" fill="#9ca3af" text-anchor="middle">${escapeHtml('Grafico — sin datos')}</text></svg>`;
   }
 
@@ -134,31 +137,100 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
   const nums = rows.map((r) => Number(r[yField] ?? 0));
   const maxVal = Math.max(...nums, 0.001);
 
+  // Horizontal grid lines + Y-axis value labels (shared by bar & line). Without
+  // these the cartesian charts had no readable scale on either axis.
+  const yTicks = [0.25, 0.5, 0.75, 1]
+    .map((f) => {
+      const gy = PAD.top + cH * (1 - f);
+      return `<line x1="${PAD.left}" y1="${gy}" x2="${PAD.left + cW}" y2="${gy}" stroke="#f3f4f6" stroke-width="0.5"/><text x="${PAD.left - 3}" y="${gy + 3}" font-size="6" fill="#9ca3af" text-anchor="end">${escapeHtml(String(Math.round(maxVal * f)))}</text>`;
+    })
+    .join('');
+
   // ── Pie / Doughnut ──
   if (type === 'pie' || type === 'doughnut') {
     const grouped = new Map<string, number>();
+    let anyPositive = false;
     for (const r of rows) {
       const k = String(r[xField] ?? '?');
-      const raw = Number(r[yField] ?? 0);
-      grouped.set(k, (grouped.get(k) ?? 0) + (isNaN(raw) ? 0 : raw));
+      const raw = yField ? Number(r[yField]) : NaN;
+      const add = Number.isFinite(raw) ? raw : 0;
+      if (add > 0) anyPositive = true;
+      grouped.set(k, (grouped.get(k) ?? 0) + add);
+    }
+    // Fallback: no usable numeric yField (empty, non-numeric, or all-zero values)
+    // → count occurrences per category so the pie still renders instead of being
+    // an invisible set of zero-area slices with only the legend showing.
+    if (!anyPositive) {
+      grouped.clear();
+      for (const r of rows) {
+        const k = String(r[xField] ?? '?');
+        grouped.set(k, (grouped.get(k) ?? 0) + 1);
+      }
     }
     const vals = [...grouped.values()];
     const keys = [...grouped.keys()];
     const total = vals.reduce((a, b) => a + b, 0) || 1;
-    // Reserve a bottom strip for a 2-column legend and shrink the pie above it,
-    // mirroring the @react-pdf frontend engine — otherwise the PDF pie is just
-    // coloured slices with no way to tell what each colour represents.
-    const legendRows = Math.ceil(keys.length / 2);
-    const legendH = legendRows * 12 + 6;
-    const pieH = Math.max(40, H - legendH);
-    const cx = W / 2;
-    const cy = pieH / 2;
-    const R = Math.min(W, pieH) / 2 - 8;
+    // Legend can sit BELOW the pie (default, 2 columns) or BESIDE it (right/left,
+    // single column). Position comes from props.legendPosition; props.showLegend
+    // toggles it off entirely (pie then uses the whole box). The pie geometry is
+    // derived from the chosen layout so slices and legend never overlap — and this
+    // matches what the designer's chart.js preview shows.
+    const showLegend = el.props['showLegend'] !== false;
+    const legendPos = String(el.props['legendPosition'] ?? 'bottom');
+    const sideLegend = showLegend && (legendPos === 'right' || legendPos === 'left');
+    const swatch = (lx: number, ly: number, i: number): string => {
+      const fillC = CHART_PALETTE[i % CHART_PALETTE.length]!;
+      const pct = Math.round((vals[i]! / total) * 100);
+      const label = `${(keys[i] ?? '').slice(0, 16)} ${pct}%`;
+      return `<rect x="${lx}" y="${ly}" width="7" height="7" rx="1" fill="${fillC}"/><text x="${lx + 10}" y="${ly + 6.5}" font-size="6" fill="#374151">${escapeHtml(label)}</text>`;
+    };
+
+    let cx: number;
+    let cy: number;
+    let R: number;
+    let legend = '';
+    if (sideLegend) {
+      const legendW = Math.min(Math.max(60, W * 0.4), 140);
+      const pieAreaW = Math.max(40, W - legendW);
+      const pieX = legendPos === 'left' ? legendW : 0;
+      cx = pieX + pieAreaW / 2;
+      cy = H / 2;
+      R = Math.min(pieAreaW, H) / 2 - 8;
+      const legendX = legendPos === 'left' ? 4 : pieAreaW + 6;
+      const rowH = 13;
+      const startY = Math.max(6, (H - keys.length * rowH) / 2);
+      legend = keys.map((_k, i) => swatch(legendX, startY + i * rowH, i)).join('');
+    } else if (showLegend) {
+      const legendRows = Math.ceil(keys.length / 2);
+      const legendH = legendRows * 12 + 6;
+      const pieH = Math.max(40, H - legendH);
+      cx = W / 2;
+      cy = pieH / 2;
+      R = Math.min(W, pieH) / 2 - 8;
+      legend = keys.map((_k, i) => swatch((i % 2) * (W / 2) + 4, pieH + 2 + Math.floor(i / 2) * 12, i)).join('');
+    } else {
+      cx = W / 2;
+      cy = H / 2;
+      R = Math.min(W, H) / 2 - 8;
+    }
     const inner = type === 'doughnut' ? R * 0.5 : 0;
     let angle = -Math.PI / 2;
     const slices = vals
       .map((v, i) => {
         const sweep = (v / total) * 2 * Math.PI;
+        const fill = CHART_PALETTE[i % CHART_PALETTE.length]!;
+        const title = `<title>${escapeHtml(keys[i] ?? '')}</title>`;
+        // A single slice covering the whole circle would be an arc that ends where
+        // it starts → SVG draws nothing. Emit a real circle (ring for doughnut)
+        // so a one-category pie still shows up.
+        if (sweep >= 2 * Math.PI - 1e-6) {
+          angle += sweep;
+          if (inner > 0) {
+            const ring = `M ${cx - R} ${cy} A ${R} ${R} 0 1 1 ${cx + R} ${cy} A ${R} ${R} 0 1 1 ${cx - R} ${cy} Z M ${cx - inner} ${cy} A ${inner} ${inner} 0 1 0 ${cx + inner} ${cy} A ${inner} ${inner} 0 1 0 ${cx - inner} ${cy} Z`;
+            return `<path d="${ring}" fill="${fill}" fill-rule="evenodd" stroke="#fff" stroke-width="0.5">${title}</path>`;
+          }
+          return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${fill}" stroke="#fff" stroke-width="0.5">${title}</circle>`;
+        }
         const x1 = cx + R * Math.cos(angle);
         const y1 = cy + R * Math.sin(angle);
         const x2 = cx + R * Math.cos(angle + sweep);
@@ -175,20 +247,7 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
           d = `M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} Z`;
         }
         angle += sweep;
-        const fill = CHART_PALETTE[i % CHART_PALETTE.length]!;
-        return `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="0.5"><title>${escapeHtml(keys[i] ?? '')}</title></path>`;
-      })
-      .join('');
-    // Legend: colour swatch + "label NN%" per slice, 2 columns below the pie.
-    const legend = keys
-      .map((k, i) => {
-        const col = i % 2;
-        const lx = col * (W / 2) + 4;
-        const ly = pieH + 2 + Math.floor(i / 2) * 12;
-        const fill = CHART_PALETTE[i % CHART_PALETTE.length]!;
-        const pct = Math.round((vals[i]! / total) * 100);
-        const label = `${k.slice(0, 16)} ${pct}%`;
-        return `<rect x="${lx}" y="${ly}" width="7" height="7" rx="1" fill="${fill}"/><text x="${lx + 10}" y="${ly + 6.5}" font-size="6" fill="#374151">${escapeHtml(label)}</text>`;
+        return `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="0.5">${title}</path>`;
       })
       .join('');
     return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${slices}${legend}</svg>`;
@@ -202,9 +261,20 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
       x: PAD.left + i * step,
       y: PAD.top + cH - (Math.max(0, nums[i]!) / maxVal) * cH,
     }));
+    // Show every Nth X label so they don't overlap (min ~20px per label).
+    const labelEvery = Math.max(1, Math.ceil(20 / step));
+    const maxChars = Math.max(3, Math.floor(step / 3.5));
+    const xLabels = pts
+      .map((p, i) =>
+        i % labelEvery === 0
+          ? `<text x="${p.x}" y="${PAD.top + cH + 10}" font-size="6" fill="#6b7280" text-anchor="middle">${escapeHtml((labels[i] ?? '').slice(0, maxChars))}</text>`
+          : '',
+      )
+      .join('');
+    const areaPath = `M ${pts[0]!.x} ${PAD.top + cH} ${pts.map((p) => `L ${p.x} ${p.y}`).join(' ')} L ${pts[pts.length - 1]!.x} ${PAD.top + cH} Z`;
     const linePath = `M ${pts.map((p) => `${p.x} ${p.y}`).join(' L ')}`;
     const dots = pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${color}"/>`).join('');
-    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}<path d="${linePath}" stroke="${color}" stroke-width="1.5" fill="none"/>${dots}</svg>`;
+    return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}${yTicks}<path d="${areaPath}" fill="${color}" fill-opacity="0.12" stroke="none"/><path d="${linePath}" stroke="${color}" stroke-width="1.5" fill="none"/>${dots}${xLabels}</svg>`;
   }
 
   // ── Bar (default) ──
@@ -226,7 +296,7 @@ function renderChartSvg(el: CanvasElement, data: Record<string, unknown[]>): str
       return `<rect x="${bX}" y="${bY}" width="${barW}" height="${bH}" fill="${color}" rx="1"/>${label}`;
     })
     .join('');
-  return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}${bars}</svg>`;
+  return `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">${axis}${yTicks}${bars}</svg>`;
 }
 
 // ─── QR (synchronous SVG → data URI) ────────────────────────────────────────────
@@ -288,10 +358,14 @@ function formatCell(raw: unknown, format?: string): string {
 
 function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string {
   const dsId = el.props['datasourceId'] as string | undefined;
-  const rows =
+  const allRows =
     ((dsId ? data[dsId] : undefined) as Record<string, unknown>[] | undefined) ??
     (el.props['rows'] as Record<string, unknown>[] | undefined) ??
     [];
+
+  // Honour the pagination pass: render only this slice's rows; totals print once,
+  // on the last slice. Non-paginated tables render every row (isLastSlice=true).
+  const { rows, isLastSlice } = tableRowSlice(el, allRows);
 
   // Columns can be string[] (legacy) or {field, header, format, visible}[].
   const rawCols = (el.props['columns'] as (string | TableColumn)[] | undefined) ?? [];
@@ -303,11 +377,15 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
   const groupBy = el.props['groupBy'] as string | undefined;
   const showTotals = Boolean(el.props['showTotals']);
 
+  // Single-line cells (clip with ellipsis) so each row has a predictable height —
+  // this keeps the pagination row-fit estimate accurate and matches the designer.
+  const cellBase = 'border:0.5px solid #e5e7eb;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0';
+
   const headerHtml = showHeader
     ? `<thead><tr>${columns
         .map(
           (c) =>
-            `<th style="border:0.5px solid #e5e7eb;padding:3px 4px;background:#f1f5f9;text-align:left;font-weight:bold">${escapeHtml(c.header ?? c.field)}</th>`,
+            `<th style="${cellBase};background:#f1f5f9;text-align:left;font-weight:bold">${escapeHtml(c.header ?? c.field)}</th>`,
         )
         .join('')}</tr></thead>`
     : '';
@@ -316,7 +394,7 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
     return `<tr>${columns
       .map(
         (c) =>
-          `<td style="border:0.5px solid #e5e7eb;padding:3px 4px">${escapeHtml(formatCell(cellValueFor(row, c.field, c.expression), c.format))}</td>`,
+          `<td style="${cellBase}">${escapeHtml(formatCell(cellValueFor(row, c.field, c.expression), c.format))}</td>`,
       )
       .join('')}</tr>`;
   }
@@ -339,14 +417,15 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
   }
 
   let totalsHtml = '';
-  if (showTotals) {
+  if (showTotals && isLastSlice && allRows.length > 0) {
+    // Totals sum the WHOLE dataset (not just this page's slice) and print once.
     const totals = columns.map((c, i) => {
-      if (i === 0) return '<td style="border:0.5px solid #e5e7eb;padding:3px 4px;font-weight:bold">Total</td>';
+      if (i === 0) return `<td style="${cellBase};font-weight:bold">Total</td>`;
       if (c.format === 'number' || c.format === 'currency') {
-        const sum = rows.reduce((acc, r) => acc + (Number(r[c.field]) || 0), 0);
-        return `<td style="border:0.5px solid #e5e7eb;padding:3px 4px;font-weight:bold">${escapeHtml(formatCell(sum, c.format))}</td>`;
+        const sum = allRows.reduce((acc, r) => acc + (Number(r[c.field]) || 0), 0);
+        return `<td style="${cellBase};font-weight:bold">${escapeHtml(formatCell(sum, c.format))}</td>`;
       }
-      return '<td style="border:0.5px solid #e5e7eb;padding:3px 4px"></td>';
+      return `<td style="${cellBase}"></td>`;
     });
     totalsHtml = `<tr>${totals.join('')}</tr>`;
   }
@@ -392,8 +471,20 @@ function elementToHtml(
   const css = elementCss(el);
 
   switch (el.type) {
-    case 'text':
-      return `<div style="${css}">${escapeHtml(resolveText(el, data))}</div>`;
+    case 'text': {
+      // Auto-fit: shrink the font just enough that the text fits the box, so a
+      // title that fit on one line in the designer doesn't wrap into a clipped
+      // second row under Puppeteer's (wider) fallback font.
+      const txt = resolveText(el, data);
+      const st = el.style ?? {};
+      const fitted = fitTextFontSize(txt, {
+        width: el.w,
+        height: el.h,
+        fontSize: st.fontSize ?? 12,
+        padding: st.padding ?? 0,
+      });
+      return `<div style="${css};font-size:${fitted}px">${escapeHtml(txt)}</div>`;
+    }
 
     case 'page-number':
       // Honor prefix/suffix/format props (C-1). pageIndex is 0-based.
@@ -443,6 +534,17 @@ function elementToHtml(
       return `<div style="${css};border:1px solid #000000">${nameHtml}<span style="position:absolute;bottom:2px;left:2px;font-size:8px;color:#666666">${escapeHtml(label)}</span></div>`;
     }
 
+    case 'docuseal-signature': {
+      // Interactive DocuSeal signature field. The actual widget is overlaid by
+      // DocuSeal on its hosted signing page; in the rendered PDF we draw a dashed
+      // box at the same x/y/w/h so the printed placeholder matches the overlay.
+      const role = String(el.props['signerRole'] ?? '');
+      const roleHtml = role
+        ? `<span style="position:absolute;bottom:2px;left:4px;font-size:8px;color:#9ca3af">${escapeHtml(role)}</span>`
+        : '';
+      return `<div style="${css};border:1.5px dashed #ef4444;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b91c1c">${escapeHtml('Firma')}${roleHtml}</div>`;
+    }
+
     case 'conditional': {
       const dsId = el.props['datasourceId'] as string | undefined;
       const source = firstRow(dsId, data);
@@ -467,28 +569,53 @@ function elementToHtml(
 
 // ─── Page → HTML ─────────────────────────────────────────────────────────────────
 
+// A header/footer band that prints on EVERY page (top or bottom), full width.
+// Its elements use x/y relative to the band (absolute within it), mirroring how
+// the designer renders the zone. Returns '' when the zone is disabled/empty.
+function zoneToHtml(
+  zone: CanvasZone | undefined,
+  data: Record<string, unknown[]>,
+  pageW: number,
+  pageH: number,
+  index: number,
+  totalPages: number,
+  where: 'header' | 'footer',
+): string {
+  if (!zone || zone.enabled === false || !zone.elements?.length) return '';
+  const h = zone.height ?? 40;
+  const top = where === 'footer' ? pageH - h : 0;
+  const inner = zone.elements.map((el) => elementToHtml(el, data, index, totalPages)).join('\n');
+  return `<div class="report-${where}" style="position:absolute;top:${top}px;left:0;width:${pageW}px;height:${h}px;overflow:hidden">${inner}</div>`;
+}
+
 function pageToHtml(
   page: CanvasPage,
   data: Record<string, unknown[]>,
   index: number,
   totalPages: number,
   font: string,
+  header: CanvasZone | undefined,
+  footer: CanvasZone | undefined,
   watermark?: string,
 ): string {
   let [pw, ph] = PAGE_SIZES[page.size] ?? PAGE_SIZES['A4']!;
   if (page.orientation === 'landscape') [pw, ph] = [ph, pw];
-  const { top = 40, right = 40, bottom = 40, left = 40 } = page.margins;
 
+  // Page elements use ABSOLUTE page coordinates (matching the designer + the
+  // @react-pdf engine) — they are NOT inset by the margins; the margins are a
+  // design guide the author lays content within.
   const elementsHtml = page.elements.map((el) => elementToHtml(el, data, index, totalPages)).join('\n');
+  const headerHtml = zoneToHtml(header, data, pw, ph, index, totalPages, 'header');
+  const footerHtml = zoneToHtml(footer, data, pw, ph, index, totalPages, 'footer');
 
   const watermarkHtml = watermark
     ? `<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg);font-size:72px;color:rgba(150,150,150,0.18);font-weight:bold;pointer-events:none;white-space:nowrap">${escapeHtml(watermark)}</div>`
     : '';
 
   return `<div class="report-page" data-page-${index} style="position:relative;width:${pw}px;height:${ph}px;font-family:${escapeHtml(font)};page-break-after:always;overflow:hidden">
-  <div class="report-content" style="position:absolute;top:${top}px;right:${right}px;bottom:${bottom}px;left:${left}px">
+${headerHtml}
 ${elementsHtml}
-  </div>
+${footerHtml}
   ${watermarkHtml}
 </div>`;
 }
@@ -509,9 +636,10 @@ export function renderCanvasHtml(
   options: RenderCanvasHtmlOptions = {},
 ): string {
   const font = canvas.theme?.fontFamily ?? 'Arial, sans-serif';
-  const allPages = canvas.pages ?? [];
+  // Split overflowing tables onto continuation pages before laying anything out.
+  const allPages = paginateCanvasTables(canvas, data).pages ?? [];
   const pages = allPages
-    .map((page, i) => pageToHtml(page, data, i, allPages.length, font, options.watermark))
+    .map((page, i) => pageToHtml(page, data, i, allPages.length, font, canvas.header, canvas.footer, options.watermark))
     .join('\n');
 
   return `<!DOCTYPE html>

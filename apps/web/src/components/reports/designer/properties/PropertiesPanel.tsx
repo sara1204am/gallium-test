@@ -1,9 +1,11 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { TabView, TabPanel } from 'primereact/tabview';
+import { Button } from 'primereact/button';
 import { InputNumber } from 'primereact/inputnumber';
 import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { ToggleButton } from 'primereact/togglebutton';
 import { Tooltip } from 'primereact/tooltip';
@@ -73,6 +75,80 @@ const labelStyle: React.CSSProperties = {
 // barcode, subreport) style themselves through their Element tab; shapes use the
 // dedicated shape inspector.
 const STYLE_TAB_TYPES = new Set<CanvasElement['type']>(['text', 'page-number', 'signature']);
+
+// ─── Image source field ───────────────────────────────────────────────────────
+
+const IMAGE_MAX_BYTES = 2 * 1024 * 1024; // 2 MB — embedded inline as a data URL
+
+// Image source: a URL field PLUS a "pick from PC" button. The picked file is read
+// as a base64 data URL stored directly in props.src, so it renders the same in the
+// canvas, the live preview and the generated PDF (both engines accept data URLs) —
+// no upload backend needed. Capped to keep the canvas JSON from bloating.
+function ImageSourceField({
+  src,
+  onChange,
+  t,
+}: {
+  src: string;
+  onChange: (src: string) => void;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-picking the same file
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setErr(t('imageInvalidType')); return; }
+    if (file.size > IMAGE_MAX_BYTES) { setErr(t('imageTooLarge')); return; }
+    setErr(null);
+    const reader = new FileReader();
+    reader.onload = () => onChange(String(reader.result ?? ''));
+    reader.onerror = () => setErr(t('imageReadError'));
+    reader.readAsDataURL(file);
+  }
+
+  const isData = src.startsWith('data:');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <InputText
+          value={isData ? '' : src}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={isData ? t('imageFromFile') : 'https://...'}
+          disabled={isData}
+          style={{ ...txtStyle, flex: 1 }}
+        />
+        <Button
+          type="button"
+          icon="pi pi-upload"
+          size="small"
+          outlined
+          tooltip={t('imageUpload')}
+          tooltipOptions={{ position: 'top' }}
+          onClick={() => fileRef.current?.click()}
+          style={{ width: H, height: H, flexShrink: 0, padding: 0 }}
+        />
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={pick} />
+      {err && <span style={{ fontSize: 10, color: 'var(--color-danger)' }}>{err}</span>}
+      {src && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" style={{ maxHeight: 44, maxWidth: '70%', objectFit: 'contain', border: '1px solid var(--color-border)', borderRadius: 4, background: '#fff' }} />
+          <button
+            type="button"
+            onClick={() => { onChange(''); setErr(null); }}
+            style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-secondary)', fontSize: 11 }}
+          >
+            <i className="pi pi-times" style={{ fontSize: 10, marginRight: 3 }} />{t('imageClear')}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Datasource helpers ───────────────────────────────────────────────────────
 
@@ -1243,11 +1319,26 @@ function ElementTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
             <span>{t('content')}</span>
-            <InputText value={String(el.props['content'] ?? '')} onChange={(e) => updateProps({ content: e.target.value })} style={txtStyle} />
+            <InputTextarea
+              // Read both keys (the AI copilot sometimes writes `text`); write the
+              // canonical `content` and drop `text` so the canvas, this field and
+              // the report stay in sync on one source of truth.
+              value={String(el.props['content'] ?? el.props['text'] ?? '')}
+              onChange={(e) => {
+                const { text: _legacyText, ...rest } = el.props;
+                dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...rest, content: e.target.value } } });
+              }}
+              rows={3}
+              autoResize
+              style={{ ...txtStyle, height: 'auto', resize: 'vertical', lineHeight: 1.4 }}
+            />
           </label>
           <label style={labelStyle}>
             <span>{t('placeholderLabel')}</span>
             <InputText value={String(el.props['placeholder'] ?? '')} onChange={(e) => updateProps({ placeholder: e.target.value })} style={txtStyle} />
+            <span style={{ fontSize: 11, color: 'var(--color-text-secondary, #9ca3af)', lineHeight: 1.35, marginTop: 2 }}>
+              {t('placeholderHint')}
+            </span>
           </label>
         </div>
       );
@@ -1257,7 +1348,11 @@ function ElementTab({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
             <span>{t('imageUrl')}</span>
-            <InputText value={String(el.props['src'] ?? '')} onChange={(e) => updateProps({ src: e.target.value })} placeholder="https://..." style={txtStyle} />
+            <ImageSourceField
+              src={String(el.props['src'] ?? '')}
+              onChange={(v) => updateProps({ src: v })}
+              t={t}
+            />
           </label>
           <label style={labelStyle}>
             <span>{t('fit')}</span>
@@ -1555,6 +1650,21 @@ function ElementTab({
                 />
               </label>
             )}
+            {((el.props['showLegend'] as boolean | undefined) !== false) && isPie && (
+              <label style={labelStyle}>
+                <span>{t('legendPosition')}</span>
+                <Dropdown
+                  value={String(el.props['legendPosition'] ?? 'bottom')}
+                  options={[
+                    { label: t('legendBottom'), value: 'bottom' },
+                    { label: t('legendRight'),  value: 'right' },
+                    { label: t('legendLeft'),   value: 'left' },
+                  ]}
+                  onChange={(e) => updateProps({ legendPosition: e.value })}
+                  style={dropStyle} pt={dropPt}
+                />
+              </label>
+            )}
           </div>
         </div>
       );
@@ -1639,6 +1749,27 @@ function ElementTab({
         </div>
       );
 
+    case 'docuseal-signature':
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+          <label style={labelStyle}>
+            <span>{t('signerRole')}</span>
+            <InputText value={String(el.props['signerRole'] ?? '')} onChange={(e) => updateProps({ signerRole: e.target.value })} style={txtStyle} />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('docusealRequired')}</span>
+            <ToggleButton
+              checked={el.props['required'] !== false}
+              onChange={(e) => updateProps({ required: e.value })}
+              onLabel={t('yes')}
+              offLabel={t('no')}
+              style={{ width: 'fit-content' }}
+            />
+          </label>
+          <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', margin: 0 }}>{t('docusealFieldHint')}</p>
+        </div>
+      );
+
     default:
       return (
         <div style={{ padding: 16, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
@@ -1698,7 +1829,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
                 <StyleTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
               </TabPanel>
             )}
-            {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && (
+            {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'docuseal-signature' && (
               <TabPanel header={t('tabData')}>
                 <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </TabPanel>

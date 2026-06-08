@@ -4,7 +4,8 @@ import { json, error } from '@/server/http/response';
 import { whitelistedQueries } from '@/server/reports/queries';
 import { executePrismaQuery } from '@/server/reports/prisma-query';
 import { resolveDatasource } from '@/server/reports/datasource-resolver';
-import type { Datasource } from '@ga10/shared';
+import { coerceParams } from '@/server/reports/params-validator';
+import type { Datasource, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 
@@ -23,6 +24,8 @@ const schema = z.object({
   graphqlQuery: z.string().optional(),
   // params for all types ({{param}} interpolation)
   params:       z.record(z.unknown()).optional().default({}),
+  // declared ParameterDef[] for typing the params (number/date) before interpolation
+  paramDefs:    z.array(z.record(z.unknown())).optional(),
 });
 
 // Runs a datasource query with caller-supplied params and returns up to 50 rows.
@@ -34,12 +37,13 @@ export const POST = withAuth(async (c) => {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return error(400, 'invalid_body', parsed.error.flatten());
 
-  const { type, queryKey, model, where, select, orderBy, take, url, graphqlQuery, params } = parsed.data;
+  const { type, queryKey, model, where, select, orderBy, take, url, graphqlQuery, params, paramDefs } = parsed.data;
+  const typedParams = coerceParams((paramDefs ?? []) as unknown as ParameterDef[], params);
 
   try {
     if (type === 'prisma-query') {
       if (!model) return error(400, 'missing_model');
-      const rows = await executePrismaQuery({ model, where, select, orderBy, take: take ?? 50 }, params, { userId: c.ctx.user!.id });
+      const rows = await executePrismaQuery({ model, where, select, orderBy, take: take ?? 50 }, typedParams, { userId: c.ctx.user!.id });
       return json({ rows: rows.slice(0, 50) });
     }
 

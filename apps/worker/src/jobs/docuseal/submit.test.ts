@@ -40,6 +40,24 @@ describe('createSignatureForReport', () => {
     expect(hubEmit).toHaveBeenCalledWith('user:u1', 'report:signature', { generatedReportId: 'gr1', status: 'pending', signUrl: 'https://sign' });
   });
 
+  it('forwards the signature field (area + role + required) to the submission', async () => {
+    createSubmissionFromPdf.mockResolvedValue({ submissionId: '123', signUrl: 'https://sign' });
+    const field = { area: { x: 0.1, y: 0.2, w: 0.3, h: 0.05, page: 1 }, role: 'Manager', required: true };
+    await createSignatureForReport({ ...base, signatureField: field });
+
+    expect(createSubmissionFromPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ field }),
+    );
+  });
+
+  it('omits the field when no placement was provided (legacy flag-only template)', async () => {
+    createSubmissionFromPdf.mockResolvedValue({ submissionId: '123', signUrl: 'https://sign' });
+    await createSignatureForReport(base);
+    expect(createSubmissionFromPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ field: undefined }),
+    );
+  });
+
   it('records failed + emits failed WS event when DocuSeal throws, never re-throwing', async () => {
     createSubmissionFromPdf.mockRejectedValue(new Error('docuseal down'));
     await expect(createSignatureForReport(base)).resolves.toBeUndefined();

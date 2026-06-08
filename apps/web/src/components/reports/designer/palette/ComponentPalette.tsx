@@ -13,6 +13,7 @@ const ELEMENT_LABEL_KEY: Record<string, string> = {
   qr: 'elementQr',
   barcode: 'elementBarcode',
   signature: 'elementSignature',
+  'docuseal-signature': 'elementDocusealSignature',
   'page-number': 'elementPageNumber',
   subreport: 'elementSubreport',
   shape: 'elementShape',
@@ -23,6 +24,11 @@ export const DRAG_DATA_KEY = 'application/report-element';
 interface Props {
   pageId: string;
   dispatch: React.Dispatch<CanvasAction>;
+  /** True when a DocuSeal signature field is already placed — its palette entry
+   *  is then disabled (only one per template). */
+  signaturePlaced?: boolean;
+  /** Called when the user tries to add a second signature field (for a toast). */
+  onBlockedAdd?: () => void;
 }
 
 // ── Mini SVG previews ─────────────────────────────────────────────────────────
@@ -135,6 +141,7 @@ function PaletteItem({
   label,
   description,
   expanded,
+  disabled = false,
   onDragStart,
   onClick,
 }: {
@@ -142,6 +149,7 @@ function PaletteItem({
   label: string;
   description: string;
   expanded: boolean;
+  disabled?: boolean;
   onDragStart: (e: React.DragEvent) => void;
   onClick: () => void;
 }) {
@@ -150,8 +158,8 @@ function PaletteItem({
   if (expanded) {
     return (
       <div
-        draggable
-        onDragStart={onDragStart}
+        draggable={!disabled}
+        onDragStart={disabled ? (e) => e.preventDefault() : onDragStart}
         onClick={onClick}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -162,10 +170,11 @@ function PaletteItem({
           padding: '7px 6px',
           marginBottom: 2,
           borderRadius: 6,
-          cursor: 'grab',
+          cursor: disabled ? 'not-allowed' : 'grab',
+          opacity: disabled ? 0.45 : 1,
           userSelect: 'none',
-          border: `1px solid ${hovered ? 'var(--color-border)' : 'transparent'}`,
-          background: hovered ? 'var(--color-surface-secondary, #f3f4f6)' : 'transparent',
+          border: `1px solid ${hovered && !disabled ? 'var(--color-border)' : 'transparent'}`,
+          background: hovered && !disabled ? 'var(--color-surface-secondary, #f3f4f6)' : 'transparent',
           transition: 'background 0.1s, border-color 0.1s',
         }}
       >
@@ -204,8 +213,8 @@ function PaletteItem({
   // Compact: icon only + native title tooltip
   return (
     <div
-      draggable
-      onDragStart={onDragStart}
+      draggable={!disabled}
+      onDragStart={disabled ? (e) => e.preventDefault() : onDragStart}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -218,12 +227,13 @@ function PaletteItem({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 6,
-        cursor: 'grab',
+        cursor: disabled ? 'not-allowed' : 'grab',
+        opacity: disabled ? 0.45 : 1,
         userSelect: 'none',
-        border: `1px solid ${hovered ? 'var(--color-border)' : 'transparent'}`,
-        background: hovered ? 'var(--color-surface-secondary, #f3f4f6)' : 'transparent',
+        border: `1px solid ${hovered && !disabled ? 'var(--color-border)' : 'transparent'}`,
+        background: hovered && !disabled ? 'var(--color-surface-secondary, #f3f4f6)' : 'transparent',
         transition: 'background 0.1s, border-color 0.1s',
-        color: hovered ? 'var(--color-primary, #3b82f6)' : 'var(--color-text-secondary)',
+        color: hovered && !disabled ? 'var(--color-primary, #3b82f6)' : 'var(--color-text-secondary)',
       }}
     >
       <i className={et.icon} style={{ fontSize: 16, transition: 'color 0.1s' }} />
@@ -233,8 +243,12 @@ function PaletteItem({
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function ComponentPalette({ pageId, dispatch }: Props) {
+export function ComponentPalette({ pageId, dispatch, signaturePlaced = false, onBlockedAdd }: Props) {
   const t = useTranslations('reports.designer.palette');
+
+  function isDisabled(et: ElementTypeConfig): boolean {
+    return et.type === 'docuseal-signature' && signaturePlaced;
+  }
   // Start expanded=true so SSR and initial client render match, then sync from localStorage.
   const [expanded, setExpanded] = useState(true);
   useEffect(() => {
@@ -250,6 +264,7 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
 
   function handleClick(et: ElementTypeConfig) {
     if (!pageId) return;
+    if (isDisabled(et)) { onBlockedAdd?.(); return; }
     dispatch({
       type: 'ADD_ELEMENT',
       pageId,
@@ -338,6 +353,7 @@ export function ComponentPalette({ pageId, dispatch }: Props) {
               label={keyBase ? t(`${keyBase}Label`) : et.label}
               description={keyBase ? t(`${keyBase}Desc`) : et.description}
               expanded={expanded}
+              disabled={isDisabled(et)}
               onDragStart={(e) => handleDragStart(e, et)}
               onClick={() => handleClick(et)}
             />

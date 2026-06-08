@@ -3223,7 +3223,8 @@
         "rowModeAlertTitle": "Modus auf \"Mehrere Datensätze\" geändert",
         "rowModeAlertBody": "– die Abfrage hat {count} Datensätze zurückgegeben. Einzelner Datensatz erfordert genau einen.",
         "previewLabel": "Vorschau",
-        "noRecordsForParams": "Die Abfrage hat für die eingegebenen Parameter keine Datensätze zurückgegeben."
+        "noRecordsForParams": "Die Abfrage hat für die eingegebenen Parameter keine Datensätze zurückgegeben.",
+        "paramTestValues": "Testwerte für Parameter"
       },
       "rest": {
         "title": "REST API konfigurieren",
@@ -3296,7 +3297,26 @@
         "valuePlaceholder": "Wert...",
         "addFilter": "+ Filter hinzufügen",
         "tooComplex": "Das JSON ist für den visuellen Modus zu komplex. Bearbeiten Sie es manuell oder löschen Sie den Filter, um zurückzukehren.",
-        "interpolationHint": "Unterstützt Interpolation mit {syntax}. Zum Beispiel: {example}"
+        "interpolationHint": "Unterstützt Interpolation mit {syntax}. Zum Beispiel: {example}",
+        "modeFixed": "Fester Wert — klicken, um einen Parameter zu verwenden",
+        "modeParam": "Parameter — klicken, um einen festen Wert zu verwenden",
+        "paramNamePlaceholder": "Parametername",
+        "paramOptionsPlaceholder": "Option1, Option2",
+        "matchLabel": "Erfüllen",
+        "matchAll": "Alle Bedingungen",
+        "matchAny": "Beliebige Bedingung",
+        "connectorAnd": "UND",
+        "connectorOr": "ODER",
+        "paramBadge": "Parameter",
+        "required": "Erforderlich",
+        "removeFilter": "Filter entfernen",
+        "paramTypes": {
+          "string": "Text",
+          "number": "Zahl",
+          "date": "Datum",
+          "boolean": "Boolesch",
+          "enum": "Liste"
+        }
       },
       "columnManager": {
         "types": {
@@ -3386,6 +3406,8 @@
         "naturalPlaceholder": "Beschreiben Sie, was Sie berechnen möchten…\nz. B.: \"Ich möchte den Gesamtgewinn\", \"Alter aus birth_date berechnen\", \"Preis × Menge mit 16 % Steuer\"",
         "generating": "Wird generiert…",
         "generateFormula": "✨ Formel generieren",
+        "naturalInvalid": "Diese Formel kann nicht verarbeitet werden — ungültige Form.",
+        "naturalRateLimited": "Zu viele Versuche. Bitte versuchen Sie es gleich erneut.",
         "formulaGenerated": "Formel generiert",
         "explanationLabel": "Erläuterung:",
         "suggestedName": "Vorgeschlagener Name:",
@@ -3468,7 +3490,20 @@
       "deleteLabel": "Löschen",
       "cancel": "Abbrechen",
       "deleteError": "Die Vorlage konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
-      "publishError": "Der Veröffentlichungsstatus der Vorlage konnte nicht geändert werden."
+      "publishError": "Der Veröffentlichungsstatus der Vorlage konnte nicht geändert werden.",
+      "activity": {
+        "open": "Aktivitätsprotokoll",
+        "title": "Aktivität",
+        "loading": "Aktivität wird geladen…",
+        "empty": "Noch keine Generierungen.",
+        "columns": {
+          "date": "Datum",
+          "user": "Benutzer",
+          "status": "Status",
+          "signature": "Signatur",
+          "actions": "Aktionen"
+        }
+      }
     },
     "subscriptions": {
       "title": "Abonnements",
@@ -3609,7 +3644,9 @@
         "start": "Starten",
         "starting": "Wird gestartet…",
         "pause": "Pausieren",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "retry": "[TODO] Retry {count} failed",
+        "retrying": "[TODO] Retrying…"
       },
       "toastStarted": "Massenversand gestartet",
       "toastCancelled": "Massenversand abgebrochen",
@@ -3709,7 +3746,8 @@
         "optionalSuffix": "(Optional)",
         "manualEmailPlaceholder": "email@example.com",
         "addToListButton": "Zur Liste hinzufügen"
-      }
+      },
+      "toastRetried": "[TODO] Retrying failed recipients"
     },
     "designer": {
       "title": "Berichtsdesigner",
@@ -3720,7 +3758,8 @@
         "publishError": "Veröffentlichung fehlgeschlagen",
         "unpublished": "Veröffentlichung der Vorlage zurückgezogen",
         "unpublishError": "Zurückziehen der Veröffentlichung fehlgeschlagen",
-        "previewHeader": "VORSCHAU"
+        "previewHeader": "VORSCHAU",
+        "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein DocuSeal-Signaturfeld zulässig."
       },
       "toolbar": {
         "statusSaved": "Gespeichert",
@@ -3729,6 +3768,16 @@
         "toggleGrid": "Raster ein-/ausblenden",
         "sharedFooter": "Gemeinsame Fußzeile",
         "changeOrientation": "Ausrichtung ändern",
+        "margins": "Seitenränder",
+        "marginsTitle": "Ränder (pt)",
+        "marginTop": "Oben",
+        "marginRight": "Rechts",
+        "marginBottom": "Unten",
+        "marginLeft": "Links",
+        "marginNormal": "Normal",
+        "marginNarrow": "Schmal",
+        "marginWide": "Breit",
+        "marginNone": "Keine",
         "fitToPage": "An Seite anpassen (Ctrl+0)"
       },
       "onboarding": {
@@ -3768,7 +3817,9 @@
         "elementConditionalLabel": "Bedingung",
         "elementConditionalDesc": "Zeigt oder verbirgt Inhalte basierend auf einer Bedingung",
         "elementShapeLabel": "Form",
-        "elementShapeDesc": "Kasten, Band, Linie oder Ellipse"
+        "elementShapeDesc": "Kasten, Band, Linie oder Ellipse",
+        "elementDocusealSignatureLabel": "DocuSeal-Signatur",
+        "elementDocusealSignatureDesc": "Elektronisches Signaturfeld (DocuSeal). Nur eines pro Vorlage."
       },
       "shortcuts": {
         "title": "Tastenkürzel",
@@ -3934,7 +3985,14 @@
         "visibilityConditionTable": "Anzeigebedingung (Tabelle)",
         "content": "Inhalt",
         "placeholderLabel": "Platzhalter",
+        "placeholderHint": "Hilfetext, der nur auf der Arbeitsfläche angezeigt wird, solange das Element leer ist. Er wird nicht im generierten Bericht gedruckt.",
         "imageUrl": "Bild-URL",
+        "imageUpload": "Vom Computer auswählen",
+        "imageFromFile": "Bild aus Datei",
+        "imageClear": "Entfernen",
+        "imageInvalidType": "Diese Datei ist kein Bild.",
+        "imageTooLarge": "Bild zu groß (max. 2 MB).",
+        "imageReadError": "Datei konnte nicht gelesen werden.",
         "fit": "Anpassung",
         "fitContain": "Einpassen",
         "fitCover": "Ausfüllen",
@@ -3970,6 +4028,10 @@
         "mainColor": "Hauptfarbe",
         "showLegend": "Legende anzeigen",
         "legendText": "Legendentext (Serie)",
+        "legendPosition": "Legendenposition",
+        "legendBottom": "Unten",
+        "legendRight": "Rechts",
+        "legendLeft": "Links",
         "seriesNamePlaceholder": "Seriennname",
         "defaultValue": "Standardwert",
         "qrDefaultValueTooltip": "Wenn Sie den Tab „Daten“ verwenden, um den QR dynamisch zu machen, wird dies als temporärer Wert verwendet. Andernfalls ist dies der Wert, den der QR enthält.",
@@ -3983,7 +4045,9 @@
         "value": "Wert",
         "signerName": "Name des Unterzeichners",
         "signerRole": "Rolle",
-        "noSpecificProperties": "Keine spezifischen Eigenschaften für «{type}»"
+        "noSpecificProperties": "Keine spezifischen Eigenschaften für «{type}»",
+        "docusealRequired": "Erforderlich",
+        "docusealFieldHint": "Name und E-Mail des Unterzeichners stammen von der Person, die den Bericht erstellt."
       },
       "canvas": {
         "pageN": "Seite {n}",
@@ -4054,7 +4118,9 @@
         "subreportDefaultName": "Unterbericht",
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Nur Backend-Engine",
-        "chartSeriesLabel": "Serie"
+        "chartSeriesLabel": "Serie",
+        "docusealSignatureLabel": "DocuSeal-Signatur",
+        "docusealSignatureHint": "Dorthin ziehen, wo unterschrieben werden soll"
       },
       "lineage": {
         "title": "DATENHERKUNFT",
@@ -4415,7 +4481,7 @@
       "settingLabel": "Digitale Signatur erforderlich (DocuSeal)",
       "settingHint": "Wenn aktiviert, erstellt die Berichtsgenerierung eine DocuSeal-Signaturanfrage für die Person, die ihn generiert hat.",
       "modalTitle": "Bericht signieren",
-      "instructions": "Prüfen und signieren Sie das Dokument unten. Sie können es auch in einem neuen Tab öffnen.",
+      "instructions": "Klicken Sie auf die Schaltfläche, um das Dokument in einem neuen Fenster zu öffnen und zu signieren.",
       "openInTab": "Zum Signieren öffnen",
       "statusPending": "Warten auf Ihre Unterschrift…",
       "statusSigned": "Signiert",
@@ -4428,7 +4494,8 @@
       "retry": "Bericht neu generieren",
       "close": "Schließen",
       "completedTitle": "Signatur erhalten",
-      "completedBody": "Danke — Sie können dieses Fenster schließen und zur App zurückkehren."
+      "completedBody": "Danke — Sie können dieses Fenster schließen und zur App zurückkehren.",
+      "closeWindow": "Fenster schließen"
     }
   }
 }

@@ -10,16 +10,19 @@ import { getCsrfToken } from '@/lib/api/client';
 
 type TestStatus = 'incomplete' | 'testing' | 'ok' | 'empty' | 'error' | 'noDatasource';
 
-function PreviewRows({ rows }: { rows: unknown[] }) {
+function PreviewRows({ rows, labelFor }: { rows: unknown[]; labelFor?: Record<string, string> }) {
   const sample = rows.slice(0, 5).filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
   const first = sample[0];
   if (!first) return null;
   const cols = Object.keys(first).slice(0, 6);
+  // Show the human column label (e.g. for a calculated `_calc_…` field) instead of
+  // the raw key, matching the designer/report header.
+  const headerFor = (key: string) => labelFor?.[key] ?? key;
   return (
     <div className="overflow-x-auto">
       <table className="text-xs border-collapse">
         <thead>
-          <tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-gray-500">{c}</th>)}</tr>
+          <tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-gray-500">{headerFor(c)}</th>)}</tr>
         </thead>
         <tbody>
           {sample.map((row, i) => (
@@ -52,6 +55,16 @@ export function ParamsStep({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const complete = allParamsValid(params, values);
+
+  // Map column key → human label so the preview header shows "Margen" instead of
+  // a raw `_calc_…` key (matches the designer/report).
+  const labelFor: Record<string, string> = {};
+  for (const c of datasource?.columns ?? []) {
+    if (c && typeof c === 'object' && 'key' in c) {
+      const col = c as { key: string; label?: string };
+      labelFor[col.key] = col.label ?? col.key;
+    }
+  }
 
   const runTest = useCallback(async () => {
     if (!datasource) { setStatus('noDatasource'); return; }
@@ -119,7 +132,7 @@ export function ParamsStep({
         {status === 'ok' && (
           <div className="space-y-2">
             <p className="text-green-600"><i className="pi pi-check-circle mr-1" />{t('testOk', { count: rows.length })}</p>
-            <PreviewRows rows={rows} />
+            <PreviewRows rows={rows} labelFor={labelFor} />
             <Button label={t('testRetry')} text size="small" onClick={() => void runTest()} />
           </div>
         )}

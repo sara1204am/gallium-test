@@ -8,7 +8,9 @@ import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
 import { DataPreview } from './shared/DataPreview';
 import { WhereBuilder } from './shared/WhereBuilder';
+import { ParamControl } from '../subscription/controls/ParamControl';
 import type { WizardColumn, WizardData } from './wizard.types';
+import type { ParameterDef } from '@ga10/shared';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -96,6 +98,9 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
   const where    = cfg?.where ?? {};
   const orderBy  = cfg?.orderBy ?? [];
   const take     = cfg?.take ?? 200;
+  const params: ParameterDef[] = cfg?.params ?? [];
+  // Test values for the declared params, used to run the preview (like the whitelist flow).
+  const [testParams, setTestParams] = useState<Record<string, string>>({});
 
   // Load Prisma models
   useEffect(() => {
@@ -119,16 +124,25 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
       // transform order by to prisma format
       const prismaOrderBy = orderBy.map(o => ({ [o.field]: o.dir }));
 
+      // Build the test-param map: explicit test value, else the param's default.
+      const previewParams: Record<string, string> = {};
+      for (const p of params) {
+        const v = testParams[p.name] ?? (p.default != null ? String(p.default) : '');
+        if (v !== '') previewParams[p.name] = v;
+      }
+
       const res = await fetch('/api/reports/wizard/prisma-preview', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          model: modelKey, 
-          select, 
-          where, 
-          orderBy: prismaOrderBy.length > 0 ? prismaOrderBy : undefined, 
+        body: JSON.stringify({
+          model: modelKey,
+          select,
+          where,
+          orderBy: prismaOrderBy.length > 0 ? prismaOrderBy : undefined,
           take,
+          params: previewParams,
+          paramDefs: params,
         }),
       });
       const data = await res.json() as PreviewResult;
@@ -264,8 +278,37 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Where Builder */}
           <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
             <label className="text-sm font-medium text-gray-700">{t('filters')}</label>
-            <WhereBuilder fields={currentMeta.fields} value={where} onChange={(w) => updateCfg({ where: w })} />
+            <WhereBuilder
+              fields={currentMeta.fields}
+              value={where}
+              params={params}
+              onChange={(w, p) => updateCfg({ where: w, params: p })}
+            />
           </div>
+
+          {/* Test values for declared parameters (used to run the preview) */}
+          {params.length > 0 && (
+            <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
+              <label className="text-sm font-medium text-gray-700">{t('paramTestValues')}</label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {params.map((p) => (
+                  <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <label style={{ fontSize: 12, minWidth: 120, color: '#374151' }}>
+                      {p.label ?? p.name}
+                      {p.required && <span style={{ color: '#ef4444' }}> *</span>}
+                    </label>
+                    <div style={{ flex: 1 }}>
+                      <ParamControl
+                        param={p}
+                        value={testParams[p.name] ?? ''}
+                        onChange={(v) => setTestParams((prev) => ({ ...prev, [p.name]: v }))}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Order By + TAKE — sólo para múltiples registros */}
           {rowMode === 'multiple' && (

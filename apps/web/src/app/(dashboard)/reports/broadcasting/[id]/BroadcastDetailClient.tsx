@@ -30,6 +30,10 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
   const toast = useToast();
   const { confirmation, showConfirm, handleConfirm, handleCancel: closeConfirm } = useConfirmDelete();
   const [starting, setStarting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+
+  const failedCount = recipients.filter((r) => r.status === 'failed').length;
+  const isTerminal = initialStatus === 'done' || initialStatus === 'failed' || initialStatus === 'cancelled';
 
   function getCsrf() {
     return document.cookie
@@ -54,6 +58,24 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
       toast.error(t('toastError'));
     } finally {
       setStarting(false);
+    }
+  }
+
+  async function handleRetry() {
+    setRetrying(true);
+    const csrf = getCsrf();
+    try {
+      const res = await fetch(`/api/reports/broadcasting/${broadcastId}/retry`, {
+        method: 'POST',
+        headers: csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {},
+      });
+      if (!res.ok) throw new Error('retry_failed');
+      toast.success(t('toastRetried'));
+      router.refresh();
+    } catch {
+      toast.error(t('toastError'));
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -94,6 +116,16 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
           icon="pi pi-play"
           loading={starting}
           onClick={() => void handleStart()}
+        />
+      )}
+
+      {isTerminal && failedCount > 0 && (
+        <Button
+          label={retrying ? t('actions.retrying') : t('actions.retry', { count: failedCount })}
+          icon="pi pi-replay"
+          severity="warning"
+          loading={retrying}
+          onClick={() => void handleRetry()}
         />
       )}
 

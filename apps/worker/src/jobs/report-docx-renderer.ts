@@ -256,6 +256,8 @@ async function renderElement(
       return placeholder('[Codigo de barras — disponible en PDF]');
     case 'signature':
       return placeholder('[Firma digital — disponible en PDF]');
+    case 'docuseal-signature':
+      return placeholder('[Firma DocuSeal — disponible en PDF]');
     case 'subreport':
       return placeholder('[Subreporte — disponible en PDF]');
 

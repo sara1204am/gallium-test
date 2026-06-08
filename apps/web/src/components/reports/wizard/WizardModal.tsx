@@ -119,7 +119,7 @@ function buildDatasource(data: WizardData): Record<string, unknown> | undefined 
       const orderBy = (cfg?.orderBy ?? []).reduce<Record<string, string>>(
         (acc, o) => { acc[o.field] = o.dir; return acc; }, {},
       );
-      return { ...base, model: cfg?.model, select: cfg?.select ?? [], where: cfg?.where ?? {}, orderBy, take: cfg?.take ?? 200 };
+      return { ...base, model: cfg?.model, select: cfg?.select ?? [], where: cfg?.where ?? {}, orderBy, take: cfg?.take ?? 200, params: cfg?.params ?? [] };
     }
     case 'internal':
       return { ...base, queryKey: data.internalConfig?.queryKey };
@@ -154,16 +154,21 @@ export default function WizardModal({ open, onClose }: Props) {
   const [data, setData] = useState<WizardData>(INITIAL_DATA);
   const [nameError, setNameError] = useState('');
   const [finishError, setFinishError] = useState<string | null>(null);
+  // True while the final step is creating the template (empty or AI). Locks all
+  // navigation/close controls so the user can't leave mid-creation.
+  const [creating, setCreating] = useState(false);
 
   const patch = useCallback((updates: Partial<WizardData>) => {
     setData((prev) => ({ ...prev, ...updates }));
   }, []);
 
   function handleClose() {
+    if (creating) return; // don't allow closing while a template is being created
     setStep(0);
     setData(INITIAL_DATA);
     setNameError('');
     setFinishError(null);
+    setCreating(false);
     onClose();
   }
 
@@ -255,7 +260,7 @@ export default function WizardModal({ open, onClose }: Props) {
           outlined
           size="small"
           onClick={handleBack}
-          disabled={step === 0}
+          disabled={step === 0 || creating}
         />
         <div style={{ display: 'flex', gap: 8 }}>
           <Button
@@ -264,6 +269,7 @@ export default function WizardModal({ open, onClose }: Props) {
             severity="secondary"
             size="small"
             onClick={handleClose}
+            disabled={creating}
           />
           {!isLastStep && (
             <Button
@@ -290,8 +296,8 @@ export default function WizardModal({ open, onClose }: Props) {
       modal
       draggable={false}
       resizable={false}
-      closable
-      closeOnEscape={step === 0}
+      closable={!creating}
+      closeOnEscape={step === 0 && !creating}
       pt={{
         content: { style: { padding: '0 24px 8px' } },
         header: { style: { padding: '16px 24px 8px' } },
@@ -343,6 +349,7 @@ export default function WizardModal({ open, onClose }: Props) {
           <WizardStepLayout
             data={data}
             onUpdate={patch}
+            onBusyChange={setCreating}
             onFinish={async (canvasJson) => {
               try {
                 await handleFinish(canvasJson);

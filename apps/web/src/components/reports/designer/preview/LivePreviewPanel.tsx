@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { applyCalcColumns, type CanvasState, type CanvasElement, type Datasource } from '@ga10/shared';
+import { applyCalcColumns, type CanvasState, type CanvasElement, type Datasource, type ParameterDef } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
+import { ParamControl } from '../../subscription/controls/ParamControl';
 import { getCsrfToken } from '@/lib/api/client';
 
 const PT_TO_PX = 1.333;
@@ -73,9 +74,16 @@ function collectDatasourcesByType(
     const ds = resolveDsConfig(rawId, dsMap, datasources);
     if (!ds || seen.has(ds.id)) continue;
     seen.add(ds.id);
+    // Datasources that need user-entered params get an input section. Internal
+    // queries always do (their params come from the whitelist); a prisma-query
+    // only when it declares params (its {{where}} tokens) — otherwise it just
+    // loads on "Actualizar" with no prompt. Without this, a prisma-query with a
+    // required param ran with an empty value and the query failed.
     if (ds.type === 'internal') paramDatasources.push(ds);
-    else if (ds.type === 'prisma-query') prismaQueryDatasources.push(ds);
-    else if (ds.type === 'rest-api' || ds.type === 'graphql') externalDatasources.push(ds);
+    else if (ds.type === 'prisma-query') {
+      if ((ds.params?.length ?? 0) > 0) paramDatasources.push(ds);
+      else prismaQueryDatasources.push(ds);
+    } else if (ds.type === 'rest-api' || ds.type === 'graphql') externalDatasources.push(ds);
   }
   return { paramDatasources, prismaQueryDatasources, externalDatasources };
 }
@@ -90,14 +98,23 @@ function DatasourceParamSection({
   ds,
   values,
   onChange,
+  queryParamsByKey,
 }: {
   ds: Datasource;
   values: Record<string, string>;
   onChange: (dsId: string, params: Record<string, string>) => void;
+  // Whitelisted-query params keyed by queryKey (from /api/reports/queries) — the
+  // source of truth for an internal datasource whose own `params` are empty.
+  queryParamsByKey: Record<string, ParameterDef[]>;
 }) {
   const [open, setOpen] = useState(true);
   const label = ds.name ?? ds.queryKey ?? ds.id;
-  const paramDefs = ds.params ?? [];
+  // Effective defs: explicit datasource params, else the internal query's declared
+  // params — so the preview prompts with the same friendly controls (entity/enum)
+  // as the generate dialog instead of raw key/value boxes.
+  const paramDefs: ParameterDef[] =
+    (ds.params?.length ? ds.params : undefined) ??
+    (ds.type === 'internal' && ds.queryKey ? queryParamsByKey[ds.queryKey] ?? [] : []);
 
   return (
     <div style={{ marginBottom: 6, border: '1px solid var(--color-border)', borderRadius: 4 }}>
@@ -114,17 +131,18 @@ function DatasourceParamSection({
         <div style={{ padding: '4px 6px' }}>
           {paramDefs.length > 0 ? (
             paramDefs.map((p) => (
-              <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
+              <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                 <label style={{ fontSize: 10, minWidth: 70, color: 'var(--color-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.label ?? p.name}>
                   {p.label ?? p.name}
                   {p.required && <span style={{ color: 'var(--color-danger)' }}> *</span>}
                 </label>
-                <input
-                  value={values[p.name] ?? ''}
-                  onChange={(e) => onChange(ds.id, { ...values, [p.name]: e.target.value })}
-                  placeholder={String(p.default ?? '')}
-                  style={{ flex: 1, height: 22, fontSize: 11, padding: '0 4px', border: '1px solid var(--color-border)', borderRadius: 3, background: 'var(--color-bg)' }}
-                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <ParamControl
+                    param={p}
+                    value={values[p.name] ?? ''}
+                    onChange={(v) => onChange(ds.id, { ...values, [p.name]: v })}
+                  />
+                </div>
               </div>
             ))
           ) : (
@@ -218,6 +236,27 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
 
   const [dsParams, setDsParams] = useState<DsParamState>(() => loadPreviewStorage(templateId).dsParams);
 
+  // Declared params per whitelisted query (so an internal datasource with empty
+  // `params` still gets the friendly entity/enum controls). Only fetched when an
+  // internal datasource is present (the only consumer) — keeps mount side-effect
+  // free for templates without one.
+  const hasInternalDs = datasources.some((d) => d.type === 'internal');
+  const [queryParamsByKey, setQueryParamsByKey] = useState<Record<string, ParameterDef[]>>({});
+  useEffect(() => {
+    if (!hasInternalDs) return;
+    let cancelled = false;
+    const req = fetch('/api/reports/queries', { credentials: 'include' });
+    if (!req || typeof req.then !== 'function') return;
+    void req
+      .then((r) => (r.ok ? r.json() : { queries: [] }) as Promise<{ queries: { key: string; params?: ParameterDef[] }[] }>)
+      .then((d) => {
+        if (cancelled) return;
+        setQueryParamsByKey(Object.fromEntries((d.queries ?? []).map((q) => [q.key, q.params ?? []])));
+      })
+      .catch(() => { /* keep empty — falls back to free key/value */ });
+    return () => { cancelled = true; };
+  }, [hasInternalDs]);
+
   // Persist params, mode, and zoom across panel close/reopen
   useEffect(() => {
     try {
@@ -276,7 +315,12 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
         allPreviewDatasources.map(async (ds) => {
           let body: Record<string, unknown>;
           if (ds.type === 'prisma-query') {
-            body = { type: 'prisma-query', model: ds.model, where: ds.where, select: ds.select, orderBy: ds.orderBy };
+            body = {
+              type: 'prisma-query', model: ds.model, where: ds.where, select: ds.select, orderBy: ds.orderBy,
+              // Entered values + their declared defs so {{tokens}} resolve (typed) in the preview.
+              params: dsParams[ds.id] ?? {},
+              paramDefs: ds.params ?? [],
+            };
           } else if (ds.type === 'rest-api') {
             body = { type: 'rest-api', url: ds.url, params: dsParams[ds.id] ?? {} };
           } else if (ds.type === 'graphql') {
@@ -338,6 +382,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                   ds={ds}
                   values={dsParams[ds.id] ?? {}}
                   onChange={handleDsParamChange}
+                  queryParamsByKey={queryParamsByKey}
                 />
               ))}
             </>
@@ -427,6 +472,20 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                 </div>
               );
             })}
+            {/* Page margin guide (matches the designer's safe-area) */}
+            {currentPage?.margins && (
+              <div
+                style={{
+                  position: 'absolute',
+                  pointerEvents: 'none',
+                  top: currentPage.margins.top * PT_TO_PX,
+                  left: currentPage.margins.left * PT_TO_PX,
+                  right: currentPage.margins.right * PT_TO_PX,
+                  bottom: currentPage.margins.bottom * PT_TO_PX,
+                  border: '1px dashed rgba(99,102,241,0.35)',
+                }}
+              />
+            )}
           </div>
         </div>
       </div>

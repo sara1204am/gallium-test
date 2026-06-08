@@ -32,13 +32,16 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
   const messages = useMessages() as Record<string, unknown>;
   const props = element.props as {
     content?: string;
+    text?: string;
     placeholder?: string;
   };
   const s = element.style ?? {};
   const [editing, setEditing] = useState(false);
   const editRef = useRef<HTMLDivElement>(null);
 
-  const rawContent = props.content ?? '';
+  // Accept both `content` (canonical) and `text` (what the AI copilot sometimes
+  // writes) so AI-added text shows on the canvas/preview, not just on generation.
+  const rawContent = props.content ?? props.text ?? '';
 
   // Bind against the element's datasource row (keyed by props.datasourceId),
   // mirroring the backend renderer's resolveText so the preview matches the PDF.
@@ -51,6 +54,10 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
     } else if (mode === 'design') {
       // No data yet (design mode) — show the bound field so the canvas isn't misleading.
       displayContent = `{{${element.binding}}}`;
+    } else {
+      // Preview/real with no value → empty. A bound element shows DATA, never the
+      // leftover literal content (e.g. the default "Texto nuevo").
+      displayContent = '';
     }
   } else if (mode === 'preview') {
     // Resolve the authored text as an i18n key (no-op for normal text), then fill
@@ -84,7 +91,10 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
     if (editRef.current && onUpdate) {
       const newContent = editRef.current.innerText ?? '';
       if (newContent !== rawContent) {
-        onUpdate({ props: { ...element.props, content: newContent } });
+        // Write the canonical `content` and drop any legacy `text` so the value
+        // has a single source of truth (the engines read `text ?? content`).
+        const { text: _legacyText, ...restProps } = element.props as Record<string, unknown>;
+        onUpdate({ props: { ...restProps, content: newContent } });
       }
     }
     setEditing(false);

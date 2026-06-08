@@ -32,6 +32,9 @@ Targeting hints (read the canvas summary fields):
   a "bg" fill, sitting behind its label/value texts. "cambiar/poner el fondo de los
   kpi" → for EVERY such shape emit update style.backgroundColor (do NOT touch the
   texts). If no role:"kpi", treat the shape elements that have a "bg" as the cards.
+- Text elements store their string in props.content (NOT props.text). To add or
+  change a text's words, set props.content. The canvas summary shows it as "text"
+  but you must WRITE it as "content".
 - "el fondo"/"el color de fondo" → style.backgroundColor; "el color"/"el texto" on a
   text → style.color.
 - Adding a chart/table: set props.chartType for charts ("pie","bar","line","scatter")

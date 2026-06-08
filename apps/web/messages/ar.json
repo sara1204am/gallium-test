@@ -3223,7 +3223,8 @@
         "rowModeAlertTitle": "تم تغيير الوضع إلى \"سجلات متعددة\"",
         "rowModeAlertBody": "— أرجع الاستعلام {count} سجل. يتطلب السجل الواحد سجلًا واحدًا بالضبط.",
         "previewLabel": "المعاينة",
-        "noRecordsForParams": "لم يُرجع الاستعلام أي سجلات للمعاملات المُدخلة."
+        "noRecordsForParams": "لم يُرجع الاستعلام أي سجلات للمعاملات المُدخلة.",
+        "paramTestValues": "قيم اختبار للمُعاملات"
       },
       "rest": {
         "title": "إعداد واجهة REST API",
@@ -3296,7 +3297,26 @@
         "valuePlaceholder": "القيمة...",
         "addFilter": "+ إضافة مرشّح",
         "tooComplex": "JSON معقّد جدًا للوضع المرئي. عدّله يدويًا أو امسح المرشّح للرجوع.",
-        "interpolationHint": "يدعم الاستبدال باستخدام {syntax}. على سبيل المثال: {example}"
+        "interpolationHint": "يدعم الاستبدال باستخدام {syntax}. على سبيل المثال: {example}",
+        "modeFixed": "قيمة ثابتة — انقر لاستخدام مُعامل",
+        "modeParam": "مُعامل — انقر لاستخدام قيمة ثابتة",
+        "paramNamePlaceholder": "اسم المُعامل",
+        "paramOptionsPlaceholder": "خيار1، خيار2",
+        "matchLabel": "المطابقة",
+        "matchAll": "كل الشروط",
+        "matchAny": "أي شرط",
+        "connectorAnd": "و",
+        "connectorOr": "أو",
+        "paramBadge": "معامل",
+        "required": "مطلوب",
+        "removeFilter": "إزالة المرشح",
+        "paramTypes": {
+          "string": "نص",
+          "number": "رقم",
+          "date": "تاريخ",
+          "boolean": "منطقي",
+          "enum": "قائمة"
+        }
       },
       "columnManager": {
         "types": {
@@ -3386,6 +3406,8 @@
         "naturalPlaceholder": "صِف ما تريد حسابه…\nمثال: \"أريد إجمالي الربح\"، \"احسب العمر من birth_date\"، \"price × quantity مع ضريبة 16%\"",
         "generating": "جارٍ التوليد…",
         "generateFormula": "✨ توليد صيغة",
+        "naturalInvalid": "تعذّر معالجة هذه الصيغة — صيغة غير صالحة.",
+        "naturalRateLimited": "محاولات كثيرة جدًا. حاول مرة أخرى بعد قليل.",
         "formulaGenerated": "تم توليد الصيغة",
         "explanationLabel": "الشرح:",
         "suggestedName": "الاسم المقترح:",
@@ -3468,7 +3490,20 @@
       "deleteLabel": "حذف",
       "cancel": "إلغاء",
       "deleteError": "تعذّر حذف القالب. يرجى المحاولة مرة أخرى.",
-      "publishError": "تعذّر تغيير حالة نشر القالب."
+      "publishError": "تعذّر تغيير حالة نشر القالب.",
+      "activity": {
+        "open": "سجل النشاط",
+        "title": "النشاط",
+        "loading": "جارٍ تحميل النشاط…",
+        "empty": "لا توجد عمليات إنشاء بعد.",
+        "columns": {
+          "date": "التاريخ",
+          "user": "المستخدم",
+          "status": "الحالة",
+          "signature": "التوقيع",
+          "actions": "الإجراءات"
+        }
+      }
     },
     "subscriptions": {
       "title": "الاشتراكات",
@@ -3609,7 +3644,9 @@
         "start": "بدء",
         "starting": "جارٍ البدء…",
         "pause": "إيقاف مؤقت",
-        "cancel": "إلغاء"
+        "cancel": "إلغاء",
+        "retry": "[TODO] Retry {count} failed",
+        "retrying": "[TODO] Retrying…"
       },
       "toastStarted": "بدأ البث",
       "toastCancelled": "تم إلغاء البث",
@@ -3709,7 +3746,8 @@
         "optionalSuffix": "(اختياري)",
         "manualEmailPlaceholder": "email@example.com",
         "addToListButton": "إضافة إلى القائمة"
-      }
+      },
+      "toastRetried": "[TODO] Retrying failed recipients"
     },
     "designer": {
       "title": "مصمّم التقارير",
@@ -3720,7 +3758,8 @@
         "publishError": "فشل النشر",
         "unpublished": "تم إلغاء نشر القالب",
         "unpublishError": "فشل إلغاء النشر",
-        "previewHeader": "معاينة"
+        "previewHeader": "معاينة",
+        "docusealSignatureOnlyOne": "يُسمح بحقل توقيع DocuSeal واحد فقط لكل قالب."
       },
       "toolbar": {
         "statusSaved": "محفوظ",
@@ -3729,6 +3768,16 @@
         "toggleGrid": "إظهار/إخفاء الشبكة",
         "sharedFooter": "تذييل مشترك",
         "changeOrientation": "تغيير الاتجاه",
+        "margins": "هوامش الصفحة",
+        "marginsTitle": "الهوامش (نقطة)",
+        "marginTop": "أعلى",
+        "marginRight": "يمين",
+        "marginBottom": "أسفل",
+        "marginLeft": "يسار",
+        "marginNormal": "عادي",
+        "marginNarrow": "ضيق",
+        "marginWide": "واسع",
+        "marginNone": "بدون",
         "fitToPage": "ملاءمة الصفحة (Ctrl+0)"
       },
       "onboarding": {
@@ -3768,7 +3817,9 @@
         "elementConditionalLabel": "شرطي",
         "elementConditionalDesc": "يعرض المحتوى أو يخفيه بناءً على شرط",
         "elementShapeLabel": "شكل",
-        "elementShapeDesc": "صندوق أو شريط أو خط أو قطع ناقص"
+        "elementShapeDesc": "صندوق أو شريط أو خط أو قطع ناقص",
+        "elementDocusealSignatureLabel": "توقيع DocuSeal",
+        "elementDocusealSignatureDesc": "حقل توقيع إلكتروني (DocuSeal). واحد فقط لكل قالب."
       },
       "shortcuts": {
         "title": "اختصارات لوحة المفاتيح",
@@ -3934,7 +3985,14 @@
         "visibilityConditionTable": "شرط العرض (جدول)",
         "content": "المحتوى",
         "placeholderLabel": "نص نائب",
+        "placeholderHint": "نص إرشادي يظهر على اللوحة فقط بينما يكون العنصر فارغًا. لا يُطبع في التقرير المُولَّد.",
         "imageUrl": "رابط الصورة",
+        "imageUpload": "اختر من جهازك",
+        "imageFromFile": "صورة من ملف",
+        "imageClear": "إزالة",
+        "imageInvalidType": "هذا الملف ليس صورة.",
+        "imageTooLarge": "الصورة كبيرة جدًا (الحد الأقصى 2 ميجابايت).",
+        "imageReadError": "تعذّرت قراءة الملف.",
         "fit": "الملاءمة",
         "fitContain": "احتواء",
         "fitCover": "تغطية",
@@ -3970,6 +4028,10 @@
         "mainColor": "اللون الرئيسي",
         "showLegend": "إظهار وسيلة الإيضاح",
         "legendText": "نص وسيلة الإيضاح (السلسلة)",
+        "legendPosition": "موضع وسيلة الإيضاح",
+        "legendBottom": "أسفل",
+        "legendRight": "يمين",
+        "legendLeft": "يسار",
         "seriesNamePlaceholder": "اسم السلسلة",
         "defaultValue": "القيمة الافتراضية",
         "qrDefaultValueTooltip": "إذا استخدمت علامة التبويب 'البيانات' لجعل رمز QR ديناميكيًا، فإن هذه القيمة تُستخدم كقيمة مؤقتة. وإلا، فهذه هي القيمة التي سيحملها رمز QR.",
@@ -3983,7 +4045,9 @@
         "value": "القيمة",
         "signerName": "اسم الموقِّع",
         "signerRole": "الصفة",
-        "noSpecificProperties": "لا توجد خصائص محددة لـ «{type}»"
+        "noSpecificProperties": "لا توجد خصائص محددة لـ «{type}»",
+        "docusealRequired": "مطلوب",
+        "docusealFieldHint": "يأتي اسم الموقّع وبريده الإلكتروني من الشخص الذي ينشئ التقرير."
       },
       "canvas": {
         "pageN": "الصفحة {n}",
@@ -4054,7 +4118,9 @@
         "subreportDefaultName": "تقرير فرعي",
         "subreportId": "المعرّف: {id}",
         "subreportBackendOnly": "محرك الخادم الخلفي فقط",
-        "chartSeriesLabel": "السلسلة"
+        "chartSeriesLabel": "السلسلة",
+        "docusealSignatureLabel": "توقيع DocuSeal",
+        "docusealSignatureHint": "أفلِت حيث يجب أن يوقّع الموقّع"
       },
       "lineage": {
         "title": "سلسلة مصدر البيانات",
@@ -4415,7 +4481,7 @@
       "settingLabel": "طلب توقيع رقمي (DocuSeal)",
       "settingHint": "عند التفعيل، يؤدي إنشاء هذا التقرير إلى إنشاء طلب توقيع DocuSeal للشخص الذي أنشأه.",
       "modalTitle": "توقيع التقرير",
-      "instructions": "راجع الوثيقة أدناه ووقِّع عليها. يمكنك أيضًا فتحها في علامة تبويب جديدة.",
+      "instructions": "انقر على الزر لفتح الوثيقة في نافذة جديدة وتوقيعها.",
       "openInTab": "فتح للتوقيع",
       "statusPending": "في انتظار توقيعك…",
       "statusSigned": "موقَّع",
@@ -4428,7 +4494,8 @@
       "retry": "إعادة إنشاء التقرير",
       "close": "إغلاق",
       "completedTitle": "تم استلام التوقيع",
-      "completedBody": "شكرًا — يمكنك إغلاق هذه النافذة والعودة إلى التطبيق."
+      "completedBody": "شكرًا — يمكنك إغلاق هذه النافذة والعودة إلى التطبيق.",
+      "closeWindow": "إغلاق النافذة"
     }
   }
 }

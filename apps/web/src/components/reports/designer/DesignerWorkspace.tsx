@@ -6,6 +6,7 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
+import { hasDocusealSignature } from '@ga10/shared';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
@@ -31,8 +32,6 @@ interface DesignerWorkspaceProps {
   onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
   onPublish?: () => Promise<void>;
   onUnpublish?: () => Promise<void>;
-  requiresDocusealSignature?: boolean;
-  onSaveDocusealSignature?: (value: boolean) => Promise<void>;
 }
 
 export function DesignerWorkspace({
@@ -46,8 +45,6 @@ export function DesignerWorkspace({
   onSaveCanvas,
   onPublish,
   onUnpublish,
-  requiresDocusealSignature,
-  onSaveDocusealSignature,
 }: DesignerWorkspaceProps) {
   const t = useTranslations('reports.designer.workspace');
   const canvas = useReportCanvas(initialCanvasState);
@@ -75,7 +72,9 @@ export function DesignerWorkspace({
   const [showDataSidebar, setShowDataSidebar] = useState(false);
   const [datasources, setDatasources] = useState<Datasource[]>(initialDatasources);
   const [propertiesFirstRender, setPropertiesFirstRender] = useState(true);
-  const [requiresDocuseal, setRequiresDocuseal] = useState(requiresDocusealSignature ?? false);
+  // The interactive DocuSeal signature field is unique per template; its presence
+  // is the single source of truth for requiresDocusealSignature (derived at save).
+  const signaturePlaced = useMemo(() => hasDocusealSignature(canvasState), [canvasState]);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -171,15 +170,9 @@ export function DesignerWorkspace({
     }
   }, [onUnpublish]);
 
-  const handleToggleDocuseal = useCallback(async (value: boolean) => {
-    setRequiresDocuseal(value);
-    try {
-      await onSaveDocusealSignature?.(value);
-      toastRef.current?.show({ severity: 'success', detail: t('saved'), life: 1500 });
-    } catch {
-      setRequiresDocuseal((v) => !v); // revert on failure
-    }
-  }, [onSaveDocusealSignature, t]);
+  const notifySignatureBlocked = useCallback(() => {
+    toastRef.current?.show({ severity: 'warn', detail: t('docusealSignatureOnlyOne'), life: 3000 });
+  }, [t]);
 
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
@@ -238,8 +231,6 @@ export function DesignerWorkspace({
         templateVersion={templateVersion}
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
-        requiresDocusealSignature={requiresDocuseal}
-        onToggleDocusealSignature={handleToggleDocuseal}
       />
 
       {/* AI copilot: natural-language canvas editing (applies validated ops). */}
@@ -250,7 +241,12 @@ export function DesignerWorkspace({
 
       {/* Main area: palette + layers + canvas + properties */}
       <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
-        <ComponentPalette pageId={effectivePageId} dispatch={dispatch} />
+        <ComponentPalette
+          pageId={effectivePageId}
+          dispatch={dispatch}
+          signaturePlaced={signaturePlaced}
+          onBlockedAdd={notifySignatureBlocked}
+        />
         <LayersPanel
           elements={effectiveElements}
           selectedIds={canvasState.selectedElementIds}
@@ -275,9 +271,13 @@ export function DesignerWorkspace({
                   zoom={zoom}
                   onZoomChange={setZoom}
                   activeZone={activeZone}
-                  onDropNewElement={(element: CanvasElement, pageId: string) =>
-                    dispatch({ type: 'ADD_ELEMENT', pageId, element })
-                  }
+                  onDropNewElement={(element: CanvasElement, pageId: string) => {
+                    if (element.type === 'docuseal-signature' && signaturePlaced) {
+                      notifySignatureBlocked();
+                      return;
+                    }
+                    dispatch({ type: 'ADD_ELEMENT', pageId, element });
+                  }}
                   clipboard={clipboard}
                   datasources={datasources}
                 />

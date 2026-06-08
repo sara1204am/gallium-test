@@ -1,7 +1,8 @@
 /**
  * startBroadcast resilience: a recipient whose data fails to resolve must not
  * strand the whole broadcast at "running · 0 sent". The bad recipient is marked
- * failed and the broadcast still finalizes (status: done).
+ * failed and the broadcast still finalizes — as `failed` when no recipient was
+ * delivered, `done` otherwise.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,9 +58,9 @@ describe('startBroadcast', () => {
     expect(db.recUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'failed' }) }),
     );
-    // Broadcast was finalized (status:done), not left running.
+    // Broadcast was finalized (status:failed — every recipient failed), not left running.
     expect(db.bcUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: 'done' }) }),
+      expect.objectContaining({ data: expect.objectContaining({ status: 'failed' }) }),
     );
   });
 

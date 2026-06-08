@@ -6,7 +6,9 @@ import { COOKIE_NAMES } from '@/server/auth/cookies';
 import { prisma } from '@/server/prisma';
 import { enforceForUser } from '@/server/auth/acl';
 import { ForbiddenError } from '@/server/http/errors';
-import type { CanvasState } from '@ga10/shared';
+import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
+import { hasDocusealSignature } from '@ga10/shared';
+import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
 import { DesignerWorkspace } from '@/components/reports/designer/DesignerWorkspace';
 
 const DEFAULT_CANVAS: CanvasState = {
@@ -80,21 +82,30 @@ export default async function DesignerPage(props: {
 
   async function saveCanvas(state: CanvasState, datasources: unknown[]): Promise<void> {
     'use server';
+    // The presence of the interactive DocuSeal signature field on the canvas is
+    // the single source of truth for requiresDocusealSignature — derive it here
+    // so the flag can never drift from what the user actually placed.
+    //
+    // Likewise, template.parameters is derived from each datasource's declared
+    // params (merged with any manual params) so the generation prompt stays in
+    // sync with what the queries' {{tokens}} need.
+    const current = await prisma.reportTemplate.findUnique({
+      where: { id },
+      select: { parameters: true },
+    });
+    const parameters = effectiveTemplateParameters(
+      datasources as Datasource[],
+      (current?.parameters as unknown as ParameterDef[]) ?? [],
+    );
     await prisma.reportTemplate.update({
       where: { id },
       data: {
         canvasJson:  state as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['canvasJson'],
         datasources: datasources as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['datasources'],
+        parameters:  parameters as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['parameters'],
+        requiresDocusealSignature: hasDocusealSignature(state),
         updatedAt:   Date.now() / 1000,
       },
-    });
-  }
-
-  async function saveDocusealSignature(value: boolean): Promise<void> {
-    'use server';
-    await prisma.reportTemplate.update({
-      where: { id },
-      data: { requiresDocusealSignature: value, updatedAt: Date.now() / 1000 },
     });
   }
 
@@ -165,8 +176,6 @@ export default async function DesignerPage(props: {
         onSaveCanvas={saveCanvas}
         onPublish={publishTemplate}
         onUnpublish={unpublishTemplate}
-        requiresDocusealSignature={template.requiresDocusealSignature}
-        onSaveDocusealSignature={saveDocusealSignature}
       />
     </div>
   );
