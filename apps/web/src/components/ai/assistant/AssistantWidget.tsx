@@ -56,7 +56,14 @@ export function AssistantWidget() {
   const toggleExpanded = useAssistantStore((s) => s.toggleExpanded);
 
   const qc = useQueryClient();
-  const settingsQuery = useQuery({ queryKey: ['ai-settings'], queryFn: getAiSettings, staleTime: 60_000 });
+  // retry:false — if /api/ai/settings is unavailable (e.g. migration not yet
+  // applied) the widget degrades to DEFAULT_SETTINGS without retry storms.
+  const settingsQuery = useQuery({
+    queryKey: ['ai-settings'],
+    queryFn: getAiSettings,
+    staleTime: 60_000,
+    retry: false,
+  });
   const settings: AssistantSettings = settingsQuery.data ? dtoToSettings(settingsQuery.data) : DEFAULT_SETTINGS;
 
   const a = useAssistant(role, settings);

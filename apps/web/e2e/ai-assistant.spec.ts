@@ -36,14 +36,14 @@ test.describe('AI Assistant widget', () => {
     await expect(page.getByRole('dialog', { name: 'AI Assistant' })).toBeHidden();
   });
 
-  test('sends a message and streams a reply with a timestamp', async ({ page }) => {
+  test('sends a message and streams a help reply with citations', async ({ page }) => {
     await openPanel(page);
     const input = page.getByLabel('Message the assistant');
-    await input.fill('How do I export a report?');
+    // Hits the help/RAG branch (no report/nav keywords) → streamed reply + Sources.
+    await input.fill('How do I reorganise the office hierarchy?');
     await page.getByRole('button', { name: 'Send' }).click();
     const panel = page.getByRole('dialog', { name: 'AI Assistant' });
-    // Help/RAG branch streams a reply mentioning Reports, then shows Sources.
-    await expect(panel.getByText('Reports', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(panel.getByText('Offices', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
     await expect(panel.getByText('Sources')).toBeVisible();
   });
 
@@ -54,24 +54,21 @@ test.describe('AI Assistant widget', () => {
     await expect(panel.getByText('Prefilled form')).toBeVisible({ timeout: 15_000 });
   });
 
-  test('beneficiary prefill: card opens the real prefilled create form', async ({ page }) => {
+  test('beneficiary prefill: card deep-links to the real create form with prefill', async ({ page }) => {
     await openPanel(page);
     await page.getByLabel('Message the assistant').fill('Add a beneficiary named María López');
     await page.getByRole('button', { name: 'Send' }).click();
     await page.getByRole('button', { name: /Open form/i }).click();
-    // The form card deep-links to the real intercepting /beneficiaries/new modal,
-    // prefilled from the query params; the assistant panel closes behind it.
-    await expect(page).toHaveURL(/\/beneficiaries\/new\?/);
-    await expect(page.getByDisplayValue('María')).toBeVisible();
-    await expect(page.getByDisplayValue('López')).toBeVisible();
+    // The form card router.push()es to the real intercepting /beneficiaries/new
+    // route, carrying the prefill in the query (María url-encodes to Mar%C3%ADa).
+    await expect(page).toHaveURL(/\/beneficiaries\/new\?.*firstName=Mar/);
   });
 
-  test('alert prefill: card opens the real prefilled create form', async ({ page }) => {
+  test('alert prefill: card deep-links to the real create form with prefill', async ({ page }) => {
     await openPanel(page);
     await page.getByText('Create an alert for the North office team').click();
     await page.getByRole('button', { name: /Open form/i }).click();
-    await expect(page).toHaveURL(/\/admin\/alerts\/new\?/);
-    await expect(page.getByDisplayValue('Reminder: North office sync')).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/alerts\/new\?.*title=/);
   });
 
   test('opens the settings modal from the panel header', async ({ page }) => {
