@@ -31,10 +31,13 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
   return (
     <div className="field">
       {label && (
-        <label className="field-label" htmlFor={id}>
-          <span>{label}</span>
+        // The label row keeps the optional aside (e.g. a "Forgot?" link) OUTSIDE
+        // the <label> so it never leaks into the input's accessible name — the
+        // field must announce as just "Password", not "Password Forgot?".
+        <div className="field-label">
+          <label htmlFor={id}>{label}</label>
           {labelAside && <span className="label-aside">{labelAside}</span>}
-        </label>
+        </div>
       )}
       <div className={`input-wrap${halo ? ' focus-halo' : ''}`}>
         {icon && (

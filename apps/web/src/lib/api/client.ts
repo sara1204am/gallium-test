@@ -2,6 +2,8 @@
 // All requests use same-origin cookies (ga10_token / ga10_refresh are HttpOnly;
 // the browser attaches them automatically with `credentials: 'include'`).
 
+import { isPublicPage } from '@/lib/auth/public-pages';
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public details?: unknown) {
     super(code);
@@ -28,12 +30,12 @@ function readCookie(name: string): string | null {
 
 // Redirect to the appropriate login page preserving the current path as
 // ?next= so the user is returned here after re-authentication.
-// Guard: skip if we are already on a login page (e.g. wrong-password 401).
+// Guard: skip if we are already on a public page (e.g. wrong-password 401 on
+// /login, or a background 401 on /reset-password/<token>).
 export function redirectOnUnauthorized(): void {
   if (typeof window === 'undefined') return;
   const { pathname, search } = window.location;
-  const onLoginPage = pathname === '/login' || pathname === '/portal/login';
-  if (onLoginPage) return;
+  if (isPublicPage(pathname)) return;
   const isPortal = pathname.startsWith('/portal');
   const next = encodeURIComponent(pathname + search);
   window.location.replace(`${isPortal ? '/portal/login' : '/login'}?next=${next}`);

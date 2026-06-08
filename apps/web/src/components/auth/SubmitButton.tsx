@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 interface SubmitButtonProps {
@@ -27,9 +27,18 @@ export function SubmitButton({
   type = 'submit',
   onClick,
 }: SubmitButtonProps) {
+  // Progressive enhancement: stay a plain `type="button"` until the form has
+  // hydrated and its React onSubmit handler is attached. Submitting before
+  // then would fall back to the browser's native GET submission, reloading the
+  // page with the form fields — including the password — serialized into the
+  // URL query string. Once mounted we restore the real submit type.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const effectiveType = hydrated ? type : 'button';
+
   return (
     <button
-      type={type}
+      type={effectiveType}
       onClick={onClick}
       disabled={disabled || loading}
       className={`btn btn-primary${pulse && !loading && !disabled ? ' pulse' : ''}`}
