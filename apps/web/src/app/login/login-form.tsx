@@ -52,7 +52,12 @@ export function LoginForm() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    // Dev convenience: prefill the seeded super_admin so /admin/system-settings
+    // is one click away. Never prefilled in production builds.
+    defaultValues: {
+      email: process.env.NODE_ENV === 'production' ? '' : 'super_admin@example.com',
+      password: '',
+    },
   });
 
   // One-shot CTA pulse for the first 1.7s after mount.
