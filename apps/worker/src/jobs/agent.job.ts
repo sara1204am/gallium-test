@@ -92,6 +92,50 @@ function executeAgentTool(
   return { result: JSON.stringify({ tool: toolId, args, status: 'executed' }) };
 }
 
+// search_records → REAL beneficiary lookup in the DB → record cards carrying the
+// actual /beneficiaries/<id> deep-link (so "open the record for X" navigates to
+// a real record). Falls back to the filtered-list card on no match / error.
+async function searchRecordCards(args: Record<string, unknown>): Promise<AgentCard[]> {
+  const query = String(args.query ?? '').trim();
+  const entity = String(args.entity ?? 'beneficiary').toLowerCase();
+  const listFallback = (): AgentCard[] => {
+    const c = cardForToolCall('search_records', args);
+    return c ? [c] : [];
+  };
+  if (!query || entity.startsWith('alert')) return listFallback();
+  try {
+    const terms = query.split(/\s+/).filter(Boolean);
+    const rows = await prisma.beneficiary.findMany({
+      where: {
+        softDelete: false,
+        AND: terms.map((term) => ({
+          OR: [
+            { firstName: { contains: term, mode: 'insensitive' as const } },
+            { lastName: { contains: term, mode: 'insensitive' as const } },
+            { email: { contains: term, mode: 'insensitive' as const } },
+          ],
+        })),
+      },
+      select: { id: true, firstName: true, lastName: true, email: true },
+      take: 5,
+    });
+    if (rows.length === 0) return listFallback();
+    return rows.map(
+      (r): AgentCard => ({
+        type: 'record',
+        title: [r.firstName, r.lastName].filter(Boolean).join(' ') || r.email || r.id,
+        sub: r.email ?? undefined,
+        dest: `/beneficiaries/${r.id}`,
+        icon: 'pi-user',
+        cta: 'Open',
+      }),
+    );
+  } catch (err) {
+    logger.warn({ err }, 'agent.job: beneficiary search failed; using list fallback');
+    return listFallback();
+  }
+}
+
 // ─── Agent Worker ─────────────────────────────────────────────────────────────
 
 export interface AgentJobData {
@@ -164,6 +208,18 @@ export const agentWorker = new Worker<AgentJobData>(
         let args: Record<string, unknown> = {};
         try { args = JSON.parse(tc.function.arguments) as Record<string, unknown>; }
         catch { args = {}; }
+
+        // search_records does a real DB lookup → record cards with real IDs.
+        if (tc.function.name === 'search_records') {
+          const found = await searchRecordCards(args);
+          cards.push(...found);
+          const resultText = found.length
+            ? `Found ${found.length} matching record(s): ${found.map((c) => c.title).join('; ')}`
+            : 'No matching records found.';
+          executedToolCalls.push({ name: tc.function.name, args, result: resultText });
+          messages.push({ role: 'tool', content: resultText, tool_call_id: tc.id });
+          continue;
+        }
 
         const execResult = executeAgentTool(tc.function.name, args, false);
 

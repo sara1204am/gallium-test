@@ -31,9 +31,10 @@ export const AGENT_TOOLS: AgentTool[] = [
   {
     id: 'search_records',
     name: 'search_records',
-    description: 'Offer to open a record list filtered by a search query (does not return specific IDs).',
+    description:
+      "Find records (beneficiaries) by name or email and return the matching ones to open. Use for 'find / open the record for <name>'.",
     parameters: {
-      query: { type: 'string', description: 'What to search for, e.g. a person name', required: true },
+      query: { type: 'string', description: 'Name or email to search for, e.g. "Juan Pérez"', required: true },
       entity: { type: 'string', description: "Either 'beneficiary' (default) or 'alert'" },
     },
     irreversible: false,
