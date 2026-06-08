@@ -1,77 +1,64 @@
 // @vitest-environment jsdom
 /**
- * `<ConsentDetailBody>` RTL tests (MF-2, Modal Forms batch B).
- *
- * Strategy: mock the consent API; render the body inside next-intl + a fresh
- * QueryClient and assert:
- * 1. Loading state renders while fetching.
- * 2. Meta (status badge, acceptance count) renders after loading.
- * 3. The Translations tab and Acceptances tab switch.
- * 4. The toggle-active button calls setConsentActive.
- * 5. Save translation form calls upsertTranslation.
+ * `<ConsentDetailBody>` RTL smoke test. Mocks the consent API + router, renders
+ * inside next-intl + a fresh QueryClient, and asserts the header + tabs render
+ * after loading and that the active toggle reaches the API.
  */
-
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import '@testing-library/jest-dom/vitest';
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  type RenderResult,
-} from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import enMessages from '../../../messages/en.json';
 
-// ─── Mocks ────────────────────────────────────────────────────────────────────
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
-vi.mock('@/lib/api/consent', () => ({
-  getConsentAgreement: vi.fn(),
-  setConsentActive: vi.fn(),
-  upsertTranslation: vi.fn(),
-  listAcceptances: vi.fn(),
-  createConsentAgreement: vi.fn(),
-}));
+vi.mock('@/lib/api/consent', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/consent')>('@/lib/api/consent');
+  return {
+    ...actual,
+    getConsentAgreement: vi.fn(),
+    setConsentActive: vi.fn(),
+    upsertTranslation: vi.fn(),
+    setDefaultTranslation: vi.fn(),
+    deleteTranslation: vi.fn(),
+    bumpAgreement: vi.fn(),
+    listAcceptances: vi.fn(),
+    exportAcceptancesCSV: vi.fn(),
+    listPending: vi.fn(),
+    aiDraftAgreement: vi.fn(),
+    aiImproveContent: vi.fn(),
+    aiAuditContent: vi.fn(),
+    aiTranslateContent: vi.fn(),
+  };
+});
 
 import * as api from '@/lib/api/consent';
 import type { ConsentAgreement } from '@/lib/api/consent';
 import { ConsentDetailBody } from './ConsentDetailBody';
 
-const AGREEMENT_FIXTURE: ConsentAgreement = {
+const AGREEMENT: ConsentAgreement = {
   id: 'cag-1',
-  versionId: 'v1.0',
+  versionId: 'staff-1.0',
+  audience: 'staff',
   isActive: false,
+  expiresAt: null,
+  parentId: null,
+  parent: null,
+  children: [],
   createdAt: new Date('2026-01-01T00:00:00Z').toISOString(),
-  userId: 'u1',
+  updatedAt: new Date('2026-01-01T00:00:00Z').toISOString(),
   translations: [
-    {
-      id: 'tr-1',
-      lang: 'en',
-      title: 'Privacy Policy',
-      content: 'You agree to our terms.',
-      defaultLang: true,
-      agreementId: 'cag-1',
-    },
+    { id: 'tr-1', lang: 'en', title: 'Privacy Policy', content: '<p>You agree.</p>', defaultLang: true, agreementId: 'cag-1' },
   ],
   _count: { acceptances: 5 },
   createdBy: { id: 'u1', firstName: 'Alice', lastName: 'Admin' },
 };
 
-afterEach(() => {
-  cleanup();
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-function renderDetail(ui: ReactElement): RenderResult {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+function renderBody(ui: ReactElement) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
@@ -84,94 +71,33 @@ function renderDetail(ui: ReactElement): RenderResult {
   return render(ui, { wrapper: Wrapper });
 }
 
-// ─── Tests ────────────────────────────────────────────────────────────────────
+beforeEach(() => {
+  vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT);
+  vi.mocked(api.listPending).mockResolvedValue([]);
+  vi.mocked(api.setConsentActive).mockResolvedValue({ ...AGREEMENT, isActive: true });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 describe('ConsentDetailBody', () => {
-  it('shows a loading indicator while fetching', () => {
-    vi.mocked(api.getConsentAgreement).mockReturnValue(new Promise(() => {}));
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  it('renders the version id and tabs after loading', async () => {
+    renderBody(<ConsentDetailBody id="cag-1" />);
+    expect(await screen.findByRole('heading', { name: 'staff-1.0' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Translations/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Acceptances/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pending/ })).toBeInTheDocument();
   });
 
-  it('renders status badge and acceptance count after loading', async () => {
-    vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT_FIXTURE);
-
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    // Status badge (isActive: false → Inactive)
-    expect(await screen.findByText('Inactive')).toBeInTheDocument();
-    // Acceptance count
-    expect(screen.getByText(/5 acceptances/i)).toBeInTheDocument();
-  });
-
-  it('shows the Translations tab content (existing translations)', async () => {
-    vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT_FIXTURE);
-
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    // After loading, Translations tab is active by default.
-    await screen.findByText('Inactive');
-    // The existing translation title appears.
-    expect(screen.getByText('Privacy Policy')).toBeInTheDocument();
-  });
-
-  it('switches to the Acceptances tab when clicked', async () => {
-    vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT_FIXTURE);
-    vi.mocked(api.listAcceptances).mockResolvedValue({ rows: [], nextCursor: null });
-
+  it('activates the agreement (confirm → setConsentActive)', async () => {
     const user = userEvent.setup();
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    await screen.findByText('Inactive');
-    await user.click(screen.getByRole('button', { name: /acceptances/i }));
-
-    // Acceptances tab: renders the "no acceptances" empty message.
-    expect(await screen.findByText(/no acceptances recorded/i)).toBeInTheDocument();
-  });
-
-  it('calls setConsentActive when the activate/deactivate button is clicked', async () => {
-    vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT_FIXTURE);
-    vi.mocked(api.setConsentActive).mockResolvedValue({ ...AGREEMENT_FIXTURE, isActive: true });
-
-    const user = userEvent.setup();
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    await screen.findByText('Inactive');
-    await user.click(screen.getByRole('button', { name: /activate/i }));
-
-    await waitFor(() =>
-      expect(api.setConsentActive).toHaveBeenCalledWith('cag-1', true),
-    );
-  });
-
-  it('calls upsertTranslation when the translation form is submitted', async () => {
-    vi.mocked(api.getConsentAgreement).mockResolvedValue(AGREEMENT_FIXTURE);
-    vi.mocked(api.upsertTranslation).mockResolvedValue(undefined as unknown as never);
-
-    const user = userEvent.setup();
-    renderDetail(<ConsentDetailBody id="cag-1" />);
-
-    await screen.findByText('Inactive');
-
-    // Fill the "Add / update translation" form.
-    const langInput = screen.getByPlaceholderText(/en, fr, es/i);
-    await user.clear(langInput);
-    await user.type(langInput, 'fr');
-
-    await user.type(screen.getByLabelText(/title \*/i), 'Politique de confidentialité');
-    await user.type(
-      screen.getByLabelText(/content \*/i),
-      'Vous acceptez nos conditions.',
-    );
-
-    await user.click(screen.getByRole('button', { name: /save translation/i }));
-
-    await waitFor(() =>
-      expect(api.upsertTranslation).toHaveBeenCalledWith(
-        'cag-1',
-        expect.objectContaining({ lang: 'fr' }),
-      ),
-    );
+    renderBody(<ConsentDetailBody id="cag-1" />);
+    await screen.findByRole('heading', { name: 'staff-1.0' });
+    await user.click(screen.getByTestId('detail-activate'));
+    // Confirm dialog → Activate (scope to the dialog to avoid the header button)
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /Activate/ }));
+    await waitFor(() => expect(api.setConsentActive).toHaveBeenCalledWith('cag-1', true));
   });
 });

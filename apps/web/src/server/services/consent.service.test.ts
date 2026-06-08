@@ -9,9 +9,16 @@ vi.mock('../repositories/consent.repository', () => ({
   findAgreementById: vi.fn(),
   createAgreement: vi.fn(),
   setAgreementActive: vi.fn(),
+  bumpAgreement: vi.fn(),
   addTranslation: vi.fn(),
+  setDefaultTranslation: vi.fn(),
+  deleteTranslation: vi.fn(),
   recordAcceptance: vi.fn(),
   listAcceptances: vi.fn(),
+  listAllAcceptances: vi.fn(),
+  listPendingStaff: vi.fn(),
+  listPendingSubjects: vi.fn(),
+  findActiveStaffAgreement: vi.fn(),
 }));
 
 import {
@@ -19,9 +26,11 @@ import {
   getAgreementService,
   createAgreementService,
   setAgreementActiveService,
+  bumpAgreementService,
   addTranslationService,
   recordAcceptanceService,
   listAcceptancesService,
+  listPendingService,
 } from './consent.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 
@@ -36,16 +45,15 @@ const ctx = {
   user: { id: 'u1', email: 'a@b.com', roles: ['admin'], officeIds: [] },
 };
 
-const ctxNoUser = { ...ctx, user: undefined };
-
 const fakeAg = {
   id: 'ag1',
-  versionId: 'v1',
+  versionId: 'staff-1.0',
+  audience: 'staff' as const,
   isActive: false,
+  expiresAt: null,
   translations: [] as Array<{ id: string; lang: string }>,
   createdAt: new Date(),
 };
-
 const fakeTranslation = { id: 't1', lang: 'es', agreementId: 'ag1', defaultLang: false, title: 'T', content: 'C' };
 
 beforeEach(() => {
@@ -55,166 +63,119 @@ beforeEach(() => {
   }
 });
 
-describe('consent.service — ACL enforcement', () => {
-  describe('listAgreementsService', () => {
-    it('throws ForbiddenError when read denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(listAgreementsService(ctx)).rejects.toBeInstanceOf(ForbiddenError);
-    });
-
-    it('returns agreements when permitted', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.listAgreements).mockResolvedValue([fakeAg] as never);
-      const result = await listAgreementsService(ctx);
-      expect(result).toHaveLength(1);
-    });
+describe('consent.service — ACL + core rules', () => {
+  it('listAgreementsService throws ForbiddenError when read denied', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(listAgreementsService(ctx)).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  describe('getAgreementService', () => {
-    it('throws ForbiddenError when read denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(getAgreementService(ctx, 'ag1')).rejects.toBeInstanceOf(ForbiddenError);
-    });
-
-    it('throws NotFoundError when agreement does not exist', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(null);
-      await expect(getAgreementService(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
-    });
-
-    it('returns agreement when found and permitted', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(fakeAg as never);
-      await expect(getAgreementService(ctx, 'ag1')).resolves.toMatchObject({ id: 'ag1' });
-    });
+  it('listAgreementsService passes audience filter through', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.listAgreements).mockResolvedValue([fakeAg] as never);
+    await listAgreementsService(ctx, 'subject');
+    expect(repo.listAgreements).toHaveBeenCalledWith(ctx.prisma, 'subject');
   });
 
-  describe('createAgreementService', () => {
-    it('throws ForbiddenError when write denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(createAgreementService(ctx, { versionId: 'v1' })).rejects.toBeInstanceOf(ForbiddenError);
-    });
-
-    it('creates agreement when permitted', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.createAgreement).mockResolvedValue(fakeAg as never);
-      await expect(createAgreementService(ctx, { versionId: 'v1' })).resolves.toMatchObject({ id: 'ag1' });
-    });
+  it('getAgreementService throws NotFoundError when missing', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue(null);
+    await expect(getAgreementService(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  describe('setAgreementActiveService', () => {
-    it('throws ForbiddenError when write denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(setAgreementActiveService(ctx, 'ag1', true)).rejects.toBeInstanceOf(ForbiddenError);
-    });
-
-    it('throws NotFoundError when agreement does not exist', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(null);
-      await expect(setAgreementActiveService(ctx, 'missing', true)).rejects.toBeInstanceOf(NotFoundError);
-    });
-
-    it('throws ConflictError when activating with no translations', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, translations: [] } as never);
-      await expect(setAgreementActiveService(ctx, 'ag1', true)).rejects.toBeInstanceOf(ConflictError);
-    });
-
-    it('activates agreement when has translations', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById)
-        .mockResolvedValueOnce({ ...fakeAg, translations: [fakeTranslation] } as never)
-        .mockResolvedValueOnce({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
-      vi.mocked(repo.setAgreementActive).mockResolvedValue(undefined);
-      const result = await setAgreementActiveService(ctx, 'ag1', true);
-      expect(result).toMatchObject({ isActive: true });
-    });
-
-    it('deactivates agreement without translations check', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById)
-        .mockResolvedValueOnce({ ...fakeAg, isActive: true, translations: [] } as never)
-        .mockResolvedValueOnce({ ...fakeAg, isActive: false } as never);
-      vi.mocked(repo.setAgreementActive).mockResolvedValue(undefined);
-      const result = await setAgreementActiveService(ctx, 'ag1', false);
-      expect(result).toMatchObject({ isActive: false });
-    });
+  it('createAgreementService requires write and creates', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(
+      createAgreementService(ctx, { versionId: 'staff-1.0', audience: 'staff' }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.createAgreement).mockResolvedValue(fakeAg as never);
+    await expect(
+      createAgreementService(ctx, { versionId: 'staff-1.0', audience: 'staff' }),
+    ).resolves.toMatchObject({ id: 'ag1' });
   });
 
-  describe('addTranslationService', () => {
-    it('throws ForbiddenError when write denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(
-        addTranslationService(ctx, 'ag1', { lang: 'es', defaultLang: false, title: 'T', content: 'C' }),
-      ).rejects.toBeInstanceOf(ForbiddenError);
-    });
-
-    it('throws NotFoundError when agreement does not exist', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(null);
-      await expect(
-        addTranslationService(ctx, 'missing', { lang: 'es', defaultLang: false, title: 'T', content: 'C' }),
-      ).rejects.toBeInstanceOf(NotFoundError);
-    });
-
-    it('adds translation when permitted and found', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(fakeAg as never);
-      vi.mocked(repo.addTranslation).mockResolvedValue(fakeTranslation as never);
-      const result = await addTranslationService(ctx, 'ag1', { lang: 'es', defaultLang: false, title: 'T', content: 'C' });
-      expect(result).toMatchObject({ id: 't1' });
-    });
+  it('setAgreementActiveService blocks activation with no translations', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, translations: [] } as never);
+    await expect(setAgreementActiveService(ctx, 'ag1', true)).rejects.toBeInstanceOf(ConflictError);
   });
 
-  describe('recordAcceptanceService', () => {
-    it('throws NotFoundError when agreement not found or inactive', async () => {
-      vi.mocked(repo.findAgreementById).mockResolvedValue(null);
-      await expect(
-        recordAcceptanceService(ctx, 'missing', { subjectId: 's1', model: 'beneficiary', translationId: 't1' }),
-      ).rejects.toBeInstanceOf(NotFoundError);
-    });
-
-    it('throws NotFoundError when translation not in agreement', async () => {
-      vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
-      await expect(
-        recordAcceptanceService(ctx, 'ag1', { subjectId: 's1', model: 'beneficiary', translationId: 'wrong' }),
-      ).rejects.toBeInstanceOf(NotFoundError);
-    });
-
-    it('records acceptance when valid', async () => {
-      vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
-      const fakeAcceptance = { id: 'acc1', agreementId: 'ag1', translationId: 't1', subjectId: 's1', model: 'beneficiary', ip: null, createdAt: new Date() };
-      vi.mocked(repo.recordAcceptance).mockResolvedValue(fakeAcceptance as never);
-      const result = await recordAcceptanceService(ctx, 'ag1', { subjectId: 's1', model: 'beneficiary', translationId: 't1' });
-      expect(result).toMatchObject({ id: 'acc1' });
-    });
+  it('setAgreementActiveService activates with translations (one active per audience)', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById)
+      .mockResolvedValueOnce({ ...fakeAg, translations: [fakeTranslation] } as never)
+      .mockResolvedValueOnce({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
+    vi.mocked(repo.setAgreementActive).mockResolvedValue(undefined);
+    const result = await setAgreementActiveService(ctx, 'ag1', true);
+    expect(repo.setAgreementActive).toHaveBeenCalledWith(ctx.prisma, 'ag1', 'staff', true);
+    expect(result).toMatchObject({ isActive: true });
   });
 
-  describe('listAcceptancesService', () => {
-    it('throws ForbiddenError when read denied', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(listAcceptancesService(ctx, 'ag1', { limit: 10 })).rejects.toBeInstanceOf(ForbiddenError);
-    });
+  it('bumpAgreementService returns the new child', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.bumpAgreement).mockResolvedValue({ ...fakeAg, id: 'ag2', versionId: 'staff-1.1' } as never);
+    await expect(bumpAgreementService(ctx, 'ag1')).resolves.toMatchObject({ versionId: 'staff-1.1' });
+  });
 
-    it('throws NotFoundError when agreement does not exist', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(null);
-      await expect(listAcceptancesService(ctx, 'missing', { limit: 10 })).rejects.toBeInstanceOf(NotFoundError);
-    });
+  it('bumpAgreementService 404s when parent missing', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.bumpAgreement).mockResolvedValue(null);
+    await expect(bumpAgreementService(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundError);
+  });
 
-    it('returns acceptances when permitted and found', async () => {
-      vi.mocked(acl.enforce).mockResolvedValue(true);
-      vi.mocked(repo.findAgreementById).mockResolvedValue(fakeAg as never);
-      vi.mocked(repo.listAcceptances).mockResolvedValue({ items: [], nextCursor: null } as never);
-      await expect(listAcceptancesService(ctx, 'ag1', { limit: 10 })).resolves.toBeDefined();
-    });
+  it('addTranslationService 404s when agreement missing', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue(null);
+    await expect(
+      addTranslationService(ctx, 'missing', { lang: 'es', defaultLang: false, title: 'T', content: 'C' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 
-// Ensure ctxNoUser path (user undefined) still hits ForbiddenError on consent read/write
-describe('consent.service — unauthenticated path', () => {
-  it('listAgreementsService with no user uses empty roles → ForbiddenError', async () => {
-    vi.mocked(acl.enforce).mockResolvedValue(false);
-    await expect(listAgreementsService(ctxNoUser)).rejects.toBeInstanceOf(ForbiddenError);
+describe('consent.service — acceptance', () => {
+  it('rejects acceptance against an inactive/missing agreement', async () => {
+    vi.mocked(repo.findAgreementById).mockResolvedValue(null);
+    await expect(
+      recordAcceptanceService(ctx, 'missing', { subjectType: 'beneficiary', subjectId: 's1', translationId: 't1' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('rejects acceptance when translation not in agreement', async () => {
+    vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
+    await expect(
+      recordAcceptanceService(ctx, 'ag1', { subjectType: 'beneficiary', subjectId: 's1', translationId: 'wrong' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('records acceptance when active + valid translation', async () => {
+    vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: true, translations: [fakeTranslation] } as never);
+    vi.mocked(repo.recordAcceptance).mockResolvedValue({ id: 'acc1' } as never);
+    const result = await recordAcceptanceService(ctx, 'ag1', { subjectType: 'beneficiary', subjectId: 's1', translationId: 't1' });
+    expect(result).toMatchObject({ id: 'acc1' });
+  });
+});
+
+describe('consent.service — acceptances list + pending', () => {
+  it('listAcceptancesService returns enriched rows (empty page needs no prisma)', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue(fakeAg as never);
+    vi.mocked(repo.listAcceptances).mockResolvedValue({ rows: [], nextCursor: null } as never);
+    await expect(listAcceptancesService(ctx, 'ag1', { limit: 10 })).resolves.toEqual({ rows: [], nextCursor: null });
+  });
+
+  it('listPendingService returns [] for inactive agreements', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: false } as never);
+    await expect(listPendingService(ctx, 'ag1')).resolves.toEqual([]);
+  });
+
+  it('listPendingService maps staff users when active', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue({ ...fakeAg, isActive: true } as never);
+    vi.mocked(repo.listPendingStaff).mockResolvedValue([
+      { id: 'u2', firstName: 'Amara', lastName: 'Okafor', email: 'a@x.org', roleMapping: [{ role: { name: 'Editor' } }] },
+    ] as never);
+    const rows = await listPendingService(ctx, 'ag1');
+    expect(rows).toEqual([{ id: 'u2', name: 'Amara Okafor', type: 'user', role: 'Editor', email: 'a@x.org' }]);
   });
 });

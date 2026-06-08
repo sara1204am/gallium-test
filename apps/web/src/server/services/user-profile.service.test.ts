@@ -22,20 +22,16 @@ import {
   changePassword,
   setUserPreference,
   completeWelcome,
-  acceptStaffConsent,
 } from './user-profile.service';
 import { BadRequestError, UnauthorizedError } from '../http/errors';
 import bcrypt from 'bcryptjs';
 
 const userUpdateMock = vi.fn();
-const staffConsentCreateMock = vi.fn();
-
 const ctx = {
   requestId: 'r1',
   ip: '127.0.0.1',
   prisma: {
     user: { update: userUpdateMock },
-    staff_consent_agreement: { create: staffConsentCreateMock },
   } as never,
   prismaReplica: null,
   redis: {} as never,
@@ -57,7 +53,6 @@ beforeEach(() => {
   vi.mocked(userRepo.findById).mockReset();
   vi.mocked(userConfigRepo.setPreference).mockReset();
   userUpdateMock.mockReset();
-  staffConsentCreateMock.mockReset();
   vi.mocked(bcrypt.compare).mockReset();
   vi.mocked(bcrypt.hash).mockReset().mockResolvedValue('new-hashed-pw' as never);
 });
@@ -111,11 +106,4 @@ describe('user-profile.service — preferences / welcome / consent', () => {
     expect(userUpdateMock).toHaveBeenCalled();
   });
 
-  it('acceptStaffConsent creates consent record', async () => {
-    staffConsentCreateMock.mockResolvedValue(undefined);
-    await expect(acceptStaffConsent(ctx, 'u1', '1.0')).resolves.toBeUndefined();
-    expect(staffConsentCreateMock).toHaveBeenCalledWith({
-      data: { userId: 'u1', version: '1.0', ipAddress: '127.0.0.1' },
-    });
-  });
 });
