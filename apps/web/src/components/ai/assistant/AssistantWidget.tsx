@@ -12,7 +12,6 @@ import { useAssistant } from './useAssistant';
 import { AssistantFabs } from './AssistantFabs';
 import { AssistantPanel } from './AssistantPanel';
 import { AssistantSettingsModal } from './AssistantSettingsModal';
-import { PrefillModal } from './PrefillModal';
 import { AssistantToasts } from './AssistantToasts';
 
 const KNOWN_ROLES: AssistantRole[] = ['superadmin', 'admin', 'editor', 'viewer', 'auditor', 'beneficiary'];
@@ -72,13 +71,12 @@ export function AssistantWidget() {
         toggleOpen();
       } else if (e.key === 'Escape') {
         if (settingsOpen) setSettingsOpen(false);
-        else if (a.prefill) a.closePrefill();
         else if (open) closePanel();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [launcherCapability, settingsOpen, a.prefill, a.closePrefill, open, toggleOpen, closePanel]);
+  }, [launcherCapability, settingsOpen, open, toggleOpen, closePanel]);
 
   if (!mounted || launcherCapability === 'hidden') return null;
 
@@ -138,8 +136,6 @@ export function AssistantWidget() {
           onToast={a.addToast}
         />
       )}
-
-      {a.prefill && <PrefillModal card={a.prefill} onClose={a.closePrefill} onSaved={a.onPrefillSaved} />}
 
       <AssistantToasts items={a.toasts} onDismiss={a.dismissToast} />
     </div>,

@@ -75,6 +75,11 @@ export interface BeneficiaryFormProps {
   mode: 'create' | 'edit';
   /** Required when `mode === 'edit'`. */
   id?: string;
+  /**
+   * Create-mode initial values (e.g. from `?firstName=…` query-param prefill
+   * driven by the AI assistant). Ignored in edit mode.
+   */
+  prefill?: Partial<BeneficiaryFields>;
   /** Called after a successful create/update. */
   onDone: () => void;
   /** Expose RHF `formState.isDirty` so the modal can wire the dirty-guard. */
@@ -87,7 +92,7 @@ export interface BeneficiaryFormProps {
  * Beneficiary create/edit form body.
  *
  */
-export function BeneficiaryForm({ mode, id, onDone, onDirtyChange }: BeneficiaryFormProps) {
+export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange }: BeneficiaryFormProps) {
   const t = useTranslations('beneficiaries.form');
 
   const {
@@ -97,7 +102,7 @@ export function BeneficiaryForm({ mode, id, onDone, onDirtyChange }: Beneficiary
     formState: { errors, isDirty },
   } = useForm<BeneficiaryFields>({
     resolver: zodResolver(buildSchema(mode)),
-    defaultValues: EMPTY,
+    defaultValues: { ...EMPTY, ...(mode === 'create' && prefill ? prefill : {}) },
   });
 
   // Surface dirty state to the host modal (for the discard-changes guard).

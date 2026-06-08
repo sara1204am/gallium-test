@@ -2,15 +2,25 @@
 //
 // Hit on hard navigation / deep link / no-JS — the `@modal/(.)beneficiaries/new`
 // interceptor handles the soft-navigation modal. Both render the SAME
-// chrome-agnostic `<BeneficiaryForm>` body.
+// chrome-agnostic `<BeneficiaryForm>` body and honour the assistant's
+// `?firstName=&lastName=&email=&office=` prefill query.
 'use client';
 
+import { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { FormPageShell } from '@/components/modal/FormPageShell';
 import { BeneficiaryForm } from '@/components/beneficiaries/BeneficiaryForm';
 
-export default function NewBeneficiaryPage() {
+function NewBeneficiaryContent() {
   const t = useTranslations('beneficiaries');
+  const sp = useSearchParams();
+  const prefill = {
+    firstName: sp.get('firstName') ?? '',
+    lastName: sp.get('lastName') ?? '',
+    email: sp.get('email') ?? '',
+    officeId: sp.get('officeId') ?? sp.get('office') ?? '',
+  };
 
   return (
     <FormPageShell
@@ -20,8 +30,17 @@ export default function NewBeneficiaryPage() {
       title={t('form.createTitle')}
     >
       {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="create" onDone={onDone} onDirtyChange={onDirtyChange} />
+        <BeneficiaryForm mode="create" prefill={prefill} onDone={onDone} onDirtyChange={onDirtyChange} />
       )}
     </FormPageShell>
+  );
+}
+
+export default function NewBeneficiaryPage() {
+  // `useSearchParams` requires a Suspense boundary in the App Router.
+  return (
+    <Suspense fallback={null}>
+      <NewBeneficiaryContent />
+    </Suspense>
   );
 }

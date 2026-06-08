@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type {
   ActionCard,
@@ -9,7 +10,6 @@ import type {
   AssistantSettings,
   Conversation,
   Cost,
-  FormCard,
   ToastItem,
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
@@ -27,8 +27,10 @@ const MIC_TRANSCRIBE_MS = 1300;
 /** Conversation state + behaviour for the assistant panel (slice-1, simulated engine). */
 export function useAssistant(role: AssistantRole) {
   const t = useTranslations('aiAssistant');
+  const router = useRouter();
   const expanded = useAssistantStore((s) => s.expanded);
   const setExpanded = useAssistantStore((s) => s.setExpanded);
+  const closePanel = useAssistantStore((s) => s.closePanel);
 
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState('');
@@ -37,7 +39,6 @@ export function useAssistant(role: AssistantRole) {
   const [cost, setCost] = useState<Cost>({ used: 1240, limit: 20000 });
   const [error, setError] = useState<{ title: string; text: string } | null>(null);
   const [privacyDismissed, setPrivacyDismissed] = useState(false);
-  const [prefill, setPrefill] = useState<FormCard | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [conversations] = useState<Conversation[]>(() => sampleConversations());
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -144,25 +145,20 @@ export function useAssistant(role: AssistantRole) {
   const onConfirmCard = useCallback(
     (card: ActionCard) => {
       if (card.type === 'navigate' || card.type === 'record') {
-        // Prototype behaviour: surface intent + collapse. Real router.push wiring
-        // lands with the prefill-routes slice.
+        router.push(card.dest);
         addToast({ kind: 'info', text: t('toast.navigating', { title: card.title }) });
         if (expanded) setExpanded(false);
       } else if (card.type === 'report') {
+        // Download is a backend action (not yet wired); surface confirmation.
         addToast({ kind: 'success', text: t('toast.reportDownloaded') });
       } else {
-        setPrefill(card);
+        // Open the real prefilled form route (intercepting @modal). Close the
+        // panel so the form dialog takes focus; the conversation is preserved.
+        router.push(card.dest);
+        closePanel();
       }
     },
-    [addToast, t, expanded, setExpanded],
-  );
-
-  const onPrefillSaved = useCallback(
-    (isAlert: boolean) => {
-      setPrefill(null);
-      addToast({ kind: 'success', text: isAlert ? t('toast.alertScheduled') : t('toast.beneficiarySaved') });
-    },
-    [addToast, t],
+    [router, addToast, t, expanded, setExpanded, closePanel],
   );
 
   const onVote = useCallback((msgId: string, vote: 'up' | 'down') => {
@@ -198,7 +194,6 @@ export function useAssistant(role: AssistantRole) {
     cost,
     error,
     privacyDismissed,
-    prefill,
     toasts,
     conversations,
     activeConvId,
@@ -212,13 +207,11 @@ export function useAssistant(role: AssistantRole) {
     onRetry,
     onMicToggle,
     onConfirmCard,
-    onPrefillSaved,
     onVote,
     newConversation,
     selectConversation,
     addToast,
     dismissToast,
     dismissPrivacy: () => setPrivacyDismissed(true),
-    closePrefill: () => setPrefill(null),
   };
 }
