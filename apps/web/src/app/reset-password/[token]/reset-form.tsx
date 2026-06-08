@@ -1,98 +1,178 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from 'primereact/button';
-import { Password } from 'primereact/password';
-import { Message } from 'primereact/message';
-import { resetPasswordSchema, type ResetPasswordFormValues } from '@ga10/shared';
-import { resetPassword } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
 import { useTranslations } from 'next-intl';
+import { resetPasswordSchema, type ResetPasswordFormValues } from '@ga10/shared';
+import { ApiError, resetPassword } from '@/lib/api/auth';
+import {
+  AuthSuccess,
+  Banner,
+  Icon,
+  PasswordField,
+  PasswordRequirementsChecklist,
+  ProgressBar,
+  StepIndicator,
+  SubmitButton,
+} from '@/components/auth';
+import { BackLink } from '@/app/_auth/BackLink';
 
-type TFn = ReturnType<typeof useTranslations<'accessPages'>>;
-
-function formatError(e: unknown, t: TFn): string {
-  const code = e instanceof ApiError ? e.code : 'unknown';
-  const knownCodes = ['token_invalid', 'invalid'] as const;
-  if (knownCodes.includes(code as typeof knownCodes[number])) {
-    return t(`resetPassword.errors.${code as typeof knownCodes[number]}`);
-  }
-  return t('resetPassword.errors.generic', { code });
-}
+type Phase = 'form' | 'invalid' | 'success';
 
 export function ResetForm({ token }: { token: string }) {
   const t = useTranslations('accessPages');
   const router = useRouter();
-  const [serverError, setServerError] = useState<string | null>(null);
+  // No token-verify endpoint exists in the backend, so we render the form
+  // directly; invalid/expired tokens surface on submit (token_invalid).
+  const [phase, setPhase] = useState<Phase>(token ? 'form' : 'invalid');
+  const [rateLimited, setRateLimited] = useState(false);
+  const [shake, setShake] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
     mode: 'onBlur',
   });
 
+  const pwValue = watch('password') ?? '';
+  const ruleLabels = {
+    length: t('passwordRules.length'),
+    number: t('passwordRules.number'),
+    symbol: t('passwordRules.symbol'),
+  };
+
   async function onSubmit(data: ResetPasswordFormValues) {
-    setServerError(null);
+    setRateLimited(false);
     try {
       await resetPassword({ token, password: data.password });
-      router.push('/');
-      router.refresh();
+      setPhase('success');
     } catch (e) {
-      setServerError(formatError(e, t));
+      const code = e instanceof ApiError ? e.code : 'unknown';
+      if (code === 'token_invalid' || code === 'invalid') {
+        setPhase('invalid');
+      } else if (code === 'rate_limited') {
+        setRateLimited(true);
+        setShake(true);
+        setTimeout(() => setShake(false), 260);
+      } else {
+        setRateLimited(false);
+        setShake(true);
+        setTimeout(() => setShake(false), 260);
+      }
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-medium text-[var(--color-fg)]">{t('resetPassword.newPasswordLabel')}</label>
-        <Password
-          inputId="password"
-          autoComplete="new-password"
-          toggleMask
-          feedback={false}
-          className="w-full"
-          inputClassName="w-full"
-          pt={{ root: { className: 'w-full' } }}
-          {...register('password')}
-        />
-        <small className="text-[var(--color-muted)]">{t('resetPassword.passwordHint')}</small>
-        {errors.password && <small className="text-[var(--color-danger)]">{errors.password.message}</small>}
-      </div>
+  if (phase === 'invalid') {
+    return (
+      <>
+        <div style={{ marginBottom: 18 }}>
+          <BackLink label={t('resetPassword.invalid.backToSignIn')} />
+        </div>
+        <div className="success-wrap">
+          <div
+            className="success-check"
+            style={{
+              background: 'var(--c-warning-weak)',
+              borderColor: 'var(--c-warning-border)',
+              color: 'var(--c-warning)',
+            }}
+          >
+            <Icon name="warning" size={34} />
+          </div>
+          <h1 className="auth-title">{t('resetPassword.invalid.title')}</h1>
+          <p className="auth-subtitle">{t('resetPassword.invalid.body')}</p>
+          <div className="success-cta-col">
+            <Link className="btn btn-primary" href="/forgot-password">
+              {t('resetPassword.invalid.requestNew')}
+            </Link>
+            <Link className="btn btn-secondary" href="/login">
+              {t('resetPassword.invalid.backToSignIn')}
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="confirm" className="text-sm font-medium text-[var(--color-fg)]">{t('resetPassword.confirmPasswordLabel')}</label>
-        <Password
-          inputId="confirm"
-          autoComplete="new-password"
-          toggleMask
-          feedback={false}
-          className="w-full"
-          inputClassName="w-full"
-          pt={{ root: { className: 'w-full' } }}
-          {...register('confirm')}
-        />
-        {errors.confirm && <small className="text-[var(--color-danger)]">{errors.confirm.message}</small>}
-      </div>
-
-      {serverError && (
-        <Message severity="error" text={serverError} className="w-full justify-start" />
-      )}
-
-      <Button
-        type="submit"
-        label={isSubmitting ? t('resetPassword.resetting') : t('resetPassword.setPassword')}
-        icon={isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-lock'}
-        loading={isSubmitting}
-        disabled={isSubmitting}
-        className="w-full"
+  if (phase === 'success') {
+    return (
+      <AuthSuccess
+        title={t('resetPassword.success.title')}
+        body={t('resetPassword.success.body')}
+        autoRedirect={5}
+        onRedirect={() => {
+          router.push('/');
+          router.refresh();
+        }}
+        redirectingText={(s) => t('login.redirecting', { seconds: s })}
+        ctas={
+          <Link className="btn btn-primary" href="/">
+            {t('resetPassword.success.goDashboard')}
+          </Link>
+        }
       />
-    </form>
+    );
+  }
+
+  const pw = register('password');
+  const confirm = register('confirm');
+
+  return (
+    <>
+      <div style={{ marginBottom: 18 }}>
+        <BackLink label={t('resetPassword.invalid.backToSignIn')} />
+      </div>
+      <StepIndicator
+        steps={[t('steps.email'), t('steps.newPassword')]}
+        current={2}
+        ariaLabel={t('steps.ariaLabel', { current: 2, total: 2 })}
+      />
+      <ProgressBar active={isSubmitting} label={t('login.loading')} />
+      <div className="auth-heading">
+        <h1 className="auth-title">{t('resetPassword.title')}</h1>
+        <p className="auth-subtitle">{t('resetPassword.subtitle')}</p>
+      </div>
+      <form className={`auth-form${shake ? ' shake' : ''}`} onSubmit={handleSubmit(onSubmit)} noValidate style={{ marginTop: 24 }}>
+        {rateLimited && (
+          <Banner kind="warning" title={t('resetPassword.banner.rateLimitedTitle')}>
+            {t('resetPassword.banner.rateLimitedBody')}
+          </Banner>
+        )}
+        <div>
+          <PasswordField
+            id="rp-pw"
+            label={t('resetPassword.newPasswordLabel')}
+            autoComplete="new-password"
+            placeholder={t('resetPassword.passwordPlaceholder')}
+            showLabel={t('login.showPassword')}
+            hideLabel={t('login.hidePassword')}
+            autoFocus
+            error={errors.password?.message}
+            {...pw}
+          />
+          <PasswordRequirementsChecklist value={pwValue} labels={ruleLabels} />
+        </div>
+        <PasswordField
+          id="rp-confirm"
+          label={t('resetPassword.confirmPasswordLabel')}
+          autoComplete="new-password"
+          placeholder={t('resetPassword.confirmPlaceholder')}
+          showLabel={t('login.showPassword')}
+          hideLabel={t('login.hidePassword')}
+          error={errors.confirm?.message}
+          {...confirm}
+        />
+        <SubmitButton loading={isSubmitting} loadingLabel={t('resetPassword.resetting')}>
+          {t('resetPassword.updatePassword')}
+        </SubmitButton>
+      </form>
+    </>
   );
 }
