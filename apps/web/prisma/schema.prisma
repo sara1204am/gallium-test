@@ -85,6 +85,7 @@ model user {
   refreshTokens           refresh_token[]
   pushSubscriptions       push_subscription[]
   importTemplates         data_import_template[]
+  aiSettings              user_ai_settings?
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -877,6 +878,31 @@ model office_ai_settings {
   @@unique([officeId, capKey])
   @@index([capKey])
   @@map("office_ai_settings")
+}
+
+// Per-user Global AI Assistant settings: BYO OpenAI-compatible provider key
+// (encrypted, write-only — never returned in clear), capability toggles and the
+// privacy/learning opt-ins. One row per user.
+// `featuresEnabled` is a deliberate Json escape-hatch: the enabled-feature set
+// is dynamic/extensible (mirrors the ai_capability map), so typed columns would
+// force a migration per new capability.
+model user_ai_settings {
+  id              String   @id @default(uuid()) @db.VarChar(50)
+  userId          String   @unique @map("user_id") @db.VarChar(50)
+  apiKeyEnc       String?  @map("api_key_enc") @db.Text
+  baseUrl         String?  @map("base_url") @db.VarChar(500)
+  model           String?  @db.VarChar(100)
+  embeddingModel  String?  @map("embedding_model") @db.VarChar(100)
+  featuresEnabled Json     @default("{}") @map("features_enabled")
+  feedbackOptIn   Boolean  @default(true) @map("feedback_opt_in")
+  memoryOptIn     Boolean  @default(false) @map("memory_opt_in")
+  historyOptIn    Boolean  @default(true) @map("history_opt_in")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_ai_settings")
 }
 
 // ─── AI eval harness (Tier 3) ────────────────────────────────────────────────

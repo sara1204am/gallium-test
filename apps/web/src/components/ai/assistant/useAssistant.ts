@@ -12,7 +12,6 @@ import type {
   Cost,
   ToastItem,
 } from './types';
-import { DEFAULT_SETTINGS } from './types';
 import { sampleConversations, simulatedEngine, transcriptFor } from './engine';
 import { useAssistantStore } from './store';
 
@@ -24,8 +23,9 @@ const STREAM_TOKEN_MS = 30;
 const TOAST_TTL_MS = 3600;
 const MIC_TRANSCRIBE_MS = 1300;
 
-/** Conversation state + behaviour for the assistant panel (slice-1, simulated engine). */
-export function useAssistant(role: AssistantRole) {
+/** Conversation state + behaviour for the assistant panel. `settings` is owned
+ * by the widget (server-backed via TanStack Query) and passed in. */
+export function useAssistant(role: AssistantRole, settings: AssistantSettings) {
   const t = useTranslations('aiAssistant');
   const router = useRouter();
   const expanded = useAssistantStore((s) => s.expanded);
@@ -43,8 +43,6 @@ export function useAssistant(role: AssistantRole) {
   const [conversations] = useState<Conversation[]>(() => sampleConversations());
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [lastUser, setLastUser] = useState('');
-  const [settings, setSettings] = useState<AssistantSettings>(DEFAULT_SETTINGS);
-
   const streamRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const leadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -63,7 +61,7 @@ export function useAssistant(role: AssistantRole) {
     };
   }, [clearStream]);
 
-  const byo = !!settings.baseUrl && !!settings.apiKey;
+  const byo = !!settings.baseUrl && (!!settings.apiKey || !!settings.hasApiKey);
   const limitReached = cost.used >= cost.limit;
 
   const addToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
@@ -197,12 +195,10 @@ export function useAssistant(role: AssistantRole) {
     toasts,
     conversations,
     activeConvId,
-    settings,
     byo,
     limitReached,
     // setters / handlers
     setInput,
-    setSettings,
     sendMessage,
     onRetry,
     onMicToggle,

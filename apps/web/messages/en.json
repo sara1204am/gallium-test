@@ -1084,6 +1084,7 @@
       "alertScheduled": "Alert scheduled",
       "beneficiarySaved": "Beneficiary saved",
       "settingsSaved": "Assistant settings saved",
+      "settingsError": "Couldn't save settings — please try again",
       "historyCleared": "Conversation history cleared"
     },
     "prefill": {

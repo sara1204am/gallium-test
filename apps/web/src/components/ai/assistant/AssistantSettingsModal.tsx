@@ -107,8 +107,8 @@ export function AssistantSettingsModal({
   };
 
   const onSubmit = handleSubmit((data) => {
+    // The host runs the PUT mutation and toasts success/error on settle.
     onSave(data);
-    onToast({ kind: 'success', text: t('toast.settingsSaved') });
     onClose();
   });
 

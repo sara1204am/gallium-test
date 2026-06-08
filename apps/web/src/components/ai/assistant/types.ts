@@ -97,6 +97,7 @@ export interface AssistantResponse {
 }
 
 export interface AssistantSettings {
+  /** Write-only: blank in loaded settings; non-empty only when the user types a new key. */
   apiKey: string;
   baseUrl: string;
   model: string;
@@ -105,6 +106,8 @@ export interface AssistantSettings {
   feedbackOptIn: boolean;
   memoryOptIn: boolean;
   historyOptIn: boolean;
+  /** Server reports whether a BYO key is stored (the key itself is never returned). */
+  hasApiKey?: boolean;
 }
 
 export interface Cost {
@@ -162,4 +165,5 @@ export const DEFAULT_SETTINGS: AssistantSettings = {
   feedbackOptIn: true,
   memoryOptIn: false,
   historyOptIn: true,
+  hasApiKey: false,
 };

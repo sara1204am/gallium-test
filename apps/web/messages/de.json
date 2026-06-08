@@ -7423,7 +7423,8 @@
       "alertScheduled": "[TODO] Alert scheduled",
       "beneficiarySaved": "[TODO] Beneficiary saved",
       "settingsSaved": "[TODO] Assistant settings saved",
-      "historyCleared": "[TODO] Conversation history cleared"
+      "historyCleared": "[TODO] Conversation history cleared",
+      "settingsError": "[TODO] Couldn't save settings — please try again"
     },
     "prefill": {
       "newAlert": "[TODO] New alert",

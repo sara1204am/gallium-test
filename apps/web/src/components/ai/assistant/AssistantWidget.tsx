@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAICapability } from '@/hooks/useAICapability';
 import { me } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
-import type { AssistantRole, LauncherCapability } from './types';
+import { type UserAiSettingsDto, getAiSettings, putAiSettings } from '@/lib/api/ai-settings';
+import { type AssistantRole, type AssistantSettings, DEFAULT_SETTINGS, type LauncherCapability } from './types';
 import { useAssistantStore } from './store';
 import { useAssistant } from './useAssistant';
 import { AssistantFabs } from './AssistantFabs';
@@ -18,6 +20,20 @@ const KNOWN_ROLES: AssistantRole[] = ['superadmin', 'admin', 'editor', 'viewer',
 
 function resolveRole(roles: string[]): AssistantRole {
   return (roles.find((r) => KNOWN_ROLES.includes(r as AssistantRole)) as AssistantRole) ?? 'viewer';
+}
+
+function dtoToSettings(d: UserAiSettingsDto): AssistantSettings {
+  return {
+    apiKey: '', // write-only — never returned
+    baseUrl: d.baseUrl,
+    model: d.model,
+    embeddingModel: d.embeddingModel,
+    featuresEnabled: d.featuresEnabled,
+    feedbackOptIn: d.feedbackOptIn,
+    memoryOptIn: d.memoryOptIn,
+    historyOptIn: d.historyOptIn,
+    hasApiKey: d.hasApiKey,
+  };
 }
 
 export function AssistantWidget() {
@@ -39,7 +55,33 @@ export function AssistantWidget() {
   const toggleOpen = useAssistantStore((s) => s.toggleOpen);
   const toggleExpanded = useAssistantStore((s) => s.toggleExpanded);
 
-  const a = useAssistant(role);
+  const qc = useQueryClient();
+  const settingsQuery = useQuery({ queryKey: ['ai-settings'], queryFn: getAiSettings, staleTime: 60_000 });
+  const settings: AssistantSettings = settingsQuery.data ? dtoToSettings(settingsQuery.data) : DEFAULT_SETTINGS;
+
+  const a = useAssistant(role, settings);
+
+  const saveMutation = useMutation({
+    mutationFn: putAiSettings,
+    onSuccess: (dto) => {
+      qc.setQueryData(['ai-settings'], dto);
+      a.addToast({ kind: 'success', text: t('toast.settingsSaved') });
+    },
+    onError: () => a.addToast({ kind: 'error', text: t('toast.settingsError') }),
+  });
+
+  const handleSaveSettings = (form: AssistantSettings) => {
+    saveMutation.mutate({
+      apiKey: form.apiKey || undefined,
+      baseUrl: form.baseUrl,
+      model: form.model,
+      embeddingModel: form.embeddingModel,
+      featuresEnabled: form.featuresEnabled,
+      feedbackOptIn: form.feedbackOptIn,
+      memoryOptIn: form.memoryOptIn,
+      historyOptIn: form.historyOptIn,
+    });
+  };
 
   useEffect(() => setMounted(true), []);
 
@@ -107,8 +149,8 @@ export function AssistantWidget() {
           error={a.error}
           limitReached={a.limitReached}
           privacyDismissed={a.privacyDismissed}
-          showFeedback={a.settings.feedbackOptIn}
-          historyEnabled={a.settings.historyOptIn}
+          showFeedback={settings.feedbackOptIn}
+          historyEnabled={settings.historyOptIn}
           conversations={a.conversations}
           activeConvId={a.activeConvId}
           onClose={closePanel}
@@ -130,8 +172,8 @@ export function AssistantWidget() {
       {settingsOpen && (
         <AssistantSettingsModal
           role={role}
-          initial={a.settings}
-          onSave={a.setSettings}
+          initial={settings}
+          onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
           onToast={a.addToast}
         />
