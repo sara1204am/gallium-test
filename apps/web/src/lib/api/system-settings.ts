@@ -26,6 +26,10 @@ export interface AdminLogin {
   solidColor: string;
   overlayText: string;
   imageUrls: string[];
+  showPasskey: boolean;
+  showForgot: boolean;
+  showRemember: boolean;
+  showBeneficiary: boolean;
 }
 export interface AdminConsent {
   cardBg: string;

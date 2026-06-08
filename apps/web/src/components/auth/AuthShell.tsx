@@ -18,6 +18,10 @@ interface AuthShellProps {
   brandPanel?: ReactNode;
   /** Background color for the solid-color-modal layout (system setting). */
   solidColor?: string;
+  /** Admin-configured login image — used as the full background in fullbg-modal. */
+  backgroundImageUrl?: string | null;
+  /** Admin overlay caption, shown over the background image when one is set. */
+  overlayText?: string | null;
   children: ReactNode;
 }
 
@@ -38,6 +42,8 @@ export function AuthShell({
   banner,
   brandPanel,
   solidColor,
+  backgroundImageUrl,
+  overlayText,
   children,
 }: AuthShellProps) {
   const header = (
@@ -62,11 +68,41 @@ export function AuthShell({
     return (
       <div className="auth-root auth-pagein">
         <div className={`auth-modal-stage${solid ? ' solid' : ''}`} style={stageStyle}>
-          {!solid && (
-            <div className="auth-bg-art">
-              <BrandArt style={{ position: 'absolute', inset: 0 }} />
-            </div>
-          )}
+          {!solid &&
+            (backgroundImageUrl ? (
+              <div className="auth-bg-art">
+                {/* biome-ignore lint/performance/noImgElement: admin login images are arbitrary external URLs. */}
+                <img
+                  src={backgroundImageUrl}
+                  alt=""
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+                {overlayText && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      bottom: '7%',
+                      transform: 'translateX(-50%)',
+                      maxWidth: '80%',
+                      padding: 16,
+                      background: 'rgba(0,0,0,0.48)',
+                      backdropFilter: 'blur(6px)',
+                      color: '#fff',
+                      fontStyle: 'italic',
+                      textAlign: 'center',
+                      borderRadius: 12,
+                    }}
+                  >
+                    {overlayText}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="auth-bg-art">
+                <BrandArt style={{ position: 'absolute', inset: 0 }} />
+              </div>
+            ))}
           <div className="auth-modal-card">
             <div style={{ marginBottom: 24 }}>{header}</div>
             {content}

@@ -20,5 +20,6 @@ export { BrandLockup } from './BrandLockup';
 export { BrandArt } from './BrandArt';
 export { BrandPanel, type BrandPanelProps, type BrandStat } from './BrandPanel';
 export { AuthAlreadyLoggedInBanner } from './AuthAlreadyLoggedInBanner';
+export { LoginConfigProvider, useLoginConfig, type LoginFeatureFlags } from './LoginConfigContext';
 export { useRateCountdown, type RateCountdown } from './useRateCountdown';
 export { PW_RULES, pwScore, type PwRule } from './pw-rules';

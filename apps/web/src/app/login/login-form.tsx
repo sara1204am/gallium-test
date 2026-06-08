@@ -22,6 +22,7 @@ import {
   ProgressBar,
   RememberMe,
   SubmitButton,
+  useLoginConfig,
   useRateCountdown,
 } from '@/components/auth';
 
@@ -34,6 +35,7 @@ export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const next = sanitizeNext(search.get('next'));
+  const { showPasskey, showForgot, showRemember, showBeneficiary } = useLoginConfig();
 
   const [remember, setRemember] = useState(false);
   const [server, setServer] = useState<{ kind: ServerKind } | null>(null);
@@ -257,9 +259,11 @@ export function LoginForm() {
           id="login-pw"
           label={t('login.passwordLabel')}
           labelAside={
-            <Link className="link" href="/forgot-password">
-              {t('login.forgotShort')}
-            </Link>
+            showForgot ? (
+              <Link className="link" href="/forgot-password">
+                {t('login.forgotShort')}
+              </Link>
+            ) : undefined
           }
           autoComplete="current-password"
           placeholder="••••••••••••"
@@ -269,32 +273,40 @@ export function LoginForm() {
           {...pwField}
         />
 
-        <div className="field-aside-row">
-          <RememberMe checked={remember} onChange={setRemember} label={t('login.rememberMe')} />
-        </div>
+        {showRemember && (
+          <div className="field-aside-row">
+            <RememberMe checked={remember} onChange={setRemember} label={t('login.rememberMe')} />
+          </div>
+        )}
 
         <SubmitButton loading={isSubmitting} loadingLabel={t('login.signingIn')} disabled={rate.disabled} pulse={pulse}>
           {t('login.signIn')}
         </SubmitButton>
 
-        <OrDivider label={t('login.or')} />
-        <PasskeyButton loading={pkBusy} loadingLabel={t('login.waitingDevice')} disabled={isSubmitting} onClick={onPasskey}>
-          {t('login.signInPasskey')}
-        </PasskeyButton>
+        {showPasskey && (
+          <>
+            <OrDivider label={t('login.or')} />
+            <PasskeyButton loading={pkBusy} loadingLabel={t('login.waitingDevice')} disabled={isSubmitting} onClick={onPasskey}>
+              {t('login.signInPasskey')}
+            </PasskeyButton>
 
-        <p className="auth-footrow" style={{ marginTop: 2 }}>
-          <Link className="muted-link" href="/auth/recover">
-            {t('login.lostPasskey')}
-          </Link>
-        </p>
+            <p className="auth-footrow" style={{ marginTop: 2 }}>
+              <Link className="muted-link" href="/auth/recover">
+                {t('login.lostPasskey')}
+              </Link>
+            </p>
+          </>
+        )}
       </form>
 
-      <div className="beneficiary-link">
-        {t('login.beneficiaryQuestion')}
-        <Link className="link" href="/portal/login">
-          {t('login.beneficiarySignIn')} <Icon name="arrowRight" size={13} />
-        </Link>
-      </div>
+      {showBeneficiary && (
+        <div className="beneficiary-link">
+          {t('login.beneficiaryQuestion')}
+          <Link className="link" href="/portal/login">
+            {t('login.beneficiarySignIn')} <Icon name="arrowRight" size={13} />
+          </Link>
+        </div>
+      )}
     </>
   );
 }

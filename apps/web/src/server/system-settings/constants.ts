@@ -16,10 +16,23 @@ export const SYSTEM_SETTING_KEYS = [
   'login_solid_color',
   'login_overlay_text',
   'login_images',
+  'login_show_passkey',
+  'login_show_forgot',
+  'login_show_remember',
+  'login_show_beneficiary',
   'consent_style',
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
+
+// Login form feature toggles. Default ON so existing installs keep the full
+// sign-in form until an admin opts an element out.
+export const DEFAULT_LOGIN_FLAGS = {
+  showPasskey: true,
+  showForgot: true,
+  showRemember: true,
+  showBeneficiary: true,
+} as const;
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 

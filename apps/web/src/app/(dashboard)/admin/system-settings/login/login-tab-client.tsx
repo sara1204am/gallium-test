@@ -10,6 +10,7 @@ import { LoginPreview } from './login-preview';
 import { ColorField } from '../_components/ColorField';
 import { FieldLabel } from '../_components/FieldLabel';
 import { ActionBar } from '../_components/ActionBar';
+import { ToggleSwitch } from '../_components/ToggleSwitch';
 
 const LAYOUTS = ['split-left', 'split-right', 'fullbg-modal', 'solid-color-modal'] as const;
 type LoginLayout = (typeof LAYOUTS)[number];
@@ -25,6 +26,10 @@ export function LoginTabClient() {
   const [overlayText, setOverlayText] = useState('');
   const [imageKeys, setImageKeys] = useState<string[]>([]);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [showPasskey, setShowPasskey] = useState(true);
+  const [showForgot, setShowForgot] = useState(true);
+  const [showRemember, setShowRemember] = useState(true);
+  const [showBeneficiary, setShowBeneficiary] = useState(true);
 
   // Sync from server data via useEffect to avoid calling setState during render
   useEffect(() => {
@@ -33,10 +38,24 @@ export function LoginTabClient() {
     setSolidColor(data.login.solidColor);
     setOverlayText(data.login.overlayText);
     setImageUrls(data.login.imageUrls);
+    setShowPasskey(data.login.showPasskey);
+    setShowForgot(data.login.showForgot);
+    setShowRemember(data.login.showRemember);
+    setShowBeneficiary(data.login.showBeneficiary);
   }, [data]);
 
   const mutate = useMutation({
-    mutationFn: () => putSection('login', { layout, solidColor, overlayText, imageKeys }),
+    mutationFn: () =>
+      putSection('login', {
+        layout,
+        solidColor,
+        overlayText,
+        imageKeys,
+        showPasskey,
+        showForgot,
+        showRemember,
+        showBeneficiary,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['system-settings'] });
       toast.success(t('saved'));
@@ -129,6 +148,26 @@ export function LoginTabClient() {
             style={{ width: '100%', padding: '9px 12px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius, 6px)', fontSize: 14 }}
           />
         </label>
+
+        <div style={{ marginTop: 20, marginBottom: 8 }}>
+          <FieldLabel>{t('featuresLabel')}</FieldLabel>
+          {(
+            [
+              ['showPasskey', showPasskey, setShowPasskey],
+              ['showForgot', showForgot, setShowForgot],
+              ['showRemember', showRemember, setShowRemember],
+              ['showBeneficiary', showBeneficiary, setShowBeneficiary],
+            ] as const
+          ).map(([key, checked, set]) => (
+            <div
+              key={key}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid var(--color-border)' }}
+            >
+              <span style={{ fontSize: 14 }}>{t(key)}</span>
+              <ToggleSwitch checked={checked} onChange={set} ariaLabel={t(key)} />
+            </div>
+          ))}
+        </div>
 
         <ActionBar
           primary={

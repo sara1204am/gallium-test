@@ -53,6 +53,10 @@ export const loginUpdateSchema = z.object({
   solidColor: hexColor,
   overlayText: z.string().max(280),
   imageKeys: z.array(storageKey).max(6),
+  showPasskey: z.boolean(),
+  showForgot: z.boolean(),
+  showRemember: z.boolean(),
+  showBeneficiary: z.boolean(),
 }).strict();
 export type LoginUpdateInput = z.infer<typeof loginUpdateSchema>;
 

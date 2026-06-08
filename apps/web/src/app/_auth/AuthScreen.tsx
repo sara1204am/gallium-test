@@ -3,7 +3,8 @@ import { getTranslations } from 'next-intl/server';
 import { buildContext } from '@/server/http/context';
 import { getSystemLoginConfig, getSystemBranding } from '@/server/services/system-settings.service';
 import { LanguageSelector } from '@/components/LanguageSelector';
-import { AuthShell, type AuthLayout, BrandPanel } from '@/components/auth';
+import { AuthShell, type AuthLayout, BrandPanel, LoginConfigProvider } from '@/components/auth';
+import { DEFAULT_LOGIN_FLAGS } from '@/server/system-settings/constants';
 
 const LAYOUTS: AuthLayout[] = ['split-right', 'split-left', 'fullbg-modal', 'solid-color-modal'];
 
@@ -34,6 +35,13 @@ export async function AuthScreen({ backLink, stepIndicator, banner, children }: 
   const layout: AuthLayout = configuredLayout && LAYOUTS.includes(configuredLayout) ? configuredLayout : 'split-right';
   const platformName = branding?.platformName ?? 'Gallium';
   const imageUrl = login?.imageUrls?.[0] ?? null;
+  const overlayText = login?.overlayText ?? null;
+  const flags = {
+    showPasskey: login?.showPasskey ?? DEFAULT_LOGIN_FLAGS.showPasskey,
+    showForgot: login?.showForgot ?? DEFAULT_LOGIN_FLAGS.showForgot,
+    showRemember: login?.showRemember ?? DEFAULT_LOGIN_FLAGS.showRemember,
+    showBeneficiary: login?.showBeneficiary ?? DEFAULT_LOGIN_FLAGS.showBeneficiary,
+  };
 
   const brandPanel = (
     <BrandPanel
@@ -47,7 +55,7 @@ export async function AuthScreen({ backLink, stepIndicator, banner, children }: 
         { value: t('brandPanel.stat3Value'), label: t('brandPanel.stat3Label') },
       ]}
       imageUrl={imageUrl}
-      overlayText={login?.overlayText ?? null}
+      overlayText={overlayText}
     />
   );
 
@@ -63,8 +71,10 @@ export async function AuthScreen({ backLink, stepIndicator, banner, children }: 
       banner={banner}
       brandPanel={brandPanel}
       solidColor={login?.solidColor ?? '#2563eb'}
+      backgroundImageUrl={imageUrl}
+      overlayText={overlayText}
     >
-      {children}
+      <LoginConfigProvider flags={flags}>{children}</LoginConfigProvider>
     </AuthShell>
   );
 }

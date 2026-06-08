@@ -18,6 +18,7 @@ import {
 } from '../system-settings/constants';
 import {
   DEFAULT_CONSENT_STYLE,
+  DEFAULT_LOGIN_FLAGS,
   DEFAULT_PLATFORM_NAME,
   DEFAULT_THEME_CUSTOM,
   REDIS_CACHE_KEY,
@@ -55,6 +56,10 @@ export interface LoginDto {
   solidColor: string;
   overlayText: string;
   imageUrls: string[];
+  showPasskey: boolean;
+  showForgot: boolean;
+  showRemember: boolean;
+  showBeneficiary: boolean;
 }
 export interface ConsentStyleDto {
   cardBg: string; cardFg: string; accentColor: string; borderColor: string;
@@ -140,6 +145,10 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     solidColor: (s(raw, 'login_solid_color') as string) ?? '#2563eb',
     overlayText: (s(raw, 'login_overlay_text') as string) ?? '',
     imageUrls,
+    showPasskey: (s(raw, 'login_show_passkey') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showPasskey,
+    showForgot: (s(raw, 'login_show_forgot') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showForgot,
+    showRemember: (s(raw, 'login_show_remember') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showRemember,
+    showBeneficiary: (s(raw, 'login_show_beneficiary') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showBeneficiary,
   };
 
   const cs = (s(raw, 'consent_style') as Record<string, unknown>) ?? { ...DEFAULT_CONSENT_STYLE };
@@ -258,6 +267,10 @@ export async function putLogin(
   await upsertSystemSetting(ctx.prisma, 'login_solid_color', input.solidColor, userId);
   await upsertSystemSetting(ctx.prisma, 'login_overlay_text', input.overlayText, userId);
   await upsertSystemSetting(ctx.prisma, 'login_images', input.imageKeys, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_passkey', input.showPasskey, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_forgot', input.showForgot, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_remember', input.showRemember, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_beneficiary', input.showBeneficiary, userId);
   await invalidateCache();
   return getSystemLoginConfig(ctx);
 }
