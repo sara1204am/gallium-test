@@ -47,6 +47,7 @@ import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
 import { libraryExpiryJob } from './scheduler/library-expiry';
+import { consentExpiryJob } from './scheduler/consent-expiry';
 import { libraryOrphanSweepJob } from './scheduler/library-orphan-sweep';
 import { retentionJob } from './scheduler/retention';
 import { refreshViewsJob } from './scheduler/refresh-views';
@@ -91,6 +92,7 @@ initThemeBroadcast();
 
 export const scheduler = new ToadScheduler();
 if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);
+if (env.SCHEDULER_CONSENT_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(consentExpiryJob);
 if (env.SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED)   scheduler.addSimpleIntervalJob(libraryOrphanSweepJob);
 if (env.SCHEDULER_RETENTION_ENABLED)              scheduler.addSimpleIntervalJob(retentionJob);
 if (env.SCHEDULER_REFRESH_VIEWS_ENABLED)          scheduler.addSimpleIntervalJob(refreshViewsJob);

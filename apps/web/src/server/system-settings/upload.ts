@@ -14,7 +14,6 @@ const FIELD_TO_FOLDER: Record<UploadField, string> = {
   logoV: 'system/logo-v',
   favicon: 'system/favicon',
   loginImage: 'system/login-images',
-  consentBanner: 'system/consent-banner',
 };
 
 function sanitizeFilename(name: string): string {
