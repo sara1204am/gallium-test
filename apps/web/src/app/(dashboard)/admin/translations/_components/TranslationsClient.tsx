@@ -103,6 +103,10 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   // a progress bar; on completion the `onDone` callback opens the modal).
   useAIJobsTracker();
 
+  // Cancel any pending undo-delete timer when the component unmounts
+  // (otherwise the commit fires after navigation).
+  useEffect(() => () => useUndoStore.getState().cleanup(), []);
+
   const scheduleDelete = useUndoStore((s) => s.scheduleDelete);
 
   const openEdit = useCallback(
