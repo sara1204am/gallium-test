@@ -45,7 +45,25 @@ export function AssistantWidget() {
   const t = useTranslations('aiAssistant');
 
   const cap = useAICapability('ai.agent');
-  const launcherCapability: LauncherCapability = cap.enabled ? 'enabled' : cap.visibility;
+  // The shared AICapabilityProvider fetches once on mount and goes stale after a
+  // client-side login (it 401s on /login, then never refetches → ai.agent stays
+  // hidden and the launcher never shows even with the topbar toggle on). The
+  // widget only mounts inside the authed dashboard, so fetch fresh here and
+  // prefer it over the (possibly stale) provider value.
+  const capQuery = useQuery({
+    queryKey: ['ai-capabilities'],
+    queryFn: async () => {
+      const r = await fetch('/api/ai/capabilities', { credentials: 'include' });
+      if (!r.ok) throw new Error(`cap_${r.status}`);
+      return (await r.json()) as {
+        capabilities?: Record<string, { enabled: boolean; visibility: 'hidden' | 'disabled-message' }>;
+      };
+    },
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const effCap = capQuery.data?.capabilities?.['ai.agent'] ?? cap;
+  const launcherCapability: LauncherCapability = effCap.enabled ? 'enabled' : effCap.visibility;
 
   const fabsVisible = useAssistantStore((s) => s.fabsVisible);
   const open = useAssistantStore((s) => s.open);
