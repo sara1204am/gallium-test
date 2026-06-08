@@ -16,8 +16,6 @@ export type { CoverageBarProps } from './CoverageBar';
 export { KeyPathDisplay } from './KeyPathDisplay';
 export type { KeyPathDisplayProps, KeyPathSize } from './KeyPathDisplay';
 
-export { ModalShell } from './ModalShell';
-export type { ModalShellProps } from './ModalShell';
 
 export { MHeader } from './MHeader';
 export type { MHeaderProps } from './MHeader';

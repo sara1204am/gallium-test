@@ -27,7 +27,7 @@ import {
 } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
-import { useTranslationsSettingsStore } from '../../_hooks/useTranslationsSettingsStore';
+
 import { Btn, AIBadge, StatusTag, Icon, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
 import { SuggestionsPanel } from './SuggestionsPanel';
@@ -130,13 +130,17 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   >({});
   const draftChipRef = useRef<HTMLSpanElement | null>(null);
   const aiGenerateBtnRef = useRef<HTMLButtonElement | null>(null);
-  const settings = useTranslationsSettingsStore((s) => s.settings);
-  const loadSettings = useTranslationsSettingsStore((s) => s.load);
+  const [settings, setSettings] = useState<{ appPreviewUrl: string | null; previewQueryParam: string } | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    void loadSettings();
-  }, [open, loadSettings]);
+    let cancelled = false;
+    void fetch('/api/translations/settings', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((data) => { if (!cancelled) setSettings(data); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [open]);
 
   // Debounced glossary check on textarea blur for the current active lang.
   // We re-run it lazily on each handleSave too (see runGlossaryCheck below).
