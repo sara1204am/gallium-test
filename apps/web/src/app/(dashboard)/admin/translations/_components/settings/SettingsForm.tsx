@@ -13,7 +13,6 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Btn, Icon } from '../ui';
-import { clearOnboardingSuppressed } from '../onboarding/storage';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import {
   rerunBootstrap,
@@ -131,37 +130,6 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
     }
   };
 
-  const onRestartOnboarding = () => {
-    if (typeof window === 'undefined') return;
-    window.localStorage.removeItem('ga10_tm_onboarding_done');
-    // Also clear the master suppress flag, otherwise a prior "Skip setup"
-    // keeps both the wizard AND every spotlight tip permanently hidden.
-    clearOnboardingSuppressed();
-    toastRef.current?.show({
-      severity: 'info',
-      summary: t('toast.onboardingRestarted'),
-      detail: t('toast.onboardingRestartedDetail'),
-      life: 3000,
-    });
-  };
-
-  const onResetUiTips = () => {
-    if (typeof window === 'undefined') return;
-    const keys = Object.keys(window.localStorage).filter((k) =>
-      k.startsWith('ga10_tm_spotlight_'),
-    );
-    for (const k of keys) window.localStorage.removeItem(k);
-    // Master suppress flag also gates spotlight tips — clear it so the reset
-    // actually re-shows them after a previous Skip.
-    clearOnboardingSuppressed();
-    toastRef.current?.show({
-      severity: 'info',
-      summary: t('toast.tipsReset'),
-      detail: t('toast.tipsResetDetail', { count: keys.length }),
-      life: 3000,
-    });
-  };
-
   return (
     <div style={{ flex: 1, background: 'var(--tm-bg)', padding: '24px 32px', overflowY: 'auto' }}>
       <ConfirmDialog />
@@ -253,24 +221,6 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
             action={
               <Btn variant="outline" icon="refresh" onClick={() => void onReloadFromJson()} loading={reloading}>
                 {t('maintenance.reloadButton')}
-              </Btn>
-            }
-          />
-          <ActionRow
-            title={t('maintenance.restartOnboardingTitle')}
-            description={t('maintenance.restartOnboardingDescription')}
-            action={
-              <Btn variant="ghost" icon="undo" onClick={onRestartOnboarding}>
-                {t('maintenance.restartButton')}
-              </Btn>
-            }
-          />
-          <ActionRow
-            title={t('maintenance.resetTipsTitle')}
-            description={t('maintenance.resetTipsDescription')}
-            action={
-              <Btn variant="ghost" icon="undo" onClick={onResetUiTips}>
-                {t('maintenance.resetButton')}
               </Btn>
             }
           />

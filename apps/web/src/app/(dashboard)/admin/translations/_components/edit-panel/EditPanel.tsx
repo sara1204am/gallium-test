@@ -28,7 +28,6 @@ import {
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 import { useTranslationsSettingsStore } from '../../_hooks/useTranslationsSettingsStore';
-import { useSpotlight } from '../onboarding/SpotlightContext';
 import { Btn, AIBadge, StatusTag, Icon, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
 import { SuggestionsPanel } from './SuggestionsPanel';
@@ -124,14 +123,13 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [enBlurred, setEnBlurred] = useState(false);
   const explainRef = useRef<ExplainKeyOverlayHandle>(null);
 
-  // Phase 4 — preview iframe + glossary deviation warnings + spotlight.
+  // Phase 4 — preview iframe + glossary deviation warnings.
   const [previewLang, setPreviewLang] = useState<string | null>(null);
   const [glossaryByLang, setGlossaryByLang] = useState<
     Record<string, Array<{ term: string; expected: string; found: string }>>
   >({});
   const draftChipRef = useRef<HTMLSpanElement | null>(null);
   const aiGenerateBtnRef = useRef<HTMLButtonElement | null>(null);
-  const { requestSpotlight } = useSpotlight();
   const settings = useTranslationsSettingsStore((s) => s.settings);
   const loadSettings = useTranslationsSettingsStore((s) => s.load);
 
@@ -139,18 +137,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     if (!open) return;
     void loadSettings();
   }, [open, loadSettings]);
-
-  // Spotlight #2 — draft chip — once the panel is open and the chip mounts.
-  useEffect(() => {
-    if (!open || !keyData) return;
-    requestSpotlight(2, draftChipRef);
-  }, [open, keyData, requestSpotlight]);
-
-  // Spotlight #4 — AI Generate button — first time it mounts in the panel.
-  useEffect(() => {
-    if (!open || !keyData) return;
-    requestSpotlight(4, aiGenerateBtnRef);
-  }, [open, keyData, requestSpotlight]);
 
   // Debounced glossary check on textarea blur for the current active lang.
   // We re-run it lazily on each handleSave too (see runGlossaryCheck below).

@@ -11,7 +11,6 @@ import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
 import { AIJobsProgress } from './AIJobsProgress';
 import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
-import { useSpotlight } from '../onboarding/SpotlightContext';
 import { listKeys, listLanguages } from '@/lib/api/translations';
 
 export interface TranslationsToolbarProps {
@@ -61,8 +60,6 @@ export function TranslationsToolbar({
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
   const publishWrapperRef = useRef<HTMLDivElement | null>(null);
   const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
-  const { requestSpotlight } = useSpotlight();
-
   const STATUS_OPTIONS = useMemo(
     () => [
       { label: t('statusAll'), value: 'all' },
@@ -73,12 +70,6 @@ export function TranslationsToolbar({
     ],
     [t],
   );
-  useEffect(() => {
-    requestSpotlight(1, publishWrapperRef);
-  }, [requestSpotlight]);
-  useEffect(() => {
-    requestSpotlight(3, missingLangWrapperRef);
-  }, [requestSpotlight]);
 
   const [search, setSearch] = useState(sp.get('search') ?? '');
   const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
