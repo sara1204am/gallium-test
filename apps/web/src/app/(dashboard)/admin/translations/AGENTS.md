@@ -24,19 +24,22 @@ API (admin-gated):
 - `GET/POST /api/translations/languages`, `PATCH/DELETE …/[id]`
 - `GET /api/translations/versions`, `POST …/publish`, `GET …/diff`,
   `POST …/[id]/restore`, `POST …/[id]/retry-sync`
-- `GET /api/translations/history`
-- `GET/POST /api/translations/notifications`
-- `GET /api/translations/settings`, `PUT …/settings`
+- `GET /api/translations/history`, `POST …/[id]/revert`
+- `GET/POST /api/translations/notifications`, `PATCH …/read-all`
+- `GET /api/translations/settings`, `PUT …/settings`, `POST …/rerun-bootstrap`
 - `GET/POST/PATCH/DELETE /api/translations/glossary[/…]`
 - `POST /api/translations/glossary/ai-build`,
-  `GET /api/translations/glossary/build/[batchId]`,
-  `POST /api/translations/glossary/build/[batchId]/apply`
+  `GET /api/translations/glossary/ai-build/[batchId]`,
+  `POST /api/translations/glossary/ai-build/[batchId]/apply`
 - `GET /api/translations/ai-reports`, `GET …/[id]`, `POST …/run/[checkType]`
-- `POST /api/translations/import/analyze`, `POST …/import/apply`
+- `POST /api/translations/import` (analyze), `POST …/confirm` (apply)
 - `GET /api/translations/export`
-- `POST /api/translations/ai/generate`, `…/suggest`, `…/validate`,
-  `…/explain`, `…/describe`, `…/namespace`, `…/detect-shared`,
-  `…/smart-merge`, `…/batch-translate`, `…/job/[id]`
+- `POST /api/translations/ai/generate`, `…/generate-one`, `…/suggest`, `…/validate`,
+  `…/explain-key/[id]`, `…/suggest-description`, `…/suggest-namespace`,
+  `…/detect-shared`, `…/merge-suggest`, `…/check-glossary`, `…/check-lengths`,
+  `…/check-placeholders`, `…/check-tone/[lang]`, `…/run-all-checks`,
+  `…/bulk-review/[batchId]`, `…/shared-candidates/[batchId]`, `…/jobs/[jobId]`
+- `GET /api/translations/sync`
 - `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
 
 Pages:
@@ -53,21 +56,21 @@ Pages:
 
 ## Data model
 
-Nine Prisma tables (all prefixed `translation_*`):
+Eight Prisma tables (all prefixed `translation_*`):
 
 - `translation_key` — canonical row per keyPath, status, tags, owner.
+  Snapshot data stored as JSON in `translation_version.snapshotData`.
 - `translation_value` — per-(key, lang) draft/published values.
 - `translation_language` — active languages, base flag, plurals metadata.
-- `translation_version` + `translation_version_snapshot` — versioned snapshots.
-- `translation_history` — append-only audit log of every save.
-- `translation_shared_group` + `translation_shared_member` — shared groups.
-- `translation_glossary_entry` + `translation_glossary_change` — domain dict.
-- `translation_ai_batch`, `translation_ai_report`, `translation_ai_finding` — AI jobs and check reports.
+- `translation_version` — versioned snapshots (full JSON), diffSummary, syncStatus.
+- `translation_change` — append-only audit log of every save (was `translation_history` in earlier docs).
+- `translation_shared_group` — shared groups. Membership via `translation_key.groupId` FK.
+- `translation_glossary_entry` + `translation_glossary_translation` — domain dictionary.
+- `translation_ai_report` — AI check reports. (Individual AI batches use Redis.)
 - `translation_notification` — in-app notifications (sync OK / failed, etc.).
 - `translation_module_settings` — singleton row (bootstrap flag, AI context).
 
-See `apps/web/prisma/schema.prisma` + the dedicated migration
-`20260524*_translation_manager_rebuild`.
+See `apps/web/prisma/schema.prisma`.
 
 ## Key services
 
@@ -87,9 +90,9 @@ All under `apps/web/src/server/services/translations/`:
 - `docs.service.ts` — reads MDX docs for the sidebar.
 - `ai-reports.service.ts` — AI check reports CRUD.
 - `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
-  per-capability services (`generate`, `suggest`, `validate`, `explain`,
-  `describe`, `namespace`, `detect-shared`, `smart-merge`, `batch-translate`,
-  `tone-check`).
+  per-capability services (`generate`, `suggest`, `validate`, `explain-key`,
+  `suggest-description`, `suggest-namespace`, `detect-shared`, `merge-suggest`,
+  `check-glossary`, `check-lengths`, `check-placeholders`, `check-tone`).
 
 ## AI integration
 
@@ -112,8 +115,8 @@ All under `apps/web/src/server/services/translations/`:
 - Worker: `apps/worker/src/jobs/translation-ai.job.ts` (dispatcher pattern).
 - Job kinds:
   - `post-publish-sync` — writes `messages/<lang>.json` after a publish.
-  - `batch-translate` — fills missing values for a target language.
-  - `bulk-review` — runs validate on a key set, persists `ai_batch` rows.
+  - `generate-translations` — fills missing values for a target language (was `batch-translate`).
+  - `bulk-review` — runs validate on a key set, persists results in Redis.
   - `detect-shared` — clusters candidates, persists for `ReviewCandidatesWizard`.
   - `tone-check` — full-language tone sweep, produces an `ai_report`.
   - `ai-report-run` — generic dispatcher for the AI Reports menu.
@@ -127,20 +130,16 @@ Module entry points:
 - `_components/BootstrapGate.tsx` — full-page spinner while bootstrap runs.
 - `_components/TranslationsClient.tsx` — owns URL state, modals, view-mode.
 - `_components/edit-panel/EditPanel.tsx` — the central editor surface (~1200 LOC).
+- `_components/edit-panel/KeyHistoryList.tsx` — inline per-key history list.
 - `_components/table/KeyTable.tsx` — the main key table.
 - `_components/tree/NamespaceTreeView.tsx` — alternate hierarchical view.
 - `_components/dashboard/CompletionDashboard.tsx` — coverage rings header.
 - `_components/modals/DocsSidebar.tsx` — reads `/api/translations/docs`.
-- `_components/onboarding/OnboardingWizard.tsx` — first-run walkthrough.
-- `_components/onboarding/storage.ts` — single source of truth for onboarding
-  + spotlight localStorage flags. Master kill switch
-  `ga10_tm_onboarding_suppressed='true'` (set by "Skip setup", honoured by both
-  the gate and the spotlight provider; also used to suppress overlays in E2E).
+- `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
+  (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
   ≤767px in place of the desktop `KeyTable` (`.tm-table-mobile-cards`).
 - `_components/table/CodeCopyCell.tsx` — desktop-only copyable `Code` column.
-- `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
-  (translated strings passed in). Replaces all `window.confirm` in the module.
 - `translations.css` — module-scoped CSS variables (`--tm-*`) plus the shared
   structural classes every route consumes: `.tm-hscroll` (contain wide tables),
   `.tm-tabs` (mobile-scrollable tab bar), `.tm-table-desktop`/`.tm-table-mobile-cards`,
@@ -148,7 +147,7 @@ Module entry points:
   `.tm-modal-panel` (centred Dialog sizing + mobile-fullscreen). All overlays are
   centred **modals** (PrimeReact `Dialog`) — no slide-in side panels.
 
-E2E: `e2e/translation-manager-audit.spec.ts` is the route/responsive/a11y
+E2E: `apps/web/e2e/translation-manager-audit.spec.ts` is the route/responsive/a11y
 regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 
 ## Workflows
@@ -157,21 +156,21 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 1. Editor saves a value via `PUT /api/translations/keys/[id]` (status `DRAFT`).
 2. Optimistic lock via `updatedAt` returns 409 on conflict.
 3. `POST /api/translations/versions/publish` promotes drafts, snapshots them
-   into `translation_version_snapshot`, enqueues `post-publish-sync`.
+   into `translation_version.snapshotData` JSON, enqueues `post-publish-sync`.
 4. Worker writes `messages/<lang>.json` per active language, emits
    `tm:sync` over WS, persists a `translation_notification` row.
 
 ### Import → Diff → Apply
-1. `POST …/import/analyze` parses uploaded JSON, returns a diff (added /
+1. `POST /api/translations/import` parses uploaded JSON, returns a diff (added /
    modified / removed) without persisting.
 2. UI shows the diff in the `ImportWizard`.
-3. `POST …/import/apply` writes the chosen rows as drafts.
+3. `POST /api/translations/import/confirm` writes the chosen rows as drafts.
 
 ### AI batch → Review → Persist
-1. UI calls `POST …/ai/batch-translate` (or another AI endpoint).
+1. UI calls `POST /api/translations/ai/generate` (or another AI endpoint).
 2. Service queues a job and returns `{ batchId, jobId }`.
-3. Worker fills `translation_ai_batch` with proposed values.
-4. UI polls `GET …/ai/job/[id]`; on completion, opens
+3. Worker writes proposed values to Redis under `tm:bulk-review:<batchId>`.
+4. UI polls `GET /api/translations/ai/jobs/[jobId]`; on completion, opens
    `AIBulkReviewDialog` / `ReviewCandidatesWizard`.
 5. Approved rows persist via the regular key endpoints.
 
@@ -205,3 +204,6 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
   sample size configurable per check.
 - Multi-tenant scoping is not applied (module is global-admin); revisit if
   tenant-scoped translation overlays are introduced.
+- The middleware file (`apps/web/middleware.ts`) protects all `/admin/*` routes
+  via JWT verification at the edge; no per-page auth check is needed.
+  In dev mode with Turbopack the middleware may not run — test auth in prod builds.
