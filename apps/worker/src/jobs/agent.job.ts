@@ -7,7 +7,8 @@ import { logger } from '../logger';
 import { env } from '../env';
 import { buildAiClient, hasAiKey } from '../ai/openai-client';
 import { AGENT_TOOLS, agentToolById, toOpenAiFunctionDef } from '@ga10/shared/types/agent-tools';
-import { systemPrompt } from '@ga10/shared/types/agent-prompts';
+import { buildSystemPrompt } from '@ga10/shared/types/agent-prompts';
+import { type AgentCard, cardForToolCall } from '@ga10/shared/types/agent-cards';
 import type { AgentDoneEvent, AgentFailedEvent, AgentHitlRequiredEvent } from '@ga10/shared/types/ws-events';
 
 // ─── Semantic cache write (worker-side) ───────────────────────────────────────
@@ -73,6 +74,7 @@ function executeAgentTool(
 export interface AgentJobData {
   prompt: string;
   userId: string;
+  roles?: string[];
   context?: {
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     conversationId?: string;
@@ -84,7 +86,7 @@ const MAX_TURNS = 5;
 export const agentWorker = new Worker<AgentJobData>(
   'agent',
   async (job) => {
-    const { prompt, userId, context } = job.data;
+    const { prompt, userId, roles, context } = job.data;
     const history = context?.history ?? [];
 
     if (!hasAiKey()) throw new Error('AI_KEY required for agent jobs');
@@ -93,7 +95,7 @@ export const agentWorker = new Worker<AgentJobData>(
     const tools = AGENT_TOOLS.map(toOpenAiFunctionDef);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: buildSystemPrompt(roles ?? []) },
       ...history.map((m): OpenAI.Chat.ChatCompletionMessageParam => ({
         role: m.role,
         content: m.content,
@@ -102,6 +104,7 @@ export const agentWorker = new Worker<AgentJobData>(
     ];
 
     const executedToolCalls: { name: string; args: Record<string, unknown>; result: string }[] = [];
+    const cards: AgentCard[] = [];
     let finalContent = '';
     let inputTokensTotal = 0;
     let outputTokensTotal = 0;
@@ -162,6 +165,8 @@ export const agentWorker = new Worker<AgentJobData>(
         }
 
         executedToolCalls.push({ name: tc.function.name, args, result: execResult.result ?? '' });
+        const card = cardForToolCall(tc.function.name, args);
+        if (card) cards.push(card);
         messages.push({ role: 'tool', content: execResult.result ?? '', tool_call_id: tc.id });
       }
 
@@ -187,12 +192,14 @@ export const agentWorker = new Worker<AgentJobData>(
       })
       .catch((err: unknown) => logger.warn({ err }, 'agent.job: prompt log failed'));
 
-    void storeSemanticCache(prompt, finalContent);
+    // Only cache plain-text answers; card-bearing replies are request-specific.
+    if (cards.length === 0) void storeSemanticCache(prompt, finalContent);
 
     const donePayload: AgentDoneEvent = {
       jobId: job.id!,
       result: finalContent,
       toolCalls: executedToolCalls,
+      cards,
     };
     hub.emit(`user:${userId}`, 'agent:done', donePayload);
 

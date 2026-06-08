@@ -11,6 +11,7 @@ import { type UserAiSettingsDto, getAiSettings, putAiSettings } from '@/lib/api/
 import { type AssistantRole, type AssistantSettings, DEFAULT_SETTINGS, type LauncherCapability } from './types';
 import { useAssistantStore } from './store';
 import { useAssistant } from './useAssistant';
+import { useBackendEngine } from './useBackendEngine';
 import { AssistantFabs } from './AssistantFabs';
 import { AssistantPanel } from './AssistantPanel';
 import { AssistantSettingsModal } from './AssistantSettingsModal';
@@ -66,7 +67,8 @@ export function AssistantWidget() {
   });
   const settings: AssistantSettings = settingsQuery.data ? dtoToSettings(settingsQuery.data) : DEFAULT_SETTINGS;
 
-  const a = useAssistant(role, settings);
+  const engine = useBackendEngine();
+  const a = useAssistant(role, settings, engine);
 
   const saveMutation = useMutation({
     mutationFn: putAiSettings,

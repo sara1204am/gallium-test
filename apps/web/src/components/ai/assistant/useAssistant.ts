@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type {
   ActionCard,
+  AssistantEngine,
   AssistantMessage,
   AssistantRole,
   AssistantSettings,
@@ -12,7 +13,7 @@ import type {
   Cost,
   ToastItem,
 } from './types';
-import { sampleConversations, simulatedEngine, transcriptFor } from './engine';
+import { sampleConversations, transcriptFor } from './engine';
 import { useAssistantStore } from './store';
 
 let _id = 0;
@@ -25,7 +26,7 @@ const MIC_TRANSCRIBE_MS = 1300;
 
 /** Conversation state + behaviour for the assistant panel. `settings` is owned
  * by the widget (server-backed via TanStack Query) and passed in. */
-export function useAssistant(role: AssistantRole, settings: AssistantSettings) {
+export function useAssistant(role: AssistantRole, settings: AssistantSettings, engine: AssistantEngine) {
   const t = useTranslations('aiAssistant');
   const router = useRouter();
   const expanded = useAssistantStore((s) => s.expanded);
@@ -46,6 +47,8 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings) {
   const streamRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const leadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const messagesRef = useRef<AssistantMessage[]>(messages);
+  messagesRef.current = messages;
 
   const clearStream = useCallback(() => {
     if (streamRef.current) clearInterval(streamRef.current);
@@ -76,34 +79,45 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings) {
   const respond = useCallback(
     (text: string) => {
       const aId = uid();
+      // Prior conversation (the current message is sent separately as `text`).
+      const history = messagesRef.current
+        .filter((m) => !m.streaming && !m.error && m.content)
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.content }));
       setMessages((m) => [...m, { id: aId, role: 'assistant', content: '', streaming: true, ts: Date.now() }]);
       setSending(true);
 
-      void Promise.resolve(
-        simulatedEngine.respond({ text, role, features: settings.featuresEnabled }),
-      ).then((resp) => {
-        const tokens = resp.text.match(/\S+\s*/g) || [resp.text];
-        let i = 0;
-        leadRef.current = setTimeout(() => {
-          streamRef.current = setInterval(() => {
-            i++;
-            const partial = tokens.slice(0, i).join('');
-            setMessages((m) => m.map((x) => (x.id === aId ? { ...x, content: partial } : x)));
-            if (i >= tokens.length) {
-              clearStream();
-              setMessages((m) =>
-                m.map((x) =>
-                  x.id === aId ? { ...x, streaming: false, citations: resp.citations, cards: resp.cards } : x,
-                ),
-              );
-              setCost((c) => ({ ...c, used: Math.min(c.limit, c.used + 120 + tokens.length * 7) }));
-              setSending(false);
-            }
-          }, STREAM_TOKEN_MS);
-        }, STREAM_LEAD_MS);
-      });
+      void Promise.resolve(engine.respond({ text, role, features: settings.featuresEnabled, history }))
+        .then((resp) => {
+          const tokens = resp.text.match(/\S+\s*/g) || [resp.text || ''];
+          let i = 0;
+          leadRef.current = setTimeout(() => {
+            streamRef.current = setInterval(() => {
+              i++;
+              const partial = tokens.slice(0, i).join('');
+              setMessages((m) => m.map((x) => (x.id === aId ? { ...x, content: partial } : x)));
+              if (i >= tokens.length) {
+                clearStream();
+                setMessages((m) =>
+                  m.map((x) =>
+                    x.id === aId ? { ...x, streaming: false, citations: resp.citations, cards: resp.cards } : x,
+                  ),
+                );
+                setCost((c) => ({ ...c, used: Math.min(c.limit, c.used + 120 + tokens.length * 7) }));
+                setSending(false);
+              }
+            }, STREAM_TOKEN_MS);
+          }, STREAM_LEAD_MS);
+        })
+        .catch(() => {
+          // Backend unavailable / timed out / failed — surface the error banner.
+          clearStream();
+          setMessages((m) => m.filter((x) => x.id !== aId));
+          setError({ title: t('banner.errorTitle'), text: t('banner.errorText') });
+          setSending(false);
+        });
     },
-    [role, settings.featuresEnabled, clearStream],
+    [engine, role, settings.featuresEnabled, clearStream, t],
   );
 
   const sendMessage = useCallback(

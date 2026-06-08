@@ -72,6 +72,10 @@ export interface AgentDoneEvent {
   jobId: string;
   result: string;
   toolCalls?: { name: string; args: Record<string, unknown>; result: string }[];
+  /** Structured action cards mapped from the agent's tool-calls. */
+  cards?: import('./agent-cards').AgentCard[];
+  /** Cited sources for help/RAG answers. */
+  citations?: import('./agent-cards').AgentCitation[];
 }
 
 export interface AgentHitlRequiredEvent {

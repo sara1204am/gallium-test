@@ -35,6 +35,7 @@ export async function startAgentChat(
   const job = await agentQueue.add('agent-chat', {
     prompt: input.message,
     userId: ctx.user!.id,
+    roles,
     context: { history: input.history ?? [], conversationId: input.conversationId },
   });
 

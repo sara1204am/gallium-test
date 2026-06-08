@@ -33,49 +33,21 @@ export interface FeaturesEnabled {
 }
 
 /** A single key/value field shown in a prefill card / modal. */
-export interface PrefillField {
-  k: string;
-  v: string;
-}
+// Card + citation shapes are SHARED with the backend agent (the worker maps its
+// tool-calls to these exact types in packages/shared/types/agent-cards). Re-
+// exported here so the widget renders the simulated engine's cards or the
+// backend's identically.
+export type {
+  AgentCard as ActionCard,
+  AgentNavigateCard as NavigateCard,
+  AgentRecordCard as RecordCard,
+  AgentReportCard as ReportCard,
+  AgentFormCard as FormCard,
+  AgentCitation as Citation,
+  PrefillField,
+} from '@ga10/shared';
 
-export type NavigateCard = {
-  type: 'navigate';
-  title: string;
-  sub?: string;
-  dest: string;
-  icon?: string;
-  cta?: string;
-};
-
-export type RecordCard = {
-  type: 'record';
-  title: string;
-  sub?: string;
-  dest: string;
-  icon?: string;
-  cta?: string;
-};
-
-export type ReportCard = {
-  type: 'report';
-  title: string;
-  sub?: string;
-  dest: string;
-};
-
-export type FormCard = {
-  type: 'form';
-  entity: 'beneficiary' | 'alert';
-  title: string;
-  dest: string;
-  fields: PrefillField[];
-};
-
-export type ActionCard = NavigateCard | RecordCard | ReportCard | FormCard;
-
-export interface Citation {
-  title: string;
-}
+import type { AgentCard, AgentCitation } from '@ga10/shared';
 
 export interface AssistantMessage {
   id: string;
@@ -83,17 +55,17 @@ export interface AssistantMessage {
   content: string; // rich: **bold**, `code`, blank-line paragraphs
   ts: number; // epoch ms
   streaming?: boolean;
-  citations?: Citation[];
-  cards?: ActionCard[];
+  citations?: AgentCitation[];
+  cards?: AgentCard[];
   vote?: 'up' | 'down';
   error?: boolean;
 }
 
-/** Response returned by the engine adapter (or, later, the backend). */
+/** Response returned by the engine adapter or the backend. */
 export interface AssistantResponse {
   text: string;
-  citations?: Citation[];
-  cards?: ActionCard[];
+  citations?: AgentCitation[];
+  cards?: AgentCard[];
 }
 
 export interface AssistantSettings {
@@ -146,6 +118,7 @@ export interface AssistantEngine {
     text: string;
     role: AssistantRole;
     features: FeaturesEnabled;
+    history?: { role: 'user' | 'assistant'; content: string }[];
   }): AssistantResponse | Promise<AssistantResponse>;
 }
 

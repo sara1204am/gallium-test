@@ -12,53 +12,70 @@ export interface AgentTool {
   irreversible?: boolean;
 }
 
+// All tools are non-irreversible: the assistant NEVER creates/deletes records.
+// "prefill_*" tools hand the user a pre-filled form to review and save; the
+// worker maps each tool-call to a structured action card (see agent-cards.ts).
 export const AGENT_TOOLS: AgentTool[] = [
   {
     id: 'navigate',
     name: 'navigate',
-    description: 'Navigate to a page within the application',
+    description: "Offer a shortcut to a page. Use for 'take me to…' / 'open …' requests.",
     parameters: {
-      url: { type: 'string', description: 'Relative URL path to navigate to', required: true },
+      title: { type: 'string', description: 'Human label for the destination, e.g. "Beneficiaries"', required: true },
+      dest: { type: 'string', description: 'Relative URL path, e.g. /beneficiaries or /admin/offices', required: true },
+      sub: { type: 'string', description: 'Optional secondary label, e.g. the section name' },
+      icon: { type: 'string', description: 'Optional PrimeIcon name, e.g. pi-users' },
     },
     irreversible: false,
   },
   {
-    id: 'search_beneficiaries',
-    name: 'search_beneficiaries',
-    description: 'Search for beneficiaries by name or national ID',
+    id: 'search_records',
+    name: 'search_records',
+    description: 'Offer to open a record list filtered by a search query (does not return specific IDs).',
     parameters: {
-      query: { type: 'string', description: 'Search query string', required: true },
+      query: { type: 'string', description: 'What to search for, e.g. a person name', required: true },
+      entity: { type: 'string', description: "Either 'beneficiary' (default) or 'alert'" },
     },
     irreversible: false,
   },
   {
     id: 'run_report',
     name: 'run_report',
-    description: 'Execute a saved report and return a download URL',
+    description: 'Offer a report the user can download.',
     parameters: {
-      reportId: { type: 'string', description: 'ID of the report to run', required: true },
+      title: { type: 'string', description: 'Report title, e.g. "Monthly beneficiaries report"', required: true },
+      sub: { type: 'string', description: 'Optional subtitle, e.g. "CSV · 1,204 rows"' },
     },
     irreversible: false,
   },
   {
-    id: 'create_beneficiary',
-    name: 'create_beneficiary',
-    description: 'Create a new beneficiary record in the system',
+    id: 'prefill_beneficiary',
+    name: 'prefill_beneficiary',
+    description:
+      'Draft a NEW beneficiary and hand the user a pre-filled form to review and save. Never submits.',
     parameters: {
-      name: { type: 'string', description: 'Full name of the beneficiary', required: true },
-      nationalId: { type: 'string', description: 'National identification number', required: true },
+      firstName: { type: 'string', description: 'First name', required: true },
+      lastName: { type: 'string', description: 'Last name', required: true },
+      email: { type: 'string', description: 'Email address' },
+      phone: { type: 'string', description: 'Phone number' },
+      office: { type: 'string', description: 'Office name or slug' },
     },
-    irreversible: true,
+    irreversible: false,
   },
   {
-    id: 'delete_record',
-    name: 'delete_record',
-    description: 'Permanently delete a record from the system',
+    id: 'prefill_alert',
+    name: 'prefill_alert',
+    description:
+      'Draft a NEW alert/reminder and hand the user a pre-filled form to review and schedule. Never submits.',
     parameters: {
-      entityType: { type: 'string', description: "Entity type: 'beneficiary' or 'document'", required: true },
-      entityId: { type: 'string', description: 'ID of the entity to delete', required: true },
+      title: { type: 'string', description: 'Alert title', required: true },
+      content: { type: 'string', description: 'Alert body/message' },
+      type: { type: 'string', description: 'e.g. Reminder, Notification, Warning' },
+      priority: { type: 'string', description: 'e.g. Low, Normal, High' },
+      scheduledAt: { type: 'string', description: 'When to send (ISO or human date)' },
+      recipients: { type: 'string', description: 'e.g. "role:north", "all", "user:<id>"' },
     },
-    irreversible: true,
+    irreversible: false,
   },
 ];
 

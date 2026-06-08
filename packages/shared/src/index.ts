@@ -16,6 +16,7 @@ export * from './types/ws-events';
 export * from './types/jobs';
 export * from './types/agent-tools';
 export * from './types/agent-prompts';
+export * from './types/agent-cards';
 export * from './types/report-canvas';
 export * from './types/route-modal';
 export * from './types/library-upload';
