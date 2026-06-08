@@ -15,7 +15,7 @@ export const auditContext = new AsyncLocalStorage<{ userId: string | null }>();
 const AUDITED_MODELS = new Set([
   'beneficiary', 'office', 'user', 'address_book',
   'catalog', 'catalog_item', 'alert', 'form_response', 'dms',
-  'subject_consent_agreement', 'staff_consent_agreement',
+  'consent_agreement', 'consent_translation', 'consent_acceptance',
   // LU-2: library file lifecycle — DESIGN §3.4 / §7.2
   'library', 'library_file_version',
 ]);

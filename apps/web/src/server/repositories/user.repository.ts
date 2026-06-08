@@ -23,27 +23,45 @@ const includeAuthShape = {
     where: { softDelete: false },
     select: { id: true, officeId: true },
   },
-  staffConsentAgreements: {
-    orderBy: { acceptedAt: 'desc' as const },
-    take: 1,
-    select: { acceptedAt: true },
-  },
 } as const;
+
+// Staff consent is computed from the unified `consent_acceptance` table joined to
+// the active staff agreement — there is no direct user relation, so finders
+// augment the loaded row with this timestamp (NULL = not yet accepted).
+async function staffConsentAcceptedAt(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<Date | null> {
+  const row = await prisma.consent_acceptance.findFirst({
+    where: {
+      subjectType: 'user',
+      subjectId: userId,
+      agreement: { audience: 'staff', isActive: true },
+    },
+    orderBy: { acceptedAt: 'desc' },
+    select: { acceptedAt: true },
+  });
+  return row?.acceptedAt ?? null;
+}
 
 // SECRET-BEARING — use only inside auth flows that genuinely need the hash.
 export async function findByEmail(prisma: PrismaClient, email: string) {
-  return prisma.user.findFirst({
+  const user = await prisma.user.findFirst({
     where: { email, softDelete: false },
     include: includeAuthShape,
   });
+  if (!user) return null;
+  return { ...user, staffConsentAcceptedAt: await staffConsentAcceptedAt(prisma, user.id) };
 }
 
 // SECRET-BEARING — use only inside auth flows that genuinely need the hash.
 export async function findById(prisma: PrismaClient, id: string) {
-  return prisma.user.findFirst({
+  const user = await prisma.user.findFirst({
     where: { id, softDelete: false },
     include: includeAuthShape,
   });
+  if (!user) return null;
+  return { ...user, staffConsentAcceptedAt: await staffConsentAcceptedAt(prisma, user.id) };
 }
 
 // Explicit list of non-sensitive scalars + the auth-shape relations. Anything
@@ -73,27 +91,26 @@ const safeUserSelect = {
     where: { softDelete: false },
     select: { id: true, officeId: true },
   },
-  staffConsentAgreements: {
-    orderBy: { acceptedAt: 'desc' as const },
-    take: 1,
-    select: { acceptedAt: true },
-  },
 } as const;
 
 // PUBLIC — safe to log, serialise, or return from non-auth endpoints.
 export async function findByEmailSafe(prisma: PrismaClient, email: string) {
-  return prisma.user.findFirst({
+  const user = await prisma.user.findFirst({
     where: { email, softDelete: false },
     select: safeUserSelect,
   });
+  if (!user) return null;
+  return { ...user, staffConsentAcceptedAt: await staffConsentAcceptedAt(prisma, user.id) };
 }
 
 // PUBLIC — safe to log, serialise, or return from non-auth endpoints.
 export async function findByIdSafe(prisma: PrismaClient, id: string) {
-  return prisma.user.findFirst({
+  const user = await prisma.user.findFirst({
     where: { id, softDelete: false },
     select: safeUserSelect,
   });
+  if (!user) return null;
+  return { ...user, staffConsentAcceptedAt: await staffConsentAcceptedAt(prisma, user.id) };
 }
 
 export type UserWithAuth = NonNullable<Awaited<ReturnType<typeof findByEmail>>>;
@@ -107,7 +124,7 @@ export async function createUser(
   prisma: PrismaClient,
   data: { email: string; hashedPassword: string; firstName?: string; lastName?: string },
 ) {
-  return prisma.user.create({
+  const user = await prisma.user.create({
     data: {
       email: data.email,
       password: data.hashedPassword,
@@ -119,6 +136,8 @@ export async function createUser(
     },
     include: includeAuthShape,
   });
+  // A freshly created user has accepted nothing yet.
+  return { ...user, staffConsentAcceptedAt: null as Date | null };
 }
 
 export async function updatePassword(

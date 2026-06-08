@@ -98,20 +98,8 @@ export async function completeWelcome(ctx: RequestContext, userId: string): Prom
   });
 }
 
-export async function acceptStaffConsent(
-  ctx: RequestContext,
-  userId: string,
-  version: string,
-): Promise<void> {
-  // Idempotent: a second POST for the same user+version (e.g. from a
-  // double-fire useEffect or a fast double-click) is a no-op thanks to the
-  // @@unique([userId, version]) constraint. We keep the earliest row.
-  await ctx.prisma.staff_consent_agreement.upsert({
-    where: { userId_version: { userId, version } },
-    update: {},
-    create: { userId, version, ipAddress: ctx.ip },
-  });
-}
+// Staff consent acceptance moved to the unified consent module:
+// `acceptActiveStaffConsentService` in `consent.service.ts`.
 
 export async function updateProfilePhoto(
   ctx: RequestContext,
