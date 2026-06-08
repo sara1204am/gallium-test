@@ -43,15 +43,11 @@ const ALL_ROUTES = [...STATIC_ROUTES, ...DYNAMIC_ROUTES];
 /**
  * Suppress the onboarding wizard + spotlight tips so they never block the
  * module during the audit (the deterministic E2E flag introduced in P1-5).
+ * NOTE: onboarding system was removed in Phase 1 refactor; this function
+ * is kept as a no-op for backward compat but no longer needed.
  */
-async function suppressOnboarding(page: Page) {
-  await page.addInitScript(() => {
-    try {
-      window.localStorage.setItem('ga10_tm_onboarding_suppressed', 'true');
-    } catch {
-      /* storage unavailable — ignore */
-    }
-  });
+async function suppressOnboarding(_page: Page) {
+  // Intentionally empty — onboarding/spotlight system was removed.
 }
 
 interface RouteProbe {
