@@ -349,10 +349,10 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   useEffect(() => {
     if (!open || isNew || !keyData) return;
     if (inferredUiType) return;
-    let cancelled = false;
-    void aiCheckLengths()
+    const controller = new AbortController();
+    void aiCheckLengths(controller.signal)
       .then((res) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         const own = res.issues.find((i) => i.keyId === keyData.id);
         // The check sets translation_key.metadata.inferredUiType server-side
         // even when no issue exists — but the only thing we can observe from
@@ -364,7 +364,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         // Length inference is opportunistic — ignore failures (AI not configured, etc.).
       });
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [open, isNew, keyData, inferredUiType]);
 

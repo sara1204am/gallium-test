@@ -633,7 +633,7 @@ export function aiCheckPlaceholdersLatest(): Promise<{
   return call('/api/translations/ai/check-placeholders');
 }
 
-export function aiCheckLengths(): Promise<{
+export function aiCheckLengths(signal?: AbortSignal): Promise<{
   issues: Array<{
     keyPath: string;
     keyId: string;
@@ -645,7 +645,7 @@ export function aiCheckLengths(): Promise<{
   totalAnalyzed: number;
   reportId: string;
 }> {
-  return aiCall('/api/translations/ai/check-lengths', { method: 'POST', body: {} });
+  return aiCall('/api/translations/ai/check-lengths', { method: 'POST', body: {}, signal });
 }
 
 export function aiCheckGlossary(): Promise<{
