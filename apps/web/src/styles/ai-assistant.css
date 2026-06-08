@@ -46,8 +46,8 @@
 /* ---------- FABs (launcher + support) ---------- */
 .ai-fab {
   position: fixed;
-  bottom: 24px; right: 24px;
-  width: 58px; height: 58px;
+  bottom: 20px; right: 13px;
+  width: 50px; height: 50px;
   border-radius: 50%;
   border: none;
   background: var(--color-primary);
@@ -57,7 +57,7 @@
   z-index: 62;
   transition: transform .16s var(--g-ease), box-shadow .16s var(--g-ease), opacity .2s, background .14s;
 }
-.ai-fab i { font-size: 23px; }
+.ai-fab i { font-size: 21px; }
 .ai-fab:hover { transform: scale(1.05); box-shadow: var(--g-shadow-pop), 0 0 0 6px color-mix(in srgb, var(--color-primary) 22%, transparent); background: var(--color-primary-hover); }
 .ai-fab:active { transform: scale(.97); }
 .ai-fab:focus-visible { box-shadow: var(--g-shadow-lg), var(--ai-ring); outline: none; }
@@ -82,7 +82,7 @@
 /* hover label pill */
 .ai-fab-label {
   position: fixed;
-  bottom: 38px; right: 92px;
+  bottom: 30px; right: 72px;
   background: var(--color-fg); color: var(--color-bg);
   font-size: 13px; font-weight: 600; line-height: 1;
   padding: 9px 12px; border-radius: var(--g-radius);
@@ -117,8 +117,8 @@
 /* support — clearly secondary: smaller, surface-coloured, muted */
 .ai-fab-support {
   position: fixed;
-  bottom: 96px; right: 28px;
-  width: 46px; height: 46px;
+  bottom: 82px; right: 20px;
+  width: 36px; height: 36px;
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: var(--color-surface-raised);
@@ -128,7 +128,7 @@
   z-index: 56;
   transition: transform .16s var(--g-ease), color .14s, border-color .14s;
 }
-.ai-fab-support i { font-size: 18px; }
+.ai-fab-support i { font-size: 15px; }
 .ai-fab-support:hover { transform: scale(1.06); color: var(--color-fg); border-color: var(--color-border-strong); }
 .ai-fab-support:focus-visible { box-shadow: var(--g-shadow), var(--ai-ring); outline: none; }
 
@@ -633,8 +633,8 @@
     top: 0; width: 100vw; border-left: none;
   }
   .ai-panel.is-expanded .ai-rail { position: absolute; inset: 0; width: 100%; flex-basis: 100%; z-index: 6; }
-  .ai-fab { bottom: 18px; right: 18px; }
-  .ai-fab-support { bottom: 84px; right: 20px; }
+  .ai-fab { bottom: 16px; right: 13px; }
+  .ai-fab-support { bottom: 74px; right: 20px; }
   .ai-modal { max-height: 100vh; height: 100vh; width: 100vw; border-radius: 0; }
   .ai-modal-scrim { padding: 0; }
   .ai-toasts { top: 16px; right: 12px; left: 12px; }

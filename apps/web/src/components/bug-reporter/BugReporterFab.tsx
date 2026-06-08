@@ -19,7 +19,7 @@ export function BugReporterFab() {
       icon="pi pi-megaphone"
       rounded
       raised
-      className="bug-reporter-fab fixed bottom-5 right-5 z-50 focus-visible:ring-2 shadow-lg"
+      className="bug-reporter-fab fixed z-50 focus-visible:ring-2 shadow-lg"
       aria-label={t('fabAriaLabel')}
       tooltip={t('fabTooltip')}
       tooltipOptions={{ position: 'left' }}

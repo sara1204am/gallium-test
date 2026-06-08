@@ -4,17 +4,21 @@
  * a narrow 480px Sidebar; SelectButton has no size prop at all.
  */
 
-/* Floating "Report an issue" FAB — icon-only, meant to be eye-catching. */
+/* Floating "Report an issue" FAB — icon-only, meant to be eye-catching.
+   Stacked above the AI assistant launcher + support FABs (bottom-right column,
+   centred ~38px from the right edge); position owned here, not via Tailwind. */
 .bug-reporter-fab {
-  width: 3rem;
-  height: 3rem;
+  right: 18px;
+  bottom: 130px;
+  width: 2.5rem;
+  height: 2.5rem;
   box-shadow: 0 6px 18px -4px color-mix(in oklab, var(--p-primary-color, #3b82f6) 55%, transparent);
   transition: transform 150ms ease, box-shadow 150ms ease;
   animation: bug-reporter-fab-pulse 2.8s ease-in-out infinite;
 }
 
 .bug-reporter-fab .p-button-icon {
-  font-size: 1.125rem;
+  font-size: 1rem;
 }
 
 .bug-reporter-fab:hover {
