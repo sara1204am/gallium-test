@@ -2380,17 +2380,17 @@
           "date": "[TODO] Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "[TODO] Random number",
-            "description": "[TODO] Random integer 0–99999."
+            "description": "[TODO] Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "[TODO] Random UUID",
             "description": "[TODO] Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "[TODO] Random word",
-            "description": "[TODO] Single random English word."
+            "description": "[TODO] Single random Latin word."
           },
           "person_firstName": {
             "name": "[TODO] First name",
@@ -3191,7 +3191,12 @@
         "previewLabel": "Vista previa",
         "save": "Guardar inicio de sesión",
         "saving": "Guardando…",
-        "saved": "Configuración guardada"
+        "saved": "Configuración guardada",
+        "featuresLabel": "[TODO] Sign-in options",
+        "showPasskey": "[TODO] Show passkey sign-in",
+        "showForgot": "[TODO] Show \"Forgot password\" link",
+        "showRemember": "[TODO] Show \"Remember me\"",
+        "showBeneficiary": "[TODO] Show beneficiary sign-in"
       },
       "consent": {
         "cardBg": "Fondo de tarjeta",
@@ -7396,7 +7401,14 @@
       "installButton": "Instalar",
       "dismiss": "Ahora no",
       "iosTitle": "Añadir a la pantalla de inicio",
-      "iosInstructions": "Toca el botón Compartir y luego elige \"Añadir a la pantalla de inicio\"."
+      "iosInstructions": "Toca el botón Compartir y luego elige \"Añadir a la pantalla de inicio\".",
+      "rememberLabel": "Ocultar por:",
+      "remember": {
+        "placeholder": "Elegir…",
+        "tomorrow": "Mañana",
+        "nextWeek": "La próxima semana",
+        "never": "Nunca"
+      }
     },
     "modeBanner": {
       "title": "Estás usando Gallium como aplicación",

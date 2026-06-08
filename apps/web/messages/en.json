@@ -3567,17 +3567,17 @@
           "date": "Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "Random number",
-            "description": "Random integer 0–99999."
+            "description": "Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "Random UUID",
             "description": "Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "Random word",
-            "description": "Single random English word."
+            "description": "Single random Latin word."
           },
           "person_firstName": {
             "name": "First name",
@@ -4373,6 +4373,11 @@
         "overlayLabel": "Overlay text",
         "overlayPlaceholder": "E.g. Empowering communities with data",
         "previewLabel": "Preview",
+        "featuresLabel": "Sign-in options",
+        "showPasskey": "Show passkey sign-in",
+        "showForgot": "Show \"Forgot password\" link",
+        "showRemember": "Show \"Remember me\"",
+        "showBeneficiary": "Show beneficiary sign-in",
         "save": "Save login",
         "saving": "Saving…",
         "saved": "Settings saved"
@@ -7538,7 +7543,14 @@
       "installButton": "Install",
       "dismiss": "Not now",
       "iosTitle": "Add to Home Screen",
-      "iosInstructions": "Tap the Share button, then choose \"Add to Home Screen\"."
+      "iosInstructions": "Tap the Share button, then choose \"Add to Home Screen\".",
+      "rememberLabel": "Hide for:",
+      "remember": {
+        "placeholder": "Choose…",
+        "tomorrow": "Tomorrow",
+        "nextWeek": "Next week",
+        "never": "Never"
+      }
     },
     "modeBanner": {
       "title": "You're running Gallium as an app",

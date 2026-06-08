@@ -2380,17 +2380,17 @@
           "date": "[TODO] Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "[TODO] Random number",
-            "description": "[TODO] Random integer 0–99999."
+            "description": "[TODO] Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "[TODO] Random UUID",
             "description": "[TODO] Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "[TODO] Random word",
-            "description": "[TODO] Single random English word."
+            "description": "[TODO] Single random Latin word."
           },
           "person_firstName": {
             "name": "[TODO] First name",
@@ -3191,7 +3191,12 @@
         "previewLabel": "Preview",
         "save": "Save login",
         "saving": "Saving…",
-        "saved": "Settings saved"
+        "saved": "Settings saved",
+        "featuresLabel": "[TODO] Sign-in options",
+        "showPasskey": "[TODO] Show passkey sign-in",
+        "showForgot": "[TODO] Show \"Forgot password\" link",
+        "showRemember": "[TODO] Show \"Remember me\"",
+        "showBeneficiary": "[TODO] Show beneficiary sign-in"
       },
       "consent": {
         "cardBg": "Card background",
@@ -7397,7 +7402,14 @@
       "installButton": "Installa",
       "dismiss": "Non ora",
       "iosTitle": "Aggiungi alla schermata Home",
-      "iosInstructions": "Tocca il pulsante Condividi, quindi scegli \"Aggiungi alla schermata Home\"."
+      "iosInstructions": "Tocca il pulsante Condividi, quindi scegli \"Aggiungi alla schermata Home\".",
+      "rememberLabel": "Nascondi per:",
+      "remember": {
+        "placeholder": "Scegli…",
+        "tomorrow": "Domani",
+        "nextWeek": "La prossima settimana",
+        "never": "Mai"
+      }
     },
     "modeBanner": {
       "title": "Stai usando Gallium come app",

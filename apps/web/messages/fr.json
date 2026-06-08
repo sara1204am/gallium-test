@@ -2380,17 +2380,17 @@
           "date": "[TODO] Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "[TODO] Random number",
-            "description": "[TODO] Random integer 0–99999."
+            "description": "[TODO] Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "[TODO] Random UUID",
             "description": "[TODO] Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "[TODO] Random word",
-            "description": "[TODO] Single random English word."
+            "description": "[TODO] Single random Latin word."
           },
           "person_firstName": {
             "name": "[TODO] First name",
@@ -3191,7 +3191,12 @@
         "previewLabel": "Preview",
         "save": "Save login",
         "saving": "Saving…",
-        "saved": "Settings saved"
+        "saved": "Settings saved",
+        "featuresLabel": "[TODO] Sign-in options",
+        "showPasskey": "[TODO] Show passkey sign-in",
+        "showForgot": "[TODO] Show \"Forgot password\" link",
+        "showRemember": "[TODO] Show \"Remember me\"",
+        "showBeneficiary": "[TODO] Show beneficiary sign-in"
       },
       "consent": {
         "cardBg": "Card background",
@@ -7397,7 +7402,14 @@
       "installButton": "Installer",
       "dismiss": "Pas maintenant",
       "iosTitle": "Ajouter à l'écran d'accueil",
-      "iosInstructions": "Appuyez sur le bouton Partager, puis choisissez \"Sur l'écran d'accueil\"."
+      "iosInstructions": "Appuyez sur le bouton Partager, puis choisissez \"Sur l'écran d'accueil\".",
+      "rememberLabel": "Masquer pendant :",
+      "remember": {
+        "placeholder": "Choisir…",
+        "tomorrow": "Demain",
+        "nextWeek": "La semaine prochaine",
+        "never": "Jamais"
+      }
     },
     "modeBanner": {
       "title": "Vous utilisez Gallium en tant qu'application",

@@ -123,9 +123,9 @@ export interface AnonymizerSystemPreset {
  *  Presets modal alongside the custom DB-backed presets. 10 entries covering
  *  random, person, internet and date categories. */
 export const ANONYMIZER_SYSTEM_PRESETS: AnonymizerSystemPreset[] = [
-  { id: 'random.numeric',   category: 'random',   rule: 'random.numeric',   icon: 'pi-hashtag',          outputType: 'string' },
-  { id: 'random.uuid',      category: 'random',   rule: 'random.uuid',      icon: 'pi-key',              outputType: 'uuid' },
-  { id: 'random.word',      category: 'random',   rule: 'random.word',      icon: 'pi-comment',          outputType: 'string' },
+  { id: 'number.int',      category: 'random',   rule: 'number.int',      icon: 'pi-hashtag',          outputType: 'string' },
+  { id: 'string.uuid',     category: 'random',   rule: 'string.uuid',     icon: 'pi-key',              outputType: 'uuid' },
+  { id: 'lorem.word',      category: 'random',   rule: 'lorem.word',      icon: 'pi-comment',          outputType: 'string' },
   { id: 'person.firstName', category: 'person',   rule: 'person.firstName', icon: 'pi-user',             outputType: 'string' },
   { id: 'person.lastName',  category: 'person',   rule: 'person.lastName',  icon: 'pi-user',             outputType: 'string' },
   { id: 'person.fullName',  category: 'person',   rule: 'person.fullName',  icon: 'pi-user',             outputType: 'string' },
