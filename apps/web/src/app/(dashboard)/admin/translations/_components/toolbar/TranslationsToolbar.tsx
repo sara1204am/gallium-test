@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Btn } from '../ui';
-import { NotificationsBell } from './NotificationsBell';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
@@ -269,7 +268,6 @@ export function TranslationsToolbar({
         <div ref={publishWrapperRef}>
           <PublishButton onOpen={onOpenPublish} />
         </div>
-        <NotificationsBell onReviewBatch={onBatchReviewReady} />
         <Btn variant="ghost" icon="book" onClick={onOpenDocs} title={tAria('documentation')} aria-label={tAria('documentation')}>
           {t('docs')}
         </Btn>

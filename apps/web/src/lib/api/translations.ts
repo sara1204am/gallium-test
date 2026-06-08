@@ -175,18 +175,6 @@ export interface DiffSummary {
   samples: Array<{ keyPath: string; lang: string; before: string | null; after: string }>;
 }
 
-export interface NotificationsResponse {
-  items: Array<{
-    id: string;
-    type: string;
-    message: string;
-    isRead: boolean;
-    metadata: unknown;
-    createdAt: string;
-  }>;
-  unread: number;
-}
-
 export interface ImportAnalysis {
   files: Array<{ lang: string; total: number }>;
   newKeys: Array<{ keyPath: string; lang: string; current: string | null; incoming: string }>;
@@ -433,16 +421,6 @@ export function deleteGroup(id: string): Promise<{ ok: true }> {
 
 export function assignKeysToGroup(groupId: string, keyIds: string[]): Promise<unknown> {
   return call(`/api/translations/shared/groups/${groupId}/keys`, { method: 'POST', body: { keyIds } });
-}
-
-// ─── Notifications ───────────────────────────────────────────────────────────
-
-export function listNotifications(): Promise<NotificationsResponse> {
-  return call('/api/translations/notifications');
-}
-
-export function markAllNotificationsRead(): Promise<{ updated: number }> {
-  return call('/api/translations/notifications/read-all', { method: 'PATCH' });
 }
 
 // ─── Settings ────────────────────────────────────────────────────────────────
