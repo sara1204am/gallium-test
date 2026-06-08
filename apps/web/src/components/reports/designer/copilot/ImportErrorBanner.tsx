@@ -70,6 +70,8 @@ function messageFor(code: string | null, t: ReturnType<typeof useTranslations>):
     case 'invalid_file':
     case 'file_required':
       return t('errUnsupportedType');
+    case 'docx_unsupported':
+      return t('errDocxUnsupported');
     case 'file_too_large':
       return t('errFileTooLarge');
     case 'file_infected':

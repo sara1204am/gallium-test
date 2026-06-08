@@ -98,7 +98,7 @@ describe('POST import-document', () => {
     expect(svc.recognizePdfToSpec).toHaveBeenCalledWith(expect.anything(), expect.any(Buffer));
   });
 
-  it('routes DOCX to the async worker pipeline (202 + importId/jobId)', async () => {
+  it('rejects DOCX with 415 docx_unsupported (LibreOffice-free worker, temporarily off)', async () => {
     const { Document, Packer, Paragraph, TextRun } = await import('docx');
     const d = new Document({ sections: [{ children: [new Paragraph({ children: [new TextRun('x')] })] }] });
     const docx = await Packer.toBuffer(d);
@@ -106,8 +106,10 @@ describe('POST import-document', () => {
     fd.set('file', new File([new Uint8Array(docx)], 'r.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
     const req = new Request('http://localhost/x', { method: 'POST', body: fd });
     const res = await handleImportDocument({ req, ctx, claims });
-    expect(res.status).toBe(202);
-    const body = await res.json();
-    expect(body).toMatchObject({ async: true, importId: expect.any(String), jobId: 'job-9' });
+    expect(res.status).toBe(415);
+    expect((await res.json()).error.code).toBe('docx_unsupported');
+    // Neither stored nor enqueued — rejected synchronously.
+    expect(svc.recognizeImageToSpec).not.toHaveBeenCalled();
+    expect(svc.recognizePdfToSpec).not.toHaveBeenCalled();
   });
 });

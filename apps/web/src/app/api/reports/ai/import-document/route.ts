@@ -8,8 +8,6 @@ import { HttpError } from '@/server/http/errors';
 import type { RequestContext } from '@/server/http/context';
 import type { AccessClaims } from '@/server/auth/jwt';
 import { recognizeImageToSpec, recognizePdfToSpec } from '@/server/services/report-import.service';
-import { storage } from '@/server/storage';
-import { reportDocxImportQueue } from '@/server/queues/report-docx-import.queue';
 import { scanner } from '@/server/scan';
 
 export const runtime = 'nodejs';
@@ -32,7 +30,7 @@ function isDocx(ft: { mime: string } | undefined, buffer: Buffer, fileName: stri
 
 // Exported for unit testing without the auth/CSRF wrapper.
 export async function handleImportDocument(
-  { req, ctx, claims }: { req: NextRequest | Request; ctx: RequestContext; claims: AccessClaims | { sub: string } },
+  { req, ctx }: { req: NextRequest | Request; ctx: RequestContext; claims: AccessClaims | { sub: string } },
 ): Promise<NextResponse> {
   const formData = await req.formData();
   const file = formData.get('file');
@@ -47,20 +45,16 @@ export async function handleImportDocument(
   const ft = await fromBuffer(buffer);
   const fileName = (blob as File).name ?? '';
   if (isDocx(ft, buffer, fileName)) {
-    const c = ctx as RequestContext;
-    const importId = crypto.randomUUID();
-    const sourceKey = `imports/${importId}/source.docx`;
-    await storage.put(sourceKey, buffer, DOCX_MIME);
-    await c.prisma.reportDocumentImport.create({
-      data: { id: importId, ownerId: claims.sub, status: 'converting', format: 'docx', sourceKey, updatedAt: Date.now() / 1000 },
-    });
-    const job = await reportDocxImportQueue.add('convert', { importId, sourceKey, userId: claims.sub });
-    await c.prisma.reportDocumentImport.update({ where: { id: importId }, data: { jobId: job.id ?? null, updatedAt: Date.now() / 1000 } });
-    return json({ async: true, importId, jobId: job.id }, 202);
+    // DOCX import is temporarily unsupported: the host-local worker has no
+    // LibreOffice (the container that bundled it is disabled — see the worker
+    // block in docker-compose.yml). Template import works from image + PDF only
+    // until the LibreOffice-free DOCX path (docx-preview + Puppeteer) lands.
+    (ctx as RequestContext).logger.info({ fileName }, 'reports: DOCX import rejected — temporarily unsupported');
+    return error(415, 'docx_unsupported');
   }
 
   if (!ft || (!IMAGE_MIME.has(ft.mime) && ft.mime !== PDF_MIME)) {
-    return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME, DOCX_MIME] });
+    return error(400, 'invalid_file', { allowed: [...IMAGE_MIME, PDF_MIME] });
   }
 
   // F5 hardening (security.md "File Uploads"): virus-scan before the bytes reach

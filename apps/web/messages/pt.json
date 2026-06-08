@@ -4473,6 +4473,7 @@
       "errRateLimited": "Muitas importações. Aguarde um momento e tente novamente.",
       "errGeneric": "Não foi possível importar o documento.",
       "errInfected": "Este arquivo foi bloqueado porque pode conter um vírus.",
+      "errDocxUnsupported": "A importação do Word (.docx) não está disponível no momento. Use uma imagem ou um PDF.",
       "errForbidden": "Você não tem permissão para criar modelos.",
       "errInvalidSpec": "A estrutura editada é inválida. Desfaça a última alteração e tente novamente.",
       "errRefine": "A IA não conseguiu refinar o layout. Tente novamente."
