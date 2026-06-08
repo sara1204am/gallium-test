@@ -438,6 +438,30 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
       <div style={{ flex: 1, overflow: 'auto', background: 'var(--color-surface-secondary)', padding: 16 }}>
         <div style={{ position: 'relative', width: pageW * previewZoom, height: pageH * previewZoom, margin: 'auto' }}>
           <div style={{ position: 'absolute', top: 0, left: 0, width: pageW, height: pageH, background: '#fff', boxShadow: '0 2px 16px rgba(0,0,0,0.12)', transformOrigin: 'top left', transform: `scale(${previewZoom})` }}>
+            {/* Header / footer zones — mirror the render engines (zoneToHtml /
+                renderZone): a band at the top/bottom whose elements are positioned
+                relative to the band. The live preview omitted these, so headers and
+                footers were invisible here even though the generated PDF has them. */}
+            {([
+              { zone: canvasState.header, where: 'header' as const },
+              { zone: canvasState.footer, where: 'footer' as const },
+            ]).map(({ zone, where }) => {
+              if (!zone || zone.enabled === false || !zone.elements?.length) return null;
+              const bandH = (zone.height ?? 40) * PT_TO_PX;
+              const bandTop = where === 'footer' ? pageH - bandH : 0;
+              return (
+                <div key={where} style={{ position: 'absolute', top: bandTop, left: 0, width: pageW, height: bandH, overflow: 'hidden' }}>
+                  {zone.elements.map((el) => (
+                    <div
+                      key={el.id}
+                      style={{ position: 'absolute', left: el.x * PT_TO_PX, top: el.y * PT_TO_PX, width: el.w * PT_TO_PX, height: el.h * PT_TO_PX }}
+                    >
+                      <ElementRenderer element={el} mode="preview" mockData={resolvedData} pageIndex={1} totalPages={canvasState.pages.length} />
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
             {elements.map((el) => {
               if (!el.visible) return null;
               const isSelected = selectedElementIds.includes(el.id);

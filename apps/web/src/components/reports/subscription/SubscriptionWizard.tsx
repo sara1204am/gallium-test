@@ -24,7 +24,7 @@ interface TemplateDetail {
 }
 
 const TIMEZONES = [
-  { label: 'America/La_Paz (BOT −4)', value: 'America/La_Paz' },
+  { label: 'America/La_Paz (BOT âˆ’4)', value: 'America/La_Paz' },
   { label: 'America/New_York (ET)', value: 'America/New_York' },
   { label: 'America/Chicago (CT)', value: 'America/Chicago' },
   { label: 'America/Denver (MT)', value: 'America/Denver' },
@@ -57,7 +57,7 @@ async function createSubscription(body: unknown) {
   const csrf = document.cookie
     .split(';')
     .map((c) => c.trim())
-    .find((c) => c.startsWith('zn45_csrf='))
+    .find((c) => c.startsWith('ga10_csrf='))
     ?.split('=')[1];
 
   const res = await fetch('/api/reports/subscriptions', {
@@ -72,17 +72,17 @@ async function createSubscription(body: unknown) {
   return res.json() as Promise<{ id: string }>;
 }
 
-// ─── Wizard ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Wizard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function SubscriptionWizard() {
   const t = useTranslations('reports.subscriptions.wizard');
   const router = useRouter();
   const [step, setStep] = useState(0);
 
-  // Step 0 — Template
+  // Step 0 â€” Template
   const [templateId, setTemplateId] = useState('');
 
-  // Step 1 — flat param values (single datasource per report).
+  // Step 1 â€” flat param values (single datasource per report).
   const [paramValues, setParamValues] = useState<Record<string, string>>({});
   const [paramsValid, setParamsValid] = useState(false);
 
@@ -90,16 +90,16 @@ export default function SubscriptionWizard() {
     setParamValues((prev) => ({ ...prev, [name]: value }));
   }, []);
 
-  // Step 2 — CRON
+  // Step 2 â€” CRON
   const [cronExpr, setCronExpr] = useState('0 9 * * MON');
   const [timezone, setTimezone] = useState('America/La_Paz');
 
-  // Step 3 — Delivery
+  // Step 3 â€” Delivery
   const [deliveryChannel, setDeliveryChannel] = useState('email');
   const [deliveryEmail, setDeliveryEmail] = useState('');
   const [webhookUrl, setWebhookUrl] = useState('');
 
-  // Step 4 — Review
+  // Step 4 â€” Review
   const [name, setName] = useState('');
 
   const { data: templates = [], isLoading: templatesLoading } = useQuery({ queryKey: ['report-templates-list'], queryFn: fetchTemplates });

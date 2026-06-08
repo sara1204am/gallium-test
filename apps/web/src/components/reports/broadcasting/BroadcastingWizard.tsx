@@ -33,7 +33,7 @@ async function fetchTemplateDetail(id: string): Promise<TemplateDetail | null> {
 }
 
 async function createBroadcast(body: unknown) {
-  const csrf = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1];
+  const csrf = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('ga10_csrf='))?.split('=')[1];
   const res = await fetch('/api/reports/broadcasting', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}) },
@@ -149,7 +149,7 @@ export default function BroadcastingWizard() {
         })}
       </div>
 
-      {/* Step 0 — Reporte */}
+      {/* Step 0 â€” Reporte */}
       {step === 0 && (
         <div className="space-y-3">
           <div className="flex flex-col gap-1">
@@ -170,7 +170,7 @@ export default function BroadcastingWizard() {
         </div>
       )}
 
-      {/* Step 1 — Destinatarios */}
+      {/* Step 1 â€” Destinatarios */}
       {step === 1 && (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('recipientsLabel')}</p>
@@ -183,7 +183,7 @@ export default function BroadcastingWizard() {
         </div>
       )}
 
-      {/* Step 2 — Parámetros + Prueba */}
+      {/* Step 2 â€” ParÃ¡metros + Prueba */}
       {step === 2 && (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('paramsLabel')}</p>
@@ -203,7 +203,7 @@ export default function BroadcastingWizard() {
         </div>
       )}
 
-      {/* Step 3 — Entrega */}
+      {/* Step 3 â€” Entrega */}
       {step === 3 && (
         <div className="space-y-4">
           <div className="flex flex-col gap-1">
@@ -226,7 +226,7 @@ export default function BroadcastingWizard() {
         </div>
       )}
 
-      {/* Step 4 — Confirmar */}
+      {/* Step 4 â€” Confirmar */}
       {step === 4 && (
         <div className="space-y-4">
           <div className="flex flex-col gap-1">
@@ -236,7 +236,7 @@ export default function BroadcastingWizard() {
           <div className="rounded-lg border border-gray-200 p-4 text-sm space-y-1">
             <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((tpl) => tpl.id === templateId)?.name ?? templateId}</p>
             <p><span className="font-medium">{t('summaryRecipients')}:</span> {count}</p>
-            <p><span className="font-medium">{t('summaryDelivery')}:</span> {deliveryChannel}{(deliveryChannel === 'email' || deliveryChannel === 'both') ? ` → ${withEmail}/${count}` : ''}</p>
+            <p><span className="font-medium">{t('summaryDelivery')}:</span> {deliveryChannel}{(deliveryChannel === 'email' || deliveryChannel === 'both') ? ` â†’ ${withEmail}/${count}` : ''}</p>
           </div>
           {createMutation.isError && (
             <p className="text-sm text-red-600">{createMutation.error instanceof Error ? createMutation.error.message : t('createError')}</p>

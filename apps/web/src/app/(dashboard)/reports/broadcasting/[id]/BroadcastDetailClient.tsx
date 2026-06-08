@@ -39,7 +39,7 @@ export default function BroadcastDetailClient({ broadcastId, totalCount, initial
     return document.cookie
       .split(';')
       .map((c) => c.trim())
-      .find((c) => c.startsWith('zn45_csrf='))
+      .find((c) => c.startsWith('ga10_csrf='))
       ?.split('=')[1];
   }
 

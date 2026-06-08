@@ -3,14 +3,14 @@ import { useState, useCallback } from 'react';
 import type { ReportEngine, ReportOutput } from '@ga10/shared';
 
 export interface UseReportOptions {
-  templateId?: string;     // UUID — direct (backward-compatible)
-  reportSlug?: string;     // Human slug — resolved via /api/reports/by-slug/[slug]
+  templateId?: string;     // UUID â€” direct (backward-compatible)
+  reportSlug?: string;     // Human slug â€” resolved via /api/reports/by-slug/[slug]
   params?: Record<string, unknown>;
   output?: ReportOutput;
   engine?: ReportEngine;
-  // Local mode: render with the frontend engine but don't persist to storage —
+  // Local mode: render with the frontend engine but don't persist to storage â€”
   // the server returns the bytes inline and we expose them as a blob URL. Recorded
-  // in history as an `isLocal` report (brief §16.2, finding P1-7).
+  // in history as an `isLocal` report (brief Â§16.2, finding P1-7).
   local?: boolean;
 }
 
@@ -50,7 +50,7 @@ export function useReport({
     try {
       let templateId = templateIdProp;
 
-      // Resolve slug → templateId if needed
+      // Resolve slug â†’ templateId if needed
       if (!templateId && reportSlug) {
         const slugRes = await fetch(`/api/reports/by-slug/${encodeURIComponent(reportSlug)}`);
         if (!slugRes.ok) throw new Error('Template not found');
@@ -61,7 +61,7 @@ export function useReport({
       if (!templateId) throw new Error('templateId or reportSlug is required');
 
       const csrfMatch = typeof document !== 'undefined' 
-        ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1] 
+        ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('ga10_csrf='))?.split('=')[1] 
         : undefined;
       const csrf = csrfMatch ? decodeURIComponent(csrfMatch) : '';
 
@@ -96,7 +96,7 @@ export function useReport({
       // use it to look up signature status once generation is done.
       setGeneratedReportId(genData.generatedReportId ?? null);
 
-      // Local mode: bytes returned inline — expose them as a blob URL (no storage).
+      // Local mode: bytes returned inline â€” expose them as a blob URL (no storage).
       if (genData.local && genData.contentBase64) {
         const bytes = Uint8Array.from(atob(genData.contentBase64), (c) => c.charCodeAt(0));
         const blob = new Blob([bytes], { type: genData.contentType ?? 'application/pdf' });

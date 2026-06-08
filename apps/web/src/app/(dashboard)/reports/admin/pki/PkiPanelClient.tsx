@@ -40,7 +40,7 @@ interface Props {
 }
 
 function csrfHeaders(json = false): Record<string, string> {
-  const csrf = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1];
+  const csrf = document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('ga10_csrf='))?.split('=')[1];
   return {
     ...(csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {}),
     ...(json ? { 'Content-Type': 'application/json' } : {}),

@@ -19,11 +19,13 @@ export const entitySources: Record<string, EntitySource> = {
     // 'rows' is the default so responseKey is omitted.
   },
   office: {
-    url: '/api/offices',
+    // The standalone /api/offices route was removed; offices now live under
+    // /api/admin/offices (GET is open to any authenticated user — no admin role).
+    url: '/api/admin/offices',
     searchParam: 'search',
     valueField: 'id',
     labelTemplate: '{name}',
-    // GET /api/offices returns { rows: OfficeRow[]; nextCursor?: string; total: number }.
+    // GET /api/admin/offices returns { rows: OfficeRow[]; nextCursor?: string; total: number }.
   },
 };
 

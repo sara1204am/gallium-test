@@ -310,16 +310,24 @@ function FileTab({ data, onParsed }: FileTabProps) {
   const [selectedSheet, setSelectedSheet] = useState<string>(data.staticConfig?.sheetName ?? '');
   const [fileName, setFileName] = useState(data.staticConfig?.fileName ?? '');
   
+  // Only seed from the shared wizard data when it actually came from a FILE
+  // (source === 'csv'). Otherwise the JSON tab's parsed rows would leak into the
+  // import preview — the two sources are mutually exclusive.
+  const seededFromFile = data.staticConfig?.source === 'csv';
+  const seedRows = seededFromFile ? (data.rawData ?? []) : [];
+  const seedColumns = seededFromFile ? (data.columns ?? []) : [];
+  const seedTotal = seededFromFile ? (data.rawData?.length ?? 0) : 0;
+
   // Interactive data state
-  const [rows, setRows] = useState<Record<string, unknown>[]>(data.rawData ?? []);
-  const [columns, setColumns] = useState<WizardColumn[]>(data.columns ?? []);
-  const [totalRows, setTotalRows] = useState(data.rawData?.length ?? 0);
+  const [rows, setRows] = useState<Record<string, unknown>[]>(seedRows);
+  const [columns, setColumns] = useState<WizardColumn[]>(seedColumns);
+  const [totalRows, setTotalRows] = useState(seedTotal);
   const [useHeader, setUseHeader] = useState(true);
 
   // Original parsed backup for resetting
-  const [originalRows, setOriginalRows] = useState<Record<string, unknown>[]>(data.rawData ?? []);
-  const [originalColumns, setOriginalColumns] = useState<WizardColumn[]>(data.columns ?? []);
-  const [originalTotalRows, setOriginalTotalRows] = useState(data.rawData?.length ?? 0);
+  const [originalRows, setOriginalRows] = useState<Record<string, unknown>[]>(seedRows);
+  const [originalColumns, setOriginalColumns] = useState<WizardColumn[]>(seedColumns);
+  const [originalTotalRows, setOriginalTotalRows] = useState(seedTotal);
 
   const fileRef = useRef<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -606,12 +614,14 @@ export function WizardStepStatic({ data, onUpdate }: Props) {
 
   const rawJson = data.staticConfig?.rawJson ?? '';
 
+  // JSON mode owns only `source` + `rawJson`. Dropping fileName/sheetName keeps
+  // the source unambiguous so the File tab never seeds from JSON-sourced data.
   const handleJsonChange = useCallback((val: string) => {
-    onUpdate({ staticConfig: { ...data.staticConfig, source: 'json', rawJson: val } });
-  }, [data.staticConfig, onUpdate]);
+    onUpdate({ staticConfig: { source: 'json', rawJson: val } });
+  }, [onUpdate]);
 
   const handleJsonParsed = useCallback((rows: Record<string, unknown>[], columns: WizardColumn[]) => {
-    onUpdate({ rawData: rows, columns, staticConfig: { ...data.staticConfig, source: 'json' } });
+    onUpdate({ rawData: rows, columns, staticConfig: { source: 'json', rawJson: data.staticConfig?.rawJson ?? '' } });
   }, [data.staticConfig, onUpdate]);
 
   const handleFileParsed = useCallback(

@@ -259,8 +259,12 @@ export function DesignerWorkspace({
         <Splitter style={{ flex: 1, height: '100%', border: 'none' }}>
           {/* Center: Canvas */}
           <SplitterPanel size={75} style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+            {/* width:100% + minWidth:0 — the SplitterPanel renders as display:flex
+                (p-splitter-panel-nested), so this wrapper must fill the panel width
+                explicitly; otherwise it shrinks to content, leaving a white gap next
+                to Properties, and canvas zoom pushes the layout. */}
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0 }}>
+              <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0 }}>
                 <ReportCanvas
                   canvasState={canvasState}
                   dispatch={dispatch}

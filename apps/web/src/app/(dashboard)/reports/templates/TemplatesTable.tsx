@@ -29,7 +29,7 @@ interface Props {
   templates: TemplateRow[];
 }
 
-// Status → PrimeReact Tag severity + i18n label key.
+// Status â†’ PrimeReact Tag severity + i18n label key.
 const STATUS_META: Record<LifecycleStatus, { severity: 'warning' | 'info' | 'success' | 'danger'; key: string; icon?: string }> = {
   draft: { severity: 'warning', key: 'draft' },
   in_review: { severity: 'info', key: 'inReview', icon: 'pi pi-clock' },
@@ -41,7 +41,7 @@ function readCsrf(): string | undefined {
   return document.cookie
     .split(';')
     .map((c) => c.trim())
-    .find((c) => c.startsWith('zn45_csrf='))
+    .find((c) => c.startsWith('ga10_csrf='))
     ?.split('=')[1];
 }
 
@@ -58,7 +58,7 @@ export default function TemplatesTable({ templates }: Props) {
 
   // True while ANY row action is in flight. We lock every button across the table
   // until it resolves, so the user can't fire a second action (e.g. approve another
-  // row) before the first completes — the list re-fetches on success.
+  // row) before the first completes â€” the list re-fetches on success.
   const anyBusy = deletingId !== null || togglingId !== null || transitioningId !== null;
 
   async function handleTogglePublish(tmpl: TemplateRow) {
@@ -129,7 +129,7 @@ export default function TemplatesTable({ templates }: Props) {
       runSourceSync(tmpl, 'ignore');
       return;
     }
-    // Sync is destructive to local edits → confirm first (D6).
+    // Sync is destructive to local edits â†’ confirm first (D6).
     confirmDialog({
       message: t('syncConfirm'),
       header: t('sync'),
@@ -160,7 +160,7 @@ export default function TemplatesTable({ templates }: Props) {
           if (!res.ok) throw new Error('delete_failed');
           router.refresh();
         } catch {
-          // surface error minimally — user can retry
+          // surface error minimally â€” user can retry
           alert(t('deleteError'));
         } finally {
           setDeletingId(null);
@@ -207,7 +207,7 @@ export default function TemplatesTable({ templates }: Props) {
               <tr key={tmpl.id} className="border-b hover:bg-gray-50">
                 <td className="py-2 pr-4 font-medium">{tmpl.name}</td>
                 <td className="py-2 pr-4 font-mono text-xs text-gray-500">{tmpl.slug}</td>
-                <td className="py-2 pr-4 text-xs">{tmpl.category ?? '—'}</td>
+                <td className="py-2 pr-4 text-xs">{tmpl.category ?? 'â€”'}</td>
                 <td className="py-2 pr-4">
                   <div className="flex items-center gap-1">
                     <Tag value={t(status.key)} severity={status.severity} rounded icon={status.icon} className="px-2" />
@@ -230,7 +230,7 @@ export default function TemplatesTable({ templates }: Props) {
                       <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined disabled={anyBusy} />
                     </Link>
 
-                    {/* On-demand generation with a parameter prompt — available for
+                    {/* On-demand generation with a parameter prompt â€” available for
                         published templates AND the user's own drafts. */}
                     <div className="scale-90 origin-left">
                       <Button
@@ -255,7 +255,7 @@ export default function TemplatesTable({ templates }: Props) {
                       tooltip={t('activity.open')}
                     />
 
-                    {/* draft → send to review (author) or direct publish (report:publish) */}
+                    {/* draft â†’ send to review (author) or direct publish (report:publish) */}
                     {tmpl.lifecycleStatus === 'draft' && (
                       <>
                         <Button
@@ -281,7 +281,7 @@ export default function TemplatesTable({ templates }: Props) {
                       </>
                     )}
 
-                    {/* in_review → approve / reject (report:publish) */}
+                    {/* in_review â†’ approve / reject (report:publish) */}
                     {tmpl.lifecycleStatus === 'in_review' && (
                       <>
                         <Button
@@ -307,7 +307,7 @@ export default function TemplatesTable({ templates }: Props) {
                       </>
                     )}
 
-                    {/* published → deprecate (D3: retiro correcto; sin 'despublicar'
+                    {/* published â†’ deprecate (D3: retiro correcto; sin 'despublicar'
                         para no romper consumidores por accidente) */}
                     {tmpl.lifecycleStatus === 'published' && (
                       <Button
@@ -322,7 +322,7 @@ export default function TemplatesTable({ templates }: Props) {
                       />
                     )}
 
-                    {/* deprecated → restore (report:publish) */}
+                    {/* deprecated â†’ restore (report:publish) */}
                     {tmpl.lifecycleStatus === 'deprecated' && (
                       <Button
                         icon="pi pi-refresh"
@@ -336,7 +336,7 @@ export default function TemplatesTable({ templates }: Props) {
                       />
                     )}
 
-                    {/* BL-05: source updated → sync (pull) or ignore */}
+                    {/* BL-05: source updated â†’ sync (pull) or ignore */}
                     {tmpl.updateAvailable && (
                       <>
                         <Button

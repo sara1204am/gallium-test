@@ -309,7 +309,7 @@ export function ReportCanvas({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', position: 'relative' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative' }}>
       {/* Ruler corner + H ruler */}
       {rulerConfig.visible && (
         <div style={{ display: 'flex', flexShrink: 0, height: RULER_THICKNESS }}>

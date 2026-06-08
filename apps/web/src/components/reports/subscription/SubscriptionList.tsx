@@ -28,10 +28,10 @@ async function fetchSubscriptions(): Promise<Subscription[]> {
 }
 
 // The PATCH/DELETE routes are CSRF-protected (double-submit cookie). Read the
-// zn45_csrf cookie and echo it back, same as the create flow does.
+// ga10_csrf cookie and echo it back, same as the create flow does.
 function csrfHeader(): Record<string, string> {
   const csrf = typeof document !== 'undefined'
-    ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('zn45_csrf='))?.split('=')[1]
+    ? document.cookie.split(';').map((c) => c.trim()).find((c) => c.startsWith('ga10_csrf='))?.split('=')[1]
     : undefined;
   return csrf ? { 'x-csrf-token': decodeURIComponent(csrf) } : {};
 }
@@ -114,7 +114,7 @@ export default function SubscriptionList() {
         field="lastRunAt"
         header={t('columns.lastRun')}
         body={(row: Subscription) =>
-          row.lastRunAt ? new Date(row.lastRunAt).toLocaleString() : '—'
+          row.lastRunAt ? new Date(row.lastRunAt).toLocaleString() : 'â€”'
         }
       />
       <Column
