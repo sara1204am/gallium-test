@@ -1,10 +1,11 @@
 'use client';
 
 import { Controller } from 'react-hook-form';
-import type { FieldComponentProps } from '../types';
-import { fieldStyles } from '../field-styles';
+import { InputTextarea } from 'primereact/inputtextarea';
+import type { FieldComponentProps, FieldDefinition, ViewComponentProps } from '../types';
+import { ViewMultiline } from './view-helpers';
 
-export function Ga10FormsTextarea({ field, control, errors, disabled }: FieldComponentProps) {
+function Component({ field, control, errors, disabled }: FieldComponentProps) {
   const invalid = Boolean(errors[field.name]);
   return (
     <Controller
@@ -12,20 +13,26 @@ export function Ga10FormsTextarea({ field, control, errors, disabled }: FieldCom
       control={control}
       defaultValue={(field.defaultValue as string) ?? ''}
       render={({ field: rhf }) => (
-        <textarea
+        <InputTextarea
           id={`form-${field.name}`}
           name={rhf.name}
-          ref={rhf.ref}
           value={(rhf.value as string) ?? ''}
           onChange={(e) => rhf.onChange(e.target.value)}
           onBlur={rhf.onBlur}
           disabled={disabled}
           placeholder={field.placeholder}
           rows={4}
-          aria-invalid={invalid}
-          style={fieldStyles.input}
+          autoResize
+          invalid={invalid}
+          className="w-full"
         />
       )}
     />
   );
 }
+
+function View({ value }: ViewComponentProps) {
+  return <ViewMultiline value={value} />;
+}
+
+export const Ga10FormsTextarea: FieldDefinition = { component: Component, viewComponent: View };

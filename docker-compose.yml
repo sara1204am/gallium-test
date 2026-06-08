@@ -317,6 +317,32 @@ services:
     volumes:
       - docuseal-data:/data  # SQLite DB + uploaded/signed documents
 
+  # Adminer — lightweight DB web UI for the local postgres instance.
+  # UI: http://localhost:8036  (login with ga10 / ga10dev / ga10)
+  adminer:
+    image: dockette/adminer:postgres
+    container_name: ga10-adminer
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ADMINER_DRIVER: pgsql
+      ADMINER_SERVER: postgres
+      ADMINER_USERNAME: ga10
+      ADMINER_PASSWORD: ga10dev
+      ADMINER_DB: ga10
+    ports:
+      - "8036:80"  # ga10-namespaced; Adminer listens on 80 inside
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Web + worker run on host via `pnpm -w dev` during development.
+  # In production, add web/ and worker/ services below using their Dockerfiles.
+
 volumes:
   postgres-data:
   redis-data:

@@ -1,15 +1,21 @@
 /**
  * Form Engine — UID utilities (server-only)
  *
- * Ported from casper-zn45/backend/src/routes/form-engine-author/lib.ts.
- * 8-char hex UID: 7 random nibbles + 1 XOR-checksum nibble.
- * Cross-table collision check is caller's responsibility (see collectUsedUids).
+ * 8-char hex UID: 7 random nibbles + 1 XOR-checksum nibble. Cross-table
+ * collision check is the caller's responsibility (see `collectUsedUids`).
+ *
+ * Restored + adapted from master `repositories/form-engine/uid.ts` for the new
+ * `fe_*` Prisma models:
+ *   - `form_engine_workbench_form` → `fe_workbench_form`, and its field list is
+ *     now the single `schema` column (was `fields`).
+ *   - authoring catalogs still live on the unified `catalog` table
+ *     (scope='project') with the authoring uid/options on the `fe*` columns.
  */
 
-import { randomBytes } from 'crypto';
-import type { PrismaClient } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
 
 // ─── UID generation ───────────────────────────────────────────────────────────
 
@@ -18,9 +24,7 @@ export function generateFormUid(): string {
   const buf = randomBytes(4);
   const nibbles: number[] = [];
   for (let i = 0; i < 4; i++) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     nibbles.push((buf[i]! >> 4) & 0xf);
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     nibbles.push(buf[i]! & 0xf);
   }
   const seven = nibbles.slice(0, 7);
@@ -43,7 +47,7 @@ export function validateFormUid(uid: unknown): boolean {
   return checksum === (nibbles[7] ?? -1);
 }
 
-/** Generate a row id of the form `<prefix>_<hex(now)>`. Mirrors Casper's `_next_id`. */
+/** Generate a row id of the form `<prefix>_<hex(now)>`. */
 export function nextRowId(prefix: string): string {
   return `${prefix}_${Math.floor(Date.now()).toString(16)}`;
 }
@@ -51,20 +55,22 @@ export function nextRowId(prefix: string): string {
 // ─── Cross-table UID dedup ────────────────────────────────────────────────────
 
 /**
- * Collect every UID currently in use across all form-engine tables so that a
- * freshly generated UID can be checked for cross-table collisions.
- * Ported from casper-zn45 lib.ts:collectUsedUids (single client edition).
+ * Collect every UID currently in use across all Form Engine tables so a
+ * freshly generated UID can be checked for cross-table collisions. Scans:
+ *   - `fe_workbench_form`: row uid + every leaf field uid in `schema` +
+ *     inline `choiceLists` option uids + `choiceListMeta` entry uids;
+ *   - `catalog` (scope='project'): `feUid` + `feOptions` option uids.
  */
 export async function collectUsedUids(tx: Tx): Promise<Set<string>> {
   const used = new Set<string>();
 
-  const formRows = await (tx as PrismaClient).form_engine_workbench_form.findMany({
-    select: { uid: true, fields: true, choiceLists: true, choiceListMeta: true },
+  const formRows = await (tx as PrismaClient).fe_workbench_form.findMany({
+    select: { uid: true, schema: true, choiceLists: true, choiceListMeta: true },
   });
 
   for (const r of formRows) {
     if (r.uid) used.add(r.uid);
-    const fields = r.fields as unknown[];
+    const fields = r.schema as unknown;
     if (Array.isArray(fields)) {
       for (const f of fields) {
         if (f && typeof f === 'object' && !Array.isArray(f)) {
@@ -97,13 +103,16 @@ export async function collectUsedUids(tx: Tx): Promise<Set<string>> {
     }
   }
 
-  const catRows = await (tx as PrismaClient).form_engine_catalog.findMany({
-    select: { uid: true, options: true },
+  // Authoring catalogs live on the unified `catalog` table (scope='project')
+  // with the authoring uid/options on the `fe*` columns.
+  const catRows = await (tx as PrismaClient).catalog.findMany({
+    where: { scope: 'project' },
+    select: { feUid: true, feOptions: true },
   });
 
   for (const r of catRows) {
-    if (r.uid) used.add(r.uid);
-    const opts = r.options as unknown[];
+    if (r.feUid) used.add(r.feUid);
+    const opts = r.feOptions as unknown;
     if (Array.isArray(opts)) {
       for (const o of opts) {
         if (o && typeof o === 'object' && !Array.isArray(o)) {
@@ -118,9 +127,9 @@ export async function collectUsedUids(tx: Tx): Promise<Set<string>> {
 }
 
 /**
- * Mint a UID guaranteed not to collide with anything in the supplied `used` set.
- * Mutates `used` to include the new UID. Returns null after 30 failed attempts
- * (effectively never at our cardinality).
+ * Mint a UID guaranteed not to collide with anything in the supplied `used`
+ * set. Mutates `used` to include the new UID. Returns null after 30 failed
+ * attempts (effectively never at our cardinality).
  */
 export function mintUniqueUid(used: Set<string>): string | null {
   for (let i = 0; i < 30; i++) {
@@ -136,14 +145,13 @@ export function mintUniqueUid(used: Set<string>): string | null {
 // ─── Field / choice-list UID stamping ─────────────────────────────────────────
 
 /** Stamp a UID on every field-shaped object that lacks one. Mutates `fields`. */
-export function ensureFieldUids(
-  fields: unknown,
-  used: Set<string>,
-): void {
+export function ensureFieldUids(fields: unknown, used: Set<string>): void {
   if (!Array.isArray(fields)) return;
   for (const f of fields) {
     if (f && typeof f === 'object' && !Array.isArray(f)) {
       const fld = f as Record<string, unknown>;
+      // Section sentinels (`type: 'title'`) carry no stable identity.
+      if (fld.type === 'title') continue;
       if (!fld.uid) {
         const u = mintUniqueUid(used);
         if (u) fld.uid = u;
@@ -197,10 +205,7 @@ export function ensureChoiceListUids(
 }
 
 /** Stamp item-level UIDs on catalog options missing one. Mutates `options`. */
-export function ensureCatalogOptionUids(
-  options: unknown,
-  used: Set<string>,
-): void {
+export function ensureCatalogOptionUids(options: unknown, used: Set<string>): void {
   if (!Array.isArray(options)) return;
   for (const o of options) {
     if (o && typeof o === 'object' && !Array.isArray(o)) {

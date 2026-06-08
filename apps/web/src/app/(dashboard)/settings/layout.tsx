@@ -1,33 +1,14 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
-import { SettingsNav } from './_components/SettingsNav';
+import { getCurrentUser } from '@/server/auth/get-current-user';
 
 export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  if (!cookieStore.get('zn45_token')) {
+  // Real auth gate: verify the session (not just cookie presence). A missing or
+  // invalid session redirects to login, preserving the return path.
+  const user = await getCurrentUser();
+  if (!user) {
     redirect('/login?next=/settings/profile');
   }
-  const t = await getTranslations('dashboardPages');
-  const NAV_ITEMS = [
-    { href: '/settings/profile', label: t('settings.navProfile') },
-    { href: '/settings/security', label: t('settings.navSecurity') },
-    { href: '/settings/appearance', label: t('settings.navAppearance') },
-  ];
-  return (
-    <main style={styles.page}>
-      <aside style={styles.sidebar}>
-        <p style={styles.heading}>{t('settings.heading')}</p>
-        <SettingsNav items={NAV_ITEMS} />
-      </aside>
-      <div style={styles.content}>{children}</div>
-    </main>
-  );
+  // Full-width single column — sections navigate via horizontal tabs in the
+  // page header (SettingsHeader). No <main> here (the AppShell owns it).
+  return <div className="w-full p-6 md:p-8">{children}</div>;
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  page: { display: 'flex', maxWidth: 960, margin: '0 auto', gap: 32, padding: '32px 24px' },
-  sidebar: { width: 180, flexShrink: 0 },
-  heading: { margin: '0 0 12px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-muted)' },
-  content: { flex: 1, minWidth: 0 },
-};

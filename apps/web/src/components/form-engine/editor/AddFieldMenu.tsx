@@ -1,120 +1,130 @@
 'use client';
 
-// Form Engine editor — add-field menu.
+// Form Engine — Add-field menu (spec §6.3 / §6.6).
 //
-// FE-5 (editor canvas). A PrimeReact OverlayPanel listing every leaf field
-// type plus a "section break" entry. Behavioural spec:
-// casper-zn45/form-engine-ui/lib/fe-form-editor.js (`addField` / addFieldMenu).
+// A searchable popover listing the 14 leaf field types grouped into Basic /
+// Choice / Media & layout / Advanced buckets, plus an "Add section break" entry
+// at the bottom. Picking a type calls `onPick`; picking the section entry calls
+// `onAddSection`. Closes on outside click + Escape.
 
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
-import { OverlayPanel } from 'primereact/overlaypanel';
 import type { FormEngineFieldType } from '@ga10/shared';
-import { FIELD_TYPE_CATALOG } from './field-element';
+import {
+  FIELD_TYPE_CATALOG,
+  type FieldTypeCatalogEntry,
+} from './field-element';
 
-interface AddFieldMenuProps {
-  /** Add a leaf field of the chosen type. */
-  onAddField: (type: FormEngineFieldType) => void;
-  /** Add a section sentinel. */
+const GROUP_ORDER: FieldTypeCatalogEntry['group'][] = [
+  'basic',
+  'choice',
+  'media',
+  'advanced',
+];
+
+export interface AddFieldMenuProps {
+  onPick: (type: FormEngineFieldType) => void;
   onAddSection: () => void;
-  disabled?: boolean;
+  onClose: () => void;
 }
 
-/** The "+ Add field" trigger and its type-picker overlay. */
-export function AddFieldMenu({
-  onAddField,
-  onAddSection,
-  disabled,
-}: AddFieldMenuProps) {
+export function AddFieldMenu({ onPick, onAddSection, onClose }: AddFieldMenuProps) {
   const t = useTranslations('formEngine.editor');
   const tType = useTranslations('formEngine.editor.fieldType');
-  const overlay = useRef<OverlayPanel>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return FIELD_TYPE_CATALOG;
+    return FIELD_TYPE_CATALOG.filter(
+      (e) =>
+        tType(e.labelKey).toLowerCase().includes(q) ||
+        e.type.toLowerCase().includes(q),
+    );
+  }, [query, tType]);
 
   return (
-    <>
-      <Button
-        type="button"
-        icon="pi pi-plus"
-        label={t('addField')}
-        size="small"
-        disabled={disabled}
-        onClick={(e) => overlay.current?.toggle(e)}
-        aria-haspopup
-        aria-label={t('addField')}
-      />
-      <OverlayPanel ref={overlay} dismissable>
-        <div style={styles.grid} role="menu" aria-label={t('addField')}>
-          {FIELD_TYPE_CATALOG.map((entry) => (
-            <button
-              key={entry.type}
-              type="button"
-              role="menuitem"
-              style={styles.item}
-              onClick={() => {
-                onAddField(entry.type);
-                overlay.current?.hide();
-              }}
-            >
-              <span
-                className="material-symbols-outlined"
-                style={styles.icon}
-                aria-hidden
-              >
-                {entry.icon}
-              </span>
-              <span>{tType(entry.labelKey)}</span>
-            </button>
-          ))}
-        </div>
-        <div style={styles.divider} />
-        <button
+    <div className="fe-ed-addmenu" ref={ref} role="menu">
+      <div className="fe-ed-field" style={{ marginBottom: 12 }}>
+        <span className="p-input-icon-left" style={{ width: '100%' }}>
+          <InputText
+            // biome-ignore lint/a11y/noAutofocus: a popover menu's search should focus on open
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('addMenu.searchPlaceholder')}
+            className="w-full"
+          />
+        </span>
+      </div>
+
+      {GROUP_ORDER.map((group) => {
+        const entries = filtered.filter((e) => e.group === group);
+        if (entries.length === 0) return null;
+        return (
+          <div className="fe-ed-addmenu-group" key={group}>
+            <div className="fe-ed-addmenu-group-label">
+              {t(`addMenu.group.${group}`)}
+            </div>
+            <div className="fe-ed-addmenu-grid">
+              {entries.map((entry) => (
+                <Button
+                  type="button"
+                  text
+                  role="menuitem"
+                  key={entry.type}
+                  className="fe-ed-addmenu-item"
+                  onClick={() => {
+                    onPick(entry.type);
+                    onClose();
+                  }}
+                >
+                  <span className="fe-ed-addmenu-item-icon">
+                    <i className={entry.icon} aria-hidden />
+                  </span>
+                  {tType(entry.labelKey)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      <div className="fe-ed-addmenu-section">
+        <Button
           type="button"
+          text
           role="menuitem"
-          style={{ ...styles.item, ...styles.sectionItem }}
+          className="fe-ed-addmenu-item"
           onClick={() => {
             onAddSection();
-            overlay.current?.hide();
+            onClose();
           }}
         >
-          <span
-            className="material-symbols-outlined"
-            style={styles.icon}
-            aria-hidden
-          >
-            segment
+          <span className="fe-ed-addmenu-item-icon">
+            <i className="pi pi-bars" aria-hidden />
           </span>
-          <span>{t('addSection')}</span>
-        </button>
-      </OverlayPanel>
-    </>
+          {t('addMenu.sectionTitle')}
+        </Button>
+      </div>
+    </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(140px, 1fr))',
-    gap: 4,
-  },
-  item: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: '8px 10px',
-    background: 'transparent',
-    border: '1px solid transparent',
-    borderRadius: 'var(--radius)',
-    cursor: 'pointer',
-    fontSize: 13,
-    textAlign: 'start',
-    color: 'var(--color-fg)',
-  },
-  sectionItem: { width: '100%' },
-  icon: { fontSize: 18, color: 'var(--color-muted)' },
-  divider: {
-    height: 1,
-    background: 'var(--color-border)',
-    margin: '6px 0',
-  },
-};

@@ -1,24 +1,26 @@
 /**
  * Form Engine — Project repository (singleton)
  *
- * `form_engine_project` has exactly ONE row in Gallium (just like Casper).
- * All writes go through the Gallium single Prisma client; no dual-client.
- *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (resolveSingletonProjectId, GET /projects, PUT /projects/:id/active-component)
+ * `fe_project` has exactly ONE row in Gallium. Restored + adapted from master:
+ *   - model `form_engine_project` → `fe_project`;
+ *   - `updatedAt` is now `Float` epoch-ms (was `DateTime`).
  */
 
-import type { PrismaClient, Prisma } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import type { FormEngineProject } from '@ga10/shared';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
+
+// epoch-ms `updatedAt` — the legacy Float convention (prisma.md).
+const nowEpoch = (): number => Date.now();
 
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type ProjectRow = Awaited<ReturnType<PrismaClient['form_engine_project']['findFirst']>>;
+type ProjectRow = NonNullable<
+  Awaited<ReturnType<PrismaClient['fe_project']['findFirst']>>
+>;
 
-export function projectRowToDto(p: NonNullable<ProjectRow>): FormEngineProject {
+export function projectRowToDto(p: ProjectRow): FormEngineProject {
   return {
     id: p.id,
     name: p.name,
@@ -28,7 +30,7 @@ export function projectRowToDto(p: NonNullable<ProjectRow>): FormEngineProject {
     defaultLanguage: p.defaultLanguage,
     activeComponentId: p.activeComponentId ?? null,
     createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
+    updatedAt: p.updatedAt,
   };
 }
 
@@ -36,7 +38,7 @@ export function projectRowToDto(p: NonNullable<ProjectRow>): FormEngineProject {
 
 /** Resolve the singleton project id (cheapest possible query). */
 export async function resolveSingletonProjectId(tx: Tx): Promise<string | null> {
-  const proj = await (tx as PrismaClient).form_engine_project.findFirst({
+  const proj = await (tx as PrismaClient).fe_project.findFirst({
     select: { id: true },
     orderBy: { createdAt: 'asc' },
   });
@@ -45,26 +47,29 @@ export async function resolveSingletonProjectId(tx: Tx): Promise<string | null> 
 
 /** Fetch the singleton project row. Returns null if none exists. */
 export async function findProject(tx: Tx): Promise<FormEngineProject | null> {
-  const row = await (tx as PrismaClient).form_engine_project.findFirst({
+  const row = await (tx as PrismaClient).fe_project.findFirst({
     orderBy: { createdAt: 'asc' },
   });
   return row ? projectRowToDto(row) : null;
 }
 
 /** Fetch project by id. */
-export async function findProjectById(tx: Tx, id: string): Promise<FormEngineProject | null> {
-  const row = await (tx as PrismaClient).form_engine_project.findUnique({ where: { id } });
+export async function findProjectById(
+  tx: Tx,
+  id: string,
+): Promise<FormEngineProject | null> {
+  const row = await (tx as PrismaClient).fe_project.findUnique({ where: { id } });
   return row ? projectRowToDto(row) : null;
 }
 
 /**
- * Create the singleton project (first-run bootstrap).
- * Callers should check that no project row exists before calling this.
+ * Create the singleton project (first-run bootstrap). Callers should check that
+ * no project row exists before calling this.
  */
 export async function createProject(
   tx: Tx,
   data: {
-    id: string;
+    id?: string;
     name: string;
     code?: string;
     description?: string;
@@ -72,14 +77,15 @@ export async function createProject(
     defaultLanguage?: string;
   },
 ): Promise<FormEngineProject> {
-  const row = await (tx as PrismaClient).form_engine_project.create({
+  const row = await (tx as PrismaClient).fe_project.create({
     data: {
-      id: data.id,
+      ...(data.id ? { id: data.id } : {}),
       name: data.name,
       code: data.code ?? '',
       description: data.description ?? '',
       languages: (data.languages ?? ['en']) as Prisma.InputJsonValue,
       defaultLanguage: data.defaultLanguage ?? 'en',
+      updatedAt: nowEpoch(),
     },
   });
   return projectRowToDto(row);
@@ -97,32 +103,36 @@ export async function updateProject(
     defaultLanguage: string;
   }>,
 ): Promise<FormEngineProject> {
-  const row = await (tx as PrismaClient).form_engine_project.update({
+  const row = await (tx as PrismaClient).fe_project.update({
     where: { id },
     data: {
       ...(data.name !== undefined && { name: data.name }),
       ...(data.code !== undefined && { code: data.code }),
       ...(data.description !== undefined && { description: data.description }),
-      ...(data.languages !== undefined && { languages: data.languages as Prisma.InputJsonValue }),
-      ...(data.defaultLanguage !== undefined && { defaultLanguage: data.defaultLanguage }),
-      updatedAt: new Date(),
+      ...(data.languages !== undefined && {
+        languages: data.languages as Prisma.InputJsonValue,
+      }),
+      ...(data.defaultLanguage !== undefined && {
+        defaultLanguage: data.defaultLanguage,
+      }),
+      updatedAt: nowEpoch(),
     },
   });
   return projectRowToDto(row);
 }
 
 /**
- * Set `activeComponentId` — the component the package builder slices on.
- * Pass `null` to clear (export all components).
+ * Set `activeComponentId` — the component the package builder slices on. Pass
+ * `null` to clear.
  */
 export async function setActiveComponent(
   tx: Tx,
   id: string,
   componentId: string | null,
 ): Promise<FormEngineProject> {
-  const row = await (tx as PrismaClient).form_engine_project.update({
+  const row = await (tx as PrismaClient).fe_project.update({
     where: { id },
-    data: { activeComponentId: componentId, updatedAt: new Date() },
+    data: { activeComponentId: componentId, updatedAt: nowEpoch() },
   });
   return projectRowToDto(row);
 }

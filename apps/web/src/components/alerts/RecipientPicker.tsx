@@ -1,447 +1,383 @@
 'use client';
 
-/**
- * RecipientPicker
- *
- * Multi-type recipient selector for alerts. Lets the admin add a mix of:
- *   - Individual users  (searched via /api/admin/users?search=)
- *   - Roles             (pre-loaded from /api/admin/roles — static list)
- *   - Offices           (searched via /api/offices?search=)
- *   - Broadcast (All)   (mutually exclusive with the above)
- *
- * Each selected item renders as a chip with a type badge. The "All" option
- * clears any existing selections and locks the picker.
- */
+// RecipientPicker — multi-select for users / roles / offices / all, with
+// grouped, debounced search and a broadcast lock. Ported from the prototype's
+// recipient-picker.jsx (.g-rp-* markup) and wired to the real data sources the
+// previous implementation used:
+//   - users   → GET /api/admin/users?search=   (listAdminUsers)
+//   - roles   → GET /api/admin/roles           (listRoles, preloaded)
+//   - offices → GET /api/offices?search=        (listOffices)
 
-import { useState, useEffect, useRef, useCallback, type CSSProperties } from 'react';
-import { listAdminUsers, listRoles, type AdminUserRow, type RoleRow } from '@/lib/api/admin-user';
-import { listOffices, type OfficeRow } from '@/lib/api/office';
-import type { AlertRecipientInput, AlertRecipientType } from '@/lib/api/alert';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useTranslations } from 'next-intl';
+import {
+  type AdminUserRow,
+  type AlertRecipientInput,
+  type AlertRecipientType,
+  listAdminUsers,
+  listOffices,
+  listRoles,
+  type OfficeRow,
+  type RoleRow,
+} from '@/lib/api/alert';
+import { Avatar, fullName } from './primitives';
+import { Icon } from './Icon';
 
-// ─── Local types ──────────────────────────────────────────────────────────────
-
-type RecipientChip = {
-  key:   string;           // unique key for React
-  type:  AlertRecipientType;
-  id?:   string;           // absent for 'all'
-  label: string;
+type ChipType = Exclude<AlertRecipientType, 'all'>;
+const CT_CLASS: Record<ChipType, string> = {
+  user: 'ct-user',
+  role: 'ct-role',
+  office: 'ct-office',
 };
 
-// ─── Badge colours ────────────────────────────────────────────────────────────
-
-const TYPE_STYLES: Record<AlertRecipientType, React.CSSProperties> = {
-  all:    { background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' },
-  user:   { background: '#dbeafe', color: '#1e40af', border: '1px solid #93c5fd' },
-  role:   { background: '#f3e8ff', color: '#6b21a8', border: '1px solid #d8b4fe' },
-  office: { background: '#d1fae5', color: '#065f46', border: '1px solid #6ee7b7' },
-};
-
-const TYPE_LABELS: Record<AlertRecipientType, string> = {
-  all:    'All',
-  user:   'User',
-  role:   'Role',
-  office: 'Office',
-};
-
-// ─── Dropdown item ────────────────────────────────────────────────────────────
-
-type DropdownItem =
-  | { kind: 'broadcast' }
-  | { kind: 'role';   row: RoleRow }
-  | { kind: 'user';   row: AdminUserRow }
-  | { kind: 'office'; row: OfficeRow };
-
-function itemKey(item: DropdownItem): string {
-  if (item.kind === 'broadcast') return '__all__';
-  return `${item.kind}:${item.row.id}`;
-}
-
-function itemLabel(item: DropdownItem): string {
-  if (item.kind === 'broadcast') return 'All users';
-  if (item.kind === 'role')   return item.row.name;
-  if (item.kind === 'office') return item.row.name ?? item.row.code;
-  const u = item.row;
-  const name = [u.firstName, u.lastName].filter(Boolean).join(' ');
-  return name ? `${name} (${u.email ?? ''})` : (u.email ?? u.id);
-}
-
-function itemToRecipient(item: DropdownItem): AlertRecipientInput {
-  if (item.kind === 'broadcast') return { type: 'all' };
-  if (item.kind === 'role')      return { type: 'role',   id: item.row.id };
-  if (item.kind === 'office')    return { type: 'office', id: item.row.id };
-  return { type: 'user', id: item.row.id };
-}
-
-function itemToChip(item: DropdownItem): RecipientChip {
-  if (item.kind === 'broadcast') return { key: '__all__', type: 'all', label: 'All users' };
-  const type = item.kind as AlertRecipientType;
-  return { key: itemKey(item), type, id: item.row.id, label: itemLabel(item) };
-}
-
-// ─── Hook: debounced search ───────────────────────────────────────────────────
-
-function useDebounce<T>(value: T, ms: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
-export type RecipientPickerProps = {
-  value:    AlertRecipientInput[];
+export interface RecipientPickerProps {
+  value: AlertRecipientInput[];
   onChange: (next: AlertRecipientInput[]) => void;
-  error?:   string;
-};
+  error?: string;
+}
+
+/** Close-on-outside-click hook. Ignores clicks inside either ref (control or the
+ *  portaled dropdown, which lives outside the control in the DOM). */
+function useClickOutside(
+  ref: React.RefObject<HTMLElement | null>,
+  handler: () => void,
+  active: boolean,
+  ref2?: React.RefObject<HTMLElement | null>,
+) {
+  useEffect(() => {
+    if (!active) return;
+    function onDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (ref2?.current?.contains(target)) return;
+      handler();
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [ref, handler, active, ref2]);
+}
 
 export function RecipientPicker({ value, onChange, error }: RecipientPickerProps) {
-  const [search, setSearch]     = useState('');
-  const [open, setOpen]         = useState(false);
-  const [loading, setLoading]   = useState(false);
-  const [roles, setRoles]       = useState<RoleRow[]>([]);
-  const [users, setUsers]       = useState<AdminUserRow[]>([]);
-  const [offices, setOffices]   = useState<OfficeRow[]>([]);
+  const t = useTranslations('adminPages.alerts');
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [offices, setOffices] = useState<OfficeRow[]>([]);
+  const [labelMap, setLabelMap] = useState<Record<string, string>>({});
 
-  const inputRef    = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const debouncedSearch = useDebounce(search, 300);
-
-  // Dropdown anchor coords (fixed-position, escapes overflow:hidden parents)
-  const [dropPos, setDropPos] = useState<{
-    top?: number; bottom?: number; left: number; width: number;
+  const abortRef = useRef<AbortController | null>(null);
+  // The dropdown is portaled to <body> with fixed positioning so it floats above
+  // the modal (PrimeReact Dialog) instead of being clipped / expanding its body.
+  // It opens downward by default, flips up when there isn't room below, and its
+  // height is capped to the available viewport space so it's never cut off.
+  const [pos, setPos] = useState<{
+    left: number;
+    width: number;
+    top: number | null;
+    bottom: number | null;
+    maxHeight: number;
   } | null>(null);
-
-  const calcPos = useCallback(() => {
-    if (!containerRef.current) return;
-    const r = containerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - r.bottom;
-    const above = spaceBelow < 260 && r.top > 260;
-    setDropPos(
-      above
-        ? { bottom: window.innerHeight - r.top + 4, left: r.left, width: r.width }
-        : { top: r.bottom + 4,                      left: r.left, width: r.width },
-    );
-  }, []);
+  useClickOutside(ref, () => setOpen(false), open, dropdownRef);
 
   const hasAll = value.some((r) => r.type === 'all');
 
-  // Pre-load roles once (static list)
+  // Track the control's viewport rect while the dropdown is open (follows scroll/resize).
   useEffect(() => {
-    listRoles().then(setRoles).catch(() => setRoles([]));
+    if (!open) {
+      setPos(null);
+      return;
+    }
+    const update = () => {
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const GAP = 6;
+      const MARGIN = 12;
+      const spaceBelow = window.innerHeight - r.bottom - MARGIN;
+      const spaceAbove = r.top - MARGIN;
+      // Flip up only when below is too tight AND above has more room.
+      const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const maxHeight = Math.max(140, Math.min(340, openUp ? spaceAbove : spaceBelow));
+      setPos({
+        left: r.left,
+        width: r.width,
+        top: openUp ? null : r.bottom + GAP,
+        bottom: openUp ? window.innerHeight - r.top + GAP : null,
+        maxHeight,
+      });
+    };
+    update();
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+    };
+  }, [open]);
+
+  // Preload roles once (static list).
+  useEffect(() => {
+    let cancelled = false;
+    listRoles()
+      .then((rows) => {
+        if (cancelled) return;
+        setRoles(rows);
+        setLabelMap((m) => {
+          const next = { ...m };
+          for (const r of rows) next[`role:${r.id}`] = r.name;
+          return next;
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setRoles([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Search users & offices on debounced input
+  // Debounce + async search (260ms while typing, 120ms when cleared).
   useEffect(() => {
     if (!open) return;
+    setLoading(true);
+    const delay = query ? 260 : 120;
+    const timer = setTimeout(() => setDebounced(query), delay);
+    return () => clearTimeout(timer);
+  }, [query, open]);
+
+  // Fetch users + offices for the debounced query (abortable).
+  useEffect(() => {
+    if (!open) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     let cancelled = false;
     setLoading(true);
-    Promise.all([
-      listAdminUsers({ search: debouncedSearch || undefined, limit: 10 }),
-      listOffices({ search: debouncedSearch || undefined, limit: 10 }),
-    ])
+    const search = debounced.trim() || undefined;
+    Promise.all([listAdminUsers({ search, limit: 8 }), listOffices({ search, limit: 8 })])
       .then(([u, o]) => {
-        if (cancelled) return;
-        setUsers(u.rows);
+        if (cancelled || ctrl.signal.aborted) return;
+        const activeUsers = u.rows.filter((row) => row.status === 'active' || row.status === null);
+        setUsers(activeUsers);
         setOffices(o.rows);
+        setLabelMap((m) => {
+          const next = { ...m };
+          for (const row of activeUsers) next[`user:${row.id}`] = fullName(row);
+          for (const row of o.rows) next[`office:${row.id}`] = row.name ?? row.code;
+          return next;
+        });
       })
-      .catch(() => { if (!cancelled) { setUsers([]); setOffices([]); } })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [debouncedSearch, open]);
-
-  // Recalculate dropdown position on scroll/resize while open
-  useEffect(() => {
-    if (!open) { setDropPos(null); return; }
-    calcPos();
-    window.addEventListener('scroll', calcPos, true);
-    window.addEventListener('resize', calcPos);
+      .catch(() => {
+        if (!cancelled && !ctrl.signal.aborted) {
+          setUsers([]);
+          setOffices([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled && !ctrl.signal.aborted) setLoading(false);
+      });
     return () => {
-      window.removeEventListener('scroll', calcPos, true);
-      window.removeEventListener('resize', calcPos);
+      cancelled = true;
+      ctrl.abort();
     };
-  }, [open, calcPos]);
+  }, [debounced, open]);
 
-  // Close on outside click
-  useEffect(() => {
-    function handler(e: MouseEvent) {
-      if (
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
-        inputRef.current   && !inputRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
-  // Build current selection keys for fast lookup
-  const selectedKeys = new Set(
-    value.map((r) => r.type === 'all' ? '__all__' : `${r.type}:${r.id}`),
+  const isSelected = useCallback(
+    (type: ChipType, id: string) => value.some((r) => r.type === type && r.id === id),
+    [value],
   );
 
-  const select = useCallback((item: DropdownItem) => {
-    const k = itemKey(item);
-    if (selectedKeys.has(k)) return; // already added
+  const q = debounced.trim().toLowerCase();
+  const showBroadcast = !q;
+  const filteredRoles = roles.filter((r) => !q || r.name.toLowerCase().includes(q)).filter((r) => !isSelected('role', r.id));
+  const filteredOffices = offices.filter((o) => !isSelected('office', o.id));
+  const filteredUsers = users.filter((u) => !isSelected('user', u.id));
 
-    if (item.kind === 'broadcast') {
-      // 'all' is exclusive
+  function add(type: AlertRecipientType, id?: string) {
+    if (type === 'all') {
       onChange([{ type: 'all' }]);
-    } else {
-      // If 'all' was selected, remove it first
-      const next = value.filter((r) => r.type !== 'all');
-      onChange([...next, itemToRecipient(item)]);
+      setQuery('');
+      return;
     }
-    setSearch('');
+    const next = value.filter((r) => r.type !== 'all');
+    if (id) next.push({ type, id });
+    onChange(next);
+    setQuery('');
     inputRef.current?.focus();
-  }, [value, onChange, selectedKeys]);
-
-  const remove = useCallback((key: string) => {
-    onChange(
-      value.filter((r) => {
-        const k = r.type === 'all' ? '__all__' : `${r.type}:${'id' in r ? r.id : ''}`;
-        return k !== key;
-      }),
-    );
-  }, [value, onChange]);
-
-  // Build current chips for display
-  const chips: RecipientChip[] = value.map((r) => {
-    if (r.type === 'all') return { key: '__all__', type: 'all', label: 'All users' };
-    return { key: `${r.type}:${r.id}`, type: r.type, id: r.id, label: `${TYPE_LABELS[r.type]} ${r.id.slice(0, 8)}…` };
-  });
-
-  // Build dropdown items
-  const filteredRoles = roles.filter(
-    (r) => !debouncedSearch || r.name.toLowerCase().includes(debouncedSearch.toLowerCase()),
-  );
-
-  const dropdownSections: { header: string; items: DropdownItem[] }[] = [];
-
-  if (!debouncedSearch) {
-    dropdownSections.push({ header: '', items: [{ kind: 'broadcast' }] });
   }
-  if (filteredRoles.length > 0) {
-    dropdownSections.push({ header: 'Roles', items: filteredRoles.map((r) => ({ kind: 'role' as const, row: r })) });
+
+  function remove(type: AlertRecipientType, id?: string) {
+    onChange(value.filter((r) => !(r.type === type && r.id === id)));
   }
-  if (users.length > 0) {
-    dropdownSections.push({ header: 'Users', items: users.map((r) => ({ kind: 'user' as const, row: r })) });
-  }
-  if (offices.length > 0) {
-    dropdownSections.push({ header: 'Offices', items: offices.map((r) => ({ kind: 'office' as const, row: r })) });
+
+  function chipLabel(r: AlertRecipientInput): string {
+    if (r.type === 'all') return t('picker.allChip');
+    return labelMap[`${r.type}:${r.id}`] ?? r.id ?? '';
   }
 
   return (
-    <div ref={containerRef} style={s.root}>
-      {/* Chip list + input */}
+    <div className="g-rp" ref={ref}>
       <div
-        style={{ ...s.inputBox, ...(error ? s.inputBoxError : {}), ...(hasAll ? s.inputBoxLocked : {}) }}
-        onClick={() => { if (!hasAll) { setOpen(true); inputRef.current?.focus(); } }}
+        className={`g-rp-control${error ? ' invalid' : ''}`}
+        onClick={() => {
+          if (!hasAll) {
+            setOpen(true);
+            inputRef.current?.focus();
+          }
+        }}
       >
-        {chips.map((chip) => (
-          <span key={chip.key} style={{ ...s.chip, ...TYPE_STYLES[chip.type] }}>
-            <span style={s.chipBadge}>{TYPE_LABELS[chip.type]}</span>
-            {chip.label}
-            <button
-              type="button"
-              style={s.chipRemove}
-              onClick={(e) => { e.stopPropagation(); remove(chip.key); }}
-              aria-label={`Remove ${chip.label}`}
+        {hasAll ? (
+          <span className="g-chip g-chip-all">
+            <Icon name="broadcast" size={14} /> {t('picker.lockedNote')}
+            <span
+              className="chip-x"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange([]);
+              }}
             >
-              ×
-            </button>
+              <Icon name="x" size={12} />
+            </span>
           </span>
-        ))}
-
-        {!hasAll && (
-          <input
-            ref={inputRef}
-            style={s.textInput}
-            placeholder={chips.length === 0 ? 'Search users, roles or offices…' : ''}
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setOpen(true); }}
-            onFocus={() => setOpen(true)}
-            autoComplete="off"
-          />
-        )}
-
-        {hasAll && (
-          <span style={s.lockedNote}>Sending to all active users</span>
+        ) : (
+          <>
+            {value.map((r) => (
+              <span className="g-chip" key={`${r.type}:${r.id}`}>
+                <span className={`chip-type ${CT_CLASS[r.type as ChipType]}`}>{t(`picker.badge.${r.type}` as 'picker.badge.user')}</span>
+                {chipLabel(r)}
+                <span
+                  className="chip-x"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    remove(r.type, r.id);
+                  }}
+                >
+                  <Icon name="x" size={12} />
+                </span>
+              </span>
+            ))}
+            <input
+              ref={inputRef}
+              className="g-rp-input"
+              value={query}
+              placeholder={value.length ? t('picker.addMore') : t('picker.searchPlaceholder')}
+              onFocus={() => setOpen(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Backspace' && !query && value.length) {
+                  const last = value[value.length - 1];
+                  if (last) remove(last.type, last.id);
+                }
+              }}
+            />
+          </>
         )}
       </div>
 
-      {/* Dropdown — fixed-positioned to escape overflow:hidden ancestors */}
-      {open && !hasAll && dropPos && (
-        <div ref={dropdownRef} style={dropdownStyle(dropPos)}>
-          {loading && <div style={s.loadingRow}>Searching…</div>}
-
-          {!loading && dropdownSections.length === 0 && (
-            <div style={s.emptyRow}>No results</div>
-          )}
-
-          {!loading && dropdownSections.map((section) => (
-            <div key={section.header}>
-              {section.header && <div style={s.sectionHeader}>{section.header}</div>}
-              {section.items.map((item) => {
-                const k = itemKey(item);
-                const already = selectedKeys.has(k);
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    style={{ ...s.dropdownItem, ...(already ? s.dropdownItemSelected : {}) }}
-                    onClick={() => select(item)}
-                    disabled={already}
-                  >
-                    <span style={{ ...s.dropdownBadge, ...TYPE_STYLES[item.kind === 'broadcast' ? 'all' : item.kind as AlertRecipientType] }}>
-                      {item.kind === 'broadcast' ? 'All' : TYPE_LABELS[item.kind as AlertRecipientType]}
-                    </span>
-                    {itemLabel(item)}
-                    {already && <span style={s.checkmark}>✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+      {value.length > 0 && !error && (
+        <div className="g-help" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon name="users" size={13} /> {t('picker.audience', { count: value.length })}
+        </div>
+      )}
+      {error && (
+        <div className="g-error-text">
+          <Icon name="alertTriangle" size={13} />
+          {error}
         </div>
       )}
 
-      {error && <span style={s.errorText}>{error}</span>}
+      {open && !hasAll && pos &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="g-rp-dropdown g-scroll"
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              width: pos.width,
+              right: 'auto',
+              zIndex: 3000,
+              maxHeight: pos.maxHeight,
+              // Explicit 'auto' overrides the .g-rp-dropdown CSS `top` so only the
+              // chosen side (top OR bottom) anchors the popover.
+              top: pos.top ?? 'auto',
+              bottom: pos.bottom ?? 'auto',
+            }}
+          >
+          {loading ? (
+            <div className="g-rp-empty">
+              <span className="g-spinner" style={{ margin: '0 auto' }} />
+            </div>
+          ) : filteredRoles.length + filteredUsers.length + filteredOffices.length === 0 && !showBroadcast ? (
+            <div className="g-rp-empty">{t('picker.noMatches', { query: debounced })}</div>
+          ) : (
+            <>
+              {showBroadcast && (
+                <>
+                  <div className="g-rp-group-label">{t('picker.broadcast')}</div>
+                  <div className="g-rp-opt g-rp-broadcast" onClick={() => add('all')}>
+                    <span style={{ color: 'var(--g-primary)' }}>
+                      <Icon name="broadcast" size={18} />
+                    </span>
+                    <div>
+                      <div className="opt-name" style={{ color: 'var(--g-primary)' }}>
+                        {t('picker.allChip')}
+                      </div>
+                      <div className="opt-sub">{t('picker.broadcastSub')}</div>
+                    </div>
+                  </div>
+                </>
+              )}
+              {filteredRoles.length > 0 && <div className="g-rp-group-label">{t('picker.roles')}</div>}
+              {filteredRoles.map((r) => (
+                <div className="g-rp-opt" key={r.id} onClick={() => add('role', r.id)}>
+                  <span style={{ color: 'var(--g-type-notification)' }}>
+                    <Icon name="userTag" size={17} />
+                  </span>
+                  <div>
+                    <div className="opt-name">{r.name}</div>
+                  </div>
+                </div>
+              ))}
+              {filteredOffices.length > 0 && <div className="g-rp-group-label">{t('picker.offices')}</div>}
+              {filteredOffices.map((o) => (
+                <div className="g-rp-opt" key={o.id} onClick={() => add('office', o.id)}>
+                  <span style={{ color: 'var(--g-type-warning)' }}>
+                    <Icon name="building" size={17} />
+                  </span>
+                  <div>
+                    <div className="opt-name">{o.name ?? o.code}</div>
+                    <div className="opt-sub">{o.code}</div>
+                  </div>
+                </div>
+              ))}
+              {filteredUsers.length > 0 && <div className="g-rp-group-label">{t('picker.users')}</div>}
+              {filteredUsers.slice(0, 8).map((u) => (
+                <div className="g-rp-opt" key={u.id} onClick={() => add('user', u.id)}>
+                  <Avatar user={u} size={28} />
+                  <div>
+                    <div className="opt-name">{fullName(u)}</div>
+                    <div className="opt-sub">{u.email}</div>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
-
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
-function dropdownStyle(pos: { top?: number; bottom?: number; left: number; width: number }): CSSProperties {
-  return {
-    position:     'fixed',
-    top:          pos.top,
-    bottom:       pos.bottom,
-    left:         pos.left,
-    width:        pos.width,
-    background:   'var(--color-surface, #fff)',
-    border:       '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    boxShadow:    '0 4px 16px rgba(0,0,0,0.12)',
-    zIndex:       9999,
-    maxHeight:    280,
-    overflowY:    'auto',
-  };
-}
-
-const s: Record<string, React.CSSProperties> = {
-  root: { position: 'relative', width: '100%' },
-
-  inputBox: {
-    display:       'flex',
-    flexWrap:      'wrap',
-    alignItems:    'center',
-    gap:           6,
-    border:        '1px solid var(--color-border)',
-    borderRadius:  'var(--radius)',
-    padding:       '6px 10px',
-    minHeight:     40,
-    cursor:        'text',
-    background:    'var(--color-surface, #fff)',
-    boxSizing:     'border-box',
-    width:         '100%',
-  },
-  inputBoxError:  { borderColor: 'var(--color-danger, #dc2626)' },
-  inputBoxLocked: { cursor: 'default', background: 'var(--color-surface-subtle, #f9fafb)' },
-
-  textInput: {
-    border:      'none',
-    outline:     'none',
-    fontSize:    14,
-    flex:        1,
-    minWidth:    120,
-    background:  'transparent',
-    color:       'inherit',
-  },
-
-  lockedNote: { fontSize: 13, color: 'var(--color-muted)', fontStyle: 'italic' },
-
-  chip: {
-    display:      'inline-flex',
-    alignItems:   'center',
-    gap:          4,
-    borderRadius: 9999,
-    fontSize:     12,
-    fontWeight:   500,
-    padding:      '2px 8px 2px 4px',
-    whiteSpace:   'nowrap',
-  },
-  chipBadge: {
-    fontSize:     10,
-    fontWeight:   700,
-    padding:      '1px 4px',
-    borderRadius: 9999,
-    background:   'rgba(0,0,0,0.08)',
-    marginRight:  2,
-    textTransform: 'uppercase',
-    letterSpacing: '0.03em',
-  },
-  chipRemove: {
-    background:  'none',
-    border:      'none',
-    cursor:      'pointer',
-    fontSize:    14,
-    lineHeight:  1,
-    padding:     '0 0 0 2px',
-    color:       'inherit',
-    opacity:     0.7,
-  },
-
-  sectionHeader: {
-    padding:    '6px 12px 2px',
-    fontSize:   11,
-    fontWeight: 700,
-    color:      'var(--color-muted)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.06em',
-  },
-
-  dropdownItem: {
-    display:     'flex',
-    alignItems:  'center',
-    gap:         8,
-    width:       '100%',
-    padding:     '7px 12px',
-    fontSize:    13,
-    border:      'none',
-    background:  'none',
-    cursor:      'pointer',
-    textAlign:   'left',
-    color:       'var(--color-fg)',
-    transition:  'background 0.1s',
-  },
-  dropdownItemSelected: {
-    color:   'var(--color-muted)',
-    cursor:  'default',
-  },
-
-  dropdownBadge: {
-    fontSize:     10,
-    fontWeight:   700,
-    padding:      '1px 5px',
-    borderRadius: 9999,
-    textTransform: 'uppercase',
-    letterSpacing: '0.03em',
-    flexShrink:   0,
-  },
-
-  checkmark: {
-    marginLeft: 'auto',
-    fontSize:   12,
-    color:      'var(--color-primary)',
-  },
-
-  loadingRow: { padding: '10px 12px', fontSize: 13, color: 'var(--color-muted)' },
-  emptyRow:   { padding: '10px 12px', fontSize: 13, color: 'var(--color-muted)' },
-  errorText:  { fontSize: 12, color: 'var(--color-danger, #dc2626)', marginTop: 4, display: 'block' },
-};

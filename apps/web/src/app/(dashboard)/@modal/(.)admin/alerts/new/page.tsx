@@ -1,24 +1,25 @@
-// Intercepting route — renders "create alert" as a modal when soft-navigating
-// from /admin/alerts. Hard nav / refresh falls through to /admin/alerts/new/page.tsx.
+// Intercepting modal route — renders the "Create alert" form as a modal over
+// /admin/alerts on soft navigation. A hard refresh / deep link falls through to
+// the full-page fallback at admin/alerts/new/page.tsx.
+//
+// Net-new route added for the AI assistant's "create alert" prefill deep-link
+// (the alerts list previously opened the form via local component state only).
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { RouteModal } from '@/components/modal/RouteModal';
+import { useSearchParams } from 'next/navigation';
+import { ModalFormShell } from '@/components/modal/ModalFormShell';
 import { AlertForm } from '@/components/alerts/AlertForm';
+import { alertInitialFromParams } from '@/components/alerts/prefill';
 
 export default function NewAlertModal() {
-  const router = useRouter();
-  const [isDirty, setIsDirty] = useState(false);
-
-  function onDone() {
-    router.back();
-    router.refresh();
-  }
+  const sp = useSearchParams();
+  const initialData = alertInitialFromParams(sp);
 
   return (
-    <RouteModal titleKey="admin.alerts.createTitle" size="md" isDirty={isDirty}>
-      <AlertForm onDone={onDone} onDirtyChange={setIsDirty} />
-    </RouteModal>
+    <ModalFormShell titleKey="adminPages.alerts.createTitle" size="lg">
+      {({ onDone, onDirtyChange }) => (
+        <AlertForm mode="create" initialData={initialData} onDone={onDone} onDirtyChange={onDirtyChange} />
+      )}
+    </ModalFormShell>
   );
 }

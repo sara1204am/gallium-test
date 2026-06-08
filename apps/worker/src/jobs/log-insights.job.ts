@@ -13,10 +13,10 @@
 // cap). The nightly run is system-wide and has no office, so we skip the call
 // and rely on env-level controls (OPENAI_API_KEY presence) plus a small
 // `max_completion_tokens` to bound cost. Documented in code.
-import OpenAI from 'openai';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
 import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 import { getLangfuse } from '../ai/langfuse';
 
 const MAX_PROMPT_TOKENS_APPROX = 6000; // rough cap for compiled context
@@ -209,8 +209,8 @@ function parseAnalysis(raw: string, fallbackTop: CountByKey[]): InsightAnalysis 
 }
 
 export async function runLogInsightsAnalysis(): Promise<void> {
-  if (!env.OPENAI_API_KEY) {
-    logger.warn({ msg: 'log-insights skipped', reason: 'no_openai_key' });
+  if (!hasAiKey()) {
+    logger.warn({ msg: 'log-insights skipped', reason: 'no_ai_key' });
     return;
   }
 
@@ -227,8 +227,8 @@ export async function runLogInsightsAnalysis(): Promise<void> {
 
   const { system: systemPrompt, user: userPrompt } = buildPrompt(agg);
 
-  const model = process.env.OPENAI_LOGS_MODEL ?? 'gpt-4o-mini';
-  const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 60_000 });
+  const model = env.AI_MODEL;
+  const openai = buildAiClient({ timeout: 60_000 });
 
   // Langfuse tracing — null-safe; skips when env vars unset.
   const langfuse = getLangfuse();

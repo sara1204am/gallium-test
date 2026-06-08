@@ -4,12 +4,21 @@ import { useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
-import { buildResponseSchema, type FieldBlocks, type FormField } from '@ga10/shared';
+import { buildResponseSchema, evaluate, parse, toBool, type FormField } from '@ga10/shared';
 import { FieldRow } from './FieldRow';
 import { useFormBlocks } from './useFormBlocks';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
-import type { FormValues } from './types';
+import { fieldRegistry } from './registry';
+import type { CatalogOption, FieldBlocks, FormValues, RenderMode } from './types';
+import './forms.css';
+
+/** Field types that carry no validated value (display-only / non-data). */
+const NON_INPUT_TYPES = new Set<FormField['type']>([
+  'section',
+  'message',
+]);
 
 interface Props {
   fields: FormField[];
@@ -17,21 +26,38 @@ interface Props {
   onSubmit: (values: FormValues) => Promise<void> | void;
   submitting?: boolean;
   submitLabel?: string;
-  /** When true, render the "Suggest" button on text/textarea fields. */
+  /** When true, render the AI "Suggest" button on text/textarea fields. */
   enableAiSuggest?: boolean;
-  /** Form Builder v3a block config keyed by field name. */
+  /** Per-field behavior blocks (calc / show-when / require-when) keyed by name. */
   fieldConfigs?: Record<string, FieldBlocks>;
-  /** Set to false to short-circuit all v3a block evaluation (FORMS_DYNAMIC_DISABLED). */
+  /** Set to false to short-circuit all behavior-block evaluation. */
   dynamicEnabled?: boolean;
   /**
    * Unique key for IndexedDB draft persistence. When provided, the form
-   * auto-saves every 30 s and offers to restore the draft on page reopen.
+   * auto-saves periodically and offers to restore the draft on reopen.
    */
   formKey?: string;
-  /** When true, render a subtle "Offline — showing cached form" banner above the form. */
+  /**
+   * When true, render a subtle "Offline — showing cached form" banner.
+   *
+   * DATA-010: the renderer is prop-driven; its `fields`/`catalogs`/`i18n` data
+   * source is `resolveForm` (`@/lib/api/form-engine`), which is now
+   * connectivity-aware — offline it serves the schema from the `formDefinition`
+   * cache and engine strings from the `formEngineTranslation` syncSnapshot. Set
+   * this flag from the same connectivity status so the banner reflects that the
+   * form is being rendered from the local cache rather than the network.
+   */
   isOffline?: boolean;
-  /** Optional formId so the renderer can self-fetch via useFormDefinition when fields are not provided. */
-  formId?: string;
+  /**
+   * REQ-14: render mode. `form` (default) is interactive; everything else
+   * renders the field's `viewComponent` for the corresponding consumer
+   * (detail page, card list, table cell, print, AI summary).
+   */
+  mode?: RenderMode;
+  /** Pre-resolved catalogs (REQ-2 resolver payload). Required for select-like view modes. */
+  catalogs?: Record<string, CatalogOption[]>;
+  /** Values to display in non-form modes. */
+  values?: FormValues;
 }
 
 export function Ga10FormsRenderer({
@@ -39,22 +65,83 @@ export function Ga10FormsRenderer({
   initialValues,
   onSubmit,
   submitting,
-  submitLabel = 'Submit',
+  submitLabel,
   enableAiSuggest = true,
   fieldConfigs = {},
   dynamicEnabled = true,
   formKey,
   isOffline = false,
-  // `formId` is reserved for the upcoming self-fetch path (Agent F follow-up).
-  // It's accepted today so call sites can adopt the new contract without a
-  // breaking change when the self-fetch wiring lands.
-  formId: _formId,
+  mode = 'form',
+  catalogs,
+  values,
 }: Props) {
-  const t = useTranslations();
-  const schema = useMemo(() => buildResponseSchema(fields), [fields]);
+  if (mode !== 'form') {
+    return (
+      <Ga10FormsView
+        fields={fields}
+        values={values ?? initialValues ?? {}}
+        mode={mode}
+        catalogs={catalogs}
+      />
+    );
+  }
+
+  return (
+    <Ga10FormsRendererInternal
+      fields={fields}
+      initialValues={initialValues}
+      onSubmit={onSubmit}
+      submitting={submitting}
+      submitLabel={submitLabel}
+      enableAiSuggest={enableAiSuggest}
+      fieldConfigs={fieldConfigs}
+      dynamicEnabled={dynamicEnabled}
+      formKey={formKey}
+      isOffline={isOffline}
+      catalogs={catalogs}
+    />
+  );
+}
+
+interface InternalProps {
+  fields: FormField[];
+  initialValues?: FormValues;
+  onSubmit: (values: FormValues) => Promise<void> | void;
+  submitting?: boolean;
+  submitLabel?: string;
+  enableAiSuggest: boolean;
+  fieldConfigs: Record<string, FieldBlocks>;
+  dynamicEnabled: boolean;
+  formKey?: string;
+  isOffline: boolean;
+  catalogs?: Record<string, CatalogOption[]>;
+}
+
+function Ga10FormsRendererInternal({
+  fields,
+  initialValues,
+  onSubmit,
+  submitting,
+  submitLabel,
+  enableAiSuggest,
+  fieldConfigs,
+  dynamicEnabled,
+  formKey,
+  isOffline,
+}: InternalProps) {
+  const t = useTranslations('forms.renderer');
+  const tCommon = useTranslations('forms');
+
+  // Display-only fields (section/message) never enter the schema, defaults,
+  // visibility, or submit payload.
+  const inputFields = useMemo(
+    () => fields.filter((f) => !NON_INPUT_TYPES.has(f.type)),
+    [fields],
+  );
+  const schema = useMemo(() => buildResponseSchema(inputFields), [inputFields]);
   const defaultValues = useMemo(
-    () => buildDefaults(fields, initialValues),
-    [fields, initialValues],
+    () => buildDefaults(inputFields, initialValues),
+    [inputFields, initialValues],
   );
 
   const {
@@ -80,28 +167,60 @@ export function Ga10FormsRenderer({
   });
 
   const { hidden, disabled, dynamicRequired } = useFormBlocks({
-    fields,
+    fields: inputFields,
     configs: fieldConfigs,
     control,
     setValue,
     enabled: dynamicEnabled,
   });
 
-  const submit = handleSubmit(async (values) => {
+  // REQ-5: schema-level conditional visibility. Pre-parse every `visibleIf`
+  // expression once; re-evaluate against the live values each render. A parse
+  // failure fails-open (field stays visible) so a malformed expression never
+  // strands data the user can't reach.
+  const visibleIfAsts = useMemo(() => {
+    const out = new Map<string, ReturnType<typeof parse>>();
+    for (const f of inputFields) {
+      if (f.visibleIf) {
+        try {
+          out.set(f.name, parse(f.visibleIf));
+        } catch {
+          // ignore — treated as always-visible
+        }
+      }
+    }
+    return out;
+  }, [inputFields]);
+
+  const visibleIfHidden = useMemo(() => {
+    const out = new Set<string>();
+    for (const [name, ast] of visibleIfAsts) {
+      try {
+        if (!toBool(evaluate(ast, watchedValues ?? {}))) out.add(name);
+      } catch {
+        // fail-open
+      }
+    }
+    return out;
+  }, [visibleIfAsts, watchedValues]);
+
+  const isHidden = (name: string) => hidden.has(name) || visibleIfHidden.has(name);
+
+  const submit = handleSubmit(async (vals) => {
     // Dynamic required check (RHF's resolver runs the static Zod schema, which
     // doesn't know about requireWhen). Strip values for hidden fields so we
     // don't persist data the user could not see.
     clearErrors();
     let missing = false;
     const cleaned: FormValues = {};
-    for (const f of fields) {
-      if (hidden.has(f.name)) continue;
-      cleaned[f.name] = values[f.name];
+    for (const f of inputFields) {
+      if (isHidden(f.name)) continue;
+      cleaned[f.name] = vals[f.name];
       if (dynamicRequired.has(f.name)) {
-        const v = values[f.name];
+        const v = vals[f.name];
         const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0);
         if (empty) {
-          setError(f.name, { type: 'required', message: 'Required' });
+          setError(f.name, { type: 'required', message: t('required') });
           missing = true;
         }
       }
@@ -117,27 +236,21 @@ export function Ga10FormsRenderer({
   }
 
   return (
-    <form onSubmit={submit} style={styles.form} noValidate>
+    <form onSubmit={submit} className="ga10-form" noValidate>
       {isOffline && (
-        <Message
-          severity="warn"
-          text={t('forms.offlineCached')}
-          className="w-full justify-start"
-        />
+        <Message severity="warn" text={tCommon('offlineCached')} className="w-full justify-content-start" />
       )}
       {formKey && hasDraft && (
-        <div style={styles.draftBanner} role="status">
-          <span>You have an unsaved draft. Restore it?</span>
-          <button type="button" onClick={handleRestore} style={styles.draftRestoreBtn}>
-            Restore
-          </button>
-          <button type="button" onClick={dismissDraft} style={styles.draftDismissBtn}>
-            Dismiss
-          </button>
+        <div className="form-draft-banner" role="status">
+          <i className="pi pi-history" aria-hidden />
+          <span>{t('draftAvailable')}</span>
+          <span className="form-draft-spacer" />
+          <Button type="button" onClick={handleRestore} size="small" label={t('restore')} />
+          <Button type="button" onClick={dismissDraft} size="small" text label={t('dismiss')} />
         </div>
       )}
       {fields.map((f) => {
-        if (hidden.has(f.name)) return null;
+        if (isHidden(f.name)) return null;
         const effectiveField = dynamicRequired.has(f.name) ? { ...f, required: true } : f;
         return (
           <FieldRow
@@ -151,10 +264,73 @@ export function Ga10FormsRenderer({
           />
         );
       })}
-      <button type="submit" disabled={submitting} style={styles.submit}>
-        {submitting ? 'Submitting…' : submitLabel}
-      </button>
+      <div className="form-actions">
+        <Button
+          type="submit"
+          disabled={submitting}
+          loading={submitting}
+          icon="pi pi-send"
+          label={submitLabel ?? t('submit')}
+        />
+      </div>
     </form>
+  );
+}
+
+interface ViewProps {
+  fields: FormField[];
+  values: FormValues;
+  mode: Exclude<RenderMode, 'form'>;
+  catalogs?: Record<string, CatalogOption[]>;
+}
+
+function Ga10FormsView({ fields, values, mode, catalogs }: ViewProps) {
+  // REQ-14: read-only render. Card / table modes render the field list as a dl;
+  // print and summary use the same primitives so the PDF and AI summary paths
+  // share styling with the on-screen detail page.
+  const wrapperClass =
+    mode === 'card'
+      ? 'form-view form-view-card'
+      : mode === 'table'
+        ? 'form-view form-view-table'
+        : mode === 'print'
+          ? 'form-view form-view-print'
+          : mode === 'summary'
+            ? 'form-view form-view-summary'
+            : 'form-view form-view-detail';
+  // REQ-17: a field flagged `pdf.hidden` is omitted from print mode (the PDF
+  // export honors the same flag server-side). Other read modes still show it.
+  const visibleFields =
+    mode === 'print'
+      ? fields.filter((f) => !(f as { pdf?: { hidden?: boolean } }).pdf?.hidden)
+      : fields;
+  return (
+    <dl className={wrapperClass}>
+      {visibleFields.map((f) => {
+        if (f.type === 'section') {
+          return (
+            <h3 key={f.name} className="form-view-section">
+              {f.label ?? ''}
+            </h3>
+          );
+        }
+        const entry = fieldRegistry.get(f.type);
+        const ViewComponent = entry?.viewComponent;
+        return (
+          <div key={f.name} className="form-view-row">
+            <dt className="form-view-label">{f.label ?? f.name}</dt>
+            <dd className="form-view-value">
+              {ViewComponent ? (
+                <ViewComponent field={f} value={values[f.name]} mode={mode} catalogs={catalogs} />
+              ) : (
+                <span className="form-view-unsupported">({f.type})</span>
+              )}
+              {f.help && mode !== 'table' && <span className="form-view-help">{f.help}</span>}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -169,12 +345,18 @@ function buildDefaults(fields: FormField[], initialValues?: FormValues): FormVal
     switch (f.type) {
       case 'checkbox':
       case 'switch':
+      case 'consent':
         out[f.name] = false;
         break;
       case 'multiselect':
         out[f.name] = [];
         break;
+      case 'matrix':
+      case 'group':
+        out[f.name] = f.type === 'group' ? [] : {};
+        break;
       case 'number':
+      case 'rating':
         out[f.name] = undefined;
         break;
       case 'file':
@@ -187,47 +369,3 @@ function buildDefaults(fields: FormField[], initialValues?: FormValues): FormVal
   }
   return out;
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  form: { display: 'flex', flexDirection: 'column', gap: 16 },
-  submit: {
-    alignSelf: 'flex-start',
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    padding: '10px 16px',
-    fontSize: 14,
-    fontWeight: 500,
-    cursor: 'pointer',
-  },
-  draftBanner: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    padding: '10px 14px',
-    background: '#fef9c3',
-    border: '1px solid #fde047',
-    borderRadius: 'var(--radius)',
-    fontSize: 13,
-  },
-  draftRestoreBtn: {
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    padding: '4px 12px',
-    fontSize: 13,
-    cursor: 'pointer',
-    fontWeight: 500,
-  },
-  draftDismissBtn: {
-    background: 'none',
-    border: 'none',
-    color: 'var(--color-muted)',
-    fontSize: 13,
-    cursor: 'pointer',
-    padding: 0,
-    textDecoration: 'underline',
-  },
-};

@@ -1,6 +1,8 @@
-# Ga10Forms — Form Renderer
+# Ga10Forms — Runtime Form Renderer
 
-Renders a `FormField[]` schema (defined in `@ga10/shared/types/forms`) as a working form. The renderer is the single integration point used by `app/forms/[id]/` and any other page that fills a form.
+Renders a `FormField[]` schema (defined in `@ga10/shared/types/forms`) as a working
+form. This is the single shared renderer consumed by both the Editor's live-preview
+drawer and the `/forms` runtime (and any other page that fills a form).
 
 ## Structure
 
@@ -9,85 +11,67 @@ forms/
 ├── Ga10FormsRenderer.tsx   — top-level: useForm + zodResolver(buildResponseSchema)
 ├── FieldRow.tsx            — per-field wrapper: label, help, error, AI suggest slot
 ├── SuggestButton.tsx       — AI auto-suggest popover (text/textarea only)
-├── registry.ts             — FieldType → Component map
-├── types.ts                — FieldComponentProps shared by all 15 fields
-├── field-styles.ts         — shared inline styles (theme-aware via CSS vars)
+├── registry.ts             — FieldType → FieldDefinition map ({ component, viewComponent })
+├── types.ts                — FieldComponentProps, ViewComponentProps, FieldDefinition, RenderMode, FieldBlocks
+├── piping.ts               — `{{field.x}}` interpolation in labels/help
+├── useFormBlocks.ts        — runtime calc / show-when / require-when blocks (DSL)
+├── preview-adapter.ts      — FieldElement[] → FormField[] for the editor live preview
+├── forms.css               — renderer styles (restyled to the Form Engine redesign)
 ├── index.ts                — public exports
+├── pdf/
+│   ├── FormResponsePdf.tsx — print/PDF layout for a submitted response
+│   └── PrintFormButton.tsx — trigger button (uses `print` render mode)
 └── fields/
-    ├── Ga10FormsText.tsx
-    ├── Ga10FormsTextarea.tsx
-    ├── Ga10FormsNumber.tsx
-    ├── Ga10FormsEmail.tsx
-    ├── Ga10FormsPhone.tsx
-    ├── Ga10FormsDate.tsx
-    ├── Ga10FormsDatetime.tsx
-    ├── Ga10FormsSelect.tsx
-    ├── Ga10FormsMultiselect.tsx
-    ├── Ga10FormsRadio.tsx
-    ├── Ga10FormsCheckbox.tsx
-    ├── Ga10FormsSwitch.tsx
-    ├── Ga10FormsFile.tsx
-    ├── Ga10FormsImage.tsx
-    └── Ga10FormsSignature.tsx
+    ├── view-helpers.tsx    — shared read-only primitives (ViewText, ViewOption, …)
+    ├── Ga10FormsText / Textarea / Number / Email / Phone
+    ├── Ga10FormsDate / Datetime / Select / Multiselect / Radio / Checkbox / Switch
+    ├── Ga10FormsFile / Image / Signature / Rating / Consent / Matrix / Group
+    └── Ga10FormsRichText / Message / Calculate / Hidden  (new built-ins)
 ```
 
-## Validation
+## Contract (strict)
 
-Client and server share the same Zod schema (`buildResponseSchema` in `@ga10/shared`). Per-field validation rules:
+- Client and server share the SAME Zod schema: `buildResponseSchema(fields)` from
+  `@ga10/shared`. The renderer wires `zodResolver(buildResponseSchema(inputFields))`;
+  the server re-validates submissions with the same builder. Never trust client
+  validation alone.
+- All fields use RHF `<Controller>` so `aria-invalid` reflects validation state
+  without forcing parent re-renders. Field components do NOT validate locally.
+- `field.label` is ALREADY translated by the caller. Do NOT call `useTranslations`
+  inside field components. Only renderer chrome (submit button, draft banner,
+  validation summary) uses `useTranslations('forms.renderer')`.
+- Catalogs come from props (`catalogs` / resolved at the renderer level), never
+  fetched inside a field.
 
-| Type        | Rule                                                          |
-|-------------|---------------------------------------------------------------|
-| text/textarea | `min(1)` if required, plus `minLength`/`maxLength`/`pattern` |
-| number      | `coerce.number().finite()`, plus `min`/`max`/`integer`        |
-| email       | RFC-compliant via `z.string().email()`                        |
-| phone       | `/^\+?[\d\s\-(). ]{6,20}$/`                                   |
-| date        | `YYYY-MM-DD`                                                  |
-| datetime    | `YYYY-MM-DDTHH:MM`                                            |
-| select/radio | `enum` of `options`                                          |
-| multiselect | array of `enum`, `min(1)` if required                         |
-| checkbox    | `z.literal(true)` if required (terms of service)              |
-| switch      | `boolean`, default false                                      |
-| signature   | `data:image/png;base64,…` data-URL                            |
-| file/image  | File-like object OR non-empty string (upload key)             |
+## Render modes (REQ-14)
 
-Custom rules ride along on `field.validators[]`:
-
-```ts
-{ kind: 'minLength', args: { value: 3 } }
-{ kind: 'maxLength', args: { value: 200 } }
-{ kind: 'pattern',   args: { value: '^[A-Z]', message: 'must start uppercase' } }
-{ kind: 'min',       args: { value: 0 } }
-{ kind: 'max',       args: { value: 120 } }
-{ kind: 'integer' }
-{ kind: 'minItems',  args: { value: 1 } }    // multiselect
-{ kind: 'maxItems',  args: { value: 5 } }    // multiselect
-{ kind: 'url' }                              // text only
-```
-
-## RHF Pattern
-
-All fields use `Controller` so `aria-invalid` reflects validation state without forcing parent re-renders. The renderer wires `zodResolver(buildResponseSchema(fields))`; field components don't validate locally.
+`mode='form'` (default) is interactive. `view | card | table | print | summary`
+render each field's `viewComponent`. `print` honors `field.pdf.hidden`.
 
 ## AI Suggest
 
-`enableAiSuggest` (default `true`) shows a "✨ Suggest" button on text/textarea fields. Clicking calls `useAIAutoSuggest` which checks Dexie first then `/api/ai/suggest`. Selecting a value writes back via `setValue(name, v, { shouldValidate: true })`.
+`enableAiSuggest` (default true) shows a "✨ Suggest" button on text/textarea fields.
+Clicking calls `useAIAutoSuggest` (Dexie first, then `/api/ai/suggest`). Selecting a
+value writes back via `setValue(name, v, { shouldValidate: true })`.
 
 ## Adding a New Field Type
 
 See `.claude/skills/new-field-type/SKILL.md`. Summary:
-1. Create `fields/Ga10Forms<Type>.tsx` following the existing pattern.
+1. Create `fields/Ga10Forms<Type>.tsx` exporting `{ component, viewComponent }`.
 2. Register it in `registry.ts`.
 3. Add a case in `packages/shared/src/types/forms-zod.ts` `fieldSchema()`.
-4. Add a story in `apps/web/src/stories/FormRenderer.stories.tsx`.
+4. Add a story / render test.
 
 ## Theming & RTL
 
-- All styling uses CSS variables (`--color-*`, `--radius`) declared at the layout level.
-- Logical properties (`insetInlineStart`, `marginInlineEnd`) keep RTL correct without `dir`-specific overrides.
+- All styling uses CSS variables (`--color-*`, `--radius`) and lives in `forms.css`
+  scoped under `.ga10-form` / `.form-view`.
+- Logical properties (`inset-inline`, `margin-inline`, `text-align: start`) keep RTL
+  correct without `dir`-specific overrides.
 
 ## Rules
 
 - `react-patterns.md` — Forms use RHF + Zod, never raw `useState` for fields.
 - `forms-engine.md` — single source of truth for `FormField` schema is `@ga10/shared`.
-- `i18n.md` — `field.label` is already translated by the caller; do not call `useTranslations` inside field components.
-- `security.md` — server validates submissions via the same `buildResponseSchema`. Never trust client validation alone.
+- `i18n.md` — `field.label` is already translated by the caller.
+- `security.md` — server validates submissions via the same `buildResponseSchema`.

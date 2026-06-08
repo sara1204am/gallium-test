@@ -8,6 +8,14 @@
    (see app/layout.tsx import order). */
 @layer theme, base, components, primereact, utilities;
 @import "tailwindcss";
+/* Gallium Alerts module design tokens + components (g-*).
+   Imported after Tailwind so the g-* utility classes are always available.
+   The `g-` prefix prevents collisions with the app's existing utilities. */
+@import "../styles/gallium.css";
+/* Global AI Assistant widget — FAB, slide-over panel, cards, settings, toasts.
+   Ported onto the Gallium token layer (color and g- variables) via a scoped
+   bridge on `.ai-assistant-root` (see the file header). */
+@import "../styles/ai-assistant.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.
@@ -25,12 +33,69 @@
   --color-primary-fg: #ffffff;
   --color-danger: #b91c1c;
   --color-warning: #d68800;
+  --color-success: #16a34a;
+  --color-info: #2563eb;
   --color-surface: #f9fafb;
   --color-surface-raised: #f3f4f6;
+  --color-surface-2: #f8fafc;
+  --color-faint: #94a3b8;
   --color-muted-bg: #f0f1f3;
   --radius: 6px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── Library module design tokens (aliased to the gallium `--g-*` system) ──
+     The Library UI was re-skinned to the bespoke gallium `.g-*` design system.
+     These `--lib-*` names are kept as ALIASES onto the gallium tokens so the
+     many inline `var(--lib-*)` usages across `components/library/**` resolve to
+     the gallium palette — and automatically flip in dark mode, since the
+     `--g-*` tokens are themselves redefined under `[data-mode="dark"]` in
+     `src/styles/gallium.css`. No separate dark `--lib-*` overrides are needed.
+     Mapping (per the re-skin task):
+       --lib-bg→--g-bg, --lib-surface→--g-surface, --lib-surface-2→--g-surface-2,
+       --lib-border→--g-border, --lib-fg→--g-text, --lib-fg-muted→--g-muted,
+       --lib-fg-subtle→--g-subtle, --lib-accent→--g-primary,
+       --lib-radius-md→--g-radius, --lib-radius-lg/xl/2xl→--g-radius-lg,
+       --lib-shadow→--g-shadow-sm, --lib-font→--g-font. */
+  --lib-font: var(--g-font);
+
+  /* Backgrounds */
+  --lib-bg: var(--g-bg);
+  --lib-surface: var(--g-surface);
+  --lib-surface-2: var(--g-surface-2);
+
+  /* Border */
+  --lib-border: var(--g-border);
+
+  /* Text */
+  --lib-fg: var(--g-text);
+  --lib-fg-muted: var(--g-muted);
+  --lib-fg-subtle: var(--g-subtle);
+
+  /* Accent — gallium primary (drives all theme presets + dark mode) */
+  --lib-accent: var(--g-primary);
+  --lib-accent-surf: var(--g-primary-soft);
+  --lib-accent-surf-subtle: var(--g-primary-soft);
+  --lib-accent-border: var(--g-primary-soft-2);
+
+  /* Warning surface (offline banner) — gallium warn tone */
+  --lib-warn-surf: var(--g-type-warning-bg);
+  --lib-warn-border: var(--g-type-warning-bg);
+  --lib-warn-fg: var(--g-warn);
+
+  /* Shadow */
+  --lib-shadow: var(--g-shadow-sm);
+
+  /* Focus ring */
+  --lib-focus-ring: 0 0 0 2px var(--g-surface), 0 0 0 4px var(--g-ring);
+
+  /* Border radius scale → gallium radii */
+  --lib-radius-xs: var(--g-radius-sm);
+  --lib-radius-sm: var(--g-radius-sm);
+  --lib-radius-md: var(--g-radius);
+  --lib-radius-lg: var(--g-radius-lg);
+  --lib-radius-xl: var(--g-radius-lg);
+  --lib-radius-2xl: var(--g-radius-lg);
 }
 
 /* ── Theme presets — light variants (data-theme on <html>) ─────────────────── */
@@ -80,9 +145,18 @@
   --color-primary-fg: #0f172a;
   --color-danger: #f87171;
   --color-warning: #fbbf24;
+  --color-success: #4ade80;
+  --color-info: #60a5fa;
   --color-surface: #1e293b;
   --color-surface-raised: #263249;
+  --color-surface-2: #11172a;
+  --color-faint: #64748b;
   --color-muted-bg: #1e293b;
+
+  /* Library dark overrides are no longer needed: the `--lib-*` tokens now alias
+     the gallium `--g-*` tokens, which are themselves redefined for dark mode in
+     `src/styles/gallium.css` ([data-mode="dark"]). The Library flips to dark
+     automatically through those aliases. */
 }
 
 /* ── Dark variants — theme-specific overrides ───────────────────────────────── */
@@ -158,3 +232,93 @@ button {
 /* Library upload dialog — override PrimeReact Chips focus border/ring to match other form fields */
 .lib-upload-chips:focus-within,
 .lib-upload-chips.p-focus { border-color: var(--color-fg) !important; box-shadow: none !important; }
+/* ── PrimeReact theme bridge (REQ-22) ─────────────────────────────────────────
+   Maps PrimeReact's lara-light-blue CSS vars to Gallium tokens so theme switches
+   propagate to PrimeReact components without re-importing a theme bundle.
+   When a Gallium theme/dark-mode toggle updates `--color-primary` etc., the
+   `--primary-color` family follows automatically.
+*/
+:root,
+[data-theme],
+[data-mode="dark"] {
+  --primary-color: var(--color-primary);
+  --primary-color-text: var(--color-primary-fg);
+  --surface-0: var(--color-bg);
+  --surface-50: var(--color-surface);
+  --surface-100: var(--color-surface-raised);
+  --surface-200: var(--color-muted-bg);
+  --surface-border: var(--color-border);
+  --surface-ground: var(--color-surface);
+  --surface-section: var(--color-bg);
+  --surface-card: var(--color-bg);
+  --surface-overlay: var(--color-bg);
+  --text-color: var(--color-fg);
+  --text-color-secondary: var(--color-muted);
+  --border-radius: var(--radius);
+}
+
+/* ── Form Engine viewComponent styles (REQ-14) ──────────────────────────────── */
+.form-view-text,
+.form-view-multiline,
+.form-view-option,
+.form-view-file,
+.form-view-email,
+.form-view-phone {
+  display: inline-block;
+  color: var(--color-fg);
+  font: inherit;
+}
+
+.form-view-multiline {
+  display: block;
+}
+
+.form-view-option-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc inside;
+}
+
+.form-view-boolean {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-view-boolean.is-on {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.form-view-boolean.is-off {
+  background: var(--color-muted-bg);
+  color: var(--color-muted);
+}
+
+/* PrimeReact overlay enter fix ────────────────────────────────────────────────
+   In some environments (Playwright headless, certain GPU configs) the
+   `p-component-overlay-enter` class is never removed from sidebar/dialog masks.
+   This class enables pointer-events on the full-screen mask, which blocks clicks
+   on content inside. Fix: remove pointer-events from the mask during enter phase.
+   `.p-sidebar` already has pointer-events:auto in PrimeReact CSS, so interactive
+   content inside remains clickable. */
+.p-sidebar-mask.p-component-overlay-enter,
+.p-dialog-mask.p-component-overlay-enter {
+  pointer-events: none !important;
+}
+.p-sidebar-mask.p-component-overlay-enter > .p-sidebar,
+.p-dialog-mask.p-component-overlay-enter > .p-dialog {
+  pointer-events: auto !important;
+}
+
+/* System Settings — shared labels & buttons */
+.ss-field-label { display: block; font-size: 11px; font-weight: 600; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.ss-card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.05); }
+.ss-btn-primary { background: var(--color-primary); color: var(--color-primary-fg); border: none; border-radius: var(--radius, 6px); padding: 9px 20px; font-size: 13px; font-weight: 500; cursor: pointer; }
+.ss-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.ss-btn-secondary { background: transparent; color: var(--color-muted); border: 1px solid var(--color-border); border-radius: var(--radius, 6px); padding: 9px 16px; font-size: 13px; cursor: pointer; }

@@ -60,3 +60,9 @@ export class TooManyRequestsError extends HttpError {
     super(429, `too_many_requests_${resource}`);
   }
 }
+
+export class NotImplementedError extends HttpError {
+  constructor(code = 'not_implemented', details?: unknown) {
+    super(501, code, details);
+  }
+}

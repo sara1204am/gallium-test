@@ -28,7 +28,7 @@ interface Props {
 }
 
 function readCsrf(): string | null {
-  const match = document.cookie.match(/(?:^|;\s*)zn45_portal_csrf=([^;]+)/);
+  const match = document.cookie.match(/(?:^|;\s*)ga10_portal_csrf=([^;]+)/);
   if (!match || !match[1]) return null;
   return decodeURIComponent(match[1]);
 }

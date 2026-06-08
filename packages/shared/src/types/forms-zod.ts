@@ -1,11 +1,11 @@
 // Build a Zod schema for a form-response payload from its FormField[]
-// definition. Covers the 15 Tier 1 field types with type-specific validation
+// definition. Covers the Tier 1 field types with type-specific validation
 // (email, phone, date formats, signature data-URL, file presence) and applies
 // the field-level `validators` array (min/max/minLength/maxLength/pattern).
 //
 // The same schema is used on both sides: the React renderer via
-// `@hookform/resolvers/zod` and the server service in `form.service.ts`. This
-// guarantees client/server parity — a value the form accepts will pass the
+// `@hookform/resolvers/zod` and the server submit path in `form.service.ts`.
+// This guarantees client/server parity — a value the form accepts will pass the
 // service, and vice versa.
 import { z, type ZodTypeAny } from 'zod';
 import type { FormField } from './forms';
@@ -62,7 +62,7 @@ function optionalString(inner: ZodTypeAny): ZodTypeAny {
   return z.preprocess((v) => (v === '' ? undefined : v), inner.optional());
 }
 
-function fieldSchema(field: FormField): ZodTypeAny {
+export function fieldSchema(field: FormField): ZodTypeAny {
   const validators: ValidatorSpec[] = Array.isArray(field.validators) ? field.validators : [];
 
   switch (field.type) {

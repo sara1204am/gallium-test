@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { DmsListClient } from './dms-list-client';
+import { fullWidthPage } from '@/components/full-width-page';
 
 export default async function DmsListPage() {
   const t = await getTranslations('dashboardPages');
@@ -18,7 +19,7 @@ export default async function DmsListPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 960, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
   header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   title: { margin: '4px 0 0', fontSize: 22, fontWeight: 600 },

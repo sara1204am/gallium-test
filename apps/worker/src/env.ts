@@ -99,14 +99,34 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
-  // Finalizes broadcasts stuck in `running` with no progress (e.g. worker offline)
+  // Finalizes broadcasts stuck in`running` with no progress (e.g. worker offline)
   // so they stop hanging at "running · 0 sent". Safe to enable in any environment.
   SCHEDULER_BROADCAST_REAPER_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  SCHEDULER_BUG_REPORT_DIGEST_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_ALERT_SCHEDULED_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
   // Queue producer toggle (worker-side).
   QUEUE_REPORT_SUMMARY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_FORM_ENGINE_PIVOT_REFRESH_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  QUEUE_FORM_ENGINE_EXPORT_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_PIVOT_SWEEP_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),

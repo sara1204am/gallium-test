@@ -38,12 +38,12 @@ export function LibraryAccessLog({ item }: { item: LibraryItem }) {
     return (
       <div className="space-y-3">
         {[1, 2, 3].map(i => (
-          <div key={i} className="animate-pulse flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 rounded-lg">
+          <div key={i} className="animate-pulse flex items-center justify-between p-3 border border-[var(--lib-border)] rounded-[var(--lib-radius-lg)]">
             <div className="space-y-2">
-              <div className="h-3 bg-gray-200 dark:bg-gray-800 rounded w-24" />
-              <div className="h-2 bg-gray-200 dark:bg-gray-800 rounded w-32" />
+              <div className="h-3 bg-[var(--lib-surface-2)] rounded w-24" />
+              <div className="h-2 bg-[var(--lib-surface-2)] rounded w-32" />
             </div>
-            <div className="h-4 bg-gray-200 dark:bg-gray-800 rounded-full w-16" />
+            <div className="h-4 bg-[var(--lib-surface-2)] rounded-full w-16" />
           </div>
         ))}
       </div>
@@ -56,8 +56,8 @@ export function LibraryAccessLog({ item }: { item: LibraryItem }) {
 
   if (logs.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-6 text-center text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
-        <i className="pi pi-list text-2xl mb-2 text-gray-400" />
+      <div className="flex flex-col items-center justify-center py-6 text-center text-[var(--lib-fg-muted)] bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-xl)] border border-dashed border-[var(--lib-border)]">
+        <i className="pi pi-list text-2xl mb-2 text-[var(--lib-fg-subtle)]" />
         <p className="text-sm font-medium">No access logs found</p>
       </div>
     );
@@ -89,22 +89,22 @@ export function LibraryAccessLog({ item }: { item: LibraryItem }) {
       case 'download': return <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">Download</span>;
       case 'view': return <span className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">View</span>;
       case 'preview': return <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">Preview</span>;
-      default: return <span className="bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300 px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">{action}</span>;
+      default: return <span className="bg-[var(--lib-surface-2)] text-[var(--lib-fg-muted)] px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase">{action}</span>;
     }
   };
 
   return (
     <div className="space-y-3 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
       {logs.map((log: any) => (
-        <div key={log.id} className="flex items-center justify-between p-3 border border-gray-100 dark:border-gray-800 hover:border-gray-200 dark:hover:border-gray-700 bg-white dark:bg-gray-900 rounded-xl transition-colors">
+        <div key={log.id} className="flex items-center justify-between p-3 border border-[var(--lib-border)] hover:border-[var(--lib-accent-border)] bg-[var(--lib-surface)] rounded-[var(--lib-radius-xl)] transition-colors">
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              <span className="text-sm font-medium text-[var(--lib-fg)]">
                 {log.userId || 'Anonymous'}
               </span>
               {getActionBadge(log.actionType)}
             </div>
-            <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-2 mt-1 text-xs text-[var(--lib-fg-muted)]">
               <span className="flex items-center gap-1">
                 <i className="pi pi-desktop text-[10px]" /> {maskIp(log.ipAddress)}
               </span>
@@ -120,7 +120,7 @@ export function LibraryAccessLog({ item }: { item: LibraryItem }) {
         <button
           onClick={loadMore}
           disabled={loadingMore}
-          className="w-full py-2 text-xs font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-colors disabled:opacity-50"
+          className="w-full py-2 text-xs font-medium text-[var(--lib-accent)] bg-[var(--lib-accent-surf)] hover:opacity-90 rounded-[var(--lib-radius-lg)] transition-colors disabled:opacity-50"
         >
           {loadingMore ? <i className="pi pi-spin pi-spinner" /> : 'Load More'}
         </button>

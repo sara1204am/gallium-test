@@ -1,13 +1,18 @@
 /**
  * Form Engine — authoring service.
  *
- * Wraps all FE-1 repository calls that were previously made directly from
- * Route Handlers. Route Handlers must NOT import `@/server/repositories/*`
- * directly (server-layer.md rule: Controller → Service → Repository).
+ * Wraps all FE repository calls behind the service layer (Route Handlers must
+ * NOT import `@/server/repositories/*` directly — Controller → Service →
+ * Repository). Every function takes `RequestContext` first and throws typed
+ * errors from `@/server/http/errors`. Returns plain DTOs.
  *
- * All functions take `RequestContext` as the first argument and throw typed
- * errors from `@/server/http/errors` (NotFoundError, ConflictError, etc.).
- * They return plain DTO objects — never raw Prisma types.
+ * Restored + adapted from master:
+ *   - `form_engine_workbench_form` → `fe_workbench_form` (via the repositories);
+ *   - the autosave + create paths use the single `schema` field list (master
+ *     used `fields`);
+ *   - the snapshot signature takes `{ notes, label, createdBy }`;
+ *   - AI analyze is OUT OF SCOPE for this phase — `getAnalyzableForm` is the
+ *     non-AI pre-flight only; the AI enqueue itself is a Phase 8 seam.
  */
 
 import type { RequestContext } from '../../http/context';
@@ -35,6 +40,7 @@ import {
   // WorkbenchForm
   findWorkbenchFormsByProject,
   findWorkbenchFormById,
+  resolveWorkbenchFormId,
   createWorkbenchForm,
   updateWorkbenchForm,
   deleteWorkbenchForm,
@@ -60,14 +66,25 @@ import {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/**
- * Resolve the singleton project id and throw `NotFoundError` if none exists.
- * All authoring operations are scoped to this single project.
- */
+/** Resolve the singleton project id; throw `NotFoundError` if none exists. */
 async function getProjectId(ctx: RequestContext): Promise<string> {
   const projectId = await resolveSingletonProjectId(ctx.prisma);
   if (!projectId) throw new NotFoundError('no_form_engine_project');
   return projectId;
+}
+
+/**
+ * Resolve a workbench form's primary `id` from either the primary id (`wf_…`)
+ * or the stable 8-char `uid`. Throws `NotFoundError` when neither matches.
+ */
+async function resolveFormId(
+  ctx: RequestContext,
+  projectId: string,
+  idOrUid: string,
+): Promise<string> {
+  const id = await resolveWorkbenchFormId(ctx.prisma, projectId, idOrUid);
+  if (!id) throw new NotFoundError('workbench_form_not_found');
+  return id;
 }
 
 // ─── Project ─────────────────────────────────────────────────────────────────
@@ -82,6 +99,12 @@ export async function getProject(ctx: RequestContext) {
   return { project, components };
 }
 
+export async function getProjectForTranslate(ctx: RequestContext) {
+  const projectId = await getProjectId(ctx);
+  const project = await findProject(ctx.prisma);
+  return { projectId, project };
+}
+
 // ─── Components ───────────────────────────────────────────────────────────────
 
 export async function listComponents(ctx: RequestContext) {
@@ -91,12 +114,7 @@ export async function listComponents(ctx: RequestContext) {
 
 export async function createComponentService(
   ctx: RequestContext,
-  data: {
-    name: string;
-    description: string;
-    icon: string;
-    color: string;
-  },
+  data: { name: string; description: string; icon: string; color: string },
 ) {
   const projectId = await getProjectId(ctx);
   return createComponent(ctx.prisma, { projectId, ...data });
@@ -117,6 +135,7 @@ export async function updateComponentService(
     description?: string;
     icon?: string;
     color?: string;
+    active?: boolean;
     commonFields?: unknown[];
   },
 ) {
@@ -157,10 +176,7 @@ export async function syncGeneralInfoFormService(
 
 // ─── Services ────────────────────────────────────────────────────────────────
 
-export async function listServices(
-  ctx: RequestContext,
-  componentId?: string,
-) {
+export async function listServices(ctx: RequestContext, componentId?: string) {
   const projectId = await getProjectId(ctx);
   return findServicesByProjectWithCounts(ctx.prisma, projectId, componentId);
 }
@@ -171,6 +187,7 @@ export async function createServiceService(
     name: string;
     description: string;
     componentId?: string | null;
+    isDefault?: boolean;
     color?: string | null;
     icon?: string | null;
     tabLabel?: string | null;
@@ -190,7 +207,7 @@ export async function getService(ctx: RequestContext, serviceId: string) {
 export async function updateServiceService(
   ctx: RequestContext,
   serviceId: string,
-  data: Record<string, unknown>,
+  data: Parameters<typeof updateService>[2],
 ) {
   const projectId = await getProjectId(ctx);
   const existing = await findServiceById(ctx.prisma, projectId, serviceId);
@@ -222,12 +239,6 @@ export async function setServiceForms(
   await replaceServiceForms(ctx.prisma, serviceId, formIds);
 }
 
-export async function getProjectForTranslate(ctx: RequestContext) {
-  const projectId = await getProjectId(ctx);
-  const project = await findProject(ctx.prisma);
-  return { projectId, project };
-}
-
 // ─── WorkbenchForms ───────────────────────────────────────────────────────────
 
 export async function listWorkbenchForms(
@@ -240,20 +251,21 @@ export async function listWorkbenchForms(
 
 export async function createWorkbenchFormService(
   ctx: RequestContext,
-  data: Record<string, unknown>,
+  data: Omit<Parameters<typeof createWorkbenchForm>[1], 'projectId'>,
 ) {
   const projectId = await getProjectId(ctx);
-  return createWorkbenchForm(ctx.prisma, { projectId, ...data } as Parameters<typeof createWorkbenchForm>[1]);
+  return createWorkbenchForm(ctx.prisma, { projectId, ...data });
 }
 
 export async function getWorkbenchForm(ctx: RequestContext, formId: string) {
   const projectId = await getProjectId(ctx);
-  const form = await findWorkbenchFormById(ctx.prisma, projectId, formId);
+  const id = await resolveFormId(ctx, projectId, formId);
+  const form = await findWorkbenchFormById(ctx.prisma, projectId, id);
   if (!form) throw new NotFoundError('workbench_form_not_found');
   return form;
 }
 
-/** Map FE-1 repository sentinel errors to typed HTTP errors. */
+/** Map FE repository sentinel errors to typed HTTP errors. */
 function mapWorkbenchError(e: unknown): Error | null {
   if (!(e instanceof Error)) return null;
   if (e.message.startsWith('WorkbenchForm not found')) {
@@ -270,30 +282,65 @@ export async function autosaveWorkbenchForm(
   formId: string,
   userId: string,
   userEmail: string,
-  data: Record<string, unknown>,
+  data: Parameters<typeof updateWorkbenchForm>[3],
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+
+  // When the autosave touches `schema` and/or `columns`, capture the pre-update
+  // state so the undo log can roll the form back to it. R9.1: every editor
+  // mutation flows through autosave; without before/after snapshots the entry
+  // exists but `applyUndo` finds no `fieldUid`/`beforeState` and the toolbar
+  // Undo button never lights up.
+  const tracksUndo = data.schema !== undefined || data.columns !== undefined;
+  let beforeState: { schema?: unknown[]; columns?: unknown[] } | null = null;
+  if (tracksUndo) {
+    const existing = await ctx.prisma.fe_workbench_form.findFirst({
+      where: { id, projectId, softDelete: false },
+      select: { schema: true, columns: true },
+    });
+    if (existing) {
+      beforeState = {};
+      if (data.schema !== undefined) {
+        beforeState.schema = Array.isArray(existing.schema)
+          ? (existing.schema as unknown[])
+          : [];
+      }
+      if (data.columns !== undefined) {
+        beforeState.columns = Array.isArray(existing.columns)
+          ? (existing.columns as unknown[])
+          : [];
+      }
+    }
+  }
+
   try {
-    await updateWorkbenchForm(ctx.prisma, projectId, formId, data as Parameters<typeof updateWorkbenchForm>[3]);
+    await updateWorkbenchForm(ctx.prisma, projectId, id, data);
   } catch (e) {
     const mapped = mapWorkbenchError(e);
     if (mapped) throw mapped;
     throw e;
   }
 
-  // Undo-log writer: a `fields` autosave records an editor checkpoint.
-  if (data.fields !== undefined) {
+  // Undo-log writer: a `schema`/`columns` autosave records a full-form
+  // checkpoint. `applyUndo` rolls the schema + columns back to `beforeState`.
+  if (tracksUndo && beforeState) {
+    const afterState: { schema?: unknown[]; columns?: unknown[] } = {};
+    if (data.schema !== undefined) afterState.schema = data.schema ?? [];
+    if (data.columns !== undefined) afterState.columns = data.columns ?? [];
     try {
       await appendUndoEntry(ctx.prisma, {
-        formId,
+        formId: id,
         userId,
         userName: userEmail,
         opType: 'autosave',
+        beforeState,
+        afterState,
         description: 'Schema autosave',
       });
     } catch (logErr) {
       // Undo-log failure must never block an autosave.
-      ctx.logger.warn({ err: logErr, formId }, 'fe: undo-log append failed');
+      ctx.logger.warn({ err: logErr, formId: id }, 'fe: undo-log append failed');
     }
   }
 }
@@ -303,8 +350,9 @@ export async function deleteWorkbenchFormService(
   formId: string,
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    await deleteWorkbenchForm(ctx.prisma, projectId, formId);
+    await deleteWorkbenchForm(ctx.prisma, projectId, id);
   } catch (e) {
     const mapped = mapWorkbenchError(e);
     if (mapped) throw mapped;
@@ -324,22 +372,28 @@ export async function approveWorkbenchFormService(
   formId: string,
   approverEmail: string,
 ): Promise<void> {
-  await approveWorkbenchForm(ctx.prisma, formId, approverEmail);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  await approveWorkbenchForm(ctx.prisma, id, approverEmail);
 }
 
 // ─── FormVersions ─────────────────────────────────────────────────────────────
 
 export async function listFormVersions(ctx: RequestContext, formId: string) {
-  return listVersions(ctx.prisma, formId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return listVersions(ctx.prisma, id);
 }
 
 export async function snapshotFormService(
   ctx: RequestContext,
   formId: string,
-  notes: string,
+  opts: { notes?: string; label?: string | null; createdBy?: string | null } = {},
 ) {
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await snapshotForm(ctx.prisma, formId, notes);
+    return await snapshotForm(ctx.prisma, id, opts);
   } catch (e) {
     if (e instanceof Error && e.message.startsWith('WorkbenchForm not found')) {
       throw new NotFoundError('workbench_form_not_found');
@@ -352,9 +406,12 @@ export async function restoreFormVersion(
   ctx: RequestContext,
   formId: string,
   version: number,
+  createdBy?: string | null,
 ) {
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await restoreVersion(ctx.prisma, formId, version);
+    return await restoreVersion(ctx.prisma, id, version, createdBy);
   } catch (e) {
     if (e instanceof Error && /not found/i.test(e.message)) {
       throw new NotFoundError('version_or_form_not_found');
@@ -370,7 +427,9 @@ export async function undoFormEdit(
   formId: string,
   userId: string,
 ) {
-  return applyUndo(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return applyUndo(ctx.prisma, id, userId);
 }
 
 export async function redoFormEdit(
@@ -378,7 +437,9 @@ export async function redoFormEdit(
   formId: string,
   userId: string,
 ) {
-  return applyRedo(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return applyRedo(ctx.prisma, id, userId);
 }
 
 export async function getFormUndoStatus(
@@ -386,15 +447,14 @@ export async function getFormUndoStatus(
   formId: string,
   userId: string,
 ) {
-  return getUndoStatus(ctx.prisma, formId, userId);
+  const projectId = await getProjectId(ctx);
+  const id = await resolveFormId(ctx, projectId, formId);
+  return getUndoStatus(ctx.prisma, id, userId);
 }
 
 // ─── FE Catalogs ─────────────────────────────────────────────────────────────
 
-export async function listFeCatalogs(
-  ctx: RequestContext,
-  componentId?: string,
-) {
+export async function listFeCatalogs(ctx: RequestContext, componentId?: string) {
   const projectId = await getProjectId(ctx);
   return findCatalogsByProject(ctx.prisma, projectId, componentId);
 }
@@ -425,14 +485,14 @@ export async function getFeCatalog(ctx: RequestContext, catalogId: string) {
 export async function updateFeCatalog(
   ctx: RequestContext,
   catalogId: string,
-  data: Record<string, unknown>,
+  data: Parameters<typeof updateCatalog>[2],
 ) {
   const projectId = await getProjectId(ctx);
   const existing = await findCatalogById(ctx.prisma, projectId, catalogId);
   if (!existing) throw new NotFoundError('catalog_not_found');
-  // parsed.data preserves present-in-body keys — the repository's
-  // `'title' in data` / `'note' in data` checks honour explicit-null clears.
-  return updateCatalog(ctx.prisma, catalogId, data as Parameters<typeof updateCatalog>[2]);
+  // parsed.data preserves present-in-body keys — the repository's `'title' in
+  // data` / `'note' in data` checks honour explicit-null clears.
+  return updateCatalog(ctx.prisma, catalogId, data);
 }
 
 export async function deleteFeCatalog(
@@ -455,18 +515,39 @@ export async function dedupCatalogsService(ctx: RequestContext) {
 
 // ─── Project-scoped singleton project id (for publish/package routes) ─────────
 
-/**
- * Re-export so the publish/package routes can resolve the project id
- * without importing the repository directly.
- */
+/** Re-export so publish/package routes resolve the project id without the repo. */
 export { resolveSingletonProjectId };
 
-// ─── AI Analyze pre-flight ───────────────────────────────────────────────────
+// ─── Uploaded-file metadata (MinIO key → owning workbench form) ───────────────
 
 /**
- * Validate that a workbench form is in an analyzable state, then resolve the
- * project language settings needed by the queue job. Throws on invalid state.
- * Returns the form data and project language settings for the caller to enqueue.
+ * Look up the size/mime/name recorded on the workbench form that owns a given
+ * MinIO object key (set at upload time by POST /files). Returns `null` when no
+ * row references the key. The route layer combines this with a storage
+ * existence check — keeping Prisma out of the route per the Controller→Service
+ * boundary.
+ */
+export async function getUploadedFileOwner(
+  ctx: RequestContext,
+  key: string,
+): Promise<{ fileName: string; fileSize: number; fileType: string } | null> {
+  const owner = await ctx.prisma.fe_workbench_form.findFirst({
+    where: { fileKey: key },
+    select: { fileName: true, fileSize: true, fileType: true },
+  });
+  return owner;
+}
+
+// ─── AI Analyze pre-flight (non-AI portion only) ─────────────────────────────
+
+/**
+ * Validate that a workbench form is in an analyzable state and resolve the
+ * project language settings the analyze job needs. This is the NON-AI pre-flight
+ * only — it performs no AI work and enqueues nothing.
+ *
+ * Phase 8b: the actual analyze enqueue lives in `ingest.service.ts`
+ * (`enqueueAnalyze`), which calls this pre-flight and then produces the BullMQ
+ * job consumed by apps/worker/src/jobs/form-engine-analyze.job.ts.
  */
 export async function getAnalyzableForm(
   ctx: RequestContext,
@@ -481,13 +562,20 @@ export async function getAnalyzableForm(
   projectLanguages: string[];
   defaultLanguage: string;
 }> {
-  const form = await ctx.prisma.form_engine_workbench_form.findUnique({
+  const form = await ctx.prisma.fe_workbench_form.findUnique({
     where: { id: workbenchFormId },
-    select: { id: true, fileKey: true, fileName: true, fileType: true, status: true, projectId: true },
+    select: {
+      id: true,
+      fileKey: true,
+      fileName: true,
+      fileType: true,
+      status: true,
+      projectId: true,
+    },
   });
   if (!form) throw new NotFoundError('form_not_found');
   if (!form.fileKey) {
-    // Use a ConflictError subtype-compatible error — the route maps this to 422.
+    // The route maps a 422-compatible error.
     throw Object.assign(new Error('no_file_uploaded'), { statusCode: 422 });
   }
   if (form.status === 'analyzing') {

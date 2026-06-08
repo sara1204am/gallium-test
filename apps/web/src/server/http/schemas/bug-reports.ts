@@ -1,38 +1,43 @@
-// GA10 Task 3 — Zod schemas for the admin bug-report endpoints.
-//
-// Strict shape matches the Prisma `bug_report` model + the four UI filter
-// dimensions (status / severity / userId / date range) and the four
-// supported workflow transitions (open → in_progress → resolved → closed,
-// plus closed → open reopen).
 import { z } from 'zod';
+import {
+  BugReportStatusSchema,
+  BugReportSeveritySchema,
+  BugReportPrioritySchema,
+  bugReportSubmitMetaSchema,
+  bugReportListFiltersSchema,
+  bugReportCommentCreateSchema,
+  bugReportAssignSchema,
+  bugReportUpdateSchema,
+  bugReportBatchUpdateSchema,
+  bugReportExportQuerySchema,
+  bugReportAnalyticsGenerateSchema,
+} from '@ga10/shared';
 
-export const BUG_REPORT_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
-export const BUG_REPORT_SEVERITIES = ['low', 'medium', 'high'] as const;
-export const BUG_REPORT_PRIORITIES = ['low', 'medium', 'high', 'critical'] as const;
+export {
+  BugReportStatusSchema,
+  BugReportSeveritySchema,
+  BugReportPrioritySchema,
+  bugReportSubmitMetaSchema,
+  bugReportListFiltersSchema,
+  bugReportCommentCreateSchema,
+  bugReportAssignSchema,
+  bugReportUpdateSchema,
+  bugReportBatchUpdateSchema,
+  bugReportExportQuerySchema,
+  bugReportAnalyticsGenerateSchema,
+};
 
-export const bugReportStatusSchema = z.enum(BUG_REPORT_STATUSES);
-export const bugReportSeveritySchema = z.enum(BUG_REPORT_SEVERITIES);
-export const bugReportPrioritySchema = z.enum(BUG_REPORT_PRIORITIES);
-
-export const bugReportQuerySchema = z
+export const bugReportRecentQuerySchema = z
   .object({
-    cursor: z.string().optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(50),
-    status: bugReportStatusSchema.optional(),
-    severity: bugReportSeveritySchema.optional(),
-    priority: bugReportPrioritySchema.optional(),
-    userId: z.string().max(50).optional(),
-    from: z.string().datetime().optional(),
-    to: z.string().datetime().optional(),
+    pageUrl: z.string().min(1).max(2000),
+    hours: z.coerce.number().int().min(1).max(720).default(24),
   })
   .strict();
+export type BugReportRecentQuery = z.infer<typeof bugReportRecentQuerySchema>;
 
-export type BugReportQuery = z.infer<typeof bugReportQuerySchema>;
-
-export const bugReportStatusUpdateSchema = z
+export const bugReportUserListQuerySchema = z
   .object({
-    status: bugReportStatusSchema,
+    limit: z.coerce.number().int().min(1).max(50).default(10),
   })
   .strict();
-
-export type BugReportStatusUpdate = z.infer<typeof bugReportStatusUpdateSchema>;
+export type BugReportUserListQuery = z.infer<typeof bugReportUserListQuerySchema>;

@@ -18,9 +18,14 @@ export async function getUserProfile(ctx: RequestContext, userId: string) {
   return {
     id: user.id,
     email: user.email,
+    emailVerified: user.emailVerified ?? false,
     firstName: user.firstName,
     lastName: user.lastName,
     username: user.username,
+    address: user.address,
+    phone: user.phone,
+    // Expose the birth date as a calendar string (YYYY-MM-DD) for <input type="date">.
+    birthDate: user.birthDate ? user.birthDate.toISOString().slice(0, 10) : null,
     profileImage,
   };
 }
@@ -28,13 +33,24 @@ export async function getUserProfile(ctx: RequestContext, userId: string) {
 export async function updateProfile(
   ctx: RequestContext,
   userId: string,
-  data: { firstName?: string; lastName?: string },
+  data: {
+    firstName?: string;
+    lastName?: string;
+    address?: string | null;
+    phone?: string | null;
+    birthDate?: string | null;
+  },
 ): Promise<void> {
   await ctx.prisma.user.update({
     where: { id: userId },
     data: {
       ...(data.firstName !== undefined ? { firstName: data.firstName } : {}),
       ...(data.lastName !== undefined ? { lastName: data.lastName } : {}),
+      ...(data.address !== undefined ? { address: data.address } : {}),
+      ...(data.phone !== undefined ? { phone: data.phone } : {}),
+      ...(data.birthDate !== undefined
+        ? { birthDate: data.birthDate ? new Date(`${data.birthDate}T00:00:00Z`) : null }
+        : {}),
       updatedAt: Date.now(),
     },
   });
@@ -69,7 +85,7 @@ export async function changePassword(
 export async function setUserPreference(
   ctx: RequestContext,
   userId: string,
-  type: 'theme' | 'language',
+  type: 'theme' | 'language' | 'mode',
   value: string,
 ): Promise<void> {
   await setPreference(ctx.prisma, userId, 'preference', type, value);
@@ -87,12 +103,13 @@ export async function acceptStaffConsent(
   userId: string,
   version: string,
 ): Promise<void> {
-  await ctx.prisma.staff_consent_agreement.create({
-    data: {
-      userId,
-      version,
-      ipAddress: ctx.ip,
-    },
+  // Idempotent: a second POST for the same user+version (e.g. from a
+  // double-fire useEffect or a fast double-click) is a no-op thanks to the
+  // @@unique([userId, version]) constraint. We keep the earliest row.
+  await ctx.prisma.staff_consent_agreement.upsert({
+    where: { userId_version: { userId, version } },
+    update: {},
+    create: { userId, version, ipAddress: ctx.ip },
   });
 }
 

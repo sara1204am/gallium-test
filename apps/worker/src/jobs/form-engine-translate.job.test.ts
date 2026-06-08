@@ -1,160 +1,147 @@
-/**
- * Tests for form-engine-translate worker job (P-FE-2).
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// Tests for the form-engine-translate worker job (P-FE-2, Phase 8b).
+//
+// BullMQ Worker, Redis, Prisma, hub, and the AI client are mocked. We capture
+// the Worker handler and invoke it directly with a fake `job`.
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+
+// ─── Mocks (hoisted) ─────────────────────────────────────────────────────────
 
 vi.mock('../redis', () => ({ redis: {} }));
 vi.mock('../logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
-vi.mock('../ws/hub', () => ({ hub: { emit: vi.fn() } }));
 
+const hubEmit = vi.fn();
+vi.mock('../ws/hub', () => ({ hub: { emit: hubEmit } }));
+
+vi.mock('../env', () => ({ env: { AI_MODEL: 'test-model', AI_KEY: 'test-key' } }));
+
+const wbFindUnique = vi.fn();
+const wbUpdate = vi.fn().mockResolvedValue({});
+const promptLogCreate = vi.fn().mockResolvedValue({});
 vi.mock('../prisma', () => ({
   prisma: {
-    form_engine_workbench_form: {
-      findUnique: vi.fn(),
-      update: vi.fn().mockResolvedValue({}),
-    },
-    ai_prompt_log: {
-      create: vi.fn().mockResolvedValue({}),
-    },
+    fe_workbench_form: { findUnique: wbFindUnique, update: wbUpdate },
+    ai_prompt_log: { create: promptLogCreate },
   },
 }));
 
-const mockAnthropicCreate = vi.fn();
-vi.mock('@anthropic-ai/sdk', () => ({
-  default: vi.fn().mockImplementation(() => ({
-    messages: { create: mockAnthropicCreate },
-  })),
+const aiCreate = vi.fn();
+vi.mock('../ai/openai-client', () => ({
+  buildAiClient: vi.fn(() => ({ chat: { completions: { create: aiCreate } } })),
 }));
 
-// ─── Test data ────────────────────────────────────────────────────────────────
+type WorkerHandler = (job: unknown) => Promise<unknown>;
+const workers: Array<{ queueName: string; handler: WorkerHandler }> = [];
+vi.mock('bullmq', () => ({
+  Worker: vi.fn((queueName: string, handler: WorkerHandler) => {
+    workers.push({ queueName, handler });
+    return { on: vi.fn() };
+  }),
+  Queue: vi.fn(() => ({ add: vi.fn() })),
+}));
 
-const sampleFields = [
-  { type: 'text', key: 'full_name', label: 'Full Name', required: true },
-  { type: 'datetime', key: 'date_of_birth', label: 'Date of birth', showTime: false },
-  { type: 'title', text: 'Personal Information', style: 'section' },
+// ─── Test data ───────────────────────────────────────────────────────────────
+
+const schema = [
+  { type: 'title', text: 'Personal', style: 'section' },
+  { type: 'text', key: 'full_name', label: 'Name' },
+  {
+    type: 'radio',
+    key: 'gender',
+    label: 'Gender',
+    options: [
+      { value: 'male', label: 'Male' },
+      { value: 'female', label: 'Female' },
+    ],
+  },
 ];
 
-const translationOutput = {
-  fr: {
-    'field_label_full_name': 'Nom complet',
-    'field_label_date_of_birth': 'Date de naissance',
-    'section_2': 'Informations personnelles',
-    'form_title': 'Formulaire d\'inscription',
-  },
-  es: {
-    'field_label_full_name': 'Nombre completo',
-    'field_label_date_of_birth': 'Fecha de nacimiento',
-    'section_2': 'Información personal',
-    'form_title': 'Formulario de registro',
-  },
+const jobData = {
+  workbenchFormId: 'wb-001',
+  targetLanguages: ['fr', 'es'],
+  sourceLanguage: 'en',
+  formContext: 'Registration form',
+  userId: 'user-001',
 };
 
-describe('form-engine-translate: string extraction', () => {
-  it('extracts labels and section text from field list', () => {
-    type FieldElement = { type: string; key?: string; label?: string; text?: string; options?: Array<{value: string; label: string}> };
-    function extractStrings(fields: FieldElement[]): Record<string, string> {
-      const out: Record<string, string> = {};
-      let idx = 0;
-      for (const f of fields) {
-        if (f.type === 'title') {
-          if (f.text) out[`section_${idx}`] = f.text;
-        } else {
-          if (f.label) out[`field_label_${f.key}`] = f.label;
-          if (f.text) out[`field_text_${f.key}`] = f.text;
-          if (f.options) {
-            for (const opt of f.options) {
-              if (opt.label) out[`opt_${f.key}_${opt.value}`] = opt.label;
-            }
-          }
-        }
-        idx++;
-      }
-      return out;
-    }
+function fakeJob() {
+  return { id: 'job-2', data: jobData, updateProgress: vi.fn().mockResolvedValue(undefined) };
+}
 
-    const strings = extractStrings(sampleFields as FieldElement[]);
-    expect(strings).toHaveProperty('field_label_full_name', 'Full Name');
-    expect(strings).toHaveProperty('field_label_date_of_birth', 'Date of birth');
-    expect(strings).toHaveProperty('section_2', 'Personal Information');
-    expect(Object.keys(strings)).toHaveLength(3);
-  });
-});
+async function getHandler(): Promise<WorkerHandler> {
+  await import('./form-engine-translate.job');
+  const w = workers.find((x) => x.queueName === 'form-engine-translate');
+  if (!w) throw new Error('translate worker not registered');
+  return w.handler;
+}
 
-describe('form-engine-translate: output validation', () => {
-  it('accepts a valid translation response', async () => {
-    const { z } = await import('zod');
-    const schema = z.record(
-      z.string().min(2).max(10),
-      z.record(z.string(), z.string().min(0).max(2000)),
-    );
-    expect(() => schema.parse(translationOutput)).not.toThrow();
-  });
+// ─── Tests ────────────────────────────────────────────────────────────────────
 
-  it('rejects a response with a missing language key', async () => {
-    const { z } = await import('zod');
-    const schema = z.record(
-      z.string().min(2).max(10),
-      z.record(z.string(), z.string()),
-    );
-    // An empty object is actually valid (no languages) — schema allows it.
-    // A language code shorter than 2 chars is invalid.
-    expect(() => schema.parse({ 'x': { key: 'val' } })).toThrow();
-  });
-});
-
-describe('form-engine-translate: job execution (mocked)', () => {
+describe('form-engine-translate worker', () => {
   beforeEach(() => {
-    process.env.ANTHROPIC_API_KEY = 'test-key';
     vi.clearAllMocks();
+    wbUpdate.mockResolvedValue({});
+    promptLogCreate.mockResolvedValue({});
+    wbFindUnique.mockResolvedValue({ schema, title: 'Registration' });
   });
 
-  it('calls Anthropic with the correct model', async () => {
-    mockAnthropicCreate.mockResolvedValueOnce({
-      content: [{ type: 'text', text: JSON.stringify(translationOutput) }],
-      usage: { input_tokens: 800, output_tokens: 600 },
-    });
+  it('registers a Worker for the form-engine-translate queue', async () => {
+    await getHandler();
+    expect(workers.some((w) => w.queueName === 'form-engine-translate')).toBe(true);
+  });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const Sdk = (await import('@anthropic-ai/sdk')) as any;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-    const client = new Sdk.default({ apiKey: 'test-key' });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-    await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 8000,
-      system: 'translate',
-      messages: [{ role: 'user', content: 'translate these' }],
+  it('translates strings and emits :done with the full translation map', async () => {
+    const translations = {
+      fr: { form_title: 'Inscription', field_label_full_name: 'Nom', field_label_gender: 'Genre' },
+      es: { form_title: 'Registro', field_label_full_name: 'Nombre', field_label_gender: 'Género' },
+    };
+    aiCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify(translations) } }],
+      usage: { prompt_tokens: 500, completion_tokens: 300 },
     });
+    const handler = await getHandler();
+    const result = (await handler(fakeJob())) as { translatedLanguages: string[]; stringCount: number };
 
-    expect(mockAnthropicCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'claude-sonnet-4-6' }),
+    expect(result.translatedLanguages.sort()).toEqual(['es', 'fr']);
+    expect(result.stringCount).toBeGreaterThan(0);
+
+    // titleI18n persisted from the form_title translations.
+    const update = wbUpdate.mock.calls.at(-1)?.[0] as { data: { titleI18n: Record<string, string> } };
+    expect(update.data.titleI18n).toMatchObject({ fr: 'Inscription', es: 'Registro' });
+
+    expect(promptLogCreate).toHaveBeenCalledOnce();
+    expect(hubEmit).toHaveBeenCalledWith(
+      'user:user-001',
+      'form-engine:translate:done',
+      expect.objectContaining({ workbenchFormId: 'wb-001', translations }),
     );
   });
 
-  it('builds a titleI18n map from translations containing form_title', () => {
-    const translations = translationOutput;
-    const titleI18n: Record<string, string> = {};
-    for (const [lang, map] of Object.entries(translations)) {
-      if (map['form_title']) titleI18n[lang] = map['form_title'];
-    }
-    expect(titleI18n).toEqual({
-      fr: "Formulaire d'inscription",
-      es: 'Formulario de registro',
-    });
+  it('short-circuits with :done when there are no strings to translate', async () => {
+    wbFindUnique.mockResolvedValue({ schema: [], title: '' });
+    const handler = await getHandler();
+    const result = (await handler(fakeJob())) as { stringCount: number };
+
+    expect(result.stringCount).toBe(0);
+    expect(aiCreate).not.toHaveBeenCalled();
+    expect(hubEmit).toHaveBeenCalledWith(
+      'user:user-001',
+      'form-engine:translate:done',
+      expect.objectContaining({ stringCount: 0 }),
+    );
   });
 
-  it('returns early when no strings to translate', async () => {
-    const { prisma } = await import('../prisma');
-    vi.mocked(prisma.form_engine_workbench_form.findUnique).mockResolvedValueOnce({
-      fields: [],
-      title: '',
-    } as never);
+  it('emits :error when the AI output fails validation', async () => {
+    aiCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: '{"fr": 123}' } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5 },
+    });
+    const handler = await getHandler();
 
-    // Simulate the early return logic.
-    const strings: Record<string, string> = {};
-    const stringCount = Object.keys(strings).length;
-    expect(stringCount).toBe(0);
-    // The real job returns early without calling Anthropic.
-    expect(mockAnthropicCreate).not.toHaveBeenCalled();
+    await expect(handler(fakeJob())).rejects.toThrow(/schema_validation_failed/);
+    expect(hubEmit).toHaveBeenCalledWith(
+      'user:user-001',
+      'form-engine:translate:error',
+      expect.objectContaining({ workbenchFormId: 'wb-001' }),
+    );
   });
 });

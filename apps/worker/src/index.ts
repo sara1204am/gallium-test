@@ -18,15 +18,18 @@ import { ocrWorker } from './jobs/ocr.job';
 import { whisperWorker } from './jobs/whisper.job';
 import { parseDocWorker } from './jobs/parse-doc.job';
 import { anonymizerWorker } from './jobs/anonymizer.job';
-import { dataImportWorker } from './jobs/data-import.job';
+import { dataImportValidateWorker } from './jobs/data-import-validate.job';
+import { dataImportExecuteWorker } from './jobs/data-import-execute.job';
 import { aiEvalWorker } from './jobs/ai-eval.job';
 import { helpdeskWorker } from './jobs/helpdesk.job';
 import { agentWorker } from './jobs/agent.job';
 import { standaloneAlertWorker } from './jobs/standalone-alert.job';
 import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
 import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
+import { formEnginePivotRefreshWorker } from './jobs/form-engine-pivot-refresh.job';
+import { formEngineExportWorker } from './jobs/form-engine-export.job';
+// TODO(form-redesign): form-webhook worker removed in Phase 0 teardown; rebuilt in a later phase.
 import { contactFollowupScoreWorker } from './jobs/contact-followup-score.job';
-import { contactImportBulkWorker } from './jobs/contact-import-bulk.job';
 import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
 import { contactEmbedWorker } from './jobs/contact-embed.job';
 import { contactEnrichWorker } from './jobs/contact-enrich.job';
@@ -35,6 +38,11 @@ import { reportGenerateWorker } from './jobs/report-generate.job';
 import { reportSubscriptionWorker } from './jobs/report-subscription.job';
 import { reportBroadcastWorker } from './jobs/report-broadcast.job';
 import { reportDocxImportWorker } from './jobs/report-docx-import.job';
+import { bugReportPdfWorker } from './jobs/bug-report-pdf.job';
+import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
+import { translationAiWorker } from './jobs/translation-ai.job';
+import { generateFaviconSizesWorker } from './jobs/generate-favicon-sizes.job';
+import { pushFanoutWorker } from './jobs/push-fanout.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -47,6 +55,9 @@ import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
 import { broadcastReaperJob } from './scheduler/broadcast-reaper';
+import { bugReportDigestJob } from './scheduler/bug-report-digest.scheduler';
+import { alertScheduledJob } from './scheduler/alert-scheduled.scheduler';
+import { pivotSweepJob } from './scheduler/pivot-sweep';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { initSignatureBroadcast } from './channels/signature-broadcast';
 import { mountMcp } from './mcp-runtime';
@@ -91,6 +102,9 @@ if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
 if (env.SCHEDULER_BROADCAST_REAPER_ENABLED)       scheduler.addSimpleIntervalJob(broadcastReaperJob);
+if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
+if (env.SCHEDULER_ALERT_SCHEDULED_ENABLED)        scheduler.addSimpleIntervalJob(alertScheduledJob);
+if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -112,15 +126,18 @@ const shutdown = async (signal: string) => {
     whisperWorker.close(),
     parseDocWorker.close(),
     anonymizerWorker.close(),
-    dataImportWorker.close(),
+    dataImportValidateWorker.close(),
+    dataImportExecuteWorker.close(),
     aiEvalWorker.close(),
     helpdeskWorker.close(),
     agentWorker.close(),
     standaloneAlertWorker.close(),
     formEngineAnalyzeWorker.close(),
     formEngineTranslateWorker.close(),
+    formEnginePivotRefreshWorker.close(),
+    formEngineExportWorker.close(),
+    // TODO(form-redesign): form-webhook worker close() call removed in Phase 0 teardown; rebuilt in a later phase.
     contactFollowupScoreWorker.close(),
-    contactImportBulkWorker.close(),
     contactSmartTagWorker.close(),
     contactEmbedWorker.close(),
     contactEnrichWorker.close(),
@@ -129,6 +146,11 @@ const shutdown = async (signal: string) => {
     reportSubscriptionWorker.close(),
     reportBroadcastWorker.close(),
     reportDocxImportWorker.close(),
+    bugReportPdfWorker.close(),
+    bugReportAnalyticsWorker.close(),
+    translationAiWorker.close(),
+    generateFaviconSizesWorker.close(),
+    pushFanoutWorker.close(),
   ]);
   wss.close();
   httpServer.close();

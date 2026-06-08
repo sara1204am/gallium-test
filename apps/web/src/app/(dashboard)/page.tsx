@@ -7,7 +7,7 @@ import { HomeClient } from './home-client';
 // JWT signature verification still happens on every /api/auth/me call.
 export default async function HomePage() {
   const cookieStore = await cookies();
-  if (!cookieStore.get('zn45_token')) {
+  if (!cookieStore.get('ga10_token')) {
     redirect('/login');
   }
   return <HomeClient />;

@@ -130,6 +130,20 @@ export async function deleteAllForUser(prisma: PrismaClient, userId: string): Pr
   return r.count;
 }
 
+/** Delete a single credential, scoped to its owner. Returns rows affected (0 or 1). */
+export async function deleteByIdForUser(
+  prisma: PrismaClient,
+  userId: string,
+  id: string,
+): Promise<number> {
+  const r = await prisma.passkey_credential.deleteMany({ where: { id, userId } });
+  return r.count;
+}
+
+export async function countForUser(prisma: PrismaClient, userId: string): Promise<number> {
+  return prisma.passkey_credential.count({ where: { userId } });
+}
+
 // ─── Challenges ───────────────────────────────────────────────────────────────
 
 export type ChallengeType = 'register' | 'authenticate';

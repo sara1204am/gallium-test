@@ -11,13 +11,18 @@ export default defineConfig({
     globals: false,
   },
   resolve: {
+    // Sub-path aliases first (more specific) so Vitest matches them before the
+    // bare '@ga10/shared' prefix alias.
     alias: {
-      '@ga10/shared': path.resolve(__dirname, '../../packages/shared/src'),
-      // Resolve sub-path imports like @ga10/shared/report-canvas/expression
       '@ga10/shared/report-canvas/expression': path.resolve(
         __dirname,
         '../../packages/shared/src/report-canvas/expression',
       ),
+      '@ga10/shared/types/form-engine': path.resolve(
+        __dirname,
+        '../../packages/shared/src/types/form-engine',
+      ),
+      '@ga10/shared': path.resolve(__dirname, '../../packages/shared/src'),
     },
   },
 });

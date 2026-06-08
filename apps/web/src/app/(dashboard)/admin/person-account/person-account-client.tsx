@@ -28,7 +28,7 @@ function readCsrf(): string {
   if (typeof document === 'undefined') return '';
   for (const p of document.cookie.split(';')) {
     const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
+    if (k === 'ga10_csrf') return decodeURIComponent(v.join('='));
   }
   return '';
 }

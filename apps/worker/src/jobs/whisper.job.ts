@@ -1,10 +1,9 @@
 import { Worker } from 'bullmq';
-import OpenAI from 'openai';
 import { redis } from '../redis';
 import { logger } from '../logger';
 import { hub } from '../ws/hub';
 import { getFile } from '../storage';
-import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 import type { Readable } from 'node:stream';
 
 // Job payload shape — mirrors `WhisperJobData` declared by the web app's
@@ -38,8 +37,8 @@ export const whisperWorker = new Worker<WhisperJobData>(
     const { fileKey, fileName, userId, language = 'en' } = job.data;
     const channel = `user:${userId}`;
 
-    if (!env.OPENAI_API_KEY) {
-      const error = 'OPENAI_API_KEY not configured';
+    if (!hasAiKey()) {
+      const error = 'AI_KEY not configured';
       logger.error({ jobId: job.id }, error);
       hub.emit(channel, 'job:error', {
         jobId: job.id,
@@ -53,7 +52,7 @@ export const whisperWorker = new Worker<WhisperJobData>(
       await job.updateProgress(10);
       logger.info({ jobId: job.id, fileKey, fileName }, 'whisper: starting');
 
-      const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+      const openai = buildAiClient();
 
       // Fetch file from storage
       const stream = await getFile(fileKey);

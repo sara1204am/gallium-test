@@ -1,196 +1,225 @@
+// Alert business logic. Route handlers enforce the `alert:*` permission (see
+// app/api/admin/alerts/_helpers.ts); this layer owns DTO mapping, the atomic
+// send-claim, and the batched fan-out to the notification + email queues.
+import { randomUUID } from 'node:crypto';
+import type {
+  AlertRow,
+  AlertRecipientType,
+  AlertTemplateRow,
+  AlertRecipientInput,
+} from '@ga10/shared';
 import type { RequestContext } from '../http/context';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../http/errors';
-import { enforce } from '../auth/acl';
-import type { AlertRecipientInput } from '../http/schemas/alert';
-import {
-  listAlerts,
-  findAlertById,
-  createAlert,
-  markAlertSent,
-  softDeleteAlert,
-  upsertAlertUser,
-  markAlertRead,
-  listUserAlerts,
-  type AlertRow,
-} from '../repositories/alert.repository';
+import { BadRequestError, NotFoundError } from '../http/errors';
 import { notificationQueue } from '../queues/notification.queue';
 import { emailQueue } from '../queues/email.queue';
+import * as repo from '../repositories/alert.repository';
+import type { AlertDetailRow, AlertListRow } from '../repositories/alert.repository';
+import type {
+  AlertCreateDto,
+  AlertEditDto,
+  AlertListQueryDto,
+} from '../http/schemas/alert';
 
-// ─── ACL helpers ──────────────────────────────────────────────────────────────
+const BATCH_SIZE = 50;
+const BATCH_DELAY_MS = 100;
+const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function requireAlertRead(ctx: RequestContext): Promise<void> {
-  const roles = ctx.user?.roles ?? [];
-  if (!(await enforce(roles, 'alert:*', 'read'))) throw new ForbiddenError('forbidden');
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-async function requireAlertWrite(ctx: RequestContext): Promise<void> {
-  const roles = ctx.user?.roles ?? [];
-  if (!(await enforce(roles, 'alert:*', 'write'))) throw new ForbiddenError('forbidden');
+// ─── DTO mapping ─────────────────────────────────────────────────────────────
+function mapAlert(row: AlertListRow | AlertDetailRow): AlertRow {
+  const alertUsers = 'alertUsers' in row && row.alertUsers
+    ? row.alertUsers.map((u) => ({
+        userId: u.userId,
+        readAt: u.readAt ? u.readAt.toISOString() : null,
+        user: u.user
+          ? { firstName: u.user.firstName, lastName: u.user.lastName, email: u.user.email ?? '' }
+          : undefined,
+      }))
+    : [];
+  return {
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    userId: row.userId,
+    title: row.title,
+    content: row.content,
+    type: row.type,
+    priority: row.priority,
+    scheduledAt: row.scheduledAt ? row.scheduledAt.toISOString() : null,
+    sent: row.sent,
+    softDelete: row.softDelete,
+    createdBy: row.createdBy
+      ? {
+          id: row.createdBy.id,
+          firstName: row.createdBy.firstName,
+          lastName: row.createdBy.lastName,
+          email: row.createdBy.email ?? '',
+        }
+      : null,
+    recipients: row.recipients.map((r) => ({
+      recipientType: r.recipientType as AlertRecipientType,
+      recipientId: r.recipientId,
+    })),
+    alertUsers,
+  };
 }
 
-// ─── Fan-out helper ───────────────────────────────────────────────────────────
-//
-// Resolves a mixed list of declared recipients (user | role | office | all)
-// into a deduplicated flat array of user IDs.
-
-async function resolveRecipientUserIds(
-  ctx: RequestContext,
-  recipients: { recipientType: string; recipientId: string | null }[],
-): Promise<string[]> {
-  const userIdSet = new Set<string>();
-
-  for (const r of recipients) {
-    switch (r.recipientType) {
-      case 'all': {
-        // Broadcast: every active, non-deleted user.
-        const users = await ctx.prisma.user.findMany({
-          where: { softDelete: false, status: 'active' },
-          select: { id: true },
-        });
-        for (const u of users) userIdSet.add(u.id);
-        break;
-      }
-
-      case 'user': {
-        if (r.recipientId) userIdSet.add(r.recipientId);
-        break;
-      }
-
-      case 'role': {
-        if (!r.recipientId) break;
-        // Expand role → users via role_mapping.
-        const mappings = await ctx.prisma.role_mapping.findMany({
-          where: { roleId: r.recipientId, softDelete: false },
-          select: { userId: true },
-        });
-        for (const m of mappings) { if (m.userId) userIdSet.add(m.userId); }
-        break;
-      }
-
-      case 'office': {
-        if (!r.recipientId) break;
-        // Expand office → users via user_office.
-        const assignments = await ctx.prisma.user_office.findMany({
-          where: { officeId: r.recipientId },
-          select: { userId: true },
-        });
-        for (const a of assignments) { if (a.userId) userIdSet.add(a.userId); }
-        break;
-      }
-
-      default:
-        ctx.logger.warn({ recipientType: r.recipientType }, 'alert.fanout: unknown recipient type');
-    }
-  }
-
-  return Array.from(userIdSet);
+function toRecipientRows(recipients: AlertRecipientInput[]) {
+  return recipients.map((r) => ({ recipientType: r.type, recipientId: r.type === 'all' ? null : (r.id ?? null) }));
 }
 
-// ─── Services ─────────────────────────────────────────────────────────────────
-
+// ─── Reads ───────────────────────────────────────────────────────────────────
 export async function listAlertsService(
   ctx: RequestContext,
-  opts: { cursor?: string; limit: number; type?: number; sent?: boolean },
+  filters: AlertListQueryDto,
 ): Promise<{ rows: AlertRow[]; nextCursor: string | null }> {
-  await requireAlertRead(ctx);
-  return listAlerts(ctx.prisma, opts);
+  const { rows, nextCursor } = await repo.listAlerts(ctx.prisma, filters);
+  return { rows: rows.map(mapAlert), nextCursor };
 }
 
 export async function getAlertService(ctx: RequestContext, id: string): Promise<AlertRow> {
-  await requireAlertRead(ctx);
-  const alert = await findAlertById(ctx.prisma, id);
-  if (!alert) throw new NotFoundError('alert_not_found');
-  return alert;
+  const row = await repo.findAlertById(ctx.prisma, id);
+  if (!row) throw new NotFoundError('alert_not_found');
+  return mapAlert(row);
 }
 
-export async function createAlertService(
-  ctx: RequestContext,
-  data: {
-    title:       string;
-    content:     string;
-    priority:    number;
-    type:        number;
-    scheduledAt?: string;
-    recipients:  AlertRecipientInput[];
-  },
-): Promise<AlertRow> {
-  await requireAlertWrite(ctx);
+export async function listAlertTemplatesService(ctx: RequestContext): Promise<AlertTemplateRow[]> {
+  return repo.listAlertTemplates(ctx.prisma);
+}
 
-  const alert = await createAlert(ctx.prisma, {
-    userId:      ctx.user?.id ?? '',
-    title:       data.title,
-    content:     data.content,
-    priority:    data.priority,
-    type:        data.type,
-    scheduledAt: data.scheduledAt ? new Date(data.scheduledAt) : undefined,
-    recipients:  data.recipients,
+// ─── Writes ──────────────────────────────────────────────────────────────────
+export async function createAlertService(ctx: RequestContext, input: AlertCreateDto, userId: string): Promise<AlertRow> {
+  const row = await repo.createAlert(ctx.prisma, {
+    id: randomUUID(),
+    userId,
+    title: input.title,
+    content: input.content,
+    type: input.type,
+    priority: input.priority,
+    scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
+    recipients: toRecipientRows(input.recipients),
   });
+  return mapAlert(row);
+}
 
-  return alert;
+export async function updateAlertService(ctx: RequestContext, id: string, input: AlertEditDto): Promise<AlertRow> {
+  const existing = await repo.findAlertById(ctx.prisma, id);
+  if (!existing) throw new NotFoundError('alert_not_found');
+  if (existing.sent) throw new BadRequestError('cannot_edit_sent_alert');
+  const row = await repo.updateAlert(ctx.prisma, id, {
+    title: input.title,
+    content: input.content,
+    type: input.type,
+    priority: input.priority,
+    scheduledAt: input.scheduledAt === undefined ? undefined : input.scheduledAt ? new Date(input.scheduledAt) : null,
+    recipients: input.recipients ? toRecipientRows(input.recipients) : undefined,
+  });
+  return mapAlert(row);
+}
+
+export async function deleteAlertService(ctx: RequestContext, id: string): Promise<{ ok: true }> {
+  const count = await repo.softDeleteAlert(ctx.prisma, id);
+  if (count === 0) throw new NotFoundError('alert_not_found');
+  return { ok: true };
+}
+
+export async function deleteAlertsService(ctx: RequestContext, ids: string[]): Promise<{ ok: true; deleted: number }> {
+  const deleted = await repo.softDeleteAlerts(ctx.prisma, ids);
+  return { ok: true, deleted };
+}
+
+export async function markReadService(ctx: RequestContext, id: string, userId: string): Promise<{ ok: true }> {
+  await repo.markAlertRead(ctx.prisma, id, userId);
+  return { ok: true };
+}
+
+export async function markAlertsReadService(ctx: RequestContext, ids: string[], userId: string): Promise<{ ok: true }> {
+  await repo.markAlertsRead(ctx.prisma, ids, userId);
+  return { ok: true };
+}
+
+// ─── Send (atomic claim + batched, isolated fan-out) ─────────────────────────
+async function resolveRecipientUserIds(
+  ctx: RequestContext,
+  recipients: AlertDetailRow['recipients'],
+): Promise<string[]> {
+  if (recipients.some((r) => r.recipientType === 'all')) {
+    return repo.getAllActiveUserIds(ctx.prisma);
+  }
+  const roleIds: string[] = [];
+  const officeIds: string[] = [];
+  const userIds: string[] = [];
+  for (const r of recipients) {
+    if (!r.recipientId) continue;
+    if (r.recipientType === 'role') roleIds.push(r.recipientId);
+    else if (r.recipientType === 'office') officeIds.push(r.recipientId);
+    else if (r.recipientType === 'user') userIds.push(r.recipientId);
+  }
+  const [fromRoles, fromOffices, fromUsers] = await Promise.all([
+    repo.getUserIdsForRoles(ctx.prisma, roleIds),
+    repo.getUserIdsForOffices(ctx.prisma, officeIds),
+    repo.getActiveUserIds(ctx.prisma, userIds),
+  ]);
+  return [...new Set([...fromRoles, ...fromOffices, ...fromUsers])];
 }
 
 export async function sendAlertService(ctx: RequestContext, id: string): Promise<AlertRow> {
-  await requireAlertWrite(ctx);
-
-  const alert = await findAlertById(ctx.prisma, id);
+  const alert = await repo.findAlertById(ctx.prisma, id);
   if (!alert) throw new NotFoundError('alert_not_found');
   if (alert.sent) throw new BadRequestError('alert_already_sent');
 
-  // Resolve all declared recipients into a flat deduplicated list of user IDs.
+  // Atomic claim — the loser of a race (count 0) bails out before fan-out.
+  const claimed = await repo.tryMarkAlertSent(ctx.prisma, id);
+  if (claimed === 0) throw new BadRequestError('alert_already_sent');
+
   const userIds = await resolveRecipientUserIds(ctx, alert.recipients);
+  const users = await repo.getUsersByIds(ctx.prisma, userIds);
+  const link = `/admin/alerts/${id}`;
+  const htmlBody = `<p>${escapeHtml(alert.content).replace(/\n/g, '<br>')}</p>`;
 
-  if (userIds.length > 0) {
-    const users = await ctx.prisma.user.findMany({
-      where:  { id: { in: userIds } },
-      select: { id: true, email: true },
-    });
-
-    await Promise.all(
-      users.map(async (u) => {
-        await upsertAlertUser(ctx.prisma, id, u.id);
-        await notificationQueue.add('alert', {
+  let delivered = 0;
+  let failed = 0;
+  for (let i = 0; i < users.length; i += BATCH_SIZE) {
+    const batch = users.slice(i, i + BATCH_SIZE);
+    const results = await Promise.allSettled(
+      batch.map(async (u) => {
+        await repo.upsertAlertUser(ctx.prisma, id, u.id, null);
+        await notificationQueue.add('send', {
           userId: u.id,
-          title:  alert.title,
-          body:   alert.content,
-          type:   alert.type,
-          link:   `/admin/alerts/${id}`,
+          title: alert.title,
+          body: alert.content,
+          type: alert.type,
+          priority: alert.priority,
+          link,
         });
         if (u.email) {
-          await emailQueue.add('alert', {
-            to:      u.email,
+          await emailQueue.add('send', {
+            to: u.email,
             subject: alert.title,
-            text:    alert.content,
-            html:    `<p>${alert.content.replace(/\n/g, '<br>')}</p>`,
+            text: alert.content,
+            html: htmlBody,
           });
         }
       }),
     );
+    for (const r of results) {
+      if (r.status === 'fulfilled') delivered++;
+      else {
+        failed++;
+        ctx.logger.warn({ err: r.reason, alertId: id }, 'alert fan-out: recipient failed');
+      }
+    }
+    if (i + BATCH_SIZE < users.length) await delay(BATCH_DELAY_MS);
   }
+  ctx.logger.info({ alertId: id, recipients: users.length, delivered, failed }, 'alert sent');
 
-  await markAlertSent(ctx.prisma, id);
-  ctx.logger.info({ alertId: id, recipientCount: userIds.length }, 'alert.sent');
-
-  const updated = await findAlertById(ctx.prisma, id);
-  if (!updated) throw new NotFoundError('alert_not_found');
-  return updated;
-}
-
-export async function deleteAlertService(ctx: RequestContext, id: string): Promise<void> {
-  await requireAlertWrite(ctx);
-  const alert = await findAlertById(ctx.prisma, id);
-  if (!alert) throw new NotFoundError('alert_not_found');
-  await softDeleteAlert(ctx.prisma, id);
-}
-
-export async function markReadService(ctx: RequestContext, alertId: string): Promise<void> {
-  const alert = await findAlertById(ctx.prisma, alertId);
-  if (!alert) throw new NotFoundError('alert_not_found');
-  await markAlertRead(ctx.prisma, alertId, ctx.user?.id ?? '');
-}
-
-export async function listMyAlertsService(
-  ctx: RequestContext,
-  opts: { unreadOnly?: boolean; limit: number; cursor?: string },
-): Promise<{ rows: AlertRow[]; nextCursor: string | null }> {
-  return listUserAlerts(ctx.prisma, ctx.user?.id ?? '', opts);
+  const sent = await repo.findAlertById(ctx.prisma, id);
+  return mapAlert(sent ?? alert);
 }

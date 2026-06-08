@@ -1,0 +1,226 @@
+# =====================================================================
+# Gallium — Deploy workflow (zinc pattern)
+#
+# On every push to master:
+#   1. Build Next.js standalone + mcp-runtime in CI runner
+#   2. Package source + built artifacts (no node_modules)
+#   3. SCP to server host → docker cp to runtime container /repo
+#   4. SSH into container: pnpm install → prisma migrate → pm2 restart
+#
+# Required GitHub secrets (TutatorDev/gallium-10):
+#   DEPLOY_HOST         → 185.182.186.120
+#   DEPLOY_SSH_KEY      → private key matching SSH_AUTHORIZED_KEY in container
+#   NEXT_PUBLIC_APP_URL → https://ga10.tutator.dev
+#   NEXT_PUBLIC_WS_URL  → wss://ga10.tutator.dev/ws
+#   DATABASE_URL        → postgresql://ga10:<pass>@postgres:5432/ga10 (direct, for migrate)
+#
+# Full documentation: docs/project-intelligence/ci-cd.md
+# =====================================================================
+
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      # ----------------------------------------------------------------
+      # 1. Checkout
+      # ----------------------------------------------------------------
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ----------------------------------------------------------------
+      # 2. Setup pnpm + Node
+      # ----------------------------------------------------------------
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # ----------------------------------------------------------------
+      # 3. Install dependencies
+      # ----------------------------------------------------------------
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ----------------------------------------------------------------
+      # 4. Generate Prisma client (needed by mcp-runtime types)
+      # ----------------------------------------------------------------
+      - name: Generate Prisma client
+        run: pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma
+
+      # ----------------------------------------------------------------
+      # 5. Build mcp-runtime (worker imports it)
+      # ----------------------------------------------------------------
+      - name: Build mcp-runtime
+        run: pnpm --filter @ga10/mcp-runtime build
+
+      # ----------------------------------------------------------------
+      # 5. Build Next.js standalone
+      #    NEXT_PUBLIC_* baked in at build time from secrets.
+      #    Server-side vars are stubs — real values come from .env at runtime.
+      # ----------------------------------------------------------------
+      - name: Build Next.js
+        env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_WS_URL: ${{ secrets.NEXT_PUBLIC_WS_URL }}
+          # Stubs to satisfy Zod schema validation during build-time page data collection
+          DATABASE_URL: postgresql://ga10:placeholder@localhost:5432/ga10
+          REDIS_URL: redis://:placeholder@localhost:6379
+          JWT_SECRET: "00000000000000000000000000000000placeholder_build_secret_00"
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: placeholder
+          MINIO_SECRET_KEY: placeholder
+          MINIO_BUCKET: ga10-dms
+        run: pnpm --filter @ga10/web build
+
+      # ----------------------------------------------------------------
+      # 6. Package artifacts for deploy
+      #    Sends source + built output but NOT node_modules (installed on container).
+      # ----------------------------------------------------------------
+      - name: Package artifacts
+        run: |
+          DEPLOY_DIR=/tmp/ga10-deploy
+          rm -rf "$DEPLOY_DIR" && mkdir -p "$DEPLOY_DIR"
+
+          # Next.js standalone output (includes its own node_modules subset)
+          cp -r apps/web/.next/standalone/. "$DEPLOY_DIR/"
+          # Static assets and public files (standalone doesn't include these)
+          mkdir -p "$DEPLOY_DIR/apps/web/.next"
+          cp -r apps/web/.next/static     "$DEPLOY_DIR/apps/web/.next/static"
+          cp -r apps/web/public           "$DEPLOY_DIR/apps/web/public"
+
+          # Worker TypeScript source
+          mkdir -p "$DEPLOY_DIR/apps/worker"
+          cp -r apps/worker/src           "$DEPLOY_DIR/apps/worker/src"
+          cp    apps/worker/tsconfig.json "$DEPLOY_DIR/apps/worker/tsconfig.json"
+          cp    apps/worker/package.json  "$DEPLOY_DIR/apps/worker/package.json"
+
+          # Prisma schema (needed by prisma generate inside container)
+          mkdir -p "$DEPLOY_DIR/apps/web"
+          cp -r apps/web/prisma           "$DEPLOY_DIR/apps/web/prisma"
+          cp    apps/web/package.json     "$DEPLOY_DIR/apps/web/package.json"
+
+          # Shared packages
+          mkdir -p "$DEPLOY_DIR/packages/shared" "$DEPLOY_DIR/packages/mcp-runtime" "$DEPLOY_DIR/packages/mcp"
+          cp -r packages/shared/src              "$DEPLOY_DIR/packages/shared/src"
+          cp    packages/shared/package.json     "$DEPLOY_DIR/packages/shared/package.json"
+          cp -r packages/mcp-runtime/src         "$DEPLOY_DIR/packages/mcp-runtime/src"
+          cp -r packages/mcp-runtime/dist        "$DEPLOY_DIR/packages/mcp-runtime/dist"
+          cp    packages/mcp-runtime/package.json "$DEPLOY_DIR/packages/mcp-runtime/package.json"
+          cp -r packages/mcp/src                 "$DEPLOY_DIR/packages/mcp/src" 2>/dev/null || true
+          cp    packages/mcp/package.json        "$DEPLOY_DIR/packages/mcp/package.json" 2>/dev/null || true
+
+          # Workspace manifests (pnpm install needs these)
+          cp pnpm-workspace.yaml  "$DEPLOY_DIR/"
+          cp pnpm-lock.yaml       "$DEPLOY_DIR/"
+          cp package.json         "$DEPLOY_DIR/"
+          cp tsconfig.base.json   "$DEPLOY_DIR/"
+
+          # PM2 config
+          cp ecosystem.config.js  "$DEPLOY_DIR/"
+
+          echo "Deploy package contents:"
+          find "$DEPLOY_DIR" -maxdepth 3 -type f | head -60
+
+          # Compress for faster transfer
+          echo "Compressing deploy package..."
+          tar -czf /tmp/ga10-deploy.tar.gz -C "$DEPLOY_DIR" .
+          echo "Compressed size: $(du -sh /tmp/ga10-deploy.tar.gz | cut -f1)"
+
+      # ----------------------------------------------------------------
+      # 7. Setup SSH key
+      # ----------------------------------------------------------------
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Scan both port 22 (host) and port 2222 (container)
+          ssh-keyscan -p 22   ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -p 2222 ${{ secrets.DEPLOY_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      # ----------------------------------------------------------------
+      # 8. SCP compressed package to server host (port 22)
+      # ----------------------------------------------------------------
+      - name: SCP to server
+        run: |
+          # Upload compressed tarball to HOST (port 22, has docker)
+          scp -i ~/.ssh/deploy_key -P 22 \
+            -o StrictHostKeyChecking=no \
+            /tmp/ga10-deploy.tar.gz \
+            root@${{ secrets.DEPLOY_HOST }}:/tmp/ga10-deploy.tar.gz
+
+          # Extract on host
+          ssh -i ~/.ssh/deploy_key -p 22 \
+            -o StrictHostKeyChecking=no \
+            root@${{ secrets.DEPLOY_HOST }} \
+            "rm -rf /tmp/ga10-stage && mkdir -p /tmp/ga10-stage && tar -xzf /tmp/ga10-deploy.tar.gz -C /tmp/ga10-stage && rm /tmp/ga10-deploy.tar.gz"
+
+      # ----------------------------------------------------------------
+      # 9. Deploy inside runtime container (via host port 22)
+      # ----------------------------------------------------------------
+      - name: Deploy to runtime container
+        run: |
+          ssh -i ~/.ssh/deploy_key -p 22 \
+            -o StrictHostKeyChecking=no \
+            root@${{ secrets.DEPLOY_HOST }} << 'ENDSSH'
+              set -e
+
+              CONTAINER="ga10-runtime-1"
+              STAGE="/tmp/ga10-stage"
+
+              echo "==> Copying files to container /repo"
+              docker cp "$STAGE/." "$CONTAINER:/repo/"
+
+              echo "==> Installing dependencies"
+              docker exec "$CONTAINER" sh -c "cd /repo && pnpm install --frozen-lockfile"
+
+              echo "==> Generating Prisma client"
+              docker exec "$CONTAINER" sh -c "cd /repo && pnpm --filter @ga10/web exec prisma generate --schema=./prisma/schema.prisma"
+
+              echo "==> Running migrations"
+              docker exec -e DATABASE_URL="${{ secrets.DATABASE_URL }}" "$CONTAINER" \
+                sh -c "cd /repo && pnpm --filter @ga10/web exec prisma migrate deploy --schema=./prisma/schema.prisma"
+
+              echo "==> Restarting PM2"
+              docker exec "$CONTAINER" sh -c "
+                set -a
+                [ -f /run/env/app.env ] && . /run/env/app.env
+                set +a
+                cd /repo && pm2 startOrRestart ecosystem.config.js --update-env
+              "
+
+              echo "==> Deploy complete"
+              docker exec "$CONTAINER" pm2 list
+
+              # Cleanup staging
+              rm -rf "$STAGE"
+          ENDSSH
+
+      # ----------------------------------------------------------------
+      # 10. Health check
+      # ----------------------------------------------------------------
+      - name: Health check
+        run: |
+          sleep 20
+          curl --fail --retry 10 --retry-delay 5 --retry-all-errors \
+            ${{ secrets.NEXT_PUBLIC_APP_URL }}/api/health

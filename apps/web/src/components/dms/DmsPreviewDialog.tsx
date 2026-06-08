@@ -24,7 +24,7 @@ function formatBytes(n: number | null): string {
 
 function entityHref(model: string, modelId: string): string | null {
   if (model === 'beneficiary') return `/beneficiaries/${modelId}`;
-  if (model === 'office') return `/offices/${modelId}`;
+  if (model === 'office') return `/admin/offices/${modelId}`;
   return null;
 }
 

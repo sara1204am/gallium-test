@@ -1,0 +1,61 @@
+# Version system
+
+Every published change is anchored to a numbered **version**. Versions enable rollback, audit, and side-by-side comparison — the bedrock of safe translation editing in production.
+
+## Draft vs Published
+
+Each translation value carries a status:
+
+- **Draft** — written, not yet visible to end users. The latest draft is what other editors see in the editor.
+- **Published** — visible to end users. Written to `apps/web/messages/*.json` by the post-publish sync worker.
+
+A key can hold both at once: e.g. `auth.login.title` may have a `Published = "Sign in"` and a `Draft = "Log in"`. The editor surfaces the diff in the **Edit panel** header.
+
+## Publishing
+
+The **Publish version** action:
+
+1. Promotes every Draft to Published.
+2. Creates a new row in `translation_version` with: `versionNumber`, `label`, `description`, `author`, `createdAt`.
+3. Snapshots all current published values into `translation_version_snapshot` (a JSON-blob keyed by `keyPath × langCode`).
+4. Enqueues a `translation-ai/post-publish-sync` job. The worker writes `messages/<lang>.json` and notifies via WebSocket so anyone with the running app sees the update.
+
+The full cycle takes 2–10 seconds depending on the snapshot size.
+
+<!-- IMAGE: screenshots/publish-dialog.png -->
+
+## Restoring a version
+
+From the **Versions** screen, every past version has a **Restore** button. Clicking it:
+
+- Copies every value from the chosen snapshot back into Draft.
+- Does **NOT** modify the currently Published values.
+- Surfaces a banner reminding you the restore is "live" only after you click **Publish version** again.
+
+This is the safe-rollback pattern: review the restored drafts, fix any conflicts, and publish a new version. The history thread is never rewritten.
+
+## Comparing versions
+
+The **Versions** screen offers **Compare** between any two snapshots. The diff view shows:
+
+- Keys added since the older version.
+- Keys removed (or marked orphaned).
+- Keys whose value changed — with a per-language `before` / `after` highlight.
+
+Use this to write release notes or audit unexpected changes.
+
+## Retrying a failed sync
+
+If the post-publish job fails (typically: filesystem permission error, malformed snapshot), the **Versions** screen shows a **Retry sync** button on the affected version. Retrying re-enqueues the same job — already-published JSON files remain intact in the meantime, so end users are not affected during the failure window.
+
+The **Notifications** tray surfaces the `SYNC_FAILED` event in real time.
+
+## Implementation notes
+
+- Snapshots are full, not deltas. Storage cost is `O(versions × keys × langs)`. The cleanup job (`apps/worker/src/scheduler/translation-version-prune.ts`) deletes snapshots older than `VERSION_RETENTION_DAYS` (default 365), preserving labels/metadata as a thin row.
+- The `/api/i18n` GET endpoint that next-intl uses at runtime reads the **latest published snapshot**. This is the runtime fallback path if `messages/*.json` is missing or stale.
+
+## See also
+
+- [Recommended workflow](02-workflow.mdx)
+- [FAQ](08-faq.mdx)

@@ -1,11 +1,14 @@
 // P-FE-2 — Form Engine Schema Translation (full schema → translated schema).
 //
-// Heavy AI surface run as a BullMQ worker job (form-engine-translate.job.ts).
-// Translates an already-analyzed workbench form schema (all field labels,
-// section titles, choice option labels, constraint messages) into one or more
-// target languages.
+// Heavy AI surface run as a BullMQ worker job (apps/worker/src/jobs/
+// form-engine-translate.job.ts). Translates an already-analyzed workbench form
+// schema (all field labels, section titles, choice option labels, constraint
+// messages) into one or more target languages.
 //
-// Model: Sonnet-class.
+// The actual model/provider is resolved at call time from the unified AI
+// config (`AI_KEY`/`AI_BASE_URL`/`AI_MODEL`) — `meta.model` below is
+// documentation only and is NOT passed to the SDK (see the worker job).
+//
 // Output: a record keyed by language code → i18n string map.
 import { z } from 'zod';
 
@@ -64,13 +67,14 @@ Include all target languages. Include all keys in every language.
 
 export const outputSchema = z.record(
   z.string().min(2).max(10),
-  z.record(z.string(), z.string().min(1).max(2000)),
+  z.record(z.string(), z.string().min(0).max(2000)),
 );
 export type TranslateSchemaOutput = z.infer<typeof outputSchema>;
 
 export const meta = {
   surface: 'form-engine-translate-schema',
   promptId: 'P-FE-2',
+  // Documentation only — the worker resolves the real model from AI_MODEL.
   model: 'claude-sonnet-4-6',
   maxInputTokens: 16_000,
   maxOutputTokens: 8_000,

@@ -1,64 +1,56 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
-import { IngestPipeline } from '../workbench/IngestPipeline';
-import { makeWorkbenchForm, renderWithProviders } from './test-utils';
+import { IngestPipeline } from '../ui/IngestPipeline';
+import { renderWithProviders } from './test-utils';
 
 describe('IngestPipeline', () => {
-  it('shows all four lifecycle stages', () => {
-    renderWithProviders(
-      <IngestPipeline form={makeWorkbenchForm({ status: 'ready' })} />,
-    );
-    for (const stage of ['uploaded', 'analyzing', 'ready', 'approved']) {
-      expect(
-        screen.getByTestId(`fe-pipeline-stage-${stage}`),
-      ).toBeInTheDocument();
+  it('renders all five lifecycle step labels', () => {
+    renderWithProviders(<IngestPipeline status="ready" />);
+    for (const label of [
+      'Uploaded',
+      'Analyzing',
+      'Analyzed',
+      'Ready',
+      'Approved',
+    ]) {
+      expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
 
-  it('marks earlier stages done and the current stage active', () => {
-    renderWithProviders(
-      <IngestPipeline form={makeWorkbenchForm({ status: 'ready' })} />,
+  it('marks earlier steps complete, the current step current, later steps pending', () => {
+    const { container } = renderWithProviders(<IngestPipeline status="ready" />);
+    const steps = Array.from(
+      container.querySelectorAll('.fe-pipeline-step'),
     );
-    expect(screen.getByTestId('fe-pipeline-stage-uploaded')).toHaveAttribute(
-      'data-state',
-      'done',
+    expect(steps).toHaveLength(5);
+    // uploaded, analyzing, analyzed → complete; ready → current; approved → pending.
+    expect(steps[0]).toHaveClass('is-complete');
+    expect(steps[2]).toHaveClass('is-complete');
+    expect(steps[3]).toHaveClass('is-current');
+    expect(steps[4]).toHaveClass('is-pending');
+  });
+
+  it('shows check marks on complete steps and the number on the current step', () => {
+    const { container } = renderWithProviders(
+      <IngestPipeline status="analyzed" />,
     );
-    expect(screen.getByTestId('fe-pipeline-stage-ready')).toHaveAttribute(
-      'data-state',
-      'active',
+    const steps = Array.from(
+      container.querySelectorAll('.fe-pipeline-step'),
     );
-    expect(screen.getByTestId('fe-pipeline-stage-approved')).toHaveAttribute(
-      'data-state',
-      'pending',
+    // First two complete → check icons.
+    expect(steps[0]?.querySelector('.pi-check')).toBeInTheDocument();
+    // Current step (analyzed = index 2) → its 1-based number.
+    expect(steps[2]).toHaveClass('is-current');
+    expect(steps[2]?.querySelector('.fe-pipeline-marker')?.textContent).toBe(
+      '3',
     );
   });
 
-  it('renders the AI summary once analysis completed', () => {
-    renderWithProviders(
-      <IngestPipeline
-        form={makeWorkbenchForm({
-          status: 'ready',
-          detectedType: 'Intake form',
-          confidence: 0.8,
-        })}
-      />,
-    );
-    expect(screen.getByText('Intake form')).toBeInTheDocument();
-    expect(screen.getByText('80%')).toBeInTheDocument();
-  });
-
-  it('surfaces an analyze error', () => {
-    renderWithProviders(
-      <IngestPipeline
-        form={makeWorkbenchForm({
-          status: 'uploaded',
-          analyzeError: 'document unreadable',
-        })}
-      />,
-    );
-    expect(screen.getByTestId('fe-pipeline-error')).toHaveTextContent(
-      'document unreadable',
-    );
+  it('labels the tracker region for assistive tech', () => {
+    renderWithProviders(<IngestPipeline status="uploaded" />);
+    expect(
+      screen.getByRole('list', { name: 'Form ingest pipeline' }),
+    ).toBeInTheDocument();
   });
 });

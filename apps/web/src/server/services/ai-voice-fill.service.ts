@@ -92,12 +92,16 @@ export async function processVoiceFill(
     throw new ForbiddenError('ai_read_denied');
   }
 
-  if (!aiEnv.OPENAI_API_KEY) {
+  if (!aiEnv.AI_KEY) {
     throw new BadRequestError('ai_upstream_unavailable');
   }
 
-  // 1. Transcribe via Whisper
-  const openai = new OpenAI({ apiKey: aiEnv.OPENAI_API_KEY, timeout: 30_000 });
+  // 1. Transcribe via Whisper (OpenAI-compatible /audio/transcriptions).
+  const openai = new OpenAI({
+    apiKey: aiEnv.AI_KEY,
+    timeout: 30_000,
+    ...(aiEnv.AI_BASE_URL ? { baseURL: aiEnv.AI_BASE_URL } : {}),
+  });
   const ext = params.fileName.split('.').pop()?.toLowerCase() ?? 'webm';
   const audioFile = new File([new Uint8Array(params.audioBuffer)], params.fileName, { type: `audio/${ext}` });
 

@@ -73,6 +73,19 @@ export async function listBeneficiariesService(
     filters: { ...params.filters, officeId: undefined, officeIds },
   };
   const cacheKey = ctx.qc.key('beneficiary', params);
+  // TODO(FN6): apply stripHiddenColumns once role is available here.
+  // The role IS available (ctx.user?.roles: string[] — pick highest-privilege),
+  // so enforcement would wrap the result below:
+  //   const visible = getVisibleColumnsForRole('beneficiaries', role);
+  //   return { ...page, rows: stripHiddenColumns(page.rows, visible) };
+  // BLOCKED: COLUMN_VISIBILITY.beneficiaries.allColumns in
+  // browser-column-permissions.ts uses DataBrowser column ids
+  // (name/caseId/category/household/phone/...), NOT the Prisma DTO field names
+  // these rows actually carry (firstName/lastName/username/genderCt/.../id).
+  // Whitelisting a BeneficiaryRow by those visibleKeys would strip id + every
+  // non-coinciding field (only status/office survive), breaking the list rather
+  // than just hiding email/phone. Wire this only after the helper config (or a
+  // key-space map DTO→columnId) is aligned to the DTO field names.
   return ctx.qc.wrap(cacheKey, QC_TTL.beneficiary, () => listBeneficiaries(ctx.prisma, params));
 }
 

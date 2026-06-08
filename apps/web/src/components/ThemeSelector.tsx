@@ -6,6 +6,14 @@ import { THEMES, applyTheme, readStoredTheme } from '@/lib/theme';
 import type { ThemeColors, ThemeId, ThemeMode } from '@/lib/theme';
 import { setPreference } from '@/lib/api/user';
 
+/** Shape returned by /api/system/theme for runtime custom colours. */
+interface SystemThemeResponse {
+  defaultId: string;
+  mode: string;
+  customLight: ThemeColors;
+  customDark: ThemeColors;
+}
+
 // ── Mini UI preview ──────────────────────────────────────────────────────────
 
 /**
@@ -139,14 +147,44 @@ export function ThemeSelector() {
   const [current, setCurrent] = useState<ThemeId>('default');
   const [mode, setMode] = useState<ThemeMode>('light');
   const [open, setOpen] = useState(false);
+  const [customColors, setCustomColors] = useState<{ light: ThemeColors; dark: ThemeColors } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const t = useTranslations('themeSelector');
+
+  // Optimistic persistence status + last-persisted values for rollback.
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+  const persistedTheme = useRef<ThemeId>('default');
+  const persistedMode = useRef<ThemeMode>('light');
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
+    },
+    [],
+  );
 
   // Hydrate from localStorage on mount
   useEffect(() => {
     const { id, mode: m } = readStoredTheme();
     setCurrent(id);
     setMode(m);
+    persistedTheme.current = id;
+    persistedMode.current = m;
+  }, []);
+
+  // Fetch runtime custom colours from server on mount
+  useEffect(() => {
+    fetch('/api/system/theme', { cache: 'no-store' })
+      .then((r) => r.ok ? r.json() as Promise<SystemThemeResponse> : null)
+      .then((d) => {
+        if (!d) return;
+        const colors = { light: d.customLight, dark: d.customDark };
+        setCustomColors(colors);
+        try {
+          localStorage.setItem('ga10-theme-custom', JSON.stringify(colors));
+        } catch { /* storage may be unavailable */ }
+      })
+      .catch(() => null);
   }, []);
 
   // Close on click-outside
@@ -171,22 +209,69 @@ export function ThemeSelector() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  function applyFor(id: ThemeId, m: ThemeMode) {
+    if (id === 'custom') applyTheme(id, m, customColors ?? undefined);
+    else applyTheme(id, m);
+  }
+
+  function flashSaved() {
+    setStatus('saved');
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setStatus('idle'), 4000);
+  }
+
+  // Optimistic: apply immediately, persist server-side, roll back to the last
+  // persisted value on failure.
   async function selectTheme(id: ThemeId) {
+    const prev = persistedTheme.current;
     setCurrent(id);
-    applyTheme(id, mode);
-    try { await setPreference('theme', id); } catch { /* best-effort */ }
+    applyFor(id, mode);
+    setStatus('saving');
+    try {
+      await setPreference('theme', id);
+      persistedTheme.current = id;
+      flashSaved();
+    } catch {
+      setCurrent(prev);
+      applyFor(prev, mode);
+      setStatus('failed');
+    }
   }
 
   async function handleMode(newMode: ThemeMode) {
     if (newMode === mode) return;
+    const prev = persistedMode.current;
     setMode(newMode);
-    applyTheme(current, newMode);
-    // mode is stored in localStorage by applyTheme; server preference not updated
-    // (theme-mode is not in the current setPreference type union)
+    applyFor(current, newMode);
+    setStatus('saving');
+    try {
+      await setPreference('mode', newMode);
+      persistedMode.current = newMode;
+      flashSaved();
+    } catch {
+      setMode(prev);
+      applyFor(current, prev);
+      setStatus('failed');
+    }
   }
 
+  async function retryPersist() {
+    setStatus('saving');
+    try {
+      await Promise.all([setPreference('theme', current), setPreference('mode', mode)]);
+      persistedTheme.current = current;
+      persistedMode.current = mode;
+      flashSaved();
+    } catch {
+      setStatus('failed');
+    }
+  }
+
+  // Resolve the active primary colour — for custom use runtime colours if available.
   const activeTheme = THEMES.find((t) => t.id === current) ?? THEMES[0];
-  const activePrimary = activeTheme[mode].primary;
+  const activePrimary = current === 'custom' && customColors
+    ? (mode === 'dark' ? customColors.dark.primary : customColors.light.primary)
+    : activeTheme[mode].primary;
 
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
@@ -302,9 +387,51 @@ export function ThemeSelector() {
             </div>
           </div>
 
-          {/* 2 × 2 theme cards */}
+          {/* Persistence status (optimistic save / saved / failed + retry) */}
+          {status !== 'idle' && (
+            <div
+              aria-live="polite"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                marginBottom: 8,
+                fontSize: 11,
+                color: status === 'failed' ? 'var(--color-danger)' : 'var(--color-muted)',
+              }}
+            >
+              {status === 'saving' && <span>{t('persistSaving')}</span>}
+              {status === 'saved' && (
+                <span>
+                  ✓ {t('persistSaved')}
+                </span>
+              )}
+              {status === 'failed' && (
+                <>
+                  <span>{t('persistFailed')}</span>
+                  <button
+                    type="button"
+                    onClick={retryPersist}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--color-primary)',
+                      cursor: 'pointer',
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: 0,
+                    }}
+                  >
+                    {t('retry')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* 2 × 2 theme cards (custom is admin-only and hidden from users) */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {THEMES.map((theme) => {
+            {THEMES.filter((theme) => theme.id !== 'custom').map((theme) => {
               const colors = theme[mode];
               const isActive = current === theme.id;
               return (

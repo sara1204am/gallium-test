@@ -1,10 +1,15 @@
-// Form Engine Translate queue — producer side.
+// Form Engine Translate queue — producer side (Phase 8b).
+//
+// Translates an already-analyzed workbench form schema into one or more target
+// languages. The worker consumer lives in
+// apps/worker/src/jobs/form-engine-translate.job.ts and streams progress over
+// the `form-engine:translate:*` WS events.
+//
 // Job data/result types live in @ga10/shared so the worker can import them
 // without a cross-app dependency.
-// The worker consumer lives in apps/worker/src/jobs/form-engine-translate.job.ts.
 import { Queue } from 'bullmq';
 import { bullmqConnection } from '../redis';
-import type { FormEngineTranslateJobData, FormEngineTranslateJobResult } from '@ga10/shared/types/jobs';
+import type { FormEngineTranslateJobData, FormEngineTranslateJobResult } from '@ga10/shared';
 
 export type { FormEngineTranslateJobData, FormEngineTranslateJobResult };
 

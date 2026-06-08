@@ -1,6 +1,9 @@
-// Prisma access for `form_definition` and `form_response`. Tier 1 is
-// read + submit only; definitions are created via the seed and (later)
-// admin tooling.
+// Prisma access for the runtime `form_definition` + `form_response` tables.
+// The Form Engine publish pipeline writes these; the renderer reads them via
+// the resolver service and writes responses via the submit/draft services.
+//
+// Restored from master `repositories/form.repository.ts` (runtime models are
+// unchanged in the new schema).
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 const SELECT_LIST = {
@@ -13,18 +16,10 @@ const SELECT_LIST = {
   createdAt: true,
 } as const;
 
-export async function listActive(prisma: PrismaClient) {
-  return prisma.form_definition.findMany({
-    where: { softDelete: false, status: 'active' },
-    select: SELECT_LIST,
-    orderBy: { name: 'asc' },
-  });
-}
-
 /**
- * Used by the offline-caching layer (`GET /api/forms/definitions`). Returns
- * the same active rows as `listActive` plus the `fields` JSON column so the
- * service can materialise a `SerializedFormDefinition`.
+ * Used by the offline-caching layer (`GET /api/forms/definitions`). Returns the
+ * active rows plus the `fields` JSON column so the service can materialise a
+ * `SerializedFormDefinition`.
  */
 export async function listActiveWithFields(prisma: PrismaClient) {
   return prisma.form_definition.findMany({
@@ -41,23 +36,24 @@ export async function findById(prisma: PrismaClient, id: string) {
   });
 }
 
-export async function createResponse(
-  prisma: PrismaClient,
-  input: { formDefinitionId: string; userId: string; values: Prisma.InputJsonValue; ip: string | null },
-) {
-  return prisma.form_response.create({
-    data: {
-      formDefinitionId: input.formDefinitionId,
-      userId: input.userId,
-      values: input.values,
-      ipAddress: input.ip,
-    },
-    select: { id: true, submittedAt: true },
+/** Resolve a runtime form by its `slug` (= the Form Engine 8-char-hex uid). */
+export async function findBySlug(prisma: PrismaClient, slug: string) {
+  return prisma.form_definition.findFirst({
+    where: { slug, softDelete: false },
+    select: { ...SELECT_LIST, fields: true },
   });
 }
 
-export async function listResponsesByForm(prisma: PrismaClient, formId: string, opts: { limit: number; offset: number }) {
-  const where: Prisma.form_responseWhereInput = { formDefinitionId: formId };
+export async function listResponsesByForm(
+  prisma: PrismaClient,
+  formId: string,
+  opts: { limit: number; offset: number },
+) {
+  // Exclude in-progress drafts from the admin response browser.
+  const where: Prisma.form_responseWhereInput = {
+    formDefinitionId: formId,
+    status: { not: 'draft' },
+  };
   const [items, total] = await prisma.$transaction([
     prisma.form_response.findMany({
       where,
@@ -66,6 +62,7 @@ export async function listResponsesByForm(prisma: PrismaClient, formId: string, 
         userId: true,
         values: true,
         submittedAt: true,
+        status: true,
         user: { select: { email: true, firstName: true, lastName: true } },
       },
       orderBy: { submittedAt: 'desc' },

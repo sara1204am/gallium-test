@@ -1,6 +1,19 @@
-// Form schema used by Ga10Forms. Simplified vs. legacy `Ga10FormsFieldI`:
-// - `dependsOn[]` replaces `parentKey` (supports N-level cascading).
+// Runtime form schema used by the Ga10Forms renderer + server submit path.
+//
+// This is the RUNTIME view of a form — the shape stored in
+// `form_definition.fields` and served to the renderer. It is intentionally
+// distinct from the authoring `FieldElement`/`LeafField` contract in
+// `./form-engine.ts`: authoring is XLSForm-flavoured (key/validators/section
+// sentinels), runtime is renderer-flavoured (name/required/options[{value,
+// label}]). The publish pipeline lowers `FieldElement[]` → `FormField[]`.
+//
+// The seed (`apps/web/prisma/seed.ts` SAMPLE_FORMS) writes exactly this shape:
+//   { name, type, label?, required?, placeholder?, help?, options? }
+//
+// Zod mirrors live in `../schemas/forms.ts`; the response-schema BUILDER lives
+// in `./forms-zod.ts`. Keep all three in lockstep.
 
+/** Field types the runtime renderer + validator understand. */
 export type FieldType =
   | 'text'
   | 'textarea'
@@ -19,7 +32,21 @@ export type FieldType =
   | 'signature'
   | 'address'
   | 'rich-text'
-  | 'ai-suggest';
+  | 'ai-suggest'
+  // New built-ins introduced by the Form Engine rebuild.
+  | 'consent'
+  | 'rating'
+  | 'matrix'
+  | 'group'
+  // Display-only / non-data runtime types (lowered from the authoring
+  // `message` / `calculate` / `hidden` field types by the publish pipeline).
+  // They carry no validated value — the response-schema builder falls through
+  // to `z.unknown()` for them.
+  | 'message'
+  | 'calculate'
+  | 'hidden'
+  // Display-only section heading (renders as a heading; no value/validation).
+  | 'section';
 
 export interface CatalogRef {
   catalog: string;
@@ -51,6 +78,32 @@ export interface FormField {
   validators?: { kind: string; args?: Record<string, unknown> }[];
   /** UI hints (col-span, conditional show, etc.). */
   ui?: Record<string, unknown>;
+  /**
+   * Conditional visibility — a formula.js-subset expression over other fields'
+   * values. When it evaluates falsy the field is hidden (not unmounted) and
+   * omitted from the submit payload.
+   */
+  visibleIf?: string;
+  /**
+   * Per-field label cosmetics — additive sub-object authored via the Style tab
+   * in the Form Engine editor. The renderer (FieldRow) applies these to the
+   * field's `<label>` element so a label can be bolded, uppercased, accent-
+   * coloured, or prefixed with a small icon without touching the global theme.
+   * Mirrors `LeafField.style` (form-engine.ts) — same value space.
+   */
+  style?: {
+    labelWeight?: 'regular' | 'medium' | 'bold';
+    labelCase?: 'normal' | 'upper' | 'small-caps';
+    labelColor?:
+      | 'default'
+      | 'muted'
+      | 'accent'
+      | 'success'
+      | 'warning'
+      | 'danger';
+    /** PrimeIcon name without the `pi-` prefix, shown before the label. */
+    labelIcon?: string;
+  };
 }
 
 /** Field types supported by the Tier 1 renderer + validator. */
@@ -74,6 +127,7 @@ export const TIER1_SUPPORTED_FIELD_TYPES = [
 
 export type Tier1FieldType = (typeof TIER1_SUPPORTED_FIELD_TYPES)[number];
 
+/** A renderer-ready form definition (`form_definition` projected for the renderer). */
 export interface FormSchema {
   code: string;
   title?: string;
@@ -85,10 +139,9 @@ export interface FormSchema {
  * offline-caching layer (`GET /api/forms/definitions`) and the periodic-sync
  * engine. `formId` is the DB id of the `form_definition` row; `version` is the
  * monotonic integer version column on that row; `schema` is the renderer-ready
- * shape (code/title/fields) consumed by `Ga10FormsRenderer`.
+ * shape (code/title/fields) consumed by the renderer.
  *
- * NOTE for Agent D / Agent F: the exact field names are `formId`, `version`,
- * `schema` — do NOT rename to `id` / `definitionId` / `payload` etc.
+ * The exact field names are `formId`, `version`, `schema` — do NOT rename.
  */
 export interface SerializedFormDefinition {
   formId: string;
@@ -96,6 +149,99 @@ export interface SerializedFormDefinition {
   schema: FormSchema;
 }
 
+/** A persisted form definition row (mirrors `form_definition`). */
+export interface FormDefinition {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  version: number;
+  /** The runtime field list stored in the `fields` JSON column. */
+  fields: FormField[];
+  status: string;
+  createdAt: string;
+  updatedAt: number;
+}
+
+/** Runtime publish snapshot (mirrors `form_definition_version`). */
+export interface FormDefinitionVersion {
+  id: string;
+  formId: string;
+  version: number;
+  /** Renderer field list pinned at publish time. */
+  schema: FormField[];
+  /** Catalogs pinned at publish time, keyed by code. */
+  catalogs: Record<string, unknown>;
+  /** Table columns pinned at publish time. */
+  columns: unknown[];
+  publishedAt: string;
+  publishedBy: string | null;
+}
+
+/** Lifecycle status of a stored response. */
+export type FormResponseStatus = 'draft' | 'submitted';
+
+/** A submitted (or draft) form response (mirrors `form_response`). */
+export interface FormResponse {
+  id: string;
+  formDefinitionId: string;
+  /** Null for anonymous standalone submissions. */
+  userId: string | null;
+  /** The captured values, keyed by field `name`. */
+  values: Record<string, unknown>;
+  submittedAt: string;
+  ipAddress: string | null;
+  /** Entity this response is linked to (REQ-23/REQ-26). */
+  recordId: string | null;
+  recordModel: string | null;
+  /** Schema version pinned for this response. */
+  schemaVersion: number | null;
+  status: string;
+}
+
+/**
+ * One GIN-indexable field value row (mirrors `form_field_value`). Populated on
+ * submit — one row per (response, fieldKey). Hybrid encoding stores both the
+ * stable `uid` and the human-readable `code`.
+ */
+export interface FormFieldValue {
+  id: string;
+  responseId: string;
+  recordId: string | null;
+  formId: string;
+  fieldKey: string;
+  uid: string | null;
+  code: string | null;
+  valueText: string | null;
+  createdAt: string;
+}
+
+/** A reusable form template (mirrors `form_template`). */
+export interface FormTemplate {
+  id: string;
+  categoryId: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  /** Authoring field list (`FieldElement[]` JSON) seeded into new forms. */
+  fields: unknown[];
+  catalogs: Record<string, unknown>;
+  columns: unknown[];
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: number;
+}
+
+/** A template category (mirrors `form_template_category`). */
+export interface FormTemplateCategory {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  createdAt: string;
+}
+
+/** A flattened catalog item for the renderer's option lists. */
 export interface CatalogItem {
   id: string;
   key: string;

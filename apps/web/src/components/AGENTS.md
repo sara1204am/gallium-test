@@ -5,18 +5,19 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
 
 ## Layout
 
-- Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `catalog/`,
-  `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`, `RecentItems/`,
-  `SupportBot/`, `support/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`,
-  `UserAvatar/`, `ForbiddenView/`.
+- Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `bug-reporter/`,
+  `catalog/`, `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`,
+  `RecentItems/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`, `UserAvatar/`,
+  `ForbiddenView/`.
 - `AppShell/` — the authenticated dashboard shell (sidebar, topbar).
 - `DataBrowser/` — the generic list browser (table / card / kanban views, filters,
   saved views, virtual rows). Reused by every list screen.
 - Shared primitives at top level: `EmptyState`, `PageSkeleton`, `TableSkeleton`,
-  `DeleteConfirmDialog`, `FormRenderer`, `Providers`, `QueryProvider`, `ThemeSelector`,
+  `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`,
   `AIGate`, `CommandPalette`, and others.
 - Sub-modules with their **own `AGENTS.md`** — read it before editing them:
-  `form-engine/`, `forms/`, `modal/`, `report-designer/`.
+  `modal/`, `report-designer/`, `forms/` (the Ga10Forms runtime renderer + the
+  `pdf/` export components), `form-engine/` (the authoring workbench).
 
 ## Conventions
 

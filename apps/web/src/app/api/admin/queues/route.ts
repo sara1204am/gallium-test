@@ -17,6 +17,7 @@ const QUEUE_NAMES = [
   'embed-dms-chunk',
   'embed-library',
   'entity-audit',
+  'system-settings',
 ] as const;
 
 export const GET = withAuth(async ({ claims }) => {

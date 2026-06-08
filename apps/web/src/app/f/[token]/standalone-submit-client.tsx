@@ -1,9 +1,18 @@
 'use client';
 
+// Public token-gated form fill. Bootstraps the schema from
+// `GET /api/forms/public/[token]` (anonymous, no cookies), renders with the
+// shared Ga10FormsRenderer, and submits via `POST /api/forms/public/[token]`.
+//
+// Phase 7a wires the runtime fill flow against the public token surface
+// (getStandaloneByToken / submitStandalone). The standalone-forms *authoring*
+// surface (AI form-from-description, placements, token issuing, portal listing)
+// is TODO(Phase 7b).
+
 import { useEffect, useState } from 'react';
-import type { FormField } from '@ga10/shared';
-import { Ga10FormsRenderer } from '@/components/forms/Ga10FormsRenderer';
 import { useTranslations } from 'next-intl';
+import type { FormField } from '@ga10/shared';
+import { Ga10FormsRenderer } from '@/components/forms';
 
 interface FormSchema {
   id: string;
@@ -34,7 +43,9 @@ export function StandaloneSubmitClient({ token }: Props) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const res = await fetch(`/api/forms/public/${encodeURIComponent(token)}`, { credentials: 'omit' });
+      const res = await fetch(`/api/forms/public/${encodeURIComponent(token)}`, {
+        credentials: 'omit',
+      });
       if (cancelled) return;
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -43,7 +54,9 @@ export function StandaloneSubmitClient({ token }: Props) {
       }
       setState((await res.json()) as BootstrapResponse);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   const onSubmit = async (values: Record<string, unknown>) => {
@@ -72,7 +85,9 @@ export function StandaloneSubmitClient({ token }: Props) {
       <div>
         <h1>{t('publicForm.unavailableTitle')}</h1>
         <p>{t('publicForm.unavailableBody')}</p>
-        <p style={{ color: 'var(--color-muted)', fontSize: 12 }}>{t('publicForm.errorCode', { code: error })}</p>
+        <p style={{ color: 'var(--color-muted)', fontSize: 12 }}>
+          {t('publicForm.errorCode', { code: error })}
+        </p>
       </div>
     );
   }
@@ -82,7 +97,9 @@ export function StandaloneSubmitClient({ token }: Props) {
       <div>
         <h1>{t('publicForm.thankYouTitle')}</h1>
         <p>{t('publicForm.thankYouBody')}</p>
-        <p style={{ color: 'var(--color-muted)', fontSize: 12 }}>{t('publicForm.responseRef', { id: submitted.responseId })}</p>
+        <p style={{ color: 'var(--color-muted)', fontSize: 12 }}>
+          {t('publicForm.responseRef', { id: submitted.responseId })}
+        </p>
       </div>
     );
   }
@@ -92,7 +109,9 @@ export function StandaloneSubmitClient({ token }: Props) {
       <h1>{state.formDefinition.name}</h1>
       {state.formDefinition.description && <p>{state.formDefinition.description}</p>}
       <p style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-        {t('publicForm.validUntil', { date: new Date(state.expiresAt).toLocaleString() })}
+        {t('publicForm.validUntil', {
+          date: new Date(state.expiresAt).toLocaleString(),
+        })}
       </p>
       <Ga10FormsRenderer
         fields={state.formDefinition.fields}

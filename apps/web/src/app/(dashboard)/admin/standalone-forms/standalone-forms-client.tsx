@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(rest.join('='));
+    if (k === 'ga10_csrf') return decodeURIComponent(rest.join('='));
   }
   return '';
 }
@@ -29,19 +29,33 @@ interface StandaloneDetail extends StandaloneRow {
   accessTokens: { id: string; recipient: string | null; expiresAt: string; consumedAt: string | null; createdAt: string }[];
 }
 
+interface PublishableForm {
+  id: string;
+  slug: string;
+  name: string;
+  version: number;
+}
+
 const PLACEMENT_KINDS = ['inline', 'modal-button', 'sidebar-panel', 'widget', 'dedicated-page'] as const;
 
 export function StandaloneFormsClient() {
   const t = useTranslations('adminPages');
+  const tInt = useTranslations('integrations.standaloneForms');
   const [items, setItems] = useState<StandaloneRow[]>([]);
+  const [forms, setForms] = useState<PublishableForm[]>([]);
   const [active, setActive] = useState<StandaloneDetail | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Create form state
-  const [description, setDescription] = useState('');
+  // Create form state — bind an existing published form.
+  const [formDefinitionId, setFormDefinitionId] = useState('');
+  const [name, setName] = useState('');
   const [anonymousAllowed, setAnonymousAllowed] = useState(true);
   const [portalVisible, setPortalVisible] = useState(false);
+
+  // AI: create a brand-new form from a natural-language description.
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiDescription, setAiDescription] = useState('');
 
   // Add placement state
   const [placementKind, setPlacementKind] = useState<typeof PLACEMENT_KINDS[number]>('dedicated-page');
@@ -54,11 +68,49 @@ export function StandaloneFormsClient() {
   const reload = useCallback(async () => {
     const res = await fetch('/api/admin/standalone-forms', { credentials: 'include' });
     if (!res.ok) { setNotice(`Load failed: ${res.status}`); return; }
-    const body = (await res.json()) as { standalones: StandaloneRow[] };
+    const body = (await res.json()) as { standalones: StandaloneRow[]; forms: PublishableForm[] };
     setItems(body.standalones);
+    setForms(body.forms);
   }, []);
 
   useEffect(() => { void reload(); }, [reload]);
+
+  // Resolve the AI capability flag once — gates the "create from description" UI.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/ai/capabilities', { credentials: 'include' });
+        if (!res.ok) return;
+        const body = (await res.json()) as {
+          capabilities?: Record<string, { enabled?: boolean }>;
+        };
+        setAiEnabled(body.capabilities?.['ai.form-builder-nl']?.enabled ?? false);
+      } catch {
+        /* capability stays off on error */
+      }
+    })();
+  }, []);
+
+  const createFromDescription = async () => {
+    if (!aiDescription.trim()) { setNotice(tInt('describeFirst')); return; }
+    setBusy('ai-create');
+    try {
+      const res = await fetch('/api/admin/standalone-forms/from-description', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
+        body: JSON.stringify({ description: aiDescription.trim(), anonymousAllowed, portalVisible }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body?.error?.code ?? `http_${res.status}`);
+      setAiDescription('');
+      await reload();
+      await open(body.standalone.id);
+      setNotice(t('standaloneForms.notices.formCreated'));
+    } catch (e) {
+      setNotice(t('standaloneForms.notices.createFailed', { msg: (e as Error).message }));
+    } finally { setBusy(null); }
+  };
 
   const open = async (id: string) => {
     const res = await fetch(`/api/admin/standalone-forms/${id}`, { credentials: 'include' });
@@ -68,18 +120,19 @@ export function StandaloneFormsClient() {
   };
 
   const create = async () => {
-    if (description.trim().length < 10) { setNotice('Description must be 10+ characters'); return; }
+    if (!formDefinitionId) { setNotice(tInt('pickFormFirst')); return; }
     setBusy('create');
     try {
       const res = await fetch('/api/admin/standalone-forms', {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
-        body: JSON.stringify({ description, anonymousAllowed, portalVisible }),
+        body: JSON.stringify({ formDefinitionId, name: name || undefined, anonymousAllowed, portalVisible }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body?.error?.code ?? `http_${res.status}`);
-      setDescription('');
+      setFormDefinitionId('');
+      setName('');
       await reload();
       await open(body.standalone.id);
       setNotice(t('standaloneForms.notices.formCreated'));
@@ -90,7 +143,7 @@ export function StandaloneFormsClient() {
 
   const addPlacement = async () => {
     if (!active) return;
-    if (!placementTarget.trim()) { setNotice('Target is required'); return; }
+    if (!placementTarget.trim()) { setNotice(tInt('targetRequired')); return; }
     setBusy('placement');
     try {
       const res = await fetch(`/api/admin/standalone-forms/${active.id}`, {
@@ -133,12 +186,22 @@ export function StandaloneFormsClient() {
   return (
     <div style={styles.layout}>
       <aside style={styles.left}>
-        <h2 style={styles.h2}>{t('standaloneForms.newFromDescription')}</h2>
-        <textarea
-          style={styles.textarea}
-          placeholder={t('standaloneForms.descriptionPlaceholder')}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
+        <h2 style={styles.h2}>{tInt('newFromExisting')}</h2>
+        <select
+          style={styles.select}
+          value={formDefinitionId}
+          onChange={(e) => setFormDefinitionId(e.target.value)}
+        >
+          <option value="">{tInt('selectForm')}</option>
+          {forms.map((f) => (
+            <option key={f.id} value={f.id}>{f.name} · {f.slug} · v{f.version}</option>
+          ))}
+        </select>
+        <input
+          style={styles.input2}
+          placeholder={tInt('namePlaceholder')}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
         <label style={styles.inline}>
           <input type="checkbox" checked={anonymousAllowed} onChange={(e) => setAnonymousAllowed(e.target.checked)} />
@@ -149,8 +212,29 @@ export function StandaloneFormsClient() {
           {t('standaloneForms.visibleInPortal')}
         </label>
         <button type="button" onClick={create} disabled={busy === 'create'} style={styles.primary}>
-          {busy === 'create' ? t('standaloneForms.askingAi') : t('standaloneForms.generateAndSave')}
+          {busy === 'create' ? tInt('creating') : tInt('createStandalone')}
         </button>
+
+        {aiEnabled && (
+          <>
+            <h2 style={{ ...styles.h2, marginTop: 20 }}>{tInt('newFromDescription')}</h2>
+            <textarea
+              style={styles.textarea}
+              rows={4}
+              placeholder={tInt('describePlaceholder')}
+              value={aiDescription}
+              onChange={(e) => setAiDescription(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={createFromDescription}
+              disabled={busy === 'ai-create'}
+              style={styles.primary}
+            >
+              {busy === 'ai-create' ? tInt('generating') : tInt('generateWithAi')}
+            </button>
+          </>
+        )}
 
         <h2 style={{ ...styles.h2, marginTop: 24 }}>{t('standaloneForms.formsCount', { count: items.length })}</h2>
         <ul style={styles.list}>
@@ -199,7 +283,7 @@ export function StandaloneFormsClient() {
                 <select value={placementKind} onChange={(e) => setPlacementKind(e.target.value as typeof placementKind)} style={styles.select}>
                   {PLACEMENT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
                 </select>
-                <input style={styles.input} placeholder="target (page slug, button label, …)" value={placementTarget} onChange={(e) => setPlacementTarget(e.target.value)} />
+                <input style={styles.input} placeholder={tInt('targetPlaceholder')} value={placementTarget} onChange={(e) => setPlacementTarget(e.target.value)} />
                 <button type="button" onClick={addPlacement} disabled={busy === 'placement'} style={styles.secondary}>{t('standaloneForms.add')}</button>
               </div>
             </fieldset>
@@ -248,12 +332,13 @@ const styles: Record<string, React.CSSProperties> = {
   right: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 },
   h2: { margin: 0, fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--color-muted)' },
   h2title: { margin: 0, fontSize: 20, fontWeight: 600 },
-  textarea: { fontSize: 13, padding: '6px 8px', minHeight: 100, border: '1px solid var(--color-border)', borderRadius: 4, background: 'var(--color-bg)', fontFamily: 'inherit' },
+  input2: { fontSize: 13, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 4, background: 'var(--color-bg)' },
   input: { fontSize: 13, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 4, background: 'var(--color-bg)', flex: 1 },
   select: { fontSize: 13, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 4, background: 'var(--color-bg)' },
   primary: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', padding: '8px 14px', fontSize: 13, fontWeight: 500, cursor: 'pointer' },
   secondary: { background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '6px 12px', fontSize: 13, cursor: 'pointer' },
   inline: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 },
+  textarea: { fontSize: 13, padding: '6px 8px', border: '1px solid var(--color-border)', borderRadius: 4, background: 'var(--color-bg)', resize: 'vertical', fontFamily: 'inherit' },
   list: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 4 },
   card: { width: '100%', textAlign: 'left', background: 'transparent', border: '1px solid transparent', borderRadius: 'var(--radius)', padding: '6px 10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2 },
   cardActive: { background: 'var(--color-bg-2)', border: '1px solid var(--color-border)' },

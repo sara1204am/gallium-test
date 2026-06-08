@@ -7,7 +7,7 @@ import { ValidationError } from '@/server/http/errors';
 import { json } from '@/server/http/response';
 import { withAuth } from '@/server/http/with-auth';
 import { resolveConflictSchema } from '@/server/http/schemas/sync';
-import { resolveConflictService } from '@/server/services/sync.service';
+import { resolveConflictService } from '@/server/services/sync-conflict.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

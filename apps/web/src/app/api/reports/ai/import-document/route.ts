@@ -1,4 +1,4 @@
-import { fromBuffer } from 'file-type';
+import { fileTypeFromBuffer } from 'file-type';
 import { type NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
@@ -42,7 +42,7 @@ export async function handleImportDocument(
   const buffer = Buffer.from(await blob.arrayBuffer());
 
   // Magic-byte validation (rules/security.md): trust the bytes, not the label.
-  const ft = await fromBuffer(buffer);
+  const ft = await fileTypeFromBuffer(buffer);
   const fileName = (blob as File).name ?? '';
   if (isDocx(ft, buffer, fileName)) {
     // DOCX import is temporarily unsupported: the host-local worker has no

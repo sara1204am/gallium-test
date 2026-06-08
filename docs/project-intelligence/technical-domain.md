@@ -97,11 +97,16 @@ Each block follows the same shape: what was decided, the underlying reason, and 
 - **Implication:** Add/edit forms live in two route trees: `(dashboard)/beneficiaries/new/page.tsx` (full page) and `@modal/(.)beneficiaries/new/page.tsx` (intercepted as modal). The pattern is automated by `.claude/skills/convert-form-to-modal/`.
 - **Source:** `apps/web/src/components/modal/AGENTS.md`.
 
-### Decision: Report Designer canvas + AI document-import to template
-- **Why:** Reports outgrew "SQL template + params". The product needs a visual, JasperReports-like designer *and* a way to bootstrap a template from an existing document. The persisted model is a `CanvasState` (pages → positioned elements) stored as JSON in `report_template_v2.canvas_json`; a parallel "bands" model (`packages/shared/src/types/report-canvas.ts`) is **legacy/separate** — always confirm which a file uses.
-- **Document import (brief §19):** an uploaded PDF/image/DOCX is **rasterized to an image and sent to vision** (never text-extracted), producing a unified `RecognizedSpec` (Zod, normalized 0..1 bboxes). A **deterministic mapper** (`recognition-to-canvas.ts`) turns the spec into the canvas — the LLM never emits canvas geometry. AI runs via the provider-policy (`runVision`), is logged to `ai_prompt_log`, and its JSON is coerced + Zod-validated before use. Recognized shapes carry kind + rotation.
-- **Vision provider chain:** `VISION_POLICY` is ordered — Claude (anthropic) primary, OpenAI `gpt-4o` fallback — with a dedicated `AI_VISION_TIMEOUT_MS` (vision is far slower than text). Rasterization uses `pdfjs-dist` + `@napi-rs/canvas`; DOCX→PDF runs in the worker via headless LibreOffice. Vision **always** runs in `apps/web`; the worker only converts/rasterizes.
-- **Source:** `apps/web/src/server/reports/` (`import/`, `ai/`, `engine/`), `apps/web/src/server/ai/providers/policy.ts`, `apps/web/src/components/reports/designer/`.
+### Decision: Import v2 — unified 2-queue engine with snapshot-based undo
+- **Why:** Three parallel import flows (admin, address-book, catalog) had drifted apart in state shape, undo story, and AI surface. The unified engine is one wizard, one Casbin namespace (`data_import:<entityType>`), one undo path.
+- **Two-queue topology:** `data-import-validate` (concurrency 1, dry-run, repeatable) and `data-import-execute` (concurrency 2, real, rate-limited by DB unique-key conflicts). Splitting them keeps the validate / re-map / validate-again loop deterministic and lets the executor stream from MinIO without piling up.
+- **Streaming from MinIO:** the worker uses `getObjectStream` for both queues — no full-file buffering. Files can be hundreds of MB; memory pressure would otherwise kill the worker.
+- **Multi-level registry:** exactly 2 levels (parent + 1 child). The pair registry (`IMPORT_PARENT_CHILD_PAIRS` in `@ga10/shared`) lists the 3 supported pairs. The schema and worker are written to leave room for a third level later, but the engine is intentionally bounded.
+- **Snapshot-based undo:** rollback uses `entity_version_log` (the same store the sync engine writes). The new `entity_version_log.import_batch_id` and `entity_audit_log.import_batch_id` columns make rollback a single indexed lookup; no separate undo table, no second source of truth.
+- **AI features with opt-out:** three features ship — header normalization (A), quality report (B), error explanation (C). All three are read-only or first-pass normalization; **AI auto-fix is explicitly excluded** (Tier 2, deferred). Every batch carries `DataImportAiSettings` with `optOutPii`; when true, prompts must use field names and patterns only — never actual row data. Cost is ~$0.05/import with all features on.
+- **PII in AI calls is a real risk.** Header strings, sample rows, and failing-row payloads are sent to the LLM. The opt-out must be respected at the prompt-construction layer in `apps/web/src/server/services/data-import-ai-*.service.ts`. Treat LLM traffic as a data-exfiltration surface in your threat model.
+- **Implication:** New Prisma columns on `data_import_batch` / `data_import_row`, new `data_import_template` table, two new BullMQ queues, two new worker jobs, ~10 new services, and the dead `contact-import-bulk` queue + job are removed.
+- **Source:** `docs/project-intelligence/decisions/2026-06-05-unified-import-v2.md` (ADR-016), `apps/web/src/app/(dashboard)/admin/import/AGENTS.md`, `apps/worker/AGENTS.md`.
 
 ## Things the stack does NOT do
 
@@ -126,7 +131,7 @@ These are explicit non-choices, recorded to short-circuit "should we add X" conv
 | LocalSuggestionEngine first | `src/lib/ai/local-suggestion-engine.ts` |
 | DB-driven i18n | `src/i18n/request.ts` + `translation` table |
 | Modal Forms pattern | `@modal/(.)` parallel route segments |
-| Report canvas + import | `report_template_v2.canvas_json` + `src/server/reports/import/` + `src/server/ai/providers/policy.ts` |
+| Unified Import v2 | `apps/web/src/server/services/data-import-*.service.ts` + `apps/worker/src/jobs/data-import-{validate,execute}.job.ts` + migration `20260605233804_unified_import_v2` |
 
 ## Related documents
 

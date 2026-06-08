@@ -1,7 +1,7 @@
 // Client-side wrappers for /api/auth/*. Mutations on authenticated
-// endpoints echo the zn45_csrf cookie back in X-CSRF-Token.
+// endpoints echo the ga10_csrf cookie back in X-CSRF-Token.
 
-import { ApiError, call, getCsrfToken } from './client';
+import { call, getCsrfToken } from './client';
 
 export { ApiError } from './client';
 
@@ -29,9 +29,10 @@ export async function me(): Promise<{ user: AuthUser }> {
   return call('/api/auth/me', { method: 'GET' });
 }
 
-export async function logout(): Promise<{ ok: true }> {
+export async function logout(): Promise<void> {
+  // Sync v2 (F4): logout now returns 204 No Content (empty body).
   const csrf = getCsrfToken();
-  return call('/api/auth/logout', {
+  await call<null>('/api/auth/logout', {
     method: 'POST',
     headers: csrf ? { 'x-csrf-token': csrf } : {},
   });

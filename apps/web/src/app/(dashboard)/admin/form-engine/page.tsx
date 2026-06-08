@@ -1,13 +1,12 @@
-// Form Engine — project dashboard route.
+// Form Engine — Dashboard route (spec §4).
 //
-// The Form Engine landing screen: the singleton project + its component grid.
-// The data-fetching dashboard is a client component (TanStack Query against
-// `/api/form-engine/*`); this route file is a thin server wrapper.
+// Thin server wrapper. The section chrome (breadcrumb + H1 + sub-nav) is
+// provided by `layout.tsx`; this page only mounts the interactive client
+// Dashboard (project overview + components + publish-to-runtime) into the
+// content area below the chrome.
 
-import { ProjectDashboard } from '@/components/form-engine/workbench/ProjectDashboard';
+import { Dashboard } from '@/components/form-engine/dashboard';
 
-export const metadata = { title: 'Form Engine — Gallium Admin' };
-
-export default function FormEngineDashboardPage() {
-  return <ProjectDashboard />;
+export default function AdminFormEnginePage() {
+  return <Dashboard />;
 }

@@ -66,15 +66,15 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
   if (item.type === 'image' && canPreview) {
     if (!mediaUrl) {
       return (
-        <div className="w-full h-64 bg-gray-100 dark:bg-gray-800 rounded-xl flex items-center justify-center">
+        <div className="w-full h-64 bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-xl)] flex items-center justify-center">
           {loading
-            ? <p className="text-sm text-gray-500 animate-pulse">Loading preview...</p>
+            ? <p className="text-sm text-[var(--lib-fg-muted)] animate-pulse">Loading preview...</p>
             : error ? <p className="text-sm text-red-500">Failed to load preview</p> : null}
         </div>
       );
     }
     return (
-      <div className="w-full h-64 sm:h-80 md:h-96 bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden shadow-inner flex items-center justify-center group relative">
+      <div className="w-full h-64 sm:h-80 md:h-96 bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-xl)] overflow-hidden shadow-inner flex items-center justify-center group relative">
         <img src={mediaUrl} alt={item.name} className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors pointer-events-none" />
       </div>
@@ -84,13 +84,13 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
   if (item.type === 'video' && canPreview) {
     if (!mediaUrl) {
       return (
-        <div className="w-full h-56 bg-black rounded-xl flex items-center justify-center">
+        <div className="w-full h-56 bg-black rounded-[var(--lib-radius-xl)] flex items-center justify-center">
           {loading ? <p className="text-sm text-gray-400 animate-pulse">Loading video...</p> : null}
         </div>
       );
     }
     return (
-      <div className="w-full bg-black rounded-xl overflow-hidden shadow-inner">
+      <div className="w-full bg-black rounded-[var(--lib-radius-xl)] overflow-hidden shadow-inner">
         <video
           ref={videoRef}
           src={mediaUrl}
@@ -109,14 +109,14 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
   if (item.type === 'audio' && canPreview) {
     if (!mediaUrl) {
       return (
-        <div className="w-full p-8 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-xl flex items-center justify-center">
-          {loading ? <p className="text-sm text-gray-500 animate-pulse">Loading audio...</p> : null}
+        <div className="w-full p-8 bg-[var(--lib-accent-surf)] rounded-[var(--lib-radius-xl)] flex items-center justify-center">
+          {loading ? <p className="text-sm text-[var(--lib-fg-muted)] animate-pulse">Loading audio...</p> : null}
         </div>
       );
     }
     return (
-      <div className="w-full p-8 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-xl overflow-hidden shadow-inner flex flex-col items-center justify-center gap-6">
-        <div className="w-24 h-24 rounded-full bg-white dark:bg-gray-800 shadow-md flex items-center justify-center text-indigo-500">
+      <div className="w-full p-8 bg-[var(--lib-accent-surf)] rounded-[var(--lib-radius-xl)] overflow-hidden shadow-inner flex flex-col items-center justify-center gap-6">
+        <div className="w-24 h-24 rounded-full bg-[var(--lib-surface)] shadow-[var(--lib-shadow)] flex items-center justify-center text-[var(--lib-accent)]">
           <i className="pi pi-music text-4xl" />
         </div>
         <audio
@@ -135,12 +135,12 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
 
   // Placeholder for documents, links, embed, or unplayable files
   return (
-    <div className="w-full py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-center shadow-inner">
-      <div className="w-20 h-20 bg-white dark:bg-gray-800 rounded-2xl shadow-sm flex items-center justify-center mb-4">
-        <i className={`pi ${TYPE_ICONS[item.type] ?? 'pi-file'} text-4xl text-gray-400 dark:text-gray-500`} />
+    <div className="w-full py-16 bg-[var(--lib-surface-2)] rounded-[var(--lib-radius-xl)] border border-[var(--lib-border)] flex flex-col items-center justify-center text-center shadow-inner">
+      <div className="w-20 h-20 bg-[var(--lib-surface)] rounded-[var(--lib-radius-2xl)] shadow-[var(--lib-shadow)] flex items-center justify-center mb-4">
+        <i className={`pi ${TYPE_ICONS[item.type] ?? 'pi-file'} text-4xl text-[var(--lib-fg-subtle)]`} />
       </div>
-      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-1">{item.name}</h3>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <h3 className="text-lg font-medium text-[var(--lib-fg)] mb-1">{item.name}</h3>
+      <p className="text-sm text-[var(--lib-fg-muted)]">
         {item.type.toUpperCase()}
         {isFile && (item.fileSize ? ` • ${(item.fileSize / 1024 / 1024).toFixed(2)} MB` : ' • Unknown size')}
       </p>

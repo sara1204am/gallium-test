@@ -1,0 +1,46 @@
+# Recommended workflow
+
+The Translation Manager is built around a five-step loop. Following it keeps every release reviewable, recoverable, and observable.
+
+## The draft / publish cycle
+
+1. **Create or edit a key** — every change is saved as **Draft**. Drafts are invisible to end users.
+2. **Translate all active languages** — fill the English base, then use **Generate with AI** to seed Spanish, French, and any other active locales.
+3. **Validate** — run **AI checks → Semantic validate** to confirm intent matches across languages. Placeholder/length/glossary checks run automatically on every save.
+4. **Publish version** — opens the **Publish dialog**. Add a label (e.g. `feat-onboarding-2026-05`) and a description, then confirm. A snapshot is created and a BullMQ job (`translation-ai/post-publish-sync`) writes the values to `apps/web/messages/*.json`.
+5. **Sync confirmation** — within a few seconds, end users see the updated copy. The **Notifications** tray shows `SYNC_OK` or, on failure, `SYNC_FAILED` with a **Retry** button on the **Versions** screen.
+
+<!-- IMAGE: screenshots/workflow-overview.png -->
+
+## When to publish
+
+- Group related changes into one publish. A single key edit rarely warrants a version.
+- Publish at the end of a sprint, after a feature merges, or before a demo.
+- Avoid publishing during peak end-user activity — the sync writes JSON files that trigger a Next.js HMR reload in dev and an in-memory cache eviction in production.
+
+## Working in parallel
+
+Several editors can work on different keys simultaneously:
+
+- Saves use optimistic locking via `updatedAt`. If two editors save the same key, the second save shows a conflict dialog with **Keep mine** / **Take theirs** / **Merge**.
+- Drafts are per-key, not per-editor. The last save wins after conflict resolution.
+- The **Recently edited** rail at the top of the dashboard shows everyone's recent work — use it to coordinate.
+
+<!-- IMAGE: screenshots/recently-edited-rail.png -->
+
+## Review before publish
+
+Before clicking **Publish version**, the **Publish dialog** lists:
+
+- Total drafts that will be promoted.
+- Per-language counts (e.g. `EN: 12, ES: 11, FR: 12`).
+- Any **AI Check warnings** that have not been resolved.
+- Keys touched by **Shared translation** changes — these affect multiple keys at once.
+
+Cancel and address warnings if anything looks off. The button stays available with no time pressure; nothing is committed until you confirm.
+
+## See also
+
+- [Version system](04-version-system.mdx)
+- [Using AI](03-using-ai.mdx)
+- [AI checks](07-ai-checks.mdx)

@@ -10,7 +10,7 @@ function readCookie(name: string): string | null {
 }
 
 async function authedCall<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const res = await fetch(path, {
     ...init,
     credentials: 'include',
@@ -35,9 +35,14 @@ async function authedCall<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface UserProfile {
   id: string;
   email: string | null;
+  emailVerified: boolean;
   firstName: string | null;
   lastName: string | null;
   username: string | null;
+  address: string | null;
+  phone: string | null;
+  /** Calendar string `YYYY-MM-DD` or null. */
+  birthDate: string | null;
   profileImage: string | null;
 }
 
@@ -48,6 +53,9 @@ export async function getProfile(): Promise<UserProfile> {
 export async function updateProfile(data: {
   firstName?: string;
   lastName?: string;
+  address?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
 }): Promise<{ ok: boolean }> {
   return authedCall('/api/user/profile', {
     method: 'PATCH',
@@ -65,7 +73,10 @@ export async function changePassword(input: {
   });
 }
 
-export async function setPreference(type: 'theme' | 'language', value: string): Promise<{ ok: boolean }> {
+export async function setPreference(
+  type: 'theme' | 'language' | 'mode',
+  value: string,
+): Promise<{ ok: boolean }> {
   return authedCall('/api/user/preference', {
     method: 'POST',
     body: JSON.stringify({ type, value }),
@@ -81,7 +92,7 @@ export async function acceptStaffConsent(): Promise<{ ok: boolean }> {
 }
 
 export async function uploadProfilePhoto(file: File): Promise<{ profileImage: string }> {
-  const csrf = readCookie('zn45_csrf');
+  const csrf = readCookie('ga10_csrf');
   const formData = new FormData();
   formData.append('file', file);
   const res = await fetch('/api/user/profile/photo', {

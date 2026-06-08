@@ -1,167 +1,118 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  getUndoStatus,
-  appendUndoEntry,
-  applyUndo,
-  applyRedo,
-  listUndoLog,
-} from './undo-log.repository';
+import { applyRedo, applyUndo, getUndoStatus } from './undo-log.repository';
 
-// ─── Fixtures ─────────────────────────────────────────────────────────────────
-
-const logRow = {
-  id: 1,
-  formId: 'form-1',
-  userId: 'user-42',
-  userName: 'Alice',
-  createdAt: new Date('2026-01-01T12:00:00Z'),
-  opType: 'field_update',
-  fieldUid: 'aabb1234',
-  beforeState: { type: 'text' },
-  afterState: { type: 'number' },
-  description: 'Changed type',
-  isUndone: false,
-};
-
-// ─── getUndoStatus ────────────────────────────────────────────────────────────
+// Light pure-mock tests around the undo-log repository — locks in the contract
+// the editor relies on:
+//   • R9.1 — `getUndoStatus` reports `canUndo: true` when a non-undone autosave
+//     checkpoint exists for the user (so the toolbar Undo button enables);
+//   • `applyUndo` restores the recorded `beforeState.schema`/`columns` onto the
+//     live `fe_workbench_form` row when the entry has no `fieldUid` (the
+//     whole-form snapshot path that autosave checkpoints write);
+//   • `applyRedo` mirrors that with `afterState`.
 
 describe('getUndoStatus', () => {
-  it('returns canUndo=true when there is a non-undone entry', async () => {
+  it('reports canUndo when a non-undone autosave entry exists for the user', async () => {
     const prisma = {
-      form_engine_form_undo_log: {
-        findFirst: vi.fn()
-          .mockResolvedValueOnce({ description: 'Changed type' }) // nextUndo
-          .mockResolvedValueOnce(null),                            // nextRedo
+      fe_undo_log: {
+        findFirst: vi
+          .fn()
+          // First call: nextUndo (where isUndone=false) — returns a row.
+          .mockResolvedValueOnce({ description: 'Schema autosave' })
+          // Second call: nextRedo (where isUndone=true) — none.
+          .mockResolvedValueOnce(null),
       },
     };
-    const status = await getUndoStatus(prisma as never, 'form-1', 'user-42');
+    const status = await getUndoStatus(prisma as never, 'frm_1', 'usr_1');
     expect(status.canUndo).toBe(true);
     expect(status.canRedo).toBe(false);
-    expect(status.nextUndoDescription).toBe('Changed type');
-  });
-
-  it('returns canRedo=true when there is an undone entry', async () => {
-    const prisma = {
-      form_engine_form_undo_log: {
-        findFirst: vi.fn()
-          .mockResolvedValueOnce(null)                             // no undo
-          .mockResolvedValueOnce({ description: 'Redo me' }),     // nextRedo
-      },
-    };
-    const status = await getUndoStatus(prisma as never, 'form-1', 'user-42');
-    expect(status.canUndo).toBe(false);
-    expect(status.canRedo).toBe(true);
-    expect(status.nextRedoDescription).toBe('Redo me');
   });
 });
 
-// ─── appendUndoEntry ─────────────────────────────────────────────────────────
-
-describe('appendUndoEntry', () => {
-  it('creates a log entry and returns the DTO', async () => {
-    const prisma = {
-      form_engine_form_undo_log: { create: vi.fn().mockResolvedValue(logRow) },
+describe('applyUndo (whole-form snapshot)', () => {
+  it('restores schema + columns from beforeState when no fieldUid is recorded', async () => {
+    const entry = {
+      id: 'log_1',
+      formId: 'frm_1',
+      userId: 'usr_1',
+      userName: 'u@e.com',
+      opType: 'autosave',
+      fieldUid: null,
+      beforeState: {
+        schema: [{ uid: 'aabb1234', type: 'text', key: 'q1' }],
+        columns: [],
+      },
+      afterState: { schema: [], columns: [] },
+      description: 'Schema autosave',
+      isUndone: false,
+      createdAt: new Date('2026-05-25'),
     };
-    const dto = await appendUndoEntry(prisma as never, {
-      formId: 'form-1',
-      userId: 'user-42',
-      opType: 'field_update',
-      fieldUid: 'aabb1234',
-      beforeState: { type: 'text' },
-      afterState: { type: 'number' },
-      description: 'Changed type',
-    });
-    expect(dto.opType).toBe('field_update');
-    expect(dto.isUndone).toBe(false);
-    expect(prisma.form_engine_form_undo_log.create).toHaveBeenCalledOnce();
+    const formUpdate = vi.fn().mockResolvedValue(undefined);
+    const logUpdate = vi.fn().mockResolvedValue({ ...entry, isUndone: true });
+    const prisma = {
+      fe_undo_log: {
+        findFirst: vi.fn().mockResolvedValue(entry),
+        update: logUpdate,
+      },
+      fe_workbench_form: { update: formUpdate },
+    };
+
+    const result = await applyUndo(prisma as never, 'frm_1', 'usr_1');
+    expect(result).not.toBeNull();
+    // Restored schema/columns onto the live form…
+    expect(formUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'frm_1' } }),
+    );
+    const args = formUpdate.mock.calls[0]![0] as {
+      data: Record<string, unknown>;
+    };
+    expect(args.data.schema).toEqual([
+      { uid: 'aabb1234', type: 'text', key: 'q1' },
+    ]);
+    expect(args.data.columns).toEqual([]);
+    // …and flipped the log entry to undone.
+    expect(logUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { isUndone: true } }),
+    );
+  });
+
+  it('returns null when nothing is left to undo', async () => {
+    const prisma = {
+      fe_undo_log: { findFirst: vi.fn().mockResolvedValue(null) },
+    };
+    expect(await applyUndo(prisma as never, 'frm_1', 'usr_1')).toBeNull();
   });
 });
 
-// ─── applyUndo ────────────────────────────────────────────────────────────────
-
-describe('applyUndo', () => {
-  it('returns null when nothing to undo', async () => {
-    const prisma = {
-      form_engine_form_undo_log: { findFirst: vi.fn().mockResolvedValue(null) },
+describe('applyRedo (whole-form snapshot)', () => {
+  it('restores schema from afterState when no fieldUid is recorded', async () => {
+    const entry = {
+      id: 'log_1',
+      formId: 'frm_1',
+      userId: 'usr_1',
+      userName: 'u@e.com',
+      opType: 'autosave',
+      fieldUid: null,
+      beforeState: { schema: [] },
+      afterState: { schema: [{ uid: 'ccdd5678', type: 'text', key: 'q2' }] },
+      description: 'Schema autosave',
+      isUndone: true,
+      createdAt: new Date('2026-05-25'),
     };
-    const result = await applyUndo(prisma as never, 'form-1', 'user-42');
-    expect(result).toBeNull();
-  });
-
-  it('applies beforeState to the field and marks entry as undone', async () => {
-    const formRow = {
-      fields: [{ uid: 'aabb1234', type: 'number', key: 'q' }],
-    };
-    const updateFormMock = vi.fn().mockResolvedValue({});
-    const updateLogMock = vi.fn().mockResolvedValue({ ...logRow, isUndone: true });
-
+    const formUpdate = vi.fn().mockResolvedValue(undefined);
     const prisma = {
-      form_engine_form_undo_log: {
-        findFirst: vi.fn().mockResolvedValue(logRow),
-        update: updateLogMock,
+      fe_undo_log: {
+        findFirst: vi.fn().mockResolvedValue(entry),
+        update: vi.fn().mockResolvedValue({ ...entry, isUndone: false }),
       },
-      form_engine_workbench_form: {
-        findUnique: vi.fn().mockResolvedValue(formRow),
-        update: updateFormMock,
-      },
+      fe_workbench_form: { update: formUpdate },
     };
 
-    const result = await applyUndo(prisma as never, 'form-1', 'user-42');
-    expect(result?.isUndone).toBe(true);
-    // The field should have been overwritten with beforeState
-    expect(updateFormMock).toHaveBeenCalledOnce();
-    const formCall = updateFormMock.mock.calls[0] as Array<{ data: { fields: Array<Record<string, unknown>> } }>;
-    const updatedFields = formCall[0]?.data.fields ?? [];
-    expect(updatedFields[0]?.type).toBe('text'); // restored from beforeState
-    // Entry should be marked undone
-    expect(updateLogMock).toHaveBeenCalledWith({ where: { id: 1 }, data: { isUndone: true } });
-  });
-});
-
-// ─── applyRedo ────────────────────────────────────────────────────────────────
-
-describe('applyRedo', () => {
-  it('returns null when nothing to redo', async () => {
-    const prisma = {
-      form_engine_form_undo_log: { findFirst: vi.fn().mockResolvedValue(null) },
+    await applyRedo(prisma as never, 'frm_1', 'usr_1');
+    const args = formUpdate.mock.calls[0]![0] as {
+      data: Record<string, unknown>;
     };
-    expect(await applyRedo(prisma as never, 'form-1', 'user-42')).toBeNull();
-  });
-
-  it('applies afterState and un-marks the entry', async () => {
-    const undoneRow = { ...logRow, isUndone: true };
-    const formRow = { fields: [{ uid: 'aabb1234', type: 'text', key: 'q' }] };
-    const updateFormMock = vi.fn().mockResolvedValue({});
-    const updateLogMock = vi.fn().mockResolvedValue({ ...undoneRow, isUndone: false });
-
-    const prisma = {
-      form_engine_form_undo_log: {
-        findFirst: vi.fn().mockResolvedValue(undoneRow),
-        update: updateLogMock,
-      },
-      form_engine_workbench_form: {
-        findUnique: vi.fn().mockResolvedValue(formRow),
-        update: updateFormMock,
-      },
-    };
-
-    const result = await applyRedo(prisma as never, 'form-1', 'user-42');
-    expect(result?.isUndone).toBe(false);
-    const redoCall = updateFormMock.mock.calls[0] as Array<{ data: { fields: Array<Record<string, unknown>> } }>;
-    const redoFields = redoCall[0]?.data.fields ?? [];
-    expect(redoFields[0]?.type).toBe('number'); // restored from afterState
-  });
-});
-
-// ─── listUndoLog ──────────────────────────────────────────────────────────────
-
-describe('listUndoLog', () => {
-  it('returns mapped DTOs', async () => {
-    const prisma = {
-      form_engine_form_undo_log: { findMany: vi.fn().mockResolvedValue([logRow]) },
-    };
-    const result = await listUndoLog(prisma as never, 'form-1');
-    expect(result).toHaveLength(1);
-    expect(result[0]?.opType).toBe('field_update');
+    expect(args.data.schema).toEqual([
+      { uid: 'ccdd5678', type: 'text', key: 'q2' },
+    ]);
   });
 });

@@ -166,7 +166,7 @@ describe('csrf.verifyCsrf', () => {
     const req = new Request('https://example.test/api/auth/refresh', {
       method: 'POST',
       headers: {
-        cookie: 'zn45_csrf=cookie-value',
+        cookie: 'ga10_csrf=cookie-value',
         'x-csrf-token': 'header-value',
       },
     });
@@ -180,7 +180,7 @@ describe('csrf.verifyCsrf', () => {
     const req = new Request('https://example.test/api/auth/refresh', {
       method: 'POST',
       headers: {
-        cookie: 'zn45_csrf=same',
+        cookie: 'ga10_csrf=same',
         'x-csrf-token': 'same',
       },
     });

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Controller } from 'react-hook-form';
-import type { FieldComponentProps } from '../types';
-import { fieldStyles } from '../field-styles';
+import { Button } from 'primereact/button';
+import type { FieldComponentProps, FieldDefinition, ViewComponentProps } from '../types';
+import { ViewSignature } from './view-helpers';
 
-export function Ga10FormsSignature({ field, control, errors, disabled }: FieldComponentProps) {
+function Component({ field, control, errors, disabled }: FieldComponentProps) {
   const invalid = Boolean(errors[field.name]);
   return (
     <Controller
@@ -109,17 +110,39 @@ function SignaturePad({ value, onChange, disabled, invalid }: PadProps) {
   }
 
   return (
-    <div style={fieldStyles.sigWrap}>
+    <div className="form-signature-wrap" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <canvas
         ref={canvasRef}
         width={480}
         height={160}
         aria-invalid={invalid}
-        style={{ ...fieldStyles.sigCanvas, ...(invalid ? fieldStyles.sigCanvasInvalid : {}) }}
+        style={{
+          width: '100%',
+          maxWidth: 480,
+          height: 160,
+          border: `1px solid ${invalid ? 'var(--color-danger)' : 'var(--color-border)'}`,
+          borderRadius: 'var(--radius)',
+          background: '#fff',
+          touchAction: 'none',
+        }}
       />
       {hasSignature && !disabled && (
-        <button type="button" onClick={clear} style={fieldStyles.sigClear}>Clear</button>
+        <Button
+          type="button"
+          label="Clear"
+          severity="secondary"
+          size="small"
+          text
+          onClick={clear}
+          style={{ alignSelf: 'flex-start' }}
+        />
       )}
     </div>
   );
 }
+
+function View({ value }: ViewComponentProps) {
+  return <ViewSignature value={value} />;
+}
+
+export const Ga10FormsSignature: FieldDefinition = { component: Component, viewComponent: View };

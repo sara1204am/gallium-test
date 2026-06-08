@@ -3,7 +3,6 @@
 // the SHA-256 hash.
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
-import { ValidationError } from '@/server/http/errors';
 import { issueTokenSchema } from '@/server/http/schemas/standalone-forms';
 import { issueAccessToken } from '@/server/services/standalone-forms.service';
 

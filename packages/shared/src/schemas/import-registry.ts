@@ -63,3 +63,137 @@ export function getEntityDef(entityType: string): ImportEntityDef | undefined {
 export function getUniqueFields(entityType: string): ImportFieldDef[] {
   return ENTITY_MAP.get(entityType)?.fields.filter((f) => f.unique) ?? [];
 }
+
+// ─── Multi-level import ──────────────────────────────────────────────────────
+export type ImportLevel = 'SINGLE' | 'MULTI';
+export type FkLookupStrategy = 'byId' | 'bySlug' | 'byCode';
+export type DuplicateStrategy = 'skip' | 'overwrite' | 'merge' | 'error';
+export type FileEncoding = 'utf-8' | 'latin1' | 'windows-1252';
+export type ValidationStatus = 'PENDING' | 'VALIDATED' | 'FAILED';
+
+export interface ImportChildDef {
+  entityType: string;
+  label: string;
+  cardinality: '1:1' | '1:N';
+  fkColumn: string;
+  parentLookup: 'id';
+  fkRequiresExistingRecord: boolean;
+  fkLookupStrategy?: FkLookupStrategy;
+}
+
+export interface ImportParentChildDef {
+  parent: { entityType: string; keyColumn: string };
+  child: ImportChildDef;
+  label: string;
+}
+
+export const IMPORT_PARENT_CHILD_PAIRS: ImportParentChildDef[] = [
+  {
+    parent: { entityType: 'beneficiary', keyColumn: 'email' },
+    child: {
+      entityType: 'person_account', label: 'Portal account', cardinality: '1:1',
+      fkColumn: 'beneficiaryId', parentLookup: 'id',
+      fkRequiresExistingRecord: false,
+    },
+    label: 'Beneficiario + cuenta de portal',
+  },
+  {
+    parent: { entityType: 'beneficiary', keyColumn: 'email' },
+    child: {
+      entityType: 'beneficiary_form_assignment', label: 'Form assignment', cardinality: '1:N',
+      fkColumn: 'formDefinitionId', parentLookup: 'id',
+      fkRequiresExistingRecord: true,
+      fkLookupStrategy: 'bySlug',
+    },
+    label: 'Beneficiario + asignación de formulario',
+  },
+  {
+    parent: { entityType: 'office', keyColumn: 'code' },
+    child: {
+      entityType: 'user_office', label: 'Staff assignment', cardinality: '1:N',
+      fkColumn: 'officeId', parentLookup: 'id',
+      fkRequiresExistingRecord: false,
+    },
+    label: 'Oficina + asignación de personal',
+  },
+];
+
+// ─── AI feature toggles (admin settings) ─────────────────────────────────────
+export interface DataImportAiSettings {
+  headerNormalization: boolean;
+  qualityReport: boolean;
+  errorExplanation: boolean;
+  maxInputSampleSize: number;
+  optOutPii: boolean;
+}
+
+export const DEFAULT_AI_SETTINGS: DataImportAiSettings = {
+  headerNormalization: true,
+  qualityReport: true,
+  errorExplanation: true,
+  maxInputSampleSize: 50,
+  optOutPii: false,
+};
+
+// ─── Wizard state machine ───────────────────────────────────────────────────
+export type WizardStep = 'select' | 'upload' | 'mapping' | 'preview' | 'done';
+export type FileFormat = 'csv' | 'xlsx';
+
+// ─── Service contracts (DTOs, shared between web route handlers and worker via JSON) ──
+export interface DataImportRowError {
+  field: string;
+  message: string;
+  code: string;
+}
+
+export interface DataImportRowResult {
+  rowIndex: number;
+  status: 'PENDING' | 'VALIDATED' | 'INVALID' | 'DONE' | 'FAILED';
+  operation?: 'CREATE' | 'UPDATE';
+  entityId?: string;
+  error?: string;
+  fieldErrors?: DataImportRowError[];
+  rawData?: Record<string, unknown> | null;
+  diffJson?: Record<string, { from: unknown; to: unknown }>;
+}
+
+export interface DataImportValidationReport {
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  sampleErrors: DataImportRowError[];
+}
+
+export interface DataImportQualityReport {
+  completeness: Record<string, number>;
+  anomalies: Array<{
+    field: string;
+    type: 'wrong_format' | 'unusual_value' | 'outlier' | 'enum_violation';
+    count: number;
+    examples: string[];
+    suggestion: string;
+  }>;
+  typeCoercion?: Array<{
+    field: string;
+    detectedType: string;
+    sampleValues: string[];
+    suggestedFormat: string;
+  }>;
+  summary: string;
+}
+
+export interface DataImportErrorExplanation {
+  explanations: Array<{
+    pattern: string;
+    affectedRows: number;
+    examples: Array<{
+      rowIndex: number;
+      problematicValue: string;
+      explanation: string;
+      suggestion?: string;
+    }>;
+    fixableAutomatically: boolean;
+    fixSuggestion?: string;
+  }>;
+  overallSummary: string;
+}

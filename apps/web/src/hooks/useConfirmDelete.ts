@@ -7,7 +7,7 @@ export interface DeleteConfirmation {
   onConfirm: () => Promise<void> | void;
   loading: boolean;
   actionLabel?: string;
-  severity?: 'success' | 'info' | 'warning' | 'danger' | 'help' | 'primary' | 'secondary' | 'contrast';
+  severity?: 'secondary' | 'success' | 'info' | 'warning' | 'danger' | 'help' | 'contrast';
 }
 
 export function useConfirmDelete() {

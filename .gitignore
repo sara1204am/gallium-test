@@ -15,8 +15,8 @@ test-results
 storybook-static
 apps/web/e2e/.auth/*.json
 .pnpm-store
-pnpm-lock.yaml
-reqs.md
+# pnpm-lock.yaml intentionally tracked for reproducible CI builds
+tmp/
 
 # OPFS / uploads (dev only)
 apps/web/uploads
@@ -31,4 +31,6 @@ apps/web/public/sw.js
 # Graphify analysis cache (generated artifact)
 graphify-out/
 
-.superpowers/
+# Playwright MCP session artifacts (snapshots, console logs, screenshots)
+.playwright-mcp/
+.png

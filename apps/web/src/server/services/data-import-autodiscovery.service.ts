@@ -1,72 +1,13 @@
 import { Prisma } from '@prisma/client';
-import type { ImportFieldDef, ImportEntityDef, ImportFieldType } from '@ga10/shared/schemas/import-registry';
+import type { ImportFieldDef, ImportEntityDef } from '@ga10/shared/schemas/import-registry';
 import { IMPORTABLE_MODELS } from '@ga10/shared/schemas/import-registry';
-
-const EXCLUDED_FIELDS = new Set([
-  'id', 'createdAt', 'updatedAt', 'password', 'softDelete',
-  'version', 'lastSyncedAt', 'objectField', 'photo',
-  'verificationToken', 'verificationTokenExpiresAt',
-  'emailVerified', 'profileImage',
-  'passwordChangedAt', 'passkeyRecoveryCodesHash', 'passkeyRecoveryGeneratedAt',
-  'firstLoginCompletedAt', 'geocodedAt', 'geocodingProvider',
-  'latitude', 'longitude', 'gravatarHash',
-  'aiMonthlyLimitUsd', 'gpsCoordinates', 'hours',
-  'teacherCt',
-]);
-
-const TYPE_MAP: Record<string, ImportFieldType> = {
-  String: 'string',
-  Int: 'number',
-  Float: 'number',
-  Boolean: 'boolean',
-  DateTime: 'date',
-};
-
-function prismaTypeToImportType(prismaType: string): ImportFieldType {
-  return TYPE_MAP[prismaType] ?? 'string';
-}
-
-function fieldLabel(name: string): string {
-  return name
-    .replace(/([A-Z])/g, ' $1')
-    .replace(/^./, (s) => s.toUpperCase())
-    .replace(/Ct\b/g, '')
-    .trim();
-}
-
-function isImportableField(field: {
-  name: string;
-  kind: string;
-  isId: boolean;
-  hasDefaultValue: boolean;
-}): boolean {
-  if (field.kind !== 'scalar') return false;
-  if (field.isId) return false;
-  if (EXCLUDED_FIELDS.has(field.name)) return false;
-  return true;
-}
-
-function getUniqueFieldNames(modelName: string): Set<string> {
-  const model = Prisma.dmmf.datamodel.models.find((m) => m.name === modelName);
-  if (!model) return new Set();
-
-  const unique = new Set<string>();
-
-  for (const idx of model.uniqueIndexes ?? []) {
-    for (const f of idx.fields) {
-      unique.add(f);
-    }
-  }
-
-  return unique;
-}
-
-function getDocDescription(model: {
-  documentation?: string | null;
-}): string | undefined {
-  if (!model.documentation) return undefined;
-  return model.documentation.split('\n')[0] || undefined;
-}
+import {
+  fieldLabel,
+  getDocDescription,
+  getUniqueFieldNames,
+  isImportableField,
+  prismaTypeToImportType,
+} from './data-import-shared';
 
 export function discoverImportableModels(): ImportEntityDef[] {
   const models = Prisma.dmmf.datamodel.models;

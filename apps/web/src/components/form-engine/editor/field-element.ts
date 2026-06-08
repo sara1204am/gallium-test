@@ -1,8 +1,10 @@
-// Form Engine editor — field-element helpers.
+// Form Engine — Editor field-element helpers.
 //
-// FE-5 (visual schema editor). Pure functions over the `FieldElement[]`
-// schema that the editor mutates. No React, no I/O — kept separate so the
-// reducer-style mutations are unit-testable in isolation.
+// Pure functions over the `FieldElement[]` schema the Editor mutates. No React,
+// no I/O — kept separate so the reducer-style mutations are unit-testable in
+// isolation. Restored from the proven master editor (logic reference) and kept
+// in lockstep with the rebuilt `@ga10/shared` contracts (section sentinel
+// `{ type:'title', text, style:'section' }` + 14-type `LeafField`).
 
 import {
   isLeafField,
@@ -47,31 +49,39 @@ export function generateUid(): string {
   return hex;
 }
 
-/** The leaf field types selectable in the add-field menu, with their icons. */
-export const FIELD_TYPE_CATALOG: ReadonlyArray<{
+/** A leaf field type the add-field menu offers, with its grouping + icon. */
+export interface FieldTypeCatalogEntry {
   type: FormEngineFieldType;
   /** i18n key suffix under `formEngine.editor.fieldType`. */
   labelKey: string;
-  /** Material-symbols icon name. */
+  /** PrimeReact icon class (`pi pi-*`). */
   icon: string;
-}> = [
-  { type: 'text', labelKey: 'text', icon: 'text_fields' },
-  { type: 'textarea', labelKey: 'textarea', icon: 'notes' },
-  { type: 'number', labelKey: 'number', icon: 'tag' },
-  { type: 'select', labelKey: 'select', icon: 'arrow_drop_down_circle' },
-  { type: 'multiselect', labelKey: 'multiselect', icon: 'checklist' },
-  { type: 'radio', labelKey: 'radio', icon: 'radio_button_checked' },
-  { type: 'checkbox', labelKey: 'checkbox', icon: 'check_box' },
-  { type: 'datetime', labelKey: 'datetime', icon: 'calendar_month' },
-  { type: 'rating', labelKey: 'rating', icon: 'star' },
-  { type: 'upload', labelKey: 'upload', icon: 'upload_file' },
-  { type: 'editor', labelKey: 'editor', icon: 'edit_note' },
-  { type: 'message', labelKey: 'message', icon: 'info' },
-  { type: 'calculate', labelKey: 'calculate', icon: 'calculate' },
-  { type: 'hidden', labelKey: 'hidden', icon: 'visibility_off' },
+  /** Add-field menu group (spec §6.6 buckets). */
+  group: 'basic' | 'choice' | 'media' | 'advanced';
+}
+
+/**
+ * The 14 leaf field types selectable in the add-field menu + the field-type
+ * dropdown (spec §6.6), with their PrimeReact icons and add-menu groupings.
+ */
+export const FIELD_TYPE_CATALOG: ReadonlyArray<FieldTypeCatalogEntry> = [
+  { type: 'text', labelKey: 'text', icon: 'pi pi-pencil', group: 'basic' },
+  { type: 'textarea', labelKey: 'textarea', icon: 'pi pi-align-left', group: 'basic' },
+  { type: 'number', labelKey: 'number', icon: 'pi pi-hashtag', group: 'basic' },
+  { type: 'datetime', labelKey: 'datetime', icon: 'pi pi-calendar', group: 'basic' },
+  { type: 'select', labelKey: 'select', icon: 'pi pi-chevron-circle-down', group: 'choice' },
+  { type: 'multiselect', labelKey: 'multiselect', icon: 'pi pi-list-check', group: 'choice' },
+  { type: 'radio', labelKey: 'radio', icon: 'pi pi-circle', group: 'choice' },
+  { type: 'checkbox', labelKey: 'checkbox', icon: 'pi pi-check-square', group: 'choice' },
+  { type: 'rating', labelKey: 'rating', icon: 'pi pi-star', group: 'choice' },
+  { type: 'upload', labelKey: 'upload', icon: 'pi pi-upload', group: 'media' },
+  { type: 'editor', labelKey: 'editor', icon: 'pi pi-file-edit', group: 'media' },
+  { type: 'message', labelKey: 'message', icon: 'pi pi-info-circle', group: 'media' },
+  { type: 'calculate', labelKey: 'calculate', icon: 'pi pi-calculator', group: 'advanced' },
+  { type: 'hidden', labelKey: 'hidden', icon: 'pi pi-eye-slash', group: 'advanced' },
 ];
 
-/** Field types whose options are catalog/inline backed. */
+/** Field types whose options are catalog/inline backed (spec §6.6). */
 export const CHOICE_FIELD_TYPES: ReadonlySet<FormEngineFieldType> = new Set([
   'select',
   'multiselect',
@@ -83,11 +93,17 @@ export function isChoiceField(type: FormEngineFieldType): boolean {
   return CHOICE_FIELD_TYPES.has(type);
 }
 
-/** Material-symbols icon for any element (section or leaf). */
+/** PrimeReact icon class (`pi pi-*`) for any element (section or leaf). */
 export function elementIcon(element: FieldElement): string {
-  if (isSectionSentinel(element)) return 'segment';
+  if (isSectionSentinel(element)) return 'pi pi-bars';
   const entry = FIELD_TYPE_CATALOG.find((e) => e.type === element.type);
-  return entry ? entry.icon : 'help';
+  return entry ? entry.icon : 'pi pi-question-circle';
+}
+
+/** PrimeReact icon class for a bare field type (used by the add-field menu). */
+export function fieldTypeIcon(type: FormEngineFieldType): string {
+  const entry = FIELD_TYPE_CATALOG.find((e) => e.type === type);
+  return entry ? entry.icon : 'pi pi-question-circle';
 }
 
 /**
@@ -125,6 +141,25 @@ export function collectKeys(elements: EditorElement[]): Set<string> {
     if (isLeafField(element)) keys.add(element.key);
   }
   return keys;
+}
+
+/**
+ * Mint a non-colliding copy of a leaf key (`x` → `x_copy`, `x_copy_2`, …) so a
+ * Duplicate never produces a publish-blocking key clash.
+ */
+export function uniqueCopyKey(
+  baseKey: string,
+  existingKeys: ReadonlySet<string>,
+): string {
+  let candidate = `${baseKey}_copy`;
+  if (!existingKeys.has(candidate)) return candidate;
+  let n = 2;
+  candidate = `${baseKey}_copy_${n}`;
+  while (existingKeys.has(candidate)) {
+    n += 1;
+    candidate = `${baseKey}_copy_${n}`;
+  }
+  return candidate;
 }
 
 /** Deep-clone a field element (used by duplicate). */
@@ -167,4 +202,9 @@ export function buildStructureTree(elements: EditorElement[]): StructureNode[] {
 export function displayLabel(element: FieldElement): string {
   if (isSectionSentinel(element)) return element.text || '';
   return element.label || element.key;
+}
+
+/** Read a field's effective required flag from its validators. */
+export function isRequired(element: FieldElement): boolean {
+  return isLeafField(element) ? element.validators?.required === true : false;
 }

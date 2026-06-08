@@ -1,29 +1,32 @@
 /**
  * Form Engine — Component repository
  *
- * Covers `form_engine_component` CRUD plus the count-decorated list used by
- * the project dashboard (serviceCount / catalogCount / formCount /
- * analyzedFormCount). Counts are cheap COUNT queries, not JOINs.
+ * Covers `fe_component` CRUD plus the count-decorated list used by the project
+ * dashboard (serviceCount / catalogCount / formCount / analyzedFormCount).
  *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (GET /components, GET /components/:id, POST /components, PUT /components/:id,
- *    DELETE /components/:id, componentWithCounts helper)
+ * Restored + adapted from master:
+ *   - model `form_engine_component` → `fe_component`;
+ *   - `updatedAt` is now `Float` epoch-ms;
+ *   - `commonFields` + `active` are real columns on the DTO/model now;
+ *   - counts: services/forms from `fe_*`, catalogs from `catalog`
+ *     (scope='project', feComponentId).
  */
 
-import type { PrismaClient } from '@prisma/client';
-import type { FormEngineComponent } from '@ga10/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import type { FieldElement, FormEngineComponent } from '@ga10/shared';
 import { nextRowId } from './uid';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
+
+const nowEpoch = (): number => Date.now();
 
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type ComponentRow = Awaited<
-  ReturnType<PrismaClient['form_engine_component']['findFirst']>
+type ComponentRow = NonNullable<
+  Awaited<ReturnType<PrismaClient['fe_component']['findFirst']>>
 >;
 
-export function componentRowToDto(c: NonNullable<ComponentRow>): FormEngineComponent {
+export function componentRowToDto(c: ComponentRow): FormEngineComponent {
   return {
     id: c.id,
     projectId: c.projectId,
@@ -31,9 +34,12 @@ export function componentRowToDto(c: NonNullable<ComponentRow>): FormEngineCompo
     description: c.description,
     icon: c.icon,
     color: c.color,
-    commonFields: Array.isArray(c.commonFields) ? (c.commonFields as unknown as FormEngineComponent['commonFields']) : [],
+    commonFields: Array.isArray(c.commonFields)
+      ? (c.commonFields as unknown as FieldElement[])
+      : [],
+    active: c.active,
     createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
+    updatedAt: c.updatedAt,
   };
 }
 
@@ -51,14 +57,23 @@ export async function decorateComponentWithCounts(
   component: FormEngineComponent,
 ): Promise<ComponentWithCounts> {
   const client = tx as PrismaClient;
-  const [serviceCount, catalogCount, formCount, analyzedFormCount] = await Promise.all([
-    client.form_engine_service.count({ where: { componentId: component.id } }),
-    client.form_engine_catalog.count({ where: { componentId: component.id } }),
-    client.form_engine_workbench_form.count({ where: { componentId: component.id } }),
-    client.form_engine_workbench_form.count({
-      where: { componentId: component.id, status: 'analyzed' },
-    }),
-  ]);
+  const [serviceCount, catalogCount, formCount, analyzedFormCount] =
+    await Promise.all([
+      client.fe_service.count({ where: { componentId: component.id } }),
+      client.catalog.count({
+        where: { scope: 'project', feComponentId: component.id },
+      }),
+      client.fe_workbench_form.count({
+        where: { componentId: component.id, softDelete: false },
+      }),
+      client.fe_workbench_form.count({
+        where: {
+          componentId: component.id,
+          status: 'analyzed',
+          softDelete: false,
+        },
+      }),
+    ]);
   return { ...component, serviceCount, catalogCount, formCount, analyzedFormCount };
 }
 
@@ -69,7 +84,7 @@ export async function findComponentsByProject(
   tx: Tx,
   projectId: string,
 ): Promise<FormEngineComponent[]> {
-  const rows = await (tx as PrismaClient).form_engine_component.findMany({
+  const rows = await (tx as PrismaClient).fe_component.findMany({
     where: { projectId },
     orderBy: { createdAt: 'asc' },
   });
@@ -91,7 +106,7 @@ export async function findComponentById(
   projectId: string,
   componentId: string,
 ): Promise<FormEngineComponent | null> {
-  const row = await (tx as PrismaClient).form_engine_component.findFirst({
+  const row = await (tx as PrismaClient).fe_component.findFirst({
     where: { id: componentId, projectId },
   });
   return row ? componentRowToDto(row) : null;
@@ -117,10 +132,11 @@ export async function createComponent(
     description?: string;
     icon?: string;
     color?: string;
+    active?: boolean;
   },
 ): Promise<FormEngineComponent> {
   const id = nextRowId('cmp');
-  const row = await (tx as PrismaClient).form_engine_component.create({
+  const row = await (tx as PrismaClient).fe_component.create({
     data: {
       id,
       projectId: data.projectId,
@@ -128,6 +144,8 @@ export async function createComponent(
       description: data.description ?? '',
       icon: data.icon ?? '',
       color: data.color ?? '',
+      active: data.active ?? true,
+      updatedAt: nowEpoch(),
     },
   });
   return componentRowToDto(row);
@@ -142,18 +160,22 @@ export async function updateComponent(
     description: string;
     icon: string;
     color: string;
+    active: boolean;
     commonFields: unknown[];
   }>,
 ): Promise<FormEngineComponent> {
-  const row = await (tx as PrismaClient).form_engine_component.update({
+  const row = await (tx as PrismaClient).fe_component.update({
     where: { id },
     data: {
       ...(data.name !== undefined && { name: data.name }),
       ...(data.description !== undefined && { description: data.description }),
       ...(data.icon !== undefined && { icon: data.icon }),
       ...(data.color !== undefined && { color: data.color }),
-      ...(data.commonFields !== undefined && { commonFields: data.commonFields as never }),
-      updatedAt: new Date(),
+      ...(data.active !== undefined && { active: data.active }),
+      ...(data.commonFields !== undefined && {
+        commonFields: data.commonFields as Prisma.InputJsonValue,
+      }),
+      updatedAt: nowEpoch(),
     },
   });
   return componentRowToDto(row);
@@ -165,15 +187,15 @@ export async function deleteComponent(
   projectId: string,
   componentId: string,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_component.deleteMany({
+  await (tx as PrismaClient).fe_component.deleteMany({
     where: { id: componentId, projectId },
   });
 }
 
 /**
- * Active-component filter: find the component currently selected on the
- * project for package building. Returns null when the project has no
- * activeComponentId or when the referenced component no longer exists.
+ * Active-component filter: find the component currently selected on the project
+ * for package building. Returns null when the project has no activeComponentId
+ * or when the referenced component no longer exists.
  */
 export async function findActiveComponent(
   tx: Tx,

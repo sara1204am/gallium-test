@@ -1,143 +1,164 @@
 'use client';
 
-// Form Engine — workbench detail pane.
+// Form Engine — Workbench detail panel (spec §5, right column).
 //
-// The right-hand detail of the workbench master-detail. For a selected form it
-// shows: header (title / status), the ingest pipeline, the AI-analyze trigger,
-// and a link into the visual editor (FE-5 route). The deep field-editing UI
-// itself lives in FE-5; this pane is the workbench-side summary + entry point.
+// Faithful port of the prototype's right detail (tmp/form_engine/src/workbench.jsx).
+// Three stacked warm surface cards (sticky to the viewport):
+//   1. Header card     — title + StatusBadge + meta line (mono uid · filename ·
+//      size · v{currentVersion}) + a primary "Open in editor" button.
+//   2. Pipeline card   — "INGEST PIPELINE" eyebrow + the 5-step IngestPipeline
+//      tracker, then a `<dl>` of detected metadata (document type, languages,
+//      AI confidence, fields in schema).
+//   3. Re-analyze card — soft accent→pink gradient with a cloud tile, copy,
+//      and a Re-analyze action (wired Phase 8b via `useAnalyzeWorkbenchForm`).
+//
+// The editor link resolves by `uid` (the stable identity) when present, falling
+// back to `id` only when a form has no uid yet. Live ingest progress (Phase 8b)
+// arrives via the `progress` prop fed by the Workbench's WS subscription, and
+// advances both the IngestPipeline status and a slim progress bar under it.
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { WorkbenchForm } from '@ga10/shared';
-import { AnalyzeTrigger } from '../upload/AnalyzeTrigger';
-import { FormStatusBadge } from './FormStatusBadge';
-import { IngestPipeline } from './IngestPipeline';
+import { Button } from 'primereact/button';
+import { ProgressBar } from 'primereact/progressbar';
+import type { WorkbenchForm, WorkbenchFormStatus } from '@ga10/shared';
+import { StatusBadge } from '../ui/StatusBadge';
+import { IngestPipeline } from '../ui/IngestPipeline';
+import { Card } from '../ui/Card';
+import { useAnalyzeWorkbenchForm } from '../hooks/useFormEngine';
+import type { IngestProgress } from '../hooks/useWorkbenchIngestProgress';
+import { PivotStatusBadge } from '../dashboard/PivotStatusBadge';
 
-interface WorkbenchDetailProps {
+export interface WorkbenchDetailProps {
   form: WorkbenchForm;
+  /** Live ingest progress for this form (from the Workbench WS subscription). */
+  progress?: IngestProgress;
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1_048_576) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1_048_576).toFixed(1)} MB`;
+/** Human-readable byte size (e.g. `93.0 KB`). */
+function formatSize(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  const value = bytes / 1024 ** i;
+  return `${i === 0 ? value : value.toFixed(1)} ${units[i]}`;
 }
 
-export function WorkbenchDetail({ form }: WorkbenchDetailProps) {
+export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
   const t = useTranslations('formEngine.workbench');
-  const canEdit = form.status === 'ready' || form.status === 'approved';
+  const tPipe = useTranslations('formEngine.pipeline');
+  const analyze = useAnalyzeWorkbenchForm();
+
+  // Editor link keys off the stable uid; fall back to the row id when absent.
+  const editorKey = form.uid ?? form.id;
+  const languages = (form.detectedLanguages ?? []).join(', ').toUpperCase();
+  const confidence =
+    form.confidence != null ? `${Math.round(form.confidence * 100)}%` : t('notDetected');
+
+  // A run is active when live WS progress exists (without an error) or the DB
+  // row is mid-analysis. The pipeline status prefers the live WS status so it
+  // advances ahead of the 3s poll.
+  const liveStatus = progress && !progress.error ? progress.status : undefined;
+  const pipelineStatus: WorkbenchFormStatus = (liveStatus ?? form.status) as WorkbenchFormStatus;
+  const isAnalyzing =
+    (!!progress && !progress.error) ||
+    form.status === 'analyzing' ||
+    analyze.isPending;
+
+  function handleReanalyze() {
+    analyze.mutate(form.id);
+  }
 
   return (
-    <section data-testid="fe-workbench-detail" style={styles.wrap}>
-      <header style={styles.header}>
-        <div style={{ minWidth: 0 }}>
-          <div style={styles.titleRow}>
-            <h2 style={styles.title}>{form.title}</h2>
-            <FormStatusBadge status={form.status} />
+    <div className="fe-wb-detail">
+      {/* 1 — Header card */}
+      <Card>
+        <div className="fe-wb-detail-head">
+          <div className="fe-wb-detail-head-body">
+            <div className="fe-wb-detail-title-row">
+              <h2 className="fe-wb-detail-title">{form.title}</h2>
+              <StatusBadge status={form.status} />
+              <PivotStatusBadge formDefinitionId={form.id} />
+            </div>
+            <p className="fe-wb-detail-meta">
+              {form.uid && <span className="fe-mono">{form.uid}</span>}
+              {form.uid && form.fileName && (
+                <span className="fe-wb-detail-meta-sep" aria-hidden>
+                  ·
+                </span>
+              )}
+              {form.fileName && <span>{form.fileName}</span>}
+              {form.fileSize > 0 && (
+                <>
+                  <span className="fe-wb-detail-meta-sep" aria-hidden>
+                    ·
+                  </span>
+                  <span>{formatSize(form.fileSize)}</span>
+                </>
+              )}
+              <span className="fe-wb-detail-meta-sep" aria-hidden>
+                ·
+              </span>
+              <span>{t('metaVersion', { version: form.currentVersion })}</span>
+            </p>
           </div>
-          <p style={styles.meta}>
-            <code style={styles.code}>{form.formId}</code>
-            {form.uid && <code style={styles.code}>{form.uid}</code>}
-            <span>·</span>
-            <span>{form.fileName}</span>
-            <span>·</span>
-            <span>{formatBytes(form.fileSize)}</span>
-            <span>·</span>
-            <span>
-              {t('versionLabel', { version: form.currentVersion })}
+          <Link
+            href={`/admin/form-engine/editor/${encodeURIComponent(editorKey)}`}
+            className="p-button p-component fe-wb-detail-open"
+          >
+            <span className="p-button-icon p-button-icon-left pi pi-pencil" aria-hidden />
+            <span className="p-button-label">{t('openInEditor')}</span>
+          </Link>
+        </div>
+      </Card>
+
+      {/* 2 — Pipeline + detected metadata card */}
+      <Card className="fe-wb-pipeline-card">
+        <h3 className="fe-wb-pipeline-heading">{tPipe('title')}</h3>
+        <IngestPipeline status={pipelineStatus} />
+        {progress && !progress.error && (
+          <div className="fe-wb-pipeline-progress" role="status">
+            <span className="fe-wb-pipeline-stage">
+              {tPipe(`stage.${progress.stage}`)}
             </span>
+            <ProgressBar value={progress.progress} showValue={false} />
+          </div>
+        )}
+        {progress?.error && (
+          <p className="fe-wb-pipeline-error" role="alert">
+            {t('analyzeFailed', { error: progress.error })}
           </p>
+        )}
+        <dl className="fe-wb-detected">
+          <dt>{tPipe('detectedType')}</dt>
+          <dd>{form.detectedType ?? t('notDetected')}</dd>
+          <dt>{tPipe('detectedLanguages')}</dt>
+          <dd>{languages || t('notDetected')}</dd>
+          <dt>{tPipe('confidence')}</dt>
+          <dd>{confidence}</dd>
+          <dt>{tPipe('fieldCount')}</dt>
+          <dd>{tPipe('fields', { count: form.fieldCount })}</dd>
+        </dl>
+      </Card>
+
+      {/* 3 — Re-analyze card (soft accent→pink gradient) */}
+      <div className="fe-wb-reanalyze">
+        <div className="fe-wb-reanalyze-tile" aria-hidden>
+          <i className="pi pi-sparkles" />
         </div>
-        {/* Opens the visual schema editor at admin/form-engine/editor/[formUid]. */}
-        <Link
-          href={`/admin/form-engine/editor/${encodeURIComponent(form.uid ?? form.id)}`}
-          aria-disabled={!canEdit}
-          tabIndex={canEdit ? 0 : -1}
-          style={{
-            ...styles.editBtn,
-            ...(canEdit ? {} : styles.editBtnDisabled),
-          }}
-        >
-          <i className="pi pi-pencil" /> {t('openEditor')}
-        </Link>
-      </header>
-
-      <IngestPipeline form={form} />
-
-      <AnalyzeTrigger form={form} />
-
-      {form.note && (
-        <div style={styles.noteBox}>
-          <span style={styles.noteLabel}>{t('noteLabel')}</span>
-          <p style={styles.noteText}>{form.note}</p>
+        <div className="fe-wb-reanalyze-main">
+          <h3 className="fe-wb-reanalyze-heading">{t('reanalyzeHeading')}</h3>
+          <p className="fe-wb-reanalyze-desc">{t('reanalyzeDescription')}</p>
         </div>
-      )}
-
-      {form.reviewerApproved && (
-        <p style={styles.reviewer}>
-          <i className="pi pi-verified" />{' '}
-          {t('reviewerApproved', {
-            by: form.reviewerApprovedBy ?? '—',
-          })}
-        </p>
-      )}
-    </section>
+        <Button
+          className="fe-wb-reanalyze-btn"
+          icon="pi pi-refresh"
+          label={isAnalyzing ? t('reanalyzeBusy') : t('reanalyzeButton')}
+          onClick={handleReanalyze}
+          loading={analyze.isPending}
+          disabled={isAnalyzing}
+        />
+      </div>
+    </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrap: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 },
-  header: {
-    display: 'flex',
-    gap: 12,
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  titleRow: { display: 'flex', alignItems: 'center', gap: 10 },
-  title: { margin: 0, fontSize: 18, fontWeight: 600 },
-  meta: {
-    margin: '4px 0 0',
-    fontSize: 12,
-    color: 'var(--color-muted)',
-    display: 'flex',
-    gap: 6,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
-  code: { fontSize: 11 },
-  editBtn: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 6,
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    padding: '8px 14px',
-    fontSize: 13,
-    fontWeight: 500,
-    textDecoration: 'none',
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-  },
-  editBtnDisabled: { opacity: 0.5, pointerEvents: 'none' },
-  noteBox: {
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: 12,
-  },
-  noteLabel: {
-    fontSize: 11,
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    color: 'var(--color-muted)',
-  },
-  noteText: { margin: '4px 0 0', fontSize: 13 },
-  reviewer: {
-    margin: 0,
-    fontSize: 13,
-    color: 'var(--color-success, #16a34a)',
-  },
-};

@@ -17,7 +17,6 @@ test.describe('Beneficiaries CRUD', () => {
 
   test('create a beneficiary and see it in the list', async ({ page }) => {
     await page.goto('/beneficiaries/new');
-    // Fill required first name field (label varies by form definition)
     const firstNameInput = page.getByLabel(/first.?name|nombre/i).first();
     if (await firstNameInput.isVisible()) {
       await firstNameInput.fill('E2E Test User');
@@ -26,20 +25,41 @@ test.describe('Beneficiaries CRUD', () => {
     if (await lastNameInput.isVisible()) {
       await lastNameInput.fill('Playwright');
     }
-    await page.getByRole('button', { name: /submit|save|guardar/i }).click();
-    // On success, the page should navigate away from /new
-    await page.waitForURL((url) => !url.pathname.endsWith('/new'), { timeout: 15_000 });
-    await expect(page).not.toHaveURL(/\/new$/);
+    const emailInput = page.getByLabel(/email/i).first();
+    if (await emailInput.isVisible()) {
+      await emailInput.fill(`e2e-test-${Date.now()}@playwright.test`);
+    }
+    const usernameInput = page.getByLabel(/username/i).first();
+    if (await usernameInput.isVisible()) {
+      await usernameInput.fill(`e2e_${Date.now()}`);
+    }
+    const passwordInput = page.getByLabel(/password/i).first();
+    if (await passwordInput.isVisible()) {
+      await passwordInput.fill('Playwright@Test12345!');
+    }
+
+    // Intercept the API call to confirm submission
+    const responsePromise = page.waitForResponse((resp) =>
+      resp.url().includes('/api/beneficiaries') && resp.request().method() === 'POST',
+      { timeout: 15_000 }
+    );
+    await page.getByRole('button', { name: /submit|save|guardar|create/i }).click();
+    const response = await responsePromise;
+    // Accept 201 (created) — form submitted successfully
+    expect(response.status()).toBe(201);
   });
 
   test('search filters the beneficiary list', async ({ page }) => {
     await page.goto('/beneficiaries');
     await page.getByRole('searchbox', { name: 'Search' }).fill('E2E Test User');
-    // Wait for debounce + data reload
-    await page.waitForTimeout(400);
+    // Wait for debounce + data reload (network idle)
+    await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
+    await page.waitForTimeout(500);
     // Either results appear or "no results" state renders
-    const hasResults = await page.getByText('E2E Test User').isVisible().catch(() => false);
-    const hasEmpty = await page.getByText(/no results|sin resultados/i).isVisible().catch(() => false);
+    const resultsCount = await page.getByRole('row').count();
+    // header row counts as 1; more than 1 means data rows are shown
+    const hasResults = resultsCount > 1;
+    const hasEmpty = await page.getByText(/no results found|no results|sin resultados/i).isVisible().catch(() => false);
     expect(hasResults || hasEmpty).toBeTruthy();
   });
 

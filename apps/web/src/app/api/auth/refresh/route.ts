@@ -1,10 +1,34 @@
+// POST /api/auth/refresh — Sync v2 (F4, AUTH-003) silent-refresh endpoint.
+//
+// Rotates the opaque, DB-backed refresh token (AUTH-002) and mints a fresh
+// 15-min access JWT. On any sign of reuse/compromise the whole token family is
+// revoked server-side and the refresh cookie is cleared so the client falls
+// through to `session_expired`.
+//
+// CSRF: this route deliberately does NOT require the double-submit header. It
+// is reached by the silent-refresh interceptor (lib/auth/refresh-client.ts)
+// which has no CSRF token to echo when the access JWT has already expired. The
+// control here is the httpOnly opaque refresh cookie (unreadable by JS) +
+// SameSite=Lax (a cross-site form/img POST cannot carry it on a top-level
+// navigation) + single-use rotation with family revocation. Documented in
+// 15-RUNBOOK §CSRF.
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildContext, extractIp } from '@/server/http/context';
 import { fromHttpError, json } from '@/server/http/response';
 import { HttpError, UnauthorizedError } from '@/server/http/errors';
-import { verifyCsrf } from '@/server/auth/csrf';
-import { COOKIE_NAMES, accessCookie, csrfCookie, refreshCookie } from '@/server/auth/cookies';
-import { refresh } from '@/server/services/auth.service';
+import {
+  COOKIE_NAMES,
+  accessCookie,
+  clearCookie,
+  csrfCookie,
+  opaqueRefreshCookie,
+} from '@/server/auth/cookies';
+import {
+  CompromiseDetectedError,
+  rotateRefreshToken,
+} from '@/server/services/auth-refresh.service';
+import { issueAccessForUser } from '@/server/services/auth.service';
+import { consumeRateLimit } from '@/server/http/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,19 +36,30 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: NextRequest) {
   const ctx = buildContext({ ip: extractIp(req) });
   try {
-    verifyCsrf(req);
+    // Modest per-IP limit — a healthy client refreshes a few times an hour.
+    await consumeRateLimit(ctx.redis, { name: 'refresh', points: 30, duration: 60 }, ctx.ip);
 
-    const refreshToken = req.cookies.get(COOKIE_NAMES.refresh)?.value;
-    if (!refreshToken) throw new UnauthorizedError('refresh_missing');
+    const old = req.cookies.get(COOKIE_NAMES.refresh)?.value;
+    if (!old) throw new UnauthorizedError('refresh_missing');
 
-    const result = await refresh(ctx, refreshToken);
+    const rotated = await rotateRefreshToken(ctx.prisma, old, {
+      userAgent: req.headers.get('user-agent') ?? '',
+      ip: ctx.ip,
+    });
 
-    const res = json({ user: result.user });
-    res.cookies.set(accessCookie(result.tokens.access));
-    res.cookies.set(refreshCookie(result.tokens.refresh));
-    res.cookies.set(csrfCookie(result.tokens.csrf));
+    const { user, access, csrf } = await issueAccessForUser(ctx, rotated.userId);
+
+    const res = json({ user });
+    res.cookies.set(accessCookie(access));
+    res.cookies.set(opaqueRefreshCookie(rotated.token, rotated.expiresAt));
+    res.cookies.set(csrfCookie(csrf));
     return res;
   } catch (e) {
+    if (e instanceof CompromiseDetectedError) {
+      const res = NextResponse.json({ error: { code: 'refresh_compromised' } }, { status: 401 });
+      res.cookies.set(clearCookie(COOKIE_NAMES.refresh, '/api/auth'));
+      return res;
+    }
     if (e instanceof HttpError) return fromHttpError(e);
     ctx.logger.error({ err: e }, 'refresh: unexpected error');
     return NextResponse.json({ error: { code: 'internal' } }, { status: 500 });

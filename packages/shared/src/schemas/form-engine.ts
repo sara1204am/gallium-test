@@ -1,53 +1,31 @@
-// Form Engine — shared Zod schemas.
+// Form Engine — shared Zod schemas (Phase 2a rebuild).
 //
-// Produced by FE-0 (Form Engine → Gallium integration). Client and server
-// share these: the React editor validates with them via @hookform/resolvers,
-// the Route Handlers parse request bodies with them, and the package builder
-// validates the publish artifact against `formEnginePackageSchema`.
+// Client and server share these: the React editor validates with them via
+// @hookform/resolvers, the Route Handlers parse request bodies with them, and
+// the publish pipeline validates the artifact against `formEnginePackageSchema`.
 //
 // Every schema here mirrors a type in `../types/form-engine.ts`. The exported
-// `*Type` aliases are `z.infer` of the schemas and are structurally
-// compatible with the hand-written types in that file — both files are kept
-// in lockstep.
+// `*Type` aliases are `z.infer` of the schemas and are structurally compatible
+// with the hand-written types there — both files are kept in lockstep.
 //
 // ───────────────────────────────────────────────────────────────────────────
-// `.ga10form` RECONCILIATION DECISION (PLAN §5, risk R4)
+// `.ga10form` RECONCILIATION DECISION (package vs marketplace envelope)
 // ───────────────────────────────────────────────────────────────────────────
-// The PLAN says "the package format IS the `.ga10form` format" and asks for
-// ONE canonical schema. Investigation found that the name `.ga10form` is
-// currently used for TWO genuinely different artifacts:
+// The name `.ga10form` is used for TWO genuinely different artifacts:
 //
-//   1. The EXISTING marketplace `.ga10form` — `ga10formSchema` in
-//      `apps/web/src/server/http/schemas/marketplace.ts`. It is a
-//      SINGLE-FORM transfer envelope: `{ schemaVersion: 1, listing, form,
-//      fieldConfigs[] }`. It moves one `form_definition` (+ its v3 field
-//      configs) between Gallium instances via the Marketplace import/export.
+//   1. The marketplace `.ga10form` — `ga10formSchema` in
+//      `apps/web/src/server/http/schemas/marketplace.ts`. A SINGLE-FORM
+//      transfer envelope: `{ schemaVersion: 1, listing, form, fieldConfigs[] }`.
+//      It moves one `form_definition` between Gallium instances.
 //
 //   2. The Form Engine PACKAGE (this file, `formEnginePackageSchema`) — a
 //      MULTI-form publish artifact: `{ package, services[], forms[],
-//      catalogs[], i18n }` (integration-guide §4, package format v0.4.x).
-//      It is the output of "Publish" and is applied in-process to the
-//      runtime tables.
+//      catalogs[], i18n }`. The output of "Publish to runtime".
 //
-// These are not the same shape and cannot be collapsed into one schema
-// without breaking either Marketplace import/export or the publish artifact.
-//
-// DECISION: KEPT SEPARATE, with a single canonical home per artifact.
-//   - The Form Engine PACKAGE schema is canonical and lives ONLY here
-//     (`formEnginePackageSchema`). FE-3 (package builder + publish) and any
-//     future Marketplace/Standalone publish-of-a-package path import it from
-//     `@ga10/shared` — there is exactly one package schema in the repo.
-//   - The marketplace single-form `.ga10form` envelope stays as-is in
-//     `marketplace.ts`; it is a different concern (one form, not a package)
-//     and predates Form Engine. It is NOT duplicated here.
-//   - To remove the naming collision, downstream agents should treat the
-//     Form Engine artifact as the "Form Engine package" (extension may stay
-//     `.ga10form` for the file, but the schema name is unambiguous). FE-INT
-//     should note this in `DATA_MODEL.md` when re-pointing Marketplace at the
-//     new upstream.
-//
-// Net: ONE canonical schema PER artifact, no drift, no duplicate package
-// shape. Risk R4 is resolved by disambiguation rather than a forced merge.
+// DECISION: KEPT SEPARATE, one canonical home per artifact. The Form Engine
+// PACKAGE schema is canonical and lives ONLY here — there is exactly one
+// package schema in the repo. The marketplace single-form envelope stays in
+// `marketplace.ts`; it is a different concern (one form, not a package).
 // ───────────────────────────────────────────────────────────────────────────
 
 import { z } from 'zod';
@@ -95,8 +73,23 @@ export const fieldOptionSchema = z
     value: z.string(),
     label: z.string(),
     uid: uidSchema.optional(),
+    deprecated: z.boolean().optional(),
+    deprecatedAt: z.string().optional(),
+    deprecatedReason: z.string().optional(),
+    score: z.number().optional(),
   })
   .strict();
+
+export const fieldTranslationsSchema = z.record(
+  z
+    .object({
+      label: z.string().optional(),
+      placeholder: z.string().optional(),
+      helpText: z.string().optional(),
+      validationMessages: z.record(z.string()).optional(),
+    })
+    .strict(),
+);
 
 export const leafFieldSchema = z
   .object({
@@ -118,6 +111,33 @@ export const leafFieldSchema = z
     formats: z.array(z.string()).optional(),
     text: z.string().optional(),
     severity: z.enum(['info', 'warn', 'error', 'success']).optional(),
+    deprecated: z.boolean().optional(),
+    deprecatedAt: z.string().optional(),
+    deprecatedReason: z.string().optional(),
+    translations: fieldTranslationsSchema.optional(),
+    dependsOn: z
+      .object({ field: z.string(), via: z.string().optional() })
+      .strict()
+      .optional(),
+    pdf: z.object({ hidden: z.boolean().optional() }).strict().optional(),
+    /**
+     * Extra per-type settings authored via the Settings tab (placeholder, mask,
+     * rows, requireUpper, …). Open-shaped — keys come from the per-type config
+     * tables in the editor.
+     */
+    settings: z.record(z.unknown()).optional(),
+    /** Per-field label cosmetics authored via the Style tab. */
+    style: z
+      .object({
+        labelWeight: z.enum(['regular', 'medium', 'bold']).optional(),
+        labelCase: z.enum(['normal', 'upper', 'small-caps']).optional(),
+        labelColor: z
+          .enum(['default', 'muted', 'accent', 'success', 'warning', 'danger'])
+          .optional(),
+        labelIcon: z.string().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -138,6 +158,34 @@ export const fieldElementSchema = z.union([
   leafFieldSchema,
 ]);
 
+// ─── Table columns & choice lists ────────────────────────────────────────────
+
+export const columnTypeSchema = z.enum(['text', 'number', 'date', 'boolean', 'select']);
+
+export const columnDefSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1).max(120),
+    type: columnTypeSchema,
+    linkedFieldKeys: z.array(z.string()),
+  })
+  .strict();
+
+/** Back-compat alias for `columnDefSchema` (master called it tableColumnDef). */
+export const tableColumnDefSchema = columnDefSchema;
+
+export const choiceListMetaEntrySchema = z
+  .object({
+    uid: uidSchema.optional(),
+    backfilled: z.boolean().optional(),
+    type: z.string().optional(),
+    catalogId: z.string().optional(),
+  })
+  .strict();
+
+/** A single inline choice list. */
+export const choiceListSchema = z.array(fieldOptionSchema);
+
 // ─── Workbench form ──────────────────────────────────────────────────────────
 
 export const workbenchFormStatusSchema = z.enum([
@@ -153,23 +201,13 @@ export const formEngineFormRoleSchema = z.enum([
   'common-fields',
 ]);
 
-export const choiceListMetaEntrySchema = z
+export const formPdfSettingsSchema = z
   .object({
-    uid: uidSchema.optional(),
-    backfilled: z.boolean().optional(),
-    type: z.string().optional(),
-    catalogId: z.string().optional(),
-  })
-  .strict();
-
-export const columnTypeSchema = z.enum(['text', 'number', 'date', 'boolean', 'select']);
-
-export const tableColumnDefSchema = z
-  .object({
-    id: z.string().min(1),
-    name: z.string().min(1).max(120),
-    type: columnTypeSchema,
-    linkedFieldKeys: z.array(z.string()),
+    logoPath: z.string().optional(),
+    headerTitle: z.string().optional(),
+    footerNote: z.string().optional(),
+    pageSize: z.string().optional(),
+    orientation: z.enum(['portrait', 'landscape']).optional(),
   })
   .strict();
 
@@ -178,7 +216,6 @@ export const workbenchFormSchema = z
     id: z.string(),
     projectId: z.string(),
     componentId: z.string().nullable(),
-    serviceId: z.string().nullable(),
     formId: z.string(),
     title: z.string(),
     titleI18n: i18nMapSchema.nullable(),
@@ -189,52 +226,25 @@ export const workbenchFormSchema = z
     fileKey: z.string().nullable(),
     status: workbenchFormStatusSchema,
     serviceGroup: z.string().nullable(),
-    fields: z.array(fieldElementSchema),
-    columns: z.array(tableColumnDefSchema).optional(),
-    choiceLists: z.record(z.array(fieldOptionSchema)),
+    schema: z.array(fieldElementSchema),
+    columns: z.array(columnDefSchema),
+    choiceLists: z.record(choiceListSchema),
     choiceListMeta: z.record(choiceListMetaEntrySchema),
     detectedType: z.string().nullable(),
     detectedLanguages: z.array(z.string()).nullable(),
     confidence: z.number().nullable(),
+    fieldCount: z.number().int().nonnegative(),
     analyzeError: z.string().nullable(),
-    schema: z.array(fieldElementSchema).nullable(),
     role: formEngineFormRoleSchema,
+    pdfSettings: formPdfSettingsSchema.nullable(),
     currentVersion: z.number().int().nonnegative(),
     reviewerApproved: z.boolean(),
     reviewerApprovedAt: z.string().nullable(),
     reviewerApprovedBy: z.string().nullable(),
     note: z.string().nullable(),
+    softDelete: z.boolean(),
     createdAt: z.string(),
-    updatedAt: z.string(),
-  })
-  .strict();
-
-// ─── Catalog ─────────────────────────────────────────────────────────────────
-
-export const catalogOptionSchema = z
-  .object({
-    uid: uidSchema,
-    value: z.string(),
-    label: i18nMapSchema,
-    order: z.number().int().optional(),
-  })
-  .strict();
-
-export const formEngineCatalogSchema = z
-  .object({
-    id: z.string(),
-    projectId: z.string(),
-    componentId: z.string().nullable(),
-    name: z.string(),
-    description: z.string(),
-    uid: uidSchema.nullable(),
-    options: z.array(catalogOptionSchema),
-    aliases: z.array(z.string()),
-    editable: z.boolean(),
-    title: z.string().nullable(),
-    note: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
+    updatedAt: z.number(),
   })
   .strict();
 
@@ -247,7 +257,6 @@ export const formEngineServiceSchema = z
     componentId: z.string().nullable(),
     name: z.string(),
     description: z.string(),
-    sharedFields: z.array(fieldElementSchema),
     isDefault: z.boolean(),
     color: z.string().nullable(),
     icon: z.string().nullable(),
@@ -257,7 +266,7 @@ export const formEngineServiceSchema = z
     descriptionI18n: i18nMapSchema.nullable(),
     formIds: z.array(z.string()),
     createdAt: z.string(),
-    updatedAt: z.string(),
+    updatedAt: z.number(),
   })
   .strict();
 
@@ -272,8 +281,9 @@ export const formEngineComponentSchema = z
     icon: z.string(),
     color: z.string(),
     commonFields: z.array(fieldElementSchema),
+    active: z.boolean(),
     createdAt: z.string(),
-    updatedAt: z.string(),
+    updatedAt: z.number(),
   })
   .strict();
 
@@ -289,7 +299,41 @@ export const formEngineProjectSchema = z
     defaultLanguage: z.string(),
     activeComponentId: z.string().nullable(),
     createdAt: z.string(),
-    updatedAt: z.string(),
+    updatedAt: z.number(),
+  })
+  .strict();
+
+// ─── Versioning & undo ───────────────────────────────────────────────────────
+
+export const formEngineFormVersionSchema = z
+  .object({
+    id: z.string(),
+    formId: z.string(),
+    version: z.number().int(),
+    schema: z.array(fieldElementSchema),
+    columns: z.array(columnDefSchema),
+    choiceLists: z.record(choiceListSchema),
+    label: z.string().nullable(),
+    notes: z.string(),
+    changeSummary: z.record(z.unknown()).nullable(),
+    createdAt: z.string(),
+    createdBy: z.string().nullable(),
+  })
+  .strict();
+
+export const formEngineFormUndoLogEntrySchema = z
+  .object({
+    id: z.string(),
+    formId: z.string(),
+    userId: z.string().nullable(),
+    userName: z.string().nullable(),
+    opType: z.string(),
+    fieldUid: uidSchema.nullable(),
+    beforeState: z.record(z.unknown()).nullable(),
+    afterState: z.record(z.unknown()).nullable(),
+    description: z.string(),
+    isUndone: z.boolean(),
+    createdAt: z.string(),
   })
   .strict();
 
@@ -368,9 +412,8 @@ export const packageWarningsSchema = z
   .strict();
 
 /**
- * The canonical Form Engine package schema — the publish artifact.
- * This is the ONE canonical package schema in the repo (see the
- * reconciliation note above).
+ * The canonical Form Engine package schema — the publish artifact. This is the
+ * ONE canonical package schema in the repo (see the reconciliation note above).
  */
 export const formEnginePackageSchema = z
   .object({
@@ -383,37 +426,6 @@ export const formEnginePackageSchema = z
   })
   .strict();
 
-// ─── Versioning & undo ───────────────────────────────────────────────────────
-
-export const formEngineFormVersionSchema = z
-  .object({
-    id: z.number().int(),
-    formId: z.string(),
-    version: z.number().int(),
-    fields: z.array(fieldElementSchema),
-    choiceLists: z.record(z.array(fieldOptionSchema)),
-    changeSummary: z.record(z.unknown()).nullable(),
-    notes: z.string(),
-    savedAt: z.string(),
-  })
-  .strict();
-
-export const formEngineFormUndoLogEntrySchema = z
-  .object({
-    id: z.number().int(),
-    formId: z.string(),
-    userId: z.string().nullable(),
-    userName: z.string().nullable(),
-    createdAt: z.string(),
-    opType: z.string(),
-    fieldUid: uidSchema.nullable(),
-    beforeState: z.record(z.unknown()).nullable(),
-    afterState: z.record(z.unknown()).nullable(),
-    description: z.string(),
-    isUndone: z.boolean(),
-  })
-  .strict();
-
 // ─── Inferred type aliases ───────────────────────────────────────────────────
 // `z.infer` aliases for the schemas above. Structurally compatible with the
 // hand-written types in `../types/form-engine.ts`; prefer importing the named
@@ -422,11 +434,13 @@ export const formEngineFormUndoLogEntrySchema = z
 export type I18nMapSchemaType = z.infer<typeof i18nMapSchema>;
 export type FieldValidatorsSchemaType = z.infer<typeof fieldValidatorsSchema>;
 export type FieldOptionSchemaType = z.infer<typeof fieldOptionSchema>;
+export type FieldTranslationsSchemaType = z.infer<typeof fieldTranslationsSchema>;
 export type LeafFieldSchemaType = z.infer<typeof leafFieldSchema>;
 export type SectionSentinelSchemaType = z.infer<typeof sectionSentinelSchema>;
 export type FieldElementSchemaType = z.infer<typeof fieldElementSchema>;
+export type ColumnDefSchemaType = z.infer<typeof columnDefSchema>;
+export type ChoiceListMetaEntrySchemaType = z.infer<typeof choiceListMetaEntrySchema>;
 export type WorkbenchFormSchemaType = z.infer<typeof workbenchFormSchema>;
-export type FormEngineCatalogSchemaType = z.infer<typeof formEngineCatalogSchema>;
 export type FormEngineServiceSchemaType = z.infer<typeof formEngineServiceSchema>;
 export type FormEngineComponentSchemaType = z.infer<typeof formEngineComponentSchema>;
 export type FormEngineProjectSchemaType = z.infer<typeof formEngineProjectSchema>;

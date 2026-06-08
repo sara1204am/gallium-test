@@ -14,6 +14,7 @@ Audience: humans onboarding to the project, and AI agents starting a new convers
 | [`project-intelligence/decisions-log.md`](./project-intelligence/decisions-log.md) | Chronological architecture decisions (ADR-style), with context and consequences. |
 | [`project-intelligence/adr-index.md`](./project-intelligence/adr-index.md) | One-line table of every ADR. Scannable cheatsheet. |
 | [`project-intelligence/navigation.md`](./project-intelligence/navigation.md) | Directory map with inline purpose. Per-task shortcuts to skills and templates. |
+| [`project-intelligence/ci-cd.md`](./project-intelligence/ci-cd.md) | Full CI/CD reference: pipeline steps, GitHub secrets, NEXT_PUBLIC gotchas, bind-mount inode rules, NPM WebSocket config, PM2 env sourcing, manual deploy. |
 | [`README_FOR_HUMANS.md`](./README_FOR_HUMANS.md) | How to maintain these docs. Read this first if you are a human onboarding. |
 
 ## How to read this if you are an AI agent

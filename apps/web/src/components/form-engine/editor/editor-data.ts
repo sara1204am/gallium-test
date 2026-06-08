@@ -1,251 +1,94 @@
 'use client';
 
-// Form Engine editor — TanStack Query data hooks.
+// Form Engine — Editor data bundle.
 //
-// FE-5 (visual schema editor). All reads/writes for the editor route go
-// through these hooks. Wired by FE-INT to the live FE-2 `/api/form-engine/*`
-// Route Handlers; `mock-data.ts` is retained as a Storybook-only fixture.
+// Thin composition layer over the shared `useFormEngine` hooks tailored to the
+// Editor route. It:
+//   • resolves the route `[formUid]` (8-hex uid, fallback id) to a workbench
+//     form id by scanning `useWorkbenchForms()` — there is NO by-uid endpoint;
+//   • loads the full form (incl. `schema`) via `useWorkbenchForm`;
+//   • exposes the project languages (for `I18nLabelEditor`) and the catalogs
+//     available for choice-field binding, scoped to the form's component;
+//   • re-exports the version / undo-status / snapshot / restore / undo / redo
+//     hooks the toolbar + drawers consume, under editor-friendly names.
+//
+// CLIENT FILE — imports nothing from `src/server/*`.
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type {
-  FieldElement,
-  FormEngineCatalog,
-  FormEngineFormVersion,
-  TableColumnDef,
-  WorkbenchForm,
-} from '@ga10/shared';
+import { useMemo } from 'react';
 import {
-  getWorkbenchForm,
-  listCatalogs,
-  updateWorkbenchForm,
-} from '@/lib/api/form-engine';
-import { ApiError } from '@/lib/api/client';
+  useCatalogs,
+  useProjectOverview,
+  useWorkbenchForm,
+  useWorkbenchForms,
+} from '../hooks/useFormEngine';
 
-/** Stable query keys for the editor surface. */
-export const editorKeys = {
-  form: (formUid: string) => ['form-engine', 'workbench-form', formUid] as const,
-  catalogs: (componentId: string | null) =>
-    ['form-engine', 'catalogs', componentId] as const,
-  versions: (formId: string) => ['form-engine', 'versions', formId] as const,
-};
-
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  for (const part of document.cookie.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(rest.join('='));
-  }
-  return null;
+export interface UseEditorFormResult {
+  /** Resolved workbench-form id (null until the list resolves / not found). */
+  formId: string | null;
+  /** The full workbench form (incl. `schema`) once loaded. */
+  form: ReturnType<typeof useWorkbenchForm>['data'];
+  /** True while the list is resolving or a resolved form is still fetching. */
+  isLoading: boolean;
+  /** True when the list resolved but no row matched, or a fetch errored. */
+  notFound: boolean;
+  /** Project languages, in display order (default first). */
+  languages: string[];
+  /** Default project language code. */
+  defaultLanguage: string;
 }
 
-/** Minimal fetch helper for the editor-only endpoints not in the shared client. */
-async function editorCall<T>(
-  path: string,
-  init: RequestInit = {},
-  csrf = false,
-): Promise<T> {
-  const headers: Record<string, string> = {
-    ...(init.body ? { 'content-type': 'application/json' } : {}),
-    ...(init.headers as Record<string, string> | undefined),
+/**
+ * Resolve `[formUid]` → workbench form + the surrounding project context the
+ * Editor needs (languages, loading/not-found states).
+ */
+export function useEditorForm(formUid: string): UseEditorFormResult {
+  const formsQuery = useWorkbenchForms();
+  const projectQuery = useProjectOverview();
+
+  const formId = useMemo(() => {
+    const rows = formsQuery.data ?? [];
+    const byUid = rows.find((f) => f.uid === formUid);
+    if (byUid) return byUid.id;
+    const byId = rows.find((f) => f.id === formUid);
+    return byId?.id ?? null;
+  }, [formsQuery.data, formUid]);
+
+  const formQuery = useWorkbenchForm(formId);
+
+  const languages = projectQuery.data?.project.languages ?? ['en'];
+  const defaultLanguage = projectQuery.data?.project.defaultLanguage ?? 'en';
+
+  const isLoading =
+    formsQuery.isLoading || (formId != null && formQuery.isLoading);
+  const notFound =
+    !formsQuery.isLoading &&
+    (formsQuery.isError ||
+      formId == null ||
+      formQuery.isError ||
+      (formQuery.isSuccess && !formQuery.data));
+
+  return {
+    formId,
+    form: formQuery.data,
+    isLoading,
+    notFound,
+    languages,
+    defaultLanguage,
   };
-  if (csrf) {
-    const c = readCookie('zn45_csrf');
-    if (c) headers['x-csrf-token'] = c;
-  }
-  const res = await fetch(path, { ...init, credentials: 'include', headers });
-  let body: unknown = null;
-  const text = await res.text();
-  if (text) {
-    try {
-      body = JSON.parse(text);
-    } catch {
-      body = text;
-    }
-  }
-  if (!res.ok) {
-    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
-    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
-  }
-  return body as T;
 }
 
-/** Load the workbench form being edited. */
-export function useWorkbenchForm(formUid: string) {
-  return useQuery({
-    queryKey: editorKeys.form(formUid),
-    queryFn: () => getWorkbenchForm(formUid),
-  });
+/** Catalogs available for choice-field binding, scoped to the form's component. */
+export function useEditorCatalogs(componentId: string | null) {
+  return useCatalogs(componentId ?? undefined);
 }
 
-/** Load the catalogs available for choice-field binding. */
-export function useCatalogs(componentId: string | null) {
-  return useQuery({
-    queryKey: editorKeys.catalogs(componentId),
-    queryFn: () => listCatalogs(componentId ?? undefined),
-  });
-}
-
-/**
- * Version-list metadata for the history panel. The
- * `GET .../versions` endpoint returns metadata rows (no full field payload);
- * a row is widened to `FormEngineFormVersion` shape with an empty `fields`
- * array — the editor only renders the metadata.
- */
-interface VersionMetaRow {
-  version: number;
-  savedAt: string;
-  notes: string;
-  fieldCount: number;
-  changeSummary: Record<string, unknown> | null;
-}
-
-/** Load the version-history snapshots for the right panel. */
-export function useFormVersions(formId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: editorKeys.versions(formId),
-    enabled,
-    queryFn: async (): Promise<FormEngineFormVersion[]> => {
-      const rows = await editorCall<VersionMetaRow[]>(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/versions`,
-      );
-      return rows.map((r) => ({
-        id: r.version,
-        formId,
-        version: r.version,
-        fields: [],
-        choiceLists: {},
-        changeSummary: r.changeSummary,
-        notes: r.notes,
-        savedAt: r.savedAt,
-      }));
-    },
-  });
-}
-
-/** Payload for an explicit "Save version" action. */
-export interface SaveFormInput {
-  formUid: string;
-  fields: FieldElement[];
-  columns?: TableColumnDef[];
-  notes: string;
-}
-
-/** Result of a save — the new version number. */
-export interface SaveFormResult {
-  version: number;
-}
-
-/**
- * Persist the current schema and snapshot a new version: autosave the fields
- * via `PUT /workbench-forms/:id`, then `POST .../versions` to snapshot.
- * On success the workbench-form + versions queries are invalidated.
- */
-export function useSaveForm() {
-  const queryClient = useQueryClient();
-  return useMutation<SaveFormResult, Error, SaveFormInput>({
-    mutationFn: async ({ formUid, fields, columns, notes }) => {
-      await updateWorkbenchForm(formUid, { fields, columns });
-      const result = await editorCall<{ version: number }>(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/versions`,
-        { method: 'POST', body: JSON.stringify({ notes }) },
-        true,
-      );
-      return { version: result.version };
-    },
-    onSuccess: (result, { formUid, fields, columns }) => {
-      queryClient.setQueryData<WorkbenchForm>(editorKeys.form(formUid), (prev) =>
-        prev
-          ? {
-              ...prev,
-              fields,
-              columns: columns ?? prev.columns,
-              currentVersion: result.version,
-            }
-          : prev,
-      );
-      void queryClient.invalidateQueries({
-        queryKey: ['form-engine', 'versions'],
-      });
-    },
-  });
-}
-
-/** Result of an undo/redo operation. */
-export interface UndoRedoResult {
-  fields: FieldElement[];
-  description: string;
-}
-
-/**
- * Undo the last server-recorded schema change, then refetch the live form so
- * the canvas reflects the restored state.
- */
-export function useUndoForm() {
-  const queryClient = useQueryClient();
-  return useMutation<UndoRedoResult, Error, { formUid: string }>({
-    mutationFn: async ({ formUid }) => {
-      const res = await editorCall<{
-        ok: boolean;
-        entry: { description?: string } | null;
-      }>(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/undo`,
-        { method: 'POST', body: '{}' },
-        true,
-      );
-      const fresh = await getWorkbenchForm(formUid);
-      queryClient.setQueryData(editorKeys.form(formUid), fresh);
-      return { fields: fresh.fields, description: res.entry?.description ?? '' };
-    },
-  });
-}
-
-/** Redo the last undone schema change. */
-export function useRedoForm() {
-  const queryClient = useQueryClient();
-  return useMutation<UndoRedoResult, Error, { formUid: string }>({
-    mutationFn: async ({ formUid }) => {
-      const res = await editorCall<{
-        ok: boolean;
-        entry: { description?: string } | null;
-      }>(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/redo`,
-        { method: 'POST', body: '{}' },
-        true,
-      );
-      const fresh = await getWorkbenchForm(formUid);
-      queryClient.setQueryData(editorKeys.form(formUid), fresh);
-      return { fields: fresh.fields, description: res.entry?.description ?? '' };
-    },
-  });
-}
-
-/** Restore an old version as a fresh snapshot. */
-export function useRestoreVersion() {
-  const queryClient = useQueryClient();
-  return useMutation<
-    SaveFormResult,
-    Error,
-    { formUid: string; version: FormEngineFormVersion }
-  >({
-    mutationFn: async ({ formUid, version }) => {
-      const result = await editorCall<{ version: number }>(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formUid)}/versions/${version.version}/restore`,
-        { method: 'POST', body: '{}' },
-        true,
-      );
-      return { version: result.version };
-    },
-    onSuccess: async (_result, { formUid }) => {
-      // The restore overwrites the live form server-side — refetch to sync.
-      const fresh = await getWorkbenchForm(formUid);
-      queryClient.setQueryData(editorKeys.form(formUid), fresh);
-      void queryClient.invalidateQueries({ queryKey: ['form-engine', 'versions'] });
-    },
-  });
-}
-
-/** A field-level catalog summary, used by the field-detail binding picker. */
-export type CatalogSummary = Pick<
-  FormEngineCatalog,
-  'id' | 'name' | 'uid' | 'aliases' | 'editable'
->;
+// Re-export the version / undo hooks under the names the Editor toolbar +
+// drawers use, so the components import only from this bundle.
+export {
+  useFormVersions,
+  useSnapshotForm,
+  useRestoreFormVersion,
+  useUndoStatus,
+  useUndoFormEdit,
+  useRedoFormEdit,
+} from '../hooks/useFormEngine';

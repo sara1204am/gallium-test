@@ -15,7 +15,15 @@ const nextConfig: NextConfig = {
   // both packages so Node resolves them from the real node_modules at runtime.
   // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
   // Mark it external so webpack does not attempt to bundle an uninstalled package.
+  // Union: keep reports' server externals (pdfjs-dist + @napi-rs/canvas for PDF
+  // rasterization) AND dev's barrel-import optimization.
   serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk', 'pdfjs-dist', '@napi-rs/canvas'],
+  // Trim the dev/build module graph for barrel-heavy UI libs. Works with both
+  // webpack and Turbopack. primereact is already imported per-component, so the
+  // gain there is modest, but @dnd-kit and the icon set benefit.
+  experimental: {
+    optimizePackageImports: ['primereact', 'primeicons', '@dnd-kit/core', '@dnd-kit/sortable'],
+  },
   // Handlebars (used by reports.service.ts via templating) emits a
   // `require.extensions is not supported by webpack` warning because its CJS
   // entry probes Node's legacy require hooks. The warning is benign — runtime
@@ -43,14 +51,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-// PWA / service worker is its own stream.
-// Disabled by default — opt in with ENABLE_SW=1 once src/sw.ts exists.
-const enableSw = process.env.ENABLE_SW === '1';
+// PWA / service worker (PWA-002). Enabled by default in every environment,
+// including development, so the offline/sync engine and PWA features can be
+// exercised locally with no env change (REQ-PWA-6). The only opt-out is the
+// `ENABLE_SW=0` kill switch documented in the F3 rollback section.
+const enableSw = process.env.ENABLE_SW !== '0';
 const config = enableSw
   ? withSerwist({
       swSrc: 'src/sw.ts',
       swDest: 'public/sw.js',
-      disable: process.env.NODE_ENV === 'development',
+      // Register in dev as well — the only opt-out is ENABLE_SW=0.
+      disable: false,
     })(nextConfig)
   : nextConfig;
 

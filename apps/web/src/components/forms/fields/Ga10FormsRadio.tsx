@@ -1,10 +1,11 @@
 'use client';
 
 import { Controller } from 'react-hook-form';
-import type { FieldComponentProps } from '../types';
-import { fieldStyles } from '../field-styles';
+import { RadioButton } from 'primereact/radiobutton';
+import type { FieldComponentProps, FieldDefinition, ViewComponentProps } from '../types';
+import { ViewOption } from './view-helpers';
 
-export function Ga10FormsRadio({ field, control, errors, disabled }: FieldComponentProps) {
+function Component({ field, control, errors, disabled }: FieldComponentProps) {
   const invalid = Boolean(errors[field.name]);
   const options = field.options ?? [];
   return (
@@ -15,21 +16,21 @@ export function Ga10FormsRadio({ field, control, errors, disabled }: FieldCompon
       render={({ field: rhf }) => {
         const selected = (rhf.value as string) ?? '';
         return (
-          <div role="radiogroup" aria-invalid={invalid} style={fieldStyles.optionGroup}>
+          <div role="radiogroup" aria-invalid={invalid} className="flex flex-column gap-2">
             {options.map((o) => (
-              <label key={o.value} style={fieldStyles.optionLabel}>
-                <input
-                  type="radio"
+              <div key={o.value} className="flex align-items-center gap-2">
+                <RadioButton
+                  inputId={`form-${field.name}-${o.value}`}
                   name={field.name}
                   value={o.value}
                   checked={selected === o.value}
                   onChange={() => rhf.onChange(o.value)}
                   onBlur={rhf.onBlur}
                   disabled={disabled}
-                  style={fieldStyles.optionInput}
+                  invalid={invalid}
                 />
-                {o.label}
-              </label>
+                <label htmlFor={`form-${field.name}-${o.value}`}>{o.label}</label>
+              </div>
             ))}
           </div>
         );
@@ -37,3 +38,9 @@ export function Ga10FormsRadio({ field, control, errors, disabled }: FieldCompon
     />
   );
 }
+
+function View({ field, value, catalogs }: ViewComponentProps) {
+  return <ViewOption field={field} value={value} catalogs={catalogs} />;
+}
+
+export const Ga10FormsRadio: FieldDefinition = { component: Component, viewComponent: View };

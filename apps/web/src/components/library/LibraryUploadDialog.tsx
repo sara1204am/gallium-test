@@ -19,6 +19,7 @@ import { Button } from 'primereact/button';
 import { Chips } from 'primereact/chips';
 import { Dialog } from 'primereact/dialog';
 import { ProgressBar } from 'primereact/progressbar';
+import { StorageQuotaBanner } from '@/components/StorageQuotaBanner';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { listOffices, type OfficeRow } from '@/lib/api/office';
 import {
@@ -110,7 +111,10 @@ export function LibraryUploadDialog({
   const { entries, addFiles } = upload;
   const hasFiles = entries.length > 0;
   const queuedCount = entries.filter((e) => e.state === 'queued').length;
-  const canUpload = queuedCount > 0 && (!isReplace || replaceConfirmed);
+  const canUpload =
+    queuedCount > 0 &&
+    (!isReplace || replaceConfirmed) &&
+    (isReplace || upload.metadata.categoryCt.trim() !== '');
 
   // ── Drag & drop ────────────────────────────────────────────────────────────
   const onDrop = useCallback(
@@ -186,6 +190,11 @@ export function LibraryUploadDialog({
     >
       <p style={S.subtitle}>{isReplace ? t('replace.confirmBody') : t('dialogSubtitle')}</p>
 
+      {/* UPL-006: surface OPFS storage pressure (offline staging fills OPFS). */}
+      <div style={{ marginBottom: 12 }}>
+        <StorageQuotaBanner refreshKey={entries.length} />
+      </div>
+
       {isReplace && currentFileName && (
         <div style={S.replaceCompare}>
           <span style={S.replaceLabel}>{t('replace.currentFileLabel')}</span>
@@ -242,11 +251,16 @@ export function LibraryUploadDialog({
           <legend style={S.metaTitle}>{t('metadataTitle')}</legend>
           <div style={S.metaGrid}>
             <label style={S.field}>
-              <span style={S.fieldLabel}>{t('categoryLabel')}</span>
+              <span style={S.fieldLabel}>
+                {t('categoryLabel')}
+                <span style={S.requiredMark} aria-hidden="true"> *</span>
+              </span>
               <input
                 style={S.input}
                 value={upload.metadata.categoryCt}
                 onChange={(e) => upload.setMetadata({ categoryCt: e.target.value })}
+                required
+                aria-required="true"
               />
             </label>
             <label style={S.field}>
@@ -331,6 +345,8 @@ function stateKey(state: UploadFileState): string {
       return 'infected';
     case 'error':
       return 'error';
+    case 'pending':
+      return 'pending';
   }
 }
 
@@ -469,6 +485,7 @@ const S = {
   metaGrid: { display: 'flex', gap: 12, flexWrap: 'wrap' },
   field: { display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 150 },
   fieldLabel: { fontSize: 12, color: 'var(--color-muted)' },
+  requiredMark: { color: 'var(--color-danger, #dc2626)', fontWeight: 600 },
   input: {
     padding: '7px 10px',
     border: '1px solid var(--color-border)',

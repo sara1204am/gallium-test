@@ -1,45 +1,51 @@
 /**
  * Form Engine — Service repository
  *
- * Covers `form_engine_service` CRUD plus the count-decorated view and the
- * N:N form-assignment matrix (`form_engine_service_form`).
+ * Covers `fe_service` CRUD plus the count-decorated view and the N:N
+ * form-assignment matrix (`fe_service_form`).
  *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (GET/POST/PUT/DELETE /services, GET/PUT/DELETE /services/:id/forms,
- *    serviceWithCounts helper)
+ * Restored + adapted from master:
+ *   - models `form_engine_service` / `form_engine_service_form` →
+ *     `fe_service` / `fe_service_form`;
+ *   - `updatedAt` is now `Float` epoch-ms;
+ *   - the `sharedFields` column was dropped (common fields live on the
+ *     component); removed from the DTO + writes.
  */
 
-import type { PrismaClient } from '@prisma/client';
-import type { FormEngineService } from '@ga10/shared';
+import type { I18nMap, FormEngineService } from '@ga10/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { nextRowId } from './uid';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
+
+const nowEpoch = (): number => Date.now();
 
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type ServiceRow = Awaited<
-  ReturnType<PrismaClient['form_engine_service']['findFirst']>
+type ServiceRow = NonNullable<
+  Awaited<ReturnType<PrismaClient['fe_service']['findFirst']>>
 >;
 
-export function serviceRowToDto(s: NonNullable<ServiceRow>, formIds: string[] = []): FormEngineService {
+export function serviceRowToDto(
+  s: ServiceRow,
+  formIds: string[] = [],
+): FormEngineService {
   return {
     id: s.id,
     projectId: s.projectId,
     componentId: s.componentId ?? null,
     name: s.name,
     description: s.description,
-    sharedFields: Array.isArray(s.sharedFields) ? (s.sharedFields as unknown as FormEngineService['sharedFields']) : [],
     isDefault: s.isDefault,
     color: s.color ?? null,
     icon: s.icon ?? null,
     tabLabel: s.tabLabel ?? null,
-    nameI18n: s.nameI18n ? (s.nameI18n as FormEngineService['nameI18n']) : null,
-    tabLabelI18n: s.tabLabelI18n ? (s.tabLabelI18n as FormEngineService['tabLabelI18n']) : null,
-    descriptionI18n: s.descriptionI18n ? (s.descriptionI18n as FormEngineService['descriptionI18n']) : null,
+    nameI18n: (s.nameI18n as I18nMap | null) ?? null,
+    tabLabelI18n: (s.tabLabelI18n as I18nMap | null) ?? null,
+    descriptionI18n: (s.descriptionI18n as I18nMap | null) ?? null,
     formIds,
     createdAt: s.createdAt.toISOString(),
-    updatedAt: s.updatedAt.toISOString(),
+    updatedAt: s.updatedAt,
   };
 }
 
@@ -53,7 +59,7 @@ export async function decorateServiceWithFormCount(
   tx: Tx,
   service: FormEngineService,
 ): Promise<ServiceWithFormCount> {
-  const formCount = await (tx as PrismaClient).form_engine_service_form.count({
+  const formCount = await (tx as PrismaClient).fe_service_form.count({
     where: { serviceId: service.id },
   });
   return { ...service, formCount };
@@ -61,9 +67,9 @@ export async function decorateServiceWithFormCount(
 
 async function serviceRowWithFormIds(
   tx: Tx,
-  row: NonNullable<ServiceRow>,
+  row: ServiceRow,
 ): Promise<FormEngineService> {
-  const junctions = await (tx as PrismaClient).form_engine_service_form.findMany({
+  const junctions = await (tx as PrismaClient).fe_service_form.findMany({
     where: { serviceId: row.id },
     include: { form: { select: { title: true } } },
     orderBy: { form: { title: 'asc' } },
@@ -80,7 +86,7 @@ export async function findServicesByProject(
   projectId: string,
   componentId?: string,
 ): Promise<FormEngineService[]> {
-  const rows = await (tx as PrismaClient).form_engine_service.findMany({
+  const rows = await (tx as PrismaClient).fe_service.findMany({
     where: { projectId, ...(componentId ? { componentId } : {}) },
     orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
   });
@@ -103,7 +109,7 @@ export async function findServiceById(
   projectId: string,
   serviceId: string,
 ): Promise<FormEngineService | null> {
-  const row = await (tx as PrismaClient).form_engine_service.findFirst({
+  const row = await (tx as PrismaClient).fe_service.findFirst({
     where: { id: serviceId, projectId },
   });
   if (!row) return null;
@@ -129,31 +135,33 @@ export async function createService(
     name: string;
     description?: string;
     componentId?: string | null;
+    isDefault?: boolean;
     color?: string | null;
     icon?: string | null;
     tabLabel?: string | null;
   },
 ): Promise<FormEngineService> {
   const id = nextRowId('svc');
-  const row = await (tx as PrismaClient).form_engine_service.create({
+  const row = await (tx as PrismaClient).fe_service.create({
     data: {
       id,
       projectId: data.projectId,
       name: data.name,
       description: data.description ?? '',
       componentId: data.componentId ?? null,
+      isDefault: data.isDefault ?? false,
       color: data.color ?? null,
       icon: data.icon ?? null,
       tabLabel: data.tabLabel ?? null,
+      updatedAt: nowEpoch(),
     },
   });
   return serviceRowToDto(row, []);
 }
 
 /**
- * Update mutable service fields. Fields absent from `data` are left untouched.
- * Presence in the object (even with a null value) triggers the update — mirrors
- * Casper's `__unset__` sentinel pattern via the `in data` check at the caller.
+ * Update mutable service fields. Branding/i18n keys use the present-in-object
+ * pattern (explicit null clears); text keys are skipped when null.
  */
 export async function updateService(
   tx: Tx,
@@ -161,7 +169,7 @@ export async function updateService(
   data: Partial<{
     name: string | null;
     description: string | null;
-    sharedFields: unknown[] | null;
+    isDefault: boolean;
     color: string | null;
     icon: string | null;
     tabLabel: string | null;
@@ -170,19 +178,25 @@ export async function updateService(
     descriptionI18n: Record<string, string> | null;
   }>,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_service.update({
+  await (tx as PrismaClient).fe_service.update({
     where: { id },
     data: {
       ...(data.name != null && { name: data.name }),
       ...(data.description != null && { description: data.description }),
-      ...(data.sharedFields !== undefined && { sharedFields: (data.sharedFields ?? []) as never }),
+      ...(data.isDefault !== undefined && { isDefault: data.isDefault }),
       ...('color' in data && { color: data.color }),
       ...('icon' in data && { icon: data.icon }),
       ...('tabLabel' in data && { tabLabel: data.tabLabel }),
-      ...('nameI18n' in data && { nameI18n: data.nameI18n as never }),
-      ...('tabLabelI18n' in data && { tabLabelI18n: data.tabLabelI18n as never }),
-      ...('descriptionI18n' in data && { descriptionI18n: data.descriptionI18n as never }),
-      updatedAt: new Date(),
+      ...('nameI18n' in data && {
+        nameI18n: data.nameI18n as Prisma.InputJsonValue,
+      }),
+      ...('tabLabelI18n' in data && {
+        tabLabelI18n: data.tabLabelI18n as Prisma.InputJsonValue,
+      }),
+      ...('descriptionI18n' in data && {
+        descriptionI18n: data.descriptionI18n as Prisma.InputJsonValue,
+      }),
+      updatedAt: nowEpoch(),
     },
   });
 }
@@ -193,8 +207,8 @@ export async function deleteService(
   projectId: string,
   serviceId: string,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_service_form.deleteMany({ where: { serviceId } });
-  await (tx as PrismaClient).form_engine_service.deleteMany({
+  await (tx as PrismaClient).fe_service_form.deleteMany({ where: { serviceId } });
+  await (tx as PrismaClient).fe_service.deleteMany({
     where: { id: serviceId, projectId },
   });
 }
@@ -202,8 +216,11 @@ export async function deleteService(
 // ─── Service-form junction (N:N assignment matrix) ────────────────────────────
 
 /** Get form ids assigned to a service, sorted by title. */
-export async function getServiceFormIds(tx: Tx, serviceId: string): Promise<string[]> {
-  const rows = await (tx as PrismaClient).form_engine_service_form.findMany({
+export async function getServiceFormIds(
+  tx: Tx,
+  serviceId: string,
+): Promise<string[]> {
+  const rows = await (tx as PrismaClient).fe_service_form.findMany({
     where: { serviceId },
     include: { form: { select: { title: true } } },
     orderBy: { form: { title: 'asc' } },
@@ -212,24 +229,22 @@ export async function getServiceFormIds(tx: Tx, serviceId: string): Promise<stri
 }
 
 /**
- * Replace the complete N:N form assignment for a service in a single
- * transaction: delete all current junctions, then insert the new ones.
+ * Replace the complete N:N form assignment for a service: delete all current
+ * junctions, then insert the new ones, in one transaction.
  */
 export async function replaceServiceForms(
   tx: Tx,
   serviceId: string,
   formIds: string[],
 ): Promise<void> {
-  await (tx as PrismaClient).$transaction([
-    (tx as PrismaClient).form_engine_service_form.deleteMany({ where: { serviceId } }),
-    ...(formIds.length
-      ? formIds.map((formId) =>
-          (tx as PrismaClient).form_engine_service_form.create({
-            data: { serviceId, formId },
-          }),
-        )
-      : []),
-  ]);
+  const client = tx as PrismaClient;
+  await client.fe_service_form.deleteMany({ where: { serviceId } });
+  if (formIds.length) {
+    await client.fe_service_form.createMany({
+      data: formIds.map((formId) => ({ serviceId, formId })),
+      skipDuplicates: true,
+    });
+  }
 }
 
 /** Remove a single form-service association. */
@@ -238,7 +253,7 @@ export async function removeServiceForm(
   serviceId: string,
   formId: string,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_service_form.deleteMany({
+  await (tx as PrismaClient).fe_service_form.deleteMany({
     where: { serviceId, formId },
   });
 }
@@ -249,7 +264,7 @@ export async function addServiceForm(
   serviceId: string,
   formId: string,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_service_form.upsert({
+  await (tx as PrismaClient).fe_service_form.upsert({
     where: { serviceId_formId: { serviceId, formId } },
     create: { serviceId, formId },
     update: {},

@@ -27,7 +27,7 @@ async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: bool
     ...(init.headers as Record<string, string> | undefined),
   };
   if (opts.csrf) {
-    const csrf = readCookie('zn45_csrf');
+    const csrf = readCookie('ga10_csrf');
     if (csrf) headers['x-csrf-token'] = csrf;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -63,6 +63,25 @@ export interface PasskeyListItem {
 export async function listPasskeys(): Promise<PasskeyListItem[]> {
   const r = await call<{ passkeys: PasskeyListItem[] }>('/api/auth/passkey/list', { method: 'GET' });
   return r.passkeys;
+}
+
+export interface PasskeyOverview {
+  passkeys: PasskeyListItem[];
+  /** Whether the user has any recovery codes (used for the last-method warning). */
+  hasRecoveryCodes: boolean;
+}
+
+export async function getPasskeys(): Promise<PasskeyOverview> {
+  return call<PasskeyOverview>('/api/auth/passkey/list', { method: 'GET' });
+}
+
+/** Remove a single passkey; re-authenticates with the current password. */
+export async function deletePasskey(id: string, currentPassword: string): Promise<{ ok: boolean }> {
+  return call(
+    `/api/auth/passkey/${encodeURIComponent(id)}`,
+    { method: 'DELETE', body: JSON.stringify({ currentPassword }) },
+    { csrf: true },
+  );
 }
 
 // ─── Enrollment (browser-driven) ─────────────────────────────────────────────

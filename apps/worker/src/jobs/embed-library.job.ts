@@ -6,7 +6,6 @@
 import { Worker } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { Readable } from 'node:stream';
-import OpenAI from 'openai';
 import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import Tesseract from 'tesseract.js';
@@ -16,7 +15,7 @@ import { logger } from '../logger';
 import { embed, embedBatch, fmtVector, chunkText } from '../ai/embedding';
 import { complete } from '../ai/llm';
 import { getFile } from '../storage';
-import { env } from '../env';
+import { buildAiClient, hasAiKey } from '../ai/openai-client';
 
 interface EmbedLibraryJobData {
   libraryId: string;
@@ -53,8 +52,8 @@ async function extractTextFromBuffer(buf: Buffer, mime?: string | null, fileName
 }
 
 async function whisperTranscribe(fileKey: string, fileName: string, fileMime: string): Promise<string> {
-  if (!env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required for Whisper');
-  const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  if (!hasAiKey()) throw new Error('AI_KEY required for Whisper');
+  const openai = buildAiClient();
   const stream = await getFile(fileKey);
   const buf = await streamToBuffer(stream);
   const file = new File([new Uint8Array(buf)], fileName, { type: fileMime });

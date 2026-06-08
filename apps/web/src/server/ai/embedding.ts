@@ -1,6 +1,8 @@
-// OpenAI embedding service. Used by search and library NL-search in Route
-// Handlers (server-side only). Worker has its own copy at apps/worker/src/ai/embedding.ts.
-import OpenAI from 'openai';
+// Embedding service. Used by search and library NL-search in Route Handlers
+// (server-side only). Uses the unified AI config (AI_KEY/AI_BASE_URL/
+// AI_EMBEDDING_MODEL) via the OpenAI-compatible SDK. Worker has its own copy
+// at apps/worker/src/ai/embedding.ts.
+import OpenAI, { type ClientOptions } from 'openai';
 import { aiEnv } from './env';
 
 const DIMS = 1536;
@@ -9,8 +11,10 @@ let client: OpenAI | null = null;
 
 function getClient(): OpenAI {
   if (!client) {
-    if (!aiEnv.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY required for embeddings');
-    client = new OpenAI({ apiKey: aiEnv.OPENAI_API_KEY });
+    if (!aiEnv.AI_KEY) throw new Error('AI key not configured (set AI_KEY) — required for embeddings');
+    const opts: ClientOptions = { apiKey: aiEnv.AI_KEY };
+    if (aiEnv.AI_BASE_URL) opts.baseURL = aiEnv.AI_BASE_URL;
+    client = new OpenAI(opts);
   }
   return client;
 }
@@ -18,7 +22,7 @@ function getClient(): OpenAI {
 /** Embed a single text string. Input is truncated at 8 000 chars. */
 export async function embed(text: string): Promise<number[]> {
   const res = await getClient().embeddings.create({
-    model: aiEnv.OPENAI_EMBEDDING_MODEL,
+    model: aiEnv.AI_EMBEDDING_MODEL,
     input: text.slice(0, 8000),
     dimensions: DIMS,
   });
@@ -29,7 +33,7 @@ export async function embed(text: string): Promise<number[]> {
 export async function embedBatch(texts: string[]): Promise<number[][]> {
   if (texts.length === 0) return [];
   const res = await getClient().embeddings.create({
-    model: aiEnv.OPENAI_EMBEDDING_MODEL,
+    model: aiEnv.AI_EMBEDDING_MODEL,
     input: texts.map((t) => t.slice(0, 8000)),
     dimensions: DIMS,
   });

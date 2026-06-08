@@ -1,168 +1,372 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import type { AnonymizerEntityType, AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
+import { useToast } from '@/context/ToastContext';
+import {
+  getAnonymizerLogs,
+  getAnonymizerStats,
+  getEntityFields,
+  detectAiFields,
+  enqueueAnonymizerJob,
+  listAnonymizerPresets,
+  previewAnonymizerPresetRule,
+  AnonymizerApiError,
+  type AnonymizerFieldPreview,
+  type EntitySearchResult,
+} from '@/lib/api/anonymizer';
+import { useGrace } from './hooks/useGrace';
+import { useAnonymizerJob } from './hooks/useAnonymizerJob';
+import { Step1Entity } from './components/Step1Entity';
+import { Step2Fields } from './components/Step2Fields';
+import { WizardHeader } from './components/WizardHeader';
+import { GraceBanner } from './components/GraceBanner';
+import { ProgressPanel } from './components/ProgressPanel';
+import { AuditLog } from './components/AuditLog';
+import { StatsDashboard } from './components/StatsDashboard';
+import { PresetsModal } from './components/PresetsModal';
 
-interface AnonLog {
-  id: string;
-  entityType: string;
-  entityId: string;
-  requestedBy: string;
-  fieldsRedacted: string[];
-  status: string;
-  error: string | null;
-  createdAt: string;
-  completedAt: string | null;
-}
+const ANON_CONFIRM_GROUP = 'anonymizer-confirm';
 
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
-  }
-  return '';
-}
+export function AnonymizerClient(): React.JSX.Element {
+  const t = useTranslations('adminPages.anonymizer');
+  const toast = useToast();
+  const qc = useQueryClient();
 
-const STATUS_COLOR: Record<string, string> = {
-  PENDING: '#92400e',
-  DONE: '#065f46',
-  FAILED: '#991b1b',
-};
+  const [entityType, setEntityType] = useState<AnonymizerEntityType>('beneficiary');
+  const [entity, setEntity] = useState<EntitySearchResult | null>(null);
+  const [useAI, setUseAI] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [detecting, setDetecting] = useState(false);
+  const [fields, setFields] = useState<AnonymizerFieldPreview[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [detectedAI, setDetectedAI] = useState<Set<string>>(new Set());
+  const [fieldRules, setFieldRules] = useState<Map<string, AnonymizerFieldRule>>(new Map());
 
-export function AnonymizerClient() {
-  const t = useTranslations('adminPages');
-  const [logs, setLogs] = useState<AnonLog[] | null>(null);
-  const [entityId, setEntityId] = useState('');
-  const [entityType] = useState('beneficiary');
-  const [submitting, setSubmitting] = useState(false);
-  const [submitMsg, setSubmitMsg] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<'all' | 'FAILED'>('all');
+  const [visible, setVisible] = useState(10);
+  const [presetsOpen, setPresetsOpen] = useState(false);
 
-  const load = useCallback(async () => {
-    const res = await fetch('/api/admin/anonymizer');
-    if (!res.ok) { setError(t('anonymizer.failedToLoadLogs')); return; }
-    const data = await res.json() as { items: AnonLog[] };
-    setLogs(data.items);
+  const grace = useGrace();
+  const job = useAnonymizerJob();
+
+  const logsQuery = useQuery({ queryKey: ['anonymizer', 'logs'], queryFn: () => getAnonymizerLogs({ limit: 100 }) });
+  const statsQuery = useQuery({ queryKey: ['anonymizer', 'stats'], queryFn: getAnonymizerStats });
+  const presetsQuery = useQuery({ queryKey: ['anonymizer', 'presets'], queryFn: listAnonymizerPresets });
+
+  const rows = logsQuery.data?.items ?? [];
+  const filteredCount = rows.filter((r) => filter === 'all' || r.status === 'FAILED').length;
+  const customs = presetsQuery.data?.custom ?? [];
+
+  const refetchAll = useCallback(() => {
+    void qc.invalidateQueries({ queryKey: ['anonymizer'] });
+  }, [qc]);
+
+  const resetForm = useCallback(() => {
+    setStep(1);
+    setEntity(null);
+    setUseAI(false);
+    setFields([]);
+    setSelected(new Set());
+    setDetectedAI(new Set());
+    setFieldRules(new Map());
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  const applyDetected = (loaded: AnonymizerFieldPreview[], ai: Set<string>, sel: Set<string>) => {
+    setFields(loaded);
+    setDetectedAI(ai);
+    setSelected(sel);
+    setFieldRules(new Map());
+    setStep(2);
+  };
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!entityId.trim()) return;
-    setSubmitting(true);
-    setSubmitMsg(null);
-    const res = await fetch('/api/admin/anonymizer', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
-      body: JSON.stringify({ entityType, entityId: entityId.trim() }),
+  const detect = async () => {
+    if (!entity) return;
+    setDetecting(true);
+    try {
+      const { fields: loaded } = await getEntityFields(entityType, entity.id);
+      if (useAI) {
+        const { aiFields } = await detectAiFields(entityType, loaded.map((f) => f.name));
+        const ai = new Set(aiFields);
+        applyDetected(loaded, ai, new Set(aiFields));
+        toast.info(t('step1.aiDone'), t('step1.aiDoneBody', { count: ai.size }));
+      } else {
+        applyDetected(loaded, new Set(), new Set(loaded.filter((f) => f.pii).map((f) => f.name)));
+      }
+    } catch {
+      toast.error(t('step1.detectError'));
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  const toggleField = (name: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        next.delete(name);
+        setFieldRules((r) => {
+          const m = new Map(r);
+          m.delete(name);
+          return m;
+        });
+      } else {
+        next.add(name);
+      }
+      return next;
     });
-    setSubmitting(false);
-    if (!res.ok) {
-      const body = await res.json() as { error?: { code?: string } };
-      setSubmitMsg(`Error: ${body?.error?.code ?? 'unknown'}`);
+  };
+
+  const changeRule = (rule: AnonymizerFieldRule) => {
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      if (rule.kind === 'none') {
+        next.delete(rule.field);
+      } else {
+        next.set(rule.field, rule);
+      }
+      return next;
+    });
+  };
+
+  // Called by PresetsModal "Use" button — applies the chosen rule to all selected fields.
+  const onUsePreset = async (rule: { kind: 'system' | 'custom'; presetId?: string; name: string }) => {
+    if (selected.size === 0) {
+      toast.info(t('presets.toast.appliedNoFields'), t('presets.toast.appliedNoFieldsBody', { name: rule.name }));
       return;
     }
-    setSubmitMsg(t('anonymizer.jobQueued'));
-    setEntityId('');
-    setTimeout(() => void load(), 2000);
-  }
+    if (rule.kind === 'custom' && rule.presetId) {
+      try {
+        const custom = customs.find((c) => c.id === rule.presetId);
+        if (custom) await previewAnonymizerPresetRule(custom.rule);
+      } catch {
+        toast.error(t('presets.toast.presetMissing'), t('presets.toast.errorBody', { name: rule.name }));
+        return;
+      }
+    }
+    setFieldRules((prev) => {
+      const next = new Map(prev);
+      for (const f of selected) {
+        next.set(f, { field: f, kind: rule.kind, presetId: rule.presetId });
+      }
+      return next;
+    });
+    toast.info(
+      t('presets.toast.appliedTitle'),
+      t('presets.toast.appliedBody', { name: rule.name, count: selected.size }),
+    );
+  };
+
+  const runJob = () => {
+    if (!entity) return;
+    const rules: AnonymizerFieldRule[] = Array.from(selected)
+      .map((f) => fieldRules.get(f) ?? { field: f, kind: 'none' as const })
+      .filter((r) => r.kind !== 'none');
+    enqueueAnonymizerJob({ entityType, entityId: entity.id, fieldRules: rules })
+      .then(({ jobId }) => {
+        job.start({
+          jobId,
+          onDone: () => {
+            refetchAll();
+            toast.success(t('job.successTitle'), t('job.successBody', { count: rules.length }));
+            setTimeout(() => {
+              job.reset();
+              resetForm();
+            }, 1400);
+          },
+          onFail: () => {
+            refetchAll();
+            toast.error(t('job.errorTitle'), t('job.errorBody'));
+            setTimeout(() => job.reset(), 1400);
+          },
+        });
+      })
+      .catch((e: unknown) => {
+        if (e instanceof AnonymizerApiError && e.code === 'duplicate_pending_job') {
+          toast.warn(t('job.duplicateTitle'), t('job.duplicateBody'));
+        } else {
+          toast.error(t('job.errorTitle'));
+        }
+      });
+  };
+
+  const anonymize = () => {
+    if (!entity) return;
+    confirmDialog({
+      group: ANON_CONFIRM_GROUP,
+      header: t('confirm.title'),
+      message: t('confirm.body', { count: selected.size, type: t(`entityTypes.${entityType}`), id: entity.id }),
+      acceptLabel: t('confirm.confirm'),
+      rejectLabel: t('confirm.cancel'),
+      acceptClassName: 'p-button-danger',
+      accept: () => {
+        grace.start(runJob);
+        toast.info(t('grace.startedTitle'), t('grace.startedBody'));
+      },
+    });
+  };
+
+  const cancelGrace = () => {
+    grace.cancel();
+    toast.info(t('grace.cancelled'));
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>{t('anonymizer.anonymizeRecord')}</h2>
-        <form onSubmit={submit} style={styles.form}>
-          <div style={styles.row}>
-            <label style={styles.fieldLabel}>
-              {t('anonymizer.entityType')}
-              <select style={styles.input} value={entityType} disabled>
-                <option value="beneficiary">{t('anonymizer.beneficiary')}</option>
-              </select>
-            </label>
-            <label style={styles.fieldLabel}>
-              {t('anonymizer.entityIdLabel')}
-              <input
-                required
-                value={entityId}
-                onChange={(e) => setEntityId(e.target.value)}
-                style={styles.input}
-                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
-              />
-            </label>
-          </div>
-          {submitMsg && <p style={submitMsg.startsWith('Error') ? styles.error : styles.success}>{submitMsg}</p>}
-          <div>
-            <button type="submit" style={styles.submitBtn} disabled={submitting}>
-              {submitting ? t('anonymizer.queuing') : t('anonymizer.anonymize')}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section style={styles.section}>
-        <div style={styles.sectionHeader}>
-          <h2 style={styles.sectionTitle}>{t('anonymizer.auditLog')}</h2>
-          <button type="button" style={styles.refreshBtn} onClick={() => void load()}>{t('anonymizer.refresh')}</button>
+    <div className="az">
+      <ConfirmDialog group={ANON_CONFIRM_GROUP} />
+      <div className="breadcrumb">
+        <Link href="/admin">Gallium</Link>
+        <i className="pi pi-chevron-right" />
+        <Link href="/admin">Admin</Link>
+        <i className="pi pi-chevron-right" />
+        <span>{t('breadcrumb')}</span>
+      </div>
+      <div className="page-head">
+        <div className="page-head__icon">
+          <i className="pi pi-lock" />
         </div>
-        {error && <p style={styles.error}>{error}</p>}
-        {!logs && <p style={styles.muted}>{t('anonymizer.loading')}</p>}
-        {logs && logs.length === 0 && <p style={styles.muted}>{t('anonymizer.noRequests')}</p>}
-        {logs && logs.length > 0 && (
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                {[
-                  t('anonymizer.columns.entityType'),
-                  t('anonymizer.columns.entityId'),
-                  t('anonymizer.columns.status'),
-                  t('anonymizer.columns.fieldsRedacted'),
-                  t('anonymizer.columns.requested'),
-                  t('anonymizer.columns.completed'),
-                ].map((h) => (
-                  <th key={h} style={styles.th}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td style={styles.td}>{log.entityType}</td>
-                  <td style={{ ...styles.td, fontFamily: 'monospace', fontSize: 12 }}>{log.entityId}</td>
-                  <td style={styles.td}>
-                    <span style={{ ...styles.badge, background: STATUS_COLOR[log.status] ?? '#6b7280' }}>
-                      {log.status}
-                    </span>
-                  </td>
-                  <td style={styles.td}>{log.fieldsRedacted.length > 0 ? log.fieldsRedacted.join(', ') : '—'}</td>
-                  <td style={styles.td}>{new Date(log.createdAt).toLocaleString()}</td>
-                  <td style={styles.td}>{log.completedAt ? new Date(log.completedAt).toLocaleString() : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+        <div className="grow">
+          <h1 className="page-title">{t('title')}</h1>
+        </div>
+        <button
+          type="button"
+          className="btn btn--outline btn--sm"
+          onClick={() => setPresetsOpen(true)}
+          data-testid="open-presets-btn"
+        >
+          <i className="pi pi-bookmark" />
+          {t('presets.button')}
+        </button>
+        <Link href="/admin/anonymizer/bulk" className="btn btn--outline btn--sm" data-testid="goto-bulk">
+          <i className="pi pi-users" />
+          {t('bulk.title')}
+        </Link>
+      </div>
+
+      <div className="section-gap">
+        <StatsDashboard
+          stats={statsQuery.data ?? null}
+          onViewAll={() => {
+            setFilter('all');
+            setVisible(10);
+          }}
+          onViewFailed={() => setFilter('FAILED')}
+        />
+
+        <div className="az-split">
+          <div className="card">
+            <div className="card__head">
+              <span className="card__step-no" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                <i className="pi pi-sliders-h" />
+              </span>
+              <div className="grow">
+                <h3 className="card__title">{t('anonymizeRecord')}</h3>
+                <p className="card__subtitle">{t('anonymizeRecordSub')}</p>
+              </div>
+            </div>
+            <div className="card__body">
+              <WizardHeader step={step} canStep2={fields.length > 0} onGoto={setStep} />
+              {step === 1 ? (
+                <div>
+                  <Step1Entity
+                    entityType={entityType}
+                    onEntityType={setEntityType}
+                    entity={entity}
+                    onEntity={setEntity}
+                    useAI={useAI}
+                    onUseAI={setUseAI}
+                    busy={detecting}
+                  />
+                  <div className="row" style={{ justifyContent: 'flex-end', marginTop: 22 }}>
+                    <button
+                      className="btn btn--primary"
+                      data-testid="detect-btn"
+                      disabled={!entity || detecting}
+                      onClick={() => void detect()}
+                    >
+                      {detecting && <span className="spinner" />}
+                      {t('step1.detect')}
+                      <i className="pi pi-arrow-right" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                entity && (
+                  <div className="slide-step">
+                    <Step2Fields
+                      entity={entity}
+                      entityType={entityType}
+                      fields={fields}
+                      selected={selected}
+                      onToggle={toggleField}
+                      detectedAI={detectedAI}
+                      fieldRules={fieldRules}
+                      onChangeRule={changeRule}
+                      customs={customs}
+                    />
+                    <div className="row row--between" style={{ marginTop: 20 }}>
+                      <button className="btn btn--outline" data-testid="back-btn" onClick={() => setStep(1)}>
+                        <i className="pi pi-arrow-left" />
+                        {t('wizard.back')}
+                      </button>
+                      <button
+                        className="btn btn--danger"
+                        data-testid="anonymize-btn"
+                        disabled={selected.size === 0 || grace.active}
+                        onClick={anonymize}
+                      >
+                        <i className="pi pi-lock" />
+                        {t('step2.anonymizeN', { count: selected.size })}
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+
+              {grace.active && (
+                <div style={{ marginTop: 18 }} data-testid="grace-banner">
+                  <GraceBanner secs={grace.secs} paused={grace.paused} onCancel={cancelGrace} onResume={grace.resume} />
+                </div>
+              )}
+              {job.job && (
+                <div style={{ marginTop: 18 }} data-testid="job-progress">
+                  <ProgressPanel job={job.job} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <AuditLog
+            rows={rows}
+            filter={filter}
+            onSetFilter={(f) => {
+              setFilter(f);
+              setVisible(10);
+            }}
+            onRefresh={() => {
+              setVisible(10);
+              setFilter('all');
+              void logsQuery.refetch();
+              toast.info(t('audit.updated'));
+            }}
+            refreshing={logsQuery.isFetching}
+            visible={visible}
+            onLoadMore={() => setVisible((v) => v + 10)}
+            hasMore={visible < filteredCount}
+            state={logsQuery.isError ? 'error' : 'ready'}
+          />
+        </div>
+      </div>
+
+      <PresetsModal
+        visible={presetsOpen}
+        onHide={() => setPresetsOpen(false)}
+        onUse={onUsePreset}
+      />
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  section: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: 20, background: 'var(--color-bg)' },
-  sectionHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { margin: '0 0 12px', fontSize: 16, fontWeight: 600 },
-  form: { display: 'flex', flexDirection: 'column', gap: 12 },
-  row: { display: 'flex', gap: 16 },
-  fieldLabel: { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, color: 'var(--color-muted)', flex: 1 },
-  input: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '7px 10px', fontSize: 14, color: 'var(--color-fg)' },
-  submitBtn: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', padding: '8px 20px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
-  refreshBtn: { background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '5px 12px', fontSize: 13, cursor: 'pointer' },
-  table: { width: '100%', borderCollapse: 'collapse', fontSize: 13 },
-  th: { textAlign: 'left', padding: '8px 10px', borderBottom: '2px solid var(--color-border)', fontWeight: 600, color: 'var(--color-muted)' },
-  td: { padding: '8px 10px', borderBottom: '1px solid var(--color-border)' },
-  badge: { display: 'inline-block', color: 'white', fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 4 },
-  muted: { color: 'var(--color-muted)', fontSize: 14, margin: 0 },
-  error: { color: 'var(--color-danger)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px', margin: 0 },
-  success: { color: '#065f46', fontSize: 13, background: '#ecfdf5', border: '1px solid #6ee7b7', borderRadius: 'var(--radius)', padding: '8px 10px', margin: 0 },
-};

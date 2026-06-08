@@ -216,7 +216,6 @@ describe('marketplace.service — exportListing', () => {
         description: 'desc',
         version: 1,
         fields: [{ name: 'f1', type: 'text' }],
-        fieldConfigs: [],
       },
     };
     vi.mocked(prisma.form_marketplace.findUnique).mockResolvedValue(listing as never);
@@ -224,7 +223,9 @@ describe('marketplace.service — exportListing', () => {
     const result = await exportListing(ctx, ['admin'], 'm1');
 
     expect(result).toMatchObject({ schemaVersion: 1, form: { slug: 'test-form' } });
-    expect(result.fieldConfigs).toHaveLength(0);
+    // Per-field config now travels inside `form.fields`; no separate array.
+    expect(result.form.fields).toHaveLength(1);
+    expect(result).not.toHaveProperty('fieldConfigs');
   });
 });
 
@@ -235,7 +236,6 @@ describe('marketplace.service — importListing', () => {
     schemaVersion: 1 as const,
     listing: { title: 'Imported', tags: ['hr'] },
     form: { slug: 'my-form', name: 'My Form', description: null, version: 1, fields: [] },
-    fieldConfigs: [],
   };
 
   it('throws ForbiddenError when ACL denies update', async () => {
@@ -261,7 +261,6 @@ describe('marketplace.service — importListing', () => {
     vi.mocked(prisma.$transaction as ReturnType<typeof vi.fn>).mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
       const tx = {
         form_definition: { create: vi.fn().mockResolvedValue(fakeForm) },
-        form_field_config: { create: vi.fn() },
         form_marketplace: { create: vi.fn().mockResolvedValue(fakeListing) },
       };
       return fn(tx);
@@ -280,7 +279,6 @@ describe('marketplace.service — importListing', () => {
     vi.mocked(prisma.$transaction as ReturnType<typeof vi.fn>).mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
       const tx = {
         form_definition: { create: vi.fn().mockResolvedValue(fakeForm) },
-        form_field_config: { create: vi.fn() },
         form_marketplace: { create: vi.fn().mockResolvedValue(fakeListing) },
       };
       return fn(tx);

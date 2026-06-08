@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { ValidationError } from '@/server/http/errors';
 import { json } from '@/server/http/response';
 import { withAuth } from '@/server/http/with-auth';
@@ -14,4 +15,4 @@ export const PATCH = withAuth<{ id: string }>(async ({ req, ctx, params }) => {
   const input = adminSetStatusSchema.parse(raw);
   const account = await adminSetStatus(ctx, params.id, input.status);
   return json({ account });
-}, { roles: ['admin', 'superadmin'] });
+}, { roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] });

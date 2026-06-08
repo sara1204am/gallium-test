@@ -59,6 +59,37 @@ export const AUDIT_ACCESS_COLUMNS: BrowserColumn<AuditLogRow>[] = [
       <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.ipAddress}</span>
     ),
   },
+  {
+    key: 'actions',
+    header: '',
+    width: 48,
+    sortable: false,
+    render: (_v, row) => (
+      <button
+        type="button"
+        className="bug-reporter-audit-btn"
+        data-audit-type={row.logType}
+        data-audit-detail={JSON.stringify({
+          adminUserId: row.adminUserId,
+          resultCount: row.resultCount,
+          ipAddress: row.ipAddress,
+          createdAt: row.createdAt,
+        })}
+        style={{
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          padding: 4,
+          borderRadius: 4,
+          color: 'var(--color-muted)',
+        }}
+        title="Report a bug from this audit entry"
+        aria-label="Report bug"
+      >
+        <i className="pi pi-bug" style={{ fontSize: 14 }} />
+      </button>
+    ),
+  },
 ];
 
 export const AUDIT_FILTERS = [

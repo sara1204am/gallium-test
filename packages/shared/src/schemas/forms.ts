@@ -2,12 +2,12 @@
 // the offline-caching layer.
 //
 // Two concerns live here:
-//   1. `formSchemaSchema`           — runtime renderer shape ({ code, title?,
-//                                     fields[] }) mirroring `FormSchema` in
-//                                     `../types/forms.ts`.
+//   1. `formSchemaSchema`               — runtime renderer shape ({ code,
+//                                         title?, fields[] }) mirroring
+//                                         `FormSchema` in `../types/forms.ts`.
 //   2. `serializedFormDefinitionSchema` — wire format returned by
-//                                     `GET /api/forms/definitions` and
-//                                     persisted by the offline DB.
+//                                         `GET /api/forms/definitions` and
+//                                         persisted by the offline DB.
 //
 // Field-level shapes here intentionally stay loose (the runtime renderer is
 // driven by `FormField` which is itself open-ended — `validators` and `ui` are
@@ -39,6 +39,11 @@ export const fieldTypeSchema = z.enum([
   'address',
   'rich-text',
   'ai-suggest',
+  'consent',
+  'rating',
+  'matrix',
+  'group',
+  'section',
 ]);
 
 export const formFieldOptionSchema = z
@@ -77,6 +82,7 @@ export const formFieldSchema: z.ZodType<FormField> = z
     catalog: catalogRefSchema.optional(),
     validators: z.array(fieldValidatorEntrySchema).optional(),
     ui: z.record(z.unknown()).optional(),
+    visibleIf: z.string().optional(),
   })
   // Tolerant on purpose: forward-compat with future renderer-only keys.
   .passthrough();

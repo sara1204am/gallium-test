@@ -48,6 +48,11 @@ export const ga10formSchema = z
       gaps: z.array(z.string()).max(20).optional(),
       workflowSignal: z.number().min(0).max(1).optional(),
     }),
+    // `fields` IS the form schema. In the Form Engine redesign per-field config
+    // (validation/calc/dependency/NL blocks) lives INSIDE each field object —
+    // there is no separate `form_field_config` table or `fieldConfigs` array
+    // anymore. Exporting/importing `fields` therefore round-trips the full form
+    // including its per-field config.
     form: z.object({
       slug: z.string().min(1).max(100),
       name: z.string().min(1).max(150),
@@ -55,14 +60,11 @@ export const ga10formSchema = z
       version: z.number().int().min(1),
       fields: z.array(z.record(z.unknown())),
     }),
-    fieldConfigs: z.array(z.object({
-      fieldName: z.string().min(1).max(100),
-      blocks: z.record(z.unknown()),
-      nl: z.record(z.unknown()).optional(),
-      meta: z.record(z.unknown()).optional(),
-    })).optional().default([]),
   })
-  .strict();
+  // NOT `.strict()`: legacy `.ga10form` files (schemaVersion 1) carried a
+  // top-level `fieldConfigs` array. We tolerate and ignore it so older exports
+  // still import — the contract stays additive-only.
+  .passthrough();
 export type Ga10FormPayload = z.infer<typeof ga10formSchema>;
 
 export const importListingSchema = z

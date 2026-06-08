@@ -1,0 +1,778 @@
+/* Form Engine — Workbench screen styles (spec §5).
+ *
+ * Faithful port of the Claude Design prototype `WorkbenchView`
+ * (tmp/form_engine/src/workbench.jsx). Top to bottom:
+ *   • Toolbar row     — Service combobox + "Upload documents" toggle.
+ *   • Upload dropzone — Inline dashed warm card with cloud icon (toggled).
+ *   • Master / detail — 380px scrollable list + sticky detail panel.
+ *     - List rows: hover/active accent ring, status pill right-aligned,
+ *       optional "Common" pill above the mono formId + uid (8-hex).
+ *     - Detail: header card (title + StatusBadge + meta line + Open-in-editor),
+ *       INGEST PIPELINE card with the 5-step tracker + a Stat-style detected
+ *       metadata grid, then a Re-run AI analysis card (accent→pink gradient).
+ *
+ * Scoped under `.fe-scope` so it inherits `--fe-*` tokens from `form-engine.css`
+ * and never leaks. Layout uses logical properties (inset-inline / margin-inline)
+ * so it mirrors correctly under `dir="rtl"` — never use `ml-/mr-` here.
+ */
+
+.fe-scope .fe-wb {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 32px;
+  max-width: 1280px;
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 640px) {
+  .fe-scope .fe-wb {
+    padding: 16px;
+    gap: 12px;
+  }
+}
+
+/* ── Toolbar (Service + Upload toggle) ─────────────────────────────────── */
+.fe-scope .fe-wb-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fe-scope .fe-wb-toolbar-service {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fe-scope .fe-wb-toolbar-service label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-wb-service-select.p-dropdown {
+  height: 34px;
+  min-width: 200px;
+  font-size: 13px;
+  color: var(--fe-ink-2);
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.fe-scope .fe-wb-service-select.p-dropdown .p-dropdown-label {
+  padding-block: 0;
+  padding-inline: 12px;
+  font-size: 13px;
+  color: var(--fe-ink-2);
+  display: flex;
+  align-items: center;
+}
+.fe-scope .fe-wb-service-select.p-dropdown .p-dropdown-trigger {
+  width: 30px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-service-select.p-dropdown:not(.p-disabled):hover {
+  border-color: var(--fe-accent);
+}
+.fe-scope .fe-wb-service-select.p-dropdown:not(.p-disabled).p-focus {
+  outline: none;
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
+}
+
+/* "+ Add form" primary button + dropdown trigger wrap.
+ * The wrap is positioned so the absolutely-positioned `.fe-wb-addmenu` panel
+ * docks to the trigger's bottom-end. */
+.fe-scope .fe-wb-addform-trigger {
+  position: relative;
+}
+.fe-scope .fe-wb-addform-btn.p-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
+  background: var(--fe-accent);
+  border: 1px solid var(--fe-accent);
+  color: white;
+}
+.fe-scope .fe-wb-addform-btn.p-button:enabled:hover {
+  background: color-mix(in oklab, var(--fe-accent) 88%, black);
+  border-color: color-mix(in oklab, var(--fe-accent) 88%, black);
+  color: white;
+}
+.fe-scope .fe-wb-addform-btn.p-button:enabled:focus,
+.fe-scope .fe-wb-addform-btn.p-button:enabled:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 25%, transparent);
+}
+.fe-scope .fe-wb-addform-btn.p-button .pi {
+  font-size: 13px;
+  color: inherit;
+}
+.fe-scope .fe-wb-addform-btn.p-button .fe-wb-addform-caret {
+  font-size: 11px;
+  margin-inline-start: 2px;
+  opacity: 0.85;
+}
+
+/* "+ Add form" dropdown panel ── 320px, surface, shadow-lg, 12-radius. */
+.fe-scope .fe-wb-addmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  width: 320px;
+  padding: 6px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  box-shadow: var(--fe-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-wb-addmenu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  text-align: start;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: background 0.1s ease;
+}
+.fe-scope .fe-wb-addmenu-item:hover {
+  background: var(--fe-surface-3, color-mix(in oklab, var(--fe-accent) 5%, var(--fe-surface-2)));
+}
+.fe-scope .fe-wb-addmenu-item:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: -2px;
+}
+.fe-scope .fe-wb-addmenu-item.is-primary {
+  background: color-mix(in oklab, var(--fe-accent) 6%, transparent);
+}
+.fe-scope .fe-wb-addmenu-item.is-primary:hover {
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+}
+.fe-scope .fe-wb-addmenu-tile {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fe-scope .fe-wb-addmenu-item.is-primary .fe-wb-addmenu-tile {
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-wb-addmenu-tile .pi {
+  font-size: 16px;
+}
+.fe-scope .fe-wb-addmenu-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-wb-addmenu-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-addmenu-sub {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  line-height: 1.4;
+}
+
+/* ── Inline upload dropzone (warm dashed surface card) ─────────────────── */
+.fe-scope .fe-wb-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+  font: inherit;
+  padding: 32px 24px;
+  border: 1.5px dashed var(--fe-line-strong);
+  border-radius: var(--fe-radius-lg);
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-3);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    transform 0.16s ease;
+}
+.fe-scope .fe-wb-dropzone:hover,
+.fe-scope .fe-wb-dropzone:focus-visible,
+.fe-scope .fe-wb-dropzone.is-dragging {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 4%, var(--fe-surface-2));
+  outline: none;
+}
+.fe-scope .fe-wb-dropzone-icon-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  color: var(--fe-accent);
+  margin-bottom: 4px;
+  transition: background 0.16s ease;
+}
+.fe-scope .fe-wb-dropzone:hover .fe-wb-dropzone-icon-tile,
+.fe-scope .fe-wb-dropzone.is-dragging .fe-wb-dropzone-icon-tile {
+  background: var(--fe-accent-soft);
+}
+.fe-scope .fe-wb-dropzone-icon-tile .pi {
+  font-size: 22px;
+}
+.fe-scope .fe-wb-dropzone-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-dropzone-hint {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-dropzone.is-uploading {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+/* ── Master / Detail layout ────────────────────────────────────────────── */
+.fe-scope .fe-wb-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: flex-start;
+}
+.fe-scope .fe-wb-detail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+/* "Back to list" button — only visible on narrow viewports (the JSX gate). */
+.fe-scope .fe-wb-back.p-button.p-button-text {
+  align-self: flex-start;
+  padding: 4px 8px;
+  height: 32px;
+  font-size: 13px;
+  color: var(--fe-accent);
+}
+[dir='rtl'] .fe-scope .fe-wb-back .pi-arrow-left {
+  transform: scaleX(-1);
+}
+/* Narrow viewports: stack the panes into a single column. When the parent
+ * marks `is-detail-open` (a row was selected on ≤1024px) the list hides and
+ * the detail pane fills the area — the master/detail drill-down. */
+@media (max-width: 1024px) {
+  .fe-scope .fe-wb-grid {
+    grid-template-columns: 1fr;
+  }
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-list {
+    display: none;
+  }
+  /* On the drill-down the detail no longer needs to stay sticky beside a list. */
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-detail,
+  .fe-scope .fe-wb-grid.is-detail-open .fe-wb-empty {
+    position: static;
+    top: auto;
+  }
+}
+
+/* ── List column ───────────────────────────────────────────────────────── */
+.fe-scope .fe-wb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.fe-scope .fe-wb-list-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fe-scope .fe-wb-search {
+  position: relative;
+  width: 100%;
+}
+.fe-scope .fe-wb-search > .pi {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 11px;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  pointer-events: none;
+}
+.fe-scope .fe-wb-search input.p-inputtext {
+  width: 100%;
+  height: 34px;
+  padding-inline: 30px 12px;
+  font-size: 13px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+}
+.fe-scope .fe-wb-list-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.fe-scope .fe-wb-count {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  white-space: nowrap;
+}
+
+/* Sort toggle (segmented A–Z / Recent) */
+.fe-scope .fe-wb-sort {
+  display: inline-flex;
+  gap: 4px;
+}
+.fe-scope .fe-wb-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 7px;
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+.fe-scope .fe-wb-sort-btn:hover {
+  color: var(--fe-ink-2);
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-wb-sort-btn.is-active {
+  color: var(--fe-accent);
+  background: var(--fe-accent-soft);
+  border-color: color-mix(in oklab, var(--fe-accent) 30%, var(--fe-line));
+}
+.fe-scope .fe-wb-sort-btn .pi {
+  font-size: 12px;
+}
+
+/* ── Rows ──────────────────────────────────────────────────────────────── */
+.fe-scope .fe-wb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-wb-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+.fe-scope .fe-wb-row:hover {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-wb-row.is-active {
+  background: color-mix(in oklab, var(--fe-accent) 7%, var(--fe-surface));
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+.fe-scope .fe-wb-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  text-align: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.fe-scope .fe-wb-row-main:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.fe-scope .fe-wb-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fe-scope .fe-wb-row-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fe-scope .fe-wb-row-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.fe-scope .fe-wb-row-codes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+}
+.fe-scope .fe-wb-row-code {
+  font-family: var(--fe-font-mono);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+.fe-scope .fe-wb-row-delete {
+  flex-shrink: 0;
+  align-self: center;
+}
+.fe-scope .fe-wb-row-delete.p-button {
+  width: 32px;
+  height: 32px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-row-delete.p-button:enabled:hover {
+  background: var(--fe-bad-soft);
+  color: var(--fe-bad);
+}
+
+.fe-scope .fe-wb-list-empty,
+.fe-scope .fe-wb-list-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 18px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  text-align: center;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+}
+
+/* ── Detail column ─────────────────────────────────────────────────────── */
+.fe-scope .fe-wb-detail {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.fe-scope .fe-wb-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.fe-scope .fe-wb-detail-head-body {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-wb-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.fe-scope .fe-wb-detail-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fe-ink);
+  word-break: break-word;
+}
+.fe-scope .fe-wb-detail-meta {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-detail-meta .fe-mono {
+  letter-spacing: -0.01em;
+}
+.fe-scope .fe-wb-detail-meta-sep {
+  opacity: 0.6;
+}
+.fe-scope .fe-wb-detail-open.p-button {
+  flex-shrink: 0;
+  height: 34px;
+}
+
+/* Pipeline card */
+.fe-scope .fe-wb-pipeline-card {
+  padding: 20px 24px;
+}
+.fe-scope .fe-wb-pipeline-heading {
+  margin: 0 0 18px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fe-ink-3);
+}
+/* Live AI ingest progress (Phase 8b — fed by the analyze/translate WS events). */
+.fe-scope .fe-wb-pipeline-progress {
+  margin: 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-wb-pipeline-stage {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-pipeline-progress .p-progressbar {
+  height: 6px;
+  border-radius: var(--fe-radius);
+}
+.fe-scope .fe-wb-pipeline-progress .p-progressbar .p-progressbar-value {
+  background: var(--fe-accent);
+}
+.fe-scope .fe-wb-pipeline-error {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--fe-bad);
+}
+
+/* Detected metadata — Stat-style grid (label uppercase / value bold). */
+.fe-scope .fe-wb-detected {
+  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 18px;
+}
+.fe-scope .fe-wb-detected dt {
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-detected dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+
+/* Re-analyze card (accent → pink soft gradient) */
+.fe-scope .fe-wb-reanalyze {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-radius: var(--fe-radius-lg);
+  padding: 16px 20px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fe-accent) 5%, white),
+    color-mix(in oklab, var(--fe-accent-grad-2) 4%, white)
+  );
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 16%, var(--fe-line));
+}
+.fe-scope .fe-wb-reanalyze-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-wb-reanalyze-tile .pi {
+  font-size: 18px;
+}
+.fe-scope .fe-wb-reanalyze-main {
+  flex: 1;
+  min-width: 220px;
+}
+.fe-scope .fe-wb-reanalyze-heading {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-reanalyze-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  line-height: 1.5;
+}
+.fe-scope .fe-wb-reanalyze-btn {
+  flex-shrink: 0;
+}
+
+/* ── Empty detail (no row selected) ────────────────────────────────────── */
+.fe-scope .fe-wb-empty {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  min-height: 380px;
+  padding: 48px 24px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+}
+.fe-scope .fe-wb-empty-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-surface-3);
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-empty-tile .pi {
+  font-size: 22px;
+}
+.fe-scope .fe-wb-empty-text {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  max-width: 360px;
+  line-height: 1.5;
+}
+
+/* ── Loading / error states ────────────────────────────────────────────── */
+.fe-scope .fe-wb-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+}
+
+/* ── "Create blank form" dialog ───────────────────────────────────────── */
+/* Dialog portals to <body>, so styles are NOT under `.fe-scope` here. The
+ * dialog content itself wraps a `.fe-scope` block so FE tokens cascade in. */
+.fe-wb-blank-dialog .p-dialog-content {
+  padding-block: 8px 16px;
+}
+.fe-scope .fe-wb-blank-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 8px 4px;
+}
+.fe-scope .fe-wb-blank-dialog-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-wb-blank-dialog-body .p-inputtext {
+  height: 36px;
+  font-size: 14px;
+}
+.fe-wb-blank-dialog .fe-wb-blank-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── "From template" modal ────────────────────────────────────────────── */
+.fe-wb-template-dialog .p-dialog-content {
+  padding-block: 8px 16px;
+  background: var(--fe-bg, var(--fe-surface-2));
+}
+.fe-scope .fe-wb-template-dialog-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-wb-template-dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-wb-template-dialog-subtitle {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-wb-template-dialog-body {
+  padding-block: 8px 4px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.fe-scope .fe-wb-template-dialog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.fe-scope .fe-wb-template-dialog-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 16px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}

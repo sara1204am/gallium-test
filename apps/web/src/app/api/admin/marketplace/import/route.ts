@@ -1,6 +1,6 @@
 // POST /api/admin/marketplace/import — accept a .ga10form JSON payload.
-// Creates a new form_definition + form_field_config rows + form_marketplace
-// listing in a single transaction.
+// Creates a new form_definition (its `fields` carry per-field config inline) +
+// form_marketplace listing in a single transaction.
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';

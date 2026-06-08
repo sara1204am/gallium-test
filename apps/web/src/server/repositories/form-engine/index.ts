@@ -1,7 +1,7 @@
 /**
  * Form Engine — Repository barrel
  *
- * Re-exports the full public surface of all 8 Form Engine model repositories.
+ * Re-exports the full public surface of all Form Engine model repositories.
  * Import from this file in services and Route Handlers.
  */
 
@@ -57,6 +57,7 @@ export {
   removeServiceForm,
   addServiceForm,
   serviceRowToDto,
+  decorateServiceWithFormCount,
 } from './service.repository';
 export type { ServiceWithFormCount } from './service.repository';
 
@@ -65,6 +66,7 @@ export {
   findWorkbenchFormsByProject,
   findWorkbenchFormById,
   findWorkbenchFormByUid,
+  resolveWorkbenchFormId,
   createWorkbenchForm,
   workbenchFormSlugExists,
   updateWorkbenchForm,
@@ -77,7 +79,7 @@ export {
 } from './workbench-form.repository';
 export type { WorkbenchFormWithExtras } from './workbench-form.repository';
 
-// Catalog
+// Catalog (project-scoped, on the unified `catalog` table)
 export {
   findCatalogsByProject,
   findAllCatalogsByProject,
@@ -90,6 +92,7 @@ export {
   promoteInlineLists,
   catalogRowToDto,
 } from './catalog.repository';
+export type { CatalogOption, FormEngineCatalog } from './catalog.repository';
 
 // FormVersion (snapshot history)
 export {

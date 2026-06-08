@@ -1,0 +1,27 @@
+# Normalize line endings. Prevents CRLF noise when the repo is touched from a
+# Windows-side tool over WSL (the cause of a ~1000-file phantom CRLF diff).
+# `text=auto` lets git auto-detect text vs binary; `eol=lf` checks text out as
+# LF on every platform so working copies match the LF stored in the repo.
+* text=auto eol=lf
+
+# Windows-only scripts genuinely need CRLF.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
+# Treat known binaries as binary (never normalize), belt-and-suspenders on top
+# of text=auto's detection.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.avif  binary
+*.pdf   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.mp4   binary
+*.webm  binary

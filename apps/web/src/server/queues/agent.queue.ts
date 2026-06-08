@@ -4,6 +4,7 @@ import { bullmqConnection } from '../redis';
 export interface AgentJobData {
   prompt: string;
   userId: string;
+  roles?: string[];
   context?: {
     history?: Array<{ role: 'user' | 'assistant'; content: string }>;
     conversationId?: string;

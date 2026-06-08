@@ -282,10 +282,10 @@ export async function exportListing(
     where: { id },
     include: {
       formDefinition: {
-        select: {
-          slug: true, name: true, description: true, version: true, fields: true,
-          fieldConfigs: { select: { fieldName: true, blocksJson: true, nlJson: true, meta: true } },
-        },
+        // `fields` is the full form schema, including per-field config (the
+        // Form Engine redesign folded the old `form_field_config` table into
+        // each field object). Exporting `fields` round-trips everything.
+        select: { slug: true, name: true, description: true, version: true, fields: true },
       },
     },
   });
@@ -311,12 +311,6 @@ export async function exportListing(
         ? (listing.formDefinition.fields as Record<string, unknown>[])
         : [],
     },
-    fieldConfigs: listing.formDefinition.fieldConfigs.map((c) => ({
-      fieldName: c.fieldName,
-      blocks: (c.blocksJson ?? {}) as Record<string, unknown>,
-      nl: (c.nlJson ?? {}) as Record<string, unknown>,
-      meta: (c.meta ?? {}) as Record<string, unknown>,
-    })),
   };
 }
 
@@ -338,6 +332,9 @@ export async function importListing(
   }
 
   return ctx.prisma.$transaction(async (tx) => {
+    // `payload.form.fields` carries the full form schema including per-field
+    // config (no separate `form_field_config` table in the redesign), so a
+    // single create restores everything.
     const form = await tx.form_definition.create({
       data: {
         slug: targetSlug,
@@ -349,19 +346,6 @@ export async function importListing(
         updatedAt: Date.now(),
       },
     });
-
-    for (const cfg of payload.fieldConfigs) {
-      await tx.form_field_config.create({
-        data: {
-          formDefinitionId: form.id,
-          fieldName: cfg.fieldName,
-          blocksJson: cfg.blocks as object,
-          nlJson: (cfg.nl ?? {}) as object,
-          meta: (cfg.meta ?? {}) as object,
-          updatedAt: Date.now(),
-        },
-      });
-    }
 
     const listing = await tx.form_marketplace.create({
       data: {

@@ -16,8 +16,17 @@ const ocrQueue = new Queue('ocr', { connection: redis });
 const whisperQueue = new Queue('whisper', { connection: redis });
 const parseDocQueue = new Queue('parse-doc', { connection: redis });
 const anonymizerQueue = new Queue('anonymizer', { connection: redis });
+// DEPRECATED: the old `data-import` queue is split into validate + execute
+// in unified-import-v2. The producer in apps/web still enqueues here for
+// backward compat; the worker no longer consumes it.
 const dataImportQueue = new Queue('data-import', { connection: redis });
+const dataImportValidateQueue = new Queue('data-import-validate', { connection: redis });
+const dataImportExecuteQueue = new Queue('data-import-execute', { connection: redis });
 const reportPdfQueue = new Queue('report-pdf', { connection: redis });
+const bugReportPdfQueue = new Queue('bug-report-pdf', { connection: redis });
+const bugReportAnalyticsQueue = new Queue('bug-report-analytics', { connection: redis });
+const formEnginePivotRefreshQueue = new Queue('form-engine-pivot-refresh', { connection: redis });
+const formEngineExportQueue = new Queue('form-engine-export', { connection: redis });
 
 const serverAdapter = new ExpressAdapter();
 serverAdapter.setBasePath('/admin/queues');
@@ -36,7 +45,13 @@ createBullBoard({
     new BullMQAdapter(parseDocQueue),
     new BullMQAdapter(anonymizerQueue),
     new BullMQAdapter(dataImportQueue),
+    new BullMQAdapter(dataImportValidateQueue),
+    new BullMQAdapter(dataImportExecuteQueue),
     new BullMQAdapter(reportPdfQueue),
+    new BullMQAdapter(bugReportPdfQueue),
+    new BullMQAdapter(bugReportAnalyticsQueue),
+    new BullMQAdapter(formEnginePivotRefreshQueue),
+    new BullMQAdapter(formEngineExportQueue),
   ],
   serverAdapter,
 });

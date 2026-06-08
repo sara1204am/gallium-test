@@ -1,29 +1,26 @@
-// Form Engine — visual form editor route.
+// Form Engine — Editor route (spec §6). The flagship visual schema editor.
 //
-// FE-5. The editor screen, mounted under FE-4's `admin/form-engine/`
-// layout. Resolves `formUid` from the route, then hands off to the client
-// editor which loads the workbench form via TanStack Query.
+// Thin server wrapper. The section chrome (breadcrumb + H1 + sub-nav) comes from
+// the parent `layout.tsx`; this page mounts the interactive client
+// `FormEngineEditor` into the content area.
+//
+// The route param `[formUid]` is the 8-hex stable `uid` (the Workbench links to
+// `editor/<uid ?? id>`). There is NO by-uid endpoint, so the client resolves it
+// to a workbench form id by scanning `useWorkbenchForms()` — see
+// `FormEngineEditor.tsx` / `editor-data.ts`.
 
-import { notFound } from 'next/navigation';
-import { FormEngineEditorClient } from './editor-client';
+import { Suspense } from 'react';
+import { FormEngineEditor } from '@/components/form-engine/editor';
 
-export const metadata = { title: 'Form Editor — Form Engine' };
-
-interface Props {
+export default async function AdminFormEngineEditorPage({
+  params,
+}: {
   params: Promise<{ formUid: string }>;
-}
-
-/** The `/admin/form-engine/editor/[formUid]` page. */
-export default async function FormEngineEditorPage({ params }: Props) {
+}) {
   const { formUid } = await params;
-  if (!formUid) notFound();
   return (
-    <main style={styles.page}>
-      <FormEngineEditorClient formUid={formUid} />
-    </main>
+    <Suspense fallback={null}>
+      <FormEngineEditor formUid={formUid} />
+    </Suspense>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1400, margin: '0 auto', padding: '24px 24px 64px' },
-};

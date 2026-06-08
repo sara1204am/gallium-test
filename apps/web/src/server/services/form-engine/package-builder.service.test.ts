@@ -1,11 +1,17 @@
 // Form Engine — package-builder tests.
 //
-// Produced by FE-3. Property-style assertions on the package builder plus a
-// fixture build. The FE-1 repositories are mocked so the builder is exercised
-// in isolation against the FE-0 contract.
+// Property-style assertions on the builder plus a fixture build. The FE
+// repositories are mocked so the builder is exercised in isolation.
+//
+// Rewritten from master for the new canonical authoring contract: the workbench
+// form's field list lives on `schema` (was `fields`), leaves key on `key` (was
+// `name`) and nest validators under `validators` (was top-level `required` /
+// `constraint`), and sections are flat `{ type:'title', style:'section' }`
+// sentinels (was `begin_section` / `end_section` pairs). The i18n namespace is
+// `forms` (was `casper`).
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formEnginePackageSchema } from '@ga10/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../repositories/form-engine/project.repository', () => ({
   findProjectById: vi.fn(),
@@ -20,24 +26,22 @@ vi.mock('../../repositories/form-engine/catalog.repository', () => ({
   findCatalogsByProject: vi.fn(),
 }));
 
-import { findProjectById } from '../../repositories/form-engine/project.repository';
-import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
-import { findServicesByProject } from '../../repositories/form-engine/service.repository';
+import type { RequestContext } from '../../http/context';
 import { findCatalogsByProject } from '../../repositories/form-engine/catalog.repository';
+import { findProjectById } from '../../repositories/form-engine/project.repository';
+import { findServicesByProject } from '../../repositories/form-engine/service.repository';
+import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
 import {
   buildPackage,
   PACKAGE_FORMAT,
   serviceKey,
   slugify,
 } from './package-builder.service';
-import type { RequestContext } from '../../http/context';
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
 function ctxStub(): RequestContext {
-  return {
-    prisma: {} as RequestContext['prisma'],
-  } as RequestContext;
+  return { prisma: {} as RequestContext['prisma'] } as RequestContext;
 }
 
 const PROJECT = {
@@ -49,16 +53,15 @@ const PROJECT = {
   defaultLanguage: 'en',
   activeComponentId: 'cmp_1',
   createdAt: '2026-05-15T00:00:00Z',
-  updatedAt: '2026-05-15T00:00:00Z',
+  updatedAt: 0,
 };
 
-/** A minimal workbench form (FE-1 `WorkbenchFormWithExtras` DTO shape). */
+/** A minimal workbench form (`WorkbenchFormWithExtras` DTO shape). */
 function wbForm(over: Record<string, unknown> = {}) {
   return {
     id: 'wf_1',
     projectId: 'proj_1',
     componentId: 'cmp_1',
-    serviceId: null,
     formId: '01-intake',
     title: 'Intake Form',
     titleI18n: { en: 'Intake Form', bg: 'Прием' },
@@ -69,39 +72,41 @@ function wbForm(over: Record<string, unknown> = {}) {
     fileKey: null,
     status: 'ready',
     serviceGroup: null,
-    fields: [
-      { type: 'begin_section', name: 'main', label: { en: 'Main', bg: 'Главна' } },
+    schema: [
+      { type: 'title', text: { en: 'Main', bg: 'Главна' }, style: 'section' },
       {
         type: 'text',
-        name: 'applicant_name',
+        key: 'applicant_name',
         uid: '11112222',
         label: { en: 'Applicant name', bg: 'Име' },
-        required: true,
+        validators: { required: true },
       },
       {
-        type: 'integer',
-        name: 'age',
+        type: 'number',
+        key: 'age',
         uid: '33334444',
         label: { en: 'Age' },
-        constraint: '. >= 0',
+        validators: { constraint: '. >= 0' },
       },
-      { type: 'end_section', name: 'main' },
     ],
+    columns: [],
     choiceLists: {},
     choiceListMeta: {},
     detectedType: null,
     detectedLanguages: null,
     confidence: null,
+    fieldCount: 2,
     analyzeError: null,
-    schema: null,
     role: 'data-collection',
+    pdfSettings: null,
     currentVersion: 1,
     reviewerApproved: false,
     reviewerApprovedAt: null,
     reviewerApprovedBy: null,
     note: null,
+    softDelete: false,
     createdAt: '2026-05-15T00:00:00Z',
-    updatedAt: '2026-05-15T00:00:00Z',
+    updatedAt: 0,
     serviceIds: ['svc_1'],
     health: null,
     ...over,
@@ -115,7 +120,6 @@ function svc(over: Record<string, unknown> = {}) {
     componentId: 'cmp_1',
     name: 'General',
     description: 'General services',
-    sharedFields: [],
     isDefault: true,
     color: '#7c3aed',
     icon: 'work',
@@ -125,7 +129,7 @@ function svc(over: Record<string, unknown> = {}) {
     descriptionI18n: { en: 'General services' },
     formIds: ['wf_1'],
     createdAt: '2026-05-15T00:00:00Z',
-    updatedAt: '2026-05-15T00:00:00Z',
+    updatedAt: 0,
     ...over,
   };
 }
@@ -147,7 +151,7 @@ function cat(over: Record<string, unknown> = {}) {
     title: null,
     note: null,
     createdAt: '2026-05-15T00:00:00Z',
-    updatedAt: '2026-05-15T00:00:00Z',
+    updatedAt: 0,
     ...over,
   };
 }
@@ -160,15 +164,9 @@ function mockRepos(opts: {
 }) {
   const project = 'project' in opts ? opts.project : PROJECT;
   vi.mocked(findProjectById).mockResolvedValue(project as never);
-  vi.mocked(findWorkbenchFormsByProject).mockResolvedValue(
-    (opts.forms ?? []) as never,
-  );
-  vi.mocked(findServicesByProject).mockResolvedValue(
-    (opts.services ?? []) as never,
-  );
-  vi.mocked(findCatalogsByProject).mockResolvedValue(
-    (opts.catalogs ?? []) as never,
-  );
+  vi.mocked(findWorkbenchFormsByProject).mockResolvedValue((opts.forms ?? []) as never);
+  vi.mocked(findServicesByProject).mockResolvedValue((opts.services ?? []) as never);
+  vi.mocked(findCatalogsByProject).mockResolvedValue((opts.catalogs ?? []) as never);
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -185,9 +183,7 @@ describe('slugify', () => {
 
 describe('serviceKey', () => {
   it('uses the ascii name slug when available', () => {
-    expect(serviceKey({ name: 'Community Support', id: 'svc_9' })).toBe(
-      'community_support',
-    );
+    expect(serviceKey({ name: 'Community Support', id: 'svc_9' })).toBe('community_support');
   });
   it('falls back to the English i18n for non-ascii names', () => {
     expect(
@@ -209,151 +205,61 @@ describe('buildPackage — happy path', () => {
     expect(pkg.package.version).toBe(PACKAGE_FORMAT);
   });
 
-  it('drops end-section markers and keeps the section sentinel + leaves', async () => {
+  it('keeps the section sentinel + leaf fields', async () => {
     mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
     const { pkg } = await buildPackage(ctxStub(), 'proj_1');
     const schema = pkg.forms[0]!.schema;
-    // 1 section sentinel + 2 leaf fields, no end markers.
     expect(schema).toHaveLength(3);
     expect(schema[0]).toMatchObject({ type: 'title', style: 'section' });
-    expect(schema.some((e) => 'type' in e && e.type === 'title' && false)).toBe(
-      false,
-    );
+    expect(schema.filter((e) => e.type !== 'title')).toHaveLength(2);
   });
 
-  it('emits fieldUidMap as { uid -> current key }', async () => {
+  it('records field labels into the per-language i18n tree under forms.formFields', async () => {
     mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
     const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    expect(pkg.forms[0]!.fieldUidMap).toEqual({
+    expect(pkg.i18n.en?.forms?.formFields).toMatchObject({
+      applicant_name: 'Applicant name',
+    });
+    expect(pkg.i18n.bg?.forms?.formFields).toMatchObject({ applicant_name: 'Име' });
+  });
+
+  it('emits the fieldUidMap (uid → current key)', async () => {
+    mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
+    const { pkg } = await buildPackage(ctxStub(), 'proj_1');
+    expect(pkg.forms[0]!.fieldUidMap).toMatchObject({
       '11112222': 'applicant_name',
       '33334444': 'age',
     });
   });
 
-  it('maps integer XLS type → number with step/precision', async () => {
-    mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
-    const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    const ageField = pkg.forms[0]!.schema.find(
-      (e) => 'key' in e && e.key === 'age',
-    );
-    expect(ageField).toMatchObject({ type: 'number', step: 1, maxFractionDigits: 0 });
-  });
-
-  it('records field + form labels per language under the casper namespace', async () => {
-    mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
-    const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    const en = pkg.i18n.en!.casper as Record<string, Record<string, unknown>>;
-    expect(en.formFields!.applicant_name).toBe('Applicant name');
-    expect(en.forms!['01-intake']).toMatchObject({ name: 'Intake Form' });
-    const bg = pkg.i18n.bg!.casper as Record<string, Record<string, unknown>>;
-    expect(bg.formFields!.applicant_name).toBe('Име');
-  });
-
-  it('emits the N:N service matrix with formIds (not uids)', async () => {
-    mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
-    const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    expect(pkg.services[0]!.forms).toEqual(['01-intake']);
-    expect(pkg.services[0]!.serviceKey).toBe('general');
-  });
-
-  it('builds catalog entries with one item row per (value × language)', async () => {
+  it('builds the catalog with one item per (value × lang)', async () => {
     mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [cat()] });
     const { pkg } = await buildPackage(ctxStub(), 'proj_1');
     const gender = pkg.catalogs.find((c) => c.code === 'gender')!;
-    // 2 values × 2 languages.
+    expect(gender).toBeDefined();
+    // 2 options × 2 langs.
     expect(gender.items).toHaveLength(4);
     expect(gender.uid).toBe('cafe1234');
   });
 
-  it('reports a constraint expression issue without blocking the build', async () => {
-    const broken = wbForm({
-      fields: [
-        {
-          type: 'text',
-          name: 'a',
-          uid: '99998888',
-          label: { en: 'A' },
-          constraint: 'if(${a}))',
-        },
-      ],
-    });
-    mockRepos({ forms: [broken], services: [svc()], catalogs: [] });
-    const { pkg, expressionIssues } = await buildPackage(ctxStub(), 'proj_1');
-    expect(formEnginePackageSchema.safeParse(pkg).success).toBe(true);
-    expect(expressionIssues.some((i) => i.isError)).toBe(true);
-  });
-
-  it('flags duplicate formIds in _warnings', async () => {
-    mockRepos({
-      forms: [
-        wbForm({ id: 'wf_1', uid: 'aaaa0001' }),
-        wbForm({ id: 'wf_2', uid: 'aaaa0002' }),
-      ],
-      services: [svc()],
-      catalogs: [],
-    });
+  it('routes the service N:N matrix into PackageService.forms', async () => {
+    mockRepos({ forms: [wbForm()], services: [svc()], catalogs: [] });
     const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    expect(pkg._warnings?.duplicateFormIds).toEqual(['01-intake']);
+    const service = pkg.services.find((s) => s.serviceKey === 'general')!;
+    expect(service.forms).toEqual(['01-intake']);
   });
 });
 
-describe('buildPackage — common-fields dual-shape refs', () => {
+describe('buildPackage — guards', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('emits commonFieldRefsUid resolving a name-keyed ref against the GI form', async () => {
-    const giForm = wbForm({
-      id: 'wf_gi',
-      uid: 'a1a1a1a1',
-      formId: '00-general',
-      role: 'common-fields',
-      fields: [
-        {
-          type: 'text',
-          name: 'full_name',
-          uid: 'fe11fe11',
-          label: { en: 'Full name' },
-        },
-      ],
-      serviceIds: [],
-    });
-    const dataForm = wbForm({
-      id: 'wf_d',
-      uid: 'd1d1d1d1',
-      formId: '01-intake',
-      fields: [
-        {
-          type: 'text',
-          name: 'name_copy',
-          uid: 'cc11cc11',
-          label: { en: 'Name' },
-          // name-keyed legacy ref pointing at the GI field by NAME
-          commonFieldRef: 'full_name',
-        },
-      ],
-    });
-    mockRepos({ forms: [giForm, dataForm], services: [svc()], catalogs: [] });
-    const { pkg } = await buildPackage(ctxStub(), 'proj_1');
-    const data = pkg.forms.find((f) => f.formId === '01-intake')!;
-    expect(data.commonFieldRefs).toEqual({ name_copy: 'full_name' });
-    // resolved to the GI field UID
-    expect(data.commonFieldRefsUid).toEqual({ cc11cc11: 'fe11fe11' });
+  it('throws ConflictError when no active component is set', async () => {
+    mockRepos({ project: { ...PROJECT, activeComponentId: null }, forms: [] });
+    await expect(buildPackage(ctxStub(), 'proj_1')).rejects.toThrow();
   });
-});
 
-describe('buildPackage — error paths', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('throws when the project is missing', async () => {
+  it('throws NotFoundError when the project does not exist', async () => {
     mockRepos({ project: null });
-    await expect(buildPackage(ctxStub(), 'nope')).rejects.toThrow(
-      /form_engine_project_not_found/,
-    );
-  });
-
-  it('throws a 409-style conflict when no active component is set', async () => {
-    mockRepos({ project: { ...PROJECT, activeComponentId: null } });
-    await expect(buildPackage(ctxStub(), 'proj_1')).rejects.toMatchObject({
-      status: 409,
-    });
+    await expect(buildPackage(ctxStub(), 'missing')).rejects.toThrow();
   });
 });

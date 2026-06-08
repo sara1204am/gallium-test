@@ -6,6 +6,8 @@ export interface NotificationJobData {
   title: string;
   body: string;
   type?: number;
+  /** Alert priority 1-3, forwarded to the notification:new WS event for toasts. */
+  priority?: number;
   link?: string;
 }
 

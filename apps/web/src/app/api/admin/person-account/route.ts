@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { ValidationError } from '@/server/http/errors';
 import { json } from '@/server/http/response';
 import { withAuth } from '@/server/http/with-auth';
@@ -18,7 +19,7 @@ export const GET = withAuth(async ({ req, ctx }) => {
   const offset = Math.max(Number(url.searchParams.get('offset') ?? '0'), 0);
   const result = await adminList(ctx, { q, status, limit, offset });
   return json(result);
-}, { csrf: false, roles: ['admin', 'superadmin'] });
+}, { csrf: false, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] });
 
 export const POST = withAuth(async ({ req, ctx }) => {
   const raw = await req.json().catch(() => {
@@ -27,4 +28,4 @@ export const POST = withAuth(async ({ req, ctx }) => {
   const input = adminCreatePortalAccountSchema.parse(raw);
   const account = await adminCreate(ctx, input);
   return json({ account }, 201);
-}, { roles: ['admin', 'superadmin'] });
+}, { roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] });

@@ -28,14 +28,16 @@ export default async function BeneficiariesPage() {
           </div>
         </div>
       </header>
-      <BeneficiaryListClient />
+      <div style={styles.browserWrapper}>
+        <BeneficiaryListClient />
+      </div>
     </main>
   );
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  page: { height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '24px 20px 0' },
+  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 16, flexShrink: 0 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
@@ -49,4 +51,5 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 500,
     textDecoration: 'none',
   },
+  browserWrapper: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
 };

@@ -1,6 +1,7 @@
 export { DataBrowser } from './DataBrowser';
-export { useSmartUndo } from './useSmartUndo';
-export { useSavedViews } from './useSavedViews';
+export { DataTablePrimeView } from './table/DataTablePrimeView';
+export { useSmartUndo } from './hooks/useSmartUndo';
+export { useSavedViews } from './hooks/useSavedViews';
 export { exportToCsv } from './exportCsv';
 export type {
   ColumnDef,

@@ -100,3 +100,22 @@ export const voiceFillExtractInputSchema = z
   .strict();
 
 export type VoiceFillExtractInput = z.infer<typeof voiceFillExtractInputSchema>;
+
+// ─── Office AI (Fill GPS + Standardize Address) ───────────────────────────────
+
+export const officeGpsInputSchema = z
+  .object({
+    address: z.string().max(2000).optional(),
+    cityCt: z.string().max(100).optional(),
+    countryCt: z.string().max(100).optional(),
+    regionCt: z.string().max(100).optional(),
+  })
+  .strict();
+
+export type OfficeGpsInput = z.infer<typeof officeGpsInputSchema>;
+
+export const officeStandardizeInputSchema = z
+  .object({ address: z.string().min(1).max(2000) })
+  .strict();
+
+export type OfficeStandardizeInput = z.infer<typeof officeStandardizeInputSchema>;

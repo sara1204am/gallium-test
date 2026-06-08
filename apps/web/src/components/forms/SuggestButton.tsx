@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Button } from 'primereact/button';
 import type { FormField } from '@ga10/shared';
 import { ApiError } from '@/lib/api/client';
 import { useAIAutoSuggest } from '@/hooks/useAIAutoSuggest';
@@ -43,36 +44,44 @@ export function SuggestButton({ field, currentValue, allValues, onAccept }: Prop
   }
 
   return (
-    <div style={styles.wrap}>
-      <button
+    <div className="form-suggest">
+      <Button
         type="button"
         onClick={onFetch}
         disabled={loading}
-        style={styles.btn}
-        title={t('tooltip')}
-      >
-        {loading ? '…' : t('suggest')}
-      </button>
+        size="small"
+        text
+        icon={loading ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'}
+        label={t('suggest')}
+        tooltip={t('tooltip')}
+        tooltipOptions={{ position: 'top' }}
+      />
       {open && (
-        <div style={styles.popover} role="listbox">
-          {error && <div style={styles.popError}>{formatError(new Error(error))}</div>}
+        <div className="form-suggest-pop" role="listbox">
+          {error && <div className="form-field-error">{formatError(new Error(error))}</div>}
           {suggestions && suggestions.length === 0 && (
-            <div style={styles.popMuted}>{t('noSuggestions')}</div>
+            <div className="form-field-help">{t('noSuggestions')}</div>
           )}
           {suggestions?.map((s) => (
-            <button
+            <Button
               key={s.value}
               type="button"
+              text
+              role="option"
               onClick={() => accept(s.value)}
-              style={styles.popItem}
+              className="form-suggest-item"
             >
-              <span style={styles.popValue}>{s.value}</span>
-              <span style={styles.popConfidence}>{Math.round(s.confidence * 100)}%</span>
-            </button>
+              <span>{s.value}</span>
+              <span className="form-suggest-confidence">{Math.round(s.confidence * 100)}%</span>
+            </Button>
           ))}
-          <button type="button" onClick={() => setOpen(false)} style={styles.popClose}>
-            {t('dismiss')}
-          </button>
+          <Button
+            type="button"
+            onClick={() => setOpen(false)}
+            size="small"
+            text
+            label={t('dismiss')}
+          />
         </div>
       )}
     </div>
@@ -88,66 +97,3 @@ function formatError(e: unknown): string {
   }
   return e instanceof Error ? e.message : 'Unknown error';
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrap: { position: 'relative' },
-  btn: {
-    background: 'transparent',
-    color: 'var(--color-muted)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    padding: '2px 8px',
-    fontSize: 12,
-    cursor: 'pointer',
-  },
-  popover: {
-    position: 'absolute',
-    insetInlineEnd: 0,
-    top: '100%',
-    marginTop: 6,
-    minWidth: 260,
-    maxWidth: 360,
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    boxShadow: 'var(--shadow-sm)',
-    zIndex: 30,
-    padding: 6,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-  },
-  popItem: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-    background: 'transparent',
-    border: '1px solid transparent',
-    borderRadius: 'var(--radius)',
-    padding: '8px 10px',
-    fontSize: 13,
-    cursor: 'pointer',
-    textAlign: 'start',
-    width: '100%',
-  },
-  popValue: { flex: 1, color: 'var(--color-fg)' },
-  popConfidence: { color: 'var(--color-muted)', fontSize: 12 },
-  popClose: {
-    background: 'transparent',
-    color: 'var(--color-muted)',
-    border: 'none',
-    fontSize: 12,
-    padding: '4px',
-    cursor: 'pointer',
-  },
-  popError: {
-    color: 'var(--color-danger)',
-    fontSize: 12,
-    padding: '6px 10px',
-    background: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: 'var(--radius)',
-  },
-  popMuted: { color: 'var(--color-muted)', fontSize: 13, padding: '6px 10px' },
-};

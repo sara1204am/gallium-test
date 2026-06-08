@@ -43,6 +43,39 @@ import {
   type SummaryInput,
   type SummaryOutput,
 } from '../ai/prompts/databrowser-summary';
+import {
+  outputSchema as presetsSchema,
+  systemPrompt as presetsSys,
+  userPrompt as presetsUser,
+  type PresetsInput,
+  type PresetsOutput,
+} from '../ai/prompts/databrowser-presets';
+import {
+  outputSchema as filterSuggestionsSchema,
+  systemPrompt as filterSuggestionsSys,
+  userPrompt as filterSuggestionsUser,
+  type FilterSuggestionsInput,
+  type FilterSuggestionsOutput,
+} from '../ai/prompts/databrowser-filter-suggestions';
+import {
+  outputSchema as emptyStateSchema,
+  systemPrompt as emptyStateSys,
+  userPrompt as emptyStateUser,
+} from '../ai/prompts/databrowser-empty-state';
+import {
+  outputSchema as filterExtendSchema,
+  systemPrompt as filterExtendSys,
+  userPrompt as filterExtendUser,
+  type FilterExtendInput,
+  type FilterExtendOutput,
+} from '../ai/prompts/databrowser-filter-extend';
+import {
+  outputSchema as explainRowSchema,
+  systemPrompt as explainRowSys,
+  userPrompt as explainRowUser,
+  type ExplainRowInput,
+  type ExplainRowOutput,
+} from '../ai/prompts/databrowser-explain-row';
 
 // Fire-and-forget prompt log (mirrors the contextual-help pattern).
 function logPrompt(
@@ -219,6 +252,146 @@ export async function summarize(
 
   const parsed = tryExtractJson(result.text);
   const validated = summarySchema.safeParse(parsed);
+  if (!validated.success) throw new BadRequestError('ai_invalid_response');
+  return validated.data;
+}
+
+export async function suggestPresets(
+  ctx: RequestContext,
+  roles: string[],
+  input: PresetsInput,
+): Promise<PresetsOutput> {
+  await aclOrThrow(roles);
+  const t0 = Date.now();
+  const result = await llm().complete({
+    system: presetsSys,
+    user: presetsUser(input),
+    json: true,
+    maxTokens: 500,
+  });
+  logPrompt(ctx, {
+    feature: 'databrowser-presets',
+    surface: 'web',
+    model: result.model,
+    inputTokens: result.usage?.inputTokens ?? 0,
+    outputTokens: result.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - t0,
+    status: 'ok',
+  });
+  const parsed = tryExtractJson(result.text);
+  const validated = presetsSchema.safeParse(parsed);
+  if (!validated.success) throw new BadRequestError('ai_invalid_response');
+  return validated.data;
+}
+
+export async function suggestFilters(
+  ctx: RequestContext,
+  roles: string[],
+  input: FilterSuggestionsInput & { module?: string },
+): Promise<FilterSuggestionsOutput> {
+  await aclOrThrow(roles);
+  const t0 = Date.now();
+  const result = await llm().complete({
+    system: filterSuggestionsSys,
+    user: filterSuggestionsUser(input),
+    json: true,
+    maxTokens: 400,
+  });
+  logPrompt(ctx, {
+    feature: 'databrowser-filter-suggestions',
+    surface: 'web',
+    model: result.model,
+    inputTokens: result.usage?.inputTokens ?? 0,
+    outputTokens: result.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - t0,
+    status: 'ok',
+  });
+  const parsed = tryExtractJson(result.text);
+  const validated = filterSuggestionsSchema.safeParse(parsed);
+  if (!validated.success) throw new BadRequestError('ai_invalid_response');
+  return validated.data;
+}
+
+export async function suggestForEmpty(
+  ctx: RequestContext,
+  roles: string[],
+  input: FilterSuggestionsInput & { module?: string },
+): Promise<FilterSuggestionsOutput> {
+  await aclOrThrow(roles);
+  const t0 = Date.now();
+  const result = await llm().complete({
+    system: emptyStateSys,
+    user: emptyStateUser(input),
+    json: true,
+    maxTokens: 400,
+  });
+  logPrompt(ctx, {
+    feature: 'databrowser-empty-state',
+    surface: 'web',
+    model: result.model,
+    inputTokens: result.usage?.inputTokens ?? 0,
+    outputTokens: result.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - t0,
+    status: 'ok',
+  });
+  const parsed = tryExtractJson(result.text);
+  const validated = emptyStateSchema.safeParse(parsed);
+  if (!validated.success) throw new BadRequestError('ai_invalid_response');
+  return validated.data;
+}
+
+export async function extendFilter(
+  ctx: RequestContext,
+  roles: string[],
+  input: FilterExtendInput & { module?: string },
+): Promise<FilterExtendOutput> {
+  await aclOrThrow(roles);
+  const t0 = Date.now();
+  const result = await llm().complete({
+    system: filterExtendSys,
+    user: filterExtendUser(input),
+    json: true,
+    maxTokens: 400,
+  });
+  logPrompt(ctx, {
+    feature: 'databrowser-filter-extend',
+    surface: 'web',
+    model: result.model,
+    inputTokens: result.usage?.inputTokens ?? 0,
+    outputTokens: result.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - t0,
+    status: 'ok',
+  });
+  const parsed = tryExtractJson(result.text);
+  const validated = filterExtendSchema.safeParse(parsed);
+  if (!validated.success) throw new BadRequestError('ai_invalid_response');
+  return validated.data;
+}
+
+export async function explainRow(
+  ctx: RequestContext,
+  roles: string[],
+  input: ExplainRowInput & { module?: string },
+): Promise<ExplainRowOutput> {
+  await aclOrThrow(roles);
+  const t0 = Date.now();
+  const result = await llm().complete({
+    system: explainRowSys,
+    user: explainRowUser(input),
+    json: true,
+    maxTokens: 500,
+  });
+  logPrompt(ctx, {
+    feature: 'databrowser-explain-row',
+    surface: 'web',
+    model: result.model,
+    inputTokens: result.usage?.inputTokens ?? 0,
+    outputTokens: result.usage?.outputTokens ?? 0,
+    durationMs: Date.now() - t0,
+    status: 'ok',
+  });
+  const parsed = tryExtractJson(result.text);
+  const validated = explainRowSchema.safeParse(parsed);
   if (!validated.success) throw new BadRequestError('ai_invalid_response');
   return validated.data;
 }

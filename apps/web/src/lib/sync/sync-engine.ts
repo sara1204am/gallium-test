@@ -68,7 +68,7 @@ function readCsrf(): string {
   if (typeof document === 'undefined') return '';
   for (const p of document.cookie.split(';')) {
     const [k, ...v] = p.trim().split('=');
-    if (k === 'zn45_csrf') return decodeURIComponent(v.join('='));
+    if (k === 'ga10_csrf') return decodeURIComponent(v.join('='));
   }
   return '';
 }
@@ -271,6 +271,9 @@ class SyncEngineV3 {
   }
 
   // ── Refresh cached form definitions ─────────────────────────────────────
+  // Fetch the active form definitions feed and mirror it into Dexie so
+  // `Ga10FormsRenderer` can resolve a form's schema while offline. Best-effort:
+  // 401/403/network failures are swallowed and retried on the next tick.
   private async refreshFormDefinitions(): Promise<void> {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     try {

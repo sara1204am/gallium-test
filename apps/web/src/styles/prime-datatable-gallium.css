@@ -1,0 +1,267 @@
+/* ════════════════════════════════════════════════════════════════
+   PrimeReact DataTable → Gallium Design System re-skin
+   Maps `.p-datatable` selectors to `--g-*` CSS custom properties.
+   Import AFTER `primereact/resources/themes/lara-light-blue/theme.css`
+   so these overrides win in the cascade.
+   ════════════════════════════════════════════════════════════════ */
+@layer primereact {
+  /* ── Container ───────────────────────────────────────────── */
+
+  .p-datatable {
+    font-size: 13.5px;
+  }
+
+  /* DataBrowser tables fill the flex view height so `scrollHeight="flex"`
+     yields a bounded, internally-scrolling `.p-datatable-wrapper`. Without
+     this the table grows to full content height: infinite-scroll has no
+     scroll container to fire from and the footer paginator gets pushed out
+     of view. */
+  .p-datatable.g-db-table {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .p-datatable .p-datatable-header {
+    display: none;
+  }
+
+  .p-datatable .p-datatable-footer {
+    display: none;
+  }
+
+  /* ── Header cells ────────────────────────────────────────── */
+
+  .p-datatable .p-datatable-thead > tr > th {
+    background: var(--g-surface-2);
+    color: var(--g-text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--g-border);
+    border-right: none;
+    transition: background 0.12s;
+  }
+
+  /* ── Body rows ───────────────────────────────────────────── */
+
+  .p-datatable .p-datatable-tbody > tr {
+    transition: background 0.1s;
+  }
+
+  .p-datatable .p-datatable-tbody > tr > td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--g-border-2);
+    color: var(--g-text-2);
+    font-size: 13.5px;
+  }
+
+  .p-datatable .p-datatable-tbody > tr:last-child > td {
+    border-bottom: none;
+  }
+
+  /* ── Hover ───────────────────────────────────────────────── */
+
+  .p-datatable.p-datatable-hoverable-rows .p-datatable-tbody > tr:not(.p-highlight):not(.p-datatable-emptymessage):hover,
+  .p-datatable.p-datatable-selectable .p-datatable-tbody > tr.p-selectable-row:not(.p-highlight):not(.p-datatable-emptymessage):hover {
+    background: var(--g-surface-2);
+  }
+
+  /* ── Selected row ────────────────────────────────────────── */
+
+  .p-datatable .p-datatable-tbody > tr.p-highlight {
+    background: var(--g-primary-soft);
+    color: var(--g-text);
+  }
+
+  .p-datatable .p-datatable-tbody > tr.p-highlight > td {
+    color: var(--g-text);
+  }
+
+  .p-datatable .p-datatable-tbody > tr.p-highlight > td.p-highlight {
+    background: transparent;
+  }
+
+  /* ── Sort ────────────────────────────────────────────────── */
+
+  .p-datatable .p-sortable-column .p-sortable-column-icon {
+    color: var(--g-muted);
+    font-size: 11px;
+  }
+
+  .p-datatable .p-sortable-column:not(.p-highlight):not(.p-sortable-disabled):hover {
+    background: var(--g-surface-2);
+    color: var(--g-text-2);
+  }
+
+  .p-datatable .p-sortable-column.p-highlight {
+    background: var(--g-surface-2);
+    color: var(--g-primary);
+  }
+
+  .p-datatable .p-sortable-column.p-highlight .p-sortable-column-icon {
+    color: var(--g-primary);
+  }
+
+  .p-datatable .p-sortable-column:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--g-ring);
+  }
+
+  /* ── Checkbox ────────────────────────────────────────────── */
+
+  .p-datatable .p-checkbox .p-checkbox-box {
+    border: 1.5px solid var(--g-border-strong);
+    border-radius: var(--g-radius-sm);
+    width: 16px;
+    height: 16px;
+    background: transparent;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .p-datatable .p-checkbox:not(.p-checkbox-disabled) .p-checkifybox-box:hover {
+    border-color: var(--g-primary);
+  }
+
+  .p-datatable .p-checkbox .p-checkbox-box.p-highlight {
+    border-color: var(--g-primary);
+    background: var(--g-primary);
+  }
+
+  .p-datatable .p-checkbox .p-checkbox-box .p-checkbox-icon {
+    color: var(--g-on-primary);
+    font-size: 10px;
+    width: 10px;
+    height: 10px;
+  }
+
+  /* ── Empty message ───────────────────────────────────────── */
+
+  .p-datatable .p-datatable-tbody > tr.p-datatable-emptymessage > td {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--g-muted);
+  }
+
+  /* ── Frozen columns ──────────────────────────────────────── */
+
+  .p-datatable .p-frozen-column {
+    position: sticky;
+    z-index: 1;
+    background: var(--g-surface);
+  }
+
+  .p-datatable .p-datatable-thead .p-frozen-column {
+    z-index: 4;
+    background: var(--g-surface-2);
+  }
+
+  .p-datatable .p-datatable-tbody > tr:hover .p-frozen-column {
+    background: var(--g-surface-2);
+  }
+
+  .p-datatable .p-datatable-tbody > tr.p-highlight .p-frozen-column {
+    background: var(--g-primary-soft);
+  }
+
+  .p-datatable .p-frozen-column.p-frozen-column-edge {
+    box-shadow: 6px 0 8px -6px rgba(16, 24, 40, 0.18);
+  }
+
+  [data-mode="dark"] .p-datatable .p-frozen-column.p-frozen-column-edge {
+    box-shadow: 6px 0 10px -6px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ── Scrollable wrapper ──────────────────────────────────── */
+
+  .p-datatable.p-datatable-scrollable > .p-datatable-wrapper {
+    border-radius: var(--g-radius-lg);
+  }
+
+  .p-datatable.p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead,
+  .p-datatable.p-datatable-scrollable > .p-datatable-wrapper > .p-virtualscroller > .p-datatable-table > .p-datatable-thead {
+    background: var(--g-surface-2);
+  }
+
+  /* ── Density: compact ────────────────────────────────────── */
+
+  .p-datatable.p-datatable-sm .p-datatable-thead > tr > th {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .p-datatable.p-datatable-sm .p-datatable-tbody > tr > td {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  /* ── Density: comfortable (lg) ───────────────────────────── */
+
+  .p-datatable.p-datatable-lg .p-datatable-thead > tr > th {
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+
+  .p-datatable.p-datatable-lg .p-datatable-tbody > tr > td {
+    padding-top: 17px;
+    padding-bottom: 17px;
+  }
+
+  /* ── Row toggler (expansion) ─────────────────────────────── */
+
+  .p-datatable .p-datatable-tbody > tr > td .p-row-toggler {
+    width: 26px;
+    height: 26px;
+    color: var(--g-muted);
+    border-radius: var(--g-radius-sm);
+    transition: background 0.12s;
+  }
+
+  .p-datatable .p-datatable-tbody > tr > td .p-row-toggler:hover {
+    background: var(--g-neutral-bg);
+    color: var(--g-text-2);
+  }
+
+  /* ── Column resizer ──────────────────────────────────────── */
+
+  .p-datatable .p-column-resizer-helper {
+    background: var(--g-primary);
+  }
+
+  /* ── Loading overlay ─────────────────────────────────────── */
+
+  .p-datatable .p-datatable-loading-overlay {
+    background: rgba(0, 0, 0, 0.03);
+  }
+
+  .p-datatable .p-datatable-loading-icon {
+    color: var(--g-primary);
+  }
+
+  /* ── Row group header ────────────────────────────────────── */
+
+  .p-datatable .p-rowgroup-header {
+    background: var(--g-surface-2);
+    border-bottom: 1px solid var(--g-border);
+  }
+
+  .p-datatable .p-rowgroup-header td {
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--g-text);
+  }
+
+  .p-datatable .p-rowgroup-header .p-rowgroup-header-name {
+    color: var(--g-text);
+  }
+
+  /* ── Paginator ───────────────────────────────────────────── */
+
+  .p-datatable .p-paginator {
+    padding: 13px 4px 0;
+    border: none;
+    background: transparent;
+  }
+}

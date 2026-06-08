@@ -1,22 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '@prisma/client';
 import * as acl from '../auth/acl';
-import * as llmClient from '../ai/client';
-import * as standaloneAlertQueueModule from '../queues/standalone-alert.queue';
 
 vi.mock('../auth/acl', () => ({ enforce: vi.fn() }));
-
-vi.mock('../ai/client', () => ({
-  llm: vi.fn(),
-}));
-
-vi.mock('../ai/prompts/standalone-form-from-description', () => ({
-  systemPrompt: 'sys',
-  userPrompt: vi.fn(() => 'usr'),
-  responseSchema: {
-    safeParse: vi.fn(),
-  },
-}));
 
 vi.mock('../queues/standalone-alert.queue', () => ({
   standaloneAlertQueue: { add: vi.fn() },
@@ -25,21 +11,16 @@ vi.mock('../queues/standalone-alert.queue', () => ({
 import {
   listStandalones,
   getStandalone,
-  createFromDescription,
+  listPublishableForms,
+  createStandalone,
   addPlacement,
 } from './standalone-forms.service';
-import { BadRequestError, ForbiddenError, NotFoundError } from '../http/errors';
-import * as descPrompt from '../ai/prompts/standalone-form-from-description';
-
-const mockComplete = vi.fn();
+import { ForbiddenError, NotFoundError } from '../http/errors';
 
 const prisma = {
-  form_standalone: { findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-  form_definition: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
-  form_standalone_placement: { create: vi.fn(), delete: vi.fn(), findUnique: vi.fn() },
-  form_standalone_token: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-  form_standalone_submission: { create: vi.fn() },
-  $transaction: vi.fn(),
+  form_standalone: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
+  form_definition: { findMany: vi.fn(), findUnique: vi.fn() },
+  form_placement: { create: vi.fn() },
 };
 
 const ctx = {
@@ -55,14 +36,12 @@ const ctx = {
 
 beforeEach(() => {
   vi.mocked(acl.enforce).mockReset();
-  vi.mocked(llmClient.llm).mockReturnValue({ complete: mockComplete } as never);
-  mockComplete.mockReset();
   vi.mocked(prisma.form_standalone.findMany).mockReset();
   vi.mocked(prisma.form_standalone.findUnique).mockReset();
-  vi.mocked(prisma.form_standalone.update).mockReset();
+  vi.mocked(prisma.form_standalone.create).mockReset();
+  vi.mocked(prisma.form_definition.findMany).mockReset();
   vi.mocked(prisma.form_definition.findUnique).mockReset();
-  vi.mocked(prisma.$transaction as ReturnType<typeof vi.fn>).mockReset();
-  vi.mocked(descPrompt.responseSchema.safeParse).mockReset();
+  vi.mocked(prisma.form_placement.create).mockReset();
 });
 
 // ─── listStandalones ──────────────────────────────────────────────────────────
@@ -111,63 +90,64 @@ describe('standalone-forms.service — getStandalone', () => {
   });
 });
 
-// ─── createFromDescription ────────────────────────────────────────────────────
+// ─── listPublishableForms ─────────────────────────────────────────────────────
 
-describe('standalone-forms.service — createFromDescription', () => {
+describe('standalone-forms.service — listPublishableForms', () => {
+  it('throws ForbiddenError when ACL denies read', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(listPublishableForms(ctx, ['viewer'])).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it('returns published forms when permitted', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    const rows = [{ id: 'fd1', slug: 'f', name: 'F', version: 1 }];
+    vi.mocked(prisma.form_definition.findMany).mockResolvedValue(rows as never);
+
+    const result = await listPublishableForms(ctx, ['admin']);
+
+    expect(prisma.form_definition.findMany).toHaveBeenCalledOnce();
+    expect(result).toEqual(rows);
+  });
+});
+
+// ─── createStandalone (from existing published form) ──────────────────────────
+
+describe('standalone-forms.service — createStandalone', () => {
   const createInput = {
-    description: 'A contact form',
+    formDefinitionId: 'fd1',
     activationKind: 'always' as const,
     activationValue: {},
     portalVisible: true,
     anonymousAllowed: false,
   };
 
-  it('throws ForbiddenError when ACL denies form update', async () => {
-    // First call (form update) → denied
-    vi.mocked(acl.enforce).mockResolvedValueOnce(false);
-    await expect(createFromDescription(ctx, ['viewer'], createInput)).rejects.toBeInstanceOf(ForbiddenError);
+  it('throws ForbiddenError when ACL denies update', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(false);
+    await expect(createStandalone(ctx, ['viewer'], createInput)).rejects.toBeInstanceOf(ForbiddenError);
   });
 
-  it('throws ForbiddenError when ACL denies ai read', async () => {
-    // form update → allowed; ai read → denied
-    vi.mocked(acl.enforce).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    await expect(createFromDescription(ctx, ['admin'], createInput)).rejects.toBeInstanceOf(ForbiddenError);
-  });
-
-  it('throws BadRequestError when LLM returns invalid JSON', async () => {
+  it('throws NotFoundError when the form is missing or not published', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
-    mockComplete.mockResolvedValue({ text: 'not valid json at all', model: 'gpt', usage: { inputTokens: 0, outputTokens: 0 } });
-    vi.mocked(descPrompt.responseSchema.safeParse).mockReturnValue({ success: false, error: new Error('invalid') } as never);
-
-    await expect(createFromDescription(ctx, ['admin'], createInput)).rejects.toBeInstanceOf(BadRequestError);
-  });
-
-  it('creates form definition and standalone on valid LLM response', async () => {
-    vi.mocked(acl.enforce).mockResolvedValue(true);
-    mockComplete.mockResolvedValue({
-      text: '{"slug":"contact","name":"Contact","fields":[],"suggestedAlertRole":null}',
-      model: 'gpt',
-      usage: { inputTokens: 10, outputTokens: 20 },
-    });
-    vi.mocked(descPrompt.responseSchema.safeParse).mockReturnValue({
-      success: true,
-      data: { slug: 'contact', name: 'Contact', description: null, fields: [], suggestedAlertRole: null },
-    } as never);
-
-    // No existing slug
     vi.mocked(prisma.form_definition.findUnique).mockResolvedValue(null as never);
+    await expect(createStandalone(ctx, ['admin'], createInput)).rejects.toBeInstanceOf(NotFoundError);
 
-    const fakeResult = { standalone: { id: 's1' }, formDefinition: { id: 'fd1' } };
-    vi.mocked(prisma.$transaction as ReturnType<typeof vi.fn>).mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
-      const tx = {
-        form_definition: { create: vi.fn().mockResolvedValue({ id: 'fd1' }) },
-        form_standalone: { create: vi.fn().mockResolvedValue({ id: 's1' }) },
-      };
-      return fn(tx);
-    });
+    vi.mocked(prisma.form_definition.findUnique).mockResolvedValue({
+      id: 'fd1', name: 'F', description: null, status: 'draft', softDelete: false,
+    } as never);
+    await expect(createStandalone(ctx, ['admin'], createInput)).rejects.toBeInstanceOf(NotFoundError);
+  });
 
-    const result = await createFromDescription(ctx, ['admin'], createInput);
-    expect(result).toMatchObject({ standalone: { id: 's1' }, formDefinition: { id: 'fd1' } });
+  it('creates a standalone bound to the published form', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(prisma.form_definition.findUnique).mockResolvedValue({
+      id: 'fd1', name: 'Contact', description: 'd', status: 'active', softDelete: false,
+    } as never);
+    vi.mocked(prisma.form_standalone.create).mockResolvedValue({ id: 's1', name: 'Contact' } as never);
+
+    const result = await createStandalone(ctx, ['admin'], createInput);
+
+    expect(prisma.form_standalone.create).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ standalone: { id: 's1' } });
   });
 });
 
@@ -191,11 +171,10 @@ describe('standalone-forms.service — addPlacement', () => {
   it('creates placement when standalone found', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
     vi.mocked(prisma.form_standalone.findUnique).mockResolvedValue({ id: 's1' } as never);
-    const created = { id: 'p1', kind: 'portal', target: 'homepage', configJson: {} };
-    // addPlacement uses ctx.prisma.form_placement.create — add it to the prisma mock
-    (prisma as unknown as Record<string, unknown>).form_placement = { create: vi.fn().mockResolvedValue(created) };
+    const created = { id: 'p1', kind: 'inline', target: 'homepage', configJson: {} };
+    vi.mocked(prisma.form_placement.create).mockResolvedValue(created as never);
 
     const result = await addPlacement(ctx, ['admin'], 's1', placementInput);
-    expect(result).toMatchObject({ id: 'p1', kind: 'portal' });
+    expect(result).toMatchObject({ id: 'p1', kind: 'inline' });
   });
 });

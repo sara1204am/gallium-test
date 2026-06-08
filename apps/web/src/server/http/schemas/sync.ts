@@ -2,11 +2,23 @@ import { z } from 'zod';
 
 const SUPPORTED_ENTITY_TYPES = ['beneficiary'] as const;
 
+// The 5 CRITICAL (writable) entity types accepted on /api/sync/push. The USEFUL
+// read-only cache entities (library, catalog, …) are pull-only and intentionally
+// excluded here — a write op for them is rejected at the schema boundary. The
+// service additionally whitelists per-entity fields before applying (REG-006).
+const WRITABLE_ENTITY_TYPES = [
+  'beneficiary',
+  'formResponse',
+  'beneficiaryFormAssignment',
+  'dms',
+  'subjectConsentAcceptance',
+] as const;
+
 // Loose `fields` shape — the service whitelists per-entity before applying.
 // We bound size to keep a flooding client from blowing memory.
 const opSchema = z.object({
   opId: z.string().min(8).max(50),
-  entityType: z.enum(SUPPORTED_ENTITY_TYPES),
+  entityType: z.enum(WRITABLE_ENTITY_TYPES),
   entityId: z.string().min(1).max(50),
   kind: z.enum(['create', 'update', 'delete']),
   fields: z.record(z.unknown()),

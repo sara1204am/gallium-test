@@ -9,8 +9,8 @@
 //   TOKEN=$(curl -si -X POST http://localhost:3000/api/auth/login \
 //     -H 'Content-Type: application/json' \
 //     -d '{"email":"admin@ga10.local","password":"Admin123!Admin"}' \
-//     | grep -i 'set-cookie: zn45_token' \
-//     | sed 's/.*zn45_token=\([^;]*\).*/\1/')
+//     | grep -i 'set-cookie: ga10_token' \
+//     | sed 's/.*ga10_token=\([^;]*\).*/\1/')
 //   k6 run --env BASE_URL=http://localhost:3000 --env AUTH_TOKEN="$TOKEN" scripts/k6/load-beneficiary.js
 
 import http from 'k6/http';
@@ -44,8 +44,8 @@ const AUTH_TOKEN = __ENV.AUTH_TOKEN || '';
 export default function () {
   const headers = {
     'Content-Type': 'application/json',
-    // Auth uses HttpOnly cookie (not Bearer). Pass the zn45_token cookie value via AUTH_TOKEN env.
-    ...(AUTH_TOKEN ? { Cookie: `zn45_token=${AUTH_TOKEN}` } : {}),
+    // Auth uses HttpOnly cookie (not Bearer). Pass the ga10_token cookie value via AUTH_TOKEN env.
+    ...(AUTH_TOKEN ? { Cookie: `ga10_token=${AUTH_TOKEN}` } : {}),
   };
 
   // Paginated list — typical production query

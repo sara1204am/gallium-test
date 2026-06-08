@@ -2,6 +2,9 @@ import type { Metadata } from 'next';
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
 import { Providers } from '@/components/Providers';
+import { SyncWorkerProvider } from '@/components/SyncWorkerProvider';
+import { buildContext } from '@/server/http/context';
+import { getSystemBranding } from '@/server/services/system-settings.service';
 // globals.css MUST load before the PrimeReact CSS: it declares the cascade
 // `@layer` order so PrimeReact's `@layer primereact` outranks Tailwind v4's
 // Preflight (`@layer base`). Reorder these and inputs/buttons lose their style.
@@ -9,11 +12,30 @@ import './globals.css';
 import 'primereact/resources/themes/lara-light-blue/theme.css';
 import 'primereact/resources/primereact.css';
 import 'primeicons/primeicons.css';
+// DataTable re-skin — must come AFTER the PrimeReact theme so overrides win.
+import '../styles/prime-datatable-gallium.css';
 
-export const metadata: Metadata = {
-  title: 'Gallium',
-  description: 'Gallium platform — Tier 1',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = buildContext({ ip: 'system' });
+  const branding = await getSystemBranding(ctx).catch(() => null);
+  const icons: Metadata['icons'] = branding?.faviconSizes
+    ? {
+        icon: [
+          { url: branding.faviconSizes['16'], sizes: '16x16', type: 'image/png' },
+          { url: branding.faviconSizes['32'], sizes: '32x32', type: 'image/png' },
+          { url: branding.faviconSizes['192'], sizes: '192x192', type: 'image/png' },
+        ],
+        apple: branding.faviconSizes['180'],
+      }
+    : branding?.favicon
+      ? { icon: branding.favicon }
+      : undefined;
+  return {
+    title: 'Gallium',
+    description: 'Gallium platform — Tier 1',
+    ...(icons ? { icons } : {}),
+  };
+}
 
 // Blocking inline script — runs before React hydration so the correct
 // data-theme / data-mode attributes are set before first paint, preventing a
@@ -41,7 +63,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = await getMessages();
   const timeZone = await getTimeZone();
   return (
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+    // suppressHydrationWarning: THEME_INIT mutates <html>'s data-theme/data-mode
+    // before hydration from localStorage, which the server can't read. The
+    // divergence is intentional; suppression applies only to this element's own
+    // attributes, so children are still hydration-checked.
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
@@ -52,7 +78,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <NextTopLoader />
-        <Providers locale={locale} messages={messages} timeZone={timeZone ?? 'UTC'}>{children}</Providers>
+        <Providers
+          locale={locale}
+          messages={messages}
+          timeZone={timeZone ?? 'UTC'}
+          enableSw={process.env.ENABLE_SW !== '0'}
+        >
+          {/* SyncWorkerProvider connects the SharedWorker sync engine but only
+              starts flush/pull once the session is authenticated (SYN-004). */}
+          <SyncWorkerProvider>{children}</SyncWorkerProvider>
+        </Providers>
       </body>
     </html>
   );

@@ -8,10 +8,18 @@ Cross-cutting React hooks reused across features. A hook used by only one featur
 Client hooks. The current set covers:
 
 - **AI:** `useAIAgent`, `useAIAutoSuggest`, `useAICapability`, `useAnomalyDetect`,
-  `useContextualHelp`, `useSupportBot`, `useVoiceFill`.
+  `useContextualHelp`, `useVoiceFill`.
+- **Bug reporter:** `useBugReporter` (context capture for the in-app reporter),
+  `useScreenCapture` (getDisplayMedia + MediaRecorder + html2canvas).
 - **i18n:** `useTranslation`, `useDynamicTranslation`, `useCatalogTranslation`.
-- **Data / offline:** `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
-- **UI:** `useConfirmDelete`, `useScreenCapture`, `useLibraryUpload`.
+- **Data / offline:** `useConnectivity` (unified online/sync status from the Zustand
+  `connectivityStore`/`syncStore`; replaced the two legacy online-status hooks deleted in UX-002),
+  `useOfflineSync`, `useWebSocket`, `useFormAutosave`, `useRecentItems`.
+- **UI:** `useConfirmDelete`, `useLibraryUpload` (v2/UPL-007: online flow keeps the
+  presign→PUT→confirm→scan path; when `connectivityStore.status === 'offline'` it
+  stages the file to OPFS + enqueues an `uploadOp` and marks the row `pending`,
+  driven by the pure `lib/upload/state-machine.ts`; the upload worker finishes it
+  on reconnect).
 
 ## Conventions
 

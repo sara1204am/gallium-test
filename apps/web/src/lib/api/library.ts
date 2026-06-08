@@ -1,3 +1,5 @@
+import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
+import { selectBackend } from '@/lib/data/selector';
 import { ApiError } from './auth';
 import type {
   MultipartCompleteInput,
@@ -22,7 +24,7 @@ async function call<T>(path: string, init: RequestInit = {}, csrf = false): Prom
     ...(init.headers as Record<string, string> | undefined),
   };
   if (csrf) {
-    const c = readCookie('zn45_csrf');
+    const c = readCookie('ga10_csrf');
     if (c) headers['x-csrf-token'] = c;
   }
   const res = await fetch(path, { ...init, credentials: 'include', headers });
@@ -64,6 +66,10 @@ export interface LibraryItem {
   createdAt: string;
   expiresAt: string | null;
   scanStatus: string | null;
+  /** ISO timestamp of the most recent access (view/download/etc), or null. */
+  lastAccessed: string | null;
+  /** True when the requesting user has starred this item. */
+  favorited: boolean;
   aiSummary?: string | null;
   aiTranscript?: string | null;
 }
@@ -123,6 +129,25 @@ export async function listLibrary(opts: {
   categoryCt?: string;
   officeId?: string;
 } = {}): Promise<LibraryListResult> {
+  // DATA-005: offline reads come from the `library` syncSnapshot (REG-006).
+  if (selectBackend() === 'offline') {
+    const items = await repoGetMany<LibraryItem>('library', {
+      where: {
+        ...(opts.type ? { type: opts.type } : {}),
+        ...(opts.status ? { status: opts.status } : {}),
+        ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
+        ...(opts.officeId ? { officeId: opts.officeId } : {}),
+      },
+      search: opts.search,
+      limit: opts.limit,
+    });
+    const filtered = items.filter(
+      (it) =>
+        (!opts.types || opts.types.length === 0 || opts.types.includes(it.type)) &&
+        (!opts.statuses || opts.statuses.length === 0 || opts.statuses.includes(it.status)),
+    );
+    return { items: filtered, nextCursor: null, total: filtered.length };
+  }
   const p = new URLSearchParams();
   const { types, statuses, ...scalar } = opts;
   for (const [k, v] of Object.entries(scalar)) {
@@ -181,6 +206,11 @@ export async function bulkTagItems(ids: string[], tags: string[]): Promise<BulkR
 }
 
 export async function getLibraryItem(id: string): Promise<LibraryItem> {
+  if (selectBackend() === 'offline') {
+    const item = await repoGetOne<LibraryItem>('library', id);
+    if (!item) throw new ApiError(404, 'not_found');
+    return item;
+  }
   return call(`/api/library/${encodeURIComponent(id)}`);
 }
 
@@ -332,7 +362,7 @@ export async function getRelatedItems(id: string): Promise<any> {
 
 export async function askLibraryItemStream(id: string, messages: any[]): Promise<Response> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
-  const c = readCookie('zn45_csrf');
+  const c = readCookie('ga10_csrf');
   if (c) headers['x-csrf-token'] = c;
   
   return fetch(`/api/library/${encodeURIComponent(id)}/ask`, {
@@ -373,4 +403,72 @@ export async function getLibraryAccessLog(id: string, cursor?: string): Promise<
 
 export async function getLibraryProgress(id: string): Promise<{ progressPct: number; lastPosition: { timestamp?: number } | null }> {
   return call(`/api/library/${encodeURIComponent(id)}/progress`);
+}
+
+// ─── Favorites ─────────────────────────────────────────────────────────────────
+
+/** Star an item for the current user. Idempotent. */
+export async function favoriteItem(id: string): Promise<{ favorited: boolean }> {
+  return call(`/api/library/${encodeURIComponent(id)}/favorite`, { method: 'POST' }, true);
+}
+
+/** Un-star an item for the current user. Idempotent. */
+export async function unfavoriteItem(id: string): Promise<{ favorited: boolean }> {
+  return call(`/api/library/${encodeURIComponent(id)}/favorite`, { method: 'DELETE' }, true);
+}
+
+// ─── Statistics ────────────────────────────────────────────────────────────────
+
+export interface DailyAccessCount {
+  /** ISO date (YYYY-MM-DD, UTC). */
+  date: string;
+  views: number;
+  downloads: number;
+}
+
+export interface LibraryStats {
+  views: number;
+  downloads: number;
+  /** 0–100 normalized popularity. */
+  popularity: number;
+  /** Continuous 30-day access trend, ascending by date. */
+  daily: DailyAccessCount[];
+}
+
+/** Real 30-day access statistics for the Statistics tab. */
+export async function getLibraryStats(id: string): Promise<LibraryStats> {
+  return call(`/api/library/${encodeURIComponent(id)}/stats`);
+}
+
+// ─── AI metadata suggestion + link metadata ──────────────────────────────────────
+
+export interface SuggestMetadataInput {
+  filename?: string;
+  mime?: string;
+  url?: string;
+}
+
+export interface MetadataSuggestion {
+  name: string;
+  category: string;
+  tags: string[];
+  summary: string;
+}
+
+/** AI-suggested name/category/tags/summary for a new file or link resource. */
+export async function suggestMetadata(input: SuggestMetadataInput): Promise<MetadataSuggestion> {
+  return call('/api/library/suggest', { method: 'POST', body: JSON.stringify(input) }, true);
+}
+
+export interface LinkMetadata {
+  url: string;
+  title: string | null;
+  description: string | null;
+  favicon: string | null;
+  siteName: string | null;
+}
+
+/** Fetch OG/title/favicon metadata for an Add-link preview (SSRF-guarded server-side). */
+export async function fetchLinkMetadata(url: string): Promise<LinkMetadata> {
+  return call('/api/library/link-metadata', { method: 'POST', body: JSON.stringify({ url }) }, true);
 }

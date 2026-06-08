@@ -1,38 +1,17 @@
-// Form Engine — visual schema editor. Public exports.
+// Form Engine — Editor barrel (spec §6).
 //
-// FE-5. The editor canvas: a draggable field list (`@dnd-kit`), structure
-// tree, version history, and the field-detail panel composed in.
+// Public surface of the visual schema editor: the screen component the route
+// mounts, plus the local hooks/helpers a test or sibling might import.
 
 export { FormEngineEditor } from './FormEngineEditor';
-export { AddFieldMenu } from './AddFieldMenu';
-export { FieldListRow } from './FieldListRow';
-export { StructureTree } from './StructureTree';
-export { VersionHistory } from './VersionHistory';
-export { useFormSchema, schemaOf } from './useFormSchema';
-export type { UseFormSchemaResult } from './useFormSchema';
-export {
-  buildStructureTree,
-  collectKeys,
-  displayLabel,
-  elementIcon,
-  generateUid,
-  isChoiceField,
-  makeLeafField,
-  makeSectionSentinel,
-  toEditorElements,
-  toSchema,
-  FIELD_TYPE_CATALOG,
-} from './field-element';
-export type { EditorElement, StructureNode } from './field-element';
-export {
-  editorKeys,
-  useCatalogs,
-  useFormVersions,
-  useRedoForm,
-  useRestoreVersion,
-  useSaveForm,
-  useUndoForm,
-  useWorkbenchForm,
-} from './editor-data';
-export type { SaveFormInput, SaveFormResult } from './editor-data';
-export { mockWorkbenchForm, mockCatalogs, mockVersions } from './mock-data';
+export type { FormEngineEditorProps } from './FormEngineEditor';
+
+// Local hooks + helpers.
+export { useFormSchema } from './useFormSchema';
+export type { SaveState, UseFormSchemaResult } from './useFormSchema';
+export { useEditorForm, useEditorCatalogs } from './editor-data';
+export * from './field-element';
+
+// In-editor CatalogPicker modal (replaces the standalone Catalogs screen).
+export { CatalogPicker } from './CatalogPicker';
+export type { CatalogPickerProps, CatalogPick } from './CatalogPicker';

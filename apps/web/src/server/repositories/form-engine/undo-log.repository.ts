@@ -1,48 +1,44 @@
 /**
  * Form Engine — UndoLog repository
  *
- * Manages `form_engine_form_undo_log`: per-field operation history for
- * Cmd+Z / Cmd+Y in the form editor. Operations:
- *  - Append a log entry (called by the autosave path in workbench-form.service)
- *  - Query undo status (can-undo / can-redo counts)
- *  - Undo: apply the most recent non-undone entry's `beforeState`, mark it
- *    as undone
- *  - Redo: un-apply (reapply `afterState`) the most recently undone entry
+ * Manages `fe_undo_log`: per-field operation history for Cmd+Z / Cmd+Y in the
+ * form editor. Append, query status, undo (apply `beforeState`), redo (reapply
+ * `afterState`).
  *
- * The `userId` field carries the JWT `sub` claim — no FK to the `user` table
- * because auth is orthogonal to the Form Engine scope.
- *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (GET /undo-status, POST /undo, POST /redo and the surrounding commentary)
- *   Casper's api/crud.py:_apply_undo_state is the Python reference.
+ * Restored + adapted from master:
+ *   - model `form_engine_form_undo_log` → `fe_undo_log`;
+ *   - undo/redo apply onto `fe_workbench_form.schema` (master used `fields`),
+ *     matching the affected leaf by its stable `uid`;
+ *   - `updatedAt` is `Float` epoch-ms on the parent form.
  */
 
 import { Prisma } from '@prisma/client';
 import type { PrismaClient } from '@prisma/client';
 import type { FormEngineFormUndoLogEntry } from '@ga10/shared';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
+
+const nowEpoch = (): number => Date.now();
 
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type UndoLogRow = Awaited<
-  ReturnType<PrismaClient['form_engine_form_undo_log']['findFirst']>
+type UndoLogRow = NonNullable<
+  Awaited<ReturnType<PrismaClient['fe_undo_log']['findFirst']>>
 >;
 
-export function undoLogRowToDto(r: NonNullable<UndoLogRow>): FormEngineFormUndoLogEntry {
+export function undoLogRowToDto(r: UndoLogRow): FormEngineFormUndoLogEntry {
   return {
     id: r.id,
     formId: r.formId,
     userId: r.userId ?? null,
     userName: r.userName ?? null,
-    createdAt: r.createdAt.toISOString(),
     opType: r.opType,
     fieldUid: r.fieldUid ?? null,
-    beforeState: r.beforeState ? (r.beforeState as Record<string, unknown>) : null,
-    afterState: r.afterState ? (r.afterState as Record<string, unknown>) : null,
+    beforeState: (r.beforeState as Record<string, unknown> | null) ?? null,
+    afterState: (r.afterState as Record<string, unknown> | null) ?? null,
     description: r.description,
     isUndone: r.isUndone,
+    createdAt: r.createdAt.toISOString(),
   };
 }
 
@@ -62,15 +58,14 @@ export async function getUndoStatus(
   formId: string,
   userId: string,
 ): Promise<UndoStatus> {
+  const client = tx as PrismaClient;
   const [nextUndo, nextRedo] = await Promise.all([
-    // Most recent non-undone entry for this user
-    (tx as PrismaClient).form_engine_form_undo_log.findFirst({
+    client.fe_undo_log.findFirst({
       where: { formId, userId, isUndone: false },
       orderBy: { createdAt: 'desc' },
       select: { description: true },
     }),
-    // Most recent undone entry for this user
-    (tx as PrismaClient).form_engine_form_undo_log.findFirst({
+    client.fe_undo_log.findFirst({
       where: { formId, userId, isUndone: true },
       orderBy: { createdAt: 'desc' },
       select: { description: true },
@@ -102,19 +97,21 @@ export async function appendUndoEntry(
     description?: string;
   },
 ): Promise<FormEngineFormUndoLogEntry> {
-  const row = await (tx as PrismaClient).form_engine_form_undo_log.create({
+  const row = await (tx as PrismaClient).fe_undo_log.create({
     data: {
       formId: data.formId,
       userId: data.userId ?? null,
       userName: data.userName ?? null,
       opType: data.opType,
       fieldUid: data.fieldUid ?? null,
-      beforeState: data.beforeState !== undefined && data.beforeState !== null
-        ? (data.beforeState as Prisma.InputJsonValue)
-        : Prisma.DbNull,
-      afterState: data.afterState !== undefined && data.afterState !== null
-        ? (data.afterState as Prisma.InputJsonValue)
-        : Prisma.DbNull,
+      beforeState:
+        data.beforeState != null
+          ? (data.beforeState as Prisma.InputJsonValue)
+          : Prisma.DbNull,
+      afterState:
+        data.afterState != null
+          ? (data.afterState as Prisma.InputJsonValue)
+          : Prisma.DbNull,
       description: data.description ?? '',
       isUndone: false,
     },
@@ -124,53 +121,90 @@ export async function appendUndoEntry(
 
 // ─── Undo / Redo ──────────────────────────────────────────────────────────────
 
+/** Apply a recorded state onto the live form's `schema` leaf matched by uid. */
+async function applyStateToField(
+  client: PrismaClient,
+  formId: string,
+  fieldUid: string,
+  state: Record<string, unknown>,
+): Promise<void> {
+  const form = await client.fe_workbench_form.findUnique({
+    where: { id: formId },
+    select: { schema: true },
+  });
+  if (!form) return;
+  const fields = Array.isArray(form.schema)
+    ? (form.schema as Array<Record<string, unknown>>)
+    : [];
+  let changed = false;
+  for (const f of fields) {
+    if (f && typeof f === 'object' && f.uid === fieldUid) {
+      Object.assign(f, state);
+      changed = true;
+      break;
+    }
+  }
+  if (changed) {
+    await client.fe_workbench_form.update({
+      where: { id: formId },
+      data: { schema: fields as Prisma.InputJsonValue, updatedAt: nowEpoch() },
+    });
+  }
+}
+
 /**
- * Apply undo: find the most recent non-undone log entry for the user,
- * restore `beforeState` onto the affected field in the live form, and mark
- * the entry as undone.
- *
- * Returns the log entry that was undone, or null if nothing to undo.
+ * Apply a recorded whole-form snapshot — used by autosave-style checkpoints
+ * where the editor saves the full `schema`/`columns` per debounce flush.
+ * Restores any of `schema`/`columns` present in `state`.
+ */
+async function applyStateToForm(
+  client: PrismaClient,
+  formId: string,
+  state: Record<string, unknown>,
+): Promise<void> {
+  const update: Record<string, unknown> = { updatedAt: nowEpoch() };
+  if (Array.isArray(state.schema)) {
+    update.schema = state.schema as Prisma.InputJsonValue;
+  }
+  if (Array.isArray(state.columns)) {
+    update.columns = state.columns as Prisma.InputJsonValue;
+  }
+  // Nothing recognised to restore.
+  if (Object.keys(update).length <= 1) return;
+  await client.fe_workbench_form.update({
+    where: { id: formId },
+    data: update as Prisma.fe_workbench_formUpdateInput,
+  });
+}
+
+/**
+ * Apply undo: find the most recent non-undone log entry for the user, restore
+ * `beforeState` onto the affected field, mark the entry as undone. Returns the
+ * undone entry, or null if nothing to undo.
  */
 export async function applyUndo(
   tx: Tx,
   formId: string,
   userId: string,
 ): Promise<FormEngineFormUndoLogEntry | null> {
-  const entry = await (tx as PrismaClient).form_engine_form_undo_log.findFirst({
+  const client = tx as PrismaClient;
+  const entry = await client.fe_undo_log.findFirst({
     where: { formId, userId, isUndone: false },
     orderBy: { createdAt: 'desc' },
   });
   if (!entry) return null;
 
-  // Apply beforeState to the live form field
-  if (entry.fieldUid && entry.beforeState) {
-    const form = await (tx as PrismaClient).form_engine_workbench_form.findUnique({
-      where: { id: formId },
-      select: { fields: true },
-    });
-    if (form) {
-      const fields = Array.isArray(form.fields)
-        ? (form.fields as Array<Record<string, unknown>>)
-        : [];
-      let changed = false;
-      for (const f of fields) {
-        if (f && typeof f === 'object' && f.uid === entry.fieldUid) {
-          const before = entry.beforeState as Record<string, unknown>;
-          Object.assign(f, before);
-          changed = true;
-          break;
-        }
-      }
-      if (changed) {
-        await (tx as PrismaClient).form_engine_workbench_form.update({
-          where: { id: formId },
-          data: { fields: fields as Prisma.InputJsonValue, updatedAt: new Date() },
-        });
-      }
+  if (entry.beforeState) {
+    const state = entry.beforeState as Record<string, unknown>;
+    if (entry.fieldUid) {
+      await applyStateToField(client, formId, entry.fieldUid, state);
+    } else {
+      // Whole-form snapshot (autosave checkpoint) — restore schema/columns.
+      await applyStateToForm(client, formId, state);
     }
   }
 
-  const updated = await (tx as PrismaClient).form_engine_form_undo_log.update({
+  const updated = await client.fe_undo_log.update({
     where: { id: entry.id },
     data: { isUndone: true },
   });
@@ -179,51 +213,33 @@ export async function applyUndo(
 }
 
 /**
- * Apply redo: find the most recently undone log entry for the user,
- * restore `afterState` onto the affected field, and mark the entry as
- * not-undone again.
- *
- * Returns the log entry that was redone, or null if nothing to redo.
+ * Apply redo: find the most recently undone log entry for the user, restore
+ * `afterState`, mark the entry as not-undone again. Returns the redone entry,
+ * or null if nothing to redo.
  */
 export async function applyRedo(
   tx: Tx,
   formId: string,
   userId: string,
 ): Promise<FormEngineFormUndoLogEntry | null> {
-  const entry = await (tx as PrismaClient).form_engine_form_undo_log.findFirst({
+  const client = tx as PrismaClient;
+  const entry = await client.fe_undo_log.findFirst({
     where: { formId, userId, isUndone: true },
     orderBy: { createdAt: 'desc' },
   });
   if (!entry) return null;
 
-  if (entry.fieldUid && entry.afterState) {
-    const form = await (tx as PrismaClient).form_engine_workbench_form.findUnique({
-      where: { id: formId },
-      select: { fields: true },
-    });
-    if (form) {
-      const fields = Array.isArray(form.fields)
-        ? (form.fields as Array<Record<string, unknown>>)
-        : [];
-      let changed = false;
-      for (const f of fields) {
-        if (f && typeof f === 'object' && f.uid === entry.fieldUid) {
-          const after = entry.afterState as Record<string, unknown>;
-          Object.assign(f, after);
-          changed = true;
-          break;
-        }
-      }
-      if (changed) {
-        await (tx as PrismaClient).form_engine_workbench_form.update({
-          where: { id: formId },
-          data: { fields: fields as Prisma.InputJsonValue, updatedAt: new Date() },
-        });
-      }
+  if (entry.afterState) {
+    const state = entry.afterState as Record<string, unknown>;
+    if (entry.fieldUid) {
+      await applyStateToField(client, formId, entry.fieldUid, state);
+    } else {
+      // Whole-form snapshot (autosave checkpoint) — restore schema/columns.
+      await applyStateToForm(client, formId, state);
     }
   }
 
-  const updated = await (tx as PrismaClient).form_engine_form_undo_log.update({
+  const updated = await client.fe_undo_log.update({
     where: { id: entry.id },
     data: { isUndone: false },
   });
@@ -231,13 +247,13 @@ export async function applyRedo(
   return undoLogRowToDto(updated);
 }
 
-/** Replay all undo log entries for a form (for audit/debugging). */
+/** List undo log entries for a form (for audit/debugging). */
 export async function listUndoLog(
   tx: Tx,
   formId: string,
   limit = 50,
 ): Promise<FormEngineFormUndoLogEntry[]> {
-  const rows = await (tx as PrismaClient).form_engine_form_undo_log.findMany({
+  const rows = await (tx as PrismaClient).fe_undo_log.findMany({
     where: { formId },
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -247,7 +263,5 @@ export async function listUndoLog(
 
 /** Clear all undo log entries for a form (called when a version is restored). */
 export async function clearUndoLog(tx: Tx, formId: string): Promise<void> {
-  await (tx as PrismaClient).form_engine_form_undo_log.deleteMany({
-    where: { formId },
-  });
+  await (tx as PrismaClient).fe_undo_log.deleteMany({ where: { formId } });
 }

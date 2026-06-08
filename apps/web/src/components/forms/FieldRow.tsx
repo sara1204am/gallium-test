@@ -1,10 +1,42 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import type { FormField } from '@ga10/shared';
 import { useWatch, type Control, type FieldErrors, type UseFormSetValue } from 'react-hook-form';
 import type { FormValues } from './types';
 import { fieldRegistry } from './registry';
 import { SuggestButton } from './SuggestButton';
+import { hasPiping, resolvePiping } from './piping';
+
+/** Style-tab label-color → CSS variable / value. Keeps the runtime free of
+ *  hardcoded hexes so themes (Phase 4) can override the palette. */
+const LABEL_COLOR_TO_CSS: Record<
+  NonNullable<NonNullable<FormField['style']>['labelColor']>,
+  string | undefined
+> = {
+  default: undefined,
+  muted: 'var(--fe-ink-3)',
+  accent: 'var(--fe-accent)',
+  success: 'var(--fe-good)',
+  warning: 'var(--fe-warn)',
+  danger: 'var(--fe-bad)',
+};
+
+/** Derive the inline label style from `field.style` (Style tab). */
+function labelStyle(style: FormField['style']): CSSProperties | undefined {
+  if (!style) return undefined;
+  const out: CSSProperties = {};
+  if (style.labelWeight === 'bold') out.fontWeight = 700;
+  else if (style.labelWeight === 'medium') out.fontWeight = 500;
+  else if (style.labelWeight === 'regular') out.fontWeight = 400;
+  if (style.labelCase === 'upper') out.textTransform = 'uppercase';
+  else if (style.labelCase === 'small-caps') out.fontVariantCaps = 'all-small-caps';
+  if (style.labelColor && style.labelColor !== 'default') {
+    out.color = LABEL_COLOR_TO_CSS[style.labelColor];
+  }
+  // Empty object → no inline styling at all (lets CSS cascade win).
+  return Object.keys(out).length === 0 ? undefined : out;
+}
 
 interface Props {
   field: FormField;
@@ -16,16 +48,68 @@ interface Props {
 }
 
 export function FieldRow({ field, control, errors, setValue, disabled, enableAiSuggest }: Props) {
-  const Component = fieldRegistry.get(field.type);
+  // Display-only section heading — no input, no validation.
+  if (field.type === 'section') {
+    return <h3 className="form-section">{field.label ?? ''}</h3>;
+  }
+
+  const entry = fieldRegistry.get(field.type);
+  const Component = entry?.component;
+
+  // `hidden` keeps its value in form state but renders no chrome at all.
+  if (field.type === 'hidden') {
+    return Component ? (
+      <Component field={field} control={control} errors={errors} disabled={disabled} />
+    ) : null;
+  }
+
+  // `message` is a self-contained display block — its body lives in the field,
+  // so we skip the label/help/error wrapper.
+  const isMessage = field.type === 'message';
+
   const errMsg = errors[field.name]?.message as string | undefined;
   const canSuggest = enableAiSuggest && (field.type === 'text' || field.type === 'textarea');
 
+  // REQ-8: piping. Subscribe to all values only when the label/help actually
+  // contain a `{{field.X}}` token — avoids re-rendering every field on every
+  // keystroke for forms without piping.
+  const labelHasPipe = hasPiping(field.label);
+  const helpHasPipe = hasPiping(field.help);
+  const allValues = useWatch({
+    control,
+    disabled: !labelHasPipe && !helpHasPipe,
+  }) as Record<string, unknown> | undefined;
+  const resolvedLabel = labelHasPipe
+    ? resolvePiping(field.label, allValues ?? {})
+    : (field.label ?? field.name);
+  const resolvedHelp = helpHasPipe ? resolvePiping(field.help, allValues ?? {}) : field.help;
+
+  if (isMessage) {
+    return Component ? (
+      <Component field={field} control={control} errors={errors} disabled={disabled} />
+    ) : null;
+  }
+
+  const lblStyle = labelStyle(field.style);
+  const labelIcon = field.style?.labelIcon;
+
   return (
-    <div style={styles.field}>
-      <div style={styles.labelRow}>
-        <label htmlFor={`form-${field.name}`} style={styles.label}>
-          {field.label ?? field.name}
-          {field.required ? ' *' : ''}
+    <div className="form-field">
+      <div className="form-field-label-row">
+        <label
+          htmlFor={`form-${field.name}`}
+          className="form-field-label"
+          style={lblStyle}
+        >
+          {labelIcon && (
+            <i
+              className={`pi pi-${labelIcon} form-field-label-icon`}
+              aria-hidden
+              style={{ marginInlineEnd: 4 }}
+            />
+          )}
+          {resolvedLabel}
+          {field.required ? <span className="form-field-required">*</span> : null}
         </label>
         {canSuggest && (
           <SuggestRowSlot
@@ -38,12 +122,17 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
       {Component ? (
         <Component field={field} control={control} errors={errors} disabled={disabled} />
       ) : (
-        <span style={styles.unsupported}>
-          (field type &quot;{field.type}&quot; not supported in Tier 1)
+        <span className="form-field-unsupported">
+          (field type &quot;{field.type}&quot; not supported)
         </span>
       )}
-      {field.help && <span style={styles.help}>{field.help}</span>}
-      {errMsg && <span style={styles.error}>{errMsg}</span>}
+      {resolvedHelp && <span className="form-field-help">{resolvedHelp}</span>}
+      {errMsg && (
+        <span className="form-field-error">
+          <i className="pi pi-exclamation-circle" aria-hidden />
+          {errMsg}
+        </span>
+      )}
     </div>
   );
 }
@@ -68,12 +157,3 @@ function SuggestRowSlot({
     />
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  field: { display: 'flex', flexDirection: 'column', gap: 4 },
-  labelRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  label: { fontSize: 14, fontWeight: 500, color: 'var(--color-fg)' },
-  help: { fontSize: 12, color: 'var(--color-muted)' },
-  error: { fontSize: 12, color: 'var(--color-danger)' },
-  unsupported: { fontSize: 13, color: 'var(--color-muted)' },
-};

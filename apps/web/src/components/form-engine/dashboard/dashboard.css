@@ -1,0 +1,249 @@
+/* Form Engine — Dashboard screen styles.
+ *
+ * Faithful port of the Claude Design prototype's `DashboardView`
+ * (tmp/form_engine/src/app.jsx). Top to bottom:
+ *   A. Project card        — gradient "G" + name/code/Singleton pill + Stats row
+ *   B. Components section   — uppercase H2 + "New component" + responsive grid
+ *   C. Templates section    — uppercase H2 + caption + TemplateCard grid
+ *   D. Publish card        — accent→pink gradient + cloud tile + primary button
+ *
+ * Scoped under `.fe-scope` so it inherits the module's `--fe-*` tokens and never
+ * leaks. Layout uses logical properties (padding-inline / border-inline) so it
+ * mirrors under RTL. The shared atoms (.fe-card, .fe-pill, .fe-stat,
+ * .fe-brand-logo, .fe-template-card) are styled in `form-engine.css`.
+ */
+
+.fe-scope .fe-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 32px;
+  max-width: 1180px;
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Block A — project card ─────────────────────────────────────────────── */
+.fe-scope .fe-dash-project {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.fe-scope .fe-dash-project-body {
+  flex: 1;
+  min-width: 200px;
+}
+.fe-scope .fe-dash-project-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fe-scope .fe-dash-project-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-dash-project-desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-dash-stats {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+/* ── Section heading row (Components / Templates) ───────────────────────── */
+.fe-scope .fe-dash-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fe-scope .fe-dash-section-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-dash-section-spacer {
+  flex: 1;
+}
+.fe-scope .fe-dash-section-caption {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Block B — components grid ──────────────────────────────────────────── */
+.fe-scope .fe-dash-components-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.fe-scope .fe-component-card {
+  display: block;
+  width: 100%;
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.fe-scope .fe-component-card:hover {
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+.fe-scope .fe-component-card:focus-visible {
+  outline: none;
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 25%, transparent);
+}
+.fe-scope .fe-component-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.fe-scope .fe-component-card-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  flex-shrink: 0;
+}
+.fe-scope .fe-component-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-component-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-component-card-kind {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-component-card-meta {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Block C — templates grid ───────────────────────────────────────────── */
+.fe-scope .fe-dash-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.fe-scope .fe-dash-templates-empty {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Block D — publish card ─────────────────────────────────────────────── */
+.fe-scope .fe-dash-publish {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  border-radius: var(--fe-radius-lg);
+  padding: 22px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--fe-accent) 8%, white),
+    color-mix(in oklab, var(--fe-accent-grad-2) 5%, white)
+  );
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 18%, var(--fe-line));
+}
+.fe-scope .fe-dash-publish-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--fe-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fe-scope .fe-dash-publish-tile .pi {
+  font-size: 24px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-dash-publish-body {
+  flex: 1;
+  min-width: 220px;
+}
+.fe-scope .fe-dash-publish-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-dash-publish-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--fe-ink-2);
+  line-height: 1.5;
+  max-width: 560px;
+}
+.fe-scope .fe-dash-publish-summary {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--fe-status-ready-fg);
+}
+.fe-scope .fe-dash-publish-action {
+  flex-shrink: 0;
+}
+
+/* ── New-component dialog ───────────────────────────────────────────────── */
+.fe-scope .fe-dash-dialog-body,
+.p-dialog .fe-dash-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fe-dash-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-dash-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-dash-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ── Loading / error states ─────────────────────────────────────────────── */
+.fe-scope .fe-dash-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+}

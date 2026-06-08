@@ -1,39 +1,24 @@
 /**
  * POST /api/form-engine/workbench-forms/[formId]/redo
  *
- * Redo complement to /undo. Replays the most recently undone undo-log entry
- * for the acting user, re-applying its `afterState` onto the live form.
+ * Redo complement to /undo. Replays the most recently undone undo-log entry for
+ * the acting user, re-applying its `afterState` onto the live form.
  *
- * Casbin: form-engine / author
- * Ported from casper-zn45 POST /workbench-forms/:formId/redo.
+ * Casbin: form-engine / author.
  */
 
-import { NextResponse, type NextRequest } from 'next/server';
-import { fromHttpError, json } from '@/server/http/response';
-import { HttpError } from '@/server/http/errors';
-import { verifyCsrf } from '@/server/auth/csrf';
+import { json } from '@/server/http/response';
+import { withAuth } from '@/server/http/with-auth';
 import { redoFormEdit } from '@/server/services/form-engine/authoring.service';
-import { requireFeAuth, isAuthError } from '../../../_helpers/fe-auth';
+import { enforceFe } from '../../../_helpers/fe-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(
-  req: NextRequest,
-  context: { params: Promise<{ formId: string }> },
-) {
-  verifyCsrf(req);
-  const auth = await requireFeAuth(req, 'author');
-  if (isAuthError(auth)) return auth;
-  const { ctx, claims } = auth;
+type Params = { formId: string };
 
-  try {
-    const { formId } = await context.params;
-    const entry = await redoFormEdit(ctx, formId, claims.sub);
-    return json({ ok: true, redone: entry !== null, entry });
-  } catch (e) {
-    if (e instanceof HttpError) return fromHttpError(e);
-    ctx.logger.error({ err: e }, 'POST /api/form-engine/workbench-forms/[formId]/redo');
-    return NextResponse.json({ error: { code: 'internal' } }, { status: 500 });
-  }
-}
+export const POST = withAuth<Params>(async ({ claims, ctx, params }) => {
+  await enforceFe(claims.roles, 'author');
+  const entry = await redoFormEdit(ctx, params.formId, claims.sub);
+  return json({ ok: true, redone: entry !== null, entry });
+});

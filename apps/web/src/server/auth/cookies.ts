@@ -1,4 +1,4 @@
-// Cookie names + helpers. Names stay `zn45_*` for the duration of coexistence
+// Cookie names + helpers. Names stay `ga10_*` for the duration of coexistence
 // with the legacy Angular/Fastify stack (migrate at Tier 3 cutover via
 // /api/auth/exchange-cookie + cookie rename).
 import type { ResponseCookie } from 'next/dist/compiled/@edge-runtime/cookies';
@@ -6,9 +6,9 @@ import { randomBytes } from 'node:crypto';
 import { env } from '../env';
 
 export const COOKIE_NAMES = {
-  access: 'zn45_token',
-  refresh: 'zn45_refresh',
-  csrf: 'zn45_csrf',
+  access: 'ga10_token',
+  refresh: 'ga10_refresh',
+  csrf: 'ga10_csrf',
 } as const;
 
 const baseAttrs = {
@@ -34,6 +34,22 @@ export function refreshCookie(token: string): ResponseCookie {
     value: token,
     httpOnly: true,
     path: '/api/auth',
+    ...baseAttrs,
+  };
+}
+
+// Sync v2 (F4): the opaque DB-backed refresh token. Same httpOnly + SameSite=Lax
+// attributes as the legacy refresh cookie, but carries an explicit `maxAge`
+// derived from the token's own `expiresAt` (30 d) so the browser drops it in
+// lock-step with the server-side row.
+export function opaqueRefreshCookie(token: string, expiresAt: Date): ResponseCookie {
+  const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+  return {
+    name: COOKIE_NAMES.refresh,
+    value: token,
+    httpOnly: true,
+    path: '/api/auth',
+    maxAge,
     ...baseAttrs,
   };
 }

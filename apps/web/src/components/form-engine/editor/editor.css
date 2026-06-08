@@ -1,0 +1,2511 @@
+/* Form Engine — Editor (visual schema editor) styles (spec §6).
+ *
+ * The flagship screen: a top toolbar over a 3-pane resizable layout
+ * (Structure | Fields/Columns | Field detail), plus the Preview + History
+ * drawers and the AI dialogs. Scoped under `.fe-scope` so it inherits the
+ * module tokens (form-engine.css) and never leaks. Spacing uses logical
+ * properties (margin-inline / inset-inline / padding-inline) so the chrome
+ * mirrors correctly under RTL; PrimeIcons chevrons/arrows flip explicitly.
+ */
+
+/* ── Shell ──────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 220px);
+  min-height: 520px;
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius-lg);
+  background: var(--fe-surface);
+  overflow: hidden;
+}
+
+/* ── Back link ──────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  text-decoration: none;
+}
+.fe-scope .fe-ed-back:hover {
+  color: var(--fe-accent);
+}
+[dir='rtl'] .fe-scope .fe-ed-back .pi-arrow-left {
+  transform: scaleX(-1);
+}
+
+/* ── Toolbar ────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.fe-scope .fe-ed-toolbar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-toolbar-titlebox {
+  min-width: 0;
+}
+.fe-scope .fe-ed-toolbar-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-ed-toolbar-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 360px;
+}
+.fe-scope .fe-ed-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  margin-inline: 4px;
+  background: var(--fe-line);
+}
+
+/* Version + state chips. */
+.fe-scope .fe-ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.fe-scope .fe-ed-chip.is-version {
+  font-family: var(--font-mono, monospace);
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+}
+.fe-scope .fe-ed-chip.is-unsaved {
+  background: var(--fe-status-uploaded-bg);
+  color: var(--fe-status-uploaded-fg);
+}
+.fe-scope .fe-ed-chip.is-saved {
+  background: var(--fe-status-ready-bg);
+  color: var(--fe-status-ready-fg);
+}
+.fe-scope .fe-ed-chip.is-readonly {
+  background: var(--fe-status-analyzing-bg);
+  color: var(--fe-status-analyzing-fg);
+}
+.fe-scope .fe-ed-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+/* Read-only banner under the toolbar. */
+.fe-scope .fe-ed-readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  background: var(--fe-status-analyzing-bg);
+  color: var(--fe-status-analyzing-fg);
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-readonly-banner-spacer {
+  flex: 1;
+}
+
+/* ── 3-pane body ────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-body {
+  flex: 1;
+  min-height: 0;
+}
+.fe-scope .fe-ed-body .fe-splitter {
+  height: 100%;
+  border: none;
+  background: transparent;
+}
+.fe-scope .fe-ed-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.fe-scope .fe-ed-pane.is-structure,
+.fe-scope .fe-ed-pane.is-center {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-pane.is-detail {
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-pane-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 14px 8px;
+}
+.fe-scope .fe-ed-pane-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-pane-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 16px;
+}
+
+/* ── Structure tree ─────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-tree-section {
+  margin-bottom: 4px;
+}
+.fe-scope .fe-ed-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fe-ink-2);
+  cursor: pointer;
+  text-align: start;
+  font-size: 12px;
+}
+.fe-scope .fe-ed-tree-row:hover {
+  background: var(--fe-surface-3);
+}
+.fe-scope .fe-ed-tree-row.is-section {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.fe-scope .fe-ed-tree-row.is-selected {
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
+}
+/* Collapse toggle inside section rows — PR Button (text+rounded) sized down. */
+.fe-scope .fe-ed-tree-toggle,
+.fe-scope .fe-ed-tree-toggle.p-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-tree-toggle.p-button .p-button-icon {
+  font-size: 11px;
+}
+[dir='rtl'] .fe-scope .fe-ed-tree-toggle .pi-chevron-right {
+  transform: scaleX(-1);
+}
+.fe-scope .fe-ed-tree-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-tree-children {
+  margin-inline-start: 14px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px dashed var(--fe-line);
+  margin-top: 1px;
+}
+.fe-scope .fe-ed-tree-req {
+  color: #dc2626;
+  font-size: 11px;
+}
+.fe-scope .fe-ed-tree-issue {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #dc2626;
+}
+
+/* ── Center pane (tabs + fields/columns) ────────────────────────────────── */
+.fe-scope .fe-ed-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 8px 14px 0;
+  border-bottom: 1px solid var(--fe-line);
+}
+/*
+ * Tab pills — rendered via PR `Button` (text variant). We selector the inner
+ * `.p-button` to defeat PR's theme background / radius and keep the
+ * underline-on-active visual that mirrors the prototype's segmented tab strip.
+ */
+.fe-scope .fe-ed-tab,
+.fe-scope .fe-ed-tab.p-button,
+.fe-scope .fe-ed-tab.p-button.p-button-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+  /* Keep multi-word tab labels (e.g. "QA coverage") on one line so the right
+   * pane's narrower width can't wrap "QA" / "coverage" onto two lines. */
+  white-space: nowrap;
+}
+.fe-scope .fe-ed-tab.p-button .p-button-label {
+  font-size: inherit;
+  font-weight: inherit;
+}
+.fe-scope .fe-ed-tab:hover,
+.fe-scope .fe-ed-tab.p-button:hover {
+  color: var(--fe-ink-2);
+  background: transparent;
+}
+.fe-scope .fe-ed-tab.is-active,
+.fe-scope .fe-ed-tab.p-button.is-active {
+  color: var(--fe-accent);
+  border-bottom-color: var(--fe-accent);
+  background: transparent;
+}
+.fe-scope .fe-ed-tab.p-button:focus-visible,
+.fe-scope .fe-ed-tab.p-button.p-focus {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-tab-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Fields toolbar (search + add). */
+.fe-scope .fe-ed-fields-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 14px 8px;
+}
+.fe-scope .fe-ed-search {
+  position: relative;
+  flex: 1;
+}
+.fe-scope .fe-ed-search .p-inputtext {
+  width: 100%;
+  padding-inline-start: 30px;
+}
+.fe-scope .fe-ed-search .fe-ed-search-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  pointer-events: none;
+}
+.fe-scope .fe-ed-add {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Add-field menu. */
+.fe-scope .fe-ed-addmenu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 380px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.fe-scope .fe-ed-addmenu-group {
+  margin-bottom: 12px;
+}
+.fe-scope .fe-ed-addmenu-group-label {
+  padding: 0 4px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-addmenu-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.fe-scope .fe-ed-addmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  color: var(--fe-ink);
+  font-size: 13px;
+}
+.fe-scope .fe-ed-addmenu-item:hover {
+  background: var(--fe-surface-3);
+}
+.fe-scope .fe-ed-addmenu-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 7px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-addmenu-section {
+  border-top: 1px solid var(--fe-line);
+  margin-top: 4px;
+  padding-top: 10px;
+}
+.fe-scope .fe-ed-addmenu-section .fe-ed-addmenu-item {
+  width: 100%;
+}
+
+/* ── Field list rows ────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-fieldlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-row.is-section {
+  background: var(--fe-surface-3);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fe-scope .fe-ed-row.is-selected {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 6%, var(--fe-surface));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 15%, transparent);
+}
+.fe-scope .fe-ed-row-handle {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--fe-ink-3);
+  cursor: grab;
+  touch-action: none;
+}
+.fe-scope .fe-ed-row-handle:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.fe-scope .fe-ed-row-type-icon {
+  color: var(--fe-ink-3);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-row-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.fe-scope .fe-ed-row-label-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-row-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-row.is-section .fe-ed-row-label {
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-row-req {
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fe-scope .fe-ed-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-row-key {
+  font-family: var(--font-mono, monospace);
+}
+.fe-scope .fe-ed-row-catalog {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-row-issue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #dc2626;
+  font-weight: 600;
+}
+.fe-scope .fe-ed-row-type-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-status-neutral-fg);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.fe-scope .fe-ed-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+.fe-scope .fe-ed-reorder-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--fe-status-neutral-bg);
+  color: var(--fe-ink-3);
+  font-size: 12px;
+}
+
+/* ── Empty states ───────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-empty i {
+  font-size: 26px;
+  opacity: 0.6;
+}
+.fe-scope .fe-ed-empty-text {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ── Columns tab ────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-columns {
+  padding: 14px;
+  flex: 1;
+  overflow-y: auto;
+}
+.fe-scope .fe-ed-columns-add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-columns-add .fe-ed-columns-name {
+  flex: 1;
+}
+.fe-scope .fe-ed-columns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-column-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-column-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-column-bindings {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Field detail (right pane) ──────────────────────────────────────────── */
+.fe-scope .fe-ed-detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 14px 16px 0;
+}
+.fe-scope .fe-ed-detail-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-detail-titlebox {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-detail-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-detail-key {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-detail-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid var(--fe-line);
+  overflow-x: auto;
+}
+.fe-scope .fe-ed-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.fe-scope .fe-ed-field {
+  margin-bottom: 16px;
+}
+.fe-scope .fe-ed-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+/* AI buttons inside a field label-row — accent-soft tint instead of bare text */
+.fe-scope .fe-ed-field-label-actions .p-button.p-button-text:has(.pi-sparkles) {
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  border-radius: 999px;
+  padding-block: 4px;
+  padding-inline: 10px;
+}
+.fe-scope .fe-ed-field-label-actions .p-button.p-button-text:has(.pi-sparkles):hover {
+  background: color-mix(in oklab, var(--fe-accent) 18%, var(--fe-accent-soft));
+}
+.fe-scope .fe-ed-field-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-field .p-inputtext,
+.fe-scope .fe-ed-field .p-dropdown {
+  width: 100%;
+}
+.fe-scope .fe-ed-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface-2);
+  margin-bottom: 12px;
+}
+.fe-scope .fe-ed-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-ed-switch-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-switch-hint {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Field detail · Basics tab — polished locked key + label row ───────── */
+.fe-scope .fe-ed-key-input {
+  position: relative;
+  display: block;
+}
+.fe-scope .fe-ed-key-input.is-locked .p-inputtext {
+  padding-inline-start: 30px;
+}
+.fe-scope .fe-ed-key-input-lock {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  pointer-events: none;
+}
+.fe-scope .fe-ed-field-labelrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.fe-scope .fe-ed-field-labelrow .fe-ed-field-label {
+  margin-bottom: 0;
+}
+.fe-scope .fe-ed-field-label-actions {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-field-label-toggle-label {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-i18n-translate-btn {
+  margin-inline-start: 4px;
+}
+
+/* ── Settings tab ──────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-settings-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  background: color-mix(in oklab, var(--fe-accent) 6%, var(--fe-surface-2));
+  border: 1px solid color-mix(in oklab, var(--fe-accent) 16%, var(--fe-line));
+  border-radius: 9px;
+  margin-bottom: 4px;
+}
+.fe-scope .fe-ed-settings-banner .pi {
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-settings-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line-strong, var(--fe-line));
+  border-radius: 9px;
+}
+.fe-scope .fe-ed-mono-input,
+.fe-scope .fe-ed-mono-input.p-inputtext,
+.fe-scope .fe-ed-mono-input.p-inputtextarea {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fe-scope .fe-ed-chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 999px;
+  background: var(--fe-surface);
+  color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-chip-toggle.is-on {
+  background: color-mix(in oklab, var(--fe-accent) 14%, transparent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
+  font-weight: 500;
+}
+.fe-scope .fe-ed-chip-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fe-scope .fe-ed-field-suffix {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--fe-ink-3);
+}
+
+/* ── Logic tab ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-logic {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-logic-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  background: color-mix(in oklab, var(--fe-info, #0284c7) 6%, var(--fe-surface-2));
+  border: 1px solid color-mix(in oklab, var(--fe-info, #0284c7) 18%, var(--fe-line));
+  border-radius: 9px;
+}
+.fe-scope .fe-ed-logic-banner .pi {
+  color: var(--fe-info, #0284c7);
+}
+.fe-scope .fe-ed-logic-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line);
+  border-radius: 10px;
+}
+.fe-scope .fe-ed-logic-empty-text {
+  font-weight: 500;
+}
+.fe-scope .fe-ed-logic-empty-hint {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-logic-card {
+  padding: 12px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+}
+.fe-scope .fe-ed-logic-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.fe-scope .fe-ed-logic-conj {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-logic-key.p-dropdown {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-logic-op.p-dropdown {
+  width: 100px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-logic-value {
+  width: 120px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-logic-add {
+  margin-top: 4px;
+}
+.fe-scope .fe-ed-logic-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-logic-preview-expr {
+  flex: 1;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fe-scope .fe-ed-logic-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-logic-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ── Style tab ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-style {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fe-scope .fe-ed-style-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-style-preview-caption {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-style-preview-card {
+  padding: 14px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-ed-style-preview-label {
+  font-size: 13px;
+}
+.fe-scope .fe-ed-style-preview-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-segmented {
+  display: inline-flex;
+  padding: 3px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  gap: 2px;
+}
+.fe-scope .fe-ed-segment {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fe-ink-3);
+  border: none;
+  cursor: pointer;
+}
+.fe-scope .fe-ed-segment.is-on {
+  background: var(--fe-surface);
+  color: var(--fe-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  font-weight: 500;
+}
+.fe-scope .fe-ed-segment:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.fe-scope .fe-ed-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fe-scope .fe-ed-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: var(--fe-surface);
+  border: 1.5px solid var(--fe-line);
+  border-radius: 999px;
+  color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-swatch.is-on {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 8%, transparent);
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+.fe-scope .fe-ed-style-icon-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: transparent;
+  border: 1px dashed var(--fe-line);
+  border-radius: 8px;
+  color: var(--fe-ink-3);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-icon-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface);
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion .p-button-icon {
+  font-size: 13px;
+  margin: 0;
+}
+.fe-scope .fe-ed-icon-suggestions .p-button.fe-ed-icon-suggestion.is-on {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 10%, var(--fe-surface));
+  color: var(--fe-accent);
+}
+
+/* ── Theme popover ─────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-theme-popover .p-overlaypanel-content,
+.fe-ed-theme-popover .p-overlaypanel-content {
+  padding: 0;
+}
+.fe-scope .fe-ed-theme-popover-body,
+.fe-ed-theme-popover-body {
+  width: 260px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-theme-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-theme-subtitle {
+  margin: 0;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-theme-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-theme-swatches {
+  display: flex;
+  gap: 6px;
+}
+.fe-scope .fe-ed-theme-accent-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 2px var(--fe-surface);
+  cursor: pointer;
+}
+.fe-scope .fe-ed-theme-accent-dot.is-on {
+  border-color: var(--fe-ink);
+}
+
+/* ── Drawers ────────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-drawer .p-sidebar-content {
+  padding: 0;
+}
+/* `.fe-ed-preview` styles live below in the "Preview drawer" block — they
+ * intentionally take the column-flex shell wholesale and override any stray
+ * rules from this generic Drawers section. */
+
+.fe-scope .fe-ed-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+.fe-scope .fe-ed-version {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-version-main {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-version-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-scope .fe-ed-version-num {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-version-current {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fe-status-approved-bg);
+  color: var(--fe-status-approved-fg);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.fe-scope .fe-ed-version-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── AI dialogs ─────────────────────────────────────────────────────────── */
+.fe-scope .fe-ed-ai-dialog .fe-ed-ai-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fe-scope .fe-ed-ai-disabled-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--fe-status-uploaded-bg);
+  color: var(--fe-status-uploaded-fg);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-ai-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fe-line);
+  border-radius: 9px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-ai-suggest-main {
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-ai-suggest-key {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+
+/* ── Page-level states ──────────────────────────────────────────────────── */
+.fe-scope .fe-ed-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 320px;
+  color: var(--fe-ink-3);
+  font-size: 14px;
+}
+
+/* ── Row polish (prototype parity) ───────────────────────────────────────── */
+.fe-scope .fe-ed-row {
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    transform 0.12s ease;
+}
+.fe-scope .fe-ed-row:hover:not(.is-selected) {
+  border-color: var(--fe-line-strong);
+  background: color-mix(in oklab, var(--fe-accent) 3%, var(--fe-surface));
+}
+.fe-scope .fe-ed-row .fe-ed-row-actions .p-button.p-button-text {
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+.fe-scope .fe-ed-row:hover .fe-ed-row-actions .p-button.p-button-text,
+.fe-scope .fe-ed-row.is-selected .fe-ed-row-actions .p-button.p-button-text {
+  opacity: 1;
+}
+.fe-scope .fe-ed-row-handle:hover:not(:disabled) {
+  color: var(--fe-ink-2);
+}
+
+/* ── Catalog binding chip + pick-button (BasicsTab) ──────────────────────── */
+.fe-scope .fe-ed-catalog-pickbtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px dashed var(--fe-line-strong);
+  border-radius: 12px;
+  background: var(--fe-surface-2);
+  text-align: start;
+  cursor: pointer;
+  color: var(--fe-ink-3);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.fe-scope .fe-ed-catalog-pickbtn:hover:not(:disabled) {
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 4%, var(--fe-surface-2));
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-catalog-pickbtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.fe-scope .fe-ed-catalog-pickbtn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  color: var(--fe-accent);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-catalog-pickbtn-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.fe-scope .fe-ed-catalog-pickbtn-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-catalog-pickbtn-hint {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+[dir='rtl'] .fe-scope .fe-ed-catalog-pickbtn .pi-arrow-right {
+  transform: scaleX(-1);
+}
+
+.fe-scope .fe-ed-catalog-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-catalog-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-ed-catalog-chip-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── CatalogPicker dialog (in-editor) ───────────────────────────────────── */
+/* PrimeReact's Dialog portals to <body>, so these `.fe-ed-cp-dialog` selectors
+ * are intentionally NOT scoped under `.fe-scope` — they need to match the
+ * portaled root. The picker body itself is wrapped in a `.fe-scope` div by the
+ * component, so all the `.fe-scope` selectors below still apply to it. */
+.fe-ed-cp-dialog .p-dialog-header {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-ed-cp-dialog .p-dialog-content {
+  background: var(--fe-surface);
+  display: flex;
+  flex-direction: column;
+}
+.fe-ed-cp-dialog .fe-ed-cp-root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fe-scope .fe-ed-cp-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fe-scope .fe-ed-cp-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-ed-cp-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fe-scope .fe-ed-cp-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-cp-subtitle {
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 8px 20px 0;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-cp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-cp-library {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fe-scope .fe-ed-cp-search-bar {
+  padding: 12px 20px;
+  background: var(--fe-surface);
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-cp-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  min-height: 0;
+}
+.fe-scope .fe-ed-cp-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fe-scope .fe-ed-cp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-ed-cp-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 0;
+}
+.fe-scope .fe-ed-cp-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 6px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--fe-surface-3, var(--fe-surface-2));
+  border: 1px solid var(--fe-line);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fe-ink-2);
+}
+.fe-scope .fe-ed-cp-group-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--fe-accent-soft) 0%,
+    var(--fe-line) 30%,
+    transparent 100%
+  );
+  border-radius: 1px;
+}
+.fe-scope .fe-ed-cp-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.fe-scope .fe-ed-cp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 156px;
+  padding: 12px;
+  border: 1.5px solid var(--fe-line);
+  border-radius: 12px;
+  background: var(--fe-surface);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.fe-scope .fe-ed-cp-card:hover {
+  border-color: var(--fe-line-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.1);
+}
+.fe-scope .fe-ed-cp-card.is-selected {
+  border-color: var(--fe-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--fe-accent) 18%, transparent);
+}
+.fe-scope .fe-ed-cp-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+}
+.fe-scope .fe-ed-cp-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-cp-card-meta {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.fe-scope .fe-ed-cp-card-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  font-size: 11px;
+  color: var(--fe-ink-2);
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fe-scope .fe-ed-cp-card-chip.is-more {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-detail {
+  background: var(--fe-surface);
+  border-inline-start: 1px solid var(--fe-line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.fe-scope .fe-ed-cp-detail-head {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--fe-line);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-cp-detail-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-cp-detail-desc {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-detail-section {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-cp-detail-section.is-list {
+  padding-block: 10px;
+  border-bottom: none;
+}
+/*
+ * Disclosure toggle — PR `Button` (text variant) styled as a compact inline
+ * trigger. We hit the inner `.p-button-*` parts to keep the icon small and
+ * the label color/weight in sync with the rest of the detail pane.
+ */
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-inline-start: -8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--fe-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text:hover {
+  color: var(--fe-ink);
+  background: color-mix(in oklab, var(--fe-ink) 6%, transparent);
+}
+.fe-scope .fe-ed-cp-disclosure-toggle.p-button.p-button-text:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle .p-button-icon {
+  font-size: 10px;
+}
+.fe-scope .fe-ed-cp-disclosure-toggle .p-button-label {
+  font-weight: 500;
+  font-size: 12px;
+}
+.fe-scope .fe-ed-cp-disclosure-body {
+  margin-top: 8px;
+}
+.fe-scope .fe-ed-cp-detail-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.fe-scope .fe-ed-cp-detail-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-cp-detail-section-head .p-selectbutton {
+  margin-inline-start: auto;
+}
+
+/*
+ * Compact segmented pill control — base styles now live as the shared
+ * `.fe-segmented` (+ legacy `.fe-ed-cp-segmented` alias) rule in
+ * `form-engine.css` so any form-engine surface inherits the "active-only
+ * highlight" PrimeReact `SelectButton` skin by default. Placement inside
+ * `.fe-ed-cp-detail-section-head` is already covered by the
+ * `.p-selectbutton { margin-inline-start: auto; }` rule above.
+ */
+.fe-scope .fe-ed-cp-preview-box {
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  padding: 14px;
+  min-height: 80px;
+}
+.fe-scope .fe-ed-cp-preview-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.fe-scope .fe-ed-cp-preview-select span {
+  flex: 1;
+}
+.fe-scope .fe-ed-cp-preview-multi {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 36px;
+  padding: 6px 8px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-cp-preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 8px;
+  border-radius: 5px;
+  background: var(--fe-accent-soft);
+  color: var(--fe-accent-ink);
+  font-size: 12px;
+}
+.fe-scope .fe-ed-cp-preview-radio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-cp-preview-radio li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.fe-scope .fe-ed-cp-radio-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--fe-line-strong);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-cp-radio-dot.is-on {
+  border-color: var(--fe-accent);
+}
+.fe-scope .fe-ed-cp-radio-dot.is-on::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--fe-accent);
+}
+.fe-scope .fe-ed-cp-option-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fe-scope .fe-ed-cp-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.fe-scope .fe-ed-cp-option-value {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-3);
+  min-width: 60px;
+}
+.fe-scope .fe-ed-cp-option-label {
+  flex: 1;
+  color: var(--fe-ink);
+}
+/*
+ * Sticky footer — the right pane (`.fe-ed-cp-detail`) is the lone vertical
+ * scroll container. When the user expands the "Show all options" disclosure
+ * and the option list grows tall, the footer must remain anchored so the
+ * "Use this catalog" button stays reachable. Using `position: sticky` with
+ * logical `inset-block-end: 0` keeps RTL behaviour intact.
+ */
+.fe-scope .fe-ed-cp-detail-footer {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: 12px 14px;
+  padding-inline: 18px;
+  border-block-start: 1px solid var(--fe-line);
+  display: flex;
+  justify-content: flex-end;
+  background: var(--fe-surface);
+  flex-shrink: 0;
+}
+/* Default: default-size button, content-width, right-aligned (see parent). */
+.fe-scope .fe-ed-cp-detail-footer .p-button {
+  width: auto;
+}
+/* Mobile (≤640px): footer stays sticky; the button may span full width. */
+@media (max-width: 640px) {
+  .fe-scope .fe-ed-cp-detail-footer {
+    justify-content: stretch;
+  }
+  .fe-scope .fe-ed-cp-detail-footer .p-button {
+    width: 100%;
+  }
+}
+
+/* CatalogPicker — Create tab */
+.fe-scope .fe-ed-cp-create {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  min-height: 0;
+}
+.fe-scope .fe-ed-cp-create-form {
+  padding: 18px 22px;
+  overflow-y: auto;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-cp-create-opts {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.fe-scope .fe-ed-cp-create-preview {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-inline-start: 1px solid var(--fe-line);
+  background: var(--fe-surface-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+.fe-scope .fe-ed-cp-create-preview .fe-ed-cp-option-list {
+  flex: 1;
+  min-height: 0;
+}
+/*
+ * Mirror the Library-tab sticky footer behaviour: the Create-tab preview
+ * pane is now the lone scroller, so the action footer must stay pinned to
+ * the bottom edge while the option list scrolls behind it.
+ */
+.fe-scope .fe-ed-cp-create-preview .fe-ed-cp-detail-footer {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  background: var(--fe-surface-2);
+  border-block-start: 1px solid var(--fe-line);
+  padding-block: 12px 14px;
+  padding-inline: 0;
+  margin-block-start: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Responsive layout (≤1024 tablet, ≤640 mobile). The desktop 3-pane splitter
+ * is hidden; the body is replaced with a two-pane flex (tablet) or a single
+ * column (mobile). The Field-detail and (on mobile) Structure are moved into
+ * `<Sidebar>` drawers — see `.fe-ed-side-drawer` below.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Tablet (641–1024px): Structure + Center side-by-side. */
+.fe-scope .fe-ed-tablet {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.fe-scope .fe-ed-tablet-structure {
+  flex: 0 0 240px;
+  min-width: 0;
+  border-inline-end: 1px solid var(--fe-line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fe-scope .fe-ed-tablet-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Mobile (≤640px): single column with a top toolbar that opens Structure. */
+.fe-scope .fe-ed-mobile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.fe-scope .fe-ed-mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-mobile-bar-btn.p-button.p-button-text {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.fe-scope .fe-ed-mobile-center {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Shrink the back link's margin and the editor shell height on narrow screens
+ * so the body has room to breathe (the toolbar's height is unchanged). */
+@media (max-width: 1024px) {
+  .fe-scope .fe-ed {
+    /* The browser chrome on tablet leaves more vertical room; the desktop
+     * formula (100vh - 220px) already works, but allow the content to grow
+     * since drawers cover the missing third pane. */
+    height: calc(100vh - 200px);
+  }
+}
+@media (max-width: 640px) {
+  .fe-scope .fe-ed {
+    height: calc(100vh - 180px);
+    min-height: 420px;
+    border-radius: var(--fe-radius);
+  }
+  .fe-scope .fe-ed-back {
+    margin-bottom: 8px;
+  }
+
+  /* Toolbar on mobile: keep the title block pinned (with the version + state
+   * chip), and let the action buttons scroll horizontally as a separate row.
+   * The actions collapse to icon-only (tooltips/aria-labels provide context)
+   * except for the indigo "Save version" button, which keeps its label. */
+  .fe-scope .fe-ed-toolbar {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .fe-scope .fe-ed-toolbar-title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .fe-scope .fe-ed-toolbar-name {
+    max-width: 40vw;
+  }
+  .fe-scope .fe-ed-toolbar-actions {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--fe-line-strong) transparent;
+    /* Avoid clipping focus rings vertically while still allowing horizontal
+     * scroll, and leave room for the thin scrollbar track below the row. */
+    padding-block: 2px 4px;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar {
+    height: 4px;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .fe-scope .fe-ed-toolbar-actions::-webkit-scrollbar-thumb {
+    background: var(--fe-line-strong);
+    border-radius: 999px;
+  }
+  /* Each button keeps its natural width but never shrinks below it; the row
+   * scrolls instead of squishing the icons. */
+  .fe-scope .fe-ed-toolbar-actions > .p-button {
+    flex-shrink: 0;
+  }
+  /* Collapse labels to icon-only for the secondary actions; tooltips +
+   * aria-label keep them discoverable. The Save button is exempt. */
+  .fe-scope
+    .fe-ed-toolbar-actions
+    > .p-button:not(.fe-ed-toolbar-save)
+    .p-button-label {
+    display: none;
+  }
+  /* Tighten icon-only buttons so the row stays compact on a 390px viewport. */
+  .fe-scope
+    .fe-ed-toolbar-actions
+    > .p-button:not(.fe-ed-toolbar-save) {
+    padding-inline: 8px;
+  }
+  /* Keep the dividers visible but a little tighter. */
+  .fe-scope .fe-ed-toolbar-actions .fe-ed-toolbar-divider {
+    margin-inline: 2px;
+    flex-shrink: 0;
+  }
+}
+
+/* PrimeReact Sidebar (drawer) used for Structure + Field-detail on narrow
+ * viewports. PrimeReact portals the Sidebar to <body> so `.fe-scope` is not
+ * in its DOM ancestry — these rules are deliberately un-scoped (no `.fe-scope`
+ * prefix) so they apply to the portaled element. The CSS tokens still resolve
+ * because they're declared on `:root` via the Form Engine module's body. */
+.fe-ed-side-drawer.p-sidebar {
+  background: var(--fe-surface, #ffffff);
+  color: var(--fe-ink, #1a1a1a);
+  width: min(440px, 92vw);
+}
+.fe-ed-side-drawer.fe-ed-side-drawer-detail.p-sidebar {
+  width: min(440px, 92vw);
+}
+.fe-ed-side-drawer.fe-ed-side-drawer-structure.p-sidebar {
+  width: min(320px, 88vw);
+}
+@media (max-width: 640px) {
+  .fe-ed-side-drawer.p-sidebar {
+    width: 92vw;
+  }
+}
+.fe-ed-side-drawer .p-sidebar-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--fe-line, #e8e5dc);
+  background: var(--fe-surface-2, #fbfaf7);
+}
+.fe-ed-side-drawer .p-sidebar-header .p-sidebar-header-content {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink, #1a1a1a);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fe-ed-side-drawer .p-sidebar-content {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+/* The `.fe-scope` wrapper inside the drawer body — re-declares tokens via
+ * `.fe-scope :root-like` and lets pane bodies fill the available height. */
+.fe-ed-side-drawer .fe-ed-side-drawer-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+/* The pane bodies fill the drawer content area. */
+.fe-ed-side-drawer .fe-ed-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Preview drawer (faithful to the prototype's LivePreview) ───────────── */
+/* The drawer body is portaled by PrimeReact's Sidebar; `.fe-scope` re-applies
+ * the editor CSS scope on the portaled subtree. The shell is a column flex
+ * (header → modes → hint → body) where only the body scrolls and the
+ * renderer's Submit button stays sticky at the bottom (mirrors the
+ * CatalogPicker footer fix). */
+.fe-scope .fe-ed-preview-drawer .p-sidebar-content {
+  padding: 0;
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-preview {
+  background: var(--fe-surface);
+  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+.fe-scope .fe-ed-preview-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.fe-scope .fe-ed-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--fe-line);
+  background: var(--fe-surface);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-preview-header-icon {
+  color: var(--fe-ink-3);
+  font-size: 14px;
+}
+.fe-scope .fe-ed-preview-header-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-preview-spacer {
+  flex: 1;
+}
+.fe-scope .fe-ed-preview-seed {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--fe-ink-4);
+  margin-inline-start: 6px;
+  padding-inline: 6px;
+  padding-block: 2px;
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  background: var(--fe-surface-2);
+}
+/* Device toggle pill chrome comes from the shared `.fe-segmented` +
+ * `.fe-segmented--icon` rule in `form-engine.css`. */
+.fe-scope .fe-ed-preview-iconbtn.p-button-rounded {
+  width: 32px;
+  height: 32px;
+}
+.fe-scope .fe-ed-preview-modes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--fe-line);
+  background: var(--fe-surface-2);
+  flex-shrink: 0;
+}
+/* Mode switcher pill chrome comes from the shared `.fe-segmented` rule
+ * in `form-engine.css`. */
+.fe-scope .fe-ed-preview-mode-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-scope .fe-ed-preview-hint {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-2);
+  border-block-end: 1px solid var(--fe-line);
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 16px;
+  background: var(--fe-bg, var(--fe-surface-2));
+  display: flex;
+  justify-content: center;
+}
+.fe-scope .fe-ed-preview-viewport {
+  width: 100%;
+  margin-inline: auto;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  padding: 18px;
+  transition: max-width 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: fit-content;
+}
+.fe-scope .fe-ed-preview-viewport[data-device='mobile'],
+.fe-scope .fe-ed-preview-viewport[data-device='tablet'] {
+  box-shadow: var(--fe-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+}
+.fe-scope .fe-ed-preview-viewport > .ga10-form,
+.fe-scope .fe-ed-preview-viewport > .ga10-forms-renderer,
+.fe-scope .fe-ed-preview-viewport > .ga10-forms-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Sticky Submit button — mirror the CatalogPicker footer pattern so the
+ * preview's primary action stays reachable as the form gets tall. */
+.fe-scope .fe-ed-preview-viewport .form-actions {
+  position: sticky;
+  inset-block-end: -18px;
+  background: var(--fe-surface);
+  margin-block-start: 12px;
+  padding-block: 12px 14px;
+  border-block-start: 1px solid var(--fe-line);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1;
+}
+
+/* Radio orientation — `Ga10FormsRadio` ships `flex flex-column gap-2` (PrimeFlex
+ * utility classes that PrimeFlex is not installed for in this app). Inside the
+ * preview drawer, the renderer's wrapper inherits `display: flex` from elsewhere
+ * and the radios wrap horizontally. Force vertical stack here. */
+.fe-scope .fe-ed-preview-viewport [role='radiogroup'] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fe-scope .fe-ed-preview-viewport [role='radiogroup'] > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Data-view table */
+.fe-scope .fe-ed-preview-datatable {
+  width: 100%;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  overflow: hidden;
+}
+.fe-scope .fe-ed-preview-datatable .p-datatable-wrapper {
+  background: var(--fe-surface);
+}
+
+/* JSON view */
+.fe-scope .fe-ed-preview-json {
+  margin: 0;
+  padding: 14px 16px;
+  width: 100%;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: var(--fe-radius);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fe-ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+  max-height: 100%;
+}
+
+/* Fullscreen dialog wrapper */
+.fe-scope .fe-ed-preview-fullscreen {
+  height: 100%;
+}
+.fe-ed-preview-dialog .p-dialog-content,
+.fe-ed-preview-dialog-content {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.fe-ed-preview-dialog .p-dialog {
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * Field-detail · ExprField, LangRow, AIDescribePopover, ExpressionBuilder
+ * Implements prototype ExprField + LangRow look (editor.jsx ~1540, ~1161).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Validation tab spacing — matches the prototype's 16px column. */
+.fe-scope .fe-ed-validation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* — ExprField — */
+.fe-scope .fe-ed-exprfield-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line-strong);
+  border-radius: 8px;
+  height: 36px;
+}
+.fe-scope .fe-ed-exprfield-row.is-invalid {
+  border-color: var(--fe-bad);
+}
+.fe-scope .fe-ed-exprfield-glyph {
+  color: var(--fe-ink-3);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.fe-scope .fe-ed-exprfield-input.p-inputtext {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  height: 32px;
+  font-family: var(--fe-font-mono);
+  box-shadow: none !important;
+}
+.fe-scope .fe-ed-exprfield-input.p-inputtext:focus {
+  outline: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-exprfield-test-btn.p-button {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-exprfield-builder-btn.p-button {
+  padding: 2px 8px;
+  font-size: 11px;
+  height: 22px;
+}
+
+/* — LangRow — */
+.fe-scope .fe-ed-langrow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-scope .fe-ed-langrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--fe-surface);
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+}
+.fe-scope .fe-ed-langrow.is-empty {
+  background: var(--fe-surface-2);
+}
+.fe-scope .fe-ed-langrow-pill {
+  font-family: var(--fe-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  background: var(--fe-surface-3);
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  min-width: 24px;
+  text-align: center;
+}
+.fe-scope .fe-ed-langrow-input.p-inputtext {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  height: 24px;
+  box-shadow: none !important;
+}
+.fe-scope .fe-ed-langrow-input.p-inputtext:focus {
+  outline: none;
+  box-shadow: none;
+}
+.fe-scope .fe-ed-langrow-translate.p-button {
+  padding: 2px 6px;
+  font-size: 11px;
+  height: 22px;
+  color: var(--fe-accent);
+  flex-shrink: 0;
+}
+
+/* — AIDescribePopover — */
+.fe-scope .fe-ed-ai-popover.p-overlaypanel,
+.p-overlaypanel.fe-ed-ai-popover {
+  padding: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  box-shadow: 0 20px 40px -10px rgba(20, 18, 14, 0.18);
+}
+.p-overlaypanel.fe-ed-ai-popover .p-overlaypanel-content {
+  padding: 12px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fe-ink);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help {
+  background: var(--fe-surface-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 0 0 8px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help li {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fe-ink-2);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-help li .pi {
+  color: var(--fe-good);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-textarea {
+  font-size: 13px;
+  background: var(--fe-surface-2);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples {
+  margin-top: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples-caption {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fe-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-example {
+  text-align: start;
+  padding: 5px 8px;
+  font-size: 11px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 6px;
+  color: var(--fe-ink-2);
+  cursor: pointer;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-example:hover {
+  background: var(--fe-surface-3);
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-error {
+  margin-top: 8px;
+}
+.p-overlaypanel.fe-ed-ai-popover .fe-ed-ai-popover-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+/* — ExpressionBuilder dialog — */
+.fe-ed-exprbuilder .p-dialog-content {
+  padding: 18px 20px;
+}
+.fe-ed-exprbuilder-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-ed-exprbuilder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fe-ed-exprbuilder-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--fe-surface-2);
+  border: 1px solid var(--fe-line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.fe-ed-exprbuilder-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  color: var(--fe-ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+.fe-ed-exprbuilder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fe-ed-exprbuilder-raw {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fe-ed-exprbuilder-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--fe-surface-2);
+  border: 1px dashed var(--fe-line-strong);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.fe-ed-exprbuilder-preview-code {
+  flex: 1;
+  font-family: var(--fe-font-mono);
+  font-size: 12px;
+  color: var(--fe-ink-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fe-ed-exprbuilder-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fe-ed-exprbuilder-test {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+.fe-ed-exprbuilder-test.ok {
+  color: var(--fe-good);
+}
+.fe-ed-exprbuilder-test.bad {
+  color: var(--fe-bad);
+}

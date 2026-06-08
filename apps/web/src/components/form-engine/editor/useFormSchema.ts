@@ -1,339 +1,378 @@
 'use client';
 
-// Form Engine editor — schema-state hook.
+// Form Engine — Editor schema state hook (the heart of the screen).
 //
-// FE-5 (visual schema editor). Owns the live, editable `EditorElement[]`
-// for the canvas: add / remove / duplicate / reorder fields + section
-// sentinels, per-field updates, dirty tracking, and a bounded local
-// undo/redo stack. The server-backed undo log (FE-2) is layered on top in
-// the editor component; this hook is the in-memory working copy.
+// Owns the in-memory working copy of the form's `FieldElement[]` schema (wrapped
+// as `EditorElement[]` with client-stable ids for list keys + drag handles) and
+// the user-defined `ColumnDef[]`. Every structural edit goes through one of the
+// reducer-style mutators here; each mutation:
+//   1. updates the working copy (so the UI is instant), and
+//   2. schedules a debounced FULL-schema autosave via `useAutosaveWorkbenchForm`
+//      (the handler persists only the keys in the body, so `{ schema, columns }`
+//      is a targeted save — the same path the Reviewer screen uses).
+//
+// Save status drives the toolbar pill: `dirty` (Unsaved) → `saving` → `saved`.
+//
+// Undo / redo are SERVER-authoritative (the wire keeps the per-field undo log):
+// `applyServerSchema` re-seeds the working copy from a fresh server fetch after
+// an undo/redo/restore, replacing local history with the canonical state.
 
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { arrayMove } from '@dnd-kit/sortable';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   isLeafField,
+  type ColumnDef,
   type FieldElement,
   type FormEngineFieldType,
   type LeafField,
-  type TableColumnDef,
 } from '@ga10/shared';
+import { useAutosaveWorkbenchForm } from '../hooks/useFormEngine';
 import {
-  buildStructureTree,
   cloneElement,
   collectKeys,
   generateUid,
   makeLeafField,
   makeSectionSentinel,
+  nextCid,
   toEditorElements,
   toSchema,
+  uniqueCopyKey,
   type EditorElement,
-  type StructureNode,
 } from './field-element';
+/** Toolbar save-state machine. */
+export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
-/** Max entries kept in the local undo/redo stacks. */
-const HISTORY_LIMIT = 50;
+const AUTOSAVE_DELAY = 700;
 
-/** Public surface of the schema-state hook. */
 export interface UseFormSchemaResult {
-  /** The live editor elements (field rows + section sentinels). */
+  /** The working field list (with client ids) — the list/structure source. */
   elements: EditorElement[];
-  /** Structure-tree view of `elements`. */
-  structure: StructureNode[];
-  /** The user-defined table columns for the form. */
-  columns: TableColumnDef[];
-  /** True when the working copy differs from the last reset. */
-  dirty: boolean;
-  /** Local-history availability. */
-  canUndo: boolean;
-  canRedo: boolean;
+  /** User-defined columns. */
+  columns: ColumnDef[];
+  /** Save-state for the toolbar pill. */
+  saveState: SaveState;
+  /** True once the working copy has been seeded from a loaded form. */
+  ready: boolean;
+  /** Whether editing is locked (historical read-only preview). */
+  readOnly: boolean;
+  setReadOnly: (next: boolean) => void;
 
-  /** Append a leaf field of `type`, optionally after a given cid. */
-  addField: (type: FormEngineFieldType, afterCid: string | null) => string;
-  /** Append a section sentinel, optionally after a given cid. */
-  addSection: (afterCid: string | null) => string;
-  /** Remove the element with the given cid. */
-  removeElement: (cid: string) => void;
-  /** Duplicate the element with the given cid; returns the new cid. */
-  duplicateElement: (cid: string) => string | null;
-  /** Replace the element at `cid` with `next`. */
+  // Field mutations ───────────────────────────────────────────────────────────
+  addFieldType: (type: FormEngineFieldType) => string | null;
+  addSection: () => string | null;
+  /**
+   * Append AI-generated `FieldElement[]` to the end of the schema. Leaf keys
+   * are de-duplicated against the existing key set, and leaf fields get a fresh
+   * `uid`. Returns the cid of the first appended element (for selection).
+   */
+  appendElements: (incoming: FieldElement[]) => string | null;
   updateElement: (cid: string, next: FieldElement) => void;
-  /** Move element from one index to another (drag-reorder). */
-  moveElement: (fromCid: string, toCid: string) => void;
-  /** Nudge an element up/down by one slot. */
-  nudgeElement: (cid: string, direction: -1 | 1) => void;
-  /** Replace the column list. Snapshots state for undo. */
-  setColumns: (next: TableColumnDef[]) => void;
-  /** Clear `linkedColumnKey` on every leaf field whose `key` is in `fieldKeys`. */
-  unlinkColumnFromFields: (fieldKeys: string[]) => void;
+  duplicateElement: (cid: string) => void;
+  removeElement: (cid: string) => void;
+  moveElement: (cid: string, direction: -1 | 1) => void;
+  reorder: (fromCid: string, toCid: string) => void;
 
-  /** Replace the whole working copy (used by undo/redo + version restore). */
-  reset: (schema: FieldElement[], columns?: TableColumnDef[]) => void;
-  /** Mark the current state clean (call after a successful save). */
-  markClean: () => void;
-  /** Local undo / redo. */
-  undo: () => void;
-  redo: () => void;
+  // Column mutations ────────────────────────────────────────────────────────────
+  addColumn: (name: string, type: ColumnDef['type']) => void;
+  updateColumn: (id: string, patch: Partial<ColumnDef>) => void;
+  removeColumn: (id: string) => void;
+
+  /** Re-seed the working copy from a server fetch (undo/redo/restore). */
+  applyServerSchema: (schema: FieldElement[], columns: ColumnDef[]) => void;
+  /** Force an immediate flush of any pending autosave (e.g. before snapshot). */
+  flush: () => void;
 }
 
-/** Snapshot tuple kept in the local undo/redo stacks. */
-interface HistorySnapshot {
-  elements: EditorElement[];
-  columns: TableColumnDef[];
-}
-
-/** Manage the editable schema for one workbench form. */
 export function useFormSchema(
-  initial: FieldElement[],
-  initialColumns: TableColumnDef[] = [],
+  formId: string | null,
+  options: { onSaveError?: () => void } = {},
 ): UseFormSchemaResult {
-  const [elements, setElements] = useState<EditorElement[]>(() =>
-    toEditorElements(initial),
-  );
-  const [columns, setColumnsState] = useState<TableColumnDef[]>(
-    () => initialColumns,
-  );
-  const [dirty, setDirty] = useState(false);
-  const undoStack = useRef<HistorySnapshot[]>([]);
-  const redoStack = useRef<HistorySnapshot[]>([]);
-  const [historyTick, setHistoryTick] = useState(0);
-  // Track the latest values via refs so snapshot pushes inside setState
-  // closures can capture the matching counterpart (`elements` vs `columns`).
-  const elementsRef = useRef(elements);
-  const columnsRef = useRef(columns);
-  elementsRef.current = elements;
-  columnsRef.current = columns;
+  const autosave = useAutosaveWorkbenchForm();
+  const { onSaveError } = options;
 
-  /** Push a snapshot of the current state onto the undo stack. */
-  const pushHistory = useCallback((snapshot: HistorySnapshot) => {
-    undoStack.current = [...undoStack.current, snapshot].slice(-HISTORY_LIMIT);
-    redoStack.current = [];
-    setHistoryTick((t) => t + 1);
-  }, []);
+  const [elements, setElements] = useState<EditorElement[]>([]);
+  const [columns, setColumns] = useState<ColumnDef[]>([]);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [ready, setReady] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
 
-  /** Apply a mutation: snapshot, transform, mark dirty. */
-  const mutate = useCallback(
-    (transform: (prev: EditorElement[]) => EditorElement[]) => {
-      setElements((prev) => {
-        pushHistory({ elements: prev, columns: columnsRef.current });
-        return transform(prev);
-      });
-      setDirty(true);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Snapshot of the latest working state so a debounced flush sends fresh data.
+  const pendingRef = useRef<{ schema: FieldElement[]; columns: ColumnDef[] } | null>(
+    null,
+  );
+
+  const doSave = useCallback(() => {
+    if (!formId || !pendingRef.current) return;
+    const payload = pendingRef.current;
+    pendingRef.current = null;
+    setSaveState('saving');
+    autosave.mutate(
+      { formId, input: { schema: payload.schema, columns: payload.columns } },
+      {
+        onSuccess: () =>
+          setSaveState((s) => (s === 'saving' ? 'saved' : s)),
+        onError: () => {
+          setSaveState('error');
+          onSaveError?.();
+        },
+      },
+    );
+  }, [autosave, formId, onSaveError]);
+
+  const scheduleSave = useCallback(
+    (nextElements: EditorElement[], nextColumns: ColumnDef[]) => {
+      if (readOnly) return;
+      pendingRef.current = {
+        schema: toSchema(nextElements),
+        columns: nextColumns,
+      };
+      setSaveState('dirty');
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(doSave, AUTOSAVE_DELAY);
     },
-    [pushHistory],
+    [doSave, readOnly],
   );
 
-  const addField = useCallback(
-    (type: FormEngineFieldType, afterCid: string | null): string => {
-      const newCid = `fe-el-new-${type}-${Date.now()}`;
-      mutate((prev) => {
-        const field = makeLeafField(type, collectKeys(prev));
-        const row: EditorElement = { cid: newCid, element: field };
-        return insertAfter(prev, row, afterCid);
-      });
-      return newCid;
-    },
-    [mutate],
-  );
+  const flush = useCallback(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    doSave();
+  }, [doSave]);
 
-  const addSection = useCallback(
-    (afterCid: string | null): string => {
-      const newCid = `fe-el-new-section-${Date.now()}`;
-      mutate((prev) => {
-        const row: EditorElement = { cid: newCid, element: makeSectionSentinel() };
-        return insertAfter(prev, row, afterCid);
-      });
-      return newCid;
-    },
-    [mutate],
-  );
-
-  const removeElement = useCallback(
-    (cid: string) => {
-      mutate((prev) => prev.filter((e) => e.cid !== cid));
-    },
-    [mutate],
-  );
-
-  const duplicateElement = useCallback(
-    (cid: string): string | null => {
-      const idx = elements.findIndex((e) => e.cid === cid);
-      if (idx === -1) return null;
-      const newCid = `fe-el-dup-${Date.now()}`;
-      mutate((prev) => {
-        const src = prev[idx];
-        if (!src) return prev;
-        const cloned = cloneElement(src.element);
-        if (isLeafField(cloned)) {
-          const keys = collectKeys(prev);
-          let key = `${cloned.key}_copy`;
-          while (keys.has(key)) key = `${key}_copy`;
-          const dup: LeafField = { ...cloned, key, uid: generateUid() };
-          delete dup.catalogCode;
-          const next = [...prev];
-          next.splice(idx + 1, 0, { cid: newCid, element: dup });
-          return next;
-        }
-        const next = [...prev];
-        next.splice(idx + 1, 0, { cid: newCid, element: cloned });
-        return next;
-      });
-      return newCid;
-    },
-    [elements, mutate],
-  );
-
-  const updateElement = useCallback(
-    (cid: string, next: FieldElement) => {
-      mutate((prev) =>
-        prev.map((e) => (e.cid === cid ? { ...e, element: next } : e)),
-      );
-    },
-    [mutate],
-  );
-
-  const moveElement = useCallback(
-    (fromCid: string, toCid: string) => {
-      if (fromCid === toCid) return;
-      mutate((prev) => {
-        const from = prev.findIndex((e) => e.cid === fromCid);
-        const to = prev.findIndex((e) => e.cid === toCid);
-        if (from === -1 || to === -1) return prev;
-        return arrayMove(prev, from, to);
-      });
-    },
-    [mutate],
-  );
-
-  const nudgeElement = useCallback(
-    (cid: string, direction: -1 | 1) => {
-      mutate((prev) => {
-        const idx = prev.findIndex((e) => e.cid === cid);
-        const target = idx + direction;
-        if (idx === -1 || target < 0 || target >= prev.length) return prev;
-        return arrayMove(prev, idx, target);
-      });
-    },
-    [mutate],
-  );
-
-  const setColumns = useCallback(
-    (next: TableColumnDef[]) => {
-      pushHistory({ elements: elementsRef.current, columns: columnsRef.current });
-      setColumnsState(next);
-      setDirty(true);
-    },
-    [pushHistory],
-  );
-
-  const unlinkColumnFromFields = useCallback(
-    (fieldKeys: string[]) => {
-      if (fieldKeys.length === 0) return;
-      const keySet = new Set(fieldKeys);
-      mutate((prev) =>
-        prev.map((row) => {
-          if (!isLeafField(row.element)) return row;
-          if (!keySet.has(row.element.key)) return row;
-          if (row.element.linkedColumnKey === undefined) return row;
-          const next: LeafField = { ...row.element };
-          delete next.linkedColumnKey;
-          return { ...row, element: next };
-        }),
-      );
-    },
-    [mutate],
-  );
-
-  const reset = useCallback(
-    (schema: FieldElement[], nextColumns?: TableColumnDef[]) => {
-      setElements(toEditorElements(schema));
-      if (nextColumns !== undefined) setColumnsState(nextColumns);
-      undoStack.current = [];
-      redoStack.current = [];
-      setDirty(false);
-      setHistoryTick((t) => t + 1);
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
     },
     [],
   );
 
-  const markClean = useCallback(() => setDirty(false), []);
-
-  const undo = useCallback(() => {
-    const last = undoStack.current[undoStack.current.length - 1];
-    if (!last) return;
-    undoStack.current = undoStack.current.slice(0, -1);
-    redoStack.current = [
-      ...redoStack.current,
-      { elements: elementsRef.current, columns: columnsRef.current },
-    ].slice(-HISTORY_LIMIT);
-    setElements(last.elements);
-    setColumnsState(last.columns);
-    setHistoryTick((t) => t + 1);
-    setDirty(true);
-  }, []);
-
-  const redo = useCallback(() => {
-    const next = redoStack.current[redoStack.current.length - 1];
-    if (!next) return;
-    redoStack.current = redoStack.current.slice(0, -1);
-    undoStack.current = [
-      ...undoStack.current,
-      { elements: elementsRef.current, columns: columnsRef.current },
-    ].slice(-HISTORY_LIMIT);
-    setElements(next.elements);
-    setColumnsState(next.columns);
-    setHistoryTick((t) => t + 1);
-    setDirty(true);
-  }, []);
-
-  const structure = useMemo(() => buildStructureTree(elements), [elements]);
-
-  const canUndo = useMemo(
-    () => historyTick >= 0 && undoStack.current.length > 0,
-    [historyTick],
-  );
-  const canRedo = useMemo(
-    () => historyTick >= 0 && redoStack.current.length > 0,
-    [historyTick],
+  // Re-seed the working copy from a server schema (initial load / undo / redo /
+  // restore). Resets save state — the canonical state is now in sync.
+  const applyServerSchema = useCallback(
+    (schema: FieldElement[], cols: ColumnDef[]) => {
+      const seeded = toEditorElements(schema);
+      setElements(seeded);
+      setColumns(cols);
+      setReady(true);
+      setSaveState('idle');
+      pendingRef.current = null;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
   );
 
-  return {
-    elements,
-    structure,
-    columns,
-    dirty,
-    canUndo,
-    canRedo,
-    addField,
-    addSection,
-    removeElement,
-    duplicateElement,
-    updateElement,
-    moveElement,
-    nudgeElement,
-    setColumns,
-    unlinkColumnFromFields,
-    reset,
-    markClean,
-    undo,
-    redo,
-  };
-}
+  // ── Helpers shared by mutators ───────────────────────────────────────────────
+  const commit = useCallback(
+    (nextElements: EditorElement[], nextColumns: ColumnDef[] = columns) => {
+      setElements(nextElements);
+      if (nextColumns !== columns) setColumns(nextColumns);
+      scheduleSave(nextElements, nextColumns);
+    },
+    [columns, scheduleSave],
+  );
 
-/** The persistable schema array — re-exported for the editor save path. */
-export function schemaOf(result: Pick<UseFormSchemaResult, 'elements'>): FieldElement[] {
-  return toSchema(result.elements);
-}
+  // ── Field mutations ──────────────────────────────────────────────────────────
+  const addFieldType = useCallback(
+    (type: FormEngineFieldType): string | null => {
+      if (readOnly) return null;
+      const cid = nextCid();
+      const field = makeLeafField(type, collectKeys(elements));
+      const row: EditorElement = { cid, element: field };
+      const next = [...elements, row];
+      commit(next);
+      return cid;
+    },
+    [commit, elements, readOnly],
+  );
 
-/** Insert `row` directly after `afterCid`, or append when `afterCid` is null. */
-function insertAfter(
-  list: EditorElement[],
-  row: EditorElement,
-  afterCid: string | null,
-): EditorElement[] {
-  if (afterCid === null) return [...list, row];
-  const idx = list.findIndex((e) => e.cid === afterCid);
-  if (idx === -1) return [...list, row];
-  const next = [...list];
-  next.splice(idx + 1, 0, row);
-  return next;
+  const addSection = useCallback((): string | null => {
+    if (readOnly) return null;
+    const cid = nextCid();
+    const row: EditorElement = { cid, element: makeSectionSentinel() };
+    commit([...elements, row]);
+    return cid;
+  }, [commit, elements, readOnly]);
+
+  const appendElements = useCallback(
+    (incoming: FieldElement[]): string | null => {
+      if (readOnly || incoming.length === 0) return null;
+      const keys = collectKeys(elements);
+      const rows: EditorElement[] = [];
+      for (const raw of incoming) {
+        const cid = nextCid();
+        let element = raw;
+        if (isLeafField(raw)) {
+          // De-duplicate the leaf key against the live set + already-appended.
+          let key = raw.key;
+          if (keys.has(key)) key = uniqueCopyKey(key, keys);
+          keys.add(key);
+          element = { ...raw, key, uid: generateUid() };
+        }
+        rows.push({ cid, element });
+      }
+      commit([...elements, ...rows]);
+      return rows[0]?.cid ?? null;
+    },
+    [commit, elements, readOnly],
+  );
+
+  const updateElement = useCallback(
+    (cid: string, next: FieldElement) => {
+      if (readOnly) return;
+      commit(elements.map((e) => (e.cid === cid ? { ...e, element: next } : e)));
+    },
+    [commit, elements, readOnly],
+  );
+
+  const duplicateElement = useCallback(
+    (cid: string) => {
+      if (readOnly) return;
+      const idx = elements.findIndex((e) => e.cid === cid);
+      const src = elements[idx];
+      if (idx < 0 || !src) return;
+      const clone = cloneElement(src.element);
+      const newCid = nextCid();
+      if (isLeafField(clone)) {
+        const keys = collectKeys(elements);
+        clone.key = uniqueCopyKey(clone.key, keys);
+        // A duplicate is a NEW field identity.
+        clone.uid = undefined;
+      }
+      const next = [
+        ...elements.slice(0, idx + 1),
+        { cid: newCid, element: clone },
+        ...elements.slice(idx + 1),
+      ];
+      commit(next);
+    },
+    [commit, elements, readOnly],
+  );
+
+  const removeElement = useCallback(
+    (cid: string) => {
+      if (readOnly) return;
+      commit(elements.filter((e) => e.cid !== cid));
+    },
+    [commit, elements, readOnly],
+  );
+
+  const moveElement = useCallback(
+    (cid: string, direction: -1 | 1) => {
+      if (readOnly) return;
+      const idx = elements.findIndex((e) => e.cid === cid);
+      if (idx < 0) return;
+      const target = idx + direction;
+      if (target < 0 || target >= elements.length) return;
+      const next = elements.slice();
+      const [moved] = next.splice(idx, 1);
+      if (!moved) return;
+      next.splice(target, 0, moved);
+      commit(next);
+    },
+    [commit, elements, readOnly],
+  );
+
+  const reorder = useCallback(
+    (fromCid: string, toCid: string) => {
+      if (readOnly || fromCid === toCid) return;
+      const from = elements.findIndex((e) => e.cid === fromCid);
+      const to = elements.findIndex((e) => e.cid === toCid);
+      if (from < 0 || to < 0) return;
+      const next = elements.slice();
+      const [moved] = next.splice(from, 1);
+      if (!moved) return;
+      next.splice(to, 0, moved);
+      commit(next);
+    },
+    [commit, elements, readOnly],
+  );
+
+  // ── Column mutations ──────────────────────────────────────────────────────────
+  const addColumn = useCallback(
+    (name: string, type: ColumnDef['type']) => {
+      if (readOnly) return;
+      const col: ColumnDef = {
+        id: `col_${nextCid()}`,
+        name: name.trim(),
+        type,
+        linkedFieldKeys: [],
+      };
+      const next = [...columns, col];
+      setColumns(next);
+      scheduleSave(elements, next);
+    },
+    [columns, elements, readOnly, scheduleSave],
+  );
+
+  const updateColumn = useCallback(
+    (id: string, patch: Partial<ColumnDef>) => {
+      if (readOnly) return;
+      const next = columns.map((c) => (c.id === id ? { ...c, ...patch } : c));
+      setColumns(next);
+      scheduleSave(elements, next);
+    },
+    [columns, elements, readOnly, scheduleSave],
+  );
+
+  const removeColumn = useCallback(
+    (id: string) => {
+      if (readOnly) return;
+      const next = columns.filter((c) => c.id !== id);
+      setColumns(next);
+      // Unlink any field bound to the removed column.
+      const cleared = elements.map((e) => {
+        if (isLeafField(e.element) && e.element.linkedColumnKey === id) {
+          const { linkedColumnKey: _drop, ...rest } = e.element as LeafField;
+          return { ...e, element: rest as FieldElement };
+        }
+        return e;
+      });
+      setElements(cleared);
+      scheduleSave(cleared, next);
+    },
+    [columns, elements, readOnly, scheduleSave],
+  );
+
+  return useMemo(
+    () => ({
+      elements,
+      columns,
+      saveState,
+      ready,
+      readOnly,
+      setReadOnly,
+      addFieldType,
+      addSection,
+      appendElements,
+      updateElement,
+      duplicateElement,
+      removeElement,
+      moveElement,
+      reorder,
+      addColumn,
+      updateColumn,
+      removeColumn,
+      applyServerSchema,
+      flush,
+    }),
+    [
+      elements,
+      columns,
+      saveState,
+      ready,
+      readOnly,
+      addFieldType,
+      addSection,
+      appendElements,
+      updateElement,
+      duplicateElement,
+      removeElement,
+      moveElement,
+      reorder,
+      addColumn,
+      updateColumn,
+      removeColumn,
+      applyServerSchema,
+      flush,
+    ],
+  );
 }

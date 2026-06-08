@@ -1,9 +1,15 @@
 // Form Engine — publish (in-process apply) tests.
 //
-// Produced by FE-3. A full build → apply round-trip against an in-memory
-// transaction stub: assert that a built package lands in `form_definition`,
-// `catalog`/`catalog_item` and `translation`, and that a field-key rename
-// triggers the JSONB instance-data migration (incoming-wins).
+// A full build → apply round-trip against an in-memory transaction stub: assert
+// that a built package lands in `form_definition`, `catalog`/`catalog_item` and
+// `translation`, and that a field-key rename triggers the JSONB instance-data
+// migration (incoming-wins).
+//
+// Restored + adapted from master. Fixture changes vs master:
+//   - the workbench-form DTO field list is `schema` (was `fields`), and leaf
+//     fields key on `key` (was `name`); no `serviceId` column;
+//   - the project DTO `updatedAt` is an epoch-ms number (was an ISO string);
+//   - the i18n namespace is `forms.formFields` (was `casper.formFields`).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,18 +26,14 @@ vi.mock('../../repositories/form-engine/catalog.repository', () => ({
   findCatalogsByProject: vi.fn(),
 }));
 
-import { findProjectById } from '../../repositories/form-engine/project.repository';
-import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
-import { findServicesByProject } from '../../repositories/form-engine/service.repository';
-import { findCatalogsByProject } from '../../repositories/form-engine/catalog.repository';
-import { publish } from './publish.service';
 import type { RequestContext } from '../../http/context';
+import { findCatalogsByProject } from '../../repositories/form-engine/catalog.repository';
+import { findProjectById } from '../../repositories/form-engine/project.repository';
+import { findServicesByProject } from '../../repositories/form-engine/service.repository';
+import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
+import { publish } from './publish.service';
 
 // ─── In-memory transaction stub ──────────────────────────────────────────────
-//
-// Models the slices of the runtime schema `publish` touches. Each table is a
-// Map keyed by its identity column. Only the methods the service calls are
-// implemented.
 
 interface FormDefRow {
   id: string;
@@ -86,6 +88,10 @@ function makeDb() {
   const nextId = (p: string) => `${p}_${++seq}`;
 
   const tx = {
+    form_definition_version: {
+      create: ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ id: nextId('fdv'), ...data }),
+    },
     form_definition: {
       findUnique: ({ where }: { where: { slug: string } }) =>
         Promise.resolve(
@@ -96,13 +102,7 @@ function makeDb() {
         formDefs.set(row.id, row);
         return Promise.resolve(row);
       },
-      update: ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: Partial<FormDefRow>;
-      }) => {
+      update: ({ where, data }: { where: { id: string }; data: Partial<FormDefRow> }) => {
         const row = formDefs.get(where.id)!;
         Object.assign(row, data);
         return Promise.resolve(row);
@@ -133,11 +133,7 @@ function makeDb() {
       },
     },
     catalog_item: {
-      findFirst: ({
-        where,
-      }: {
-        where: { catalogId: string; code: string };
-      }) =>
+      findFirst: ({ where }: { where: { catalogId: string; code: string } }) =>
         Promise.resolve(
           [...catalogItems.values()].find(
             (r) => r.catalogId === where.catalogId && r.code === where.code,
@@ -148,13 +144,7 @@ function makeDb() {
         catalogItems.set(row.id, row);
         return Promise.resolve(row);
       },
-      update: ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: Partial<CatalogItemRow>;
-      }) => {
+      update: ({ where, data }: { where: { id: string }; data: Partial<CatalogItemRow> }) => {
         const row = catalogItems.get(where.id)!;
         Object.assign(row, data);
         return Promise.resolve(row);
@@ -181,11 +171,18 @@ function makeDb() {
         return Promise.resolve(translations.get(k));
       },
     },
+    // No-ops for pivot view DDL (materialized views can't run in test stubs)
+    $executeRawUnsafe: () => Promise.resolve(0),
+    $queryRawUnsafe: () => Promise.resolve([{ count: BigInt(0) }]),
+    form_pivot_meta: {
+      upsert: () => Promise.resolve({ id: 'pm_1' }),
+    },
+    form_pivot_data_source: {
+      upsert: () => Promise.resolve({ id: 'pds_1' }),
+    },
     // `$executeRaw` receives a Prisma.Sql object. Two statement shapes:
-    //   (a) move oldKey → newKey   — 6 values: oldKey,newKey,oldKey,
-    //       formDefinitionId,oldKey,newKey;
-    //   (b) drop stale oldKey      — 4 values: oldKey,formDefinitionId,
-    //       oldKey,newKey.
+    //   (a) move oldKey → newKey   — 6 values;
+    //   (b) drop stale oldKey      — 4 values.
     $executeRaw: (sql: { values: unknown[] }) => {
       const vals = sql.values as string[];
       let count = 0;
@@ -204,7 +201,6 @@ function makeDb() {
           }
         }
       } else {
-        // (b): oldKey, formDefinitionId, oldKey, newKey
         const oldKey = vals[0]!;
         const formDefinitionId = vals[1]!;
         const newKey = vals[3]!;
@@ -245,7 +241,7 @@ const PROJECT = {
   defaultLanguage: 'en',
   activeComponentId: 'cmp_1',
   createdAt: '2026-05-15T00:00:00Z',
-  updatedAt: '2026-05-15T00:00:00Z',
+  updatedAt: 0,
 };
 
 function wbForm(over: Record<string, unknown> = {}) {
@@ -253,7 +249,6 @@ function wbForm(over: Record<string, unknown> = {}) {
     id: 'wf_1',
     projectId: 'proj_1',
     componentId: 'cmp_1',
-    serviceId: null,
     formId: '01-intake',
     title: 'Intake',
     titleI18n: { en: 'Intake' },
@@ -264,29 +259,33 @@ function wbForm(over: Record<string, unknown> = {}) {
     fileKey: null,
     status: 'ready',
     serviceGroup: null,
-    fields: [
+    // Canonical authoring field list lives on `schema`; leaves key on `key`.
+    schema: [
       {
         type: 'text',
-        name: 'applicant_name',
+        key: 'applicant_name',
         uid: '11112222',
         label: { en: 'Applicant name' },
       },
     ],
+    columns: [],
     choiceLists: {},
     choiceListMeta: {},
     detectedType: null,
     detectedLanguages: null,
     confidence: null,
+    fieldCount: 1,
     analyzeError: null,
-    schema: null,
     role: 'data-collection',
+    pdfSettings: null,
     currentVersion: 1,
     reviewerApproved: false,
     reviewerApprovedAt: null,
     reviewerApprovedBy: null,
     note: null,
+    softDelete: false,
     createdAt: '2026-05-15T00:00:00Z',
-    updatedAt: '2026-05-15T00:00:00Z',
+    updatedAt: 0,
     serviceIds: [],
     health: null,
     ...over,
@@ -310,7 +309,7 @@ function cat() {
     title: null,
     note: null,
     createdAt: '2026-05-15T00:00:00Z',
-    updatedAt: '2026-05-15T00:00:00Z',
+    updatedAt: 0,
   };
 }
 
@@ -347,7 +346,6 @@ describe('publish — build → apply round-trip', () => {
     expect(res.catalogsApplied).toBe(1);
     const gender = [...db.catalogs.values()][0]!;
     expect(gender.code).toBe('gender');
-    // one item per option uid (lang rows merged).
     expect(db.catalogItems.size).toBe(2);
     const male = [...db.catalogItems.values()].find((i) => i.code === 'male')!;
     expect(male.objectField).toMatchObject({ formEngineUid: 'aa00aa00' });
@@ -360,7 +358,7 @@ describe('publish — build → apply round-trip', () => {
 
     expect(res.translationsWritten).toBeGreaterThan(0);
     const fieldLabel = [...db.translations.values()].find(
-      (t) => t.module === 'casper.formFields' && t.key === 'applicant_name',
+      (t) => t.module === 'forms.formFields' && t.key === 'applicant_name',
     );
     expect(fieldLabel?.value).toBe('Applicant name');
   });
@@ -380,26 +378,23 @@ describe('publish — build → apply round-trip', () => {
   it('migrates runtime instance data on a field-key rename (incoming-wins)', async () => {
     const db = makeDb();
 
-    // First publish — establishes the runtime form.
     mockRepos([wbForm()], []);
     await publish(ctxWith(db.tx), 'proj_1');
     const fd = [...db.formDefs.values()][0]!;
 
-    // A submitted instance keyed by the OLD field name.
     db.formResponses.set('r1', {
       id: 'r1',
       formDefinitionId: fd.id,
       values: { applicant_name: 'Jane Doe', age: 30 },
     });
 
-    // Second publish — same field uid 11112222, key renamed.
     mockRepos(
       [
         wbForm({
-          fields: [
+          schema: [
             {
               type: 'text',
-              name: 'full_name', // renamed from applicant_name
+              key: 'full_name', // renamed from applicant_name
               uid: '11112222',
               label: { en: 'Full name' },
             },
@@ -417,7 +412,6 @@ describe('publish — build → apply round-trip', () => {
       newKey: 'full_name',
       rowsMigrated: 1,
     });
-    // The instance row's JSONB was rewritten.
     const row = db.formResponses.get('r1')!;
     expect(row.values).toEqual({ full_name: 'Jane Doe', age: 30 });
   });
@@ -428,7 +422,6 @@ describe('publish — build → apply round-trip', () => {
     await publish(ctxWith(db.tx), 'proj_1');
     const fd = [...db.formDefs.values()][0]!;
 
-    // A row that already carries BOTH keys.
     db.formResponses.set('r1', {
       id: 'r1',
       formDefinitionId: fd.id,
@@ -438,10 +431,10 @@ describe('publish — build → apply round-trip', () => {
     mockRepos(
       [
         wbForm({
-          fields: [
+          schema: [
             {
               type: 'text',
-              name: 'full_name',
+              key: 'full_name',
               uid: '11112222',
               label: { en: 'Full name' },
             },
@@ -453,7 +446,6 @@ describe('publish — build → apply round-trip', () => {
     await publish(ctxWith(db.tx), 'proj_1');
 
     const row = db.formResponses.get('r1')!;
-    // new key preserved, stale old key dropped.
     expect(row.values).toEqual({ full_name: 'NEW' });
   });
 });

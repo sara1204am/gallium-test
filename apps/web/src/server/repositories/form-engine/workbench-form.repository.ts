@@ -1,43 +1,58 @@
 /**
  * Form Engine — WorkbenchForm repository
  *
- * The central authoring entity. Covers:
- *  - CRUD (create / update / delete / bulk-delete)
- *  - List by project / component / service (with PSEUDO_FILTER for legacy rows)
- *  - Field-UID + choiceListMeta stamping on write
- *  - Common-fields propagation on update (mirror to component.commonFields +
- *    rewrite commonFieldRef on sibling forms)
- *  - Reviewer approval stamp
- *  - General-Information (role='common-fields') form sync
+ * The central authoring entity (`fe_workbench_form`). Covers CRUD, list by
+ * project/component/service, field-UID + choiceListMeta stamping on write,
+ * common-fields propagation, reviewer approval, and General-Information
+ * (role='common-fields') form sync.
  *
- * Query logic ported from:
- *   casper-zn45/backend/src/routes/form-engine-author/index.ts
- *   (GET/POST/PUT/DELETE /workbench-forms, POST /approve, general-info-form/sync,
- *    workbenchFormWithExtras helper)
+ * Restored + adapted from master. Schema-shape changes vs master:
+ *   - model `form_engine_workbench_form` → `fe_workbench_form`;
+ *   - the field list is the single `schema` column (master had `fields` + a
+ *     separate raw `schema`); there is NO `fields` column anymore;
+ *   - there is NO `serviceId` column — service assignment is the N:N junction
+ *     `fe_service_form`; `serviceIds` is resolved from the junction;
+ *   - `updatedAt` is `Float` epoch-ms; new columns: `fieldCount`,
+ *     `detectedLanguages`, `confidence`, `analyzeError`, `pdfSettings`,
+ *     `softDelete`;
+ *   - default-soft-delete filtering (`softDelete: false`) applies to reads.
  */
 
-import type { PrismaClient, Prisma } from '@prisma/client';
-import type { WorkbenchForm, FieldElement, TableColumnDef } from '@ga10/shared';
+import type {
+  ColumnDef,
+  FieldElement,
+  FormEngineFormRole,
+  FormPdfSettings,
+  I18nMap,
+  WorkbenchForm,
+  WorkbenchFormStatus,
+} from '@ga10/shared';
+import { normalizeFieldElements } from '@ga10/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import {
-  nextRowId,
   collectUsedUids,
-  mintUniqueUid,
-  ensureFieldUids,
   ensureChoiceListUids,
+  ensureFieldUids,
+  mintUniqueUid,
+  nextRowId,
 } from './uid';
 
-type Tx = PrismaClient | Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
+type Tx = PrismaClient | Prisma.TransactionClient;
+
+const nowEpoch = (): number => Date.now();
 
 // ─── Common-field ref linting ─────────────────────────────────────────────────
-// Port of casper lib.ts:validateCommonFieldRefs + COMMON_FIELD_REF_TYPES
+// Port of master lib.ts:validateCommonFieldRefs + COMMON_FIELD_REF_TYPES.
+// New renderer field types are used; `commonFieldRef` is dropped when the host
+// field's type is incompatible with the referenced common field's intent.
 
 const COMMON_FIELD_REF_TYPES: Record<string, Set<string>> = {
-  full_name: new Set(['text', 'string', 'calculate']),
-  prepared_by_name: new Set(['text', 'string', 'calculate']),
-  approved_by_name: new Set(['text', 'string', 'calculate']),
-  age: new Set(['integer', 'decimal', 'number', 'calculate']),
-  date: new Set(['date', 'dateTime', 'datetime']),
-  address: new Set(['text', 'textarea', 'string', 'calculate']),
+  full_name: new Set(['text', 'calculate']),
+  prepared_by_name: new Set(['text', 'calculate']),
+  approved_by_name: new Set(['text', 'calculate']),
+  age: new Set(['number', 'calculate']),
+  date: new Set(['datetime', 'calculate']),
+  address: new Set(['text', 'textarea', 'calculate']),
 };
 
 function validateCommonFieldRefs(fields: unknown): void {
@@ -54,54 +69,71 @@ function validateCommonFieldRefs(fields: unknown): void {
   }
 }
 
+/** Count leaf fields (excludes section sentinels) in a `schema[]`. */
+function countLeafFields(schema: unknown): number {
+  if (!Array.isArray(schema)) return 0;
+  let n = 0;
+  for (const el of schema) {
+    if (el && typeof el === 'object' && (el as Record<string, unknown>).type !== 'title') {
+      n++;
+    }
+  }
+  return n;
+}
+
 // ─── Row → shared type ────────────────────────────────────────────────────────
 
-type FormRow = Awaited<
-  ReturnType<PrismaClient['form_engine_workbench_form']['findFirst']>
+type FormRow = NonNullable<
+  Awaited<ReturnType<PrismaClient['fe_workbench_form']['findFirst']>>
 >;
 
-export function workbenchFormRowToDto(f: NonNullable<FormRow>): WorkbenchForm {
+export function workbenchFormRowToDto(f: FormRow): WorkbenchForm {
   return {
     id: f.id,
     projectId: f.projectId,
     componentId: f.componentId ?? null,
-    serviceId: f.serviceId ?? null,
     formId: f.formId,
     title: f.title,
-    titleI18n: f.titleI18n ? (f.titleI18n as WorkbenchForm['titleI18n']) : null,
+    titleI18n: (f.titleI18n as I18nMap | null) ?? null,
     uid: f.uid ?? null,
     fileName: f.fileName,
     fileSize: f.fileSize,
     fileType: f.fileType,
     fileKey: f.fileKey ?? null,
-    status: f.status as WorkbenchForm['status'],
+    status: f.status as WorkbenchFormStatus,
     serviceGroup: f.serviceGroup ?? null,
-    fields: Array.isArray(f.fields) ? (f.fields as unknown as FieldElement[]) : [],
-    choiceLists: f.choiceLists ? (f.choiceLists as unknown as WorkbenchForm['choiceLists']) : {},
-    choiceListMeta: f.choiceListMeta ? (f.choiceListMeta as unknown as WorkbenchForm['choiceListMeta']) : {},
-    columns: Array.isArray(f.columns) ? (f.columns as unknown as TableColumnDef[]) : [],
+    // Coerce legacy/AI-analyzed fields (top-level required/relevant/…) to the
+    // canonical `validators`-nested shape so the strict autosave schema accepts
+    // them and runtime validation is honored.
+    schema: normalizeFieldElements(f.schema),
+    columns: Array.isArray(f.columns) ? (f.columns as unknown as ColumnDef[]) : [],
+    choiceLists: (f.choiceLists as unknown as WorkbenchForm['choiceLists']) ?? {},
+    choiceListMeta:
+      (f.choiceListMeta as unknown as WorkbenchForm['choiceListMeta']) ?? {},
     detectedType: f.detectedType ?? null,
-    detectedLanguages: f.detectedLanguages
+    detectedLanguages: Array.isArray(f.detectedLanguages)
       ? (f.detectedLanguages as string[])
       : null,
     confidence: f.confidence ?? null,
+    fieldCount: f.fieldCount,
     analyzeError: f.analyzeError ?? null,
-    schema: f.schema ? (f.schema as unknown as FieldElement[]) : null,
-    role: (f.role as WorkbenchForm['role']) ?? 'data-collection',
+    role: (f.role as FormEngineFormRole) ?? 'data-collection',
+    pdfSettings: (f.pdfSettings as FormPdfSettings | null) ?? null,
     currentVersion: f.currentVersion,
     reviewerApproved: f.reviewerApproved,
     reviewerApprovedAt: f.reviewerApprovedAt?.toISOString() ?? null,
     reviewerApprovedBy: f.reviewerApprovedBy ?? null,
     note: f.note ?? null,
+    softDelete: f.softDelete ?? false,
     createdAt: f.createdAt.toISOString(),
-    updatedAt: f.updatedAt.toISOString(),
+    updatedAt: f.updatedAt,
   };
 }
 
-/** Extended row with the service-id list (from the junction table). */
+/** Extended DTO with the service-id list (from the junction table). */
 export interface WorkbenchFormWithExtras extends WorkbenchForm {
   serviceIds: string[];
-  /** null until health-score computation is ported (Phase 2 follow-up). */
+  /** null until health-score computation is ported (follow-up). */
   health: null;
 }
 
@@ -109,7 +141,7 @@ export async function decorateFormWithExtras(
   tx: Tx,
   form: WorkbenchForm,
 ): Promise<WorkbenchFormWithExtras> {
-  const junctions = await (tx as PrismaClient).form_engine_service_form.findMany({
+  const junctions = await (tx as PrismaClient).fe_service_form.findMany({
     where: { formId: form.id },
     select: { serviceId: true },
   });
@@ -118,32 +150,25 @@ export async function decorateFormWithExtras(
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
-// PSEUDO_FILTER: excludes legacy rows that older Casper builds wrote
-// for common-fields data (safety net so the list doesn't surface them).
-const PSEUDO_FILTER: Prisma.form_engine_workbench_formWhereInput = {
-  NOT: [
-    { formId: { startsWith: 'component_common_fields_' } },
-    { fileName: 'common-fields.json' },
-    { fileName: 'component-common-fields.json' },
-  ],
-};
-
 /**
  * List workbench forms for a project, optionally filtered by component or
- * service. Applies PSEUDO_FILTER to exclude legacy pseudo-rows.
+ * service. Excludes soft-deleted rows.
  */
 export async function findWorkbenchFormsByProject(
   tx: Tx,
   projectId: string,
   opts: { componentId?: string; serviceId?: string } = {},
 ): Promise<WorkbenchFormWithExtras[]> {
-  const rows = await (tx as PrismaClient).form_engine_workbench_form.findMany({
-    where: {
-      projectId,
-      ...(opts.serviceId ? { serviceId: opts.serviceId } : {}),
-      ...(opts.componentId ? { componentId: opts.componentId } : {}),
-      ...PSEUDO_FILTER,
-    },
+  const where: Prisma.fe_workbench_formWhereInput = {
+    projectId,
+    softDelete: false,
+    ...(opts.componentId ? { componentId: opts.componentId } : {}),
+    ...(opts.serviceId
+      ? { serviceForms: { some: { serviceId: opts.serviceId } } }
+      : {}),
+  };
+  const rows = await (tx as PrismaClient).fe_workbench_form.findMany({
+    where,
     orderBy: { createdAt: 'asc' },
   });
   const dtos = rows.map(workbenchFormRowToDto);
@@ -156,11 +181,28 @@ export async function findWorkbenchFormById(
   projectId: string,
   formId: string,
 ): Promise<WorkbenchFormWithExtras | null> {
-  const row = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
-    where: { id: formId, projectId },
+  const row = await (tx as PrismaClient).fe_workbench_form.findFirst({
+    where: { id: formId, projectId, softDelete: false },
   });
   if (!row) return null;
   return decorateFormWithExtras(tx, workbenchFormRowToDto(row));
+}
+
+/**
+ * Resolve a form's canonical primary `id` from either the primary id (`wf_…`)
+ * or the stable 8-char `uid`. The two id spaces never collide, so the OR match
+ * is unambiguous. Returns null when neither matches.
+ */
+export async function resolveWorkbenchFormId(
+  tx: Tx,
+  projectId: string,
+  idOrUid: string,
+): Promise<string | null> {
+  const row = await (tx as PrismaClient).fe_workbench_form.findFirst({
+    where: { projectId, softDelete: false, OR: [{ id: idOrUid }, { uid: idOrUid }] },
+    select: { id: true },
+  });
+  return row?.id ?? null;
 }
 
 /** Fetch by unique uid (8-char hex). */
@@ -168,23 +210,22 @@ export async function findWorkbenchFormByUid(
   tx: Tx,
   uid: string,
 ): Promise<WorkbenchForm | null> {
-  const row = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
-    where: { uid },
+  const row = await (tx as PrismaClient).fe_workbench_form.findFirst({
+    where: { uid, softDelete: false },
   });
   return row ? workbenchFormRowToDto(row) : null;
 }
 
 /**
- * Create a workbench form.
- * Mints a form UID, stamps field + choiceListMeta UIDs, lints commonFieldRefs.
- * Returns `{ id, uid }` for fast post-create redirect.
+ * Create a workbench form. Mints a form UID, stamps field + choiceListMeta
+ * UIDs, lints commonFieldRefs. Returns `{ id, uid }` for fast post-create
+ * redirect.
  */
 export async function createWorkbenchForm(
   tx: Tx,
   data: {
     projectId: string;
     componentId?: string | null;
-    serviceId?: string | null;
     formId?: string;
     title?: string;
     titleI18n?: Record<string, string>;
@@ -194,7 +235,7 @@ export async function createWorkbenchForm(
     fileKey?: string | null;
     status?: string;
     serviceGroup?: string | null;
-    fields?: unknown[];
+    schema?: unknown[];
     choiceLists?: Record<string, unknown[]>;
     choiceListMeta?: Record<string, unknown>;
     columns?: unknown[];
@@ -202,8 +243,8 @@ export async function createWorkbenchForm(
     detectedLanguages?: string[];
     confidence?: number | null;
     analyzeError?: string | null;
-    schema?: unknown;
     role?: string;
+    pdfSettings?: FormPdfSettings | null;
     note?: string | null;
   },
 ): Promise<{ id: string; uid: string }> {
@@ -212,9 +253,9 @@ export async function createWorkbenchForm(
   const uid = mintUniqueUid(used);
   if (!uid) throw new Error('Could not generate a unique form UID after 30 attempts');
 
-  const fields = Array.isArray(data.fields) ? [...data.fields] : [];
-  ensureFieldUids(fields, used);
-  validateCommonFieldRefs(fields);
+  const schema = Array.isArray(data.schema) ? [...data.schema] : [];
+  ensureFieldUids(schema, used);
+  validateCommonFieldRefs(schema);
 
   const choiceLists =
     data.choiceLists && typeof data.choiceLists === 'object' && !Array.isArray(data.choiceLists)
@@ -226,12 +267,11 @@ export async function createWorkbenchForm(
     used,
   );
 
-  await (tx as PrismaClient).form_engine_workbench_form.create({
+  await (tx as PrismaClient).fe_workbench_form.create({
     data: {
       id,
       projectId: data.projectId,
       componentId: data.componentId ?? null,
-      serviceId: data.serviceId ?? null,
       formId: data.formId ?? '',
       title: data.title ?? '',
       titleI18n: data.titleI18n as Prisma.InputJsonValue | undefined,
@@ -242,7 +282,7 @@ export async function createWorkbenchForm(
       fileKey: data.fileKey ?? null,
       status: data.status ?? 'uploaded',
       serviceGroup: data.serviceGroup ?? null,
-      fields: fields as Prisma.InputJsonValue,
+      schema: schema as Prisma.InputJsonValue,
       choiceLists: choiceLists as Prisma.InputJsonValue,
       choiceListMeta: choiceListMeta as Prisma.InputJsonValue,
       columns: (Array.isArray(data.columns) ? data.columns : []) as Prisma.InputJsonValue,
@@ -250,9 +290,11 @@ export async function createWorkbenchForm(
       detectedLanguages: data.detectedLanguages as Prisma.InputJsonValue | undefined,
       confidence: data.confidence ?? null,
       analyzeError: data.analyzeError ?? null,
-      schema: data.schema as Prisma.InputJsonValue | undefined,
+      fieldCount: countLeafFields(schema),
       role: data.role ?? 'data-collection',
+      pdfSettings: (data.pdfSettings ?? undefined) as Prisma.InputJsonValue | undefined,
       note: data.note ?? null,
+      updatedAt: nowEpoch(),
     },
   });
 
@@ -266,17 +308,22 @@ export async function workbenchFormSlugExists(
   formId: string,
   excludeId?: string,
 ): Promise<boolean> {
-  const row = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
-    where: { projectId, formId, ...(excludeId ? { NOT: { id: excludeId } } : {}) },
+  const row = await (tx as PrismaClient).fe_workbench_form.findFirst({
+    where: {
+      projectId,
+      formId,
+      softDelete: false,
+      ...(excludeId ? { NOT: { id: excludeId } } : {}),
+    },
     select: { id: true },
   });
   return row !== null;
 }
 
 /**
- * Autosave update. Only keys present in `data` are written.
- * Stamps field UIDs and choiceListMeta UIDs when those keys are present.
- * Handles common-fields propagation when the form has role='common-fields'.
+ * Autosave update. Only keys present in `data` are written. Stamps field UIDs
+ * and choiceListMeta UIDs when those keys are present. Handles common-fields
+ * propagation when the form has role='common-fields'.
  */
 export async function updateWorkbenchForm(
   tx: Tx,
@@ -289,7 +336,7 @@ export async function updateWorkbenchForm(
     fileKey: string | null;
     status: string;
     serviceGroup: string | null;
-    fields: unknown[];
+    schema: unknown[];
     choiceLists: Record<string, unknown[]>;
     choiceListMeta: Record<string, unknown>;
     columns: unknown[];
@@ -297,44 +344,38 @@ export async function updateWorkbenchForm(
     detectedLanguages: string[];
     confidence: number | null;
     analyzeError: string | null;
-    schema: unknown;
-    serviceId: string | null;
     componentId: string | null;
     role: string;
+    pdfSettings: FormPdfSettings | null;
     note: string | null;
   }>,
 ): Promise<void> {
-  const existing = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
-    where: { id: formId, projectId },
-    select: {
-      fields: true,
-      role: true,
-      componentId: true,
-    },
+  const client = tx as PrismaClient;
+  const existing = await client.fe_workbench_form.findFirst({
+    where: { id: formId, projectId, softDelete: false },
+    select: { schema: true, role: true, componentId: true, formId: true },
   });
   if (!existing) throw new Error(`WorkbenchForm not found: ${formId}`);
 
   const wasCommonFields =
     existing.role === 'common-fields' ||
-    (await (async () => {
-      const f = await (tx as PrismaClient).form_engine_workbench_form.findUnique({
-        where: { id: formId },
-        select: { formId: true },
-      });
-      return (f?.formId ?? '').startsWith('common_fields_');
-    })());
+    (existing.formId ?? '').startsWith('common_fields_');
 
-  // Stamp UIDs when field-bearing keys are present
+  // Stamp UIDs when the field list is present.
   let usedSet: Set<string> | null = null;
-  const fields = 'fields' in data ? [...(data.fields ?? [])] : null;
-  if (fields) {
+  const schema = 'schema' in data ? [...(data.schema ?? [])] : null;
+  if (schema) {
     usedSet = await collectUsedUids(tx);
-    ensureFieldUids(fields, usedSet);
-    validateCommonFieldRefs(fields);
+    ensureFieldUids(schema, usedSet);
+    validateCommonFieldRefs(schema);
   }
 
   let resolvedChoiceListMeta = data.choiceListMeta;
-  if (data.choiceLists && typeof data.choiceLists === 'object' && !Array.isArray(data.choiceLists)) {
+  if (
+    data.choiceLists &&
+    typeof data.choiceLists === 'object' &&
+    !Array.isArray(data.choiceLists)
+  ) {
     if (!usedSet) usedSet = await collectUsedUids(tx);
     resolvedChoiceListMeta = ensureChoiceListUids(
       data.choiceLists,
@@ -343,49 +384,59 @@ export async function updateWorkbenchForm(
     ) as Record<string, unknown>;
   }
 
-  const update: Record<string, unknown> = { updatedAt: new Date() };
+  const update: Record<string, unknown> = { updatedAt: nowEpoch() };
   const directKeys = [
     'formId', 'title', 'fileKey', 'status', 'serviceGroup',
-    'detectedType', 'analyzeError', 'serviceId', 'componentId', 'note', 'role',
+    'detectedType', 'analyzeError', 'componentId', 'note', 'role', 'confidence',
   ] as const;
   for (const k of directKeys) {
     if (k in data) update[k] = (data as Record<string, unknown>)[k];
   }
-  if (fields) update.fields = fields;
+  if (schema) {
+    update.schema = schema;
+    update.fieldCount = countLeafFields(schema);
+  }
   if ('choiceLists' in data) update.choiceLists = data.choiceLists;
   if ('columns' in data) update.columns = Array.isArray(data.columns) ? data.columns : [];
   if ('titleI18n' in data) update.titleI18n = data.titleI18n;
   if ('detectedLanguages' in data) update.detectedLanguages = data.detectedLanguages;
-  if ('confidence' in data) update.confidence = data.confidence;
-  if ('schema' in data) update.schema = data.schema;
+  if ('pdfSettings' in data) update.pdfSettings = data.pdfSettings;
   if (resolvedChoiceListMeta !== undefined) update.choiceListMeta = resolvedChoiceListMeta;
 
-  await (tx as PrismaClient).form_engine_workbench_form.update({
+  await client.fe_workbench_form.update({
     where: { id: formId },
-    data: update as Prisma.form_engine_workbench_formUpdateInput,
+    data: update as Prisma.fe_workbench_formUpdateInput,
   });
 
-  // Common-fields propagation: when the GI form's `fields` changes, mirror
-  // onto form_engine_component.commonFields AND rewrite commonFieldRef on
-  // every sibling form in the project.
-  if (fields && wasCommonFields && existing.componentId) {
-    await (tx as PrismaClient).form_engine_component.update({
+  // Common-fields propagation: when the GI form's `schema` changes, mirror onto
+  // fe_component.commonFields AND rewrite commonFieldRef on every sibling form.
+  if (schema && wasCommonFields && existing.componentId) {
+    await client.fe_component.update({
       where: { id: existing.componentId },
-      data: { commonFields: fields as Prisma.InputJsonValue, updatedAt: new Date() },
+      data: {
+        commonFields: schema as Prisma.InputJsonValue,
+        updatedAt: nowEpoch(),
+      },
     });
 
-    const oldFields = Array.isArray(existing.fields) ? (existing.fields as Array<Record<string, unknown>>) : [];
-    const newFields = fields as Array<Record<string, unknown>>;
+    const oldFields = Array.isArray(existing.schema)
+      ? (existing.schema as Array<Record<string, unknown>>)
+      : [];
+    const newFields = schema as Array<Record<string, unknown>>;
 
-    const oldNames = new Set(oldFields.filter((f) => f?.name).map((f) => f.name as string));
-    const newNames = new Set(newFields.filter((f) => f?.name).map((f) => f.name as string));
+    const oldNames = new Set(
+      oldFields.filter((f) => f?.key).map((f) => f.key as string),
+    );
+    const newNames = new Set(
+      newFields.filter((f) => f?.key).map((f) => f.key as string),
+    );
 
-    // Build rename map (positional — same length arrays, position-matched)
+    // Positional rename map (same-length arrays, position-matched).
     const renames: Record<string, string> = {};
     if (oldFields.length === newFields.length) {
       for (let i = 0; i < oldFields.length; i++) {
-        const on = oldFields[i]?.name as string | undefined;
-        const nn = newFields[i]?.name as string | undefined;
+        const on = oldFields[i]?.key as string | undefined;
+        const nn = newFields[i]?.key as string | undefined;
         if (on && nn && on !== nn && !newNames.has(on)) renames[on] = nn;
       }
     }
@@ -395,13 +446,13 @@ export async function updateWorkbenchForm(
     }
 
     if (Object.keys(renames).length || deletions.size) {
-      const siblings = await (tx as PrismaClient).form_engine_workbench_form.findMany({
-        where: { projectId, NOT: { id: formId } },
-        select: { id: true, fields: true },
+      const siblings = await client.fe_workbench_form.findMany({
+        where: { projectId, softDelete: false, NOT: { id: formId } },
+        select: { id: true, schema: true },
       });
       for (const sib of siblings) {
-        if (!Array.isArray(sib.fields)) continue;
-        const sibFields = sib.fields as Array<Record<string, unknown>>;
+        if (!Array.isArray(sib.schema)) continue;
+        const sibFields = sib.schema as Array<Record<string, unknown>>;
         let changed = false;
         for (const f of sibFields) {
           if (!f || typeof f !== 'object') continue;
@@ -416,9 +467,12 @@ export async function updateWorkbenchForm(
           }
         }
         if (changed) {
-          await (tx as PrismaClient).form_engine_workbench_form.update({
+          await client.fe_workbench_form.update({
             where: { id: sib.id },
-            data: { fields: sibFields as Prisma.InputJsonValue, updatedAt: new Date() },
+            data: {
+              schema: sibFields as Prisma.InputJsonValue,
+              updatedAt: nowEpoch(),
+            },
           });
         }
       }
@@ -426,40 +480,44 @@ export async function updateWorkbenchForm(
   }
 }
 
-/** Hard delete a single workbench form (blocks deletion of role='common-fields'). */
+/** Soft delete a single workbench form (blocks role='common-fields'). */
 export async function deleteWorkbenchForm(
   tx: Tx,
   projectId: string,
   formId: string,
 ): Promise<void> {
-  const f = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
-    where: { id: formId, projectId },
+  const client = tx as PrismaClient;
+  const f = await client.fe_workbench_form.findFirst({
+    where: { id: formId, projectId, softDelete: false },
     select: { role: true },
   });
   if (!f) throw new Error(`WorkbenchForm not found: ${formId}`);
   if (f.role === 'common-fields') {
     throw new Error(
-      'Cannot delete the General Information form — it holds the component\'s common-fields definitions.',
+      "Cannot delete the General Information form — it holds the component's common-fields definitions.",
     );
   }
-  await (tx as PrismaClient).form_engine_workbench_form.deleteMany({
-    where: { id: formId, projectId },
+  await client.fe_workbench_form.update({
+    where: { id: formId },
+    data: { softDelete: true, updatedAt: nowEpoch() },
   });
 }
 
-/** Bulk delete all non-common-fields forms in a project (reset workbench). */
+/** Bulk soft-delete all non-common-fields forms in a project (reset workbench). */
 export async function bulkDeleteWorkbenchForms(
   tx: Tx,
   projectId: string,
 ): Promise<number> {
-  const targets = await (tx as PrismaClient).form_engine_workbench_form.findMany({
-    where: { projectId, NOT: { role: 'common-fields' } },
+  const client = tx as PrismaClient;
+  const targets = await client.fe_workbench_form.findMany({
+    where: { projectId, softDelete: false, NOT: { role: 'common-fields' } },
     select: { id: true },
   });
   const ids = targets.map((t) => t.id);
   if (!ids.length) return 0;
-  await (tx as PrismaClient).form_engine_workbench_form.deleteMany({
+  await client.fe_workbench_form.updateMany({
     where: { id: { in: ids } },
+    data: { softDelete: true, updatedAt: nowEpoch() },
   });
   return ids.length;
 }
@@ -467,20 +525,22 @@ export async function bulkDeleteWorkbenchForms(
 // ─── Reviewer Mode ────────────────────────────────────────────────────────────
 
 /**
- * Stamp reviewer approval on a workbench form. Idempotent.
- * `approverName` comes from the JWT claims of the acting user.
+ * Stamp reviewer approval on a workbench form. Idempotent. `approverName`
+ * comes from the JWT claims of the acting user.
  */
 export async function approveWorkbenchForm(
   tx: Tx,
   formId: string,
   approverName: string,
 ): Promise<void> {
-  await (tx as PrismaClient).form_engine_workbench_form.update({
+  await (tx as PrismaClient).fe_workbench_form.update({
     where: { id: formId },
     data: {
       reviewerApproved: true,
       reviewerApprovedAt: new Date(),
       reviewerApprovedBy: approverName,
+      status: 'approved',
+      updatedAt: nowEpoch(),
     },
   });
 }
@@ -489,16 +549,15 @@ export async function approveWorkbenchForm(
 
 /**
  * Create (or refresh) the role='common-fields' workbench form that mirrors the
- * component's `commonFields` JSONB column. Idempotent. Returns `{ uid, created }`.
- *
- * Port of Casper's `_ensure_general_info_form` / POST general-info-form/sync.
+ * component's `commonFields` JSON column. Idempotent. Returns `{ uid, created }`.
  */
 export async function syncGeneralInfoForm(
   tx: Tx,
   projectId: string,
   componentId: string,
 ): Promise<{ uid: string; created: boolean }> {
-  const cmp = await (tx as PrismaClient).form_engine_component.findFirst({
+  const client = tx as PrismaClient;
+  const cmp = await client.fe_component.findFirst({
     where: { id: componentId, projectId },
     select: { commonFields: true },
   });
@@ -508,15 +567,20 @@ export async function syncGeneralInfoForm(
     ? (cmp.commonFields as unknown[])
     : [];
 
-  const existing = await (tx as PrismaClient).form_engine_workbench_form.findFirst({
+  const existing = await client.fe_workbench_form.findFirst({
     where: { projectId, componentId, role: 'common-fields' },
     select: { id: true, uid: true },
   });
 
   if (existing) {
-    await (tx as PrismaClient).form_engine_workbench_form.update({
+    await client.fe_workbench_form.update({
       where: { id: existing.id },
-      data: { fields: fields as Prisma.InputJsonValue, updatedAt: new Date() },
+      data: {
+        schema: fields as Prisma.InputJsonValue,
+        fieldCount: countLeafFields(fields),
+        softDelete: false,
+        updatedAt: nowEpoch(),
+      },
     });
     return { uid: existing.uid ?? '', created: false };
   }
@@ -528,40 +592,38 @@ export async function syncGeneralInfoForm(
   const stampedFields = [...fields];
   ensureFieldUids(stampedFields, used);
 
-  const firstSvc = await (tx as PrismaClient).form_engine_service.findFirst({
-    where: { componentId },
-    orderBy: { createdAt: 'asc' },
-    select: { id: true },
-  });
-  const proj = await (tx as PrismaClient).form_engine_project.findUnique({
+  const proj = await client.fe_project.findUnique({
     where: { id: projectId },
     select: { defaultLanguage: true },
   });
   const defaultLang = proj?.defaultLanguage ?? 'en';
   const wid = `wf_gi_${componentId}`;
 
-  await (tx as PrismaClient).form_engine_workbench_form.upsert({
+  await client.fe_workbench_form.upsert({
     where: { id: wid },
     create: {
       id: wid,
       projectId,
       componentId,
-      serviceId: firstSvc?.id ?? null,
       formId: `general_information_${componentId}`,
       title: 'General Information',
       titleI18n: { [defaultLang]: 'General Information' },
       fileName: 'general-information.json',
       fileType: 'application/json',
       status: 'analyzed',
-      fields: stampedFields as Prisma.InputJsonValue,
+      schema: stampedFields as Prisma.InputJsonValue,
       choiceLists: {},
       choiceListMeta: {},
+      fieldCount: countLeafFields(stampedFields),
       uid: formUid,
       role: 'common-fields',
+      updatedAt: nowEpoch(),
     },
     update: {
-      fields: stampedFields as Prisma.InputJsonValue,
-      updatedAt: new Date(),
+      schema: stampedFields as Prisma.InputJsonValue,
+      fieldCount: countLeafFields(stampedFields),
+      softDelete: false,
+      updatedAt: nowEpoch(),
     },
   });
 

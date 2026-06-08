@@ -130,9 +130,7 @@ vi.mock('@/server/services/office.service', () => ({
   createOfficeService: vi.fn().mockResolvedValue({ id: 'o1' }),
 }));
 
-vi.mock('@/server/services/form.service', () => ({
-  list: vi.fn().mockResolvedValue([]),
-}));
+// TODO(form-redesign): @/server/services/form.service mock removed in Phase 0 teardown; rebuilt in Phase 7.
 
 vi.mock('@/server/repositories/browser-preset.repository', () => ({
   listPresets: vi.fn().mockResolvedValue([]),
@@ -141,12 +139,12 @@ vi.mock('@/server/repositories/browser-preset.repository', () => ({
 }));
 
 vi.mock('@/server/services/alert.service', () => ({
-  listAlertsService: vi.fn().mockResolvedValue([]),
+  listAlertsService: vi.fn().mockResolvedValue({ rows: [], nextCursor: null }),
   createAlertService: vi.fn().mockResolvedValue({ id: 'a1' }),
 }));
 
-vi.mock('@/server/services/theme.service', () => ({
-  getEffectiveTheme: vi.fn().mockResolvedValue({ primary: '#000' }),
+vi.mock('@/server/services/system-settings.service', () => ({
+  getAllSystemSettings: vi.fn().mockResolvedValue({ themes: { defaultId: 'default', mode: 'light', customColors: {} } }),
 }));
 
 vi.mock('@/server/services/search.service', () => ({
@@ -195,13 +193,13 @@ function makeRequest(method = 'GET', cookies = '', extraHeaders: Record<string, 
 }
 
 function cookieWith(token: string): string {
-  return `zn45_token=${token}`;
+  return `ga10_token=${token}`;
 }
 
 const csrfToken = 'csrf-test-token-value';
 function csrfCookieAndHeader(): { cookies: string; headers: Record<string, string> } {
   return {
-    cookies: `zn45_token=valid-token; zn45_csrf=${csrfToken}`,
+    cookies: `ga10_token=valid-token; ga10_csrf=${csrfToken}`,
     headers: { 'x-csrf-token': csrfToken },
   };
 }
@@ -228,7 +226,7 @@ beforeEach(() => {
 });
 
 describe('withAuth — no token cookie → 401', () => {
-  it('returns 401 when the zn45_token cookie is absent', async () => {
+  it('returns 401 when the ga10_token cookie is absent', async () => {
     // No cookie at all → requireAuth throws UnauthorizedError('token_missing').
     // verifyAccessToken is never reached, so no need to stub it differently.
     mockVerifyAccessToken.mockRejectedValue(new UnauthorizedError('token_missing'));
@@ -331,7 +329,7 @@ describe('withAuth — CSRF enforcement on mutations', () => {
     });
 
     const handler = withAuth(noopHandler);
-    const req = makeRequest('POST', `zn45_token=valid; zn45_csrf=aaa`, { 'x-csrf-token': 'bbb' });
+    const req = makeRequest('POST', `ga10_token=valid; ga10_csrf=aaa`, { 'x-csrf-token': 'bbb' });
     const res = await handler(req, defaultRouteCtx);
 
     expect(res.status).toBe(403);
@@ -535,17 +533,13 @@ describe('Sampled route handlers — 401 when no auth cookie', () => {
     expect(res.status).toBe(401);
   });
 
-  it('GET /api/offices → 401', async () => {
-    const { GET } = await import('@/app/api/offices/route');
-    const res = await GET(noCookieReq('http://localhost/api/offices'), emptyParams);
+  it('GET /api/admin/offices → 401', async () => {
+    const { GET } = await import('@/app/api/admin/offices/route');
+    const res = await GET(noCookieReq('http://localhost/api/admin/offices'), emptyParams);
     expect(res.status).toBe(401);
   });
 
-  it('GET /api/forms → 401', async () => {
-    const { GET } = await import('@/app/api/forms/route');
-    const res = await GET(noCookieReq('http://localhost/api/forms'), emptyParams);
-    expect(res.status).toBe(401);
-  });
+  // TODO(form-redesign): /api/forms 401 smoke test removed in Phase 0 teardown; rebuilt in Phase 7.
 
   it('GET /api/browser-presets → 401', async () => {
     const { GET } = await import('@/app/api/browser-presets/route');

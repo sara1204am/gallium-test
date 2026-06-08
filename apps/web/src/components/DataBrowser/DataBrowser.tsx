@@ -1,16 +1,20 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { DataBrowserCard } from './DataBrowserCard';
-import { DataBrowserKanban } from './DataBrowserKanban';
-import { DataBrowserAiPanel, type AiFieldDescriptor } from './DataBrowserAiPanel';
-import { FilterBuilder } from './FilterBuilder';
-import { exportToCsv } from './exportCsv';
-import { exportToXlsx } from './exportXlsx';
+import { CardView } from './views/CardView';
+import { KanbanView } from './views/KanbanView';
+import { BackToTop, useScrollBackTop } from './views/scrollBackTop';
+import { Icon } from '../alerts/Icon';
+import { FilterBuilder } from './filters/FilterBuilder';
+import { ActiveFilterChips } from './filters/ActiveFilterChips';
+import { ColumnsPanel } from './panels/ColumnsPanel';
+import { BulkEditDialog } from './panels/BulkEditDialog';
+import { Toolbar } from './toolbar/Toolbar';
+import { TableView } from './table/TableView';
+import { DataTablePrimeView } from './table/DataTablePrimeView';
+import { ContextMenu } from './table/ContextMenu';
 import type {
   BrowserColumn,
   BulkAction,
@@ -19,70 +23,66 @@ import type {
   DataParams,
   EmptyStateCta,
   FilterGroup,
+  QuickFilterPreset,
   Row,
   RowAction,
+  RowDensity,
+  RowHighlightRule,
+  SummaryConfig,
   ViewMode,
 } from './types';
-import { useSavedViews } from './useSavedViews';
-import { useOnlineStatus } from './useOnlineStatus';
-import { useSmartUndo } from './useSmartUndo';
-import { VIRTUAL_ROW_HEIGHT, useVirtualRows } from './useVirtualRows';
+import { useSavedViews } from './hooks/useSavedViews';
+import { useLanes } from './hooks/useLanes';
+import { useConnectivity } from '@/hooks/useConnectivity';
+import { useSmartUndo } from './hooks/useSmartUndo';
+import { useVirtualRows } from './hooks/useVirtualRows';
+import { useDerivedRows } from './hooks/useDerivedRows';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { useDataBrowserState } from './hooks/useDataBrowserState';
+import { useStaleRefetch } from './hooks/useStaleRefetch';
+import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
+import { rowsToTsv } from './hooks/clipboardTsv';
+import { cl } from './styles';
+import { Banner, ConfirmDialog, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
+import { useToast } from '@/context/ToastContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { Paginator, type PaginatorPageChangeEvent } from 'primereact/paginator';
 
-// ─── Filter group evaluation (client-side post-filter) ────────────────────────
-
-/**
- * Ordering comparison for `gt`/`lt` filter conditions.
- *
- * Returns >0 when `raw` sorts after `value`, <0 when before, 0 when equal.
- * Numeric when both operands parse as finite numbers; otherwise a locale
- * string compare so the operators still behave on dates and text instead of
- * silently coercing to `NaN` and dropping every row.
- */
-function ordinalCompare(raw: unknown, value: string): number {
-  const rawNum = typeof raw === 'number' ? raw : Number(raw);
-  const valNum = Number(value);
-  const bothNumeric =
-    raw !== null &&
-    raw !== undefined &&
-    raw !== '' &&
-    Number.isFinite(rawNum) &&
-    Number.isFinite(valNum);
-  if (bothNumeric) return rawNum - valNum;
-  return String(raw ?? '').localeCompare(value, undefined, { numeric: true });
-}
-
-function applyFilterGroups<R extends Row>(rows: R[], groups: FilterGroup[]): R[] {
-  if (groups.length === 0) return rows;
-  return rows.filter((row) =>
-    groups.every((group) => {
-      if (group.conditions.length === 0) return true;
-      const test = (cond: FilterGroup['conditions'][0]) => {
-        const raw = row[cond.field];
-        const val = String(raw ?? '').toLowerCase();
-        const v = cond.value.toLowerCase();
-        switch (cond.op) {
-          case 'eq': return val === v;
-          case 'neq': return val !== v;
-          case 'contains': return val.includes(v);
-          case 'not_contains': return !val.includes(v);
-          case 'gt': return ordinalCompare(raw, cond.value) > 0;
-          case 'lt': return ordinalCompare(raw, cond.value) < 0;
-          default: return true;
-        }
-      };
-      return group.operator === 'AND'
-        ? group.conditions.every(test)
-        : group.conditions.some(test);
-    }),
-  );
+// Client-side evaluation of per-column header filters (FN9). A value is either a
+// single value (equality) or a `{ from, to }` range (numeric when both ends
+// parse as numbers, else lexical — works for ISO dates).
+function matchesColFilters(row: Row, colFilters: Record<string, unknown>): boolean {
+  for (const [key, value] of Object.entries(colFilters)) {
+    if (value == null || value === '') continue;
+    const cell = row[key];
+    if (typeof value === 'object') {
+      const { from, to } = value as { from?: string; to?: string };
+      const cs = cell == null ? '' : String(cell);
+      const cn = Number(cs);
+      const numeric =
+        cs !== '' && Number.isFinite(cn) &&
+        (!from || Number.isFinite(Number(from))) && (!to || Number.isFinite(Number(to)));
+      if (numeric) {
+        if (from && cn < Number(from)) return false;
+        if (to && cn > Number(to)) return false;
+      } else {
+        if (from && cs < from) return false;
+        if (to && cs > to) return false;
+      }
+    } else if (String(cell ?? '') !== String(value)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props<R extends Row> {
   moduleId: string;
+  title?: string;
+  subtitle?: string;
   columns: BrowserColumn<R>[];
   fetchData: (params: DataParams) => Promise<DataPage<R>>;
   rowKey?: keyof R;
@@ -102,6 +102,8 @@ interface Props<R extends Row> {
   onUpdate?: (id: string, updates: Partial<R>) => Promise<void>;
   /** CTA shown in empty state */
   emptyStateCta?: EmptyStateCta;
+  onNew?: () => void;
+  newLabel?: string;
   /** Available page sizes. Default: [25, 50, 100, 200] */
   pageSizes?: number[];
   /** Sync sort/filters to URL search params */
@@ -109,7 +111,7 @@ interface Props<R extends Row> {
   /** Content rendered between the toolbar row and the table (e.g. active filter chips). */
   subToolbar?: React.ReactNode;
   /**
-   * Override the generic `DataBrowserCard` rendering when `viewMode === 'card'`.
+   * Override the generic `CardView` rendering when `viewMode === 'card'`.
    * Receives the row plus a context with `selected` + handlers so the custom
    * card can wire selection and clicks consistently with the table view.
    */
@@ -117,16 +119,19 @@ interface Props<R extends Row> {
     row: R,
     ctx: { selected: boolean; onToggle: () => void; onClick: () => void },
   ) => React.ReactNode;
-  /**
-   * Opt-in DataBrowser AI integration. When set, renders the Cmd-K panel
-   * (NL → filter, smart columns, smart sort, summary) above the table and
-   * loads quality/anomaly badges for the listed fields. The server-side
-   * `aiModule` must match a whitelisted entry in `databrowser-stats.service.ts`.
-   */
-  ai?: {
-    module: 'beneficiary';
-    fields: AiFieldDescriptor[];
-  };
+  quickFilterPresets?: QuickFilterPreset[];
+  defaultRowDensity?: RowDensity;
+  rowDensity?: RowDensity;
+  renderExpandedRow?: (row: R) => React.ReactNode;
+  enableGrouping?: boolean;
+  groupBy?: string;
+  groupByOptions?: Array<{ label: string; value: string }>;
+  summaryRow?: SummaryConfig<R> | boolean;
+  highlightRules?: RowHighlightRule<R>[];
+  enableBulkEdit?: boolean;
+  enablePdfExport?: boolean;
+  /** Use PrimeReact DataTable instead of the custom table view. */
+  usePrimeDataTable?: boolean;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -135,6 +140,8 @@ const DEFAULT_PAGE_SIZES = [25, 50, 100, 200];
 
 export function DataBrowser<R extends Row>({
   moduleId,
+  title,
+  subtitle: _subtitle,
   columns: initialColumns,
   fetchData,
   rowKey = 'id',
@@ -148,16 +155,88 @@ export function DataBrowser<R extends Row>({
   kanbanGroupBy,
   onUpdate,
   emptyStateCta,
+  onNew,
+  newLabel,
   pageSizes = DEFAULT_PAGE_SIZES,
   syncUrl = false,
   renderCard,
   subToolbar,
-  ai,
+  quickFilterPresets = [],
+  defaultRowDensity = 'normal',
+  rowDensity,
+  renderExpandedRow,
+  enableGrouping = false,
+  groupBy,
+  groupByOptions = [],
+  summaryRow,
+  highlightRules = [],
+  enableBulkEdit = false,
+  enablePdfExport = true,
+  usePrimeDataTable = true,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
-  const isOnline = useOnlineStatus();
+  const { isOnline } = useConnectivity();
   const undoStore = useSmartUndo();
+  const toast = useToast();
+  // Bulk action awaiting confirmation (set when an action carries `confirm`).
+  const [pendingBulk, setPendingBulk] = useState<{ action: BulkAction; ids: string[] } | null>(null);
+  // Scroll + back-to-top for the card view (the table/kanban manage their own).
+  const cardScroll = useScrollBackTop(320);
+
+  const s = useDataBrowserState<R>({ initialColumns, defaultRowDensity, pageSizes, viewModes, groupBy });
+  const {
+    columns, setColumns,
+    sort, setSort,
+    filters, setFilters,
+    filterGroups, setFilterGroups,
+    search, setSearch,
+    debouncedSearch, setDebouncedSearch,
+    selected, setSelected,
+    pageSize, setPageSize,
+    openMenu, setOpenMenu,
+    contextMenu, setContextMenu,
+    showViewsPanel, setShowViewsPanel,
+    showColumnPanel, setShowColumnPanel,
+    showFilterBuilder, setShowFilterBuilder,
+    viewName, setViewName,
+    viewMode, setViewMode,
+    editingCell, setEditingCell,
+    editValue, setEditValue,
+    isMobile, setIsMobile,
+    isRtl, setIsRtl,
+    showSettings, setShowSettings,
+    scrollMode, setScrollMode,
+    currentPage, setCurrentPage,
+    internalDensity, setInternalDensity,
+    expandedRows, setExpandedRows,
+    activeGroupBy, setActiveGroupBy,
+    collapsedGroups, setCollapsedGroups,
+    showBulkEdit, setShowBulkEdit,
+    bulkEditField, setBulkEditField,
+    bulkEditValue, setBulkEditValue,
+    showOverflow, setShowOverflow,
+    showExport, setShowExport,
+    showGroupByMenu, setShowGroupByMenu,
+    autoRefresh, setAutoRefresh,
+    summaryRowVisible, setSummaryRowVisible,
+    menuRef, contextMenuRef, searchDebounceRef,
+  } = s;
+
+  const density = rowDensity ?? internalDensity;
+  const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
+
+  const { views, saveView, deleteView } = useSavedViews(moduleId);
+  // Per-column header filters (FN9) — applied client-side over the derived rows.
+  const [colFilters, setColFilters] = useState<Record<string, unknown>>({});
+  const onColFilter = useCallback((key: string, value: unknown) => {
+    setColFilters((prev) => {
+      const next = { ...prev };
+      if (value == null || value === '') delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  }, []);
 
   // ── Parse initial state from URL if syncUrl ──
   function readUrl(): {
@@ -169,50 +248,19 @@ export function DataBrowser<R extends Row>({
     const p = new URLSearchParams(window.location.search);
     const sortParam = p.get('_sort');
     const searchParam = p.get('_search') ?? '';
-    let sort: { field: string; dir: 'asc' | 'desc' } | undefined;
+    let parsedSort: { field: string; dir: 'asc' | 'desc' } | undefined;
     if (sortParam) {
       const [field, dir] = sortParam.split(':');
-      if (field) sort = { field, dir: (dir ?? 'asc') as 'asc' | 'desc' };
+      if (field) parsedSort = { field, dir: (dir ?? 'asc') as 'asc' | 'desc' };
     }
-    const filters: Record<string, unknown> = {};
+    const parsedFilters: Record<string, unknown> = {};
     p.forEach((val, key) => {
-      if (!key.startsWith('_')) filters[key] = val;
+      if (!key.startsWith('_')) parsedFilters[key] = val;
     });
-    return { sort, search: searchParam, filters };
+    return { sort: parsedSort, search: searchParam, filters: parsedFilters };
   }
 
-  const [columns, setColumns] = useState<BrowserColumn<R>[]>(initialColumns);
-  // URL-derived state starts empty so SSR and the first client render produce
-  // identical HTML. readUrl() is applied post-mount by the effect below.
-  const [sort, setSort] = useState<{ field: string; dir: 'asc' | 'desc' } | undefined>(undefined);
-  const [filters, setFilters] = useState<Record<string, unknown>>({});
-  const [filterGroups, setFilterGroups] = useState<FilterGroup[]>([]);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [pageSize, setPageSize] = useState(pageSizes[0] ?? 25);
-  const [openMenu, setOpenMenu] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; row: R } | null>(null);
-  const [showViewsPanel, setShowViewsPanel] = useState(false);
-  const [showColumnPanel, setShowColumnPanel] = useState(false);
-  const [showFilterBuilder, setShowFilterBuilder] = useState(false);
-  const [viewName, setViewName] = useState('');
-  const [viewMode, setViewMode] = useState<ViewMode>(viewModes[0] ?? 'table');
-  const [editingCell, setEditingCell] = useState<{ rowId: string; field: string } | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [isMobile, setIsMobile] = useState(false);
-  const [isRtl, setIsRtl] = useState(false);
-
-  const menuRef = useRef<HTMLDivElement>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
-  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const { views, saveView, deleteView } = useSavedViews(moduleId);
-
   // ── Apply URL-derived state after mount ──
-  // readUrl() reads window.location, which the server can't — running it
-  // during render desyncs SSR from the first client render (hydration error).
-  // Apply it once, post-mount, instead.
   useEffect(() => {
     if (!syncUrl) return;
     const init = readUrl();
@@ -232,7 +280,7 @@ export function DataBrowser<R extends Row>({
     return () => {
       if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     };
-  }, [search]);
+  }, [search, searchDebounceRef, setDebouncedSearch]);
 
   // ── URL sync ──
   useEffect(() => {
@@ -252,7 +300,7 @@ export function DataBrowser<R extends Row>({
     check();
     window.addEventListener('resize', check);
     return () => window.removeEventListener('resize', check);
-  }, []);
+  }, [setIsMobile]);
 
   // ── RTL ──
   useEffect(() => {
@@ -261,7 +309,7 @@ export function DataBrowser<R extends Row>({
     const obs = new MutationObserver(check);
     obs.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
     return () => obs.disconnect();
-  }, []);
+  }, [setIsRtl]);
 
   // ── Data loading (TanStack Query) ──
   const queryClient = useQueryClient();
@@ -299,42 +347,69 @@ export function DataBrowser<R extends Row>({
     [queryClient, moduleId],
   );
 
+  // Run a bulk action then refresh the list and clear the selection.
+  const runBulkAction = useCallback(
+    (action: BulkAction, ids: string[]) => {
+      void Promise.resolve(action.onClick(ids)).then(() => {
+        refreshList();
+        setSelected(new Set());
+      });
+    },
+    [refreshList, setSelected],
+  );
+
+  // ── Stale-data bar (FN3) — true when a background refetch runs > 500ms ──
+  const isStale = useStaleRefetch([moduleId, 'list']);
+
+  // ── Infinite-scroll sentinel (IS1/IS5) — replaces the "Load more" button ──
+  const { sentinelRef } = useInfiniteScrollSentinel({
+    hasMore: scrollMode === 'infinite' && !!dataQuery.hasNextPage,
+    isFetching: dataQuery.isFetchingNextPage,
+    onLoadMore: () => void dataQuery.fetchNextPage(),
+  });
+
+  // ── Auto-refresh (AR1/AR2: off / 1m / 5m / 15m) ──
+  useEffect(() => {
+    const intervalMs: Record<string, number> = { '1m': 60_000, '5m': 300_000, '15m': 900_000 };
+    const ms = intervalMs[autoRefresh];
+    if (!ms) return;
+    const id = setInterval(refreshList, ms);
+    return () => clearInterval(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRefresh]);
+
   // Reset row selection whenever the result set changes (sort/filter/search).
   useEffect(() => {
     setSelected(new Set());
-  }, [dataQueryKey]);
+    setCurrentPage(0);
+  }, [dataQueryKey, setSelected, setCurrentPage]);
 
-  // ── Close menus on Escape ──
+  // Reset page when scroll mode changes.
   useEffect(() => {
-    function onKeydown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setOpenMenu(null);
-        setContextMenu(null);
-      }
-    }
-    document.addEventListener('keydown', onKeydown);
-    return () => {
-      document.removeEventListener('keydown', onKeydown);
-    };
-  }, []);
+    setCurrentPage(0);
+  }, [scrollMode, setCurrentPage]);
+
+  useEffect(() => {
+    if (groupBy !== undefined) setActiveGroupBy(groupBy);
+  }, [groupBy, setActiveGroupBy]);
 
   // ── Sort ──
-  function toggleSort(field: string) {
+  const toggleSort = useCallback((field: string) => {
     setSort((prev) => {
       if (prev?.field === field) return { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
       return { field, dir: 'asc' };
     });
-  }
+  }, [setSort]);
 
   // ── Selection ──
-  function toggleRow(id: string) {
+  const toggleRow = useCallback((id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  }
+  }, [setSelected]);
 
   function toggleAll() {
     const allIds = displayedRows.map((r) => String(r[rowKey]));
@@ -343,18 +418,6 @@ export function DataBrowser<R extends Row>({
     } else {
       setSelected(new Set(allIds));
     }
-  }
-
-  // ── Filters ──
-  function applyFilter(key: string, value: unknown) {
-    setFilters((prev) => {
-      if (value === '' || value === undefined || value === null) {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      }
-      return { ...prev, [key]: value };
-    });
   }
 
   // ── Saved views ──
@@ -381,24 +444,54 @@ export function DataBrowser<R extends Row>({
     setShowViewsPanel(false);
   }
 
-  // ── Column controls ──
-  function toggleColumnVisibility(key: string) {
-    setColumns((prev) => prev.map((c) => (c.key === key ? { ...c, hidden: !c.hidden } : c)));
+  // ── Column controls ── apply the Columns panel's order/visibility/pin choices.
+  function applyColumnsPanel(orderedKeys: string[], hiddenKeys: string[], pinnedKeys: string[]) {
+    const hiddenSet = new Set(hiddenKeys);
+    const pinnedSet = new Set(pinnedKeys);
+    setColumns((prev) => {
+      const byKey = new Map(prev.map((c) => [c.key, c]));
+      return orderedKeys
+        .map((k) => byKey.get(k))
+        .filter((c): c is (typeof prev)[number] => c !== undefined)
+        .map((c) => ({
+          ...c,
+          hidden: hiddenSet.has(c.key),
+          pinned: (pinnedSet.has(c.key) ? 'left' : false) as 'left' | false,
+        }));
+    });
   }
 
-  function toggleColumnPin(key: string) {
-    setColumns((prev) =>
-      prev.map((c) => (c.key === key ? { ...c, pinned: c.pinned === 'left' ? false : 'left' } : c)),
-    );
-  }
+  const startColumnResize = useCallback((e: React.MouseEvent, key: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const col = columns.find((c) => c.key === key);
+    const startWidth = typeof col?.width === 'number' ? col.width : e.currentTarget.parentElement?.clientWidth ?? 160;
+    const minWidth = col?.minWidth ?? 72;
+    const maxWidth = col?.maxWidth ?? 640;
+    const onMove = (event: MouseEvent) => {
+      const nextWidth = Math.min(maxWidth, Math.max(minWidth, startWidth + event.clientX - startX));
+      setColumns((prev) => prev.map((c) => (c.key === key ? { ...c, width: nextWidth } : c)));
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }, [columns, setColumns]);
 
   // ── Inline editing ──
-  function startEdit(rowId: string, field: string, currentValue: unknown) {
+  const startEdit = useCallback((rowId: string, field: string, currentValue: unknown) => {
     setEditingCell({ rowId, field });
     setEditValue(currentValue === null || currentValue === undefined ? '' : String(currentValue));
-  }
+  }, [setEditingCell, setEditValue]);
 
-  async function commitEdit(rowId: string, field: string) {
+  const commitEdit = useCallback(async (rowId: string, field: string) => {
     if (!onUpdate) return;
     setEditingCell(null);
     const prevRow = rows.find((r) => String(r[rowKey]) === rowId);
@@ -425,14 +518,88 @@ export function DataBrowser<R extends Row>({
     try {
       await onUpdate(rowId, { [field]: editValue } as Partial<R>);
       refreshList();
-    } catch {
+      toast.success(t('saveToast.saved'));
+    } catch (err) {
       patchRow(prevValue);
-      undoStore.push(`Revert edit on ${field}`, () => {});
+      toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
+    }
+  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, toast, t, setEditingCell]);
+
+  async function applyBulkEdit() {
+    if (!onUpdate || !bulkEditField || selected.size === 0) return;
+    const count = selected.size;
+    try {
+      await Promise.all([...selected].map((id) => onUpdate(id, { [bulkEditField]: bulkEditValue } as Partial<R>)));
+      toast.success(t('saveToast.bulkSaved', { count }));
+    } catch (err) {
+      toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
+    } finally {
+      setShowBulkEdit(false);
+      setBulkEditField('');
+      setBulkEditValue('');
+      setSelected(new Set());
+      refreshList();
     }
   }
 
+  const copyRowsToClipboard = useCallback(() => {
+    const selectedRows = displayedRows.filter((row) => selected.has(String(row[rowKey])));
+    const rowsToCopy = selectedRows.length > 0 ? selectedRows : displayedRows;
+    void navigator.clipboard?.writeText(rowsToTsv(rowsToCopy, visibleCols));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, rowKey]);
+
   // ── Derived state ──
-  const displayedRows = applyFilterGroups(rows, filterGroups);
+  const pageRows = scrollMode === 'paginate'
+    ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
+    : rows;
+  const derivedRows = useDerivedRows(pageRows, filterGroups);
+  // Apply per-column header filters (FN9) client-side over the derived rows.
+  const displayedRows = useMemo(
+    () => (Object.keys(colFilters).length === 0 ? derivedRows : derivedRows.filter((r) => matchesColFilters(r, colFilters))),
+    [derivedRows, colFilters],
+  );
+
+  // ── Keyboard shortcuts: Escape (close overlays) · ⌘C (copy TSV) ──
+  useKeyboardShortcuts({
+    onCloseOverlays: () => {
+      setOpenMenu(null);
+      setContextMenu(null);
+      setShowColumnPanel(false);
+      setShowFilterBuilder(false);
+      setShowViewsPanel(false);
+      setShowSettings(false);
+      setShowOverflow(false);
+      setShowBulkEdit(false);
+    },
+    onCopySelected: copyRowsToClipboard,
+    hasSelection: selected.size > 0,
+  });
+
+  // Pagination helper — how many cursor pages are currently loaded.
+  const loadedPagesCount = dataQuery.data?.pages.length ?? 0;
+
+  // Jump to an arbitrary page for the Prime DataTable's native paginator.
+  // Cursor data loads sequentially, so we fetch intermediate pages until the
+  // target is available (or there are no more).
+  const goToPage = useCallback(
+    async (target: number) => {
+      if (target < 0) return;
+      let loaded = dataQuery.data?.pages.length ?? 0;
+      let canFetchMore = dataQuery.hasNextPage;
+      let guard = 0;
+      while (target > loaded - 1 && canFetchMore && guard < 1000) {
+        const res = await dataQuery.fetchNextPage();
+        const next = res.data?.pages.length ?? loaded;
+        if (next <= loaded) break; // no progress — stop to avoid a loop
+        loaded = next;
+        canFetchMore = res.hasNextPage ?? false;
+        guard += 1;
+      }
+      setCurrentPage(Math.max(0, Math.min(target, loaded - 1)));
+    },
+    [dataQuery, setCurrentPage],
+  );
 
   // Notify parent when selection changes (used by external bulk toolbars).
   // Must come after displayedRows so the ref is always current.
@@ -446,576 +613,437 @@ export function DataBrowser<R extends Row>({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
+  const selectedRows = useMemo(
+    () => displayedRows.filter((r) => selected.has(String(r[rowKey]))),
+    [displayedRows, selected, rowKey],
+  );
   const visibleCols = columns.filter((c) => !c.hidden);
   const pinnedCols = visibleCols.filter((c) => c.pinned === 'left');
   const unpinnedCols = visibleCols.filter((c) => c.pinned !== 'left');
   const allSelected = displayedRows.length > 0 && selected.size === displayedRows.length;
   const effectiveViewMode: ViewMode = isMobile ? 'card' : viewMode;
-  const enableVirtual = effectiveViewMode === 'table' && displayedRows.length > 100;
-  const hasCheckboxCol = !!(bulkActions || showCheckboxes);
+  const hasExpandableRows = !!renderExpandedRow;
+  const groupedRows = useMemo(() => {
+    if (!effectiveGroupBy) return [];
+    const groups = new Map<string, R[]>();
+    for (const row of displayedRows) {
+      const value = String(row[effectiveGroupBy] ?? t('group.unknown'));
+      groups.set(value, [...(groups.get(value) ?? []), row]);
+    }
+    return Array.from(groups.entries()).map(([value, groupRows]) => ({ value, rows: groupRows }));
+  }, [displayedRows, effectiveGroupBy, t]);
+  const tableRows = effectiveGroupBy ? groupedRows.flatMap((g) => (collapsedGroups.has(g.value) ? [] : g.rows)) : displayedRows;
+  const tableItems = effectiveGroupBy
+    ? groupedRows.flatMap((group) => [
+        { kind: 'group' as const, group },
+        ...(collapsedGroups.has(group.value)
+          ? []
+          : group.rows.map((row) => ({ kind: 'row' as const, row }))),
+      ])
+    : tableRows.map((row) => ({ kind: 'row' as const, row }));
+  const rowHeight = density === 'compact' ? 32 : density === 'comfortable' ? 64 : 48;
+  const enableVirtual = effectiveViewMode === 'table' && !effectiveGroupBy && !hasExpandableRows && scrollMode !== 'paginate' && displayedRows.length > 100;
+  // ── Kanban lane pagination ──────────────────────────────
+  const isKanban = effectiveViewMode === 'kanban' && !!kanbanGroupBy;
+  const { visibleLanes, hasMoreLanes, loadMoreLanes } = useLanes(
+    isKanban ? displayedRows : [],
+    kanbanGroupBy ?? '',
+    pageSize,
+  );
+  // For kanban: only show rows that belong to visible lanes
+  const kanbanRows = useMemo(() => {
+    if (!isKanban) return displayedRows;
+    if (!hasMoreLanes && visibleLanes.length === 0) return displayedRows;
+    const laneValues = new Set(visibleLanes.map((l) => l.value));
+    return displayedRows.filter((r) => laneValues.has(String(r[kanbanGroupBy!])));
+  }, [isKanban, displayedRows, visibleLanes, hasMoreLanes, kanbanGroupBy]);
+  const hasCheckboxCol = !!(bulkActions || showCheckboxes || enableBulkEdit);
+  const editableColumns = visibleCols.filter((c) => c.editable && onUpdate);
+  const summaryCells = useMemo(() => {
+    if (!summaryRow) return new Map<string, React.ReactNode>();
+    const config = typeof summaryRow === 'object' ? summaryRow : undefined;
+    const entries = new Map<string, React.ReactNode>();
+    for (const col of visibleCols) {
+      const custom = config?.columns?.[col.key];
+      if (custom) entries.set(col.key, custom(displayedRows));
+      else if (col.editType === 'number' || col.filterType === 'number') {
+        const totalValue = displayedRows.reduce((sum, row) => {
+          const n = Number(row[col.key]);
+          return Number.isFinite(n) ? sum + n : sum;
+        }, 0);
+        entries.set(col.key, totalValue === 0 ? '' : formatCount(totalValue));
+      }
+    }
+    return entries;
+  }, [displayedRows, summaryRow, visibleCols]);
   const colSpan =
-    visibleCols.length + (hasCheckboxCol ? 1 : 0) + (rowActions ? 1 : 0);
+    visibleCols.length + (hasCheckboxCol ? 1 : 0) + (hasExpandableRows ? 1 : 0) + (rowActions ? 1 : 0);
 
   // ── Virtual scroll ──
-  const { containerRef, virtualRows, paddingTop, paddingBottom, containerHeight } =
-    useVirtualRows(displayedRows, enableVirtual);
+  const { containerRef, virtualRows, paddingTop, paddingBottom } =
+    useVirtualRows(tableRows, enableVirtual, rowHeight);
 
   const isEmpty = !loading && displayedRows.length === 0;
+  const filterCount = filterGroups.reduce((n, g) => n + g.conditions.length, 0);
 
   // ── Empty state node ──
-  const EmptyState = (
-    <div className={cl.emptyState}>
-      <div className={cl.emptyIcon} aria-hidden="true">
-        📋
-      </div>
-      <p className={cl.emptyText}>{error ? t('errorLoad') : t('noResults')}</p>
-      {error && (
-        <button type="button" onClick={() => void dataQuery.refetch()} className={cl.retryBtn}>
-          {t('retry')}
-        </button>
-      )}
-      {!error && emptyStateCta && (
-        <Link href={emptyStateCta.href} className={cl.ctaBtn}>
-          {emptyStateCta.label}
-        </Link>
-      )}
-    </div>
+  // Doubles as the error state: when the query failed we surface the gallium
+  // `ErrorBox` with a Retry; otherwise the `EmptyState` primitive (with an
+  // optional CTA link rendered as the action button).
+  const EmptyState = error ? (
+    <ErrorBox
+      title={t('errorLoad')}
+      message={error}
+      retryLabel={t('retry')}
+      onRetry={() => void dataQuery.refetch()}
+    />
+  ) : emptyStateCta ? (
+    <EmptyStatePrimitive
+      icon="inbox"
+      title={t('noResults')}
+      cta={{
+        label: emptyStateCta.label,
+        onClick: () => router.push(emptyStateCta.href),
+      }}
+    />
+  ) : (
+    <EmptyStatePrimitive icon="inbox" title={t('noResults')} />
   );
+
+  const bulkConfirm = pendingBulk?.action.confirm;
 
   return (
     <div className={cl.root} style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
       {/* ── Offline banner ── */}
       {!isOnline && (
         <div className={cl.offlineBanner} role="status">
-          ⚠ {t('offline')}
+          <Banner icon="alertTriangle" title={t('offline')} />
         </div>
       )}
 
-      {/* ── AI panel (opt-in via `ai` prop) ── */}
-      {ai && (
-        <DataBrowserAiPanel
-          aiModule={ai.module}
-          aiFields={ai.fields}
-          columns={columns}
-          visibleRows={rows}
-          onApplyFilters={setFilterGroups}
-          onApplyColumns={(visibleKeys) => {
-            const visibleSet = new Set(visibleKeys);
-            setColumns((prev) => prev.map((c) => ({ ...c, hidden: !visibleSet.has(c.key) })));
-          }}
-          onApplySort={setSort}
-        />
+      {/* ── Error banner ── */}
+      {error && (
+        <div role="alert" className={cl.errorBanner}>
+          <ErrorBox
+            title={t('errorLoad')}
+            message={error}
+            retryLabel={t('retry')}
+            onRetry={() => void dataQuery.refetch()}
+          />
+        </div>
       )}
+
+      {(title || onNew) && (
+        <div className={cl.header}>
+          <div>
+            <h2 className={cl.title}>{title}</h2>
+            <p className="g-countline">
+              <span>
+                <b>{displayedRows.length}</b> {t('header.shown')}
+              </span>
+              {total ? (
+                <span>
+                  · <b>{total.toLocaleString()}</b> {t('header.total')}
+                </span>
+              ) : null}
+              {filterCount > 0 ? (
+                <span>
+                  · <b>{filterCount}</b>{' '}
+                  {filterCount > 1 ? t('header.filtersActive_plural') : t('header.filtersActive')}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          {onNew && (
+            <button type="button" onClick={onNew} className={cl.primaryBtn}>
+              <span className="pi pi-plus" style={{ fontSize: 12, marginRight: 5 }} />
+              {newLabel ?? t('newRecord')}
+            </button>
+          )}
+        </div>
+      )}
+
 
       {/* ── Toolbar ── */}
-      <div className={cl.toolbar}>
-        <input
-          type="search"
-          placeholder={t('searchPlaceholder')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setSearch('');
-          }}
-          className={cl.searchInput}
-          aria-label={t('searchAriaLabel')}
-        />
-
-        {Object.keys(filters).length > 0 && (
-          <div className={cl.filterChips}>
-            {Object.entries(filters).map(([k, v]) => (
-              <span key={k} className={cl.chip}>
-                {k}: {String(v)}
-                <button
-                  type="button"
-                  onClick={() => applyFilter(k, undefined)}
-                  className={cl.chipRemove}
-                  aria-label={t('chip.removeAriaLabel', { key: k })}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-            <button
-              type="button"
-              onClick={() => setFilters({})}
-              className={cl.clearFilters}
-            >
-              {t('clearAll')}
-            </button>
-          </div>
-        )}
-
-        <div className={cl.toolbarRight}>
-          {/* Page size */}
-          <select
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            className={cl.pageSizeSelect}
-            aria-label={t('pageSizeAriaLabel')}
-          >
-            {pageSizes.map((ps) => (
-              <option key={ps} value={ps}>
-                {t('pageSizeOption', { size: ps })}
-              </option>
-            ))}
-          </select>
-
-          {/* View mode toggles */}
-          {!isMobile && (
-            <fieldset className={cl.viewToggleGroup} aria-label={t('viewModeAriaLabel')}>
-              {viewModes.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setViewMode(m)}
-                  className={[cl.viewToggleBtn, viewMode === m ? cl.viewToggleBtnActive : ''].join(' ')}
-                  aria-pressed={viewMode === m}
-                  title={m}
-                >
-                  {m === 'table' ? '☰' : m === 'card' ? '⊞' : '⊟'}
-                </button>
-              ))}
-              {kanbanGroupBy && (
-                <button
-                  type="button"
-                  onClick={() => setViewMode((v) => (v === 'kanban' ? (viewModes[0] ?? 'table') : 'kanban'))}
-                  className={[cl.viewToggleBtn, viewMode === 'kanban' ? cl.viewToggleBtnActive : ''].join(' ')}
-                  aria-pressed={viewMode === 'kanban'}
-                  title={t('viewKanban')}
-                >
-                  ⊟
-                </button>
-              )}
-            </fieldset>
-          )}
-
-          <div className={cl.popoverWrap}>
-            <button
-              type="button"
-              onClick={() => { setShowColumnPanel((v) => !v); setShowFilterBuilder(false); setShowViewsPanel(false); }}
-              className={cl.toolbarBtn}
-            >
-              {t('columnsBtn')}
-            </button>
-            {showColumnPanel && (
-              <div className={cl.popover} style={{ minWidth: 220 }}>
-                <div className={cl.panelTitle}>{t('columnsBtn')}</div>
-                <div className={[cl.columnList, 'max-h-72 overflow-y-auto'].join(' ')}>
-                  {columns.map((c) => (
-                    <label key={c.key} className={cl.columnItem}>
-                      <input
-                        type="checkbox"
-                        checked={!c.hidden}
-                        onChange={() => toggleColumnVisibility(c.key)}
-                      />
-                      <span className={cl.columnItemLabel}>{c.header}</span>
-                      <button
-                        type="button"
-                        onClick={() => toggleColumnPin(c.key)}
-                        className={cl.pinBtn}
-                        title={c.pinned === 'left' ? t('column.unpin') : t('column.pinLeft')}
-                        aria-label={c.pinned === 'left' ? t('column.unpinAriaLabel') : t('column.pinLeftAriaLabel')}
-                      >
-                        {c.pinned === 'left' ? '📌' : '📍'}
-                      </button>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className={cl.popoverWrap}>
-            <button
-              type="button"
-              onClick={() => { setShowFilterBuilder((v) => !v); setShowColumnPanel(false); setShowViewsPanel(false); }}
-              className={cl.toolbarBtn}
-            >
-              {t('filterBtn')}
-            </button>
-            {showFilterBuilder && (
-              <div className={cl.popover} style={{ minWidth: 360 }}>
-                <FilterBuilder columns={columns} groups={filterGroups} onChange={setFilterGroups} />
-                {filterGroups.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setFilterGroups([])}
-                    className={[cl.clearFilters, 'mt-2'].join(' ')}
-                  >
-                    {t('clearFilters')}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {exportFilename && (
-            <>
-              <button
-                type="button"
-                onClick={() => exportToCsv(exportFilename, columns as ColumnDef[], displayedRows)}
-                className={cl.toolbarBtn}
-              >
-                {t('exportCsv')}
-              </button>
-              <button
-                type="button"
-                onClick={() => void exportToXlsx(exportFilename, columns as ColumnDef[], displayedRows)}
-                className={cl.toolbarBtn}
-              >
-                {t('exportXlsx')}
-              </button>
-            </>
-          )}
-
-          <div className={cl.popoverWrap}>
-            <button
-              type="button"
-              onClick={() => { setShowViewsPanel((v) => !v); setShowColumnPanel(false); setShowFilterBuilder(false); }}
-              className={cl.toolbarBtn}
-            >
-              {t('viewsBtn')}
-            </button>
-            {showViewsPanel && (
-              <div className={cl.popover} style={{ minWidth: 280 }}>
-                <div className={cl.viewsPanelRow}>
-                  <input
-                    type="text"
-                    placeholder={t('view.namePlaceholder')}
-                    value={viewName}
-                    onChange={(e) => setViewName(e.target.value)}
-                    className={cl.viewNameInput}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveView}
-                    disabled={!viewName.trim()}
-                    className={cl.toolbarBtn}
-                  >
-                    {t('view.saveCurrent')}
-                  </button>
-                </div>
-                {views.length > 0 && (
-                  <div className={cl.viewsList}>
-                    {views.map((v) => (
-                      <div key={v.id} className={cl.viewItem}>
-                        <button
-                          type="button"
-                          onClick={() => applyView(v.id)}
-                          className={cl.viewNameBtn}
-                        >
-                          {v.name}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteView(v.id)}
-                          className={cl.viewDeleteBtn}
-                          aria-label={t('view.deleteAriaLabel')}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Popover backdrop — closes any open panel on outside click ── */}
-      {(showColumnPanel || showFilterBuilder || showViewsPanel) && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => { setShowColumnPanel(false); setShowFilterBuilder(false); setShowViewsPanel(false); }}
-        />
-      )}
+      <Toolbar
+        isMobile={isMobile}
+        search={search}
+        setSearch={setSearch}
+        filterCount={filterCount}
+        onOpenFilterBuilder={() => setShowFilterBuilder(true)}
+        onOpenColumnPanel={() => setShowColumnPanel(true)}
+        quickFilterPresets={quickFilterPresets}
+        onApplyQuickFilter={(preset) => { setFilters(preset.filters ?? {}); setFilterGroups(preset.filterGroups ?? []); }}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        viewModes={viewModes}
+        kanbanGroupBy={kanbanGroupBy}
+        density={density}
+        setInternalDensity={setInternalDensity}
+        refreshList={refreshList}
+        showSettings={showSettings}
+        setShowSettings={setShowSettings}
+        scrollMode={scrollMode}
+        setScrollMode={setScrollMode}
+        summaryRow={summaryRow}
+        summaryRowVisible={summaryRowVisible}
+        setSummaryRowVisible={setSummaryRowVisible}
+        autoRefresh={autoRefresh}
+        setAutoRefresh={setAutoRefresh}
+        enableGrouping={enableGrouping}
+        groupByOptions={groupByOptions}
+        activeGroupBy={activeGroupBy}
+        setActiveGroupBy={setActiveGroupBy}
+        setCollapsedGroups={setCollapsedGroups}
+        showGroupByMenu={showGroupByMenu}
+        setShowGroupByMenu={setShowGroupByMenu}
+        views={views}
+        viewName={viewName}
+        setViewName={setViewName}
+        onSaveView={handleSaveView}
+        onApplyView={applyView}
+        onDeleteView={deleteView}
+        showViewsPanel={showViewsPanel}
+        setShowViewsPanel={setShowViewsPanel}
+        exportFilename={exportFilename}
+        columns={columns as ColumnDef[]}
+        displayedRows={displayedRows}
+        selectedRows={selectedRows}
+        enablePdfExport={enablePdfExport}
+        showExport={showExport}
+        setShowExport={setShowExport}
+        onCopyTsv={copyRowsToClipboard}
+        showOverflow={showOverflow}
+        setShowOverflow={setShowOverflow}
+        onOpenColumnPanelMobile={() => setShowColumnPanel(true)}
+      />
 
       {subToolbar}
 
-      {/* ── Column filter bar (simple per-column filters) ── */}
-      {effectiveViewMode === 'table' && visibleCols.some((c) => c.filterable) && (
-        <div className={cl.filterBar}>
-          {visibleCols
-            .filter((c) => c.filterable)
-            .map((col) => (
-              <label key={col.key} className={cl.filterField}>
-                <span className={cl.filterLabel}>{col.header}</span>
-                {col.filterType === 'select' ? (
-                  <select
-                    value={String(filters[col.key] ?? '')}
-                    onChange={(e) => applyFilter(col.key, e.target.value || undefined)}
-                    className={cl.filterInput}
-                  >
-                    <option value="">{t('filterSelectAll')}</option>
-                    {(col.filterOptions ?? []).map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={String(filters[col.key] ?? '')}
-                    onChange={(e) => applyFilter(col.key, e.target.value || undefined)}
-                    className={cl.filterInput}
-                    placeholder={t('filterPlaceholder')}
-                  />
-                )}
-              </label>
-            ))}
-        </div>
+      {filterGroups.some((g) => g.conditions.length > 0) && (
+        <ActiveFilterChips
+          filterGroups={filterGroups}
+          columns={columns}
+          onRemoveGroup={(id) => setFilterGroups((p) => p.filter((g) => g.id !== id))}
+          onEdit={() => setShowFilterBuilder(true)}
+          onClearAll={() => setFilterGroups([])}
+        />
       )}
-
       {/* ── Bulk action bar ── */}
-      {selected.size > 0 && bulkActions && (
+      {selected.size > 0 && (bulkActions || (enableBulkEdit && editableColumns.length > 0)) && (
         <div className={cl.bulkBar}>
           <span className={cl.bulkCount}>{t('bulk.selected', { count: selected.size })}</span>
-          {bulkActions.map((a) => (
+          <span className="grow" />
+          {/* Edit before destructive actions, matching the prototype's selection bar. */}
+          {enableBulkEdit && editableColumns.length > 0 && (
+            <button type="button" onClick={() => { setBulkEditField(editableColumns[0]?.key ?? ''); setShowBulkEdit(true); }}>
+              <Icon name="edit" size={13} style={{ marginInlineEnd: 5 }} />
+              {t('bulk.edit')}
+            </button>
+          )}
+          {(bulkActions ?? []).map((a) => (
             <button
               key={a.label}
               type="button"
               onClick={() => {
-                void Promise.resolve(a.onClick([...selected])).then(() => {
-                  refreshList();
-                  setSelected(new Set());
-                });
+                const ids = [...selected];
+                if (a.confirm) setPendingBulk({ action: a, ids });
+                else runBulkAction(a, ids);
               }}
-              className={a.danger ? cl.bulkBtnDanger : cl.bulkBtn}
+              className={a.danger ? cl.bulkBtnDanger : undefined}
             >
+              {a.icon && <Icon name={a.icon} size={13} style={{ marginInlineEnd: 5 }} />}
               {a.label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setSelected(new Set())}
-            className={cl.bulkClear}
-          >
-            {t('bulk.clear')}
+          <button type="button" className={cl.bulkClear} onClick={() => setSelected(new Set())} aria-label={t('bulk.clear')} title={t('bulk.clear')}>
+            <Icon name="x" size={15} />
           </button>
         </div>
       )}
 
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
-        <DataBrowserKanban
-          rows={displayedRows}
+        <KanbanView
+          rows={kanbanRows}
           columns={visibleCols}
           rowKey={rowKey}
           groupBy={kanbanGroupBy}
+          rowActions={rowActions}
           onUpdate={onUpdate}
           onRowClick={onRowClick}
           emptyNode={isEmpty ? EmptyState : undefined}
+          hasMoreLanes={hasMoreLanes}
+          loadMoreLanes={loadMoreLanes}
+          scrollMode={scrollMode}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
         />
       ) : effectiveViewMode === 'card' ? (
-        renderCard ? (
-          <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-            {isEmpty
-              ? EmptyState
-              : displayedRows.map((r) => {
-                  const id = String(r[rowKey as string]);
-                  return (
-                    <div key={id}>
-                      {renderCard(r, {
-                        selected: selected.has(id),
-                        onToggle: () => toggleRow(id),
-                        onClick: () => onRowClick?.(r),
-                      })}
-                    </div>
-                  );
-                })}
+        <div className="relative flex flex-col flex-1 min-h-0">
+          <div ref={cardScroll.ref} onScroll={cardScroll.onScroll} className="flex-1 min-h-0 overflow-auto">
+            {renderCard ? (
+              <div className="grid gap-4 p-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+                {isEmpty
+                  ? EmptyState
+                  : displayedRows.map((r) => {
+                      const id = String(r[rowKey as string]);
+                      return (
+                        <div key={id}>
+                          {renderCard(r, {
+                            selected: selected.has(id),
+                            onToggle: () => toggleRow(id),
+                            onClick: () => onRowClick?.(r),
+                          })}
+                        </div>
+                      );
+                    })}
+              </div>
+            ) : (
+              <CardView
+                rows={displayedRows}
+                columns={visibleCols}
+                rowKey={rowKey}
+                selected={selected}
+                onSelect={toggleRow}
+                onRowClick={onRowClick}
+                rowActions={rowActions}
+                emptyNode={isEmpty ? EmptyState : undefined}
+                infiniteSentinelRef={scrollMode === 'infinite' ? sentinelRef : undefined}
+              />
+            )}
           </div>
-        ) : (
-          <DataBrowserCard
-            rows={displayedRows}
-            columns={visibleCols}
-            rowKey={rowKey}
-            selected={selected}
-            onSelect={toggleRow}
-            onRowClick={onRowClick}
-            rowActions={rowActions}
-            emptyNode={isEmpty ? EmptyState : undefined}
-          />
-        )
-      ) : (
-        <div
-          ref={enableVirtual ? containerRef : undefined}
-          className={[cl.tableWrap, enableVirtual ? 'overflow-y-auto overflow-x-auto' : ''].join(' ')}
-          style={enableVirtual ? { height: containerHeight } : undefined}
-        >
-          <table className={cl.table}>
-            <thead>
-              <tr>
-                {hasCheckboxCol && (
-                  <th className={cl.thCheck}>
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleAll}
-                      aria-label={t('bulk.selectAllAriaLabel')}
-                    />
-                  </th>
-                )}
-                {pinnedCols.map((col) => (
-                  <th
-                    key={col.key}
-                    className={`${cl.th} left-0`}
-                    style={{ width: col.width, cursor: col.sortable ? 'pointer' : 'default' }}
-                    onClick={col.sortable ? () => toggleSort(col.key) : undefined}
-                  >
-                    {col.header}
-                    {sort?.field === col.key && (
-                      <span className={cl.sortArrow}>{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
-                    )}
-                  </th>
-                ))}
-                {unpinnedCols.map((col) => (
-                  <th
-                    key={col.key}
-                    className={cl.th}
-                    style={{ width: col.width, cursor: col.sortable ? 'pointer' : 'default' }}
-                    onClick={col.sortable ? () => toggleSort(col.key) : undefined}
-                  >
-                    {col.header}
-                    {sort?.field === col.key && (
-                      <span className={cl.sortArrow}>{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
-                    )}
-                  </th>
-                ))}
-                {rowActions && <th className={cl.th} />}
-              </tr>
-            </thead>
-            <tbody>
-              {enableVirtual && paddingTop > 0 && (
-                <tr>
-                  <td style={{ height: paddingTop, padding: 0 }} colSpan={colSpan} />
-                </tr>
-              )}
-
-              {(enableVirtual ? virtualRows : displayedRows).map((row) => {
-                const id = String(row[rowKey]);
-                const isSelected = selected.has(id);
-                return (
-                  <tr
-                    key={id}
-                    className={[cl.tr, isSelected ? cl.trSelected : '', onRowClick ? 'cursor-pointer' : 'cursor-default'].join(' ')}
-                    style={enableVirtual ? { height: VIRTUAL_ROW_HEIGHT } : undefined}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onContextMenu={rowActions ? (e) => {
-                      e.preventDefault();
-                      setContextMenu({ x: e.clientX, y: e.clientY, row });
-                    } : undefined}
-                  >
-                    {hasCheckboxCol && (
-                      <td
-                        className={cl.tdCheck}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleRow(id)}
-                          aria-label={t('bulk.selectRowAriaLabel')}
-                        />
-                      </td>
-                    )}
-                    {pinnedCols.map((col) => (
-                      <td
-                        key={col.key}
-                        className={[cl.td, 'sticky left-0 z-[1]', enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
-                        style={{ background: isSelected ? 'color-mix(in srgb, var(--color-primary) 6%, var(--color-bg))' : 'var(--color-bg)' }}
-                      >
-                        <CellContent
-                          row={row}
-                          col={col}
-                          rowId={id}
-                          editingCell={editingCell}
-                          editValue={editValue}
-                          setEditValue={setEditValue}
-                          onStartEdit={startEdit}
-                          onCommitEdit={commitEdit}
-                          hasOnUpdate={!!onUpdate}
-                        />
-                      </td>
-                    ))}
-                    {unpinnedCols.map((col) => (
-                      <td
-                        key={col.key}
-                        className={[cl.td, enableVirtual ? 'overflow-hidden whitespace-nowrap' : ''].join(' ')}
-                      >
-                        <CellContent
-                          row={row}
-                          col={col}
-                          rowId={id}
-                          editingCell={editingCell}
-                          editValue={editValue}
-                          setEditValue={setEditValue}
-                          onStartEdit={startEdit}
-                          onCommitEdit={commitEdit}
-                          hasOnUpdate={!!onUpdate}
-                        />
-                      </td>
-                    ))}
-                    {rowActions && (
-                      <td
-                        className={cl.tdAction}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          className={cl.menuBtn}
-                          aria-label={t('rowActionsAriaLabel')}
-                          onClick={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setOpenMenu((prev) => 
-                              prev?.id === id 
-                                ? null 
-                                : { id, x: rect.right - 140, y: rect.bottom + 4 }
-                            );
-                          }}
-                        >
-                          ⋮
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-
-              {enableVirtual && paddingBottom > 0 && (
-                <tr>
-                  <td style={{ height: paddingBottom, padding: 0 }} colSpan={colSpan} />
-                </tr>
-              )}
-
-              {isEmpty && (
-                <tr>
-                  <td colSpan={colSpan} className={cl.emptyCell}>
-                    {EmptyState}
-                  </td>
-                </tr>
-              )}
-
-              {!loading && !isEmpty && error && (
-                <tr>
-                  <td colSpan={colSpan} className={cl.errorCell}>
-                    {error}
-                    <button
-                      type="button"
-                      onClick={() => void dataQuery.refetch()}
-                      className={cl.retryInlineBtn}
-                    >
-                      {t('retry')}
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          <BackToTop show={cardScroll.show} onClick={cardScroll.toTop} />
         </div>
+      ) : usePrimeDataTable ? (
+        <DataTablePrimeView
+          title={title}
+          moduleId={moduleId}
+          density={density}
+          rowKey={rowKey}
+          pinnedCols={pinnedCols}
+          unpinnedCols={unpinnedCols}
+          visibleCols={visibleCols}
+          colSpan={colSpan}
+          displayedRows={displayedRows}
+          tableItems={tableItems}
+          virtualRows={virtualRows}
+          sort={sort}
+          toggleSort={toggleSort}
+          selected={selected}
+          allSelected={allSelected}
+          toggleRow={toggleRow}
+          toggleAll={toggleAll}
+          hasCheckboxCol={hasCheckboxCol}
+          hasExpandableRows={hasExpandableRows}
+          rowActions={rowActions}
+          highlightRules={highlightRules}
+          loading={loading}
+          isEmpty={isEmpty}
+          error={error}
+          loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
+          hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
+          infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
+          colFilters={colFilters}
+          onColFilter={onColFilter}
+          isStale={isStale}
+          enableVirtual={enableVirtual}
+          containerRef={containerRef}
+          paddingTop={paddingTop}
+          paddingBottom={paddingBottom}
+          rowHeight={rowHeight}
+          collapsedGroups={collapsedGroups}
+          setCollapsedGroups={setCollapsedGroups}
+          expandedRows={expandedRows}
+          setExpandedRows={setExpandedRows}
+          renderExpandedRow={renderExpandedRow}
+          summaryRow={summaryRow}
+          summaryRowVisible={summaryRowVisible}
+          summaryCells={summaryCells}
+          editingCell={editingCell}
+          editValue={editValue}
+          setEditValue={setEditValue}
+          startEdit={startEdit}
+          commitEdit={commitEdit}
+          cancelEdit={() => setEditingCell(null)}
+          hasOnUpdate={!!onUpdate}
+          onRowClick={onRowClick}
+          startColumnResize={startColumnResize}
+          setContextMenu={setContextMenu}
+          setOpenMenu={setOpenMenu}
+          emptyState={EmptyState}
+          onRetry={() => void dataQuery.refetch()}
+          paginated={scrollMode === 'paginate' && effectiveViewMode !== 'kanban'}
+          first={currentPage * pageSize}
+          rowsPerPage={pageSize}
+          totalRecords={total ?? loadedPagesCount * pageSize + (dataQuery.hasNextPage ? pageSize : 0)}
+          totalKnown={total !== undefined}
+          onPageChange={goToPage}
+          rowsPerPageOptions={pageSizes}
+          onRowsPerPageChange={(rows) => setPageSize(rows)}
+          setSelected={setSelected}
+          setColumns={setColumns}
+        />
+      ) : (
+        <TableView
+          title={title}
+          moduleId={moduleId}
+          density={density}
+          rowKey={rowKey}
+          pinnedCols={pinnedCols}
+          unpinnedCols={unpinnedCols}
+          visibleCols={visibleCols}
+          colSpan={colSpan}
+          displayedRows={displayedRows}
+          tableItems={tableItems}
+          virtualRows={virtualRows}
+          sort={sort}
+          toggleSort={toggleSort}
+          selected={selected}
+          allSelected={allSelected}
+          toggleRow={toggleRow}
+          toggleAll={toggleAll}
+          hasCheckboxCol={hasCheckboxCol}
+          hasExpandableRows={hasExpandableRows}
+          rowActions={rowActions}
+          highlightRules={highlightRules}
+          loading={loading}
+          isEmpty={isEmpty}
+          error={error}
+          loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
+          hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
+          onLoadMore={() => void dataQuery.fetchNextPage()}
+          infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
+          colFilters={colFilters}
+          onColFilter={onColFilter}
+          isStale={isStale}
+          enableVirtual={enableVirtual}
+          containerRef={containerRef}
+          paddingTop={paddingTop}
+          paddingBottom={paddingBottom}
+          rowHeight={rowHeight}
+          collapsedGroups={collapsedGroups}
+          setCollapsedGroups={setCollapsedGroups}
+          expandedRows={expandedRows}
+          setExpandedRows={setExpandedRows}
+          renderExpandedRow={renderExpandedRow}
+          summaryRow={summaryRow}
+          summaryRowVisible={summaryRowVisible}
+          summaryCells={summaryCells}
+          editingCell={editingCell}
+          editValue={editValue}
+          setEditValue={setEditValue}
+          startEdit={startEdit}
+          commitEdit={commitEdit}
+          cancelEdit={() => setEditingCell(null)}
+          hasOnUpdate={!!onUpdate}
+          onRowClick={onRowClick}
+          startColumnResize={startColumnResize}
+          setContextMenu={setContextMenu}
+          setOpenMenu={setOpenMenu}
+          emptyState={EmptyState}
+          onRetry={() => void dataQuery.refetch()}
+        />
       )}
 
       {/* ── Footer ── */}
@@ -1028,100 +1056,119 @@ export function DataBrowser<R extends Row>({
             {t('footer.afterFilters', { shown: displayedRows.length, total: rows.length })}
           </span>
         )}
-        {dataQuery.hasNextPage && effectiveViewMode !== 'kanban' && (
-          <button
-            type="button"
-            onClick={() => void dataQuery.fetchNextPage()}
-            disabled={loading}
-            className={cl.loadMore}
-          >
-            {dataQuery.isFetchingNextPage ? t('loadingEllipsis') : t('loadMore')}
-          </button>
+
+        {/* Pagination — PrimeReact Basic paginator (prev / report / next). Data is
+            cursor-loaded sequentially, so advancing fetches the next page. */}
+        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && !usePrimeDataTable && (
+          <Paginator
+            first={currentPage * pageSize}
+            rows={pageSize}
+            totalRecords={total ?? rows.length + (dataQuery.hasNextPage ? pageSize : 0)}
+            template="PrevPageLink CurrentPageReport NextPageLink"
+            className="ml-auto border-0 bg-transparent p-0"
+            onPageChange={(e: PaginatorPageChangeEvent) => {
+              const target = e.page;
+              if (target > loadedPagesCount - 1 && dataQuery.hasNextPage) {
+                void dataQuery.fetchNextPage().then(() => setCurrentPage(target));
+              } else {
+                setCurrentPage(target);
+              }
+            }}
+          />
         )}
+
         {loading && rows.length === 0 && (
           <span className={cl.footerLoading}>{t('loadingEllipsis')}</span>
         )}
       </div>
 
-      {/* ── Row actions menu (Portal) ── */}
-      {openMenu && rowActions && typeof document !== 'undefined' && createPortal(
-        (() => {
-          const row = displayedRows.find(r => String(r[rowKey]) === openMenu.id) 
-            || virtualRows.find(r => String(r[rowKey]) === openMenu.id);
-          if (!row) return null;
-          const visible = rowActions.filter((a) => !a.hidden?.(row));
-          if (visible.length === 0) return null;
-          return (
-            <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
-                onClick={(e) => { e.stopPropagation(); setOpenMenu(null); }}
-                onContextMenu={(e) => { e.preventDefault(); setOpenMenu(null); }}
-              />
-              <div
-                ref={menuRef}
-                className={cl.contextMenu}
-                style={{ left: Math.max(0, openMenu.x), top: openMenu.y, zIndex: 9998, position: 'fixed' }}
-              >
-                {visible.map((a) => (
-                  <button
-                    key={a.label}
-                    type="button"
-                    disabled={a.disabled?.(row)}
-                    onClick={() => {
-                      setOpenMenu(null);
-                      void Promise.resolve(a.onClick(row)).then(refreshList);
-                    }}
-                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          );
-        })(),
-        document.body
+      {/* ── Row actions menus (dot menu + right-click context menu) ── */}
+      <ContextMenu
+        rowActions={rowActions}
+        openMenu={openMenu}
+        setOpenMenu={setOpenMenu}
+        contextMenu={contextMenu}
+        setContextMenu={setContextMenu}
+        displayedRows={displayedRows}
+        virtualRows={virtualRows}
+        rowKey={rowKey}
+        menuRef={menuRef}
+        contextMenuRef={contextMenuRef}
+        refreshList={refreshList}
+      />
+
+      {/* ── FilterBuilder modal (gallium Modal primitive) ── */}
+      <Modal
+        open={showFilterBuilder}
+        onClose={() => setShowFilterBuilder(false)}
+        title={t('filter.builderTitle')}
+        sub={t('filter.builderSub')}
+        icon="filter"
+        size="lg"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setFilterGroups([])}
+              className="g-btn g-btn-text"
+              disabled={filterGroups.length === 0}
+            >
+              {t('clearAll')}
+            </button>
+            <span className="spacer" />
+            <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-secondary">
+              {t('filterCancel')}
+            </button>
+            <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-primary">
+              {t('filterApply')}
+            </button>
+          </>
+        }
+      >
+        <FilterBuilder
+          columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
+          groups={filterGroups}
+          onChange={setFilterGroups}
+        />
+      </Modal>
+
+      {/* ── Columns panel (drag reorder + pin + visibility) ── */}
+      {showColumnPanel && (
+        <ColumnsPanel
+          columns={columns}
+          onClose={() => setShowColumnPanel(false)}
+          onApply={applyColumnsPanel}
+        />
       )}
 
-      {/* ── Right-click context menu ── */}
-      {contextMenu && rowActions && typeof document !== 'undefined' && createPortal(
-        (() => {
-          const visible = rowActions.filter((a) => !a.hidden?.(contextMenu.row));
-          if (visible.length === 0) return null;
-          return (
-            <>
-              <div 
-                style={{ position: 'fixed', inset: 0, zIndex: 9997 }}
-                onClick={(e) => { e.stopPropagation(); setContextMenu(null); }}
-                onContextMenu={(e) => { e.preventDefault(); setContextMenu(null); }}
-              />
-              <div
-                ref={contextMenuRef}
-                role="menu"
-                className={cl.contextMenu}
-                style={{ left: contextMenu.x, top: contextMenu.y, zIndex: 9998, position: 'fixed' }}
-              >
-                {visible.map((a) => (
-                  <button
-                    key={a.label}
-                    type="button"
-                    role="menuitem"
-                    disabled={a.disabled?.(contextMenu.row)}
-                    onClick={() => {
-                      setContextMenu(null);
-                      void Promise.resolve(a.onClick(contextMenu.row)).then(refreshList);
-                    }}
-                    className={a.danger ? cl.menuItemDanger : cl.menuItem}
-                  >
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          );
-        })(),
-        document.body
+      {showBulkEdit && (
+        <BulkEditDialog
+          editableColumns={editableColumns}
+          bulkEditField={bulkEditField}
+          setBulkEditField={setBulkEditField}
+          bulkEditValue={bulkEditValue}
+          setBulkEditValue={setBulkEditValue}
+          selectedCount={selected.size}
+          onClose={() => setShowBulkEdit(false)}
+          onApply={() => void applyBulkEdit()}
+        />
+      )}
+
+      {/* ── Bulk action confirmation ── */}
+      {pendingBulk && bulkConfirm && (
+        <ConfirmDialog
+          open
+          tone={pendingBulk.action.danger ? 'danger' : 'default'}
+          title={bulkConfirm.title}
+          message={bulkConfirm.message}
+          confirmLabel={bulkConfirm.confirmLabel}
+          cancelLabel={bulkConfirm.cancelLabel}
+          onConfirm={() => {
+            runBulkAction(pendingBulk.action, pendingBulk.ids);
+            setPendingBulk(null);
+          }}
+          onCancel={() => setPendingBulk(null)}
+        />
       )}
 
       {/* ── Undo toasts ── */}
@@ -1130,94 +1177,6 @@ export function DataBrowser<R extends Row>({
   );
 }
 
-// ─── Cell renderer (handles inline editing) ───────────────────────────────────
-
-interface CellContentProps<R extends Row> {
-  row: R;
-  col: BrowserColumn<R>;
-  rowId: string;
-  editingCell: { rowId: string; field: string } | null;
-  editValue: string;
-  setEditValue: (v: string) => void;
-  onStartEdit: (rowId: string, field: string, value: unknown) => void;
-  onCommitEdit: (rowId: string, field: string) => Promise<void>;
-  hasOnUpdate: boolean;
-}
-
-function CellContent<R extends Row>({
-  row,
-  col,
-  rowId,
-  editingCell,
-  editValue,
-  setEditValue,
-  onStartEdit,
-  onCommitEdit,
-  hasOnUpdate,
-}: CellContentProps<R>) {
-  const tCell = useTranslations('dataBrowser');
-  const isEditing = editingCell?.rowId === rowId && editingCell?.field === col.key;
-
-  if (isEditing) {
-    if (col.editType === 'select' && col.editOptions) {
-      return (
-        <select
-          value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
-          onBlur={() => void onCommitEdit(rowId, col.key)}
-          // biome-ignore lint/a11y/noAutofocus: needed for inline editing UX
-          autoFocus
-          className={cl.editSelect}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {col.editOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      );
-    }
-    return (
-      <input
-        type={col.editType === 'number' ? 'number' : 'text'}
-        value={editValue}
-        onChange={(e) => setEditValue(e.target.value)}
-        onBlur={() => void onCommitEdit(rowId, col.key)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void onCommitEdit(rowId, col.key);
-          if (e.key === 'Escape') {
-            /* blur without commit — parent will see editingCell cleared on next blur */
-          }
-          e.stopPropagation();
-        }}
-        // biome-ignore lint/a11y/noAutofocus: needed for inline editing UX
-        autoFocus
-        className={cl.editInput}
-        onClick={(e) => e.stopPropagation()}
-      />
-    );
-  }
-
-  const content = col.render ? col.render(row[col.key], row) : String(row[col.key] ?? '—');
-
-  if (col.editable && hasOnUpdate) {
-    return (
-      <span
-        className={cl.editableCell}
-        title={tCell('clickToEdit')}
-        onClick={(e) => {
-          e.stopPropagation();
-          onStartEdit(rowId, col.key, row[col.key]);
-        }}
-      >
-        {content}
-      </span>
-    );
-  }
-
-  return <>{content}</>;
-}
 
 // ─── Undo toasts ──────────────────────────────────────────────────────────────
 
@@ -1246,94 +1205,3 @@ function UndoToasts() {
     </section>
   );
 }
-
-// ─── Styles (Tailwind class strings) ─────────────────────────────────────────
-
-const cl: Record<string, string> = {
-  root: 'flex flex-col',
-
-  offlineBanner: 'bg-amber-100 text-amber-900 border border-amber-300 rounded-[var(--radius)] px-[14px] py-2 text-[13px] mb-2',
-
-  toolbar: 'flex items-center gap-2 py-[10px] flex-wrap',
-  searchInput: 'border border-[var(--color-border)] rounded-[var(--radius)] px-[10px] py-[6px] text-sm min-w-[200px] flex-[0_1_240px]',
-  filterChips: 'flex gap-1.5 flex-wrap items-center',
-  chip: 'flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full px-2 py-0.5 text-xs',
-  chipRemove: 'bg-transparent border-0 cursor-pointer p-0 leading-none text-[var(--color-muted)] text-sm',
-  clearFilters: 'bg-transparent border-0 cursor-pointer text-xs text-[var(--color-muted)] underline p-0',
-  toolbarRight: 'ml-auto flex gap-1.5 items-center flex-wrap',
-  pageSizeSelect: 'border border-[var(--color-border)] rounded-[var(--radius)] px-2 py-[5px] text-xs bg-[var(--color-bg)] cursor-pointer',
-  viewToggleGroup: 'flex border-0 rounded-[var(--radius)] overflow-hidden p-0 m-0',
-  viewToggleBtn: 'bg-[var(--color-bg)] border-0 border-r border-[var(--color-border)] px-[9px] py-[5px] text-sm cursor-pointer leading-none',
-  viewToggleBtnActive: 'bg-[var(--color-primary)] text-[var(--color-primary-fg)]',
-  toolbarBtn: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-3 py-[5px] text-[13px] cursor-pointer whitespace-nowrap',
-
-  panel: 'border border-[var(--color-border)] rounded-[var(--radius)] p-3 mb-2 bg-[var(--color-bg)] flex flex-col gap-2',
-  panelTitle: 'text-[13px] font-semibold mb-1',
-  popoverWrap: 'relative',
-  popover: 'absolute right-0 top-full mt-1.5 z-50 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] p-3 flex flex-col gap-2',
-  columnList: 'flex flex-col gap-1',
-  columnItem: 'flex items-center gap-2 cursor-pointer text-[13px]',
-  columnItemLabel: 'flex-1',
-  pinBtn: 'bg-transparent border-0 cursor-pointer p-0 text-sm leading-none opacity-60',
-
-  viewsPanelRow: 'flex gap-2',
-  viewNameInput: 'flex-1 border border-[var(--color-border)] rounded-[var(--radius)] px-[10px] py-[5px] text-[13px]',
-  viewsList: 'flex flex-col gap-1',
-  viewItem: 'flex items-center gap-2',
-  viewNameBtn: 'bg-transparent border-0 cursor-pointer text-[13px] text-[var(--color-primary)] underline p-0 flex-1 text-left',
-  viewDeleteBtn: 'bg-transparent border-0 cursor-pointer text-[var(--color-muted)] text-sm p-0',
-
-  filterBar: 'flex gap-3 flex-wrap py-2 border-t border-[var(--color-border)]',
-  filterField: 'flex flex-col gap-0.5',
-  filterLabel: 'text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-[0.05em]',
-  filterInput: 'border border-[var(--color-border)] rounded-[var(--radius)] px-2 py-1 text-[13px] min-w-[120px]',
-
-  bulkBar: 'flex items-center gap-2.5 px-3 py-2 bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)] rounded-[var(--radius)] mb-1',
-  bulkCount: 'text-[13px] font-semibold',
-  bulkBtn: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-3 py-1 text-[13px] cursor-pointer',
-  bulkBtnDanger: 'bg-[var(--color-danger)] text-white border-0 rounded-[var(--radius)] px-3 py-1 text-[13px] cursor-pointer',
-  bulkClear: 'bg-transparent border-0 cursor-pointer text-[13px] text-[var(--color-muted)] ml-auto p-0',
-
-  tableWrap: 'overflow-x-auto border border-[var(--color-border)] rounded-[var(--radius)]',
-  table: 'w-full border-collapse text-sm',
-  thCheck: 'p-[10px_12px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] w-10 sticky top-0 z-[3]',
-  th: 'text-left px-[14px] py-[10px] bg-[var(--color-surface)] border-b-2 border-[var(--color-border)] font-semibold whitespace-nowrap select-none sticky top-0 z-[2]',
-  sortArrow: 'text-[var(--color-primary)] ml-0.5',
-  tr: 'border-b border-[var(--color-border)] transition-colors duration-100',
-  trSelected: 'bg-[color-mix(in_srgb,var(--color-primary)_6%,transparent)]',
-  tdCheck: 'p-[10px_12px]',
-  td: 'px-[14px] py-[10px] align-middle',
-  tdAction: 'p-[4px_8px] text-right',
-
-  emptyCell: 'p-0',
-  errorCell: 'text-center p-4 text-[var(--color-danger)] text-[13px]',
-
-  emptyState: 'flex flex-col items-center py-12 px-4 gap-3',
-  emptyIcon: 'text-[32px]',
-  emptyText: 'text-[var(--color-muted)] text-sm m-0',
-  retryBtn: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-[14px] py-[6px] text-[13px] cursor-pointer',
-  retryInlineBtn: 'bg-transparent border-0 text-[var(--color-primary)] underline cursor-pointer text-[13px] px-1 py-0',
-  ctaBtn: 'bg-[var(--color-primary)] text-[var(--color-primary-fg)] rounded-[var(--radius)] px-4 py-2 text-sm font-medium no-underline inline-block',
-
-  contextMenu: 'fixed bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_4px_16px_rgba(0,0,0,0.12)] z-[9998] min-w-[160px] flex flex-col overflow-hidden py-1',
-
-  menuBtn: 'bg-transparent border border-transparent rounded-[var(--radius)] px-2 py-0.5 cursor-pointer text-[18px] leading-none text-[var(--color-muted)]',
-  menu: 'absolute right-0 top-full mt-1 bg-[var(--color-bg)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-[0_4px_12px_rgba(0,0,0,0.1)] z-20 min-w-[140px] flex flex-col overflow-hidden',
-  menuItem: 'bg-transparent border-0 px-[14px] py-[9px] text-[13px] cursor-pointer text-left text-[var(--color-fg)]',
-  menuItemDanger: 'bg-transparent border-0 px-[14px] py-[9px] text-[13px] cursor-pointer text-left text-[var(--color-danger)]',
-
-  editInput: 'w-full border border-[var(--color-primary)] rounded-[var(--radius)] px-2 py-[3px] text-[13px] box-border',
-  editSelect: 'w-full border border-[var(--color-primary)] rounded-[var(--radius)] px-1.5 py-[3px] text-[13px] bg-[var(--color-bg)]',
-  editableCell: 'cursor-text block min-h-[20px] border-b border-dashed border-[var(--color-border)]',
-
-  footer: 'flex items-center gap-3 py-[10px] flex-wrap',
-  footerCount: 'text-[13px] text-[var(--color-muted)]',
-  footerLoading: 'text-[13px] text-[var(--color-muted)]',
-  loadMore: 'bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] px-[14px] py-[5px] text-[13px] cursor-pointer',
-
-  toastStack: 'fixed bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-[9999] pointer-events-none',
-  toast: 'flex items-center gap-3 bg-[var(--color-fg)] text-[var(--color-bg)] rounded-[var(--radius)] px-4 py-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.3)] min-w-[280px] pointer-events-auto',
-  toastLabel: 'flex-1 text-[13px]',
-  undoBtn: 'bg-white/20 border border-white/30 rounded-[var(--radius)] px-[10px] py-[3px] text-xs cursor-pointer text-inherit font-semibold',
-  dismissBtn: 'bg-transparent border-0 cursor-pointer text-inherit text-base p-0 leading-none opacity-60',
-};

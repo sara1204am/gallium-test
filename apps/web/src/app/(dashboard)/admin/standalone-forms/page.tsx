@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { StandaloneFormsClient } from './standalone-forms-client';
+import { fullWidthPage } from '@/components/full-width-page';
 
 export async function generateMetadata() {
   const t = await getTranslations('adminPages');
@@ -9,6 +10,7 @@ export async function generateMetadata() {
 
 export default async function AdminStandaloneFormsPage() {
   const t = await getTranslations('adminPages');
+  const tInt = await getTranslations('integrations.standaloneForms');
   return (
     <main style={styles.page}>
       <header style={styles.header}>
@@ -16,7 +18,7 @@ export default async function AdminStandaloneFormsPage() {
           <Link href="/">Gallium</Link> / Admin / {t('standaloneForms.breadcrumb')}
         </p>
         <h1 style={styles.title}>{t('standaloneForms.title')}</h1>
-        <p style={styles.sub}>{t('standaloneForms.subtitle')}</p>
+        <p style={styles.sub}>{tInt('subtitle')}</p>
       </header>
       <StandaloneFormsClient />
     </main>
@@ -24,7 +26,7 @@ export default async function AdminStandaloneFormsPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
+  page: fullWidthPage,
   header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   title: { margin: '4px 0 0', fontSize: 22, fontWeight: 600 },

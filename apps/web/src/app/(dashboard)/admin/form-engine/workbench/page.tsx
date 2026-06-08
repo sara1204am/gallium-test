@@ -1,20 +1,19 @@
-// Form Engine — workbench route.
+// Form Engine — Workbench route (spec §5).
 //
-// The form-authoring workbench: source-document upload, form list, ingest
-// pipeline, and per-form detail. Scoped to a component via the `component`
-// search-param (deep-linked from the dashboard component grid).
+// Thin server wrapper. The section chrome (breadcrumb + H1 + sub-nav) comes from
+// the parent `layout.tsx`; this page only mounts the interactive client
+// Workbench (service filter + upload + master-detail) into the content area.
+//
+// `Workbench` reads `?component` / `?service` via `useSearchParams`, which needs
+// a Suspense boundary in the App Router — so it is wrapped here.
 
-import { WorkbenchClient } from '@/components/form-engine/workbench/WorkbenchClient';
+import { Suspense } from 'react';
+import { Workbench } from '@/components/form-engine/workbench';
 
-export const metadata = { title: 'Workbench — Form Engine' };
-
-interface WorkbenchPageProps {
-  searchParams: Promise<{ component?: string }>;
-}
-
-export default async function FormEngineWorkbenchPage({
-  searchParams,
-}: WorkbenchPageProps) {
-  const { component } = await searchParams;
-  return <WorkbenchClient componentId={component ?? null} />;
+export default function AdminFormEngineWorkbenchPage() {
+  return (
+    <Suspense fallback={null}>
+      <Workbench />
+    </Suspense>
+  );
 }

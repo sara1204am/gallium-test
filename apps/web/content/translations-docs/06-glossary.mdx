@@ -1,0 +1,54 @@
+# Glossary
+
+The **Glossary** is the team's shared dictionary of domain terms. Every AI generation, validation, and tone check consults it, so a consistent glossary directly improves AI output quality.
+
+## What lives in the glossary
+
+Each glossary entry has:
+
+- A **source term** (English) — e.g. "beneficiary".
+- A **canonical translation per active language** — e.g. ES: "beneficiario", FR: "bénéficiaire".
+- A **part of speech** — noun / verb / adjective / phrase.
+- An **enforcement level** — `strict` (must match) or `preferred` (suggestion).
+- An optional **note** for the model — context, tone hints, anti-examples.
+
+Strict entries are enforced on every Save: a value that contains the source term but not the canonical translation fails validation with a `glossary_mismatch` reason.
+
+## AI build
+
+If your glossary is empty (or you want to seed a new language), open **Glossary → Build with AI**. The dialog asks for:
+
+- The target language.
+- Optional namespaces to scan (e.g. `beneficiaries.*` to surface domain terms first).
+- The maximum number of suggestions (defaults to 50).
+
+The model scans recent published values, extracts domain nouns and verbs, proposes a translation per term, and returns a confidence score. You accept entries one-by-one or in bulk.
+
+## Manual entries
+
+Use **Add entry** for terms the AI missed or for proper nouns (product names, partner organizations, legal status names). Mark them `strict` to ensure they never get retranslated.
+
+## Enforcement on save
+
+When you Save a translation, the **PlaceholderHint** banner at the bottom of the Edit panel shows any glossary issues:
+
+- Yellow: a `preferred` term differs from the canonical translation. Suggestion only — the save proceeds.
+- Red: a `strict` term differs. The save is blocked until you fix the value or relax the entry to `preferred`.
+
+The dialog **Apply glossary** auto-replaces the offending tokens with the canonical translation in one click.
+
+## Use in AI generation
+
+Every call to **Generate with AI**, **Suggestions**, or **Semantic validate** includes glossary entries that match tokens in the source value. The model is instructed to prefer the canonical translation. Strict entries are framed as hard constraints; preferred entries as soft hints.
+
+This is why building a glossary early pays off: subsequent generations need less manual editing.
+
+## Versioning
+
+Glossary entries are not versioned per-publish — they live in `translation_glossary_entry` and apply to all drafts going forward. Changes are audit-logged in `translation_glossary_change` so you can trace why a strict rule changed and by whom.
+
+## See also
+
+- [Using AI](03-using-ai.mdx)
+- [AI checks](07-ai-checks.mdx)
+- [Shared translations](05-shared-translations.mdx)

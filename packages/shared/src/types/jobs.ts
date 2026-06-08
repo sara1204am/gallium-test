@@ -41,7 +41,7 @@ export interface AgentJobResult {
   toolCalls?: { name: string; args: unknown; result: unknown }[];
 }
 
-// ─── Form Engine jobs ─────────────────────────────────────────────────────────
+// ─── Form Engine jobs (Phase 8b — async AI ingest pipeline) ─────────────────────
 
 export interface FormEngineAnalyzeJobData extends BaseJobData {
   /** MinIO object key for the uploaded source document. */

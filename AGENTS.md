@@ -67,3 +67,9 @@ Long-form context that the AI operational layer above does NOT capture (the *why
 - `docs/project-intelligence/business-tech-bridge.md` — domain-to-tech mapping table.
 
 Read these when starting fresh on a non-trivial change. Update them in the same PR that motivates the change (see `docs/README_FOR_HUMANS.md`).
+
+## CI/CD
+
+Deploy triggers on push to `master`. GitHub Actions builds Next.js in the CI runner (with `NEXT_PUBLIC_*` secrets baked in at build time), packages a tarball, SCPs it to `185.182.186.120`, and deploys via `docker cp` + PM2 inside `ga10-runtime-1`.
+
+**Full reference:** `docs/project-intelligence/ci-cd.md` — covers pipeline steps, GitHub secrets table, `NEXT_PUBLIC_*` build-time gotcha, bind-mount inode rules, NPM WebSocket config, PM2 env sourcing, worker tsx loader, and manual deploy instructions.

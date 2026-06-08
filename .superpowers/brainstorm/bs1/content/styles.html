@@ -1,0 +1,95 @@
+<h2>3 estilos de header/footer — ¿cuál vibra contigo?</h2>
+<p class="subtitle">Mockups con el <strong>color primario</strong> de ejemplo (azul #2563eb). En el reporte real, el color sale del tema del template. Cada mini-página muestra el header arriba, cuerpo de ejemplo y footer abajo. Hacé clic en el que más te guste (será el predeterminado); decime en el terminal qué ajustarías.</p>
+
+<style>
+  .pg { width: 200px; height: 283px; background:#fff; border:1px solid #e5e7eb; border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.08); margin:0 auto; overflow:hidden; display:flex; flex-direction:column; font-family:Inter,system-ui,sans-serif; }
+  .pg .body { flex:1; padding:12px 14px; display:flex; flex-direction:column; gap:7px; }
+  .ln { height:6px; border-radius:3px; background:#eef0f3; }
+  .ln.s { width:55%; } .ln.m { width:80%; } .ln.l { width:100%; }
+  .ln.t { height:9px; width:60%; background:#dfe3e8; margin-bottom:3px; }
+  .pri { color:#2563eb; } .bgpri{ background:#2563eb; } .fg{ color:#fff; }
+  .ftxt { font-size:7px; color:#9aa1ab; }
+</style>
+
+<div class="cards">
+
+  <!-- 1. BAND -->
+  <div class="card" data-choice="band" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f6f7f9; padding:18px;">
+      <div class="pg">
+        <div class="bgpri fg" style="padding:11px 14px; display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:11px; font-weight:700;">Reporte mensual</div>
+            <div style="font-size:7px; opacity:.85;">Subtítulo · 2026</div>
+          </div>
+          <div style="width:22px;height:22px;border:1.5px solid rgba(255,255,255,.7);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:7px;">LOGO</div>
+        </div>
+        <div class="body">
+          <div class="ln t"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div>
+          <div class="ln l" style="margin-top:6px;"></div><div class="ln m"></div>
+        </div>
+        <div style="border-top:2px solid #2563eb; padding:6px 14px; display:flex; justify-content:space-between;" class="ftxt">
+          <span>Generado el 02/06/2026</span><span>Página 1 / 3</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>1 · Banda corporativa</h3>
+      <p>Header con barra sólida en color primario, título blanco + logo. Footer con línea primaria fina, fecha y nº de página. Fuerte, institucional.</p>
+    </div>
+  </div>
+
+  <!-- 2. MINIMAL -->
+  <div class="card" data-choice="minimal" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f6f7f9; padding:18px;">
+      <div class="pg">
+        <div style="padding:12px 14px 9px;">
+          <div class="pri" style="font-size:12px; font-weight:700; letter-spacing:.2px;">Reporte mensual</div>
+          <div style="font-size:7px; color:#9aa1ab; margin-top:2px;">Subtítulo del reporte</div>
+          <div style="height:2px; width:38px; background:#2563eb; margin-top:7px; border-radius:2px;"></div>
+        </div>
+        <div class="body" style="padding-top:4px;">
+          <div class="ln t"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div>
+          <div class="ln l" style="margin-top:6px;"></div><div class="ln m"></div>
+        </div>
+        <div style="border-top:1px solid #e9ebef; padding:6px 14px; display:flex; justify-content:space-between;" class="ftxt">
+          <span>Mi Organización</span><span>02/06/2026 · Pág. 1/3</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>2 · Minimalista editorial</h3>
+      <p>Header blanco, título en color primario con regla de acento debajo. Footer en gris sutil con organización + fecha + página. Limpio, elegante.</p>
+    </div>
+  </div>
+
+  <!-- 3. SIDEBAR ACCENT -->
+  <div class="card" data-choice="accent" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f6f7f9; padding:18px;">
+      <div class="pg">
+        <div style="padding:11px 14px; display:flex; align-items:center; gap:9px; background:#f3f6fd;">
+          <div class="bgpri" style="width:4px; align-self:stretch; border-radius:2px;"></div>
+          <div style="flex:1;">
+            <div style="font-size:11px; font-weight:700; color:#1f2937;">Reporte mensual</div>
+            <div style="font-size:7px; color:#9aa1ab;">Subtítulo · 2026</div>
+          </div>
+          <div class="pri" style="font-size:8px; font-weight:700;">LOGO</div>
+        </div>
+        <div class="body">
+          <div class="ln t"></div><div class="ln l"></div><div class="ln m"></div><div class="ln l"></div><div class="ln s"></div>
+          <div class="ln l" style="margin-top:6px;"></div><div class="ln m"></div>
+        </div>
+        <div style="padding:7px 14px; display:flex; align-items:center; justify-content:center; gap:6px;" class="ftxt">
+          <span class="bgpri" style="width:3px;height:3px;border-radius:50%;"></span>
+          <span>Confidencial · Página 1 de 3</span>
+          <span class="bgpri" style="width:3px;height:3px;border-radius:50%;"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>3 · Acento lateral</h3>
+      <p>Header con barra vertical primaria a la izquierda, fondo tenue del primario, título + logo. Footer centrado con puntos de acento. Moderno, suave.</p>
+    </div>
+  </div>
+
+</div>

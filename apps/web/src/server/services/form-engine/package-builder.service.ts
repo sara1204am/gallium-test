@@ -1,99 +1,55 @@
 // Form Engine — package builder service.
 //
-// Produced by FE-3 (Form Engine → Gallium integration).
+// Builds a `FormEnginePackage` (the canonical publish artifact) from the
+// authoring tables: workbench forms + catalogs + services + i18n, scoped to a
+// project's active component.
 //
-// Builds a `FormEnginePackage` (the canonical publish artifact — PLAN §5,
-// integration-guide §4) from the authoring tables: workbench forms + catalogs
-// + services + i18n, scoped to a project's active component.
+// Restored + adapted from master `package-builder.service.ts`. The big change:
+// the new `fe_workbench_form.schema` column already holds the CANONICAL
+// authoring field list (`FieldElement[]` — `key`/`label`/`validators`/
+// `catalogCode`/`options`), not raw XLSForm rows. So the field walker is now a
+// canonical-shape lowering (extract i18n labels into the package i18n tree,
+// resolve inline choice lists, build `fieldUidMap` + `commonFieldRefs`) instead
+// of the old XLSForm `TYPE_MAP` translation. Section sentinels (`type:'title'`)
+// pass through; their `text` is recorded into the formSections i18n scope.
 //
-// Ported from casper-zn45/backend/src/routes/form-engine-author/build-package.ts.
-// DELIBERATELY DROPPED in this port (PLAN §5 — apply is in-process now):
-//   - the HTTP `/version` + `/package` + `If-Modified-Since` machinery;
-//   - `buildVersionInfo()` (a preflight for the dropped pull-sync endpoint);
-//   - the `lastModified` timestamp plumbing that fed `Last-Modified` headers.
-// `publish.service.ts` builds the package and applies it in the same process.
-//
-// IDENTITY RULE: `uid` (8-char hex) is the stable key everywhere — forms,
-// fields, catalogs, catalog items. `formId` / `serviceKey` / `code` are
-// display slugs and may change. The builder emits `fieldUidMap`
-// (`{ fieldUid: currentKey }`) and `commonFieldRefsUid`
-// (`{ formFieldUid: generalInfoFieldUid }`) so the consumer's apply step can
-// do rename-safe migration (integration-guide §6.3).
+// IDENTITY RULE: `uid` (8-char hex) is the stable key everywhere. `formId` /
+// `serviceKey` / `code` are display slugs and may change. The builder emits
+// `fieldUidMap` (`{ fieldUid: currentKey }`) and `commonFieldRefsUid`
+// (`{ formFieldUid: generalInfoFieldUid }`) so apply can do rename-safe
+// migration.
 //
 // The emitted package is validated against `formEnginePackageSchema` from
-// `@ga10/shared` before it is returned — there is exactly ONE canonical
-// package schema in the repo (see the reconciliation note in
-// `packages/shared/src/schemas/form-engine.ts`).
+// `@ga10/shared` before it is returned — the ONE canonical package schema.
 
-import type { Prisma, PrismaClient } from '@prisma/client';
 import {
   formEnginePackageSchema,
   type FieldElement,
   type FieldOption,
   type FormEnginePackage,
-  type FormEngineFormRole,
   type PackageCatalog,
   type PackageCatalogItem,
   type PackageForm,
   type PackageService,
 } from '@ga10/shared';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import type { RequestContext } from '../../http/context';
 import { ConflictError, NotFoundError, ValidationError } from '../../http/errors';
-import { validateSchemaExpressions, type ExpressionIssue } from './expression-eval';
-// FE-1 data-layer — authoring-table repositories.
-import { findProjectById } from '../../repositories/form-engine/project.repository';
-import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
-import { findServicesByProject } from '../../repositories/form-engine/service.repository';
 import { findCatalogsByProject } from '../../repositories/form-engine/catalog.repository';
+import { findProjectById } from '../../repositories/form-engine/project.repository';
+import { findServicesByProject } from '../../repositories/form-engine/service.repository';
+import { findWorkbenchFormsByProject } from '../../repositories/form-engine/workbench-form.repository';
+import { validateSchemaExpressions, type ExpressionIssue } from './expression-eval';
 
 type Tx = PrismaClient | Prisma.TransactionClient;
 
-// ─── Constants — mirror build-package.ts / package_v02.py ────────────────────
+// ─── Constants ───────────────────────────────────────────────────────────────
 
 /** Producer app version — informational only on the package envelope. */
 export const FORM_ENGINE_VERSION = '0.4.1';
 /** Package format version. Consumers pin against this. */
 export const PACKAGE_FORMAT = '0.4.1';
 const DEFAULT_LANG = 'en';
-
-/** XLSForm type → Gallium renderer type. Mirrors `TYPE_MAP`. */
-const TYPE_MAP: Record<string, string> = {
-  text: 'text',
-  textarea: 'textarea',
-  integer: 'number',
-  decimal: 'number',
-  number: 'number',
-  select_one: 'select',
-  select: 'select',
-  dropdown: 'select',
-  select_multiple: 'multiselect',
-  multiselect: 'multiselect',
-  checkbox: 'checkbox',
-  acknowledge: 'checkbox',
-  date: 'datetime',
-  datetime: 'datetime',
-  time: 'datetime',
-  dateTime: 'datetime',
-  note: 'message',
-  radio: 'radio',
-  rating: 'rating',
-  rich_text: 'editor',
-  editor: 'editor',
-  image: 'upload',
-  audio: 'upload',
-  video: 'upload',
-  file: 'upload',
-  upload: 'upload',
-  signature: 'upload',
-  photo: 'upload',
-  calculate: 'calculate',
-  hidden: 'hidden',
-};
-
-const SECTION_START_TYPES = new Set(['begin_section', 'begin_group']);
-const SECTION_END_TYPES = new Set(['end_section', 'end_group']);
-const REPEAT_START_TYPES = new Set(['begin_repeat']);
-const REPEAT_END_TYPES = new Set(['end_repeat']);
 const UID_RE = /^[0-9a-f]{8}$/;
 
 // ─── Result types ────────────────────────────────────────────────────────────
@@ -102,17 +58,13 @@ const UID_RE = /^[0-9a-f]{8}$/;
 export interface BuildPackageResult {
   /** The canonical, Zod-validated publish artifact. */
   pkg: FormEnginePackage;
-  /**
-   * Expression issues across all forms. Per the fail-safe policy
-   * (integration-guide §4.3.1) these are advisory — they do NOT block a
-   * publish; `publish.service.ts` records them in its result.
-   */
+  /** Expression issues across all forms — advisory; they do NOT block publish. */
   expressionIssues: ExpressionIssue[];
 }
 
-// ─── Helpers (mirror build-package.ts) ───────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/** Resolve a multilingual label dict to a single-language string. */
+/** Resolve a multilingual label dict (or plain string) to a single language. */
 function labelInLang(labelObj: unknown, lang: string): string {
   if (labelObj && typeof labelObj === 'object' && !Array.isArray(labelObj)) {
     const dict = labelObj as Record<string, unknown>;
@@ -128,7 +80,7 @@ function labelInLang(labelObj: unknown, lang: string): string {
   return labelObj == null ? '' : String(labelObj);
 }
 
-/** Lower-snake slug; identical semantics to the Python `_slugify`. */
+/** Lower-snake slug. */
 export function slugify(s: string): string {
   const cleaned = (s || '')
     .trim()
@@ -140,8 +92,7 @@ export function slugify(s: string): string {
 
 /**
  * Build a stable slug for a service's `serviceKey`. Picks the best non-`"x"`
- * slug across native name → English i18n → default-lang i18n → service id —
- * so all-Cyrillic service names don't collide on `"x"`.
+ * slug across native name → English i18n → default-lang i18n → service id.
  */
 export function serviceKey(
   svc: { name?: string | null; nameI18n?: unknown; id?: string },
@@ -160,11 +111,9 @@ export function serviceKey(
   return svc.id || 'svc';
 }
 
-const I18N_NAMESPACE = 'casper';
-const labelToKey = (name: string): string =>
-  `${I18N_NAMESPACE}.formFields.${name}`;
-const sectionToKey = (name: string): string =>
-  `${I18N_NAMESPACE}.formSections.${name}`;
+const I18N_NAMESPACE = 'forms';
+const labelToKey = (name: string): string => `${I18N_NAMESPACE}.formFields.${name}`;
+const sectionToKey = (name: string): string => `${I18N_NAMESPACE}.formSections.${name}`;
 const optionToKey = (fieldName: string, value: string): string =>
   `${I18N_NAMESPACE}.formFields.${fieldName}.options.${value}`;
 
@@ -177,10 +126,7 @@ interface FieldI18nScope {
   [scope: string]: Record<string, unknown>;
 }
 
-/**
- * Accumulator threaded through the field walker. One instance per package
- * build; `resetForm()` clears the per-form maps between forms.
- */
+/** Accumulator threaded through the field walker. One per package build. */
 class FieldContext {
   languages: string[];
   /** catalog_id → catalog `code` (slug). */
@@ -189,7 +135,6 @@ class FieldContext {
   commonRefs: Record<string, string> = {};
   commonRefsUid: Record<string, string> = {};
   fieldUidMap: Record<string, string> = {};
-  choiceListMeta: Record<string, { uid?: string; backfilled?: boolean }> = {};
   giNameToUid: Record<string, string> = {};
   giUidToName: Record<string, string> = {};
 
@@ -206,15 +151,10 @@ class FieldContext {
     this.commonRefs = {};
     this.commonRefsUid = {};
     this.fieldUidMap = {};
-    this.choiceListMeta = {};
   }
 }
 
-/**
- * Store a multilingual label in the per-language i18n accumulator. `key` is
- * the fully-qualified translation key (`casper.formFields.foo`); the leading
- * `casper.<scope>.` prefix is stripped before storing.
- */
+/** Store a multilingual label in the per-language i18n accumulator. */
 function recordLabel(
   ctx: FieldContext,
   scope: string,
@@ -235,47 +175,69 @@ function recordLabel(
   }
 }
 
-// ─── Choice / option transformers ────────────────────────────────────────────
+// ─── Options resolver ─────────────────────────────────────────────────────────
 
 interface OptionsResult {
   catalogCode: string | null;
   options: FieldOption[] | null;
 }
 
-function transformOptions(
+/**
+ * Resolve a leaf field's options. Preference order:
+ *   1. `catalogCode` / `catalogRef` → reference a shared catalog by slug;
+ *   2. inline `options` carried directly on the field;
+ *   3. a named inline `choiceList` on the form's `choiceLists` map.
+ */
+function resolveOptions(
   fld: Record<string, unknown>,
   choiceLists: Record<string, unknown>,
   ctx: FieldContext,
 ): OptionsResult {
-  // Preferred: catalog reference.
-  const catRef = fld.catalogRef;
-  if (typeof catRef === 'string' && catRef) {
-    const catCode = ctx.catalogSlugMap[catRef];
+  const catRef =
+    (typeof fld.catalogCode === 'string' && fld.catalogCode) ||
+    (typeof fld.catalogRef === 'string' && fld.catalogRef) ||
+    '';
+  if (catRef) {
+    const catCode = ctx.catalogSlugMap[catRef] ?? catRef;
     if (catCode) return { catalogCode: catCode, options: null };
-    // Unknown catalog ref — fall through to inline options if any.
   }
 
-  // Inline: look up the choice list name on the form.
+  const fieldName = typeof fld.key === 'string' ? fld.key : '';
+
+  // Inline `options` on the field.
+  if (Array.isArray(fld.options) && fld.options.length) {
+    const options: FieldOption[] = [];
+    for (const optRaw of fld.options) {
+      if (!optRaw || typeof optRaw !== 'object') continue;
+      const opt = optRaw as Record<string, unknown>;
+      const val = String(opt.value ?? '');
+      if (!val) continue;
+      const optKey = optionToKey(fieldName, val);
+      recordLabel(ctx, 'formFields', optKey, opt.label);
+      const entry: FieldOption = { value: val, label: optKey };
+      if (typeof opt.uid === 'string' && opt.uid) entry.uid = opt.uid;
+      if (typeof opt.score === 'number') entry.score = opt.score;
+      options.push(entry);
+    }
+    if (options.length) return { catalogCode: null, options };
+  }
+
+  // Named inline choice list.
   const clName = fld.choiceList;
-  if (
-    typeof clName === 'string' &&
-    clName &&
-    choiceLists &&
-    typeof choiceLists === 'object'
-  ) {
+  if (typeof clName === 'string' && clName && choiceLists && typeof choiceLists === 'object') {
     const cl = (choiceLists as Record<string, unknown>)[clName];
     if (Array.isArray(cl)) {
       const options: FieldOption[] = [];
-      const fieldName = typeof fld.name === 'string' ? fld.name : '';
       for (const optRaw of cl) {
         if (!optRaw || typeof optRaw !== 'object') continue;
         const opt = optRaw as Record<string, unknown>;
-        const val = String(opt.value ?? opt.name ?? '');
+        const val = String(opt.value ?? '');
         if (!val) continue;
         const optKey = optionToKey(fieldName, val);
         recordLabel(ctx, 'formFields', optKey, opt.label);
         const entry: FieldOption = { value: val, label: optKey };
         if (typeof opt.uid === 'string' && opt.uid) entry.uid = opt.uid;
+        if (typeof opt.score === 'number') entry.score = opt.score;
         options.push(entry);
       }
       if (options.length) return { catalogCode: null, options };
@@ -285,77 +247,26 @@ function transformOptions(
   return { catalogCode: null, options: null };
 }
 
-// ─── Validators / overrides / type resolver ──────────────────────────────────
+const CHOICE_TYPES = new Set(['select', 'multiselect', 'radio']);
 
-function buildValidators(
-  fld: Record<string, unknown>,
-): NonNullable<(FieldElement & { validators?: unknown })['validators']> {
-  const v: Record<string, unknown> = {};
-  if (fld.required) v.required = true;
-  const constraint = fld.constraint;
-  if (typeof constraint === 'string' && constraint.trim()) {
-    v.constraint = constraint.trim();
-    const cm = fld.constraintMessage;
-    if (cm && typeof cm === 'object') v.constraintMessage = cm;
-  }
-  const relevant = fld.relevant;
-  if (typeof relevant === 'string' && relevant.trim()) {
-    v.relevant = relevant.trim();
-  }
-  return v as never;
-}
-
-/** Apply per-form `commonFieldOverrides` — full-replacement semantics. */
-function applyCommonFieldOverrides(
-  fld: Record<string, unknown>,
-): Record<string, unknown> {
-  const overrides = fld.commonFieldOverrides;
-  if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
-    return fld;
-  }
-  const o = overrides as Record<string, unknown>;
-  const merged: Record<string, unknown> = { ...fld };
-  if ('label' in o && o.label != null) merged.label = o.label;
-  if ('hint' in o && o.hint != null) merged.hint = o.hint;
-  if ('required' in o) merged.required = o.required;
-  return merged;
-}
-
-function resolveChoiceZnType(xtype: string, appearance?: unknown): string {
-  if (xtype === 'dropdown') return 'select';
-  if (xtype === 'select_one') {
-    return appearance === 'minimal' ? 'select' : 'radio';
-  }
-  if (xtype === 'select_multiple') return 'multiselect';
-  return TYPE_MAP[xtype] ?? 'text';
-}
-
-/** Transform one raw authoring field into a package leaf field. */
+/** Transform one canonical authoring leaf field into a package leaf field. */
 function transformLeaf(
   fldRaw: Record<string, unknown>,
   choiceLists: Record<string, unknown>,
   ctx: FieldContext,
 ): FieldElement | null {
-  const fld = applyCommonFieldOverrides(fldRaw);
-  const xtype = typeof fld.type === 'string' ? fld.type : 'text';
-  const name = typeof fld.name === 'string' ? fld.name : '';
+  const type = typeof fldRaw.type === 'string' ? fldRaw.type : 'text';
+  const name = typeof fldRaw.key === 'string' ? fldRaw.key : '';
   if (!name) return null;
 
-  const znType =
-    xtype === 'select_one' || xtype === 'select_multiple' || xtype === 'dropdown'
-      ? resolveChoiceZnType(xtype, fld.appearance)
-      : (TYPE_MAP[xtype] ?? 'text');
-
   const labelKey = labelToKey(name);
-  recordLabel(ctx, 'formFields', labelKey, fld.label);
+  recordLabel(ctx, 'formFields', labelKey, fldRaw.label);
 
-  const fuid = typeof fld.uid === 'string' ? fld.uid : '';
+  const fuid = typeof fldRaw.uid === 'string' ? fldRaw.uid : '';
   if (fuid) ctx.fieldUidMap[fuid] = name;
 
-  // commonFieldRef dual-shape — emit BOTH legacy name-keyed and new
-  // uid-keyed variants. `cfr` may already be a UID (post-v0.3 migration) or
-  // still a name on never-migrated forms.
-  const cfr = fld.commonFieldRef;
+  // commonFieldRef dual-shape — emit BOTH legacy name-keyed + uid-keyed.
+  const cfr = fldRaw.commonFieldRef;
   if (typeof cfr === 'string' && cfr) {
     if (UID_RE.test(cfr)) {
       const cfrName = ctx.giUidToName[cfr] ?? cfr;
@@ -370,30 +281,31 @@ function transformLeaf(
     }
   }
 
-  // Message (XLSForm `note`) — display-only element, `text` not `label`.
-  if (znType === 'message') {
+  // Display-only message — carries `text`, not `label`.
+  if (type === 'message') {
+    const textKey = labelToKey(name);
+    recordLabel(ctx, 'formFields', textKey, fldRaw.text ?? fldRaw.label);
     const msg: Record<string, unknown> = {
       type: 'message',
       key: name,
-      text: labelKey,
-      severity: 'info',
+      text: textKey,
+      severity: typeof fldRaw.severity === 'string' ? fldRaw.severity : 'info',
     };
     if (fuid) msg.uid = fuid;
     return msg as unknown as FieldElement;
   }
 
-  const out: Record<string, unknown> = {
-    type: znType,
-    key: name,
-    label: labelKey,
-  };
+  const out: Record<string, unknown> = { type, key: name, label: labelKey };
   if (fuid) out.uid = fuid;
 
-  const validators = buildValidators(fld);
-  if (Object.keys(validators).length) out.validators = validators;
+  // Validators pass through (canonical shape already nests them).
+  const validators = fldRaw.validators;
+  if (validators && typeof validators === 'object' && Object.keys(validators).length) {
+    out.validators = validators;
+  }
 
-  if (znType === 'select' || znType === 'multiselect' || znType === 'radio') {
-    const opt = transformOptions(fld, choiceLists, ctx);
+  if (CHOICE_TYPES.has(type)) {
+    const opt = resolveOptions(fldRaw, choiceLists, ctx);
     if (opt.catalogCode) {
       out.catalogCode = opt.catalogCode;
     } else if (opt.options) {
@@ -401,76 +313,73 @@ function transformLeaf(
     }
   }
 
-  if (znType === 'number') {
-    if (xtype === 'integer') {
-      out.step = 1;
-      out.maxFractionDigits = 0;
-    } else if (xtype === 'decimal') {
-      out.maxFractionDigits = 4;
-    }
+  // Pass-through scalar shape hints carried on the canonical field.
+  for (const k of [
+    'step',
+    'maxFractionDigits',
+    'showTime',
+    'maxSize',
+    'formats',
+    'calculation',
+    'default',
+    'linkedColumnKey',
+    'dependsOn',
+    'pdf',
+    'deprecated',
+    'deprecatedAt',
+    'deprecatedReason',
+  ] as const) {
+    const v = fldRaw[k];
+    if (v !== undefined && v !== null && v !== '') out[k] = v;
   }
-
-  if (znType === 'datetime') {
-    if (xtype === 'datetime' || xtype === 'dateTime' || xtype === 'time') {
-      out.showTime = true;
-    }
-  }
-
-  if (znType === 'upload' && xtype === 'signature') {
-    out.maxSize = 2 * 1024 * 1024;
-    out.formats = ['image/png', 'image/jpeg'];
-  }
-
-  const calc = fld.calculation;
-  if (typeof calc === 'string' && calc.trim()) out.calculation = calc.trim();
-  const dflt = fld.default;
-  if (dflt !== null && dflt !== undefined && dflt !== '') out.default = dflt;
-  if (xtype === 'hidden' || znType === 'hidden') out.hidden = true;
-  if ((xtype === 'calculate' || znType === 'calculate') && out.hidden === undefined) {
+  if (fldRaw.hidden === true || type === 'hidden' || type === 'calculate') {
     out.hidden = true;
   }
-  if (fld.hidden === true) out.hidden = true;
 
   return out as unknown as FieldElement;
 }
 
-/** Walk a raw `fields[]` array, emitting leaf fields + section sentinels. */
+/** Walk a canonical `schema[]`, emitting leaf fields + section sentinels. */
 function transformFieldsArray(
   rawFields: unknown[],
   choiceLists: Record<string, unknown>,
   ctx: FieldContext,
 ): FieldElement[] {
   const out: FieldElement[] = [];
-
   for (const fldRaw of rawFields) {
     if (!fldRaw || typeof fldRaw !== 'object') continue;
     const fld = fldRaw as Record<string, unknown>;
-    const xtype = typeof fld.type === 'string' ? fld.type : '';
 
-    if (SECTION_START_TYPES.has(xtype) || REPEAT_START_TYPES.has(xtype)) {
-      const sectionName = typeof fld.name === 'string' ? fld.name : 'section';
+    if (fld.type === 'title') {
+      const text = typeof fld.text === 'string' ? fld.text : '';
+      // Section sentinels are keyed by a slug of their default-lang text.
+      const sectionName = slugify(labelInLang(text, DEFAULT_LANG) || 'section');
       const sectionKey = sectionToKey(sectionName);
-      recordLabel(ctx, 'formSections', sectionKey, fld.label);
+      recordLabel(ctx, 'formSections', sectionKey, text);
       out.push({ type: 'title', text: sectionKey, style: 'section' });
-      continue;
-    }
-
-    // Section/repeat END markers are dropped — sections are flat sentinels.
-    if (SECTION_END_TYPES.has(xtype) || REPEAT_END_TYPES.has(xtype)) {
       continue;
     }
 
     const leaf = transformLeaf(fld, choiceLists, ctx);
     if (leaf) out.push(leaf);
   }
-
   return out;
 }
 
 // ─── Catalog transformer ─────────────────────────────────────────────────────
 
+interface CatalogReadRow {
+  id: string;
+  name: string;
+  uid: string | null;
+  options: unknown[];
+  editable: boolean;
+  title: string | null;
+  note: string | null;
+}
+
 function buildCatalogEntry(
-  cat: CatalogRow,
+  cat: CatalogReadRow,
   languages: string[],
 ): { entry: PackageCatalog; i18n: Record<string, Record<string, string>> } {
   const slug = slugify(cat.name ?? '');
@@ -508,33 +417,10 @@ function buildCatalogEntry(
     editable: cat.editable == null ? true : !!cat.editable,
     items,
   };
-  if (typeof cat.title === 'string' && cat.title.trim()) {
-    entry.title = cat.title.trim();
-  }
-  if (typeof cat.note === 'string' && cat.note.trim()) {
-    entry.note = cat.note.trim();
-  }
+  if (typeof cat.title === 'string' && cat.title.trim()) entry.title = cat.title.trim();
+  if (typeof cat.note === 'string' && cat.note.trim()) entry.note = cat.note.trim();
 
   return { entry, i18n: catI18n };
-}
-
-// ─── Authoring-table reads — wired to FE-1 repositories ──────────────────────
-//
-// FE-1 owns `apps/web/src/server/repositories/form-engine/*`. The builder
-// reads through those repositories — they each accept a `Tx` first arg and a
-// component-scope filter, so the build can run inside `publish`'s transaction.
-//
-// `CatalogRow` is the local read shape the catalog transformer expects; it is
-// adapted from FE-1's `FormEngineCatalog` DTO.
-
-interface CatalogRow {
-  id: string;
-  name: string;
-  uid: string | null;
-  options: unknown[];
-  editable: boolean;
-  title: string | null;
-  note: string | null;
 }
 
 // ─── Public entry point ──────────────────────────────────────────────────────
@@ -543,10 +429,8 @@ interface CatalogRow {
  * Build the full Form Engine package for `projectId`, scoped to its active
  * component. Pure read — no writes. Throws:
  *   - `NotFoundError` if the project does not exist;
- *   - `ConflictError` (409 — integration-guide §5.5) if the project has no
- *     active component set;
- *   - `ValidationError` if the emitted package fails `formEnginePackageSchema`
- *     (a builder bug — should never happen for valid authoring data).
+ *   - `ConflictError` (409) if the project has no active component set;
+ *   - `ValidationError` if the emitted package fails `formEnginePackageSchema`.
  *
  * Pass an explicit `tx` to build inside an existing transaction (used by
  * `publish.service.ts` so build + apply share one snapshot).
@@ -559,10 +443,7 @@ export async function buildPackage(
   const proj = await findProjectById(tx, projectId);
   if (!proj) throw new NotFoundError('form_engine_project_not_found');
 
-  // Resolve the project language list (defaultLanguage always included).
-  let languages: string[] = proj.languages.length
-    ? proj.languages.slice()
-    : [DEFAULT_LANG];
+  let languages: string[] = proj.languages.length ? proj.languages.slice() : [DEFAULT_LANG];
   const defaultLang = proj.defaultLanguage || DEFAULT_LANG;
   if (defaultLang && !languages.includes(defaultLang)) {
     languages = [defaultLang, ...languages];
@@ -582,25 +463,21 @@ export async function buildPackage(
     findCatalogsByProject(tx, projectId, activeCid),
   ]);
 
-  // Adapt the FE-1 DTOs to the builder's internal read shapes.
+  // Adapt the FE DTOs to the builder's internal read shapes.
   const forms = formDtos.map((f) => ({
     id: f.id,
     formId: f.formId,
     title: f.title,
     titleI18n: (f.titleI18n ?? {}) as Record<string, string>,
     uid: f.uid ?? '',
-    fields: f.fields as unknown[],
+    schema: f.schema as unknown[],
     choiceLists: f.choiceLists as Record<string, unknown>,
-    choiceListMeta: f.choiceListMeta as Record<
-      string,
-      { uid?: string; backfilled?: boolean }
-    >,
     componentId: f.componentId,
     role: f.role,
     serviceIds: f.serviceIds,
   }));
   const services = serviceDtos;
-  const catalogs: CatalogRow[] = catalogDtos.map((c) => ({
+  const catalogs: CatalogReadRow[] = catalogDtos.map((c) => ({
     id: c.id,
     name: c.name,
     uid: c.uid,
@@ -617,7 +494,7 @@ export async function buildPackage(
 
   const fieldCtx = new FieldContext(languages, catalogSlugMap);
 
-  // Service groupings — the authoritative N:N matrix (integration-guide §5.1).
+  // Service groupings — the authoritative N:N matrix.
   const svcForms: Record<string, string[]> = {};
   for (const f of forms) {
     for (const sid of f.serviceIds) {
@@ -625,13 +502,10 @@ export async function buildPackage(
       svcForms[sid].push(f.formId);
     }
   }
-  let keepServices = services.filter(
-    (s) => svcForms[s.id]?.length || s.isDefault,
-  );
+  let keepServices = services.filter((s) => svcForms[s.id]?.length || s.isDefault);
   if (!keepServices.length) keepServices = services;
 
-  // Per-component General-Information field maps (for the dual-shape
-  // commonFieldRef translation in both directions).
+  // Per-component General-Information field maps (dual-shape commonFieldRef).
   const giNameToUidPerCmp: Record<string, Record<string, string>> = {};
   const giUidToNamePerCmp: Record<string, Record<string, string>> = {};
   for (const f of forms) {
@@ -640,12 +514,12 @@ export async function buildPackage(
     if (!cmp) continue;
     const n2u: Record<string, string> = {};
     const u2n: Record<string, string> = {};
-    for (const fldRaw of f.fields) {
+    for (const fldRaw of f.schema) {
       if (!fldRaw || typeof fldRaw !== 'object') continue;
       const fld = fldRaw as Record<string, unknown>;
-      if (typeof fld.name === 'string' && typeof fld.uid === 'string') {
-        n2u[fld.name] = fld.uid;
-        u2n[fld.uid] = fld.name;
+      if (typeof fld.key === 'string' && typeof fld.uid === 'string') {
+        n2u[fld.key] = fld.uid;
+        u2n[fld.uid] = fld.key;
       }
     }
     giNameToUidPerCmp[cmp] = n2u;
@@ -657,12 +531,11 @@ export async function buildPackage(
   const expressionIssues: ExpressionIssue[] = [];
   for (const f of forms) {
     fieldCtx.resetForm();
-    fieldCtx.choiceListMeta = f.choiceListMeta;
     const cmp = f.componentId ?? '';
     fieldCtx.giNameToUid = giNameToUidPerCmp[cmp] ?? {};
     fieldCtx.giUidToName = giUidToNamePerCmp[cmp] ?? {};
 
-    const schema = transformFieldsArray(f.fields, f.choiceLists, fieldCtx);
+    const schema = transformFieldsArray(f.schema, f.choiceLists, fieldCtx);
 
     // Form-title i18n.
     for (const lang of languages) {
@@ -696,7 +569,6 @@ export async function buildPackage(
       fieldUidMap: { ...fieldCtx.fieldUidMap },
     });
 
-    // Fail-safe expression validation — advisory only (§4.3.1).
     expressionIssues.push(...validateSchemaExpressions(f.uid, schema));
   }
 
@@ -709,8 +581,7 @@ export async function buildPackage(
     catalogEntries.push(entry);
     for (const lang of languages) {
       catalogLabelI18n[lang] ??= {};
-      const bucket = catalogLabelI18n[lang];
-      Object.assign(bucket, i18n[lang] ?? {});
+      Object.assign(catalogLabelI18n[lang], i18n[lang] ?? {});
     }
   }
 
@@ -755,16 +626,8 @@ export async function buildPackage(
       const entry = serviceEntries[i];
       if (!svc || !entry) continue;
       const nameLang = svcLangValue(svc.nameI18n, lang, entry.name);
-      const tabLang = svcLangValue(
-        svc.tabLabelI18n,
-        lang,
-        entry.tabLabel || nameLang,
-      );
-      const descLang = svcLangValue(
-        svc.descriptionI18n,
-        lang,
-        entry.description ?? '',
-      );
+      const tabLang = svcLangValue(svc.tabLabelI18n, lang, entry.tabLabel || nameLang);
+      const descLang = svcLangValue(svc.descriptionI18n, lang, entry.description ?? '');
       svcScope[entry.serviceKey] = {
         label: nameLang,
         description: descLang,
@@ -788,7 +651,7 @@ export async function buildPackage(
     };
   }
 
-  // Duplicate-formId warning (do NOT dedupe — just flag; integration-guide §4.6).
+  // Duplicate-formId warning (do NOT dedupe — just flag).
   const seen: Record<string, number> = {};
   for (const fe of formEntries) {
     if (fe.formId) seen[fe.formId] = (seen[fe.formId] ?? 0) + 1;
@@ -813,7 +676,7 @@ export async function buildPackage(
     ...(dupFormIds.length ? { _warnings: { duplicateFormIds: dupFormIds } } : {}),
   };
 
-  // Validate against the ONE canonical package schema (PLAN §5, risk R4).
+  // Validate against the ONE canonical package schema.
   const parsed = formEnginePackageSchema.safeParse(pkg);
   if (!parsed.success) {
     throw new ValidationError({

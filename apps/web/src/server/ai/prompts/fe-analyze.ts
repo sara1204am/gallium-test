@@ -1,17 +1,18 @@
 // P-FE-1 — Form Engine Document → Schema (Analyze).
 //
-// Heavy AI surface run as a BullMQ worker job (form-engine-analyze.job.ts).
-// Document text is extracted by mammoth (DOCX), pdf-parse (PDF), or sharp
-// (images + OCR pre-pass) BEFORE this prompt is called; the `documentText`
-// parameter holds the extracted plain text (or base64 image data).
+// Heavy AI surface run as a BullMQ worker job (apps/worker/src/jobs/
+// form-engine-analyze.job.ts). Document text is extracted by mammoth (DOCX),
+// pdf-parse (PDF), or sharp (images, sent as a vision data-URL) BEFORE this
+// prompt is called; `documentText` holds the extracted plain text (image
+// documents send an empty `documentText` plus the base64 image content).
 //
-// Model: Opus-class (forge-extract precedent, G09).
-// Output: validated against `formEngineSchemaOutputSchema` from @ga10/shared.
+// The actual model/provider is resolved at call time from the unified AI
+// config (`AI_KEY`/`AI_BASE_URL`/`AI_MODEL`) — `meta.model` below is
+// documentation only and is NOT passed to the SDK (see the worker job).
 //
-// Prompt text ported verbatim from the original form-engine prompt.py. Because the
-// standalone prompt.py is not in-tree, the text below reproduces the
-// intent captured in the integration-guide §4 spec and the Casper source
-// docstring commentary.
+// Output: validated against `outputSchema` (re-exported to the worker), then
+// `normalizeFieldElements` coerces top-level validation flags to the canonical
+// `validators`-nested LeafField shape before persisting.
 import { z } from 'zod';
 
 export const systemPrompt = `
@@ -85,8 +86,7 @@ export function userPrompt(input: AnalyzeInput): string {
       ? `\nProject languages: ${input.projectLanguages.join(', ')}. Default language: ${input.defaultLanguage}.`
       : '';
   return `
-Source document (${input.mimeType}):
-${langHint}
+Source document (${input.mimeType}):${langHint}
 
 --- DOCUMENT TEXT START ---
 ${input.documentText.slice(0, 40_000)}
@@ -97,6 +97,8 @@ Analyse the document above and return the JSON schema as specified.
 }
 
 // Output Zod schema — validated in the worker before persisting to the DB.
+// The model emits validation flags (required/constraint/relevant/…) at the top
+// level; the worker's `normalizeFieldElements` coerces them under `validators`.
 const fieldElementSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('title'),
@@ -139,7 +141,8 @@ export type AnalyzeOutput = z.infer<typeof outputSchema>;
 export const meta = {
   surface: 'form-engine-analyze',
   promptId: 'P-FE-1',
-  // Opus-class per PLAN §8 (same class as forge-extract P19 / G09 precedent).
+  // Documentation only — the worker resolves the real model from AI_MODEL.
+  // A vision-capable model is required for image documents.
   model: 'claude-opus-4-7',
   maxInputTokens: 40_000,
   maxOutputTokens: 8_000,

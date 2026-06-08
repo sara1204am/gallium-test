@@ -31,9 +31,24 @@ vi.mock('@/lib/api/office', () => ({
   createOffice: vi.fn(),
   updateOffice: vi.fn(),
   getOffice: vi.fn(),
+  listOffices: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
+  fillOfficeGps: vi.fn(),
+  standardizeOfficeAddress: vi.fn(),
+}));
+
+// The form reads office types from this module; keep the real implementation.
+vi.mock('@/context/ToastContext', () => ({
+  useToast: () => ({
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    undo: vi.fn(),
+  }),
 }));
 
 import * as api from '@/lib/api/office';
+import type { OfficeRow } from '@/lib/api/office';
 import { OfficeForm } from './OfficeForm';
 
 afterEach(() => {
@@ -96,6 +111,10 @@ describe('OfficeForm', () => {
       icon: null,
       countryCt: null,
       address: null,
+      addressStreet: null,
+      addressPostalCode: null,
+      addressCity: null,
+      addressCountry: null,
       regionCt: null,
       cityCt: null,
       gpsCoordinates: null,
@@ -103,11 +122,11 @@ describe('OfficeForm', () => {
       phone: null,
       notes: null,
       officeDependencyId: null,
-      softDelete: null,
+      softDelete: false,
       status: true,
-      objectField: null,
+      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
-    };
+    } satisfies OfficeRow;
     vi.mocked(api.createOffice).mockResolvedValue(fakeOffice);
 
     renderForm(<OfficeForm mode="create" onDone={onDone} />);
@@ -144,22 +163,26 @@ describe('OfficeForm', () => {
       id: 'off-2',
       code: 'BRANCH',
       name: 'Branch Office',
-      typeId: 'type-a',
+      typeId: null, // TODO(phase4): use OfficeType enum value
       icon: '🏢',
       countryCt: 'US',
       address: '123 Main St',
+      addressStreet: null,
+      addressPostalCode: null,
+      addressCity: null,
+      addressCountry: null,
       regionCt: 'CA',
       cityCt: 'San Francisco',
       gpsCoordinates: '37.77,-122.42',
-      hours: '9-18',
+      hours: null, // TODO(phase4): use OperatingHours[]
       phone: '+1-555-0001',
       notes: 'Main branch',
       officeDependencyId: null,
-      softDelete: null,
+      softDelete: false,
       status: true,
-      objectField: null,
+      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
-    };
+    } satisfies OfficeRow;
     vi.mocked(api.getOffice).mockResolvedValue(officeData);
 
     renderForm(<OfficeForm mode="edit" id="off-2" onDone={vi.fn()} />);
@@ -178,6 +201,10 @@ describe('OfficeForm', () => {
       icon: null,
       countryCt: null,
       address: null,
+      addressStreet: null,
+      addressPostalCode: null,
+      addressCity: null,
+      addressCountry: null,
       regionCt: null,
       cityCt: null,
       gpsCoordinates: null,
@@ -185,11 +212,11 @@ describe('OfficeForm', () => {
       phone: null,
       notes: null,
       officeDependencyId: null,
-      softDelete: null,
+      softDelete: false,
       status: true,
-      objectField: null,
+      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
-    };
+    } satisfies OfficeRow;
     vi.mocked(api.getOffice).mockResolvedValue(officeData);
     vi.mocked(api.updateOffice).mockResolvedValue({ ...officeData, name: 'Branch 2 Updated' });
 

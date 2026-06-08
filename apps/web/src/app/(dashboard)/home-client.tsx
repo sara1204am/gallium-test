@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -9,7 +9,6 @@ import { me } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { listBeneficiaries } from '@/lib/api/beneficiary';
 import { listNotifications } from '@/lib/api/notifications';
-import { listForms } from '@/lib/api/forms';
 import { listOffices } from '@/lib/api/office';
 import { RecentItems } from '@/components/RecentItems/RecentItems';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -19,11 +18,11 @@ type QuickLink = { href: string; icon: string; labelKey: string };
 const QUICK_LINKS: QuickLink[] = [
   { href: '/beneficiaries', icon: 'pi pi-users', labelKey: 'beneficiaries' },
   { href: '/dms', icon: 'pi pi-folder-open', labelKey: 'documents' },
-  { href: '/forms', icon: 'pi pi-file-edit', labelKey: 'forms' },
   { href: '/reports', icon: 'pi pi-chart-bar', labelKey: 'reports' },
-  { href: '/offices', icon: 'pi pi-building', labelKey: 'offices' },
-  { href: '/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
+  { href: '/admin/offices', icon: 'pi pi-building', labelKey: 'offices' },
+  { href: '/admin/catalogs', icon: 'pi pi-tag', labelKey: 'catalogs' },
   { href: '/library', icon: 'pi pi-book', labelKey: 'library' },
+  { href: '/admin/form-engine', icon: 'pi pi-pencil', labelKey: 'formEngine' },
   { href: '/ai', icon: 'pi pi-star', labelKey: 'aiAgent' },
 ];
 
@@ -43,6 +42,10 @@ export function HomeClient() {
   const tCommon = useTranslations('common');
   const router = useRouter();
   const meQuery = useQuery({ queryKey: ['me'], queryFn: me });
+  // Prevent the redirect from firing more than once per mount even if rawUser
+  // or router change reference due to TanStack Query background refetches or
+  // React StrictMode double-invoking effects.
+  const hasNavigatedRef = useRef(false);
 
   const rawUser = meQuery.data?.user;
   const user =
@@ -68,12 +71,6 @@ export function HomeClient() {
     enabled: !!user,
   });
 
-  const formsQuery = useQuery({
-    queryKey: ['forms', 'count'],
-    queryFn: () => listForms(),
-    enabled: !!user,
-  });
-
   const officesQuery = useQuery({
     queryKey: ['offices', 'count'],
     queryFn: () => listOffices({ limit: 1 }),
@@ -87,10 +84,17 @@ export function HomeClient() {
   });
 
   useEffect(() => {
+    if (hasNavigatedRef.current) return;
     if (rawUser) {
-      if (!rawUser.staffConsentAcceptedAt) router.replace('/consent?next=/');
-      else if (!rawUser.firstLoginCompletedAt) router.replace('/welcome');
+      if (!rawUser.staffConsentAcceptedAt) {
+        hasNavigatedRef.current = true;
+        router.replace('/consent?next=/');
+      } else if (!rawUser.firstLoginCompletedAt) {
+        hasNavigatedRef.current = true;
+        router.replace('/welcome');
+      }
     } else if (meQuery.error instanceof ApiError && meQuery.error.status === 401) {
+      hasNavigatedRef.current = true;
       router.replace('/login');
     }
   }, [rawUser, meQuery.error, router]);
@@ -122,17 +126,9 @@ export function HomeClient() {
       loading: notificationsQuery.isLoading,
     },
     {
-      key: 'forms',
-      icon: 'pi pi-file-edit',
-      href: '/forms',
-      label: t('statsForms'),
-      value: formsQuery.data?.items?.length !== undefined ? String(formsQuery.data.items.length) : '\u2014',
-      loading: formsQuery.isLoading,
-    },
-    {
       key: 'offices',
       icon: 'pi pi-building',
-      href: '/offices',
+      href: '/admin/offices',
       label: t('statsOffices'),
       value: officesQuery.data?.total !== undefined ? String(officesQuery.data.total) : '\u2014',
       loading: officesQuery.isLoading,
@@ -140,7 +136,7 @@ export function HomeClient() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10">
+    <div className="px-5 py-10">
       {error && (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {t('loadError', { error })}
@@ -162,7 +158,7 @@ export function HomeClient() {
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {stats.map((s) => (
               <Link
                 key={s.key}
@@ -289,7 +285,7 @@ export function HomeClient() {
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{t('recent')}</h2>
             </div>
             <div className="px-4 py-3">
-              <RecentItems emptyMessage={t('noRecentItems')} clearLabel={t('clearAll')} />
+              <RecentItems emptyMessage={t('noRecentItems')} clearLabel={tCommon('clearAll')} />
             </div>
           </div>
 

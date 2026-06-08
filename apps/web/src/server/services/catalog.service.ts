@@ -12,6 +12,8 @@ import {
   softDeleteCatalog,
   addCatalogDependency,
   removeCatalogDependency,
+  reorderCatalogTree,
+  findCatalogOverlap,
   findItemsByCatalog,
   findItemById,
   checkItemCodeExists,
@@ -42,6 +44,28 @@ async function requireCatalogAdmin(ctx: RequestContext): Promise<void> {
   if (!ctx.user) throw new ForbiddenError();
   const can = await enforce(ctx.user.roles, 'catalog:*', 'admin');
   if (!can) throw new ForbiddenError('catalog_admin_denied');
+}
+
+// ─── Structural dependency mirroring ───────────────────────────────────────────
+
+/**
+ * Mirror the structural tree parent (`parentCatalogId`) into the runtime
+ * `catalog_dependency` DAG used by cascading selects. Removes the old edge
+ * (if any) and adds the new one (if any, and not self-referential).
+ */
+async function syncStructuralDependency(
+  ctx: RequestContext,
+  childId: string,
+  oldParentId: string | null,
+  newParentId: string | null,
+): Promise<void> {
+  if (oldParentId === newParentId) return;
+  if (oldParentId) {
+    await removeCatalogDependency(ctx.prisma, childId, oldParentId);
+  }
+  if (newParentId && newParentId !== childId) {
+    await addCatalogDependency(ctx.prisma, childId, newParentId);
+  }
 }
 
 // ─── Catalog CRUD ─────────────────────────────────────────────────────────────
@@ -79,6 +103,9 @@ export interface CatalogCreateInput {
   description?: string;
   descriptionTranslations?: Record<string, string>;
   officeId?: string;
+  parentCatalogId?: string | null;
+  sortOrder?: number;
+  icon?: string | null;
   sourceLang?: string;
 }
 
@@ -125,6 +152,9 @@ export async function createCatalogService(
   }
 
   const row = await createCatalog(ctx.prisma, dbInput);
+  if (input.parentCatalogId) {
+    await syncStructuralDependency(ctx, row.id, null, input.parentCatalogId);
+  }
   ctx.logger.info({ id: row.id, code: row.code }, 'catalog.create');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
   return row;
@@ -136,6 +166,9 @@ export interface CatalogUpdateInput {
   description?: string;
   descriptionTranslations?: Record<string, string>;
   officeId?: string | null;
+  parentCatalogId?: string | null;
+  sortOrder?: number;
+  icon?: string | null;
   sourceLang?: string;
 }
 
@@ -147,6 +180,7 @@ export async function updateCatalogService(
   await requireCatalogAdmin(ctx);
   const existing = await findCatalogById(ctx.prisma, id);
   if (!existing) throw new NotFoundError(`Catalog ${id} not found`);
+  const oldParent = existing.parentCatalogId;
 
   const { sourceLang, ...dbInput } = input;
 
@@ -182,6 +216,9 @@ export async function updateCatalogService(
   }
 
   const row = await updateCatalog(ctx.prisma, id, dbInput);
+  if ('parentCatalogId' in input) {
+    await syncStructuralDependency(ctx, id, oldParent, input.parentCatalogId ?? null);
+  }
   ctx.logger.info({ id, changes: Object.keys(input) }, 'catalog.update');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
   return row;
@@ -244,6 +281,42 @@ export async function removeDependencyService(
   await requireCatalogAdmin(ctx);
   await removeCatalogDependency(ctx.prisma, childId, parentId);
   ctx.logger.info({ childId, parentId }, 'catalog.removeDep');
+}
+
+// ─── Tree / structure ───────────────────────────────────────────────────────────
+
+export async function reorderCatalogTreeService(
+  ctx: RequestContext,
+  nodes: Array<{ id: string; parentCatalogId: string | null; sortOrder: number }>,
+): Promise<number> {
+  await requireCatalogAdmin(ctx);
+
+  // Mirror any parent changes into the runtime dependency DAG before applying
+  // the structural reorder.
+  for (const node of nodes) {
+    const existing = await findCatalogById(ctx.prisma, node.id);
+    if (!existing) continue;
+    if (existing.parentCatalogId !== node.parentCatalogId) {
+      await syncStructuralDependency(ctx, node.id, existing.parentCatalogId, node.parentCatalogId);
+    }
+  }
+
+  const updated = await reorderCatalogTree(ctx.prisma, nodes);
+  ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  ctx.logger.info({ count: updated }, 'catalog.reorderTree');
+  return updated;
+}
+
+export async function getCatalogOverlapService(
+  ctx: RequestContext,
+  catalogId: string,
+): Promise<
+  Array<{ catalogId: string; code: string; name: string | null; count: number; sharedCodes: string[] }>
+> {
+  await requireCatalogRead(ctx);
+  const catalog = await findCatalogById(ctx.prisma, catalogId);
+  if (!catalog) throw new NotFoundError(`Catalog ${catalogId} not found`);
+  return findCatalogOverlap(ctx.prisma, catalogId);
 }
 
 // ─── Item CRUD ────────────────────────────────────────────────────────────────

@@ -21,6 +21,12 @@ vi.mock('../repositories/library.repository', () => ({
   detachItem: vi.fn(),
   upsertProgress: vi.fn(),
   findProgress: vi.fn(),
+  lastAccessedAt: vi.fn(),
+  isFavorited: vi.fn(),
+  addFavorite: vi.fn(),
+  removeFavorite: vi.fn(),
+  listFavoriteIds: vi.fn(),
+  dailyAccessCounts: vi.fn(),
 }));
 
 vi.mock('../storage', () => ({

@@ -16,7 +16,9 @@ export const GET = withAuth<{ id: string }>(async ({ ctx, claims, params }) => {
 
 export const POST = withAuth<{ id: string }>(async ({ req, ctx, claims, params }) => {
   const { id } = params;
-  const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
+  const raw = await req.json().catch(() => {
+    throw new ValidationError('invalid_json');
+  });
   const input = addPlacementSchema.parse(raw);
   return json(await addPlacement(ctx, claims.roles, id, input), 201);
 });

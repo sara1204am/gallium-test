@@ -3,6 +3,6 @@ import { redirect } from 'next/navigation';
 
 export default async function DmsLayout({ children }: { children: React.ReactNode }) {
   const c = await cookies();
-  if (!c.get('zn45_token')) redirect('/login?next=/dms');
+  if (!c.get('ga10_token')) redirect('/login?next=/dms');
   return <>{children}</>;
 }

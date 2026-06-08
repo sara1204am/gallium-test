@@ -1,39 +1,89 @@
-// Zod-validated AI env. Separate from `src/server/env.ts` for the same
-// reason storage/env.ts is separate: keeps the main env file lean and
-// the AI module self-contained (you can move it to its own package later
-// without untangling unrelated keys).
+// Unified AI configuration (single provider-agnostic surface).
+//
+// One model + key + base URL drives EVERY AI call in the app. Any
+// OpenAI-compatible endpoint works (OpenAI, OpenRouter, opencode zen, Azure,
+// Groq, Together, a local llama server, Anthropic's OpenAI-compat gateway …):
+//
+//   AI_MODEL=gpt-5-nano
+//   AI_KEY=sk-proj-...
+//   AI_BASE_URL=https://opencode.ai/zen/v1
+//   AI_EMBEDDING_MODEL=text-embedding-3-small
+//
+// Backward compatibility: if the new `AI_*` vars are absent we fall back to the
+// legacy `OPENAI_*` / `ANTHROPIC_*` vars so existing deployments keep working
+// without an .env change. New code should read the canonical `AI_*` fields.
 import { z } from 'zod';
 
-const schema = z.object({
-  AI_PROVIDER: z.enum(['openai', 'anthropic']).default('openai'),
-  AI_MODEL: z.string().min(1).default('gpt-4o-mini'),
-  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
-  // Vision (multimodal) recognition is much slower than text completions — a
-  // full-page document routinely takes 20-40s — so it gets its own, longer
-  // timeout instead of the general one (which stays tuned for text).
-  AI_VISION_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
-  // Reasoning-capable models (gpt-5-*, o-series) consume "thinking" tokens
-  // before producing output; cap at 2000 so short responses don't get
-  // truncated to empty. Non-reasoning models barely use 200 of this.
-  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(2000),
-  OPENAI_API_KEY: z.string().optional(),
-  OPENAI_BASE_URL: z.string().optional(),
-  OPENAI_MODEL: z.string().optional(),
-  ANTHROPIC_API_KEY: z.string().optional(),
-  ANTHROPIC_MODEL: z.string().optional(),
-  OPENAI_EMBEDDING_MODEL: z.string().min(1).default('text-embedding-3-small'),
-});
+// A base URL may be pasted as a full endpoint (".../v1/chat/completions" or
+// ".../v1/responses"); the OpenAI SDK wants the base (".../v1"). Normalize by
+// stripping a known endpoint suffix and any trailing slash.
+function normalizeBaseUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  let url = raw.trim();
+  if (!url) return undefined;
+  url = url.replace(/\/(chat\/completions|responses|completions|embeddings)\/?$/i, '');
+  url = url.replace(/\/+$/, '');
+  return url || undefined;
+}
 
-// Parsed lazily so Next.js build phase (which imports this module without
+function firstNonEmpty(...vals: Array<string | undefined>): string | undefined {
+  for (const v of vals) {
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
+  }
+  return undefined;
+}
+
+const schema = z
+  .object({
+    // Canonical (preferred).
+    AI_MODEL: z.string().optional(),
+    AI_KEY: z.string().optional(),
+    AI_BASE_URL: z.string().optional(),
+    AI_EMBEDDING_MODEL: z.string().optional(),
+    AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+    // Reasoning-capable models (gpt-5-*, o-series) consume "thinking" tokens
+    // before producing output; cap at 2000 so short responses don't get
+    // truncated to empty. Non-reasoning models barely use 200 of this.
+    AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(2000),
+    // Legacy fallbacks (deprecated — kept so old .env files still resolve).
+    OPENAI_API_KEY: z.string().optional(),
+    OPENAI_BASE_URL: z.string().optional(),
+    OPENAI_MODEL: z.string().optional(),
+    OPENAI_EMBEDDING_MODEL: z.string().optional(),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    ANTHROPIC_MODEL: z.string().optional(),
+  })
+  .transform((e) => {
+    const model = firstNonEmpty(e.AI_MODEL, e.OPENAI_MODEL, e.ANTHROPIC_MODEL) ?? 'gpt-4o-mini';
+    const key = firstNonEmpty(e.AI_KEY, e.OPENAI_API_KEY, e.ANTHROPIC_API_KEY);
+    const baseUrl = normalizeBaseUrl(firstNonEmpty(e.AI_BASE_URL, e.OPENAI_BASE_URL));
+    const embeddingModel =
+      firstNonEmpty(e.AI_EMBEDDING_MODEL, e.OPENAI_EMBEDDING_MODEL) ?? 'text-embedding-3-small';
+    return {
+      AI_MODEL: model,
+      AI_KEY: key,
+      AI_BASE_URL: baseUrl,
+      AI_EMBEDDING_MODEL: embeddingModel,
+      AI_TIMEOUT_MS: e.AI_TIMEOUT_MS,
+      AI_MAX_OUTPUT_TOKENS: e.AI_MAX_OUTPUT_TOKENS,
+    };
+  });
+
+export type AiEnv = z.infer<typeof schema>;
+
+// Parsed lazily so the Next.js build phase (which imports this module without
 // runtime env vars) doesn't throw before any request is served.
-let _cache: z.infer<typeof schema> | undefined;
-function getAiEnv(): z.infer<typeof schema> {
+let _cache: AiEnv | undefined;
+function getAiEnv(): AiEnv {
   if (!_cache) _cache = schema.parse(process.env);
   return _cache;
 }
 
-export const aiEnv: z.infer<typeof schema> = new Proxy({} as z.infer<typeof schema>, {
-  get: (_t, key) => getAiEnv()[key as keyof z.infer<typeof schema>],
+export const aiEnv: AiEnv = new Proxy({} as AiEnv, {
+  get: (_t, key) => getAiEnv()[key as keyof AiEnv],
 });
 
-export type AiEnv = z.infer<typeof schema>;
+/** True when an AI key is configured. AI features degrade gracefully when false. */
+export function hasAiKey(): boolean {
+  return Boolean(getAiEnv().AI_KEY);
+}

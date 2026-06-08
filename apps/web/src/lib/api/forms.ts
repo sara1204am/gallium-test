@@ -1,84 +1,81 @@
-// Client wrappers for /api/forms/*. Uses CSRF header on mutations.
-import type { FormField } from '@ga10/shared';
-import { ApiError } from './auth';
+// Runtime forms — client-side API module.
+//
+// The legacy `/forms` runtime UI was removed in the form-engine redesign. End
+// users fill published forms via the public token surface (`/f/[token]`) and
+// the beneficiary assignment flow; admins browse responses from the Form
+// Engine Workbench. As a result, this client module no longer wraps the old
+// per-form `list` / `getForm` / `listResponses` endpoints — those were
+// deleted from `/api/forms/*`.
+//
+// What stays:
+//   - `responsePdfUrl`: builds the PDF/JSON export URL for a response. The
+//     Form Engine PDF endpoint (`/api/form-engine/pdf/[responseId]`) is the
+//     single source of truth for response export.
+//   - Re-exported renderer/runtime wrappers over the Form Engine resolver +
+//     draft + submit endpoints. The public token flow (`/f/[token]`) and any
+//     internal admin previews use these.
+//
+// CLIENT FILE: imports nothing from `src/server/*`. Renderer/runtime wrappers
+// live in `@/lib/api/form-engine`.
+import type { SerializedFormDefinition } from '@ga10/shared';
+import {
+  getAllCachedFormDefinitions,
+  getCachedFormDefinition,
+} from '@/lib/db/offline-db';
+import { selectBackend } from '@/lib/data/selector';
 
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  for (const part of document.cookie.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(rest.join('='));
+/** Build the PDF/JSON export URL for a response (anchor / window.open). */
+export function responsePdfUrl(responseId: string, format: 'pdf' | 'json' = 'pdf'): string {
+  return `/api/form-engine/pdf/${encodeURIComponent(responseId)}${format === 'json' ? '?format=json' : ''}`;
+}
+
+// ─── Form definition feed (DATA-006 / DATA-010) ──────────────────────────────
+// `formDefinition` is a USEFUL read-only-cache entity. Online the active-form
+// feed comes from `GET /api/forms/definitions`; offline it is served from the
+// dedicated `formDefinitions` Dexie table the sync engine mirrors (keyed by
+// `formId`, so it does not use the generic `syncSnapshot` repository path).
+
+async function fetchFormDefinitionsOnline(): Promise<SerializedFormDefinition[]> {
+  const res = await fetch('/api/forms/definitions', { credentials: 'include' });
+  if (!res.ok) return [];
+  const body = (await res.json()) as { items: SerializedFormDefinition[] };
+  return body.items;
+}
+
+/** List active form definitions — online via the feed, offline via the cache. */
+export async function listFormDefinitions(): Promise<SerializedFormDefinition[]> {
+  if (selectBackend() === 'offline') {
+    const rows = await getAllCachedFormDefinitions();
+    return rows.map((r) => r.definition);
   }
-  return null;
+  return fetchFormDefinitionsOnline();
 }
 
-async function call<T>(path: string, init: RequestInit = {}, opts: { csrf?: boolean } = {}): Promise<T> {
-  const headers: Record<string, string> = {
-    'content-type': 'application/json',
-    ...(init.headers as Record<string, string> | undefined),
-  };
-  if (opts.csrf) {
-    const c = readCookie('zn45_csrf');
-    if (c) headers['x-csrf-token'] = c;
+/** Resolve one form definition by its `formId` — online via the feed, offline
+ *  via the dedicated cache. Returns null when the form is not cached offline. */
+export async function getFormDefinition(
+  formId: string,
+): Promise<SerializedFormDefinition | null> {
+  if (selectBackend() === 'offline') {
+    const cached = await getCachedFormDefinition(formId);
+    return cached?.definition ?? null;
   }
-  const res = await fetch(path, { ...init, credentials: 'include', headers });
-  let body: unknown = null;
-  const text = await res.text();
-  if (text) {
-    try { body = JSON.parse(text); } catch { body = text; }
-  }
-  if (!res.ok) {
-    const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
-    throw new ApiError(res.status, err?.code ?? 'http_error', err?.details);
-  }
-  return body as T;
+  const items = await fetchFormDefinitionsOnline();
+  return items.find((d) => d.formId === formId) ?? null;
 }
 
-export interface FormSummary {
-  id: string;
-  slug: string;
-  name: string;
-  description: string | null;
-  version: number;
-  status: string;
-}
+// ─── Renderer / runtime wrappers (`/api/form-engine/*`) ──────────────────────
 
-export interface FormDetail extends FormSummary {
-  fields: FormField[];
-}
+export {
+  resolveForm,
+  getDraft,
+  saveDraft,
+  submitForm,
+} from './form-engine';
 
-export interface SubmitResult {
-  id: string;
-  submittedAt: string;
-}
-
-export interface ResponseRow {
-  id: string;
-  userEmail: string | null;
-  userName: string | null;
-  submittedAt: string;
-  values: Record<string, unknown>;
-}
-
-export async function listForms(): Promise<{ items: FormSummary[] }> {
-  return call('/api/forms', { method: 'GET' });
-}
-
-export async function getForm(id: string): Promise<FormDetail> {
-  return call(`/api/forms/${encodeURIComponent(id)}`, { method: 'GET' });
-}
-
-export async function submitResponse(id: string, values: Record<string, unknown>): Promise<SubmitResult> {
-  return call(
-    `/api/forms/${encodeURIComponent(id)}/responses`,
-    { method: 'POST', body: JSON.stringify({ values }) },
-    { csrf: true },
-  );
-}
-
-export async function listResponses(id: string, opts: { limit?: number; offset?: number } = {}): Promise<{ items: ResponseRow[]; total: number }> {
-  const params = new URLSearchParams();
-  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
-  if (opts.offset !== undefined) params.set('offset', String(opts.offset));
-  const qs = params.toString();
-  return call(`/api/forms/${encodeURIComponent(id)}/responses${qs ? `?${qs}` : ''}`, { method: 'GET' });
-}
+export type {
+  ResolverPayload,
+  ResolvedCatalogOption,
+  DraftPayload,
+  SubmitResult,
+} from './form-engine';
