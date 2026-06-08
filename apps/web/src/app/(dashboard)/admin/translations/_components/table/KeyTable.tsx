@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DataTable, type DataTableStateEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -29,7 +29,6 @@ export interface KeyTableProps {
  * (read from `useSearchParams`), debounced search via `TranslationsToolbar`.
  */
 export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, languages, onBatchReady }: KeyTableProps) {
-  const _router = useRouter();
   const sp = useSearchParams();
   const t = useTranslations('translationManager.table');
   const tAria = useTranslations('translationManager.shell.aria');
