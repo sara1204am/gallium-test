@@ -1794,7 +1794,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
 
   if (!el) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, overflow: 'hidden' }}>
         <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
           {t('panelTitle')}
         </div>
@@ -1808,7 +1808,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
   return (
     <div
       className={firstRender ? 'properties-panel--slide-in' : undefined}
-      style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}
+      style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, overflow: 'hidden' }}
     >
       <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
         <i className={`pi ${(TYPE_ICONS[el.type] ?? 'pi-question')}`} style={{ marginRight: 4 }} />

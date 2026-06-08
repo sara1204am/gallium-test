@@ -80,7 +80,7 @@ export default function BroadcastingWizard() {
   });
 
   const datasources = templateDetail?.datasources?.filter((ds) =>
-    ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api') ?? [];
+    ds.type === 'internal' || ds.type === 'prisma-query' || ds.type === 'rest-api' || ds.type === 'static') ?? [];
   const datasource = datasources[0];
   const declaredParams: ParameterDef[] = templateDetail?.parameters ?? [];
   const bindingParam = recipientBindingParam(declaredParams);

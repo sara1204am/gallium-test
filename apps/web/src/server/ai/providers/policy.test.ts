@@ -7,6 +7,10 @@ const { env, openaiCreate } = vi.hoisted(() => ({
     AI_KEY: 'sk-test',
     AI_MODEL: 'gpt-4o-mini',
     AI_BASE_URL: '',
+    // Vision config (env.ts falls these back to the AI_* values at parse time).
+    AI_VISION_KEY: 'sk-test',
+    AI_VISION_MODEL: 'gpt-4o-mini',
+    AI_VISION_BASE_URL: '',
     AI_TIMEOUT_MS: 1000,
     AI_MAX_OUTPUT_TOKENS: 2000,
   },
@@ -40,6 +44,8 @@ beforeEach(() => {
   openaiCreate.mockReset();
   env.AI_KEY = 'sk-test';
   env.AI_MODEL = 'gpt-4o-mini';
+  env.AI_VISION_KEY = 'sk-test';
+  env.AI_VISION_MODEL = 'gpt-4o-mini';
 });
 
 describe('runVision (unified OpenAI-compatible multimodal)', () => {
@@ -62,7 +68,7 @@ describe('runVision (unified OpenAI-compatible multimodal)', () => {
   });
 
   it('throws (and never calls the model) when no AI key is configured', async () => {
-    env.AI_KEY = '';
+    env.AI_VISION_KEY = '';
     await expect(runVision(REQ)).rejects.toThrow(/AI key not configured/);
     expect(openaiCreate).not.toHaveBeenCalled();
   });

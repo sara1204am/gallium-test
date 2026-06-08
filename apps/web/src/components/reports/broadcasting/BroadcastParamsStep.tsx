@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
-import type { Datasource, ParameterDef } from '@ga10/shared';
+import { applyCalcColumns, type Datasource, type ParameterDef } from '@ga10/shared';
 import { ParamControl } from '../subscription/controls/ParamControl';
 import { allParamsValid } from '../subscription/param-controls';
 import { buildPreviewRequest } from '../subscription/preview-request';
@@ -56,6 +56,17 @@ export function BroadcastParamsStep({
 
   const runTest = useCallback(async () => {
     if (!datasource) { setStatus('error'); return; }
+    // Static data is embedded in the datasource — there is no query to run, so
+    // preview the rows directly (with calculated columns applied) instead of
+    // calling the preview endpoint, which is for queried sources.
+    if (datasource.type === 'static') {
+      const raw = datasource.data;
+      const baseRows = Array.isArray(raw) ? raw as Record<string, unknown>[] : (raw ? [raw as Record<string, unknown>] : []);
+      const r = applyCalcColumns(baseRows, datasource.columns);
+      setRows(r);
+      setStatus(r.length > 0 ? 'ok' : 'empty');
+      return;
+    }
     setStatus('testing');
     // For an entity report the sample recipient supplies the binding value.
     const previewParams = bindingParamName && sampleId ? { ...values, [bindingParamName]: sampleId } : { ...values };

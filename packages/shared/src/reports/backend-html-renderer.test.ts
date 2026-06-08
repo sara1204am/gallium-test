@@ -260,6 +260,26 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('MI PIE');
   });
 
+  it('offsets the body below the reserved header band so content does not overlap', () => {
+    const c: CanvasState = {
+      schemaVersion: 1,
+      selectedPageId: null,
+      selectedElementIds: [],
+      header: { enabled: true, height: 50, elements: [el({ type: 'text', props: { text: 'CAB' } })] },
+      pages: [page([el({ type: 'text', x: 0, y: 0, props: { text: 'cuerpo' } })])],
+    };
+    const html = renderCanvasHtml(c, {});
+    // The body wrapper starts at the header band height (50px), not at the top.
+    expect(html).toContain('report-body');
+    expect(html).toContain('top:50px');
+  });
+
+  it('does not offset the body when no header is enabled', () => {
+    const c = canvas([page([el({ type: 'text', x: 0, y: 0, props: { text: 'cuerpo' } })])]);
+    const html = renderCanvasHtml(c, {});
+    expect(html).toContain('class="report-body" style="position:absolute;top:0px');
+  });
+
   it('places page elements at absolute coordinates (no margin double-offset)', () => {
     const c = canvas([page([el({ type: 'text', x: 50, y: 70, props: { text: 'abs' } })])]);
     const html = renderCanvasHtml(c, {});

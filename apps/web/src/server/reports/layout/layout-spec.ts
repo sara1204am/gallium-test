@@ -83,13 +83,32 @@ export const layoutBlockSchema = z.discriminatedUnion('type', [
 ]);
 export type LayoutBlock = z.infer<typeof layoutBlockSchema>;
 
+/**
+ * Recursively drop keys whose value is `null`. LLMs frequently emit
+ * `"someOptionalField": null` instead of omitting it, which Zod's `.optional()`
+ * rejects (`expected string, received null`). Stripping nulls up front lets every
+ * optional field across the spec/blocks accept the model's `null` as "absent".
+ */
+function stripNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripNulls);
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v === null) continue;
+      out[k] = stripNulls(v);
+    }
+    return out;
+  }
+  return value;
+}
+
 /** The full semantic spec the AI returns. `.strict()` rejects stray fields. */
-export const layoutSpecSchema = z.object({
+export const layoutSpecSchema = z.preprocess(stripNulls, z.object({
   title: z.string().min(1),
   /** Optional subtitle / generation note shown under the title. */
   subtitle: z.string().optional(),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   blocks: z.array(layoutBlockSchema).min(1).max(30),
-}).strict();
+}).strict());
 
 export type LayoutSpec = z.infer<typeof layoutSpecSchema>;

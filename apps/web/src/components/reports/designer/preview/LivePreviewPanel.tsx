@@ -462,7 +462,13 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                 </div>
               );
             })}
-            {elements.map((el) => {
+            {(() => {
+              // The header is a reserved band at the top: offset the body down by
+              // its height so top-of-page content doesn't sit under the header —
+              // matching the designer (stacked) and the render engines.
+              const hz = canvasState.header;
+              const headerOffsetPx = hz && hz.enabled !== false ? (hz.height ?? 40) * PT_TO_PX : 0;
+              return elements.map((el) => {
               if (!el.visible) return null;
               const isSelected = selectedElementIds.includes(el.id);
               const dsId = el.props['datasourceId'] as string | undefined;
@@ -477,7 +483,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                   style={{
                     position: 'absolute',
                     left: el.x * PT_TO_PX,
-                    top: el.y * PT_TO_PX,
+                    top: el.y * PT_TO_PX + headerOffsetPx,
                     width: el.w * PT_TO_PX,
                     height: el.h * PT_TO_PX,
                     outline: isSelected ? '2px solid #f59e0b' : hasMissingData ? '2px solid #f97316' : undefined,
@@ -495,7 +501,8 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                   />
                 </div>
               );
-            })}
+              });
+            })()}
             {/* Page margin guide (matches the designer's safe-area) */}
             {currentPage?.margins && (
               <div

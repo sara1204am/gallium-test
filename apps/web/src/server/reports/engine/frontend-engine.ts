@@ -754,11 +754,24 @@ async function renderPage(
   footer: CanvasZone | undefined,
 ): Promise<React.ReactElement> {
   const rendered = await Promise.all(page.elements.map((el) => renderElement(el, data)));
-  const children = rendered.filter((c): c is React.ReactElement => c !== null);
+  const bodyKids = rendered.filter((c): c is React.ReactElement => c !== null);
 
   const [pwPt, phPt] = PAGE_SIZES_PT[page.size] ?? PAGE_SIZES_PT.A4;
   const pageW = page.orientation === 'landscape' ? phPt : pwPt;
   const pageH = page.orientation === 'landscape' ? pwPt : phPt;
+
+  // The header is a band reserved at the top of the page (the designer stacks
+  // header → body → footer). Offset the body down by the header band height so
+  // top-of-page content doesn't collide with the header — matching the designer
+  // and the backend HTML renderer (zoneToHtml / pageToHtml).
+  const headerOffset = header && header.enabled !== false ? header.height ?? 40 : 0;
+  const body = React.createElement(
+    View,
+    { key: 'body', style: { position: 'absolute', top: headerOffset, left: 0, width: pageW, height: pageH - headerOffset, overflow: 'hidden' } as PDFStyle },
+    ...bodyKids,
+  );
+
+  const children: React.ReactElement[] = [body];
   const headerEl = await renderZone(header, data, pageW, pageH, 'header');
   const footerEl = await renderZone(footer, data, pageW, pageH, 'footer');
   if (headerEl) children.push(headerEl);

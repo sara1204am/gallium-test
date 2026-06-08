@@ -601,10 +601,20 @@ function pageToHtml(
   let [pw, ph] = PAGE_SIZES[page.size] ?? PAGE_SIZES['A4']!;
   if (page.orientation === 'landscape') [pw, ph] = [ph, pw];
 
+  // The header is a band reserved at the top of the page (matching the designer,
+  // which stacks header → body → footer). The body must therefore start BELOW it
+  // — otherwise content placed at the top of the body (y≈0 in the designer, which
+  // sits just under the header band there) collides with the header in the PDF.
+  // We offset the whole body down by the header band height; the footer keeps its
+  // own reserved band at the bottom.
+  const headerOffset = header && header.enabled !== false ? header.height ?? 40 : 0;
+
   // Page elements use ABSOLUTE page coordinates (matching the designer + the
   // @react-pdf engine) — they are NOT inset by the margins; the margins are a
-  // design guide the author lays content within.
+  // design guide the author lays content within. They ARE inset by the reserved
+  // header band (headerOffset) so the body never overlaps the header.
   const elementsHtml = page.elements.map((el) => elementToHtml(el, data, index, totalPages)).join('\n');
+  const bodyHtml = `<div class="report-body" style="position:absolute;top:${headerOffset}px;left:0;width:${pw}px;height:${ph - headerOffset}px;overflow:hidden">${elementsHtml}</div>`;
   const headerHtml = zoneToHtml(header, data, pw, ph, index, totalPages, 'header');
   const footerHtml = zoneToHtml(footer, data, pw, ph, index, totalPages, 'footer');
 
@@ -614,7 +624,7 @@ function pageToHtml(
 
   return `<div class="report-page" data-page-${index} style="position:relative;width:${pw}px;height:${ph}px;font-family:${escapeHtml(font)};page-break-after:always;overflow:hidden">
 ${headerHtml}
-${elementsHtml}
+${bodyHtml}
 ${footerHtml}
   ${watermarkHtml}
 </div>`;

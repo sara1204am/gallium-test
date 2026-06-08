@@ -58,6 +58,10 @@ export interface DocusealSignaturePlacement {
   page: CanvasPage;
   /** 1-based index of the page the field sits on (DocuSeal `areas.page`). */
   pageNumber: number;
+  /** Height (pt) of the reserved header band the renderers push the body down by,
+   *  so the DocuSeal area lands on the same spot as the printed placeholder. 0
+   *  when no header is enabled. */
+  headerOffset: number;
 }
 
 /** Locate the DocuSeal signature field for coordinate extraction. Only top-level
@@ -67,10 +71,11 @@ export interface DocusealSignaturePlacement {
 export function findDocusealSignaturePlacement(
   canvas: CanvasState,
 ): DocusealSignaturePlacement | null {
+  const headerOffset = canvas.header && canvas.header.enabled !== false ? canvas.header.height ?? 40 : 0;
   for (let i = 0; i < canvas.pages.length; i++) {
     const page = canvas.pages[i]!;
     const element = page.elements.find((el) => el.type === DOCUSEAL_SIGNATURE);
-    if (element) return { element, page, pageNumber: i + 1 };
+    if (element) return { element, page, pageNumber: i + 1, headerOffset };
   }
   return null;
 }
@@ -92,13 +97,16 @@ const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
  *  so the on-page position is `margin + element offset`; dividing by the page
  *  box size yields the 0..1 fraction DocuSeal expects. */
 export function toDocusealArea(placement: DocusealSignaturePlacement): DocusealArea {
-  const { element, page, pageNumber } = placement;
+  const { element, page, pageNumber, headerOffset } = placement;
   const { width, height } = canvasPageSizePx(page);
   const ml = page.margins?.left ?? 0;
   const mt = page.margins?.top ?? 0;
   return {
     x: clamp01((ml + element.x) / width),
-    y: clamp01((mt + element.y) / height),
+    // Body is offset down by the reserved header band in the renderers, so the
+    // printed placeholder — and therefore the DocuSeal field — sits at
+    // headerOffset + element.y.
+    y: clamp01((mt + headerOffset + element.y) / height),
     w: clamp01(element.w / width),
     h: clamp01(element.h / height),
     page: pageNumber,

@@ -40,6 +40,13 @@ const schema = z
     AI_KEY: z.string().optional(),
     AI_BASE_URL: z.string().optional(),
     AI_EMBEDDING_MODEL: z.string().optional(),
+    // Vision (multimodal) override. The unified `AI_MODEL` may point at a
+    // text-only model (e.g. DeepSeek), which rejects `image_url` content parts.
+    // These let document recognition route to a multimodal model/endpoint
+    // independently; each falls back to its `AI_*` counterpart when unset.
+    AI_VISION_MODEL: z.string().optional(),
+    AI_VISION_KEY: z.string().optional(),
+    AI_VISION_BASE_URL: z.string().optional(),
     AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
     // Reasoning-capable models (gpt-5-*, o-series) consume "thinking" tokens
     // before producing output; cap at 2000 so short responses don't get
@@ -59,11 +66,19 @@ const schema = z
     const baseUrl = normalizeBaseUrl(firstNonEmpty(e.AI_BASE_URL, e.OPENAI_BASE_URL));
     const embeddingModel =
       firstNonEmpty(e.AI_EMBEDDING_MODEL, e.OPENAI_EMBEDDING_MODEL) ?? 'text-embedding-3-small';
+    // Vision config falls back to the unified text config when not set, so a
+    // deployment with a multimodal `AI_MODEL` needs no extra vars.
+    const visionModel = firstNonEmpty(e.AI_VISION_MODEL) ?? model;
+    const visionKey = firstNonEmpty(e.AI_VISION_KEY) ?? key;
+    const visionBaseUrl = normalizeBaseUrl(firstNonEmpty(e.AI_VISION_BASE_URL)) ?? baseUrl;
     return {
       AI_MODEL: model,
       AI_KEY: key,
       AI_BASE_URL: baseUrl,
       AI_EMBEDDING_MODEL: embeddingModel,
+      AI_VISION_MODEL: visionModel,
+      AI_VISION_KEY: visionKey,
+      AI_VISION_BASE_URL: visionBaseUrl,
       AI_TIMEOUT_MS: e.AI_TIMEOUT_MS,
       AI_MAX_OUTPUT_TOKENS: e.AI_MAX_OUTPUT_TOKENS,
     };
