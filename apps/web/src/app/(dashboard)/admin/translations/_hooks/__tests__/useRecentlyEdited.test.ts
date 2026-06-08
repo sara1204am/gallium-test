@@ -9,7 +9,7 @@ describe('useRecentlyEdited', () => {
   it('pushes an item', () => {
     useRecentlyEdited.getState().push({ id: '1', keyPath: 'foo.bar', status: 'DRAFT' });
     expect(useRecentlyEdited.getState().items).toHaveLength(1);
-    expect(useRecentlyEdited.getState().items[0].keyPath).toBe('foo.bar');
+    expect(useRecentlyEdited.getState().items[0]!.keyPath).toBe('foo.bar');
   });
 
   it('deduplicates by id (replaces position)', () => {
@@ -17,7 +17,7 @@ describe('useRecentlyEdited', () => {
     useRecentlyEdited.getState().push({ id: '2', keyPath: 'baz.qux', status: 'DRAFT' });
     useRecentlyEdited.getState().push({ id: '1', keyPath: 'foo.bar.updated', status: 'PUBLISHED' });
     expect(useRecentlyEdited.getState().items).toHaveLength(2);
-    expect(useRecentlyEdited.getState().items[0].keyPath).toBe('foo.bar.updated');
+    expect(useRecentlyEdited.getState().items[0]!.keyPath).toBe('foo.bar.updated');
   });
 
   it('caps at 8 items (FIFO)', () => {
