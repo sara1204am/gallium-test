@@ -13,8 +13,8 @@
    The `g-` prefix prevents collisions with the app's existing utilities. */
 @import "../styles/gallium.css";
 /* Global AI Assistant widget — FAB, slide-over panel, cards, settings, toasts.
-   Ported onto the --color-*/--g-* token layer via a scoped bridge on
-   `.ai-assistant-root` (see the file header). */
+   Ported onto the Gallium token layer (color and g- variables) via a scoped
+   bridge on `.ai-assistant-root` (see the file header). */
 @import "../styles/ai-assistant.css";
 
 /*
