@@ -26,10 +26,16 @@ export async function startAgentChat(
     throw new ForbiddenError('ai_read_denied');
   }
 
-  const cached = await semanticCacheLookup(input.message);
-  if (cached) {
-    ctx.logger.info({ feature: 'ai-agent', cacheHit: true }, 'ai.agent: semantic cache hit');
-    return { cached: true, result: cached };
+  // Semantic cache is best-effort: a failing embeddings endpoint (e.g. a
+  // provider with no embedding model) must NOT fail the whole agent request.
+  try {
+    const cached = await semanticCacheLookup(input.message);
+    if (cached) {
+      ctx.logger.info({ feature: 'ai-agent', cacheHit: true }, 'ai.agent: semantic cache hit');
+      return { cached: true, result: cached };
+    }
+  } catch (err) {
+    ctx.logger.warn({ feature: 'ai-agent', err }, 'ai.agent: semantic cache lookup failed; continuing');
   }
 
   const job = await agentQueue.add('agent-chat', {
