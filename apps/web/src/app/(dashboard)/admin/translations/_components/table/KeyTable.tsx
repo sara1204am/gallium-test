@@ -76,7 +76,7 @@ export function KeyTable({ onEdit, onDelete, onHistory, onSelectionChange, langu
   // Reset to first page when filters change.
   useEffect(() => {
     setFirst(0);
-  }, []);
+  }, [search, namespace, status, missingLang]);
 
   const onPage = (e: DataTableStateEvent) => {
     setFirst(e.first ?? 0);
