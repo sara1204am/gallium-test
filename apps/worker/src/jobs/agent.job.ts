@@ -5,7 +5,8 @@ import { prisma } from '../prisma';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
 import { env } from '../env';
-import { buildAiClient, hasAiKey } from '../ai/openai-client';
+import { buildAiClient, buildAiClientFor, hasAiKey } from '../ai/openai-client';
+import { decryptSecret, isEncryptionConfigured } from '@ga10/shared/crypto/secret';
 import { AGENT_TOOLS, agentToolById, toOpenAiFunctionDef } from '@ga10/shared/types/agent-tools';
 import { buildSystemPrompt } from '@ga10/shared/types/agent-prompts';
 import { type AgentCard, cardForToolCall } from '@ga10/shared/types/agent-cards';
@@ -54,6 +55,28 @@ async function storeSemanticCache(query: string, response: string): Promise<void
   }
 }
 
+// ─── Per-user LLM client (BYO key) ─────────────────────────────────────────────
+// Use the signed-in user's encrypted BYO key + base URL + model when configured;
+// otherwise fall back to the shared AI_KEY. The plaintext key never leaves the
+// worker process (decrypted here, not stored in job.data).
+async function resolveAiClient(userId: string): Promise<{ client: OpenAI; model: string }> {
+  try {
+    const s = await prisma.user_ai_settings.findUnique({ where: { userId } });
+    if (s?.apiKeyEnc && isEncryptionConfigured()) {
+      const apiKey = decryptSecret(s.apiKeyEnc);
+      if (apiKey) {
+        return { client: buildAiClientFor(apiKey, s.baseUrl ?? undefined), model: s.model || env.AI_MODEL };
+      }
+    }
+  } catch (err) {
+    logger.warn({ err }, 'agent.job: BYO key resolution failed; falling back to shared key');
+  }
+  if (!hasAiKey()) {
+    throw new Error('No AI key available (no per-user BYO key and AI_KEY is unset)');
+  }
+  return { client: buildAiClient(), model: env.AI_MODEL };
+}
+
 // ─── Tool execution ───────────────────────────────────────────────────────────
 
 interface ExecuteResult { result?: string; needsConfirmation?: boolean; }
@@ -89,9 +112,7 @@ export const agentWorker = new Worker<AgentJobData>(
     const { prompt, userId, roles, context } = job.data;
     const history = context?.history ?? [];
 
-    if (!hasAiKey()) throw new Error('AI_KEY required for agent jobs');
-
-    const openai = buildAiClient();
+    const { client: openai, model } = await resolveAiClient(userId);
     const tools = AGENT_TOOLS.map(toOpenAiFunctionDef);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -114,7 +135,7 @@ export const agentWorker = new Worker<AgentJobData>(
       await job.updateProgress(10 + turn * 15);
 
       const res = await openai.chat.completions.create({
-        model: env.AI_MODEL,
+        model,
         messages,
         tools,
         tool_choice: 'auto',
@@ -183,7 +204,7 @@ export const agentWorker = new Worker<AgentJobData>(
         data: {
           userId,
           feature: 'ai-agent',
-          model: env.AI_MODEL,
+          model,
           inputTokens: inputTokensTotal,
           outputTokens: outputTokensTotal,
           durationMs: Date.now() - t0,

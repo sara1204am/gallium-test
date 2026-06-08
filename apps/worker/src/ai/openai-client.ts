@@ -15,3 +15,14 @@ export function buildAiClient(opts: Partial<ClientOptions> = {}): OpenAI {
   if (env.AI_BASE_URL) o.baseURL = env.AI_BASE_URL;
   return new OpenAI(o);
 }
+
+/**
+ * Build a client from an explicit (per-user BYO) key, independent of AI_KEY.
+ * Falls back to the shared AI_BASE_URL when the user didn't set one.
+ */
+export function buildAiClientFor(apiKey: string, baseUrl?: string): OpenAI {
+  const o: ClientOptions = { apiKey };
+  if (baseUrl) o.baseURL = baseUrl;
+  else if (env.AI_BASE_URL) o.baseURL = env.AI_BASE_URL;
+  return new OpenAI(o);
+}
