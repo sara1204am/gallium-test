@@ -12,7 +12,7 @@ import { Sidebar } from 'primereact/sidebar';
 import { MultiSelect } from 'primereact/multiselect';
 import { Dropdown } from 'primereact/dropdown';
 import { ProgressBar } from 'primereact/progressbar';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { ProgressSpinner } from 'primereact/progressspinner';
@@ -559,7 +559,7 @@ function SavedSearchPanel({
 export function AddressBookClient() {
   const router = useRouter();
   const t = useTranslations('dashboardPages');
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
 
   const [items, setItems] = useState<Contact[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -621,7 +621,7 @@ export function AddressBookClient() {
       setNextCursor(result.nextCursor);
       if (!append) setSelected([]);
     } catch {
-      toast.current?.show({ severity: 'error', summary: t('addressBook.errorLoading'), life: 3000 });
+      toast.error(t('addressBook.errorLoading'));
     } finally {
       setLoading(false);
     }
@@ -663,9 +663,9 @@ export function AddressBookClient() {
           await deleteContact(id);
           setItems((prev) => prev.filter((x) => x.id !== id));
           setSelected((prev) => prev.filter((x) => x.id !== id));
-          toast.current?.show({ severity: 'success', summary: t('addressBook.deleted'), life: 2000 });
+          toast.success(t('addressBook.deleted'));
         } catch {
-          toast.current?.show({ severity: 'error', summary: t('addressBook.deleteFailed'), life: 3000 });
+          toast.error(t('addressBook.deleteFailed'));
         }
       },
     });
@@ -683,9 +683,9 @@ export function AddressBookClient() {
           await Promise.all(ids.map((id) => deleteContact(id)));
           setItems((prev) => prev.filter((x) => !ids.includes(x.id)));
           setSelected([]);
-          toast.current?.show({ severity: 'success', summary: t('addressBook.bulkDeleted', { count: ids.length }), life: 2500 });
+          toast.success(t('addressBook.bulkDeleted', { count: ids.length }));
         } catch {
-          toast.current?.show({ severity: 'error', summary: t('addressBook.bulkDeleteFailed'), life: 3000 });
+          toast.error(t('addressBook.bulkDeleteFailed'));
         }
       },
     });
@@ -798,7 +798,6 @@ export function AddressBookClient() {
         .p-datatable-tbody > tr .row-actions { opacity: 0.3; transition: opacity 0.15s; }
         .p-datatable-tbody > tr:hover .row-actions { opacity: 1; }
       `}</style>
-      <Toast ref={toast} />
       <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       {/* ── Page header ── */}
@@ -1044,11 +1043,7 @@ export function AddressBookClient() {
                 return [saved, ...prev];
               });
               setEditModal({ visible: false, contact: null });
-              toast.current?.show({
-                severity: 'success',
-                summary: editModal.contact ? t('addressBook.savedContact') : t('addressBook.createdContact'),
-                life: 2500,
-              });
+              toast.success(editModal.contact ? t('addressBook.savedContact') : t('addressBook.createdContact'));
             }}
             onCancel={() => setEditModal({ visible: false, contact: null })}
           />

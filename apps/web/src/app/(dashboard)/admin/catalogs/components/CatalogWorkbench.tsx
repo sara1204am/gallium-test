@@ -10,7 +10,7 @@ import { InputText } from 'primereact/inputtext';
 import { SelectButton } from 'primereact/selectbutton';
 import { InputSwitch } from 'primereact/inputswitch';
 import { Tag } from 'primereact/tag';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { ALL_LOCALES, LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
@@ -79,7 +79,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   const t = useTranslations('dashboardPages');
   const router = useRouter();
   const queryClient = useQueryClient();
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
 
   const selectedCatalogId = selectedId ?? null;
 
@@ -241,7 +241,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   }, [queryClient]);
 
   const showError = useCallback((e: unknown) => {
-    toast.current?.show({ severity: 'error', summary: 'Error', detail: e instanceof Error ? e.message : String(e), life: 4000 });
+        toast.error('Error', e instanceof Error ? e.message : String(e));
+
   }, []);
 
   // ─── Catalog CRUD ───────────────────────────────────────────────────────────
@@ -257,12 +258,14 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       if (catalogDialog.mode === 'create') {
         const created = await createCatalog({ code: data.code, name: data.name, description: data.description, parentCatalogId: data.parentCatalogId, icon: data.icon, sourceLang: 'es' });
         invalidateCatalogs();
-        toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.createdCatalog'), detail: created.name ?? created.code, life: 2400 });
+                toast.success(t('catalogs.workbench.createdCatalog'), created.name ?? created.code);
+
         router.push(`/admin/catalogs/${created.id}`);
       } else if (catalogDialog.initial.id) {
         await updateCatalog(catalogDialog.initial.id, { name: data.name, description: data.description, parentCatalogId: data.parentCatalogId, icon: data.icon, sourceLang: 'es' });
         invalidateCatalogs();
-        toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.updatedCatalog'), life: 2400 });
+                toast.success(t('catalogs.workbench.updatedCatalog'));
+
       }
       setCatalogDialog({ open: false, mode: 'create', initial: {} });
     } catch (e) { showError(e); }
@@ -282,7 +285,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         try {
           await deleteCatalog(id);
           invalidateCatalogs();
-          toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.deletedCatalog'), life: 2400 });
+                    toast.success(t('catalogs.workbench.deletedCatalog'));
+
           if (id === selectedCatalogId) {
             const fallback = catalogs.find((x) => x.id !== id);
             router.push(fallback ? `/admin/catalogs/${fallback.id}` : '/admin/catalogs');
@@ -318,14 +322,16 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           labelTranslations: data.labelTranslations,
           parentItemId: data.parentItemId ?? undefined,
         });
-        toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.createdItem'), detail: data.code, life: 2200 });
+                toast.success(t('catalogs.workbench.createdItem'), data.code);
+
       } else if (itemDialog.initial.id) {
         await updateItem(selectedCatalog.id, itemDialog.initial.id, {
           code: data.code,
           labelTranslations: data.labelTranslations,
           parentItemId: data.parentItemId,
         });
-        toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.updatedItem'), life: 2200 });
+                toast.success(t('catalogs.workbench.updatedItem'));
+
       }
       invalidateItems();
       setItemDialog({ open: false, mode: 'create', initial: {} });
@@ -360,7 +366,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         try {
           await deleteItem(selectedCatalog.id, item.id);
           invalidateItems();
-          toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.deletedItem'), life: 2200 });
+                    toast.success(t('catalogs.workbench.deletedItem'));
+
         } catch (e) { showError(e); }
       },
     });
@@ -382,7 +389,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         sortOrder: maxSort + 10,
       });
       invalidateItems();
-      toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.createdItem'), detail: candidate, life: 2200 });
+            toast.success(t('catalogs.workbench.createdItem'), candidate);
+
     } catch (e) { showError(e); }
   }
 
@@ -415,12 +423,14 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
     if (!selectedCatalog) return;
     const src = firstFilledLocale(item.labelTranslations);
     if (!src) {
-      toast.current?.show({ severity: 'info', summary: 'AI', detail: t('catalogs.workbench.aiHint'), life: 2600 });
+            toast.info('', t('catalogs.workbench.aiHint'));
+
       return;
     }
     const missing = ALL_LOCALES.filter((l) => !(item.labelTranslations?.[l]?.trim()));
     if (!missing.length) {
-      toast.current?.show({ severity: 'info', summary: 'AI', detail: t('catalogs.workbench.aiCompleted'), life: 2200 });
+            toast.info('', t('catalogs.workbench.aiCompleted'));
+
       return;
     }
     setAiBusyItemId(item.id);
@@ -428,7 +438,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       const res = await aiTranslateLabel({ catalogId: selectedCatalog.id, text: item.labelTranslations?.[src] ?? '', sourceLang: src, targetLocales: missing, context: `catalog:${selectedCatalog.code}` });
       await updateItem(selectedCatalog.id, item.id, { labelTranslations: { ...item.labelTranslations, ...res } });
       invalidateItems();
-      toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.aiCompleted'), detail: item.code, life: 2200 });
+            toast.success(t('catalogs.workbench.aiCompleted'), item.code);
+
     } catch (e) { showError(e); } finally { setAiBusyItemId(null); }
   }
 
@@ -436,7 +447,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
     if (!selectedCatalog) return;
     const candidates = items.filter((it) => ALL_LOCALES.some((l) => !(it.labelTranslations?.[l]?.trim())));
     if (!candidates.length) {
-      toast.current?.show({ severity: 'info', summary: 'AI', detail: t('catalogs.workbench.aiCompleted'), life: 2200 });
+            toast.info('', t('catalogs.workbench.aiCompleted'));
+
       return;
     }
     setAiBusyGlobal(true);
@@ -453,7 +465,9 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
     }
     invalidateItems();
     setAiBusyGlobal(false);
-    toast.current?.show({ severity: failed ? 'warn' : 'success', summary: t('catalogs.workbench.aiCompleted'), detail: `${ok} OK · ${failed}`, life: 3000 });
+    const sev = failed ? 'warn' as const : 'success' as const;
+    if (sev === 'warn') toast.warn(t('catalogs.workbench.aiCompleted'), `${ok} OK · ${failed}`);
+    else toast.success(t('catalogs.workbench.aiCompleted'), `${ok} OK · ${failed}`);
   }
 
   async function aiFillDialog(
@@ -465,7 +479,8 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
     if (!selectedCatalog) return;
     const src = firstFilledLocale(snapshot.labelTranslations);
     if (!src) {
-      toast.current?.show({ severity: 'info', summary: 'AI', detail: t('catalogs.workbench.aiHint'), life: 2600 });
+            toast.info('', t('catalogs.workbench.aiHint'));
+
       return;
     }
     const targets = (onlyLocales && onlyLocales.length)
@@ -486,7 +501,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
       const orderedIds = await aiSortItems({ catalogId: selectedCatalog.id, hint: parentCatalog ? `Parent catalog: ${parentCatalog.name ?? parentCatalog.code}` : undefined });
       await reorderItems(selectedCatalog.id, orderedIds.map((id, i) => ({ id, sortOrder: (i + 1) * 10 })));
       invalidateItems();
-      toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.aiCompleted'), life: 2400 });
+      toast.success(t('catalogs.workbench.aiCompleted'));
     } catch (e) { showError(e); } finally { setAiBusySort(false); }
   }
 
@@ -500,7 +515,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         await updateItem(selectedCatalog.id, itemId, { labelTranslations: { ...it.labelTranslations, [toLang]: text } });
       }
       invalidateItems();
-      toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.aiCompleted'), detail: `${Object.keys(mapping).length}`, life: 2500 });
+      toast.success(t('catalogs.workbench.aiCompleted'), `${Object.keys(mapping).length}`);
     } catch (e) { showError(e); }
   }
 
@@ -524,7 +539,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
         });
       }
       invalidateItems();
-      toast.current?.show({ severity: 'success', summary: t('catalogs.workbench.aiSuggested'), detail: `${i}`, life: 2500 });
+      toast.success(t('catalogs.workbench.aiSuggested'), `${i}`);
     } catch (e) { showError(e); }
   }
 
@@ -579,7 +594,6 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
 
   return (
     <div className="app-shell">
-      <Toast ref={toast} position="top-right" />
       <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <div className={`app-body mobile-${mobilePanel}`}>
