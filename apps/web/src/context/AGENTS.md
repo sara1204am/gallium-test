@@ -6,7 +6,23 @@ React context providers — app-wide client state that does not belong in a serv
 
 - `AICapabilityContext.tsx` — exposes which AI capabilities are enabled; feeds
   `useAICapability` and the `AIGate` component.
-- `ToastContext.tsx` — global toast / notification surface.
+- `ToastContext.tsx` — global toast / notification surface. The only sanctioned
+  way to show toast notifications in the app. The `useToast()` hook exposes
+  `success`, `error`, `info`, `warn`, and `undo` methods. The `ToastProvider`
+  mounts a single PrimeReact `<Toast>` at `position="top-right"` and is included
+  in `apps/web/src/components/Providers.tsx`.
+
+## Toast contract (D3 / D7, refactor-toast-modal.md)
+
+- Position: `top-right`.
+- Lives: `success` 3500 ms, `info` 3500 ms, `warn` 5000 ms, `error` 6000 ms,
+  `undo` 6000 ms.
+- Skin: `apps/web/src/styles/toast-skin.css` — severity-coloured left border,
+  surface-raised background, PrimeIcons per severity.
+- Module-level local `<Toast>` instances are forbidden (D4). Use `useToast()`.
+- The Translation Manager has a thin adapter (`useTranslationsToast.ts`) that
+  preserves its `ref.current?.show({severity, summary, detail})` API but
+  delegates to `useToast()` internally — no local `<Toast>` mount.
 
 ## Conventions
 

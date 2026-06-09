@@ -11,23 +11,23 @@ import type {
   AssistantSettings,
   Conversation,
   Cost,
-  ToastItem,
 } from './types';
 import { sampleConversations, transcriptFor } from './engine';
 import { useAssistantStore } from './store';
+import { useToast } from '@/context/ToastContext';
 
 let _id = 0;
 const uid = () => `m${++_id}`;
 
 const STREAM_LEAD_MS = 600;
 const STREAM_TOKEN_MS = 30;
-const TOAST_TTL_MS = 3600;
 const MIC_TRANSCRIBE_MS = 1300;
 
 /** Conversation state + behaviour for the assistant panel. `settings` is owned
  * by the widget (server-backed via TanStack Query) and passed in. */
 export function useAssistant(role: AssistantRole, settings: AssistantSettings, engine: AssistantEngine) {
   const t = useTranslations('aiAssistant');
+  const toast = useToast();
   const router = useRouter();
   const expanded = useAssistantStore((s) => s.expanded);
   const setExpanded = useAssistantStore((s) => s.setExpanded);
@@ -40,13 +40,11 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings, e
   const [cost, setCost] = useState<Cost>({ used: 1240, limit: 20000 });
   const [error, setError] = useState<{ title: string; text: string } | null>(null);
   const [privacyDismissed, setPrivacyDismissed] = useState(false);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [conversations] = useState<Conversation[]>(() => sampleConversations());
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [lastUser, setLastUser] = useState('');
   const streamRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const leadRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toastTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const messagesRef = useRef<AssistantMessage[]>(messages);
   messagesRef.current = messages;
 
@@ -60,21 +58,22 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings, e
   useEffect(() => {
     return () => {
       clearStream();
-      for (const id of toastTimers.current) clearTimeout(id);
     };
   }, [clearStream]);
 
   const byo = !!settings.baseUrl && (!!settings.apiKey || !!settings.hasApiKey);
   const limitReached = cost.used >= cost.limit;
 
-  const addToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
-    const id = uid();
-    setToasts((ts) => [...ts, { id, ...toast }]);
-    const timer = setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), TOAST_TTL_MS);
-    toastTimers.current.push(timer);
-  }, []);
+  const addToast = useCallback(
+    (item: { kind: string; text: string }) => {
+      if (item.kind === 'success') toast.success(item.text);
+      else if (item.kind === 'error') toast.error(item.text);
+      else toast.info(item.text);
+    },
+    [toast],
+  );
 
-  const dismissToast = useCallback((id: string) => setToasts((ts) => ts.filter((x) => x.id !== id)), []);
+  const dismissToast = useCallback(() => undefined, []);
 
   const respond = useCallback(
     (text: string) => {
@@ -206,7 +205,6 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings, e
     cost,
     error,
     privacyDismissed,
-    toasts,
     conversations,
     activeConvId,
     byo,

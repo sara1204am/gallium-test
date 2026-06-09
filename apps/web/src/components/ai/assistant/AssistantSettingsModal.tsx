@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslations } from 'next-intl';
-import type { AssistantRole, AssistantSettings, ToastItem } from './types';
+import type { AssistantRole, AssistantSettings } from './types';
 import { isWriteRole } from './types';
 import { AppDialog } from '@/components/ui/AppDialog';
 
@@ -64,7 +64,7 @@ export function AssistantSettingsModal({
   initial: AssistantSettings;
   onSave: (s: AssistantSettings) => void;
   onClose: () => void;
-  onToast: (toast: Omit<ToastItem, 'id'>) => void;
+  onToast: (toast: { kind: string; text: string }) => void;
 }) {
   const t = useTranslations('aiAssistant');
   const [loading, setLoading] = useState(true);
