@@ -18,6 +18,11 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
   const t = useTranslations('reports.signature');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
+  // Keep the latest onChange in a ref so the effect doesn't re-init (and wipe the
+  // drawing) when the parent passes a non-memoized callback that changes every
+  // render — common, since the parent stores the emitted dataUrl in state.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -29,7 +34,7 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
     canvas.getContext('2d')?.scale(ratio, ratio);
 
     const pad = new SignaturePad(canvas, { penColor: '#111827' });
-    const onEnd = () => onChange(pad.toDataURL('image/png'));
+    const onEnd = () => onChangeRef.current(pad.toDataURL('image/png'));
     pad.addEventListener('endStroke', onEnd);
     padRef.current = pad;
 
@@ -38,7 +43,7 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
       pad.off();
       padRef.current = null;
     };
-  }, [width, height, onChange]);
+  }, [width, height]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -57,7 +62,7 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
         type="button"
         onClick={() => {
           padRef.current?.clear();
-          onChange('');
+          onChangeRef.current('');
         }}
         style={{ alignSelf: 'flex-start', fontSize: 12 }}
       >
