@@ -42,6 +42,12 @@ export function Modal({ visible, onHide, width = 480, children }: ModalProps) {
       blockScroll
       draggable={false}
       resizable={false}
+      // The dialog portals to `document.body`, outside the page's `.dashb`
+      // wrapper. Re-apply `dashb` on the dialog root (and mask) so the module's
+      // `.dashb .modal__* / .cat-card / .seg …` rules reach the portalled
+      // content; `dashb-menu` matches the same convention used for popup menus.
+      className="dashb dashb-modal"
+      maskClassName="dashb"
       contentClassName="gmodal-content"
       style={{ width: `${width}px`, maxWidth: '94vw' }}
     >

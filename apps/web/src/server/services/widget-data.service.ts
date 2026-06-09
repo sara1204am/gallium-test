@@ -112,14 +112,14 @@ async function kpiDocuments(ctx: RequestContext): Promise<KpiData> {
 async function kpiLibrary(ctx: RequestContext): Promise<KpiData> {
   const officeIds = await resolveOfficeScope(ctx, 'library:*');
   const value = await countLibrary(ctx.prisma, { officeIds });
-  return { value, label: 'library_items', tone: 'cyan', icon: 'pi-book', drill: '/library' };
+  return { value, label: 'resources', tone: 'cyan', icon: 'pi-book', drill: '/library' };
 }
 
 async function kpiNotifications(ctx: RequestContext): Promise<KpiData> {
   // USER-scoped, not office-scoped: each user's own unread count.
   const userId = ctx.user?.id;
   const value = userId ? await countUnread(ctx.prisma, userId) : 0;
-  return { value, label: 'unread_notifications', tone: 'amber', icon: 'pi-bell', drill: '/notifications' };
+  return { value, label: 'unread', tone: 'amber', icon: 'pi-bell', drill: '/notifications' };
 }
 
 async function kpiFormCompletion(ctx: RequestContext, input: ResolveInput): Promise<KpiData> {
@@ -127,7 +127,7 @@ async function kpiFormCompletion(ctx: RequestContext, input: ResolveInput): Prom
   const formId = readStringConfig(input.config, 'formId');
   const { completed, total } = await formCompletionRate(ctx.prisma, { officeIds, formId });
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-  return { value: `${pct}%`, label: 'form_completion', tone: 'green', icon: 'pi-check-circle' };
+  return { value: `${pct}%`, label: 'completion', tone: 'green', icon: 'pi-check-circle' };
 }
 
 // ─── List resolvers ─────────────────────────────────────────────────────────────
