@@ -5,10 +5,60 @@ import {
   evaluateConditional,
   formatPageNumber,
   computeBarcodeGeometry,
+  formatNumberValue,
+  resolveCellColor,
   translateLabel,
   translateCanvasLabels,
 } from './render-utils';
 import type { CanvasElement, CanvasState } from '../types/reports';
+
+describe('resolveCellColor', () => {
+  const rules = [
+    { condition: '{{value}} === 0', color: '#f59e0b' },
+    { condition: '{{value}} < 0', color: '#dc2626' },
+    { condition: '{{value}} > 0', color: '#16a34a' },
+  ];
+  it('returns the first matching rule color (value bound to the cell)', () => {
+    expect(resolveCellColor(rules, 0, {})).toBe('#f59e0b');
+    expect(resolveCellColor(rules, -5, {})).toBe('#dc2626');
+    expect(resolveCellColor(rules, 42, {})).toBe('#16a34a');
+  });
+  it('can reference other row fields', () => {
+    expect(resolveCellColor([{ condition: '{{stock}} === 0', color: '#dc2626' }], 'x', { stock: 0 })).toBe('#dc2626');
+  });
+  it('returns undefined when nothing matches or there are no rules', () => {
+    expect(resolveCellColor([{ condition: '{{value}} > 100', color: '#000' }], 5, {})).toBeUndefined();
+    expect(resolveCellColor(undefined, 5, {})).toBeUndefined();
+    expect(resolveCellColor([], 5, {})).toBeUndefined();
+  });
+});
+
+describe('formatNumberValue', () => {
+  it('applies decimals + thousands separator', () => {
+    expect(formatNumberValue(1234.5, { decimals: 2, thousandsSeparator: true })).toBe('1,234.50');
+    expect(formatNumberValue(1234.5, { decimals: 0, thousandsSeparator: true })).toBe('1,235');
+    expect(formatNumberValue(1234.5, { decimals: 2, thousandsSeparator: false })).toBe('1234.50');
+  });
+
+  it('wraps with prefix/suffix and places the sign before the prefix', () => {
+    expect(formatNumberValue(1234.5, { decimals: 2, thousandsSeparator: true, prefix: '$' })).toBe('$1,234.50');
+    expect(formatNumberValue(50, { decimals: 0, suffix: ' USD' })).toBe('50 USD');
+    expect(formatNumberValue(-1234.5, { decimals: 2, thousandsSeparator: true, prefix: '$' })).toBe('-$1,234.50');
+  });
+
+  it('honors showSign for positives (negatives always show -)', () => {
+    expect(formatNumberValue(5, { decimals: 0, showSign: true })).toBe('+5');
+    expect(formatNumberValue(-5, { decimals: 0, showSign: true })).toBe('-5');
+    expect(formatNumberValue(0, { decimals: 0, showSign: true })).toBe('0');
+  });
+
+  it('parses string numerics and returns "" for empty/NaN', () => {
+    expect(formatNumberValue('42', { decimals: 1 })).toBe('42.0');
+    expect(formatNumberValue('', {})).toBe('');
+    expect(formatNumberValue(null, {})).toBe('');
+    expect(formatNumberValue('abc', {})).toBe('');
+  });
+});
 
 describe('resolvePath / interpolateTokens', () => {
   it('resolves nested paths', () => {

@@ -6263,7 +6263,8 @@
         "unpublished": "Pubblicazione del modello annullata",
         "unpublishError": "Annullamento della pubblicazione non riuscito",
         "previewHeader": "ANTEPRIMA",
-        "docusealSignatureOnlyOne": "È consentito un solo campo di firma DocuSeal per modello."
+        "docusealSignatureOnlyOne": "È consentito un solo campo di firma DocuSeal per modello.",
+        "datasourceUpdated": "Origine dati aggiornata — ricordati di salvare"
       },
       "toolbar": {
         "statusSaved": "Salvato",
@@ -6282,7 +6283,13 @@
         "marginNarrow": "Stretti",
         "marginWide": "Ampi",
         "marginNone": "Nessuno",
-        "fitToPage": "Adatta alla pagina (Ctrl+0)"
+        "fitToPage": "Adatta alla pagina (Ctrl+0)",
+        "publish": "Pubblica",
+        "published": "Pubblicata",
+        "publishChanges": "Pubblica modifiche",
+        "publishTooltip": "Pubblica il modello (crea la v1 per gli utenti)",
+        "publishChangesTooltip": "La bozza differisce dalla versione pubblicata — pubblica una nuova versione",
+        "unpublishTooltip": "Annulla pubblicazione (torna a bozza)"
       },
       "onboarding": {
         "step1Title": "Aggiungi elementi",
@@ -6551,7 +6558,18 @@
         "signerRole": "Ruolo",
         "noSpecificProperties": "Nessuna proprietà specifica per «{type}»",
         "docusealRequired": "Obbligatorio",
-        "docusealFieldHint": "Il nome e l'e-mail del firmatario provengono da chi genera il report."
+        "docusealFieldHint": "Il nome e l'e-mail del firmatario provengono da chi genera il report.",
+        "staticValue": "Valore (statico)",
+        "decimals": "Decimali",
+        "thousandsSeparator": "Separatore delle migliaia",
+        "showSign": "Mostra sempre il segno (+/-)",
+        "prefix": "Prefisso",
+        "suffix": "Suffisso",
+        "conditionalColor": "Colore condizionale",
+        "whenCondition": "Se",
+        "addColorRule": "Aggiungi regola di colore",
+        "deleteColorRule": "Elimina regola",
+        "colorRuleHint": "Usa {{value}} per il valore della cella (es. {{value}} < 0). Vince la prima regola che corrisponde."
       },
       "canvas": {
         "pageN": "Pagina {n}",
@@ -6624,7 +6642,8 @@
         "subreportBackendOnly": "Solo motore backend",
         "chartSeriesLabel": "Serie",
         "docusealSignatureLabel": "Firma DocuSeal",
-        "docusealSignatureHint": "Trascina dove deve firmare il firmatario"
+        "docusealSignatureHint": "Trascina dove deve firmare il firmatario",
+        "numberPlaceholder": "0"
       },
       "lineage": {
         "title": "TRACCIABILITÀ DATI",
@@ -6938,7 +6957,9 @@
       "paramTypeEnum": "enum",
       "required": "Obbligatorio",
       "optionsCommaSeparated": "Opzioni (separate da virgola)",
-      "noParameters": "Nessun parametro definito."
+      "noParameters": "Nessun parametro definito.",
+      "saveAndRefresh": "Salvataggio e aggiornamento…",
+      "refreshError": "Impossibile aggiornare i dati con la nuova query. Controlla i filtri e l'ordinamento."
     },
     "docImport": {
       "attach": "Importa documento",

@@ -28,6 +28,10 @@ interface DesignerWorkspaceProps {
   isPublished?: boolean;
   initialCanvasState?: CanvasState;
   initialDatasources?: Datasource[];
+  // The snapshot currently served to end users (null until first publish). Used
+  // to detect when the live draft has diverged → toolbar shows "Publish changes".
+  publishedCanvasState?: CanvasState | null;
+  publishedDatasources?: Datasource[] | null;
   canPublish?: boolean;
   onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
   onPublish?: () => Promise<void>;
@@ -41,6 +45,8 @@ export function DesignerWorkspace({
   isPublished: isPublishedProp = false,
   initialCanvasState,
   initialDatasources = [],
+  publishedCanvasState = null,
+  publishedDatasources = null,
   canPublish,
   onSaveCanvas,
   onPublish,
@@ -104,14 +110,30 @@ export function DesignerWorkspace({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [datasources, canvasState]);
 
-  // Track unsaved changes
-  const savedStateRef = useRef<string>(JSON.stringify(canvasState));
+  // Track unsaved changes — must include `datasources`, not just the canvas:
+  // editing a datasource (modal / properties panel) only mutates local React
+  // state, and without this the toolbar kept showing "saved", so the edit was
+  // never persisted and was lost on reload.
+  const savedStateRef = useRef<string>(JSON.stringify({ canvasState, datasources: initialDatasources }));
   useEffect(() => {
-    const current = JSON.stringify(canvasState);
+    const current = JSON.stringify({ canvasState, datasources });
     if (current !== savedStateRef.current) {
       setSaveStatus('unsaved');
     }
-  }, [canvasState]);
+  }, [canvasState, datasources]);
+
+  // Publish-drift tracking: when published, compare the live draft against the
+  // served snapshot baseline so the toolbar can switch to "Publish changes". The
+  // baseline updates on (re)publish (handlePublish) so the state clears at once.
+  const publishedBaselineRef = useRef<string | null>(
+    publishedCanvasState ? JSON.stringify({ canvasState: publishedCanvasState, datasources: publishedDatasources ?? [] }) : null,
+  );
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
+  useEffect(() => {
+    if (!isPublished || !publishedBaselineRef.current) { setHasUnpublishedChanges(false); return; }
+    const current = JSON.stringify({ canvasState, datasources });
+    setHasUnpublishedChanges(current !== publishedBaselineRef.current);
+  }, [canvasState, datasources, isPublished]);
 
   // Slide-in animation: trigger once when first element is selected
   useEffect(() => {
@@ -127,7 +149,7 @@ export function DesignerWorkspace({
     setSaveStatus('saving');
     try {
       await onSaveCanvas(canvasState, datasources);
-      savedStateRef.current = JSON.stringify(canvasState);
+      savedStateRef.current = JSON.stringify({ canvasState, datasources });
       setSaveStatus('saved');
       toastRef.current?.show({ severity: 'success', detail: t('saved'), life: 2000 });
     } catch (err) {
@@ -143,8 +165,20 @@ export function DesignerWorkspace({
   const handlePublish = useCallback(async () => {
     if (!onPublish) return;
     try {
+      // The publish snapshot is taken server-side from the DB, so persist the
+      // current draft first — otherwise it would snapshot the last saved state
+      // and miss unsaved edits.
+      if (saveStatus !== 'saved') {
+        await onSaveCanvas(canvasState, datasources);
+        savedStateRef.current = JSON.stringify({ canvasState, datasources });
+        setSaveStatus('saved');
+      }
       await onPublish();
       setIsPublished(true);
+      // The just-published draft is now the served snapshot → clears the
+      // "Publish changes" state immediately.
+      publishedBaselineRef.current = JSON.stringify({ canvasState, datasources });
+      setHasUnpublishedChanges(false);
       toastRef.current?.show({ severity: 'success', detail: t('published'), life: 3000 });
     } catch (err) {
       toastRef.current?.show({
@@ -153,7 +187,7 @@ export function DesignerWorkspace({
         sticky: true,
       });
     }
-  }, [onPublish]);
+  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t]);
 
   const handleUnpublish = useCallback(async () => {
     if (!onUnpublish) return;
@@ -169,6 +203,16 @@ export function DesignerWorkspace({
       });
     }
   }, [onUnpublish]);
+
+  // Datasource modal "Save Changes": apply the edit to local state (which now
+  // flips the doc to "unsaved" so it persists on the next Save), then close the
+  // modal and confirm — otherwise the modal stayed open with no feedback and the
+  // edit looked like it did nothing.
+  const handleDatasourceSave = useCallback((ds: Datasource) => {
+    setDatasources((prev) => (prev.length > 0 ? [ds, ...prev.slice(1)] : [ds]));
+    setShowDataSidebar(false);
+    toastRef.current?.show({ severity: 'success', detail: t('datasourceUpdated'), life: 2500 });
+  }, [t]);
 
   const notifySignatureBlocked = useCallback(() => {
     toastRef.current?.show({ severity: 'warn', detail: t('docusealSignatureOnlyOne'), life: 3000 });
@@ -223,6 +267,7 @@ export function DesignerWorkspace({
         onSave={handleSave}
         onPreview={() => setShowPreview((v) => !v)}
         isPublished={isPublished}
+        hasUnpublishedChanges={hasUnpublishedChanges}
         onPublish={canPublish ? handlePublish : undefined}
         onUnpublish={canPublish ? handleUnpublish : undefined}
         onOpenData={() => setShowDataSidebar(true)}
@@ -344,7 +389,7 @@ export function DesignerWorkspace({
       <DatasourceModal
         visible={showDataSidebar}
         datasource={datasources[0] ?? null}
-        onSave={(ds) => setDatasources((prev) => prev.length > 0 ? [ds, ...prev.slice(1)] : [ds])}
+        onSave={handleDatasourceSave}
         onHide={() => setShowDataSidebar(false)}
       />
     </div>

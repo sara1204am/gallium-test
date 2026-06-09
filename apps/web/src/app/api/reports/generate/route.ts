@@ -11,6 +11,7 @@ import { selectEngine } from '@/server/reports/engine/engine-selector';
 import { generatePdfBuffer } from '@/server/reports/engine/frontend-engine';
 import { generateDocx } from '@/server/reports/engine/docx-engine';
 import { resolveTemplateData } from '@/server/reports/resolve-template-data';
+import { loadGenerationSource } from '@/server/reports/load-generation-source';
 import { resolveCanvasForRender } from '@/server/reports/engine/resolve-canvas';
 import { readReportCache, writeReportCache, reportCacheKey } from '@/server/reports/report-cache';
 import type { SystemContext } from '@/server/reports/formula/functions';
@@ -19,7 +20,7 @@ import { storage } from '@/server/storage/storage';
 import { buildParamsValidator, coerceParams } from '@/server/reports/params-validator';
 import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
 import { createHash } from 'node:crypto';
-import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
+import type { CanvasState, ParameterDef } from '@ga10/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,10 @@ const bodySchema = z.object({
   // the bytes inline (brief §16.2, finding P1-7). Ignored for signed reports,
   // which must go through the backend signer.
   local:      z.boolean().default(false),
+  // Owner-only: render the live DRAFT instead of the published snapshot, to test
+  // unpublished edits before publishing. Ignored for non-owners (they always get
+  // the published version snapshot).
+  draft:      z.boolean().default(false),
 }).strict();
 
 /** True when every value in `params` is a non-null plain object — i.e. a ParamsMap keyed by datasource ID. */
@@ -81,14 +86,21 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
   if (!template) throw new NotFoundError(`Template ${templateId}`);
 
+  // Draft/publish decoupling: end users render the published version snapshot;
+  // the OWNER may opt into the live draft (`draft:true`) to test unpublished edits.
+  // Everything downstream (params, canvas, engine selection, flags) reads from
+  // this resolved source instead of the template's live columns.
+  const preferDraft = body.draft && template.ownerId === claims.sub;
+  const src = await loadGenerationSource(prisma, template, preferDraft);
+
   // §22.2: validate incoming params against the template's declared parameters
   // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
-  // Effective params = template.parameters UNION each datasource's own `params`
-  // (deriveTemplateParameters precedence), so a template whose `parameters` column
-  // is stale/empty still validates + coerces + resolves the params its datasources
+  // Effective params = parameters UNION each datasource's own `params`
+  // (deriveTemplateParameters precedence), so a source whose `parameters` is
+  // stale/empty still validates + coerces + resolves the params its datasources
   // declare. Static sources declare none, so nothing changes for them.
-  const datasources = (template.datasources as unknown as Datasource[]) ?? [];
-  const paramDefs = effectiveTemplateParameters(datasources, (template.parameters as unknown as ParameterDef[]) ?? []);
+  const datasources = src.datasources;
+  const paramDefs = effectiveTemplateParameters(datasources, src.parameters);
   try {
     validateParams(paramDefs, body.params);
   } catch (e) {
@@ -108,13 +120,12 @@ export const POST = withAuth(async ({ req, claims }) => {
       )
     : coerceParams(paramDefs, body.params);
 
-  // Always use the template's current canvasJson (the designer's last saved state).
-  // Version snapshots are audit history only; using them would serve stale data when
-  // the user has saved field config changes after the last publish.
-  const rawCanvas = template.canvasJson as unknown as CanvasState;
+  // Canvas comes from the resolved source (published snapshot for end users, draft
+  // for an owner test) — see loadGenerationSource.
+  const rawCanvas = src.canvasJson;
 
   // Normalise __ds__ → real datasource ID in stored canvas (AI placeholder never overwritten in DB)
-  const firstDsId = ((template.datasources as unknown as Datasource[]) ?? [])[0]?.id;
+  const firstDsId = datasources[0]?.id;
   function patchEl<T extends CanvasState['pages'][0]['elements'][0]>(el: T): T {
     if (firstDsId && (el.props?.datasourceId as string | undefined) === '__ds__') {
       return { ...el, props: { ...el.props, datasourceId: firstDsId } };
@@ -138,8 +149,8 @@ export const POST = withAuth(async ({ req, claims }) => {
     currentDate: new Date(),
   });
 
-  const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
-  const requiresDocusealSignature = Boolean((template as Record<string, unknown>)['requiresDocusealSignature']);
+  const requiresSignature = src.requiresSignature;
+  const requiresDocusealSignature = src.requiresDocusealSignature;
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
   // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
@@ -170,7 +181,9 @@ export const POST = withAuth(async ({ req, claims }) => {
   // no orphan. Local/preview are never cached (ephemeral / not a stored object).
   const cacheable = selectedEngine === 'frontend' && !localMode && output !== 'preview';
   const cacheKey = cacheable
-    ? reportCacheKey({ templateId, output, userId: claims.sub, params: body.params })
+    // Scope the cache to the resolved version (or 'draft') so republishing a new
+    // snapshot — or an owner toggling draft preview — never serves a stale render.
+    ? reportCacheKey({ templateId: `${templateId}@${src.templateVersionId ?? 'draft'}`, output, userId: claims.sub, params: body.params })
     : null;
   if (cacheKey) {
     const cached = await readReportCache(redis, cacheKey);
@@ -182,6 +195,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   const generatedReport = await prisma.generatedReport.create({
     data: {
       templateId,
+      templateVersionId: src.templateVersionId,
       status: 'pending',
       params: body.params as never,
       output,
@@ -276,6 +290,10 @@ export const POST = withAuth(async ({ req, claims }) => {
     engine: requestedEngine,
     userId: claims.sub,
     canvas: renderCanvas,
+    // Sign to match the rendered version (snapshot or owner draft), not a since-edited draft.
+    requiresSignature: src.requiresSignature,
+    requiresDocusealSignature: src.requiresDocusealSignature,
+    signatureReason: src.signatureReason,
   });
 
   await prisma.generatedReport.update({

@@ -14,6 +14,7 @@ import type { WizardColumn } from '../wizard/wizard.types';
 import { ColumnManager } from '../wizard/shared/ColumnManager';
 import { DataPreview } from '../wizard/shared/DataPreview';
 import { WhereBuilder } from '../wizard/shared/WhereBuilder';
+import { getCsrfToken } from '@/lib/api/client';
 
 interface Props {
   visible: boolean;
@@ -73,6 +74,8 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
     datasource.orderBy ? JSON.stringify(datasource.orderBy, null, 2) : '{}',
   );
   const [orderByError, setOrderByError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Available fields for the WHERE builder — model columns/fields (not calculated).
   const whereFields = useMemo(
@@ -87,7 +90,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
     [datasource.sampleData],
   );
 
-  function handleSave() {
+  async function handleSave() {
     let orderBy = datasource.orderBy;
 
     if (datasource.type === 'prisma-query') {
@@ -95,14 +98,52 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
       catch { setOrderByError(t('invalidJson')); return; }
     }
 
-    onSave({
+    const updated: Datasource = {
       ...datasource,
       where: datasource.type === 'prisma-query' ? where : datasource.where,
       params: datasource.type === 'prisma-query' ? whereParams : datasource.params,
       orderBy,
       columns: columns as Datasource['columns'],
       fields: columns.filter((c) => !c.isCalculated && c.visible).map((c) => c.key),
-    });
+    };
+
+    // A prisma-query is the only type whose filters/ordering are edited here, so
+    // re-run it on save to refresh the mock-preview sample rows. Skipped when it
+    // declares params (no values to supply in this modal — the live preview
+    // prompts for those) — the structural change still saves with the old rows.
+    const canRefresh = datasource.type === 'prisma-query' && !!updated.model && whereParams.length === 0;
+    if (canRefresh) {
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const csrf = getCsrfToken();
+        const res = await fetch('/api/reports/datasources/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(csrf ? { 'x-csrf-token': csrf } : {}) },
+          credentials: 'include',
+          body: JSON.stringify({
+            type: 'prisma-query',
+            model: updated.model,
+            where: updated.where,
+            select: updated.select,
+            orderBy: updated.orderBy,
+            params: {},
+            paramDefs: updated.params ?? [],
+          }),
+        });
+        const data = await res.json() as { rows?: unknown[]; error?: { code?: string } };
+        if (!res.ok) throw new Error(data.error?.code ?? 'error');
+        updated.sampleData = (data.rows ?? []) as Datasource['sampleData'];
+      } catch (err) {
+        // Keep the modal open so the user can fix the filters/ordering or cancel.
+        setSaveError(err instanceof Error ? err.message : t('refreshError'));
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+
+    onSave(updated);
   }
 
   const header = (
@@ -113,9 +154,16 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
   );
 
   const footer = (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-      <Button label={t('cancel')} severity="secondary" outlined size="small" onClick={onHide} />
-      <Button label={t('saveChanges')} icon="pi pi-check" size="small" onClick={handleSave} />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+      {saveError && <span style={{ flex: 1, fontSize: 11, color: '#dc2626', textAlign: 'left' }}>{saveError}</span>}
+      <Button label={t('cancel')} severity="secondary" outlined size="small" onClick={onHide} disabled={saving} />
+      <Button
+        label={saving ? t('saveAndRefresh') : t('saveChanges')}
+        icon={saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'}
+        size="small"
+        onClick={() => void handleSave()}
+        disabled={saving}
+      />
     </div>
   );
 

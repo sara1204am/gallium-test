@@ -6263,7 +6263,8 @@
         "unpublished": "تم إلغاء نشر القالب",
         "unpublishError": "فشل إلغاء النشر",
         "previewHeader": "معاينة",
-        "docusealSignatureOnlyOne": "يُسمح بحقل توقيع DocuSeal واحد فقط لكل قالب."
+        "docusealSignatureOnlyOne": "يُسمح بحقل توقيع DocuSeal واحد فقط لكل قالب.",
+        "datasourceUpdated": "تم تحديث مصدر البيانات — تذكّر الحفظ"
       },
       "toolbar": {
         "statusSaved": "محفوظ",
@@ -6282,7 +6283,13 @@
         "marginNarrow": "ضيق",
         "marginWide": "واسع",
         "marginNone": "بدون",
-        "fitToPage": "ملاءمة الصفحة (Ctrl+0)"
+        "fitToPage": "ملاءمة الصفحة (Ctrl+0)",
+        "publish": "نشر",
+        "published": "منشور",
+        "publishChanges": "نشر التغييرات",
+        "publishTooltip": "نشر القالب (يُنشئ الإصدار v1 للمستخدمين)",
+        "publishChangesTooltip": "مسودتك تختلف عن النسخة المنشورة — انشر إصدارًا جديدًا",
+        "unpublishTooltip": "إلغاء النشر (العودة إلى المسودة)"
       },
       "onboarding": {
         "step1Title": "إضافة العناصر",
@@ -6551,7 +6558,18 @@
         "signerRole": "الصفة",
         "noSpecificProperties": "لا توجد خصائص محددة لـ «{type}»",
         "docusealRequired": "مطلوب",
-        "docusealFieldHint": "يأتي اسم الموقّع وبريده الإلكتروني من الشخص الذي ينشئ التقرير."
+        "docusealFieldHint": "يأتي اسم الموقّع وبريده الإلكتروني من الشخص الذي ينشئ التقرير.",
+        "staticValue": "القيمة (ثابتة)",
+        "decimals": "المنازل العشرية",
+        "thousandsSeparator": "فاصل الآلاف",
+        "showSign": "إظهار الإشارة دائمًا (+/-)",
+        "prefix": "بادئة",
+        "suffix": "لاحقة",
+        "conditionalColor": "لون شرطي",
+        "whenCondition": "إذا",
+        "addColorRule": "إضافة قاعدة لون",
+        "deleteColorRule": "حذف القاعدة",
+        "colorRuleHint": "استخدم {{value}} لقيمة الخلية (مثال: {{value}} < 0). تفوز أول قاعدة مطابقة."
       },
       "canvas": {
         "pageN": "الصفحة {n}",
@@ -6624,7 +6642,8 @@
         "subreportBackendOnly": "محرك الخادم الخلفي فقط",
         "chartSeriesLabel": "السلسلة",
         "docusealSignatureLabel": "توقيع DocuSeal",
-        "docusealSignatureHint": "أفلِت حيث يجب أن يوقّع الموقّع"
+        "docusealSignatureHint": "أفلِت حيث يجب أن يوقّع الموقّع",
+        "numberPlaceholder": "0"
       },
       "lineage": {
         "title": "سلسلة مصدر البيانات",
@@ -6938,7 +6957,9 @@
       "paramTypeEnum": "enum",
       "required": "مطلوب",
       "optionsCommaSeparated": "الخيارات (مفصولة بفواصل)",
-      "noParameters": "لم يتم تعريف أي معاملات."
+      "noParameters": "لم يتم تعريف أي معاملات.",
+      "saveAndRefresh": "جارٍ الحفظ والتحديث…",
+      "refreshError": "تعذّر تحديث البيانات بالاستعلام الجديد. تحقّق من عوامل التصفية والترتيب."
     },
     "docImport": {
       "attach": "استيراد مستند",

@@ -4,6 +4,7 @@ import { NotFoundError, ForbiddenError, ConflictError } from '@/server/http/erro
 import { prisma } from '@/server/prisma';
 import { z } from 'zod';
 import { isReportPublisher } from '@/server/services/report-acl.service';
+import { publishTemplateVersion } from '@/server/reports/publish-template';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,28 +40,16 @@ export const PATCH = withAuth<{ id: string }>(async ({ req, params, claims }) =>
     throw new ConflictError('use_approval_flow');
   }
 
-  await prisma.reportTemplate.update({
-    where: { id },
-    // Keep lifecycleStatus in sync with isPublished (BL-03) so templates
-    // published from the list still surface in the marketplace catalog.
-    data: {
-      isPublished: body.isPublished,
-      lifecycleStatus: body.isPublished ? 'published' : 'draft',
-      updatedAt: Date.now() / 1000,
-    },
-  });
-
-  // Create audit version snapshot when publishing
   if (body.isPublished) {
-    await prisma.reportTemplateVersion.create({
-      data: {
-        id: crypto.randomUUID(),
-        templateId: id,
-        version: template.version,
-        canvasJson: template.canvasJson as Parameters<typeof prisma.reportTemplateVersion.create>[0]['data']['canvasJson'],
-        changelog: 'Published from templates list',
-        createdBy: claims.sub,
-      },
+    // Snapshot the draft into a new integer version + repoint publishedVersionId
+    // (shared with the designer publish). End-user generation reads the snapshot.
+    await publishTemplateVersion(prisma, { templateId: id, userId: claims.sub, changelog: 'Published from templates list' });
+  } else {
+    // Unpublish: revert to draft. The snapshot rows stay as audit history, but
+    // by-slug/public access (gated on isPublished) stops serving it.
+    await prisma.reportTemplate.update({
+      where: { id },
+      data: { isPublished: false, lifecycleStatus: 'draft', updatedAt: Date.now() / 1000 },
     });
   }
 

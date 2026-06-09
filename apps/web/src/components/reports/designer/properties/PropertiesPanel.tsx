@@ -9,7 +9,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { ToggleButton } from 'primereact/togglebutton';
 import { Tooltip } from 'primereact/tooltip';
-import type { CanvasElement, Datasource } from '@ga10/shared';
+import type { CanvasElement, Datasource, ColorRule } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { CalcColumnDialog } from '@/components/reports/wizard/shared/CalcColumnDialog';
 import type { WizardColumn } from '@/components/reports/wizard/wizard.types';
@@ -53,6 +53,8 @@ interface TableColumn {
   backgroundColor?: string;
   /** Calculated columns carry a `{{field}}`-arithmetic expression (evaluated per row). */
   expression?: string;
+  /** Conditional text color: first matching rule wins (e.g. "{{value}} < 0" → red). */
+  colorRules?: ColorRule[];
 }
 
 // ─── Shared control sizing ────────────────────────────────────────────────────
@@ -74,7 +76,7 @@ const labelStyle: React.CSSProperties = {
 // only shown for text-bearing elements. Other types (table, chart, image, qr,
 // barcode, subreport) style themselves through their Element tab; shapes use the
 // dedicated shape inspector.
-const STYLE_TAB_TYPES = new Set<CanvasElement['type']>(['text', 'page-number', 'signature']);
+const STYLE_TAB_TYPES = new Set<CanvasElement['type']>(['text', 'number', 'page-number', 'signature']);
 
 // ─── Image source field ───────────────────────────────────────────────────────
 
@@ -228,10 +230,84 @@ const FORMAT_OPTIONS = [
   { labelKey: 'formatCurrency', value: 'currency' },
 ];
 
+// Per-column conditional text color. Each rule pairs a color with a condition
+// authored via the SAME 3-mode builder as Data/Formula (raw / guided / AI). At
+// render time the first matching rule wins (resolveCellColor), with `{{value}}`
+// bound to the cell value — e.g. 0 → yellow, <0 → red, >0 → green.
+function ColorRulesEditor({
+  rules,
+  onChange,
+  fields,
+  dsAlias,
+  t,
+}: {
+  rules: ColorRule[] | undefined;
+  onChange: (rules: ColorRule[]) => void;
+  fields: string[];
+  dsAlias: string;
+  t: T;
+}) {
+  const list = rules ?? [];
+  const update = (i: number, patch: Partial<ColorRule>) =>
+    onChange(list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const add = () => onChange([...list, { condition: '', color: '#16a34a' }]);
+  const remove = (i: number) => onChange(list.filter((_, j) => j !== i));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 }}>
+      <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontWeight: 600 }}>{t('conditionalColor')}</span>
+      {list.map((rule, i) => (
+        <div key={i} style={{ border: '1px solid var(--color-border)', borderRadius: 6, padding: 6, display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--color-surface, #fafafa)' }}>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <input
+              type="color"
+              value={rule.color || '#000000'}
+              onChange={(e) => update(i, { color: e.target.value })}
+              style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
+            />
+            <InputText value={rule.color ?? ''} onChange={(e) => update(i, { color: e.target.value })} style={{ ...txtStyle, fontFamily: 'monospace' }} />
+            <button
+              type="button"
+              onClick={() => remove(i)}
+              title={t('deleteColorRule')}
+              style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger)', padding: '0 2px', flexShrink: 0, lineHeight: 1 }}
+            >
+              <i className="pi pi-trash" style={{ fontSize: 10 }} />
+            </button>
+          </div>
+          <ExpressionBuilder
+            label={t('whenCondition')}
+            value={rule.condition}
+            onChange={(v) => update(i, { condition: v })}
+            mode="condition"
+            fields={fields}
+            dsAlias={dsAlias}
+            placeholder="{{value}} < 0"
+            t={t}
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={add}
+        style={{ width: '100%', border: '1px dashed var(--color-border)', borderRadius: 4, background: 'none', cursor: 'pointer', padding: '4px 0', fontSize: 11, color: 'var(--color-text-secondary)' }}
+      >
+        <i className="pi pi-plus" style={{ marginRight: 4, fontSize: 10 }} />
+        {t('addColorRule')}
+      </button>
+      {list.length > 0 && (
+        <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontStyle: 'italic', lineHeight: 1.3 }}>{t('colorRuleHint')}</span>
+      )}
+    </div>
+  );
+}
+
 function SortableColumnRow({
   col,
   expanded,
   fieldMeta,
+  fields,
+  dsAlias,
   onToggleExpand,
   onUpdate,
   onRemove,
@@ -241,6 +317,8 @@ function SortableColumnRow({
   col: TableColumn;
   expanded: boolean;
   fieldMeta: FieldMeta[];
+  fields: string[];
+  dsAlias: string;
   onToggleExpand: () => void;
   onUpdate: (patch: Partial<TableColumn>) => void;
   onRemove: () => void;
@@ -422,6 +500,15 @@ function SortableColumnRow({
               />
             </div>
           </label>
+          {/* Conditional text color — rules authored like the Data/Formula builder
+              (raw / guided / AI). First matching rule wins; else the static color. */}
+          <ColorRulesEditor
+            rules={col.colorRules}
+            onChange={(rules) => onUpdate({ colorRules: rules.length ? rules : undefined })}
+            fields={fields}
+            dsAlias={dsAlias}
+            t={t}
+          />
         </div>
       )}
     </div>
@@ -431,12 +518,16 @@ function SortableColumnRow({
 function TableColumnEditor({
   columns,
   fieldMeta,
+  fields,
+  dsAlias,
   onChange,
   onEditCalc,
   t,
 }: {
   columns: TableColumn[];
   fieldMeta: FieldMeta[];
+  fields: string[];
+  dsAlias: string;
   onChange: (cols: TableColumn[]) => void;
   onEditCalc?: (field: string) => void;
   t: T;
@@ -480,6 +571,8 @@ function TableColumnEditor({
               col={col}
               expanded={expandedId === col.id}
               fieldMeta={fieldMeta}
+              fields={fields}
+              dsAlias={dsAlias}
               onToggleExpand={() => setExpandedId(expandedId === col.id ? null : col.id)}
               onUpdate={(patch) => updateColumn(col.id, patch)}
               onRemove={() => removeColumn(col.id)}
@@ -755,7 +848,7 @@ function PresetChip({ preset, onApply, t }: { preset: StylePreset; onApply: (p: 
   );
 }
 
-function StyleTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; t: T }) {
+function StyleTab({ el, pageId, dispatch, datasources, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; datasources?: Datasource[]; t: T }) {
   const s = el.style ?? {};
 
   function updateStyle(patch: Partial<typeof s>) {
@@ -764,6 +857,15 @@ function StyleTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: stri
 
   function applyPreset(preset: StylePreset) {
     dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { style: { ...s, ...preset.style } } });
+  }
+
+  // Conditional text color for text elements — same authoring (raw/guided/AI) and
+  // evaluation as table columns. `{{value}}` binds to the element's value.
+  const colorRules = (el.props['colorRules'] as ColorRule[] | undefined);
+  const condDs = resolveDs(el.props['datasourceId'] as string | undefined, datasources) ?? datasources?.[0];
+  const condFields = ['value', ...(condDs ? getFields(condDs) : [])];
+  function updateColorRules(rules: ColorRule[]) {
+    dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { props: { ...el.props, colorRules: rules.length ? rules : undefined } } });
   }
 
   return (
@@ -855,6 +957,21 @@ function StyleTab({ el, pageId, dispatch, t }: { el: CanvasElement; pageId: stri
         <span>{t('borderRadius')}</span>
         <InputNumber value={s.borderRadius ?? 0} onValueChange={(e) => updateStyle({ borderRadius: e.value ?? 0 })} suffix=" px" style={numStyle} inputStyle={numInput} min={0} />
       </label>
+
+      {/* Conditional text color (text elements) — first matching rule overrides the
+          static Text color above. `{{value}}` = the element's value. */}
+      {el.type === 'text' && (
+        <>
+          <div style={{ height: 1, background: 'var(--color-border)' }} />
+          <ColorRulesEditor
+            rules={colorRules}
+            onChange={updateColorRules}
+            fields={condFields}
+            dsAlias={condDs?.name ?? 'data'}
+            t={t}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -1461,6 +1578,10 @@ function ElementTab({
               <TableColumnEditor
                 columns={columns}
                 fieldMeta={fieldMeta}
+                // `value` (the cell value) first, then the row fields — both usable
+                // in a conditional-color rule (e.g. "{{value}} < 0").
+                fields={['value', ...fieldMeta.map((f) => f.key)]}
+                dsAlias={selectedDs?.name ?? selectedDs?.queryKey ?? 'data'}
                 onChange={(cols) => updateProps({ columns: cols })}
                 onEditCalc={setEditCalcField}
                 t={t}
@@ -1770,6 +1891,65 @@ function ElementTab({
         </div>
       );
 
+    case 'number':
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+          {/* Static value — used when the element has no datasource binding (set in the Data tab). */}
+          <label style={labelStyle}>
+            <span>{t('staticValue')}</span>
+            <InputNumber
+              value={(el.props['value'] as number | undefined) ?? null}
+              onValueChange={(e) => updateProps({ value: e.value ?? 0 })}
+              style={numStyle}
+              inputStyle={numInput}
+              disabled={!!el.binding}
+              placeholder={el.binding ? `{{${el.binding}}}` : undefined}
+              mode="decimal"
+              maxFractionDigits={10}
+            />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('decimals')}</span>
+            <InputNumber
+              value={(el.props['decimals'] as number | undefined) ?? 2}
+              onValueChange={(e) => updateProps({ decimals: e.value ?? 0 })}
+              style={numStyle}
+              inputStyle={numInput}
+              min={0}
+              max={10}
+            />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('thousandsSeparator')}</span>
+            <ToggleButton
+              checked={el.props['thousandsSeparator'] !== false}
+              onChange={(e) => updateProps({ thousandsSeparator: e.value })}
+              onLabel={t('yes')} offLabel={t('no')}
+              pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('prefix')}</span>
+            <InputText value={String(el.props['prefix'] ?? '')} onChange={(e) => updateProps({ prefix: e.target.value })} placeholder="$" style={txtStyle} />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('suffix')}</span>
+            <InputText value={String(el.props['suffix'] ?? '')} onChange={(e) => updateProps({ suffix: e.target.value })} placeholder="USD" style={txtStyle} />
+          </label>
+          <label style={labelStyle}>
+            <span>{t('showSign')}</span>
+            <ToggleButton
+              checked={el.props['showSign'] === true}
+              onChange={(e) => updateProps({ showSign: e.value })}
+              onLabel={t('yes')} offLabel={t('no')}
+              pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          </label>
+        </div>
+      );
+
     default:
       return (
         <div style={{ padding: 16, textAlign: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
@@ -1785,7 +1965,7 @@ const TYPE_ICONS: Record<string, string> = {
   text: 'pi-align-left', table: 'pi-table', chart: 'pi-chart-bar',
   qr: 'pi-qrcode', signature: 'pi-pen-to-square', 'page-number': 'pi-hashtag',
   image: 'pi-image', barcode: 'pi-barcode', subreport: 'pi-file',
-  conditional: 'pi-sitemap', shape: 'pi-stop',
+  conditional: 'pi-sitemap', shape: 'pi-stop', number: 'pi-sort-numeric-up',
 };
 
 export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRender, datasources, onUpdateDatasource }: PropertiesPanelProps) {
@@ -1826,7 +2006,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
             </TabPanel>
             {STYLE_TAB_TYPES.has(el.type) && (
               <TabPanel header={t('tabStyle')}>
-                <StyleTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
+                <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </TabPanel>
             )}
             {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'docuseal-signature' && (

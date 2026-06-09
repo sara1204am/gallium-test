@@ -13,6 +13,12 @@ export interface ReportJobData {
   // present the worker renders THIS instead of reloading the raw canvas from the
   // DB, so the backend engine honors formulas/system vars too.
   canvas?: CanvasState;
+  // Signing flags resolved from the same source as `canvas` (published snapshot or
+  // owner draft), so the worker signs to match the rendered version rather than a
+  // since-edited draft. Omitted by non-route producers (worker falls back).
+  requiresSignature?: boolean;
+  requiresDocusealSignature?: boolean;
+  signatureReason?: string | null;
 }
 
 export const reportGenerateQueue = new Queue<ReportJobData>('report-generate', {

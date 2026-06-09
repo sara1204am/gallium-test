@@ -20,6 +20,8 @@ interface DesignerToolbarProps {
   onSave: () => void;
   onPreview: () => void;
   isPublished?: boolean;
+  /** Published, but the live draft has diverged from the served snapshot. */
+  hasUnpublishedChanges?: boolean;
   onPublish?: () => void;
   onUnpublish?: () => void;
   onOpenData?: () => void;
@@ -202,6 +204,7 @@ export function DesignerToolbar({
   onSave,
   onPreview,
   isPublished = false,
+  hasUnpublishedChanges = false,
   onPublish,
   onUnpublish,
   onOpenData,
@@ -511,8 +514,44 @@ export function DesignerToolbar({
           onClick={onPreview}
         />
         {canPublish && (
-          isPublished ? (
-            /* Published state: badge + unpublish option */
+          !isPublished ? (
+            /* Draft state: never published → publish */
+            <Button
+              label={tt('publish')}
+              icon="pi pi-send"
+              size="small"
+              severity="success"
+              style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
+              tooltip={tt('publishTooltip')}
+              tooltipOptions={{ position: 'left' }}
+              onClick={onPublish}
+            />
+          ) : hasUnpublishedChanges ? (
+            /* Published, but the draft diverged → publish updates */
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+              <Button
+                label={tt('publishChanges')}
+                icon="pi pi-cloud-upload"
+                size="small"
+                severity="warning"
+                style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
+                tooltip={tt('publishChangesTooltip')}
+                tooltipOptions={{ position: 'left' }}
+                onClick={onPublish}
+              />
+              <Button
+                icon="pi pi-times-circle"
+                size="small"
+                severity="secondary"
+                text
+                style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                tooltip={tt('unpublishTooltip')}
+                tooltipOptions={{ position: 'left' }}
+                onClick={onUnpublish}
+              />
+            </div>
+          ) : (
+            /* Published & in sync with the served snapshot: badge + unpublish */
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -521,7 +560,7 @@ export function DesignerToolbar({
                 fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
               }}>
                 <i className="pi pi-check-circle" style={{ fontSize: 10 }} />
-                Publicada
+                {tt('published')}
               </span>
               <Button
                 icon="pi pi-times-circle"
@@ -529,23 +568,11 @@ export function DesignerToolbar({
                 severity="secondary"
                 text
                 style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
-                tooltip="Despublicar (volver a borrador)"
+                tooltip={tt('unpublishTooltip')}
                 tooltipOptions={{ position: 'left' }}
                 onClick={onUnpublish}
               />
             </div>
-          ) : (
-            /* Draft state: publish button */
-            <Button
-              label="Publicar"
-              icon="pi pi-send"
-              size="small"
-              severity="success"
-              style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
-              tooltip="Publicar plantilla"
-              tooltipOptions={{ position: 'left' }}
-              onClick={onPublish}
-            />
           )
         )}
         <Button

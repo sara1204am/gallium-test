@@ -147,7 +147,10 @@ export async function POST(req: NextRequest) {
     // BEFORE resolving any datasource. Accepts both flat `{ key: val }` and a
     // ParamsMap `{ dsId: { key: val } }` (each slice is validated). `parameters`
     // is a Prisma Json column.
-    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+    // Decoupling: params + datasources come from the published snapshot too (the
+    // canvas already did), falling back to the draft for older audit rows that
+    // predate the full-snapshot columns.
+    const paramDefs = ((version.parameters as unknown as ParameterDef[] | null) ?? (template.parameters as unknown as ParameterDef[])) ?? [];
     const paramsValidator = buildParamsValidator(paramDefs);
     try {
       if (isParamsMap(incomingParams)) {
@@ -160,7 +163,7 @@ export async function POST(req: NextRequest) {
       throw e;
     }
 
-    const datasources = (template.datasources as unknown as Datasource[]) ?? [];
+    const datasources = ((version.datasources as unknown as Datasource[] | null) ?? (template.datasources as unknown as Datasource[])) ?? [];
     const resolvedData: Record<string, unknown[]> = {};
     // NOTE (A-1 interaction): public generation resolves datasources under a
     // `public:<ip>` identity, which fail-closed RLS treats as having no office

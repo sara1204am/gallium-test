@@ -6263,7 +6263,8 @@
         "unpublished": "Veröffentlichung der Vorlage zurückgezogen",
         "unpublishError": "Zurückziehen der Veröffentlichung fehlgeschlagen",
         "previewHeader": "VORSCHAU",
-        "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein DocuSeal-Signaturfeld zulässig."
+        "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein DocuSeal-Signaturfeld zulässig.",
+        "datasourceUpdated": "Datenquelle aktualisiert — bitte speichern nicht vergessen"
       },
       "toolbar": {
         "statusSaved": "Gespeichert",
@@ -6282,7 +6283,13 @@
         "marginNarrow": "Schmal",
         "marginWide": "Breit",
         "marginNone": "Keine",
-        "fitToPage": "An Seite anpassen (Ctrl+0)"
+        "fitToPage": "An Seite anpassen (Ctrl+0)",
+        "publish": "Veröffentlichen",
+        "published": "Veröffentlicht",
+        "publishChanges": "Änderungen veröffentlichen",
+        "publishTooltip": "Vorlage veröffentlichen (erstellt v1 für Endnutzer)",
+        "publishChangesTooltip": "Dein Entwurf weicht von der veröffentlichten Version ab — veröffentliche eine neue Version",
+        "unpublishTooltip": "Veröffentlichung zurückziehen (zurück zum Entwurf)"
       },
       "onboarding": {
         "step1Title": "Elemente hinzufügen",
@@ -6551,7 +6558,18 @@
         "signerRole": "Rolle",
         "noSpecificProperties": "Keine spezifischen Eigenschaften für «{type}»",
         "docusealRequired": "Erforderlich",
-        "docusealFieldHint": "Name und E-Mail des Unterzeichners stammen von der Person, die den Bericht erstellt."
+        "docusealFieldHint": "Name und E-Mail des Unterzeichners stammen von der Person, die den Bericht erstellt.",
+        "staticValue": "Wert (statisch)",
+        "decimals": "Dezimalstellen",
+        "thousandsSeparator": "Tausendertrennzeichen",
+        "showSign": "Vorzeichen immer anzeigen (+/-)",
+        "prefix": "Präfix",
+        "suffix": "Suffix",
+        "conditionalColor": "Bedingte Farbe",
+        "whenCondition": "Wenn",
+        "addColorRule": "Farbregel hinzufügen",
+        "deleteColorRule": "Regel löschen",
+        "colorRuleHint": "Verwende {{value}} für den Zellwert (z. B. {{value}} < 0). Die erste zutreffende Regel gewinnt."
       },
       "canvas": {
         "pageN": "Seite {n}",
@@ -6624,7 +6642,8 @@
         "subreportBackendOnly": "Nur Backend-Engine",
         "chartSeriesLabel": "Serie",
         "docusealSignatureLabel": "DocuSeal-Signatur",
-        "docusealSignatureHint": "Dorthin ziehen, wo unterschrieben werden soll"
+        "docusealSignatureHint": "Dorthin ziehen, wo unterschrieben werden soll",
+        "numberPlaceholder": "0"
       },
       "lineage": {
         "title": "DATENHERKUNFT",
@@ -6938,7 +6957,9 @@
       "paramTypeEnum": "enum",
       "required": "Erforderlich",
       "optionsCommaSeparated": "Optionen (kommagetrennt)",
-      "noParameters": "Keine Parameter definiert."
+      "noParameters": "Keine Parameter definiert.",
+      "saveAndRefresh": "Speichern und aktualisieren…",
+      "refreshError": "Daten konnten mit der neuen Abfrage nicht aktualisiert werden. Prüfe Filter und Sortierung."
     },
     "docImport": {
       "attach": "Dokument importieren",

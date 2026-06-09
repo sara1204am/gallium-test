@@ -1,4 +1,6 @@
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
+import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor } from '@ga10/shared';
+import type { ColorRule } from '@ga10/shared';
 import {
   AlignmentType,
   BorderStyle,
@@ -67,12 +69,46 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
 
   switch (el.type) {
     case 'text': {
+      const txt = resolveText(el, data);
+      // Conditional text color: first matching rule overrides the static color.
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const source = (dsId ? (data[dsId]?.[0] as Record<string, unknown> | undefined) : undefined) ?? {};
+      const condValue = el.binding ? resolvePath(el.binding, source) : txt;
+      const condColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, condValue, source) ?? el.style?.color;
       return [
         new Paragraph({
           alignment: toAlignment(el.style?.textAlign),
           children: [
             new TextRun({
-              text: resolveText(el, data),
+              text: txt,
+              bold: el.style?.fontWeight === 'bold',
+              italics: el.style?.fontStyle === 'italic',
+              size: el.style?.fontSize != null ? el.style.fontSize * 2 : undefined,
+              color: hexColor(condColor),
+            }),
+          ],
+        }),
+      ];
+    }
+
+    case 'number': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const source = (dsId ? (data[dsId]?.[0] as Record<string, unknown> | undefined) : undefined) ?? {};
+      const raw = el.binding ? resolvePath(el.binding, source) : el.props['value'];
+      const text = formatNumberValue(raw, {
+        decimals: el.props['decimals'] as number | undefined,
+        thousandsSeparator: el.props['thousandsSeparator'] as boolean | undefined,
+        prefix: el.props['prefix'] as string | undefined,
+        suffix: el.props['suffix'] as string | undefined,
+        showSign: el.props['showSign'] as boolean | undefined,
+      });
+      if (!text) return [];
+      return [
+        new Paragraph({
+          alignment: toAlignment(el.style?.textAlign),
+          children: [
+            new TextRun({
+              text,
               bold: el.style?.fontWeight === 'bold',
               italics: el.style?.fontStyle === 'italic',
               size: el.style?.fontSize != null ? el.style.fontSize * 2 : undefined,
@@ -88,25 +124,45 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
       const rows = (dsId ? data[dsId] : undefined) as Record<string, unknown>[] | undefined
         ?? (el.props['rows'] as Record<string, unknown>[] | undefined)
         ?? [];
-      const columns = (el.props['columns'] as string[] | undefined) ?? [];
+      // Columns can be string[] (legacy) or {field, header, color, colorRules…}[].
+      type TC = { field: string; header?: string; visible?: boolean; format?: string; expression?: string; color?: string; colorRules?: ColorRule[] };
+      const rawCols = (el.props['columns'] as (string | TC)[] | undefined) ?? [];
+      const columns: TC[] = rawCols
+        .map((c) => (typeof c === 'string' ? { field: c } : c))
+        .filter((c) => c.visible !== false);
+      if (columns.length === 0) return [];
+
+      const showHeader = el.props['showHeader'] !== false;
+      const headerRow = showHeader
+        ? [new TableRow({
+            children: columns.map((c) => new TableCell({
+              shading: { fill: 'F1F5F9', type: ShadingType.SOLID, color: 'F1F5F9' },
+              children: [new Paragraph({ children: [new TextRun({ text: c.header ?? c.field, bold: true })] })],
+            })),
+          })]
+        : [];
+
+      const dataRows = rows.map(
+        (row) =>
+          new TableRow({
+            children: columns.map((c) => {
+              const cellVal = cellValueFor(row, c.field, c.expression);
+              const color = resolveCellColor(c.colorRules, cellVal, row) ?? c.color;
+              return new TableCell({
+                children: [
+                  new Paragraph({
+                    children: [new TextRun({ text: String(cellVal ?? ''), color: color ? hexColor(color) : undefined })],
+                  }),
+                ],
+              });
+            }),
+          }),
+      );
+
       return [
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: rows.map(
-            (row) =>
-              new TableRow({
-                children: columns.map(
-                  (col) =>
-                    new TableCell({
-                      children: [
-                        new Paragraph({
-                          children: [new TextRun({ text: String(row[col] ?? '') })],
-                        }),
-                      ],
-                    }),
-                ),
-              }),
-          ),
+          rows: [...headerRow, ...dataRows],
         }),
       ];
     }

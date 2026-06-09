@@ -6263,7 +6263,8 @@
         "unpublished": "Modèle dépublié",
         "unpublishError": "Échec de la dépublication",
         "previewHeader": "APERÇU",
-        "docusealSignatureOnlyOne": "Un seul champ de signature DocuSeal est autorisé par modèle."
+        "docusealSignatureOnlyOne": "Un seul champ de signature DocuSeal est autorisé par modèle.",
+        "datasourceUpdated": "Source de données mise à jour — pensez à enregistrer"
       },
       "toolbar": {
         "statusSaved": "Enregistré",
@@ -6282,7 +6283,13 @@
         "marginNarrow": "Étroites",
         "marginWide": "Larges",
         "marginNone": "Aucune",
-        "fitToPage": "Ajuster à la page (Ctrl+0)"
+        "fitToPage": "Ajuster à la page (Ctrl+0)",
+        "publish": "Publier",
+        "published": "Publié",
+        "publishChanges": "Publier les modifications",
+        "publishTooltip": "Publier le modèle (crée la v1 pour les utilisateurs)",
+        "publishChangesTooltip": "Votre brouillon diffère de la version publiée — publiez une nouvelle version",
+        "unpublishTooltip": "Dépublier (revenir au brouillon)"
       },
       "onboarding": {
         "step1Title": "Ajouter des éléments",
@@ -6551,7 +6558,18 @@
         "signerRole": "Rôle",
         "noSpecificProperties": "Aucune propriété spécifique pour « {type} »",
         "docusealRequired": "Obligatoire",
-        "docusealFieldHint": "Le nom et l'e-mail du signataire proviennent de la personne qui génère le rapport."
+        "docusealFieldHint": "Le nom et l'e-mail du signataire proviennent de la personne qui génère le rapport.",
+        "staticValue": "Valeur (statique)",
+        "decimals": "Décimales",
+        "thousandsSeparator": "Séparateur de milliers",
+        "showSign": "Toujours afficher le signe (+/-)",
+        "prefix": "Préfixe",
+        "suffix": "Suffixe",
+        "conditionalColor": "Couleur conditionnelle",
+        "whenCondition": "Si",
+        "addColorRule": "Ajouter une règle de couleur",
+        "deleteColorRule": "Supprimer la règle",
+        "colorRuleHint": "Utilisez {{value}} pour la valeur de la cellule (ex. {{value}} < 0). La première règle qui correspond l'emporte."
       },
       "canvas": {
         "pageN": "Page {n}",
@@ -6624,7 +6642,8 @@
         "subreportBackendOnly": "Moteur backend uniquement",
         "chartSeriesLabel": "Série",
         "docusealSignatureLabel": "Signature DocuSeal",
-        "docusealSignatureHint": "Déposez à l'endroit où le signataire doit signer"
+        "docusealSignatureHint": "Déposez à l'endroit où le signataire doit signer",
+        "numberPlaceholder": "0"
       },
       "lineage": {
         "title": "LIGNAGE DES DONNÉES",
@@ -6938,7 +6957,9 @@
       "paramTypeEnum": "enum",
       "required": "Obligatoire",
       "optionsCommaSeparated": "Options (séparées par des virgules)",
-      "noParameters": "Aucun paramètre défini."
+      "noParameters": "Aucun paramètre défini.",
+      "saveAndRefresh": "Enregistrement et actualisation…",
+      "refreshError": "Impossible d'actualiser les données avec la nouvelle requête. Vérifiez les filtres et le tri."
     },
     "docImport": {
       "attach": "Importer un document",

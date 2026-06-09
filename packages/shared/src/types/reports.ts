@@ -12,6 +12,7 @@ export type ReportStatus = 'pending' | 'processing' | 'done' | 'failed';
 
 export type ElementType =
   | 'text'
+  | 'number'   // numeric value (static or bound) with decimals/separator/prefix/suffix/sign formatting
   | 'table'
   | 'chart'
   | 'qr'

@@ -21,7 +21,10 @@ import {
   formatPageNumber,
   computeBarcodeGeometry,
   fitTextFontSize,
+  formatNumberValue,
+  resolveCellColor,
 } from './render-utils';
+import type { ColorRule } from './render-utils';
 import { cellValueFor } from './calc-eval';
 import { paginateCanvasTables, tableRowSlice } from './table-pagination';
 
@@ -334,7 +337,7 @@ function renderBarcodeSvg(value: string, w: number, h: number): string {
 
 // ─── Table ───────────────────────────────────────────────────────────────────────
 
-type TableColumn = { field: string; header?: string; format?: string; visible?: boolean; expression?: string };
+type TableColumn = { field: string; header?: string; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[] };
 
 function formatCell(raw: unknown, format?: string): string {
   if (raw == null) return '';
@@ -392,10 +395,13 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
 
   function rowHtml(row: Record<string, unknown>): string {
     return `<tr>${columns
-      .map(
-        (c) =>
-          `<td style="${cellBase}">${escapeHtml(formatCell(cellValueFor(row, c.field, c.expression), c.format))}</td>`,
-      )
+      .map((c) => {
+        const cellVal = cellValueFor(row, c.field, c.expression);
+        // Conditional rule wins, then the static column color (was unwired here).
+        const color = resolveCellColor(c.colorRules, cellVal, row) ?? c.color;
+        const extra = `${color ? `;color:${escapeHtml(color)}` : ''}${c.backgroundColor ? `;background-color:${escapeHtml(c.backgroundColor)}` : ''}`;
+        return `<td style="${cellBase}${extra}">${escapeHtml(formatCell(cellVal, c.format))}</td>`;
+      })
       .join('')}</tr>`;
   }
 
@@ -483,6 +489,27 @@ function elementToHtml(
         fontSize: st.fontSize ?? 12,
         padding: st.padding ?? 0,
       });
+      // Conditional text color: first matching rule overrides the static color.
+      const txtSource = firstRow(el.props['datasourceId'] as string | undefined, data);
+      const txtCondValue = el.binding ? resolvePath(el.binding, txtSource) : txt;
+      const txtColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
+      return `<div style="${css};font-size:${fitted}px${txtColor ? `;color:${escapeHtml(txtColor)}` : ''}">${escapeHtml(txt)}</div>`;
+    }
+
+    case 'number': {
+      // Bound value wins over the static props.value; format with the SHARED helper
+      // so the backend PDF matches the designer canvas + the other engines exactly.
+      const source = firstRow(el.props['datasourceId'] as string | undefined, data);
+      const raw = el.binding ? resolvePath(el.binding, source) : el.props['value'];
+      const txt = formatNumberValue(raw, {
+        decimals: el.props['decimals'] as number | undefined,
+        thousandsSeparator: el.props['thousandsSeparator'] as boolean | undefined,
+        prefix: el.props['prefix'] as string | undefined,
+        suffix: el.props['suffix'] as string | undefined,
+        showSign: el.props['showSign'] as boolean | undefined,
+      });
+      const st = el.style ?? {};
+      const fitted = fitTextFontSize(txt, { width: el.w, height: el.h, fontSize: st.fontSize ?? 12, padding: st.padding ?? 0 });
       return `<div style="${css};font-size:${fitted}px">${escapeHtml(txt)}</div>`;
     }
 

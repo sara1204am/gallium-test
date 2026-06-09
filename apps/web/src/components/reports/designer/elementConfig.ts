@@ -25,6 +25,14 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     w: 150, h: 30,
   },
   {
+    type: 'number',
+    label: 'Número',
+    description: 'Valor numérico con formato (decimales, separador, prefijo…)',
+    icon: 'pi pi-sort-numeric-up',
+    defaultProps: { value: 0, decimals: 2, thousandsSeparator: true, prefix: '', suffix: '', showSign: false },
+    w: 120, h: 30,
+  },
+  {
     type: 'table',
     label: 'Tabla',
     description: 'Datos tabulares con columnas configurables',

@@ -42,13 +42,22 @@ export async function POST(req: NextRequest) {
 
   const template = await prisma.reportTemplate.findUnique({
     where: { id: body.templateId },
-    select: { datasources: true },
+    select: { datasources: true, publishedVersionId: true },
   });
   if (!template) {
     return NextResponse.json({ error: 'template_not_found' }, { status: 404 });
   }
 
-  const datasources = (template.datasources as unknown as Datasource[]) ?? [];
+  // End-user delivery (subscriptions): resolve against the PUBLISHED snapshot's
+  // datasources, not the live draft, so scheduled reports match what was published.
+  let datasources = (template.datasources as unknown as Datasource[]) ?? [];
+  if (template.publishedVersionId) {
+    const v = await prisma.reportTemplateVersion.findUnique({
+      where: { id: template.publishedVersionId },
+      select: { datasources: true },
+    });
+    if (v?.datasources) datasources = v.datasources as unknown as Datasource[];
+  }
   const resolvedData = await resolveTemplateData(datasources, body.params, body.userId);
   return NextResponse.json({ resolvedData });
 }

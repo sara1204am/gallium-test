@@ -3213,6 +3213,16 @@ async function main() {
     return;
   }
 
+  // Re-seed only the example report templates (ficha, roster, constancia, demo
+  // public) against an already-seeded DB — they're integrated into existing pages
+  // (e.g. the /beneficiaries "export roster" button → slug roster-beneficiarios-
+  // oficina). Idempotent (upsert by slug):
+  //   `pnpm --filter @ga10/web run db:seed -- --reports-only`.
+  if (process.argv.includes('--reports-only')) {
+    await seedReportTemplates();
+    return;
+  }
+
   await seedAdminUser();
   await seedAdminRoleAndMapping();
   await seedHQOffice();

@@ -85,6 +85,78 @@ export function formatPageNumber(
   return `${prefix}${body}${suffix}`;
 }
 
+// ─── Conditional cell color (table columns) ──────────────────────────────────────
+
+/** One conditional-color rule for a table column: when `condition` holds, the cell
+ *  text uses `color`. Conditions are the same mini-expressions evaluateConditional
+ *  understands (e.g. "{{value}} < 0"), with `{{value}}` bound to the cell value. */
+export interface ColorRule {
+  condition: string;
+  color: string;
+}
+
+/**
+ * Resolve the conditional text color for a table cell: the first rule whose
+ * condition holds wins; returns undefined when no rule matches (caller falls back
+ * to the column's static color). `{{value}}` resolves to the cell value and every
+ * row field is also available (e.g. "{{stock}} === 0"). Shared by the canvas
+ * preview AND all render engines so the output matches the designer exactly.
+ */
+export function resolveCellColor(
+  rules: ColorRule[] | undefined,
+  cellValue: unknown,
+  row: Record<string, unknown>,
+): string | undefined {
+  if (!rules || rules.length === 0) return undefined;
+  const source = { ...row, value: cellValue };
+  for (const rule of rules) {
+    if (rule?.color && rule.condition && evaluateConditional(rule.condition, source)) {
+      return rule.color;
+    }
+  }
+  return undefined;
+}
+
+// ─── Number formatting (the `number` element) ────────────────────────────────────
+
+export interface NumberFormatOptions {
+  /** Fixed fraction digits (default 2, clamped 0–10). */
+  decimals?: number;
+  /** Group the integer part with `,` thousands separators. */
+  thousandsSeparator?: boolean;
+  /** Text before the number (e.g. "$"). */
+  prefix?: string;
+  /** Text after the number (e.g. " USD"). */
+  suffix?: string;
+  /** Force a leading "+" on positive values (negatives always show "-"). */
+  showSign?: boolean;
+}
+
+/**
+ * Format a numeric value identically across the designer canvas AND all three
+ * render engines (frontend @react-pdf, DOCX, backend HTML) — the single source of
+ * truth for the `number` element so the PDF/Word output matches the canvas exactly.
+ * Parses `value` to a number; returns '' for null/empty/NaN. The forced sign
+ * precedes the prefix so "-$1,234.50" / "+$1,234.50" read naturally.
+ */
+export function formatNumberValue(value: unknown, opts: NumberFormatOptions = {}): string {
+  if (value === null || value === undefined || value === '') return '';
+  const num = typeof value === 'number' ? value : Number(value);
+  if (Number.isNaN(num)) return '';
+
+  const decimals = Math.max(0, Math.min(10, Math.trunc(opts.decimals ?? 2)));
+  let body = Math.abs(num).toFixed(decimals);
+
+  if (opts.thousandsSeparator) {
+    const [intPart, fracPart] = body.split('.');
+    const grouped = intPart!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    body = fracPart !== undefined ? `${grouped}.${fracPart}` : grouped;
+  }
+
+  const sign = num < 0 ? '-' : opts.showSign && num > 0 ? '+' : '';
+  return `${sign}${opts.prefix ?? ''}${body}${opts.suffix ?? ''}`;
+}
+
 /** A single barcode bar rectangle (geometry only — engines draw it). */
 export interface BarcodeBar {
   x: number;

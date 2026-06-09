@@ -2648,6 +2648,11 @@ model ReportTemplate {
   sourceTemplateId          String?  @map("source_template_id") @db.VarChar(50)
   sourceVersion             String?  @map("source_version") @db.VarChar(20)
   sourceUpdatedAt           Float?   @map("source_updated_at")
+  // Draft/publish decoupling: the version snapshot currently served to end users.
+  // The template's own canvasJson/datasources/parameters remain the editable DRAFT;
+  // generation for end users reads the snapshot pointed to here. Null until first
+  // publish (then generation falls back to the draft for the owner only).
+  publishedVersionId        String?  @map("published_version_id") @db.VarChar(50)
   softDelete                Boolean? @default(false) @map("soft_delete")
   createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt                 Float    @map("updated_at")
@@ -2668,6 +2673,16 @@ model ReportTemplateVersion {
   templateId String   @map("template_id") @db.VarChar(50)
   version    String   @db.VarChar(20)
   canvasJson Json     @map("canvas_json")
+  // Full render-input snapshot (nullable for back-compat with pre-existing audit
+  // rows). Generation for end users reads THESE, not the template's live draft,
+  // so saved-but-unpublished edits never reach end users.
+  datasources               Json?
+  parameters                Json?
+  engine                    String?  @db.VarChar(20)
+  requiresSignature         Boolean? @map("requires_signature")
+  requiresDocusealSignature Boolean? @map("requires_docuseal_signature")
+  signatureReason           String?  @map("signature_reason") @db.VarChar(200)
+  verifyMode                String?  @map("verify_mode") @db.VarChar(20)
   changelog  String?  @db.Text
   createdBy  String   @map("created_by") @db.VarChar(50)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
@@ -2681,6 +2696,9 @@ model ReportTemplateVersion {
 model GeneratedReport {
   id           String    @id @default(uuid()) @db.VarChar(50)
   templateId   String    @map("template_id") @db.VarChar(50)
+  // Which published version snapshot produced this report (audit). Null for
+  // owner draft-previews and pre-existing rows.
+  templateVersionId String? @map("template_version_id") @db.VarChar(50)
   jobId        String?   @unique @map("job_id") @db.VarChar(100)
   status       String    @db.VarChar(20)
   params       Json

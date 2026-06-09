@@ -54,8 +54,10 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     req.nextUrl.searchParams.forEach((val, key) => { flatParams[key] = val; });
 
     // §22.2: validate query params against the template's declared parameters
-    // BEFORE resolving any datasource. `parameters` is a Prisma Json column.
-    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
+    // BEFORE resolving any datasource. Params + datasources come from the PUBLISHED
+    // snapshot (the canvas already did), falling back to the draft for older audit
+    // rows that predate the full-snapshot columns.
+    const paramDefs = ((version.parameters as unknown as ParameterDef[] | null) ?? (template.parameters as unknown as ParameterDef[])) ?? [];
     try {
       buildParamsValidator(paramDefs).parse(flatParams);
     } catch (e) {
@@ -64,7 +66,7 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     }
 
     const userId = `apikey:${keyRecord.id}`;
-    const datasources = (template.datasources as unknown as Datasource[]) ?? [];
+    const datasources = ((version.datasources as unknown as Datasource[] | null) ?? (template.datasources as unknown as Datasource[])) ?? [];
     let resolvedData: Record<string, unknown[]>;
     try {
       resolvedData = Object.fromEntries(
@@ -77,7 +79,7 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
 
     const canvas = version.canvasJson as unknown as CanvasState;
     const pageCount = canvas.pages.length;
-    const requiresSignature = Boolean((template as Record<string, unknown>)['requiresSignature']);
+    const requiresSignature = version.requiresSignature ?? template.requiresSignature;
     const hasSubreports = canvas.pages.some((p) => p.elements.some((el) => el.type === 'subreport'));
     const hasComplexCharts = canvas.pages.some((p) => p.elements.some((el) => el.type === 'chart'));
     // Total resolved rows across all datasets — drives the >500 backend-routing rule.
@@ -88,6 +90,7 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
     const generatedReport = await prisma.generatedReport.create({
       data: {
         templateId: template.id,
+        templateVersionId: version.id,
         status: 'pending',
         params: flatParams as never,
         output: 'pdf',
@@ -131,6 +134,10 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
       output: 'pdf',
       engine: 'backend',
       userId,
+      // Match signing to the rendered snapshot version.
+      requiresSignature,
+      requiresDocusealSignature: version.requiresDocusealSignature ?? template.requiresDocusealSignature,
+      signatureReason: version.signatureReason ?? template.signatureReason,
     });
     await prisma.generatedReport.update({
       where: { id: generatedReport.id },

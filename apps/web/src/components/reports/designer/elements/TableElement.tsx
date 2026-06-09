@@ -1,9 +1,9 @@
 'use client';
 import React from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, cellValueFor, type CanvasElement } from '@ga10/shared';
+import { translateLabel, cellValueFor, resolveCellColor, type CanvasElement, type ColorRule } from '@ga10/shared';
 
-interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; }
+interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; colorRules?: ColorRule[]; }
 
 interface TableElementProps {
   element: CanvasElement;
@@ -79,7 +79,9 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
     const ri = rowIndex++;
     return (
       <tr key={`r${ri}`} style={{ background: striped && ri % 2 === 1 ? altColor : undefined }}>
-        {columns.map((col) => (
+        {columns.map((col) => {
+          const cellVal = cellValueFor(row, col.field, col.expression);
+          return (
           <td
             key={col.field}
             style={{
@@ -88,13 +90,15 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
               overflow: 'hidden',
               whiteSpace: 'nowrap',
               textOverflow: 'ellipsis',
-              color: col.color ?? s.color ?? 'inherit',
+              // Conditional rule wins, then the static column color, then inherited.
+              color: resolveCellColor(col.colorRules, cellVal, row) ?? col.color ?? s.color ?? 'inherit',
               backgroundColor: col.backgroundColor ?? undefined,
             }}
           >
-            {formatValue(cellValueFor(row, col.field, col.expression), col.format)}
+            {formatValue(cellVal, col.format)}
           </td>
-        ))}
+          );
+        })}
       </tr>
     );
   }

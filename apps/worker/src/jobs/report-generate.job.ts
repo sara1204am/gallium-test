@@ -24,6 +24,13 @@ interface ReportJobData {
   // Render-ready canvas from the web route (formulas + system tokens already
   // resolved, P1-5). Preferred over the DB canvas when present.
   canvas?: CanvasState;
+  // Render inputs resolved by the web route from the published snapshot (or the
+  // owner's draft). When absent (subscription deliveries) the worker falls back
+  // to the published snapshot, then the live template, so the signing flags match
+  // the canvas actually rendered — not a since-edited draft.
+  requiresSignature?: boolean;
+  requiresDocusealSignature?: boolean;
+  signatureReason?: string | null;
 }
 
 export const reportGenerateWorker = new Worker<ReportJobData>(
@@ -46,21 +53,35 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           versions: { orderBy: { createdAt: 'desc' }, take: 1 },
         },
       });
-      // Prefer the template's live canvasJson (the designer's last saved state) —
-      // same source the web /api/reports/generate route uses. Fall back to the
-      // latest version snapshot only if canvasJson is absent.
-      // Prefer the render-ready canvas the web route sent (formulas + system
-      // tokens already resolved, P1-5); fall back to the template's stored canvas.
-      const canvasSource = prerenderedCanvas ?? (template.canvasJson as unknown) ?? template.versions[0]?.canvasJson;
+      // The published snapshot served to end users (null until first publish).
+      const publishedVersion = template.publishedVersionId
+        ? await prisma.reportTemplateVersion.findUnique({ where: { id: template.publishedVersionId } })
+        : null;
+      // Canvas precedence: the render-ready canvas the web route sent (formulas +
+      // system tokens already resolved, P1-5) → the PUBLISHED snapshot (end-user
+      // deliveries like subscriptions, which pass no canvas) → the live draft.
+      const canvasSource =
+        prerenderedCanvas
+        ?? (publishedVersion?.canvasJson as unknown)
+        ?? (template.canvasJson as unknown)
+        ?? template.versions[0]?.canvasJson;
       if (!canvasSource) throw new Error(`Template ${templateId} has no canvas`);
 
       const canvas = canvasSource as unknown as CanvasState;
+
+      // Signing flags must match the canvas rendered: prefer what the web route
+      // resolved (matches its canvas), else the published snapshot, else the draft.
+      const eff = {
+        requiresSignature: job.data.requiresSignature ?? publishedVersion?.requiresSignature ?? template.requiresSignature,
+        requiresDocusealSignature: job.data.requiresDocusealSignature ?? publishedVersion?.requiresDocusealSignature ?? template.requiresDocusealSignature,
+        signatureReason: job.data.signatureReason ?? publishedVersion?.signatureReason ?? template.signatureReason,
+      };
       await job.updateProgress(15);
 
       // Locate the placed DocuSeal signature field (if any) up front: it drives
       // both the PDF page sizing (WYSIWYG so the overlay lands correctly) and the
       // DocuSeal field area sent at submission.
-      const docusealPlacement = template.requiresDocusealSignature
+      const docusealPlacement = eff.requiresDocusealSignature
         ? findDocusealSignaturePlacement(canvas)
         : null;
 
@@ -129,7 +150,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
 
       // Digital signing is PDF-only (the internal signer embeds a PAdES signature
       // into the PDF). DOCX output is therefore never signed.
-      if (template.requiresSignature && extension === 'pdf') {
+      if (eff.requiresSignature && extension === 'pdf') {
         const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
         const signUrl = `${appUrl}/api/reports/internal/sign`;
         logger.info({ jobId: job.id, signUrl }, 'Requesting digital signature from web internal API');
@@ -141,7 +162,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
             'x-internal-secret': env.INTERNAL_API_SECRET || '',
             'x-user-id': userId,
             'x-generated-report-id': generatedReportId,
-            'x-reason': template.signatureReason || 'Report certification',
+            'x-reason': eff.signatureReason || 'Report certification',
             'Content-Type': 'application/pdf',
           },
         });
@@ -174,7 +195,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       // status check races ahead of the row and reports "no signature".
       // Self-contained + non-throwing: a DocuSeal failure marks the signature
       // `failed` but never blocks the already-rendered report from completing.
-      if (template.requiresDocusealSignature && extension === 'pdf') {
+      if (eff.requiresDocusealSignature && extension === 'pdf') {
         await createSignatureForReport({
           generatedReportId,
           templateId,

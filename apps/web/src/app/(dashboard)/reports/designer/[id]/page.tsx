@@ -9,6 +9,7 @@ import { ForbiddenError } from '@/server/http/errors';
 import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
 import { hasDocusealSignature } from '@ga10/shared';
 import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
+import { publishTemplateVersion } from '@/server/reports/publish-template';
 import { DesignerWorkspace } from '@/components/reports/designer/DesignerWorkspace';
 
 const DEFAULT_CANVAS: CanvasState = {
@@ -75,10 +76,19 @@ export default async function DesignerPage(props: {
   // ── Existing template ─────────────────────────────────────────────────────
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true, requiresDocusealSignature: true },
+    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true, requiresDocusealSignature: true, publishedVersionId: true },
   });
 
   if (!template) notFound();
+
+  // The snapshot currently served to end users — the workspace compares the live
+  // draft against it to show the "Publish changes" state when they diverge.
+  const publishedVersion = template.publishedVersionId
+    ? await prisma.reportTemplateVersion.findUnique({
+        where: { id: template.publishedVersionId },
+        select: { canvasJson: true, datasources: true, version: true },
+      })
+    : null;
 
   async function saveCanvas(state: CanvasState, datasources: unknown[]): Promise<void> {
     'use server';
@@ -111,28 +121,10 @@ export default async function DesignerPage(props: {
 
   async function publishTemplate(): Promise<void> {
     'use server';
-    const t = await prisma.reportTemplate.findUnique({
-      where: { id },
-      select: { version: true, canvasJson: true },
-    });
-    if (!t) return;
-    await prisma.$transaction([
-      prisma.reportTemplate.update({
-        where: { id },
-        // Keep lifecycleStatus in sync with isPublished (BL-03).
-        data: { isPublished: true, lifecycleStatus: 'published', updatedAt: Date.now() / 1000 },
-      }),
-      prisma.reportTemplateVersion.create({
-        data: {
-          id: crypto.randomUUID(),
-          templateId: id,
-          version: t.version,
-          canvasJson: t.canvasJson as unknown as Parameters<typeof prisma.reportTemplateVersion.create>[0]['data']['canvasJson'],
-          changelog: 'Published from designer',
-          createdBy: claims?.sub ?? 'system',
-        },
-      }),
-    ]);
+    // Snapshots the current draft into a new integer version (v1, v2 …), bumps
+    // the version, and repoints publishedVersionId — end-user generation reads
+    // that snapshot, not the live draft. Shared with the templates-list PATCH.
+    await publishTemplateVersion(prisma, { templateId: id, userId: claims?.sub ?? 'system', changelog: 'Published from designer' });
   }
 
   async function unpublishTemplate(): Promise<void> {
@@ -172,6 +164,8 @@ export default async function DesignerPage(props: {
         isPublished={template.isPublished}
         initialCanvasState={(template.canvasJson as unknown as CanvasState) ?? DEFAULT_CANVAS}
         initialDatasources={(template.datasources as unknown as import('@ga10/shared').Datasource[]) ?? []}
+        publishedCanvasState={(publishedVersion?.canvasJson as unknown as CanvasState) ?? null}
+        publishedDatasources={(publishedVersion?.datasources as unknown as import('@ga10/shared').Datasource[]) ?? null}
         canPublish={canPublish}
         onSaveCanvas={saveCanvas}
         onPublish={publishTemplate}

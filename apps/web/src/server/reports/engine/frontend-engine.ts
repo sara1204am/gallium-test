@@ -7,9 +7,13 @@ import {
   computeBarcodeGeometry,
   cellValueFor,
   fitTextFontSize,
+  formatNumberValue,
+  resolvePath,
+  resolveCellColor,
   paginateCanvasTables,
   tableRowSlice,
 } from '@ga10/shared';
+import type { ColorRule } from '@ga10/shared';
 import React from 'react';
 import {
   Document,
@@ -127,9 +131,13 @@ async function renderElement(
         fontSize: st.fontSize ?? 12,
         padding: typeof st.padding === 'number' ? st.padding : 0,
       });
+      // Conditional text color: first matching rule overrides the static color.
+      const txtSource = sourceRow(el, data);
+      const txtCondValue = el.binding ? resolvePath(el.binding, txtSource) : txt;
+      const txtColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
       return React.createElement(
         PDFText,
-        { key: el.id, style: { ...s, fontSize: fitted } as PDFStyle },
+        { key: el.id, style: { ...s, fontSize: fitted, ...(txtColor ? { color: txtColor } : {}) } as PDFStyle },
         txt,
       );
     }
@@ -140,7 +148,7 @@ async function renderElement(
       // Honour the pagination pass: render this slice's rows; totals once, last slice.
       const { rows, isLastSlice } = tableRowSlice(el, allRows);
 
-      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string };
+      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[] };
       const rawCols = (el.props['columns'] as TC[] | undefined) ?? [];
       const columns = rawCols.filter((c) => c.visible !== false);
       if (columns.length === 0) return null;
@@ -206,10 +214,15 @@ async function renderElement(
 
       const dataRow = (row: Record<string, unknown>, ri: number) => React.createElement(
         View, { key: `r${ri}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: striped && ri % 2 === 1 ? '#f9fafb' : '#fff' } as PDFStyle },
-        ...columns.map((col, ci) => React.createElement(
-          View, { key: ci, style: cell(colWidths[ci]!) },
-          React.createElement(PDFText, { style: txtCell, }, fmt(cellValueFor(row, col.field, col.expression), col.format)),
-        )),
+        ...columns.map((col, ci) => {
+          const cellVal = cellValueFor(row, col.field, col.expression);
+          // Conditional rule wins, then the static column color (was unwired here).
+          const color = resolveCellColor(col.colorRules, cellVal, row) ?? col.color;
+          return React.createElement(
+            View, { key: ci, style: cell(colWidths[ci]!, col.backgroundColor) },
+            React.createElement(PDFText, { style: (color ? { ...txtCell, color } : txtCell) as PDFStyle }, fmt(cellVal, col.format)),
+          );
+        }),
       );
 
       // groupBy: insert a group header row per distinct value (C-2 parity).
@@ -278,6 +291,21 @@ async function renderElement(
         render: ({ pageNumber, totalPages }: { pageNumber: number; totalPages: number }) =>
           formatPageNumber(el.props, pageNumber, totalPages),
       });
+    }
+
+    case 'number': {
+      // Bound value wins over the static props.value; format with the SHARED helper
+      // so the PDF matches the designer canvas exactly.
+      const raw = el.binding ? resolvePath(el.binding, sourceRow(el, data)) : el.props['value'];
+      const txt = formatNumberValue(raw, {
+        decimals: el.props['decimals'] as number | undefined,
+        thousandsSeparator: el.props['thousandsSeparator'] as boolean | undefined,
+        prefix: el.props['prefix'] as string | undefined,
+        suffix: el.props['suffix'] as string | undefined,
+        showSign: el.props['showSign'] as boolean | undefined,
+      });
+      if (!txt) return null;
+      return React.createElement(PDFText, { key: el.id, style: s }, txt);
     }
 
     case 'signature': {

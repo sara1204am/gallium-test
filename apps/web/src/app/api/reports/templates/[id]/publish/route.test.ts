@@ -33,8 +33,11 @@ vi.mock('@/server/http/with-auth', () => {
 
 vi.mock('@/server/prisma', () => ({
   prisma: {
-    reportTemplate: { findFirst: vi.fn(), update: vi.fn() },
+    // findFirst: route ACL/in_review guard. findUniqueOrThrow + $transaction:
+    // used by the shared publishTemplateVersion service.
+    reportTemplate: { findFirst: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
     reportTemplateVersion: { create: vi.fn() },
+    $transaction: vi.fn((ops: unknown[]) => Promise.all(ops as Promise<unknown>[])),
   },
 }));
 
@@ -49,7 +52,7 @@ vi.mock('@/server/services/report-acl.service', () => ({
 import { PATCH } from './route';
 import { prisma } from '@/server/prisma';
 
-const pt = prisma.reportTemplate as unknown as { findFirst: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+const pt = prisma.reportTemplate as unknown as { findFirst: ReturnType<typeof vi.fn>; findUniqueOrThrow: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
 const ptv = prisma.reportTemplateVersion as unknown as { create: ReturnType<typeof vi.fn> };
 
 function req(body: unknown): NextRequest {
@@ -74,6 +77,12 @@ describe('PATCH publish — D4 in_review guard', () => {
 
   it('publishes normally from draft (happy path) + snapshots a version', async () => {
     pt.findFirst.mockResolvedValue({ id: 't1', ownerId: 'admin-1', canvasJson: {}, version: '1.0', lifecycleStatus: 'draft' });
+    // publishTemplateVersion reads the full draft to snapshot it.
+    pt.findUniqueOrThrow.mockResolvedValue({
+      canvasJson: {}, datasources: [], parameters: [], engine: 'auto',
+      requiresSignature: false, requiresDocusealSignature: false, signatureReason: null, verifyMode: 'preview',
+      versions: [],
+    });
     pt.update.mockResolvedValue({});
     ptv.create.mockResolvedValue({});
     const res = await PATCH(req({ isPublished: true }), ctx);

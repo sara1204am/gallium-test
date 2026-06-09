@@ -2,6 +2,7 @@
 import React from 'react';
 import type { CanvasElement } from '@ga10/shared';
 import { TextElement } from './TextElement';
+import { NumberElement } from './NumberElement';
 import { TableElement } from './TableElement';
 import { ChartElement } from './ChartElement';
 import { QrElement } from './QrElement';
@@ -34,6 +35,7 @@ export const ElementRenderer = React.memo(function ElementRenderer({
 
   switch (element.type) {
     case 'text':        return <TextElement {...commonProps} onUpdate={onUpdate} />;
+    case 'number':      return <NumberElement {...commonProps} />;
     case 'table':       return <TableElement {...commonProps} />;
     case 'chart':       return <ChartElement {...commonProps} />;
     case 'qr':          return <QrElement {...commonProps} />;

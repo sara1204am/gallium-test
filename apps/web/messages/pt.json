@@ -6263,7 +6263,8 @@
         "unpublished": "Modelo despublicado",
         "unpublishError": "Falha ao despublicar",
         "previewHeader": "PRÉ-VISUALIZAÇÃO",
-        "docusealSignatureOnlyOne": "Apenas um campo de assinatura DocuSeal é permitido por modelo."
+        "docusealSignatureOnlyOne": "Apenas um campo de assinatura DocuSeal é permitido por modelo.",
+        "datasourceUpdated": "Fonte de dados atualizada — lembre-se de salvar"
       },
       "toolbar": {
         "statusSaved": "Salvo",
@@ -6282,7 +6283,13 @@
         "marginNarrow": "Estreita",
         "marginWide": "Larga",
         "marginNone": "Nenhuma",
-        "fitToPage": "Ajustar à página (Ctrl+0)"
+        "fitToPage": "Ajustar à página (Ctrl+0)",
+        "publish": "Publicar",
+        "published": "Publicado",
+        "publishChanges": "Publicar alterações",
+        "publishTooltip": "Publicar modelo (cria a v1 para os usuários)",
+        "publishChangesTooltip": "Seu rascunho difere da versão publicada — publique uma nova versão",
+        "unpublishTooltip": "Despublicar (voltar ao rascunho)"
       },
       "onboarding": {
         "step1Title": "Adicionar elementos",
@@ -6551,7 +6558,18 @@
         "signerRole": "Cargo",
         "noSpecificProperties": "Nenhuma propriedade específica para «{type}»",
         "docusealRequired": "Obrigatório",
-        "docusealFieldHint": "O nome e o e-mail do signatário vêm de quem gera o relatório."
+        "docusealFieldHint": "O nome e o e-mail do signatário vêm de quem gera o relatório.",
+        "staticValue": "Valor (estático)",
+        "decimals": "Casas decimais",
+        "thousandsSeparator": "Separador de milhares",
+        "showSign": "Sempre mostrar sinal (+/-)",
+        "prefix": "Prefixo",
+        "suffix": "Sufixo",
+        "conditionalColor": "Cor condicional",
+        "whenCondition": "Se",
+        "addColorRule": "Adicionar regra de cor",
+        "deleteColorRule": "Excluir regra",
+        "colorRuleHint": "Use {{value}} para o valor da célula (ex. {{value}} < 0). Vence a primeira regra que corresponder."
       },
       "canvas": {
         "pageN": "Página {n}",
@@ -6624,7 +6642,8 @@
         "subreportBackendOnly": "Apenas motor de backend",
         "chartSeriesLabel": "Série",
         "docusealSignatureLabel": "Assinatura DocuSeal",
-        "docusealSignatureHint": "Solte onde o signatário deve assinar"
+        "docusealSignatureHint": "Solte onde o signatário deve assinar",
+        "numberPlaceholder": "0"
       },
       "lineage": {
         "title": "LINHAGEM DE DADOS",
@@ -6938,7 +6957,9 @@
       "paramTypeEnum": "enum",
       "required": "Obrigatório",
       "optionsCommaSeparated": "Opções (separadas por vírgula)",
-      "noParameters": "Nenhum parâmetro definido."
+      "noParameters": "Nenhum parâmetro definido.",
+      "saveAndRefresh": "Salvando e atualizando…",
+      "refreshError": "Não foi possível atualizar os dados com a nova consulta. Verifique os filtros e a ordenação."
     },
     "docImport": {
       "attach": "Importar documento",
