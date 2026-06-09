@@ -131,12 +131,159 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:auditor', 'beneficiary:*', 'read'],
   ['role:auditor', 'audit:read', 'read'],
 
-  // beneficiary (portal)
+  // beneficiary (legacy v1 portal subject — kept untouched)
   ['role:beneficiary', 'user:self', 'write'],
   ['role:beneficiary', 'beneficiary:self', 'read'],
   ['role:beneficiary', 'consent:self', 'write'],
   ['role:beneficiary', 'library:assigned', 'read'],
+
+  // portal v2 (audience='portal'; enforce() subject is `role:portal`). Self-
+  // scoped resources only — beneficiaryId always comes from the JWT, never the
+  // request body (spec §9.2). Per v1.0 spec §1.4.
+  ['role:portal', 'beneficiary:self', 'read'],
+  ['role:portal', 'beneficiary:self', 'write'],
+  ['role:portal', 'dms:beneficiary:self', 'read'],
+  ['role:portal', 'dms:beneficiary:self', 'create'],
+  ['role:portal', 'dms:beneficiary:self', 'delete'],
+  ['role:portal', 'form:beneficiary:assigned', 'read'],
+  ['role:portal', 'form:beneficiary:assigned', 'write'],
+  ['role:portal', 'library:assigned', 'read'],
+  ['role:portal', 'ticket:portal:self', 'read'],
+  ['role:portal', 'ticket:portal:self', 'create'],
+  ['role:portal', 'ticket:portal:self', 'write'],
+  ['role:portal', 'notification:portal:self', 'read'],
+  ['role:portal', 'notification:portal:self', 'write'],
+  ['role:portal', 'certificate:portal:self', 'read'],
+  ['role:portal', 'calendar:portal:self', 'read'],
+  ['role:portal', 'assistant:portal:self', 'read'],
+  ['role:portal', 'consent:self', 'write'],
+
+  // staff portal-account administration (create account, invite, lock/unlock).
+  // Granted to staff roles that already manage beneficiaries.
+  ['role:admin', 'portal_account:*', 'admin'],
+  ['role:editor', 'portal_account:*', 'admin'],
 ];
+
+// Portal v2 catalogs (spec §2.4 / Apéndice B). Global scope, not form-engine
+// editable. Idempotent: catalog upsert by id, items by {catalogId, code}.
+const PORTAL_CATALOGS: Array<{
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  items: Array<{ code: string; en: string; es: string }>;
+}> = [
+  {
+    id: 'seed-cat-document-category-00000',
+    code: 'DOCUMENT_CATEGORY',
+    name: 'Document category',
+    description: 'Portal DMS document categories.',
+    items: [
+      { code: 'identity', en: 'Identity', es: 'Identidad' },
+      { code: 'housing', en: 'Housing', es: 'Vivienda' },
+      { code: 'financial', en: 'Financial', es: 'Financiero' },
+      { code: 'health', en: 'Health', es: 'Salud' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-faq-category-0000000000',
+    code: 'FAQ_CATEGORY',
+    name: 'FAQ category',
+    description: 'Help-center FAQ groupings.',
+    items: [
+      { code: 'account', en: 'Account', es: 'Cuenta' },
+      { code: 'documents', en: 'Documents', es: 'Documentos' },
+      { code: 'forms', en: 'Forms', es: 'Formularios' },
+      { code: 'privacy', en: 'Privacy', es: 'Privacidad' },
+    ],
+  },
+  {
+    id: 'seed-cat-ticket-category-0000000',
+    code: 'TICKET_CATEGORY',
+    name: 'Ticket category',
+    description: 'Support-ticket categories.',
+    items: [
+      { code: 'documents', en: 'Documents', es: 'Documentos' },
+      { code: 'forms', en: 'Forms', es: 'Formularios' },
+      { code: 'profile', en: 'Profile', es: 'Perfil' },
+      { code: 'technical', en: 'Technical', es: 'Técnico' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-library-type-0000000000',
+    code: 'LIBRARY_TYPE',
+    name: 'Library type',
+    description: 'Resource-library item types.',
+    items: [
+      { code: 'pdf', en: 'PDF', es: 'PDF' },
+      { code: 'link', en: 'Link', es: 'Enlace' },
+      { code: 'video', en: 'Video', es: 'Vídeo' },
+      { code: 'image', en: 'Image', es: 'Imagen' },
+    ],
+  },
+  {
+    id: 'seed-cat-certificate-type-000000',
+    code: 'CERTIFICATE_TYPE',
+    name: 'Certificate type',
+    description: 'Certificate / letter / constancy types.',
+    items: [
+      { code: 'certificate', en: 'Certificate', es: 'Certificado' },
+      { code: 'letter', en: 'Letter', es: 'Carta' },
+      { code: 'constancy', en: 'Constancy', es: 'Constancia' },
+    ],
+  },
+  {
+    id: 'seed-cat-event-type-00000000000',
+    code: 'EVENT_TYPE',
+    name: 'Event type',
+    description: 'Calendar event types.',
+    items: [
+      { code: 'appointment', en: 'Appointment', es: 'Cita' },
+      { code: 'deadline', en: 'Deadline', es: 'Fecha límite' },
+      { code: 'event', en: 'Event', es: 'Evento' },
+    ],
+  },
+];
+
+async function seedPortalCatalogs() {
+  for (const cat of PORTAL_CATALOGS) {
+    await prisma.catalog.upsert({
+      where: { id: cat.id },
+      update: { name: cat.name, description: cat.description, updatedAt: Date.now() },
+      create: {
+        id: cat.id,
+        code: cat.code,
+        name: cat.name,
+        description: cat.description,
+        scope: 'global',
+        feEditable: false,
+        updatedAt: Date.now(),
+      },
+    });
+    for (let i = 0; i < cat.items.length; i++) {
+      const opt = cat.items[i];
+      if (!opt) continue;
+      const labelTranslations: InputJsonValue = { en: opt.en, es: opt.es };
+      await prisma.catalog_item.upsert({
+        where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
+        update: { label: opt.en, labelTranslations, sortOrder: i, active: true, updatedAt: Date.now() },
+        create: {
+          id: `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
+          catalogId: cat.id,
+          code: opt.code,
+          label: opt.en,
+          labelTranslations,
+          sortOrder: i,
+          active: true,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+  }
+  console.log(`  ✓ portal catalogs (${PORTAL_CATALOGS.length})`);
+}
 
 async function seedAdminUser() {
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
@@ -2933,6 +3080,7 @@ async function main() {
   await seedHQOffice();
   await seedOffices();
   await seedCasbinPolicies();
+  await seedPortalCatalogs();
   // Canonical role users (super_admin@example.com, admin@…, editor@…, viewer@…,
   // beneficiary@…) — needs HQ office (above) for office membership.
   await seedUsersRoles();

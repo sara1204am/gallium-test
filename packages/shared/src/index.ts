@@ -21,6 +21,7 @@ export * from './types/report-canvas';
 export * from './types/route-modal';
 export * from './types/library-upload';
 export * from './schemas/library';
+export * from './schemas/portal';
 export * from './sync';
 export * from './dsl/index';
 export * from './types/anonymizer';
