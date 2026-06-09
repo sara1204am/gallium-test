@@ -26,6 +26,8 @@ Reemplazar la integración con **DocuSeal** por un flujo de firma digital **100%
 | Async/colas | **No** en v1 (endpoint web síncrono). Worker/cola = fase futura. |
 | Nº de firmantes | **Uno por plantilla** en v1. Multi-firmante = futuro. |
 | Firmante externo (email) | **Fuera de alcance** v1 (futuro). |
+| Certificado | **P12/PFX de la organización** (uno solo). **Sin AATL** — Acrobat/Edge mostrarán "no confiable / identidad desconocida" pero la firma es criptográficamente **válida** y verifica **integridad** (documento no alterado). Aceptable por requisito. |
+| Modos de firma | **Dibujar** (lápiz/mouse/touch) + **Escribir** (nombre con **tipografía cursiva**, estilo DocuSeal). |
 
 ---
 
@@ -55,7 +57,7 @@ ReportButton → POST /api/reports/generate  →  PDF SIN firmar (guardado en Mi
 InlineSignPanel (en vez de modal DocuSeal):
    - pdf.js renderiza el PDF en la página del campo
    - overlay del recuadro en las coords del campo (findSignatureField/toSignatureArea)
-   - usuario firma ahí: Dibujar | Escribir | Aprobar
+   - usuario firma ahí: Dibujar (lápiz/mouse/touch) | Escribir (cursiva)
                          │  envía imagen de firma (PNG dataURL) + metadata
                          ▼
 POST /api/reports/signature/[generatedReportId]/sign
@@ -87,9 +89,8 @@ El **cliente** renderiza el PDF (cumple "minimizar render en backend"); el **bac
 ### Frontend — `apps/web/src/components/reports/signature/`
 - **`SignatureFieldElement.tsx`** — render del elemento en el canvas del designer (recuadro con etiqueta de rol). Reemplaza el render del `docuseal-signature`.
 - **`InlineSignPanel.tsx`** — panel de firma inline: visor pdf.js + overlay del campo + tabs de captura. **Reemplaza `DocusealSignatureModal`.**
-- **`SignaturePadCanvas.tsx`** — dibujar a mano (canvas; lib `signature_pad` o canvas propio).
-- **`TypedSignature.tsx`** — escribir el nombre y renderizarlo con fuente tipo firma.
-- **`ApproveOnly.tsx`** — aprobar sin manuscrita (genera apariencia con nombre + fecha).
+- **`SignaturePadCanvas.tsx`** — dibujar a mano: lápiz/mouse/touch (lib `signature_pad` o canvas propio).
+- **`TypedSignature.tsx`** — escribir el nombre y renderizarlo con **tipografía cursiva** (estilo DocuSeal).
 - Integración: `ReportButton`/`useReport` — al terminar la generación, si el reporte requiere firma interactiva, abre el `InlineSignPanel` (en lugar de la lógica de DocuSeal actual).
 
 ### Backend
@@ -98,7 +99,7 @@ El **cliente** renderiza el PDF (cumple "minimizar render en backend"); el **bac
 - **NUEVO** servicio de certificados con dos fuentes (§8) — `resolveSigningCert(userId)` que devuelve el P12 a usar (per-user dev vs org AATL prod).
 
 ### Endpoints / API routes
-- **NUEVO** `POST /api/reports/signature/[generatedReportId]/sign` — body `{ imagePng: dataURL, mode: 'draw'|'type'|'approve', signerName, signedAt }`. Valida que el caller sea el dueño del reporte; incrusta + firma + guarda; devuelve `{ hash, downloadUrl }`. Síncrono.
+- **NUEVO** `POST /api/reports/signature/[generatedReportId]/sign` — body `{ imagePng: dataURL, mode: 'draw'|'type', signerName, signedAt }`. Valida que el caller sea el dueño del reporte; incrusta + firma + guarda; devuelve `{ hash, downloadUrl }`. Síncrono.
 - **REUSO** `GET /api/reports/signature/[generatedReportId]` — estado (`pending`/`signed`) + URL de descarga (presignada). (Se mantiene; se simplifica para `provider='native'`.)
 - **REUSO** `GET /api/reports/verify/[hash]` y `/verify/[hash]` — sin cambios.
 
@@ -113,12 +114,15 @@ El **cliente** renderiza el PDF (cumple "minimizar render en backend"); el **bac
 
 ---
 
-## 8. Estrategia de certificados (compatibilidad Adobe)
+## 8. Estrategia de certificados (decisión: P12 de organización, **sin AATL**)
 
-- **Desarrollo**: CA interna existente (`root-ca` + `intermediate-ca`, auto-inicializadas la primera vez) → **cert por usuario** autoemitido (`issueUserCertificate` on-demand si el usuario no tiene uno activo). Adobe muestra firma **válida** pero "Identidad no verificada" (esperado y aceptado por el spec).
-- **Producción (AATL)**: cargar un **P12 de organización** desde secreto seguro — env `SIGNING_P12_BASE64` + `SIGNING_P12_PASSPHRASE` (o ruta a archivo en un secret store). El firmador usa ese certificado; la **apariencia visual** muestra el nombre de la persona + razón + fecha. La clave privada **nunca** llega al cliente.
-- `resolveSigningCert(userId)` decide la fuente según config/env: si hay `SIGNING_P12_*` → cert de organización; si no → cert per-user de la CA interna.
-- **Bootstrap del PKI** ("se tiene pero no se usó"): en dev, auto-init de CA en el primer uso; en prod, documentar import del AATL en `/reports/admin/pki` o por env. `PKI_PASSPHRASE` ya existe.
+Objetivo: firmar con **un solo certificado P12/PFX de la organización** de modo que Acrobat/Edge/otros lectores **reconozcan la firma y verifiquen integridad** (documento no alterado). Es **aceptable** que el emisor aparezca como **"no confiable / identidad desconocida"** (cert autofirmado/no-AATL) mientras la validez criptográfica y la integridad se comprueben.
+
+- **Fuente del certificado**: `resolveSigningCert()` carga el P12 de organización desde **secreto seguro** — env `SIGNING_P12_BASE64` + `SIGNING_P12_PASSPHRASE` (o ruta a archivo en un secret store). Se usa para **todas** las firmas. La clave privada **nunca** llega al cliente.
+- **Apariencia visual**: la imagen de firma incrustada muestra el **nombre de la persona** firmante + razón + fecha; el firmante criptográfico es el cert de organización. El usuario humano queda registrado en `SignatureAuditLog` (`signerUserId`).
+- **Desarrollo**: si no hay `SIGNING_P12_*` configurado, se **auto-genera un P12 autofirmado** la primera vez (conveniencia dev) y se persiste cifrado (reutiliza el cifrado en reposo con `PKI_PASSPHRASE`). Firma válida; Acrobat: "no confiable".
+- **AATL fuera de alcance** (no se usa en esta etapa). La CA interna per-usuario existente (`issueUserCertificate`) queda **opcional/legacy**; v1 firma con el P12 de organización (más simple y acorde al requisito).
+- `P12Signer` (existente) ya carga un P12 buffer → se le pasa el P12 de organización sin cambios en la lógica de firma.
 
 ---
 
@@ -159,7 +163,7 @@ La firma **interactiva** exige un usuario presente → aplica a **generación on
 
 ## 13. Verificación (cómo se comprueba)
 
-- Adobe Acrobat: abre el PDF firmado → panel de firmas muestra firma válida (dev: "Identidad no verificada"; prod AATL: confiable).
+- Adobe Acrobat / Edge: el panel de firmas **reconoce la firma y verifica integridad** (documento no alterado). El emisor aparece como **no confiable / identidad desconocida** (P12 de organización autofirmado, sin AATL) — aceptable por requisito.
 - `/verify/[hash]`: estado + datos del firmante (reuso de `verifier.ts`).
 - Programático: `pdf-lib`/`@signpdf/utils` confirman ByteRange + PKCS#7 presente; `verifyDocumentByHash` valida cadena + no-revocado.
 
@@ -168,9 +172,8 @@ La firma **interactiva** exige un usuario presente → aplica a **generación on
 ## 14. Setup de desarrollo local
 
 - Servicios: web `:3650` + worker `:4400` + MinIO + Postgres + Redis (ya en Docker).
-- `PKI_PASSPHRASE` en `.env` (existe). Auto-init de CA en el primer uso (o `/reports/admin/pki` → Init).
+- Firma con **P12 de organización**: en dev, si no hay `SIGNING_P12_BASE64`/`SIGNING_P12_PASSPHRASE`, se **auto-genera un P12 autofirmado** la primera vez. `PKI_PASSPHRASE` ya existe (cifrado en reposo).
 - Sin `DOCUSEAL_*` ni instancia DocuSeal.
-- Para probar AATL en local: opcional `SIGNING_P12_BASE64`/`SIGNING_P12_PASSPHRASE`.
 
 ---
 
@@ -185,7 +188,7 @@ La firma **interactiva** exige un usuario presente → aplica a **generación on
 
 ## 16. Fases de implementación
 
-1. **Backend de firma nativa**: `signature-embed.ts` + endpoint `/sign` + `resolveSigningCert` + bootstrap CA. (Reusa `signPdfReport`.)
+1. **Backend de firma nativa**: `signature-embed.ts` + endpoint `/sign` + `resolveSigningCert` (P12 de organización; auto-gen autofirmado en dev) + firma con `P12Signer`/`signPdfReport` (reuso).
 2. **Renombrado del elemento** + helpers (`signature-field`, `findSignatureField`, `hasSignatureField`) + migración aditiva del modelo.
 3. **UI inline**: `InlineSignPanel` + `SignaturePadCanvas`/`TypedSignature`/`ApproveOnly`; integración con `ReportButton`/`useReport`.
 4. **Remover DocuSeal** (código, dep, env, rama en el worker).
@@ -199,3 +202,4 @@ La firma **interactiva** exige un usuario presente → aplica a **generación on
 - Firma en suscripciones/broadcasting (creador firma antes del fan-out) → fase futura.
 - Sello de tiempo (TSA / RFC 3161) para PAdES-T → futuro (hoy `signingTime` local).
 - Mover firma al worker bajo carga → futuro.
+- Certificado **AATL** / de CA confiable (quitar el "no confiable" en Acrobat) → futuro; v1 usa P12 de organización autofirmado a propósito.
