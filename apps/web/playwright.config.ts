@@ -66,6 +66,20 @@ export default defineConfig({
       },
       dependencies: ['setup'],
     },
+    // ── Beneficiary Portal v2 ─────────────────────────────────────────────────
+    // Dedicated project so portal visual baselines land in e2e/snapshots/portal/
+    // (spec §4.6) and do not co-mingle with admin snapshots.
+    // Portal tests manage their own auth (no admin storageState).
+    {
+      name: 'portal',
+      testMatch: /e2e\/portal\/.*/,
+      snapshotDir: 'e2e/snapshots/portal',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Portal tests clear admin cookies in test.use({ storageState }) or
+        // via portalLogin(). No storageState preset here.
+      },
+    },
   ],
   webServer: {
     command: 'pnpm dev',
