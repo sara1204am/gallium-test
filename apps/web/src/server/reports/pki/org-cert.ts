@@ -3,8 +3,7 @@ import forge from 'node-forge';
 import { prisma } from '@/server/prisma';
 import { encryptPrivateKey, decryptPrivateKey } from './crypto-util';
 
-// PKCS#12 bag-type OIDs (must match the literals asserted in org-cert.test.ts)
-const OID_PKCS8_SHROUDED = '1.2.840.113549.1.12.10.1.2';
+// PKCS#12 cert-bag OID, used to read the signer cert out of a P12 bundle.
 const OID_CERT_BAG = '1.2.840.113549.1.12.10.1.3';
 
 const FIVE_YEARS_MS = 5 * 365.25 * 24 * 3600 * 1000;
@@ -70,7 +69,8 @@ export function readP12Meta(
   const cert = certBags[0]?.cert;
   if (!cert) throw new Error('readP12Meta: no certificate found in P12 bundle');
   const cnField = cert.subject.getField('CN');
-  const commonName = typeof cnField?.value === 'string' ? cnField.value : '';
+  const commonName =
+    typeof cnField?.value === 'string' && cnField.value ? cnField.value : 'Gallium-10 Signer';
   return { serialNumber: cert.serialNumber, commonName };
 }
 
