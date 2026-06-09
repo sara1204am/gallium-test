@@ -1,5 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
+
+afterEach(() => { vi.unstubAllEnvs(); });
 
 vi.mock('@/server/prisma', () => ({ prisma: { signatureAuditLog: { create: vi.fn().mockResolvedValue({}) }, pkiCertificate: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) } } }));
 
@@ -7,7 +9,7 @@ import { signPdfReport } from './signer';
 
 describe('signPdfReport (org cert)', () => {
   it('returns a signed PDF with a PKCS#7 ByteRange and a sha256 hash', async () => {
-    process.env.PKI_PASSPHRASE = 'test-pass';
+    vi.stubEnv('PKI_PASSPHRASE', 'test-pass');
     const doc = await PDFDocument.create();
     doc.addPage([595, 842]);
     const pdf = Buffer.from(await doc.save({ useObjectStreams: false }));

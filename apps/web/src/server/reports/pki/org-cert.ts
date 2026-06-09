@@ -62,7 +62,7 @@ export function generateSelfSignedP12(commonName: string, passphrase: string): S
 export function readP12Meta(
   p12: Buffer,
   passphrase: string,
-): { serialNumber: string; commonName: string } {
+): { serialNumber: string; commonName: string; validTo: Date } {
   const asn1 = forge.asn1.fromDer(p12.toString('binary'));
   const parsed = forge.pkcs12.pkcs12FromAsn1(asn1, passphrase);
   const certBags = parsed.getBags({ bagType: OID_CERT_BAG })[OID_CERT_BAG] ?? [];
@@ -71,7 +71,7 @@ export function readP12Meta(
   const cnField = cert.subject.getField('CN');
   const commonName =
     typeof cnField?.value === 'string' && cnField.value ? cnField.value : 'Gallium-10 Signer';
-  return { serialNumber: cert.serialNumber, commonName };
+  return { serialNumber: cert.serialNumber, commonName, validTo: cert.validity.notAfter };
 }
 
 /**
@@ -86,15 +86,20 @@ export async function resolveSigningCert(): Promise<SigningCert> {
   if (envP12) {
     const p12 = Buffer.from(envP12, 'base64');
     const passphrase = process.env.SIGNING_P12_PASSPHRASE ?? '';
-    const { serialNumber, commonName } = readP12Meta(p12, passphrase);
+    const { serialNumber, commonName, validTo } = readP12Meta(p12, passphrase);
+    if (validTo.getTime() < Date.now()) {
+      throw new Error('SIGNING_P12 certificate has expired');
+    }
     return { p12, passphrase, serialNumber, commonName };
   }
 
   const passphrase = process.env.PKI_PASSPHRASE;
   if (!passphrase) throw new Error('PKI_PASSPHRASE env var is not set');
 
+  // Only reuse a non-expired active cert; an expired one is skipped so a fresh
+  // self-signed P12 is generated below (parity with the old expiry enforcement).
   const existing = await prisma.pkiCertificate.findFirst({
-    where: { type: 'org-signing', status: 'ACTIVE' },
+    where: { type: 'org-signing', status: 'ACTIVE', validTo: { gt: new Date() } },
   });
   if (existing) {
     const p12 = decryptPrivateKey(existing.encryptedPrivateKey, passphrase);
