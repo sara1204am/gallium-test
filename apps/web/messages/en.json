@@ -1588,6 +1588,238 @@
     "clearAll": "Clear all",
     "noRecentItems": "No recent items",
     "recent": "Recent",
+    "builder": {
+      "title": "Dashboard",
+      "subtitle": "Your personalized overview — add, arrange, and configure widgets.",
+      "mobileBanner": "View-only on mobile. Open on a larger screen to edit your dashboard.",
+      "breadcrumbs": {
+        "root": "Gallium",
+        "dashboard": "Dashboard"
+      },
+      "mode": {
+        "view": "View",
+        "edit": "Edit"
+      },
+      "settings": {
+        "tooltip": "Dashboard settings"
+      },
+      "autosave": {
+        "idle": "All changes saved",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "failed": "Couldn't save"
+      },
+      "common": {
+        "cancel": "Cancel",
+        "save": "Save"
+      },
+      "tabs": {
+        "default": "Default",
+        "createTooltip": "Create dashboard",
+        "menu": {
+          "label": "Dashboard options",
+          "rename": "Rename",
+          "edit": "Edit name & icon",
+          "duplicate": "Duplicate",
+          "delete": "Delete"
+        }
+      },
+      "states": {
+        "loading": "Loading your dashboards…",
+        "emptyTitle": "No data yet",
+        "emptySub": "Data will appear here once it's available.",
+        "errorTitle": "Couldn't load data",
+        "errorSub": "Something went wrong while loading this widget.",
+        "retry": "Retry"
+      },
+      "grid": {
+        "emptyTitle": "This dashboard is empty",
+        "emptyViewSub": "Switch to Edit mode to start adding widgets.",
+        "emptyEditSub": "Add your first widget to get started.",
+        "addFirstWidget": "Add a widget"
+      },
+      "frame": {
+        "ai": "AI",
+        "aiGenerated": "AI-generated widget",
+        "dragToReorder": "Drag to reorder",
+        "menu": "Widget options"
+      },
+      "menu": {
+        "configure": "Configure",
+        "duplicate": "Duplicate",
+        "size": "Size",
+        "delete": "Delete"
+      },
+      "toast": {
+        "retryingTitle": "Retrying…",
+        "retryingMsg": "Reloading this widget's data."
+      },
+      "kpi": {
+        "noChange": "No change",
+        "trendVsLastMonth": "{value}% vs last month",
+        "openDrill": "Open {target}"
+      },
+      "addWidget": {
+        "button": "Add widget",
+        "title": "Add a widget",
+        "subtitle": "Choose a widget to add to your dashboard.",
+        "searchPlaceholder": "Search widgets…",
+        "add": "Add",
+        "added": "Added",
+        "communityBy": "by {author} · {uses} uses",
+        "communityShared": "Shared with the community",
+        "communityDivider": "From the community",
+        "categories": {
+          "all": "All",
+          "kpis": "KPIs",
+          "lists": "Lists",
+          "charts": "Charts",
+          "activity": "Activity",
+          "community": "Community"
+        },
+        "aiBanner": {
+          "title": "Create a widget with AI",
+          "subtitle": "Describe what you want and let AI build it.",
+          "cta": "Try it"
+        },
+        "empty": {
+          "title": "No widgets found",
+          "sub": "Try a different search or category.",
+          "communitySub": "No community widgets have been shared yet."
+        }
+      },
+      "config": {
+        "title": "Dashboard settings",
+        "subtitle": "Adjust the layout for this dashboard.",
+        "columns": "Columns",
+        "columnsHint": "How many widget columns the grid uses on desktop.",
+        "densityLabel": "Density",
+        "density": {
+          "comfortable": "Comfortable",
+          "compact": "Compact"
+        },
+        "defaultSize": "Default widget size",
+        "apply": "Apply"
+      },
+      "widgetConfig": {
+        "title": "Configure widget",
+        "livePreview": "Live preview",
+        "titleField": "Title",
+        "size": "Size",
+        "rowsToShow": "Rows to show",
+        "rowsSuffix": "rows",
+        "items": "Items",
+        "itemsSuffix": "items",
+        "period": "Period",
+        "period7": "7 days",
+        "period30": "30 days",
+        "period90": "90 days",
+        "moreOptions": "More options",
+        "fewerOptions": "Fewer options",
+        "showTrend": "Show trend",
+        "showSpark": "Show sparkline",
+        "drillDown": "Drill-down",
+        "drillDownLabel": "Make this widget clickable"
+      },
+      "form": {
+        "createTitle": "Create dashboard",
+        "createSubtitle": "Give your new dashboard a name and pick a starter.",
+        "editTitle": "Edit dashboard",
+        "editSubtitle": "Update this dashboard's name and icon.",
+        "name": "Name",
+        "namePlaceholder": "e.g. My overview",
+        "icon": "Icon",
+        "iconOptional": "(optional)",
+        "starterTemplate": "Starter template",
+        "createButton": "Create dashboard",
+        "saveChanges": "Save changes",
+        "errors": {
+          "required": "Name is required",
+          "maxLength": "Max {max} characters"
+        },
+        "templates": {
+          "blank": {
+            "name": "Blank",
+            "desc": "Start empty and add your own widgets."
+          },
+          "summary": {
+            "name": "Summary",
+            "desc": "KPIs at a glance plus a trend chart."
+          },
+          "operations": {
+            "name": "Operations",
+            "desc": "Recent lists and form workload."
+          }
+        }
+      },
+      "iconPicker": {
+        "searchPlaceholder": "Search icons…",
+        "noIcon": "No icon"
+      },
+      "delete": {
+        "title": "Delete",
+        "confirm": "Delete",
+        "gotIt": "Got it"
+      },
+      "deleteWidget": {
+        "title": "Remove widget",
+        "message": "This widget will be removed from the dashboard.",
+        "confirm": "Remove"
+      },
+      "deleteDashboard": {
+        "title": "Delete dashboard",
+        "message": "\"{name}\" and its layout will be permanently removed.",
+        "blockedMessage": "The default dashboard can't be deleted.",
+        "confirm": "Delete"
+      },
+      "ai": {
+        "title": "Create a widget with AI",
+        "subtitle": "Describe what you want to see — AI builds the widget and data.",
+        "promptLabel": "What should this widget show?",
+        "promptPlaceholder": "e.g. Overdue forms grouped by office, as a bar chart",
+        "tryLabel": "Try:",
+        "widgetType": "Widget type",
+        "vizHintAuto": "AI picks the best fit",
+        "vizHintForced": "AI will use this visualization",
+        "viz": {
+          "auto": "Auto",
+          "metric": "Metric",
+          "bar": "Bar",
+          "line": "Line",
+          "pie": "Pie",
+          "list": "Table"
+        },
+        "generatingTitle": "Generating your widget…",
+        "generatingSub": "Choosing a visualization and assembling data",
+        "previewLabel": "Generated preview",
+        "regenerate": "Regenerate",
+        "sizeLabel": "Size on dashboard",
+        "shareTitle": "Share with your team",
+        "shareSub": "Publishes it to the Community catalog for everyone to reuse.",
+        "shareAuthor": "You",
+        "cancel": "Cancel",
+        "generate": "Generate",
+        "generating": "Generating…",
+        "add": "Add widget",
+        "addAndShare": "Add & share widget"
+      },
+      "toasts": {
+        "widgetAdded": "Widget added",
+        "widgetCreated": "Widget created",
+        "widgetCreatedShared": "Widget created & shared",
+        "widgetSaved": "Widget updated",
+        "widgetRemoved": "Widget removed",
+        "layoutUpdated": "Dashboard updated",
+        "layoutApplied": "Settings applied",
+        "dashboardSaved": "Dashboard saved",
+        "dashboardCreated": "Dashboard created",
+        "dashboardCreateFailed": "Couldn't create dashboard",
+        "dashboardDuplicated": "Dashboard duplicated",
+        "dashboardDuplicateFailed": "Couldn't duplicate dashboard",
+        "dashboardDeleted": "Dashboard deleted",
+        "dashboardDeleteFailed": "Couldn't delete dashboard"
+      }
+    },
     "error": {
       "sessionExpiredTitle": "Session expired",
       "sessionExpiredMessage": "Your session has expired or is invalid. Sign in again to continue.",

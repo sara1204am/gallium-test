@@ -460,6 +460,238 @@
     "clearAll": "Borrar todo",
     "noRecentItems": "Sin elementos recientes",
     "recent": "Recientes",
+    "builder": {
+      "title": "Panel",
+      "subtitle": "Tu resumen personalizado: añade, organiza y configura widgets.",
+      "mobileBanner": "Solo lectura en móvil. Abre el panel en una pantalla más grande para editarlo.",
+      "breadcrumbs": {
+        "root": "Gallium",
+        "dashboard": "Panel"
+      },
+      "mode": {
+        "view": "Ver",
+        "edit": "Editar"
+      },
+      "settings": {
+        "tooltip": "Ajustes del panel"
+      },
+      "autosave": {
+        "idle": "Todos los cambios guardados",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "failed": "No se pudo guardar"
+      },
+      "common": {
+        "cancel": "Cancelar",
+        "save": "Guardar"
+      },
+      "tabs": {
+        "default": "Predeterminado",
+        "createTooltip": "Crear panel",
+        "menu": {
+          "label": "Opciones del panel",
+          "rename": "Renombrar",
+          "edit": "Editar nombre e icono",
+          "duplicate": "Duplicar",
+          "delete": "Eliminar"
+        }
+      },
+      "states": {
+        "loading": "Cargando tus paneles…",
+        "emptyTitle": "Aún no hay datos",
+        "emptySub": "Los datos aparecerán aquí cuando estén disponibles.",
+        "errorTitle": "No se pudieron cargar los datos",
+        "errorSub": "Algo salió mal al cargar este widget.",
+        "retry": "Reintentar"
+      },
+      "grid": {
+        "emptyTitle": "Este panel está vacío",
+        "emptyViewSub": "Cambia al modo Editar para empezar a añadir widgets.",
+        "emptyEditSub": "Añade tu primer widget para empezar.",
+        "addFirstWidget": "Añadir un widget"
+      },
+      "frame": {
+        "ai": "IA",
+        "aiGenerated": "Widget generado por IA",
+        "dragToReorder": "Arrastra para reordenar",
+        "menu": "Opciones del widget"
+      },
+      "menu": {
+        "configure": "Configurar",
+        "duplicate": "Duplicar",
+        "size": "Tamaño",
+        "delete": "Eliminar"
+      },
+      "toast": {
+        "retryingTitle": "Reintentando…",
+        "retryingMsg": "Recargando los datos de este widget."
+      },
+      "kpi": {
+        "noChange": "Sin cambios",
+        "trendVsLastMonth": "{value}% frente al mes pasado",
+        "openDrill": "Abrir {target}"
+      },
+      "addWidget": {
+        "button": "Añadir widget",
+        "title": "Añadir un widget",
+        "subtitle": "Elige un widget para añadir a tu panel.",
+        "searchPlaceholder": "Buscar widgets…",
+        "add": "Añadir",
+        "added": "Añadido",
+        "communityBy": "por {author} · {uses} usos",
+        "communityShared": "Compartido con la comunidad",
+        "communityDivider": "De la comunidad",
+        "categories": {
+          "all": "Todos",
+          "kpis": "KPIs",
+          "lists": "Listas",
+          "charts": "Gráficos",
+          "activity": "Actividad",
+          "community": "Comunidad"
+        },
+        "aiBanner": {
+          "title": "Crea un widget con IA",
+          "subtitle": "Describe lo que quieres y deja que la IA lo cree.",
+          "cta": "Probar"
+        },
+        "empty": {
+          "title": "No se encontraron widgets",
+          "sub": "Prueba con otra búsqueda o categoría.",
+          "communitySub": "Aún no se ha compartido ningún widget de la comunidad."
+        }
+      },
+      "config": {
+        "title": "Ajustes del panel",
+        "subtitle": "Ajusta la disposición de este panel.",
+        "columns": "Columnas",
+        "columnsHint": "Cuántas columnas de widgets usa la cuadrícula en escritorio.",
+        "densityLabel": "Densidad",
+        "density": {
+          "comfortable": "Cómoda",
+          "compact": "Compacta"
+        },
+        "defaultSize": "Tamaño de widget predeterminado",
+        "apply": "Aplicar"
+      },
+      "widgetConfig": {
+        "title": "Configurar widget",
+        "livePreview": "Vista previa en vivo",
+        "titleField": "Título",
+        "size": "Tamaño",
+        "rowsToShow": "Filas a mostrar",
+        "rowsSuffix": "filas",
+        "items": "Elementos",
+        "itemsSuffix": "elementos",
+        "period": "Periodo",
+        "period7": "7 días",
+        "period30": "30 días",
+        "period90": "90 días",
+        "moreOptions": "Más opciones",
+        "fewerOptions": "Menos opciones",
+        "showTrend": "Mostrar tendencia",
+        "showSpark": "Mostrar minigráfico",
+        "drillDown": "Detalle",
+        "drillDownLabel": "Hacer este widget interactivo"
+      },
+      "form": {
+        "createTitle": "Crear panel",
+        "createSubtitle": "Dale un nombre a tu nuevo panel y elige una plantilla.",
+        "editTitle": "Editar panel",
+        "editSubtitle": "Actualiza el nombre y el icono de este panel.",
+        "name": "Nombre",
+        "namePlaceholder": "p. ej. Mi resumen",
+        "icon": "Icono",
+        "iconOptional": "(opcional)",
+        "starterTemplate": "Plantilla inicial",
+        "createButton": "Crear panel",
+        "saveChanges": "Guardar cambios",
+        "errors": {
+          "required": "El nombre es obligatorio",
+          "maxLength": "Máximo {max} caracteres"
+        },
+        "templates": {
+          "blank": {
+            "name": "En blanco",
+            "desc": "Empieza vacío y añade tus propios widgets."
+          },
+          "summary": {
+            "name": "Resumen",
+            "desc": "KPIs de un vistazo más un gráfico de tendencia."
+          },
+          "operations": {
+            "name": "Operaciones",
+            "desc": "Listas recientes y carga de formularios."
+          }
+        }
+      },
+      "iconPicker": {
+        "searchPlaceholder": "Buscar iconos…",
+        "noIcon": "Sin icono"
+      },
+      "delete": {
+        "title": "Eliminar",
+        "confirm": "Eliminar",
+        "gotIt": "Entendido"
+      },
+      "deleteWidget": {
+        "title": "Quitar widget",
+        "message": "Este widget se quitará del panel.",
+        "confirm": "Quitar"
+      },
+      "deleteDashboard": {
+        "title": "Eliminar panel",
+        "message": "«{name}» y su disposición se eliminarán de forma permanente.",
+        "blockedMessage": "El panel predeterminado no se puede eliminar.",
+        "confirm": "Eliminar"
+      },
+      "ai": {
+        "title": "Crea un widget con IA",
+        "subtitle": "Describe lo que quieres ver: la IA construye el widget y los datos.",
+        "promptLabel": "¿Qué debe mostrar este widget?",
+        "promptPlaceholder": "p. ej. Formularios vencidos agrupados por oficina, como gráfico de barras",
+        "tryLabel": "Prueba:",
+        "widgetType": "Tipo de widget",
+        "vizHintAuto": "La IA elige la mejor opción",
+        "vizHintForced": "La IA usará esta visualización",
+        "viz": {
+          "auto": "Automático",
+          "metric": "Métrica",
+          "bar": "Barras",
+          "line": "Líneas",
+          "pie": "Circular",
+          "list": "Tabla"
+        },
+        "generatingTitle": "Generando tu widget…",
+        "generatingSub": "Eligiendo una visualización y reuniendo los datos",
+        "previewLabel": "Vista previa generada",
+        "regenerate": "Regenerar",
+        "sizeLabel": "Tamaño en el panel",
+        "shareTitle": "Compartir con tu equipo",
+        "shareSub": "Lo publica en el catálogo de la Comunidad para que todos lo reutilicen.",
+        "shareAuthor": "Tú",
+        "cancel": "Cancelar",
+        "generate": "Generar",
+        "generating": "Generando…",
+        "add": "Añadir widget",
+        "addAndShare": "Añadir y compartir widget"
+      },
+      "toasts": {
+        "widgetAdded": "Widget añadido",
+        "widgetCreated": "Widget creado",
+        "widgetCreatedShared": "Widget creado y compartido",
+        "widgetSaved": "Widget actualizado",
+        "widgetRemoved": "Widget eliminado",
+        "layoutUpdated": "Panel actualizado",
+        "layoutApplied": "Ajustes aplicados",
+        "dashboardSaved": "Panel guardado",
+        "dashboardCreated": "Panel creado",
+        "dashboardCreateFailed": "No se pudo crear el panel",
+        "dashboardDuplicated": "Panel duplicado",
+        "dashboardDuplicateFailed": "No se pudo duplicar el panel",
+        "dashboardDeleted": "Panel eliminado",
+        "dashboardDeleteFailed": "No se pudo eliminar el panel"
+      }
+    },
     "error": {
       "sessionExpiredTitle": "Sesión expirada",
       "sessionExpiredMessage": "Tu sesión ha expirado o no es válida. Inicia sesión de nuevo para continuar.",

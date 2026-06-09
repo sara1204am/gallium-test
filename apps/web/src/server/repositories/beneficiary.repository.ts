@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 
 export interface BeneficiaryListParams {
   cursor?: string;
@@ -140,6 +140,167 @@ export async function listBeneficiaries(
   const nextCursor = hasMore && lastRow ? encodeCursor(lastRow, sortField) : undefined;
 
   return { rows, nextCursor, total };
+}
+
+// ─── Dashboard widget-data helpers (lean aggregations) ─────────────────────────
+// Read-only counts/groupings for the Dashboard Builder KPI/chart widgets. The
+// service layer injects the office-scope allowlist (`officeIds`); `undefined`
+// (admin) skips the office filter. All exclude soft-deleted rows.
+
+/** Count beneficiaries, scoped by office allowlist and optional status. */
+export async function countBeneficiaries(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; status?: string; createdAfter?: Date; createdBefore?: Date } = {},
+): Promise<number> {
+  return prisma.beneficiary.count({
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+      ...(opts.status ? { status: opts.status } : {}),
+      ...(opts.createdAfter || opts.createdBefore
+        ? {
+            createdAt: {
+              ...(opts.createdAfter ? { gte: opts.createdAfter } : {}),
+              ...(opts.createdBefore ? { lt: opts.createdBefore } : {}),
+            },
+          }
+        : {}),
+    },
+  });
+}
+
+/** Group beneficiary counts by office (for the by-office bar chart). */
+export async function groupByOffice(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ officeId: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['officeId'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{ officeId: string | null; _count: { _all: number } }>;
+  return rows.map((r) => ({ officeId: r.officeId, count: r._count._all }));
+}
+
+/** Group beneficiary counts by status (for the by-status pie chart). */
+export async function groupByStatus(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ status: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['status'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{ status: string | null; _count: { _all: number } }>;
+  return rows.map((r) => ({ status: r.status, count: r._count._all }));
+}
+
+/**
+ * Daily created-beneficiary counts over the last `days` days (UTC day buckets),
+ * for the trend line chart. Returns only days with activity, ascending; the
+ * service pads missing days to a continuous zero-filled series (mirrors the
+ * library.repository `dailyAccessCounts` pattern).
+ */
+export async function trendByDay(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; days?: number } = {},
+): Promise<Array<{ date: string; count: number }>> {
+  const days = opts.days ?? 30;
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  type Row = { date: Date; count: bigint };
+
+  // Office filter is applied via a parameterized IN clause only when scoped.
+  const officeFilter =
+    opts.officeIds !== undefined
+      ? Prisma.sql`AND office_id IN (${Prisma.join(opts.officeIds.length > 0 ? opts.officeIds : ['__none__'])})`
+      : Prisma.empty;
+
+  const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
+    SELECT date_trunc('day', created_at) AS date,
+           COUNT(*)::bigint AS count
+    FROM   beneficiary
+    WHERE  soft_delete = false
+      AND  created_at >= ${since}
+      ${officeFilter}
+    GROUP  BY 1
+    ORDER  BY 1 ASC
+  `);
+
+  return rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), count: Number(r.count) }));
+}
+
+/**
+ * Form-completion rate over beneficiary form assignments = completed / total.
+ * Scoped via the related `beneficiary.officeId IN officeIds`. Returns the raw
+ * counts; the service formats the percentage. `completed` counts assignments
+ * with status='completed' (the model's completedAt-backed terminal state).
+ */
+export async function formCompletionRate(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; formId?: string } = {},
+): Promise<{ completed: number; total: number }> {
+  const where = {
+    ...(opts.formId ? { formDefinitionId: opts.formId } : {}),
+    // Multitenancy: scope assignments through their beneficiary's office.
+    ...(opts.officeIds
+      ? { beneficiary: { officeId: { in: opts.officeIds }, softDelete: false } }
+      : { beneficiary: { softDelete: false } }),
+  } as const;
+
+  const [completed, total] = await Promise.all([
+    prisma.beneficiary_form_assignment.count({ where: { ...where, status: 'completed' } }),
+    prisma.beneficiary_form_assignment.count({ where }),
+  ]);
+  return { completed, total };
+}
+
+export type AssignmentRow = {
+  id: string;
+  status: string;
+  dueAt: Date | null;
+  completedAt: Date | null;
+  assignedAt: Date;
+  beneficiary: { firstName: string | null; lastName: string | null } | null;
+  formDefinition: { name: string | null } | null;
+};
+
+/**
+ * List recent form assignments, scoped via the related beneficiary's office.
+ * Optional `status` filter; ordered by dueAt asc (soonest/overdue first), nulls
+ * last, then assignedAt desc. The service flags overdue (dueAt < now AND
+ * status pending).
+ */
+export async function listAssignments(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; status?: string; limit?: number } = {},
+): Promise<AssignmentRow[]> {
+  const limit = Math.min(opts.limit ?? 8, 50);
+  const rows = await prisma.beneficiary_form_assignment.findMany({
+    where: {
+      ...(opts.status ? { status: opts.status } : {}),
+      ...(opts.officeIds
+        ? { beneficiary: { officeId: { in: opts.officeIds }, softDelete: false } }
+        : { beneficiary: { softDelete: false } }),
+    },
+    select: {
+      id: true,
+      status: true,
+      dueAt: true,
+      completedAt: true,
+      assignedAt: true,
+      beneficiary: { select: { firstName: true, lastName: true } },
+      formDefinition: { select: { name: true } },
+    },
+    orderBy: [{ dueAt: { sort: 'asc', nulls: 'last' } }, { assignedAt: 'desc' }],
+    take: limit,
+  });
+  return rows as AssignmentRow[];
 }
 
 export async function findBeneficiaryById(

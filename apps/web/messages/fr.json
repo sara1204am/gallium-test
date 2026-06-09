@@ -2034,6 +2034,238 @@
       "uploadAndDetect": "[TODO-FR] Upload & detect columns",
       "uploading": "[TODO-FR] Uploading…",
       "downloadMultiCsv": "[TODO-FR] Multi-level (+ {child})"
+    },
+    "builder": {
+      "title": "[TODO] Dashboard",
+      "subtitle": "[TODO] Your personalized overview — add, arrange, and configure widgets.",
+      "mobileBanner": "[TODO] View-only on mobile. Open on a larger screen to edit your dashboard.",
+      "breadcrumbs": {
+        "root": "[TODO] Gallium",
+        "dashboard": "[TODO] Dashboard"
+      },
+      "mode": {
+        "view": "[TODO] View",
+        "edit": "[TODO] Edit"
+      },
+      "settings": {
+        "tooltip": "[TODO] Dashboard settings"
+      },
+      "autosave": {
+        "idle": "[TODO] All changes saved",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Saved",
+        "failed": "[TODO] Couldn't save"
+      },
+      "common": {
+        "cancel": "[TODO] Cancel",
+        "save": "[TODO] Save"
+      },
+      "tabs": {
+        "default": "[TODO] Default",
+        "createTooltip": "[TODO] Create dashboard",
+        "menu": {
+          "label": "[TODO] Dashboard options",
+          "rename": "[TODO] Rename",
+          "edit": "[TODO] Edit name & icon",
+          "duplicate": "[TODO] Duplicate",
+          "delete": "[TODO] Delete"
+        }
+      },
+      "states": {
+        "loading": "[TODO] Loading your dashboards…",
+        "emptyTitle": "[TODO] No data yet",
+        "emptySub": "[TODO] Data will appear here once it's available.",
+        "errorTitle": "[TODO] Couldn't load data",
+        "errorSub": "[TODO] Something went wrong while loading this widget.",
+        "retry": "[TODO] Retry"
+      },
+      "grid": {
+        "emptyTitle": "[TODO] This dashboard is empty",
+        "emptyViewSub": "[TODO] Switch to Edit mode to start adding widgets.",
+        "emptyEditSub": "[TODO] Add your first widget to get started.",
+        "addFirstWidget": "[TODO] Add a widget"
+      },
+      "frame": {
+        "ai": "[TODO] AI",
+        "aiGenerated": "[TODO] AI-generated widget",
+        "dragToReorder": "[TODO] Drag to reorder",
+        "menu": "[TODO] Widget options"
+      },
+      "menu": {
+        "configure": "[TODO] Configure",
+        "duplicate": "[TODO] Duplicate",
+        "size": "[TODO] Size",
+        "delete": "[TODO] Delete"
+      },
+      "toast": {
+        "retryingTitle": "[TODO] Retrying…",
+        "retryingMsg": "[TODO] Reloading this widget's data."
+      },
+      "kpi": {
+        "noChange": "[TODO] No change",
+        "trendVsLastMonth": "[TODO] {value}% vs last month",
+        "openDrill": "[TODO] Open {target}"
+      },
+      "addWidget": {
+        "button": "[TODO] Add widget",
+        "title": "[TODO] Add a widget",
+        "subtitle": "[TODO] Choose a widget to add to your dashboard.",
+        "searchPlaceholder": "[TODO] Search widgets…",
+        "add": "[TODO] Add",
+        "added": "[TODO] Added",
+        "communityBy": "[TODO] by {author} · {uses} uses",
+        "communityShared": "[TODO] Shared with the community",
+        "communityDivider": "[TODO] From the community",
+        "categories": {
+          "all": "[TODO] All",
+          "kpis": "[TODO] KPIs",
+          "lists": "[TODO] Lists",
+          "charts": "[TODO] Charts",
+          "activity": "[TODO] Activity",
+          "community": "[TODO] Community"
+        },
+        "aiBanner": {
+          "title": "[TODO] Create a widget with AI",
+          "subtitle": "[TODO] Describe what you want and let AI build it.",
+          "cta": "[TODO] Try it"
+        },
+        "empty": {
+          "title": "[TODO] No widgets found",
+          "sub": "[TODO] Try a different search or category.",
+          "communitySub": "[TODO] No community widgets have been shared yet."
+        }
+      },
+      "config": {
+        "title": "[TODO] Dashboard settings",
+        "subtitle": "[TODO] Adjust the layout for this dashboard.",
+        "columns": "[TODO] Columns",
+        "columnsHint": "[TODO] How many widget columns the grid uses on desktop.",
+        "densityLabel": "[TODO] Density",
+        "density": {
+          "comfortable": "[TODO] Comfortable",
+          "compact": "[TODO] Compact"
+        },
+        "defaultSize": "[TODO] Default widget size",
+        "apply": "[TODO] Apply"
+      },
+      "widgetConfig": {
+        "title": "[TODO] Configure widget",
+        "livePreview": "[TODO] Live preview",
+        "titleField": "[TODO] Title",
+        "size": "[TODO] Size",
+        "rowsToShow": "[TODO] Rows to show",
+        "rowsSuffix": "[TODO] rows",
+        "items": "[TODO] Items",
+        "itemsSuffix": "[TODO] items",
+        "period": "[TODO] Period",
+        "period7": "[TODO] 7 days",
+        "period30": "[TODO] 30 days",
+        "period90": "[TODO] 90 days",
+        "moreOptions": "[TODO] More options",
+        "fewerOptions": "[TODO] Fewer options",
+        "showTrend": "[TODO] Show trend",
+        "showSpark": "[TODO] Show sparkline",
+        "drillDown": "[TODO] Drill-down",
+        "drillDownLabel": "[TODO] Make this widget clickable"
+      },
+      "form": {
+        "createTitle": "[TODO] Create dashboard",
+        "createSubtitle": "[TODO] Give your new dashboard a name and pick a starter.",
+        "editTitle": "[TODO] Edit dashboard",
+        "editSubtitle": "[TODO] Update this dashboard's name and icon.",
+        "name": "[TODO] Name",
+        "namePlaceholder": "[TODO] e.g. My overview",
+        "icon": "[TODO] Icon",
+        "iconOptional": "[TODO] (optional)",
+        "starterTemplate": "[TODO] Starter template",
+        "createButton": "[TODO] Create dashboard",
+        "saveChanges": "[TODO] Save changes",
+        "errors": {
+          "required": "[TODO] Name is required",
+          "maxLength": "[TODO] Max {max} characters"
+        },
+        "templates": {
+          "blank": {
+            "name": "[TODO] Blank",
+            "desc": "[TODO] Start empty and add your own widgets."
+          },
+          "summary": {
+            "name": "[TODO] Summary",
+            "desc": "[TODO] KPIs at a glance plus a trend chart."
+          },
+          "operations": {
+            "name": "[TODO] Operations",
+            "desc": "[TODO] Recent lists and form workload."
+          }
+        }
+      },
+      "iconPicker": {
+        "searchPlaceholder": "[TODO] Search icons…",
+        "noIcon": "[TODO] No icon"
+      },
+      "delete": {
+        "title": "[TODO] Delete",
+        "confirm": "[TODO] Delete",
+        "gotIt": "[TODO] Got it"
+      },
+      "deleteWidget": {
+        "title": "[TODO] Remove widget",
+        "message": "[TODO] This widget will be removed from the dashboard.",
+        "confirm": "[TODO] Remove"
+      },
+      "deleteDashboard": {
+        "title": "[TODO] Delete dashboard",
+        "message": "[TODO] \"{name}\" and its layout will be permanently removed.",
+        "blockedMessage": "[TODO] The default dashboard can't be deleted.",
+        "confirm": "[TODO] Delete"
+      },
+      "ai": {
+        "title": "[TODO] Create a widget with AI",
+        "subtitle": "[TODO] Describe what you want to see — AI builds the widget and data.",
+        "promptLabel": "[TODO] What should this widget show?",
+        "promptPlaceholder": "[TODO] e.g. Overdue forms grouped by office, as a bar chart",
+        "tryLabel": "[TODO] Try:",
+        "widgetType": "[TODO] Widget type",
+        "vizHintAuto": "[TODO] AI picks the best fit",
+        "vizHintForced": "[TODO] AI will use this visualization",
+        "viz": {
+          "auto": "[TODO] Auto",
+          "metric": "[TODO] Metric",
+          "bar": "[TODO] Bar",
+          "line": "[TODO] Line",
+          "pie": "[TODO] Pie",
+          "list": "[TODO] Table"
+        },
+        "generatingTitle": "[TODO] Generating your widget…",
+        "generatingSub": "[TODO] Choosing a visualization and assembling data",
+        "previewLabel": "[TODO] Generated preview",
+        "regenerate": "[TODO] Regenerate",
+        "sizeLabel": "[TODO] Size on dashboard",
+        "shareTitle": "[TODO] Share with your team",
+        "shareSub": "[TODO] Publishes it to the Community catalog for everyone to reuse.",
+        "shareAuthor": "[TODO] You",
+        "cancel": "[TODO] Cancel",
+        "generate": "[TODO] Generate",
+        "generating": "[TODO] Generating…",
+        "add": "[TODO] Add widget",
+        "addAndShare": "[TODO] Add & share widget"
+      },
+      "toasts": {
+        "widgetAdded": "[TODO] Widget added",
+        "widgetCreated": "[TODO] Widget created",
+        "widgetCreatedShared": "[TODO] Widget created & shared",
+        "widgetSaved": "[TODO] Widget updated",
+        "widgetRemoved": "[TODO] Widget removed",
+        "layoutUpdated": "[TODO] Dashboard updated",
+        "layoutApplied": "[TODO] Settings applied",
+        "dashboardSaved": "[TODO] Dashboard saved",
+        "dashboardCreated": "[TODO] Dashboard created",
+        "dashboardCreateFailed": "[TODO] Couldn't create dashboard",
+        "dashboardDuplicated": "[TODO] Dashboard duplicated",
+        "dashboardDuplicateFailed": "[TODO] Couldn't duplicate dashboard",
+        "dashboardDeleted": "[TODO] Dashboard deleted",
+        "dashboardDeleteFailed": "[TODO] Couldn't delete dashboard"
+      }
     }
   },
   "adminPages": {

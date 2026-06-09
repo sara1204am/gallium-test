@@ -85,6 +85,7 @@ model user {
   pushSubscriptions        push_subscription[]
   importTemplates          data_import_template[]
   aiSettings               user_ai_settings?
+  dashboards               dashboard[]                @relation("user_dashboards")
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -886,6 +887,30 @@ model user_ai_settings {
   user user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_ai_settings")
+}
+
+// ─── Dashboard Builder ────────────────────────────────────────────────────────
+// One row per user-owned dashboard. `config` holds the DashboardConfig JSON and
+// `layout` the ordered WidgetInstance[] (array order = visual order). See
+// `@ga10/shared` types/schemas for the JSON shapes.
+
+model dashboard {
+  id         String   @id @default(uuid()) @db.VarChar(50)
+  userId     String   @map("user_id") @db.VarChar(50)
+  name       String   @db.VarChar(120)
+  icon       String?  @db.VarChar(60)
+  isDefault  Boolean  @default(false) @map("is_default")
+  sortOrder  Int      @default(0) @map("sort_order")
+  config     Json
+  layout     Json
+  softDelete Boolean? @default(false) @map("soft_delete")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float    @default(0) @map("updated_at")
+
+  user user @relation("user_dashboards", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder], map: "dashboard_user_sort_idx")
+  @@map("dashboard")
 }
 
 // ─── AI eval harness (Tier 3) ────────────────────────────────────────────────

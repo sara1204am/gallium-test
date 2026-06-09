@@ -135,6 +135,27 @@ export async function listAll(prisma: PrismaClient, opts: ListOpts) {
   return { items, total, nextCursor: undefined as string | undefined };
 }
 
+// ─── Dashboard widget-data helper ─────────────────────────────────────────────
+/**
+ * Count documents for the Dashboard Builder `kpi.documents` widget. The service
+ * layer injects the office-scope allowlist (`officeIds`); `undefined` (admin)
+ * skips the office filter. Excludes soft-deleted and still-pending uploads so
+ * the count matches what the DMS listing shows.
+ */
+export async function countDms(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; categoryCt?: string } = {},
+): Promise<number> {
+  return prisma.dms.count({
+    where: {
+      softDelete: false,
+      scanStatus: { not: 'PENDING' },
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+      ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
+    },
+  });
+}
+
 export async function findById(
   prisma: PrismaClient,
   id: string,

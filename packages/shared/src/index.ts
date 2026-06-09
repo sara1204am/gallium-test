@@ -27,3 +27,7 @@ export * from './types/anonymizer';
 export * from './types/alert';
 export * from './anonymizer-faker';
 export * from './roles';
+export * from './types/dashboard';
+export * from './schemas/dashboard';
+export * from './constants/dashboard-catalog';
+export * from './dashboard/ai-heuristic';
