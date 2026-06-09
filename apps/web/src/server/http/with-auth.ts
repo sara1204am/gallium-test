@@ -113,7 +113,7 @@ export function withAuth<Params = unknown>(
       }
 
       if (requiredRoles.length > 0) {
-        const has = claims.roles.some((r) => requiredRoles.includes(r));
+        const has = claims.roles.some((r) => requiredRoles.includes(r) || r === 'super_admin');
         if (!has) throw new ForbiddenError('insufficient_role');
       }
 

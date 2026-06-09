@@ -1200,6 +1200,7 @@
       "colCreated": "Creado",
       "deleteConfirm": "¿Eliminar \"{name}\"? Un administrador puede restaurarlo.",
       "actions": {
+        "edit": "Editar",
         "download": "Descargar",
         "delete": "Eliminar",
         "restore": "Restaurar"
@@ -1213,6 +1214,8 @@
         "writeDenied": "No tienes permiso para modificar este documento.",
         "uploadFailed": "Error durante la subida. Inténtalo de nuevo.",
         "uploadNotFound": "El servidor no encontró el archivo subido. Inténtalo de nuevo.",
+        "updateFailed": "No se pudieron guardar los cambios.",
+        "versionFailed": "No se pudo subir la nueva versión.",
         "unknown": "Error desconocido."
       },
       "detail": {
@@ -1242,6 +1245,10 @@
       "preview": {
         "unsupported": "[TODO] Preview is not available for this file type.",
         "download": "[TODO] Download to view",
+        "tabs": {
+          "details": "Detalles",
+          "history": "Historial"
+        },
         "metadata": {
           "fileName": "[TODO] File",
           "size": "[TODO] Size",
@@ -1252,23 +1259,35 @@
           "tags": "[TODO] Tags"
         }
       },
+      "history": {
+        "empty": "No hay versiones anteriores.",
+        "version": "v{n}",
+        "current": "Actual",
+        "download": "Descargar esta versión"
+      },
+      "edit": {
+        "dialogTitle": "Editar documento",
+        "submit": "Guardar",
+        "replaceFileLabel": "Reemplazar archivo (nueva versión)",
+        "replaceHint": "Arrastra un archivo aquí o haz clic para subir una nueva versión (opcional)"
+      },
       "upload": {
         "dialogTitle": "[TODO] Upload document",
         "dropHint": "[TODO] Drop a file here or click to browse",
         "dropSubhint": "[TODO] Up to 100 MB",
         "submit": "[TODO] Upload",
-        "cancel": "[TODO] Cancel",
-        "categoryPlaceholder": "[TODO] Select or type a category…",
-        "tagsPlaceholder": "[TODO] Type and press Enter",
+        "cancel": "Cancelar",
+        "categoryPlaceholder": "Selecciona o escribe una categoría…",
+        "tagsPlaceholder": "Escribe y pulsa Enter",
         "entityPlaceholder": "[TODO] Search…",
         "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
         "entityHint": "[TODO] Type to search",
         "entityEmpty": "[TODO] No matches",
         "field": {
-          "name": "[TODO] Name",
-          "description": "[TODO] Description",
-          "category": "[TODO] Category",
-          "tags": "[TODO] Tags",
+          "name": "Nombre",
+          "description": "Descripción",
+          "category": "Categoría",
+          "tags": "Etiquetas",
           "entity": "[TODO] Attach to",
           "entityKind": {
             "none": "[TODO] Nothing",
@@ -7354,6 +7373,7 @@
         "title": "Archivos"
       },
       "maintenance": {
+        "insufficientRole": "Necesitas el rol de administrador o developer para ejecutar el bootstrap. Inicia sesión con una cuenta de administrador e inténtalo de nuevo.",
         "reloadButton": "Recargar",
         "reloadDescription": "Recarga los valores desde el disco.",
         "reloadTitle": "Recargar desde archivos",

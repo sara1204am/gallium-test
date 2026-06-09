@@ -384,8 +384,12 @@ model dms {
   // derivable office (e.g. a user-owned doc); a scoped query excludes NULLs
   // (fail-closed), an admin sees all. Set on upload from the uploader's office.
   officeId    String?   @map("office_id") @db.VarChar(50)
+  // Current revision number. The `dms` row always mirrors the latest version's
+  // file columns; every revision (incl. v1) is snapshotted in `dms_version`.
+  version     Int       @default(1)
 
   user user @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "user_dms_ibfk_1")
+  versions dms_version[]
 
   @@index([dmsDefId], map: "dms_def_id")
   @@index([userId], map: "dms_user_id_idx")
@@ -393,6 +397,28 @@ model dms {
   @@index([categoryCt], map: "dms_category_ct_idx")
   @@index([parseStatus], map: "dms_parse_status_idx")
   @@index([officeId], map: "dms_office_id_idx")
+}
+
+// Per-document file revision history. A new row is created (scan_status=PENDING)
+// when a replacement file upload is initiated; on confirm it is promoted to the
+// current revision and the parent `dms` row's file columns are updated to match.
+// Each revision keeps its own MinIO object key so prior files stay downloadable.
+model dms_version {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  documentId String    @map("document_id") @db.VarChar(50)
+  version    Int
+  fileName   String    @map("file_name") @db.VarChar(100)
+  filePath   String    @map("file_path") @db.VarChar(200)
+  fileSize   Decimal?  @map("file_size") @db.Decimal(10, 2)
+  fileMime   String?   @map("file_mime") @db.VarChar(100)
+  scanStatus String?   @default("PENDING") @map("scan_status") @db.VarChar(20)
+  userId     String    @map("user_id") @db.VarChar(50)
+
+  dms dms @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "dms_version_dms_ibfk_1")
+
+  @@unique([documentId, version], map: "dms_version_doc_version_uq")
+  @@index([documentId], map: "dms_version_document_id_idx")
 }
 
 model dms_log {

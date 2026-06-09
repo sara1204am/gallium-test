@@ -424,7 +424,7 @@ async function seedDms() {
     await storage.put(key, body, doc.fileMime);
     await prisma.dms.upsert({
       where: { id: doc.id },
-      update: { updatedAt: Date.now(), officeId: HQ_OFFICE_ID },
+      update: { updatedAt: Date.now(), officeId: HQ_OFFICE_ID, version: 1 },
       create: {
         id: doc.id,
         userId: ADMIN_USER_ID,
@@ -442,7 +442,25 @@ async function seedDms() {
         fileSize: body.length,
         fileMime: doc.fileMime,
         scanStatus: 'CLEAN',
+        version: 1,
         updatedAt: Date.now(),
+      },
+    });
+
+    // v1 history row so the preview "Historial" tab has content in dev.
+    await prisma.dms_version.upsert({
+      where: { documentId_version: { documentId: doc.id, version: 1 } },
+      update: { fileName: doc.fileName, filePath: key, fileSize: body.length },
+      create: {
+        id: `${doc.id}-v1`.slice(0, 50),
+        documentId: doc.id,
+        version: 1,
+        fileName: doc.fileName,
+        filePath: key,
+        fileSize: body.length,
+        fileMime: doc.fileMime,
+        scanStatus: 'CLEAN',
+        userId: ADMIN_USER_ID,
       },
     });
   }

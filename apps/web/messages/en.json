@@ -720,6 +720,7 @@
         "title": "Files"
       },
       "maintenance": {
+        "insufficientRole": "You need the admin or developer role to run the bootstrap. Switch to an admin account and try again.",
         "reloadButton": "Reload",
         "reloadDescription": "Reload values from disk.",
         "reloadTitle": "Reload from files",
@@ -2314,6 +2315,7 @@
       "colCreated": "Created",
       "deleteConfirm": "Delete \"{name}\"? This can be restored by an admin.",
       "actions": {
+        "edit": "Edit",
         "download": "Download",
         "delete": "Delete",
         "restore": "Restore"
@@ -2330,6 +2332,10 @@
       "preview": {
         "unsupported": "Preview is not available for this file type.",
         "download": "Download to view",
+        "tabs": {
+          "details": "Details",
+          "history": "History"
+        },
         "metadata": {
           "fileName": "File",
           "size": "Size",
@@ -2339,6 +2345,18 @@
           "created": "Uploaded",
           "tags": "Tags"
         }
+      },
+      "history": {
+        "empty": "No previous versions.",
+        "version": "v{n}",
+        "current": "Current",
+        "download": "Download this version"
+      },
+      "edit": {
+        "dialogTitle": "Edit document",
+        "submit": "Save",
+        "replaceFileLabel": "Replace file (new version)",
+        "replaceHint": "Drop a file here or click to upload a new version (optional)"
       },
       "upload": {
         "dialogTitle": "Upload document",
@@ -2377,6 +2395,8 @@
         "writeDenied": "You do not have permission to modify this document.",
         "uploadFailed": "Upload failed during transfer. Try again.",
         "uploadNotFound": "The server could not find the uploaded file. Try again.",
+        "updateFailed": "Could not save changes.",
+        "versionFailed": "Could not upload the new version.",
         "unknown": "Unknown error."
       },
       "detail": {

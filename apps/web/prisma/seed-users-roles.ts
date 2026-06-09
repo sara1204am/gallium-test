@@ -49,6 +49,8 @@ const SEEDED_USERS = [
   'editor',
   'viewer',
   'beneficiary',
+  'auditor',
+  'developer',
 ] as const;
 
 type SeededRole = (typeof SEEDED_USERS)[number];
@@ -61,6 +63,8 @@ const ROLE_LABEL: Record<SeededRole, string> = {
   editor: 'Editor',
   viewer: 'Viewer',
   beneficiary: 'Beneficiary',
+  auditor: 'Auditor',
+  developer: 'Developer',
 };
 
 // ─── ID helpers ──────────────────────────────────────────────────────────────

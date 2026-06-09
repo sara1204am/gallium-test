@@ -19,6 +19,7 @@ import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 import { buildDmsColumns } from './_browser-schema';
 import { DmsPreviewDialog } from '@/components/dms/DmsPreviewDialog';
 import { DmsUploadDialog } from '@/components/dms/DmsUploadDialog';
+import { DmsEditDialog } from '@/components/dms/DmsEditDialog';
 import { DmsFileCard } from '@/components/dms/DmsFileCard';
 
 const DMS_QUERY_KEY = ['dms', 'list'] as const;
@@ -28,6 +29,7 @@ export function DmsListClient() {
   const queryClient = useQueryClient();
   const [showUpload, setShowUpload] = useState(false);
   const [preview, setPreview] = useState<DmsListItem | null>(null);
+  const [editDoc, setEditDoc] = useState<DmsListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { confirmation, showConfirm, handleConfirm, handleCancel } = useConfirmDelete();
 
@@ -133,6 +135,7 @@ export function DmsListClient() {
 
   const rowActions: RowAction<DmsListItem>[] = useMemo(
     () => [
+      { label: t('dms.actions.edit'), onClick: (r) => setEditDoc(r) },
       { label: t('dms.actions.download'), onClick: onDownload, disabled: (r) => r.scanStatus === 'INFECTED' },
       { label: t('dms.actions.delete'), danger: true, onClick: onSingleDelete },
     ],
@@ -203,7 +206,12 @@ export function DmsListClient() {
         onClose={() => setPreview(null)}
         onDownload={(d) => onDownload(d)}
         onDelete={(d) => onSingleDelete(d)}
+        onEdit={(d) => {
+          setPreview(null);
+          setEditDoc(d);
+        }}
       />
+      <DmsEditDialog doc={editDoc} onHide={() => setEditDoc(null)} onSaved={triggerRefresh} />
       <DeleteConfirmDialog
         confirmation={confirmation}
         onConfirm={handleConfirm}

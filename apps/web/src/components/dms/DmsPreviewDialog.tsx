@@ -6,14 +6,23 @@ import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
-import { getDownload, type DmsListItem } from '@/lib/api/dms';
+import {
+  getDownload,
+  getVersionDownload,
+  listVersions,
+  type DmsListItem,
+  type DmsVersion,
+} from '@/lib/api/dms';
 
 interface DmsPreviewDialogProps {
   doc: DmsListItem | null;
   onClose: () => void;
   onDownload?: (doc: DmsListItem) => void;
   onDelete?: (doc: DmsListItem) => void;
+  onEdit?: (doc: DmsListItem) => void;
 }
+
+type PreviewTab = 'details' | 'history';
 
 function formatBytes(n: number | null): string {
   if (n == null) return '—';
@@ -33,13 +42,24 @@ export function DmsPreviewDialog({
   onClose,
   onDownload,
   onDelete,
+  onEdit,
 }: DmsPreviewDialogProps) {
   const t = useTranslations('dashboardPages.dms');
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<PreviewTab>('details');
+
+  // ── Version history (loaded lazily when the History tab is opened) ──
+  const [versions, setVersions] = useState<DmsVersion[] | null>(null);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+  const [versionsError, setVersionsError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Reset to the Details tab + clear cached history each time the target changes.
+    setTab('details');
+    setVersions(null);
+    setVersionsError(null);
     if (!doc) {
       setUrl(null);
       setError(null);
@@ -63,6 +83,36 @@ export function DmsPreviewDialog({
       cancelled = true;
     };
   }, [doc, t]);
+
+  useEffect(() => {
+    if (!doc || tab !== 'history' || versions !== null) return;
+    let cancelled = false;
+    setVersionsLoading(true);
+    setVersionsError(null);
+    listVersions(doc.id)
+      .then((r) => {
+        if (!cancelled) setVersions(r.items);
+      })
+      .catch(() => {
+        if (!cancelled) setVersionsError(t('errors.loadFailed'));
+      })
+      .finally(() => {
+        if (!cancelled) setVersionsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, tab, versions, t]);
+
+  async function onDownloadVersion(v: DmsVersion) {
+    if (!doc) return;
+    try {
+      const info = await getVersionDownload(doc.id, v.id);
+      window.open(info.url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setVersionsError(t('errors.downloadFailed'));
+    }
+  }
 
   if (!doc) return null;
 
@@ -90,6 +140,70 @@ export function DmsPreviewDialog({
       style={{ width: '94vw', maxWidth: 1400 }}
       contentStyle={{ padding: 0 }}
     >
+      {/* ── Tab bar ──────────────────────────────────────────────────────── */}
+      <div className="flex gap-1 border-b border-[var(--color-border)] px-4 pt-3">
+        {(['details', 'history'] as const).map((tk) => (
+          <button
+            key={tk}
+            type="button"
+            onClick={() => setTab(tk)}
+            className={[
+              'px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+              tab === tk
+                ? 'border-[var(--color-primary)] text-[var(--color-primary)]'
+                : 'border-transparent text-[var(--color-muted)] hover:text-[var(--color-fg)]',
+            ].join(' ')}
+          >
+            {t(`preview.tabs.${tk}`)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'history' ? (
+        <div className="p-5" style={{ minHeight: 'min(80vh, 600px)' }}>
+          {versionsLoading && (
+            <p className="text-sm text-[var(--color-muted)] py-8">{t('detail.gettingLink')}</p>
+          )}
+          {versionsError && (
+            <p className="text-sm text-[var(--color-danger)] py-8">{versionsError}</p>
+          )}
+          {!versionsLoading && !versionsError && versions && versions.length === 0 && (
+            <p className="text-sm text-[var(--color-muted)] py-8">{t('history.empty')}</p>
+          )}
+          {!versionsLoading && !versionsError && versions && versions.length > 0 && (
+            <ul className="m-0 list-none p-0 flex flex-col gap-2">
+              {versions.map((v) => (
+                <li
+                  key={v.id}
+                  className="flex items-center gap-3 rounded border border-[var(--color-border)] px-3 py-2"
+                >
+                  <span className="font-semibold text-sm w-16 shrink-0">
+                    {t('history.version', { n: v.version })}
+                  </span>
+                  {v.isCurrent && <Tag value={t('history.current')} severity="success" rounded />}
+                  <span className="text-sm break-all flex-1 min-w-0">{v.fileName}</span>
+                  <span className="text-xs text-[var(--color-muted)] shrink-0">
+                    {formatBytes(v.fileSize)}
+                  </span>
+                  <span className="text-xs text-[var(--color-muted)] shrink-0 hidden sm:inline">
+                    {new Date(v.createdAt).toLocaleString()}
+                  </span>
+                  <Button
+                    icon="pi pi-download"
+                    text
+                    rounded
+                    size="small"
+                    aria-label={t('history.download')}
+                    title={t('history.download')}
+                    onClick={() => onDownloadVersion(v)}
+                    disabled={v.scanStatus === 'INFECTED' || v.scanStatus === 'PENDING'}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
       <div className="flex flex-col md:flex-row" style={{ minHeight: 'min(80vh, 600px)' }}>
         {/* ── Sidebar: metadata ──────────────────────────────────────────── */}
         <aside className="w-full md:w-80 shrink-0 border-r border-[var(--color-border)] p-5 flex flex-col gap-4 overflow-y-auto">
@@ -146,6 +260,15 @@ export function DmsPreviewDialog({
           )}
 
           <div className="mt-auto flex flex-col gap-2 pt-3 border-t border-[var(--color-border)]">
+            {onEdit && (
+              <Button
+                icon="pi pi-pencil"
+                label={t('actions.edit')}
+                outlined
+                onClick={() => onEdit(doc)}
+                size="small"
+              />
+            )}
             <Button
               icon="pi pi-download"
               label={t('actions.download')}
@@ -207,6 +330,7 @@ export function DmsPreviewDialog({
           )}
         </div>
       </div>
+      )}
     </AppDialog>
   );
 }

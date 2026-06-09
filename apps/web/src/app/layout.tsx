@@ -56,7 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // flash of the wrong theme. Reads localStorage keys `ga10-theme` and
 // `ga10-mode`. Silently migrates legacy 'midnight' → default + dark.
 const THEME_INIT = `(function(){
-  var VALID_T = ['default','ocean','forest','sunset'];
+  var VALID_T = ['default','ocean','forest','sunset','custom'];
   var VALID_M = ['light','dark'];
   try {
     var t = localStorage.getItem('ga10-theme') || 'default';

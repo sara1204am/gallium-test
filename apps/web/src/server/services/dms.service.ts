@@ -7,15 +7,20 @@ import { enforce as aclEnforce } from '../auth/acl';
 import { resolveOfficeScope } from '../auth/office-scope';
 import {
   createPending,
+  createPendingVersion,
   findById,
   findByIdIncludeDeleted,
   findOwnedById,
+  findVersionById,
   listAll,
+  listVersions as listVersionsRepo,
   logAccess,
   markUploaded,
+  promoteVersion,
   restoreDms,
   softDeleteDms,
   summarize,
+  updateMetadata as updateMetadataRepo,
 } from '../repositories/dms.repository';
 import { storage } from '../storage';
 import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
@@ -35,6 +40,7 @@ export interface DmsDto {
   modelId: string;
   ownerUserId: string;
   tags: string[];
+  version: number;
 }
 
 type RawListItem = Awaited<ReturnType<typeof listAll>>['items'][number];
@@ -54,6 +60,7 @@ function toDto(row: RawListItem): DmsDto {
     modelId: row.modelId,
     ownerUserId: row.userId,
     tags: row.tags ?? [],
+    version: row.version ?? 1,
   };
 }
 
@@ -363,15 +370,9 @@ export interface DmsDetailDto extends DmsDto {
   softDelete: boolean;
 }
 
-export async function getDetail(
-  ctx: RequestContext,
-  roles: string[],
-  documentId: string,
-): Promise<DmsDetailDto> {
-  await requireRead(roles);
-  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
-  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
-  if (!doc) throw new NotFoundError('dms_not_found');
+type RawDetailRow = NonNullable<Awaited<ReturnType<typeof findByIdIncludeDeleted>>>;
+
+function toDetailDto(doc: RawDetailRow): DmsDetailDto {
   return {
     id: doc.id,
     name: doc.name,
@@ -388,5 +389,245 @@ export async function getDetail(
     filePath: doc.filePath,
     softDelete: doc.softDelete ?? false,
     tags: doc.tags ?? [],
+    version: doc.version ?? 1,
   };
+}
+
+export async function getDetail(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<DmsDetailDto> {
+  await requireRead(roles);
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc) throw new NotFoundError('dms_not_found');
+  return toDetailDto(doc);
+}
+
+// ─── Metadata edit ────────────────────────────────────────────────────────────
+
+export interface UpdateMetadataInput {
+  name?: string;
+  description?: string | null;
+  categoryCt?: string | null;
+  tags?: string[];
+}
+
+export async function updateMetadata(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+  input: UpdateMetadataInput,
+): Promise<DmsDetailDto> {
+  await requireWrite(roles);
+  // Multitenancy: only documents inside the caller's office scope are editable.
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc || doc.softDelete) throw new NotFoundError('dms_not_found');
+  const updated = await updateMetadataRepo(ctx.prisma, documentId, input);
+  return toDetailDto(updated);
+}
+
+// ─── File versioning: init + confirm new version ──────────────────────────────
+
+export interface InitVersionUploadInput {
+  fileName: string;
+  fileMime: string;
+  fileSize: number;
+}
+
+export interface InitVersionUploadResult {
+  versionId: string;
+  version: number;
+  key: string;
+  uploadUrl: string;
+  expiresInSec: number;
+  requiredHeaders: Record<string, string>;
+}
+
+export async function initVersionUpload(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  documentId: string,
+  input: InitVersionUploadInput,
+): Promise<InitVersionUploadResult> {
+  await requireWrite(roles);
+
+  if (input.fileSize > MAX_BYTES) {
+    throw new ValidationError({ file_size: ['exceeds 100MB limit'] });
+  }
+  if (input.fileSize <= 0) {
+    throw new ValidationError({ file_size: ['must be positive'] });
+  }
+  if (!ALLOWED_MIME_PREFIXES.some((p) => input.fileMime.startsWith(p))) {
+    throw new ValidationError({ file_mime: [`unsupported mime: ${input.fileMime}`] });
+  }
+
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc || doc.softDelete) throw new NotFoundError('dms_not_found');
+
+  const nextVersion = (doc.version ?? 1) + 1;
+  const safe = safeFileName(input.fileName);
+  const key = `default/${doc.model}/${doc.modelId}/${randomUUID()}-${safe}`;
+
+  const row = await createPendingVersion(ctx.prisma, {
+    documentId,
+    version: nextVersion,
+    userId,
+    fileName: safe,
+    filePath: key,
+    fileMime: input.fileMime,
+    fileSize: input.fileSize,
+  });
+
+  const uploadUrl = await storage.presign(key, 'put', UPLOAD_TTL_SEC);
+
+  return {
+    versionId: row.id,
+    version: row.version,
+    key: row.filePath,
+    uploadUrl,
+    expiresInSec: UPLOAD_TTL_SEC,
+    requiredHeaders: { 'content-type': input.fileMime },
+  };
+}
+
+export interface ConfirmVersionUploadResult {
+  id: string;
+  version: number;
+  scanStatus: 'CLEAN' | 'INFECTED';
+}
+
+export async function confirmVersionUpload(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  documentId: string,
+  versionId: string,
+): Promise<ConfirmVersionUploadResult> {
+  await requireWrite(roles);
+
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc || doc.softDelete) throw new NotFoundError('dms_not_found');
+
+  const ver = await findVersionById(ctx.prisma, documentId, versionId);
+  if (!ver) throw new NotFoundError('dms_version_not_found');
+  if (ver.scanStatus !== 'PENDING') throw new BadRequestError('dms_version_not_pending');
+
+  const present = await storage.exists(ver.filePath);
+  if (!present) throw new BadRequestError('upload_not_found');
+
+  // Mock ClamAV stub: flag filenames that contain 'eicar' as infected.
+  const scanStatus = /eicar/i.test(ver.fileName ?? '') ? 'INFECTED' : 'CLEAN';
+  await promoteVersion(ctx.prisma, {
+    documentId,
+    versionId,
+    scanStatus,
+    version: ver.version,
+    fileName: ver.fileName,
+    filePath: ver.filePath,
+    fileMime: ver.fileMime ?? null,
+    fileSize: ver.fileSize ? Number(ver.fileSize) : null,
+  });
+
+  await logAccess(ctx.prisma, {
+    userId,
+    ip: ctx.ip,
+    documentId,
+    actionType: 'UPLOAD',
+    model: doc.model,
+    modelId: doc.modelId,
+    fileName: ver.fileName,
+    success: true,
+  }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+
+  // The new file supersedes the previous one: re-embed so RAG chunks track the
+  // latest revision (the worker upserts by documentId, replacing stale chunks).
+  if (scanStatus === 'CLEAN' && env.QUEUE_EMBED_DMS_CHUNK_ENABLED) {
+    embedDmsChunkQueue
+      .add('embed', {
+        documentId,
+        filePath: ver.filePath,
+        fileName: ver.fileName,
+        fileMime: ver.fileMime ?? undefined,
+      })
+      .catch((err) => ctx.logger.warn({ err, documentId }, 'embed-dms-chunk: enqueue failed'));
+  }
+
+  return { id: documentId, version: ver.version, scanStatus };
+}
+
+// ─── Version history: list + per-version download ─────────────────────────────
+
+export interface DmsVersionDto {
+  id: string;
+  version: number;
+  fileName: string;
+  fileMime: string | null;
+  fileSize: number | null;
+  scanStatus: string | null;
+  createdAt: string;
+  userId: string;
+  isCurrent: boolean;
+}
+
+export async function listVersions(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+): Promise<DmsVersionDto[]> {
+  await requireRead(roles);
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc) throw new NotFoundError('dms_not_found');
+  const rows = await listVersionsRepo(ctx.prisma, documentId);
+  return rows.map((r) => ({
+    id: r.id,
+    version: r.version,
+    fileName: r.fileName,
+    fileMime: r.fileMime ?? null,
+    fileSize: r.fileSize ? Number(r.fileSize) : null,
+    scanStatus: r.scanStatus ?? null,
+    createdAt: r.createdAt.toISOString(),
+    userId: r.userId,
+    isCurrent: r.version === (doc.version ?? 1),
+  }));
+}
+
+export async function getVersionDownloadUrl(
+  ctx: RequestContext,
+  roles: string[],
+  documentId: string,
+  versionId: string,
+): Promise<DownloadResult> {
+  await requireRead(roles);
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc) throw new NotFoundError('dms_not_found');
+
+  const ver = await findVersionById(ctx.prisma, documentId, versionId);
+  if (!ver) throw new NotFoundError('dms_version_not_found');
+  if (ver.scanStatus === 'INFECTED') throw new ForbiddenError('file_infected');
+  if (ver.scanStatus === 'PENDING') throw new ForbiddenError('file_scan_pending');
+
+  const url = await storage.presign(ver.filePath, 'get', DOWNLOAD_TTL_SEC);
+
+  if (ctx.user) {
+    await logAccess(ctx.prisma, {
+      userId: ctx.user.id,
+      ip: ctx.ip,
+      documentId,
+      actionType: 'DOWNLOAD',
+      model: doc.model,
+      modelId: doc.modelId,
+      fileName: ver.fileName,
+      success: true,
+    }).catch((err) => ctx.logger.warn({ err, documentId }, 'dms_log: write failed'));
+  }
+
+  return { url, expiresInSec: DOWNLOAD_TTL_SEC, fileName: ver.fileName, fileMime: ver.fileMime ?? null };
 }
