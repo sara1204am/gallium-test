@@ -83,17 +83,12 @@ export function HomeClient() {
     enabled: !!user,
   });
 
+  // The consent / first-login gates are enforced globally by AppShell (it
+  // redirects any pending user to the gate and hides the shell chrome), so the
+  // home page only needs to handle the unauthenticated case here.
   useEffect(() => {
     if (hasNavigatedRef.current) return;
-    if (rawUser) {
-      if (!rawUser.staffConsentAcceptedAt) {
-        hasNavigatedRef.current = true;
-        router.replace('/consent?next=/');
-      } else if (!rawUser.firstLoginCompletedAt) {
-        hasNavigatedRef.current = true;
-        router.replace('/welcome');
-      }
-    } else if (meQuery.error instanceof ApiError && meQuery.error.status === 401) {
+    if (!rawUser && meQuery.error instanceof ApiError && meQuery.error.status === 401) {
       hasNavigatedRef.current = true;
       router.replace('/login');
     }

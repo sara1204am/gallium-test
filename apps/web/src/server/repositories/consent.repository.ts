@@ -305,6 +305,18 @@ export async function findActiveStaffAgreement(prisma: PrismaClient) {
   });
 }
 
+// Cheap existence check used by `me()` to decide whether a staff consent is
+// actually required right now. Avoids loading translations (unlike
+// findActiveStaffAgreement) — we only need to know if a gate-able agreement
+// exists, so an un-accepted user with no active agreement is NOT trapped.
+export async function activeStaffAgreementExists(prisma: PrismaClient): Promise<boolean> {
+  const row = await prisma.consent_agreement.findFirst({
+    where: { audience: 'staff', isActive: true },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function findActiveAgreement(prisma: PrismaClient, audience: ConsentAudience) {
   return prisma.consent_agreement.findFirst({
     where: { audience, isActive: true },
