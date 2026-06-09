@@ -1,0 +1,125 @@
+import crypto from 'node:crypto';
+import forge from 'node-forge';
+import { prisma } from '@/server/prisma';
+import { encryptPrivateKey, decryptPrivateKey } from './crypto-util';
+
+// PKCS#12 bag-type OIDs (must match the literals asserted in org-cert.test.ts)
+const OID_PKCS8_SHROUDED = '1.2.840.113549.1.12.10.1.2';
+const OID_CERT_BAG = '1.2.840.113549.1.12.10.1.3';
+
+const FIVE_YEARS_MS = 5 * 365.25 * 24 * 3600 * 1000;
+
+export interface SigningCert {
+  p12: Buffer;
+  passphrase: string;
+  serialNumber: string;
+  commonName: string;
+}
+
+function orgName(): string {
+  return process.env.PKI_ORG_NAME ?? 'Gallium-10';
+}
+
+/**
+ * Generate a self-signed RSA-2048 signing certificate bundled as a P12 (3DES, 5y validity).
+ * Used for the dev fallback when no organization P12 is provided via env.
+ */
+export function generateSelfSignedP12(commonName: string, passphrase: string): SigningCert {
+  const keyPair = forge.pki.rsa.generateKeyPair({ bits: 2048 });
+
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = keyPair.publicKey;
+  const serialNumber = crypto.randomBytes(16).toString('hex');
+  cert.serialNumber = serialNumber;
+
+  const now = new Date();
+  cert.validity.notBefore = now;
+  cert.validity.notAfter = new Date(now.getTime() + FIVE_YEARS_MS);
+
+  const attrs = [
+    { name: 'commonName', value: commonName },
+    { name: 'organizationName', value: orgName() },
+  ];
+  cert.setSubject(attrs);
+  cert.setIssuer(attrs);
+  cert.setExtensions([
+    { name: 'basicConstraints', cA: false, critical: true },
+    { name: 'keyUsage', digitalSignature: true, nonRepudiation: true, critical: true },
+    { name: 'extKeyUsage', emailProtection: true },
+    { name: 'subjectKeyIdentifier' },
+  ]);
+  cert.sign(keyPair.privateKey, forge.md.sha256.create());
+
+  const p12Asn1 = forge.pkcs12.toPkcs12Asn1(keyPair.privateKey, [cert], passphrase, {
+    algorithm: '3des',
+  });
+  const p12Der = forge.asn1.toDer(p12Asn1).getBytes();
+  const p12 = Buffer.from(p12Der, 'binary');
+
+  return { p12, passphrase, serialNumber, commonName };
+}
+
+/** Parse a P12 and read the serial number + common name of its first certificate. */
+export function readP12Meta(
+  p12: Buffer,
+  passphrase: string,
+): { serialNumber: string; commonName: string } {
+  const asn1 = forge.asn1.fromDer(p12.toString('binary'));
+  const parsed = forge.pkcs12.pkcs12FromAsn1(asn1, passphrase);
+  const certBags = parsed.getBags({ bagType: OID_CERT_BAG })[OID_CERT_BAG] ?? [];
+  const cert = certBags[0]?.cert;
+  if (!cert) throw new Error('readP12Meta: no certificate found in P12 bundle');
+  const cnField = cert.subject.getField('CN');
+  const commonName = typeof cnField?.value === 'string' ? cnField.value : '';
+  return { serialNumber: cert.serialNumber, commonName };
+}
+
+/**
+ * Resolve the organization signing certificate.
+ *
+ * - Production: read the P12 from `SIGNING_P12_BASE64` (+ `SIGNING_P12_PASSPHRASE`).
+ * - Development: reuse a persisted self-signed `org-signing` certificate, or generate and
+ *   persist one (encrypted with `PKI_PASSPHRASE`) on first use.
+ */
+export async function resolveSigningCert(): Promise<SigningCert> {
+  const envP12 = process.env.SIGNING_P12_BASE64;
+  if (envP12) {
+    const p12 = Buffer.from(envP12, 'base64');
+    const passphrase = process.env.SIGNING_P12_PASSPHRASE ?? '';
+    const { serialNumber, commonName } = readP12Meta(p12, passphrase);
+    return { p12, passphrase, serialNumber, commonName };
+  }
+
+  const passphrase = process.env.PKI_PASSPHRASE;
+  if (!passphrase) throw new Error('PKI_PASSPHRASE env var is not set');
+
+  const existing = await prisma.pkiCertificate.findFirst({
+    where: { type: 'org-signing', status: 'ACTIVE' },
+  });
+  if (existing) {
+    const p12 = decryptPrivateKey(existing.encryptedPrivateKey, passphrase);
+    return {
+      p12,
+      passphrase,
+      serialNumber: existing.serialNumber,
+      commonName: existing.commonName,
+    };
+  }
+
+  const signing = generateSelfSignedP12(`${orgName()} Dev Signer`, passphrase);
+  const now = new Date();
+  await prisma.pkiCertificate.create({
+    data: {
+      type: 'org-signing',
+      commonName: signing.commonName,
+      certificate: '',
+      encryptedPrivateKey: encryptPrivateKey(signing.p12, passphrase),
+      serialNumber: signing.serialNumber,
+      validFrom: now,
+      validTo: new Date(now.getTime() + FIVE_YEARS_MS),
+      status: 'ACTIVE',
+    },
+  });
+
+  return signing;
+}
