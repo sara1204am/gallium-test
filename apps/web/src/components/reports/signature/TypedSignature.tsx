@@ -1,22 +1,25 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 
 interface TypedSignatureProps {
-  defaultName?: string;
+  /** The signer's name, owned by the parent (also used as `signerName` at sign time). */
+  name: string;
   onChange: (dataUrl: string) => void;
 }
 
 /**
- * Type-a-signature capture. Renders the entered name in a cursive font to an
+ * Type-a-signature preview. Renders the given name in a cursive font to an
  * offscreen canvas and emits a PNG data URL whenever it changes (empty string
- * when blank). Uses a web-safe cursive stack — no external font dependency.
+ * when blank). Controlled by the parent (which owns the name input) so the typed
+ * name and the `signerName` sent to the server stay in sync. Web-safe cursive
+ * stack — no external font dependency.
  */
-export function TypedSignature({ defaultName = '', onChange }: TypedSignatureProps) {
-  const t = useTranslations('reports.signature');
-  const [name, setName] = useState(defaultName);
+export function TypedSignature({ name, onChange }: TypedSignatureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Keep the latest onChange in a ref so the effect runs on name changes only.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -32,32 +35,19 @@ export function TypedSignature({ defaultName = '', onChange }: TypedSignaturePro
     ctx.textBaseline = 'middle';
     ctx.fillText(name, 12, 60);
 
-    onChange(name.trim() ? canvas.toDataURL('image/png') : '');
-  }, [name, onChange]);
+    onChangeRef.current(name.trim() ? canvas.toDataURL('image/png') : '');
+  }, [name]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder={t('typedPlaceholder')}
-        style={{
-          fontSize: 13,
-          padding: '4px 8px',
-          border: '1px solid var(--color-border)',
-          borderRadius: 6,
-        }}
-      />
-      <canvas
-        ref={canvasRef}
-        style={{
-          width: 360,
-          height: 120,
-          border: '1px solid var(--color-border)',
-          borderRadius: 6,
-          background: '#fff',
-        }}
-      />
-    </div>
+    <canvas
+      ref={canvasRef}
+      style={{
+        width: 360,
+        height: 120,
+        border: '1px solid var(--color-border)',
+        borderRadius: 6,
+        background: '#fff',
+      }}
+    />
   );
 }

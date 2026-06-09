@@ -57,6 +57,9 @@ export function InlineSignPanel({
   const [imageDataUrl, setImageDataUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  // The signer name drives BOTH the typed-signature image and the `signerName`
+  // sent to the server (the endpoint requires a non-empty name).
+  const [name, setName] = useState(signerName ?? '');
 
   const pageCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -132,7 +135,7 @@ export function InlineSignPanel({
   }, [generatedReportId]);
 
   async function handleSign(): Promise<void> {
-    if (!area || !imageDataUrl || submitting) return;
+    if (!area || !imageDataUrl || !name.trim() || submitting) return;
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -147,7 +150,7 @@ export function InlineSignPanel({
           imageDataUrl,
           area,
           mode: tab === 'draw' ? 'draw' : 'type',
-          signerName: signerName ?? '',
+          signerName: name.trim(),
         }),
       });
       if (!res.ok) throw new Error(`sign ${res.status}`);
@@ -238,6 +241,16 @@ export function InlineSignPanel({
 
       {phase === 'ready' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
+            <span>{t('signerNameLabel')}</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('typedPlaceholder')}
+              style={{ fontSize: 13, padding: '4px 8px', border: '1px solid var(--color-border)', borderRadius: 6 }}
+            />
+          </label>
+
           <div role="tablist" style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
@@ -268,7 +281,7 @@ export function InlineSignPanel({
           {tab === 'draw' ? (
             <SignaturePadCanvas onChange={handleImageChange} />
           ) : (
-            <TypedSignature defaultName={signerName} onChange={handleImageChange} />
+            <TypedSignature name={name} onChange={handleImageChange} />
           )}
 
           {errorMsg && (
@@ -277,22 +290,27 @@ export function InlineSignPanel({
             </p>
           )}
 
-          <button
-            type="button"
-            onClick={handleSign}
-            disabled={!imageDataUrl || submitting}
-            style={{
-              alignSelf: 'flex-start',
-              padding: '8px 16px',
-              background: !imageDataUrl || submitting ? 'var(--color-border, #d1d5db)' : 'var(--color-primary, #2563eb)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 6,
-              cursor: !imageDataUrl || submitting ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {submitting ? t('signing') : t('sign')}
-          </button>
+          {(() => {
+            const disabled = !imageDataUrl || !name.trim() || submitting;
+            return (
+              <button
+                type="button"
+                onClick={handleSign}
+                disabled={disabled}
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '8px 16px',
+                  background: disabled ? 'var(--color-border, #d1d5db)' : 'var(--color-primary, #2563eb)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: disabled ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {submitting ? t('signing') : t('sign')}
+              </button>
+            );
+          })()}
         </div>
       )}
     </div>
