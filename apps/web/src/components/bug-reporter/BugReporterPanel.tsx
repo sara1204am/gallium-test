@@ -264,7 +264,7 @@ export function BugReporterPanel() {
   return (
     <>
       <Toast ref={toastRef} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <AppDialog
         visible={draftPromptVisible}

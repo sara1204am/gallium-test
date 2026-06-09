@@ -827,7 +827,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
   return (
     <main style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <Toast ref={toast} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       {/* ── Fixed header block ─────────────────────────────────────── */}
       <div style={{ flexShrink: 0, padding: '16px 24px 0', borderBottom: '1px solid var(--color-border)' }}>

@@ -80,6 +80,7 @@ export function ContactFormModal({ title, children }: Props) {
         icon="pi pi-exclamation-triangle"
         header={t('modal.discard.title')}
         message={t('modal.discard.message')}
+        pt={{ root: { className: 'g-confirm' } }}
         footer={
           <div className="flex justify-end gap-2">
             <Button

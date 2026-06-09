@@ -580,7 +580,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
   return (
     <div className="app-shell">
       <Toast ref={toast} position="top-right" />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <div className={`app-body mobile-${mobilePanel}`}>
         <CatalogTree

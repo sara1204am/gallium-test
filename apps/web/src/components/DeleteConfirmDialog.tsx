@@ -23,6 +23,7 @@ export function DeleteConfirmDialog({ confirmation, onConfirm, onCancel, loading
       icon={confirmation.severity === 'danger' || !confirmation.severity ? "pi pi-exclamation-triangle" : "pi pi-info-circle"}
       header={confirmation.title}
       message={confirmation.message}
+      pt={{ root: { className: 'g-confirm' } }}
       footer={
         <div className="flex justify-end gap-2">
           <Button label={t('cancel')} severity="secondary" onClick={onCancel} disabled={loading} />

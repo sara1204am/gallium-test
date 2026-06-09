@@ -215,7 +215,7 @@ export function BulkClient(): React.JSX.Element {
 
   return (
     <div className="az az--fill">
-      <ConfirmDialog group={BULK_CONFIRM_GROUP} />
+      <ConfirmDialog group={BULK_CONFIRM_GROUP} pt={{ root: { className: "g-confirm" } }} />
       <div className="breadcrumb">
         <Link href="/admin/anonymizer">Gallium</Link>
         <i className="pi pi-chevron-right" />

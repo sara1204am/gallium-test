@@ -339,7 +339,7 @@ export default function DataQualityPage() {
   return (
     <main style={fullWidthPage}>
       <Toast ref={toast} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-muted)' }}>
         <Link href="/address-book">{t('addressBook.title')}</Link> / {t('addressBook.quality.title')}

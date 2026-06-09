@@ -799,7 +799,7 @@ export function AddressBookClient() {
         .p-datatable-tbody > tr:hover .row-actions { opacity: 1; }
       `}</style>
       <Toast ref={toast} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       {/* ── Page header ── */}
       <div style={{ flexShrink: 0, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 10 }}>

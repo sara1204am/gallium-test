@@ -213,7 +213,7 @@ export function Workbench() {
   return (
     <div className="fe-wb">
       <Toast ref={toastRef} position="top-right" />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <div className="fe-wb-toolbar">
         <div className="fe-wb-toolbar-service">

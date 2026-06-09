@@ -136,7 +136,7 @@ export const TreeNodeActions = forwardRef<TreeNodeActionsHandle, TreeNodeActions
         {/* Grouped ConfirmDialog — only responds to confirmDialog({ group })
             with the matching group, avoiding collisions with the app-wide
             bare <ConfirmDialog/> (e.g. BugReporter) → no duplicate dialog. */}
-        <ConfirmDialog group={OFFICE_CONFIRM_GROUP} />
+        <ConfirmDialog group={OFFICE_CONFIRM_GROUP} pt={{ root: { className: "g-confirm" } }} />
         <Menu ref={menuRef} model={items} popup />
       </>
     );
