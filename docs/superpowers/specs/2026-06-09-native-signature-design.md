@@ -203,3 +203,56 @@ La firma **interactiva** exige un usuario presente → aplica a **generación on
 - Sello de tiempo (TSA / RFC 3161) para PAdES-T → futuro (hoy `signingTime` local).
 - Mover firma al worker bajo carga → futuro.
 - Certificado **AATL** / de CA confiable (quitar el "no confiable" en Acrobat) → futuro; v1 usa P12 de organización autofirmado a propósito.
+
+---
+
+## Verification (manual)
+
+End-to-end manual sign-off against the live local stack (web `:3650` + worker `:4400`
++ MinIO + Postgres + Redis in Docker). The automated coverage is the Playwright
+spec `apps/web/e2e/reports-native-signature.spec.ts` (route-mocked happy path) plus
+the signer/embed/verifier unit + integration tests; the steps below confirm the
+real cryptographic + storage path that the mocks deliberately bypass.
+
+1. **Org P12 bootstrap.** Ensure a signing cert exists. In dev, if
+   `SIGNING_P12_BASE64` / `SIGNING_P12_PASSPHRASE` are unset, `resolveSigningCert()`
+   auto-generates a self-signed org P12 on first sign and persists it encrypted
+   (AES-256, `PKI_PASSPHRASE`). Confirm `PKI_PASSPHRASE` is set. No DocuSeal env
+   (`DOCUSEAL_*`) should be present.
+2. **Designer.** Open `/reports/designer/new`, add the **"Campo de firma"**
+   (`signature-field`) element, position it, and **publish** the template. On save
+   the `requiresInteractiveSignature` flag is derived from `hasSignatureField`.
+3. **Generate + sign.** From `/beneficiaries` (roster/fact-sheet buttons) or
+   `/reports/templates` (GenerateReportDialog), generate the report. When it
+   completes the **InlineSignPanel** opens (the unsigned PDF is never auto-opened).
+   - Verify the PDF renders in the panel (pdf.js) with the dashed field overlay at
+     the correct page/position.
+   - Fill the signer name; sign via **Dibujar** (draw with mouse/touch) and, in a
+     second run, via **Escribir** (typed cursive). Click **Firmar**.
+   - Confirm the signed state appears with a working **download** link.
+4. **PDF integrity in a reader.** Open the signed PDF in **Adobe Acrobat** and in
+   **Microsoft Edge**:
+   - The signature panel **recognizes a signature** and reports the document is
+     **not altered since signing** (integrity verifies).
+   - The signer identity shows as **"identity unknown / not trusted"** — this is
+     **expected** (self-signed org cert, no AATL) and acceptable per §8/§13.
+5. **Public verification.** Scan the QR / open `/verify/{hash}`: the page shows the
+   signer info and a valid (chain + not-revoked) result via `verifier.ts`. Respect
+   `verifyMode` (`preview` vs `confirm`) per template.
+6. **Out-of-scope sanity (§10).** Confirm subscription/broadcasting of a template
+   that has a signature field does **not** attempt interactive signing (no user
+   present) — those flows skip it (or use the automatic `requiresSignature` PKI
+   sign without a visual mark). No DocuSeal webhook/route is hit.
+
+### Known runtime risks to watch
+
+- **pdf.js worker bundling under Next.** `InlineSignPanel` sets
+  `GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs',
+  import.meta.url)`. If Next's bundling of that worker URL regresses, the panel
+  hangs in its `loading` phase and never reaches `ready`. Watch the browser
+  console/network for a failed `pdf.worker` request.
+- **MinIO presigned-URL CORS.** The panel fetches the unsigned PDF bytes
+  **in the browser** from the presigned storage URL. The MinIO/S3 bucket CORS
+  policy must allow the web origin (GET) or the in-browser `fetch(url)` fails and
+  the panel errors. Verify CORS is configured for the web origin in any
+  non-localhost deployment.
