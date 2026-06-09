@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { FileUpload } from 'primereact/fileupload';
 import { Checkbox } from 'primereact/checkbox';
 import {
@@ -243,7 +243,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
   };
 
   return (
-    <Dialog
+    <AppDialog
       header={tImport('title')}
       visible={open}
       onHide={() => {
@@ -437,7 +437,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 

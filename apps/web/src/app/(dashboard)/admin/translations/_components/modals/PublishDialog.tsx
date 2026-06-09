@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { BlockUI } from 'primereact/blockui';
 import { getVersionDiff, publishVersion, type DiffSummary } from '@/lib/api/translations';
@@ -61,7 +61,7 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
   };
 
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -164,7 +164,7 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 

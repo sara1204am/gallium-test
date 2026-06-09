@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { InputSwitch } from 'primereact/inputswitch';
 import { useRouter } from 'next/navigation';
@@ -276,7 +276,7 @@ export function LanguagesClient({ initialCoverage, namespaceCoverage }: Language
         )}
       </section>
 
-      <Dialog
+      <AppDialog
         header={t('addDialog.title')}
         visible={addOpen}
         onHide={() => setAddOpen(false)}
@@ -303,7 +303,7 @@ export function LanguagesClient({ initialCoverage, namespaceCoverage }: Language
             </Btn>
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
 
       <ConfirmDialog
         open={pendingDelete !== null}

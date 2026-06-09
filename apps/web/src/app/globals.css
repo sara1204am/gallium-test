@@ -16,6 +16,14 @@
    Ported onto the Gallium token layer (color and g- variables) via a scoped
    bridge on `.ai-assistant-root` (see the file header). */
 @import "../styles/ai-assistant.css";
+/* Toast skin for PrimeReact <Toast>: colourized left border, raised surface,
+   severity icons. Targets PrimeReact's `.p-toast-message` selectors only —
+   does not collide with the `.g-toast*` family served by gallium.css. */
+@import "../styles/toast-skin.css";
+/* Modal skin for PrimeReact <Dialog> and <ConfirmDialog>: header/content/footer
+   chrome, drag cursor on header, resize handle affordance. Targets PrimeReact's
+   `.p-dialog*` and `.p-confirm-dialog*` selectors only. */
+@import "../styles/modal-skin.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.

@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import type { ReportCanvas } from '@ga10/shared';
 import { blankCanvas } from '@/lib/api/report-definition';
@@ -130,7 +130,7 @@ export function StartReportDialog({
 
   return (
     <>
-      <Dialog
+      <AppDialog
         header={t('title')}
         visible={visible && !qbOpen}
         onHide={close}
@@ -201,7 +201,7 @@ export function StartReportDialog({
           </p>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
 
     {featureQueryBuilder && (
       <QueryBuilderDialog

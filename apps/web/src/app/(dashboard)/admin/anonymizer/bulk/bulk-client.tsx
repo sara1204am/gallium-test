@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { ANONYMIZER_FIELDS, type AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
 import { useToast } from '@/context/ToastContext';
@@ -215,7 +215,7 @@ export function BulkClient(): React.JSX.Element {
 
   return (
     <div className="az az--fill">
-      <ConfirmDialog group={BULK_CONFIRM_GROUP} />
+      <ConfirmDialog group={BULK_CONFIRM_GROUP} pt={{ root: { className: "g-confirm" } }} />
       <div className="breadcrumb">
         <Link href="/admin/anonymizer">Gallium</Link>
         <i className="pi pi-chevron-right" />
@@ -348,7 +348,7 @@ export function BulkClient(): React.JSX.Element {
         </div>
       )}
 
-      <Dialog
+      <AppDialog
         visible={phase === 'fields'}
         onHide={() => setPhase('idle')}
         header={t('bulk.fieldsTitle')}
@@ -411,7 +411,7 @@ export function BulkClient(): React.JSX.Element {
             </button>
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
 
       <PresetsModal
         visible={presetsOpen}

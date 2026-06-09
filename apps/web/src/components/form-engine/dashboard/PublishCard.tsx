@@ -6,23 +6,20 @@
 // soft accent→pink gradient surface with a white cloud-upload tile, the heading +
 // description, and a large primary "Publish to runtime" button. The button calls
 // `usePublishPackage()` (the active component) and reports the outcome via the
-// shared Dashboard Toast; on success it also renders an inline applied-summary.
+// global Toast context; on success it also renders an inline applied-summary.
 //
 // The layout header also exposes a Publish button; the prototype keeps this
 // in-page card too, so both remain — they target the same mutation.
 
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import type { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { usePublishPackage } from '../hooks/useFormEngine';
 
-export interface PublishCardProps {
-  toastRef: RefObject<Toast | null>;
-}
-
-export function PublishCard({ toastRef }: PublishCardProps) {
+export function PublishCard() {
   const t = useTranslations('formEngine.dashboard');
+  const toast = useToast();
   const publish = usePublishPackage();
   const [summary, setSummary] = useState<string | null>(null);
 
@@ -38,20 +35,13 @@ export function PublishCard({ toastRef }: PublishCardProps) {
           translations: result.translationsWritten,
         });
         setSummary(detail);
-        toastRef.current?.show({
-          severity: 'success',
-          summary: t('publishSuccessTitle'),
-          detail,
-          life: 4000,
-        });
+        toast.success(t('publishSuccessTitle'), detail);
       },
       onError: (err) => {
-        toastRef.current?.show({
-          severity: 'error',
-          summary: t('publishErrorTitle'),
-          detail: err instanceof Error ? err.message : t('publishErrorGeneric'),
-          life: 5000,
-        });
+        toast.error(
+          t('publishErrorTitle'),
+          err instanceof Error ? err.message : t('publishErrorGeneric'),
+        );
       },
     });
   }

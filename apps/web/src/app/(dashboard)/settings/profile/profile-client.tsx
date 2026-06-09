@@ -46,7 +46,7 @@ export function ProfileClient() {
 
   return (
     <>
-      <ConfirmDialog group="settings-confirm" />
+      <ConfirmDialog group="settings-confirm" pt={{ root: { className: "g-confirm" } }} />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
         <div className="flex flex-col gap-6">
           <ProfileNameForm profile={profile} />

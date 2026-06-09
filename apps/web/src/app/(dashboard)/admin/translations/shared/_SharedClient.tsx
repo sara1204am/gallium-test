@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Accordion, AccordionTab } from 'primereact/accordion';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { AIConfigurationError, aiDetectShared, createGroup, deleteGroup } from '@/lib/api/translations';
@@ -245,7 +245,7 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
         onApplied={() => router.refresh()}
       />
 
-      <Dialog header={t('newGroupDialog.title')} visible={newGroupOpen} onHide={() => setNewGroupOpen(false)} className="tm-root" style={{ width: 480, maxWidth: '95vw' }} modal dismissableMask>
+      <AppDialog header={t('newGroupDialog.title')} visible={newGroupOpen} onHide={() => setNewGroupOpen(false)} className="tm-root" style={{ width: 480, maxWidth: '95vw' }} modal dismissableMask>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
             <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: 4 }}>{t('newGroupDialog.name')}</label>
@@ -260,7 +260,7 @@ export function SharedClient({ initialGroups }: SharedClientProps) {
             <Btn variant="primary" onClick={() => void onCreate()} loading={busy} disabled={!name}>{t('newGroupDialog.create')}</Btn>
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
 
       <ConfirmDialog
         open={pendingDelete !== null}

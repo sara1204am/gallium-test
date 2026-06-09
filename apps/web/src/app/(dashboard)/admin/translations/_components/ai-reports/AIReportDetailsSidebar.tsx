@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { getAIReport, type AIReportRow } from '@/lib/api/translations';
@@ -55,7 +55,7 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
   const table = report ? flatten(report.results) : { rows: [], columns: [] };
 
   return (
-    <Dialog
+    <AppDialog
       visible={reportId !== null}
       onHide={onClose}
       header={report?.checkType ?? t('reportFallback')}
@@ -135,6 +135,6 @@ export function AIReportDetailsSidebar({ reportId, onClose }: AIReportDetailsSid
           )}
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
@@ -91,7 +91,7 @@ export function GlossaryEntryDialog({
   };
 
   return (
-    <Dialog
+    <AppDialog
       header={entry ? `Edit glossary entry · ${entry.term}` : 'New glossary entry'}
       visible={open}
       onHide={onClose}
@@ -210,6 +210,6 @@ export function GlossaryEntryDialog({
           </Btn>
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

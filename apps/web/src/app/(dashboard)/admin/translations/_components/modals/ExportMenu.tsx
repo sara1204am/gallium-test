@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { downloadExport } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
@@ -66,7 +66,7 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
   ];
 
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -134,6 +134,6 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
           </Btn>
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

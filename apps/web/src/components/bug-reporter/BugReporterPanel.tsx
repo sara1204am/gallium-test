@@ -7,8 +7,8 @@ import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
 import { Message } from 'primereact/message';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Dialog } from 'primereact/dialog';
-import { Toast } from 'primereact/toast';
+import { AppDialog } from '@/components/ui/AppDialog';
+import { useToast } from '@/context/ToastContext';
 import { useBugReporterStore } from '@/store/bug-reporter.store';
 import { useScreenCapture } from '@/hooks/useScreenCapture';
 import { Step1Form } from './steps/Step1Form';
@@ -62,7 +62,7 @@ export function BugReporterPanel() {
   const { isOnline, captureContext, checkRecent, submitReport, user } = useBugReporter();
   const screenCapture = useScreenCapture();
   const { draft, saveDraft, clearDraft, reloadDraft } = useBugReporterDraft();
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
   const submitFormRef = useRef<() => void>(() => undefined);
 
   const [step, setStep] = useState<WizardStep>('step1');
@@ -149,7 +149,7 @@ export function BugReporterPanel() {
     setStep('step2-screenshot-loading');
     const blob = await screenCapture.startScreenshot();
     if (!blob) {
-      toastRef.current?.show({ severity: 'error', summary: t('errorGeneric') });
+      toast.error('', t('errorGeneric'));
       setStep('step2-media');
       return;
     }
@@ -171,7 +171,7 @@ export function BugReporterPanel() {
       setVideo(blob);
       setStep('step2-video-preview');
     } else {
-      toastRef.current?.show({ severity: 'warn', summary: t('recordingTooShort') });
+      toast.warn('', t('recordingTooShort'));
     }
   }, [screenCapture, t]);
 
@@ -263,10 +263,9 @@ export function BugReporterPanel() {
 
   return (
     <>
-      <Toast ref={toastRef} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
-      <Dialog
+      <AppDialog
         visible={draftPromptVisible}
         onHide={() => setDraftPromptVisible(false)}
         header={t('draftFoundHeader')}
@@ -302,7 +301,7 @@ export function BugReporterPanel() {
         }
       >
         <p className="text-sm">{t('draftFoundBody', { datetime: draft ? new Date(draft.savedAt).toLocaleString() : '' })}</p>
-      </Dialog>
+      </AppDialog>
 
       <Sidebar
         visible={isOpen}

@@ -17,7 +17,7 @@
  * upstream state in `TranslationsClient`.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Checkbox } from 'primereact/checkbox';
@@ -219,7 +219,7 @@ export function ReviewCandidatesWizard({
   };
 
   return (
-    <Dialog
+    <AppDialog
       header="Review shared-translation candidates"
       visible={Boolean(batchId)}
       onHide={onClose}
@@ -298,7 +298,7 @@ export function ReviewCandidatesWizard({
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 

@@ -1,20 +1,16 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
-import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { type ReactNode } from 'react';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Icon } from '../alerts/Icon';
 import { IconButton } from './IconButton';
 
-// Modal — bespoke `.g-modal` dialog with an optional header icon tile, title,
-// sub, scrollable body and optional footer. Closes on overlay mousedown + Esc.
-// Focus is trapped via the shared useFocusTrap hook (a11y). Reproduces the
-// prototype's Modal.
 export type ModalSize = 'sm' | 'md' | 'lg';
 
-const SIZE_CLASS: Record<ModalSize, string> = {
-  sm: 'g-modal-sm',
-  md: 'g-modal-md',
-  lg: 'g-modal-lg',
+const SIZE_WIDTH: Record<ModalSize, string> = {
+  sm: '420px',
+  md: '560px',
+  lg: '760px',
 };
 
 export interface ModalProps {
@@ -29,45 +25,41 @@ export interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, sub, icon, children, footer, size = 'lg' }: ModalProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="g-overlay"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
-      }}
-    >
-      <div className={`g-modal ${SIZE_CLASS[size]}`} role="dialog" aria-modal="true" aria-label={title} ref={dialogRef}>
-        <div className="g-modal-head">
-          {icon && (
-            <div className="icon">
+    <AppDialog
+      visible={open}
+      onHide={() => onClose?.()}
+      header={
+        <span className="flex items-center gap-2">
+          {icon ? (
+            <span className="flex items-center justify-center w-7 h-7 rounded-md bg-[var(--color-surface-2)] text-[var(--color-fg)]">
               <Icon name={icon} size={17} />
-            </div>
-          )}
-          <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-            <div className="mh-title">{title}</div>
-            {sub && <div className="mh-sub">{sub}</div>}
-          </div>
-          <div className="mh-close">
-            <IconButton icon="x" title="Close" onClick={onClose} />
-          </div>
-        </div>
-        <div className="g-modal-body">{children}</div>
-        {footer && <div className="g-modal-foot">{footer}</div>}
-      </div>
-    </div>
+            </span>
+          ) : null}
+          <span style={{ minWidth: 0 }}>
+            <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.01em' }}>{title}</span>
+            {sub ? (
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: 12.5,
+                  color: 'var(--color-muted)',
+                  marginTop: 2,
+                }}
+              >
+                {sub}
+              </span>
+            ) : null}
+          </span>
+        </span>
+      }
+      footer={footer}
+      style={{ width: SIZE_WIDTH[size], maxWidth: '95vw' }}
+    >
+      {children}
+    </AppDialog>
   );
 }
+
+// Re-export IconButton consumers may rely on.
+export { IconButton };

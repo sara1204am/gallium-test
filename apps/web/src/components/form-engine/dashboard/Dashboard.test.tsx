@@ -20,6 +20,7 @@ import {
   fireEvent,
   type RenderResult,
 } from '@testing-library/react';
+import { ToastProvider } from '@/context/ToastContext';
 import enMessages from '../../../../messages/en.json';
 
 // ── Hook mocks ─────────────────────────────────────────────────────────────
@@ -64,7 +65,9 @@ function renderRtl(ui: ReactElement): RenderResult {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="ar" messages={enMessages}>
-          <div dir="rtl">{children}</div>
+          <ToastProvider>
+            <div dir="rtl">{children}</div>
+          </ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

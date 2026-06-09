@@ -1,0 +1,75 @@
+/* ============================================================
+   Modal skin for PrimeReact <Dialog> and <ConfirmDialog>.
+   Mirrors the AI Assistant `.ai-modal` visual language on top of
+   PrimeReact's `.p-dialog` selectors. Targets PrimeReact only; the
+   custom `.g-modal*` family used by the Alerts module lives in
+   gallium.css and is intentionally not touched here.
+   ============================================================ */
+
+.p-dialog .p-dialog-header,
+.p-confirm-dialog .p-dialog-header {
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border);
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+  padding: 14px 18px;
+  color: var(--color-fg);
+  cursor: move;
+  user-select: none;
+}
+
+.p-dialog .p-dialog-header .p-dialog-title,
+.p-confirm-dialog .p-dialog-header .p-dialog-title {
+  cursor: auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.p-dialog .p-dialog-content,
+.p-confirm-dialog .p-dialog-content {
+  background: var(--color-surface-raised);
+  color: var(--color-fg);
+  padding: 18px;
+}
+
+.p-dialog .p-dialog-footer,
+.p-confirm-dialog .p-dialog-footer {
+  background: var(--color-surface-raised);
+  border-top: 1px solid var(--color-border);
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+  padding: 12px 18px;
+}
+
+.p-dialog .p-dialog-header-icon,
+.p-confirm-dialog .p-dialog-header-icon {
+  color: var(--color-muted);
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+}
+.p-dialog .p-dialog-header-icon:hover,
+.p-confirm-dialog .p-dialog-header-icon:hover {
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+
+.p-dialog .p-resizable-handle,
+.p-confirm-dialog .p-resizable-handle {
+  width: 14px;
+  height: 14px;
+  border-right: 2px solid var(--color-border);
+  border-bottom: 2px solid var(--color-border);
+  border-bottom-right-radius: 4px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.p-dialog .p-resizable-handle:hover,
+.p-confirm-dialog .p-resizable-handle:hover {
+  opacity: 1;
+  border-color: var(--color-primary);
+}
+
+.p-dialog-mask.p-component-overlay {
+  background: rgba(0, 0, 0, 0.4);
+}

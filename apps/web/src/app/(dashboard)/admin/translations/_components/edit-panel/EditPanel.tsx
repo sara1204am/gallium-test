@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
@@ -497,7 +497,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   }, [open, handleSave]);
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       showHeader={false}
@@ -1091,7 +1091,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
           }
         />
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 

@@ -18,6 +18,7 @@ import {
   type RenderResult,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ToastProvider } from '@/context/ToastContext';
 import enMessages from '../../../../messages/en.json';
 import { PreviewDrawer } from './PreviewDrawer';
 import type { FieldElement } from '@ga10/shared';
@@ -31,7 +32,7 @@ function renderIt(ui: ReactElement): RenderResult {
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <NextIntlClientProvider locale="en" messages={enMessages}>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </NextIntlClientProvider>
     );
   }

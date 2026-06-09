@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { useTranslations } from 'next-intl';
 import { useImportTemplates, useCreateTemplate, useDeleteTemplate } from '@/hooks/useImportTemplates';
 import type { ImportTemplate } from '@/lib/api/admin-import';
@@ -71,7 +71,7 @@ export function TemplatePicker({ entityType, value, onChange }: TemplatePickerPr
           setShowCreate(true);
         }}
       />
-      <Dialog
+      <AppDialog
         header={t('template.createTitle')}
         visible={showCreate}
         onHide={() => setShowCreate(false)}
@@ -105,7 +105,7 @@ export function TemplatePicker({ entityType, value, onChange }: TemplatePickerPr
             />
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

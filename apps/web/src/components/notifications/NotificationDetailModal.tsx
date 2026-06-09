@@ -1,16 +1,8 @@
 'use client';
 
-// Shows a notification's key info (title, type, time, full message) in an
-// in-place modal — used by the topbar bell and the /notifications page instead
-// of navigating away. Content is the notification's own fields (works for every
-// user); the admin alert detail is NOT fetched here (it needs alert:* and would
-// 403 for non-admin recipients). Reuses the global gallium .g-modal styling for
-// visual parity with the alert detail modal.
-import { useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import type { NotificationItem } from '@/lib/api/notifications';
-import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { AppDialog } from '@/components/ui/AppDialog';
 
 const TYPE: Record<number, { dot: string; key: 'info' | 'success' | 'warning' | 'error' }> = {
   1: { dot: 'var(--g-type-message, #2563eb)', key: 'info' },
@@ -19,8 +11,6 @@ const TYPE: Record<number, { dot: string; key: 'info' | 'success' | 'warning' | 
   4: { dot: 'var(--g-type-error, #dc2626)', key: 'error' },
 };
 
-/** Alert notifications deep-link to /admin/alerts/{id}; that detail lives in this
- *  modal, so no "go to page" for them. Other links keep the navigation option. */
 function isAlertLink(link: string | null): boolean {
   return !!link && /^\/admin\/alerts\//.test(link);
 }
@@ -33,70 +23,60 @@ export interface NotificationDetailModalProps {
 
 export function NotificationDetailModal({ notification, onClose, onGoToLink }: NotificationDetailModalProps) {
   const t = useTranslations('notificationBell');
-  const containerRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(containerRef, !!notification);
-
-  useEffect(() => {
-    if (!notification) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [notification, onClose]);
 
   if (!notification) return null;
   const n = notification;
   const meta = TYPE[n.type] ?? { dot: 'var(--g-type-message, #2563eb)', key: 'info' as const };
   const showGoTo = !!n.link && !isAlertLink(n.link);
 
-  return createPortal(
-    <div
-      className="g-overlay"
-      style={{ zIndex: 3000 }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div ref={containerRef} tabIndex={-1} className="g-modal g-modal-lg" role="dialog" aria-modal="true" aria-label={n.title}>
-        <div className="g-modal-head">
+  return (
+    <AppDialog
+      visible
+      onHide={onClose}
+      header={
+        <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            style={{ width: 12, height: 12, borderRadius: '50%', background: meta.dot, flexShrink: 0, display: 'inline-block' }}
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: '50%',
+              background: meta.dot,
+              flexShrink: 0,
+              display: 'inline-block',
+            }}
           />
-          <div style={{ minWidth: 0 }}>
-            <div className="mh-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 560 }}>
-              {n.title}
-            </div>
-            <div className="mh-sub">
-              {t(`types.${meta.key}`)} · {new Date(n.createdAt).toLocaleString()}
-            </div>
-          </div>
-          <span className="mh-close">
-            <button type="button" className="g-icon-btn" onClick={onClose} aria-label={t('close')}>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </span>
-        </div>
-        <div className="g-modal-body g-scroll">
-          <div className="g-meta-k" style={{ marginBottom: 8 }}>{t('messageLabel')}</div>
-          <div className="g-message-box" style={{ whiteSpace: 'pre-wrap' }}>{n.body}</div>
-        </div>
-        <div className="g-modal-foot">
-          <button type="button" className="g-btn g-btn-secondary g-btn-sm" onClick={onClose}>
-            {t('close')}
-          </button>
-          <span className="spacer" />
-          {showGoTo && n.link && (
-            <button type="button" className="g-btn g-btn-primary g-btn-sm" onClick={() => onGoToLink?.(n.link as string)}>
-              {t('goToPage')}
-            </button>
-          )}
-        </div>
+          <span style={{ minWidth: 0 }}>{n.title}</span>
+        </span>
+      }
+      style={{ width: 'min(720px, 95vw)' }}
+      pt={{ root: { style: { zIndex: 3000 } } }}
+    >
+      <div className="text-xs text-[var(--color-muted,#6b7280)] mb-3">
+        {t(`types.${meta.key}`)} · {new Date(n.createdAt).toLocaleString()}
       </div>
-    </div>,
-    document.body,
+      <div className="text-xs uppercase tracking-wide text-[var(--color-muted,#6b7280)] mb-1">
+        {t('messageLabel')}
+      </div>
+      <div className="whitespace-pre-wrap text-sm">{n.body}</div>
+      <div className="mt-4 pt-3 border-t border-[var(--color-border)] flex justify-end gap-2">
+        <button
+          type="button"
+          className="px-3 py-1.5 text-sm rounded border border-[var(--color-border)] text-[var(--color-fg,#111)] hover:bg-[var(--color-surface,#f9fafb)]"
+          onClick={onClose}
+        >
+          {t('close')}
+        </button>
+        {showGoTo && n.link && (
+          <button
+            type="button"
+            className="px-3 py-1.5 text-sm rounded bg-[var(--color-primary,#2563eb)] text-white hover:opacity-90"
+            onClick={() => onGoToLink?.(n.link as string)}
+          >
+            {t('goToPage')}
+          </button>
+        )}
+      </div>
+    </AppDialog>
   );
 }

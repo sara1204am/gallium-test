@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import {
   ANONYMIZER_SYSTEM_PRESETS,
   systemPresetI18nId,
@@ -146,7 +146,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
   };
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={t('presets.title')}
@@ -235,7 +235,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
           />
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 

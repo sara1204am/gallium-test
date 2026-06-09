@@ -1,0 +1,85 @@
+/* ============================================================
+   Toast skin for PrimeReact <Toast>.
+   Mirrors the AI Assistant `.ai-toast` visual language on top of
+   PrimeReact's `.p-toast` selectors. Targets PrimeReact only; the
+   custom `.g-toast*` family used by the DataBrowser undo flow and
+   the Alerts module lives in gallium.css and is intentionally not
+   touched here.
+   ============================================================ */
+
+.p-toast .p-toast-message {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: var(--color-fg);
+}
+
+.p-toast .p-toast-message .p-toast-message-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+}
+
+.p-toast .p-toast-message .p-toast-summary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.p-toast .p-toast-message .p-toast-detail {
+  font-size: 12.5px;
+  color: var(--color-muted);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+
+.p-toast .p-toast-message .p-toast-message-icon {
+  font-size: 16px;
+  margin-top: 1px;
+  flex: 0 0 auto;
+}
+
+.p-toast .p-toast-message.p-toast-message-success {
+  border-left-color: var(--color-success);
+}
+.p-toast .p-toast-message.p-toast-message-success .p-toast-message-icon {
+  color: var(--color-success);
+}
+
+.p-toast .p-toast-message.p-toast-message-error {
+  border-left-color: var(--color-danger);
+}
+.p-toast .p-toast-message.p-toast-message-error .p-toast-message-icon {
+  color: var(--color-danger);
+}
+
+.p-toast .p-toast-message.p-toast-message-warn {
+  border-left-color: var(--color-warning);
+}
+.p-toast .p-toast-message.p-toast-message-warn .p-toast-message-icon {
+  color: var(--color-warning);
+}
+
+.p-toast .p-toast-message.p-toast-message-info {
+  border-left-color: var(--color-primary);
+}
+.p-toast .p-toast-message.p-toast-message-info .p-toast-message-icon {
+  color: var(--color-primary);
+}
+
+.p-toast .p-toast-message .p-toast-icon-close {
+  color: var(--color-muted);
+}
+.p-toast .p-toast-message .p-toast-icon-close:hover {
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+
+@media (max-width: 767px) {
+  .p-toast .p-toast-message {
+    max-width: 100%;
+  }
+}

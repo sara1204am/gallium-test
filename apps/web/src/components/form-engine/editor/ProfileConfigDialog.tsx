@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
@@ -276,7 +276,7 @@ export function ProfileConfigDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={isEdit ? t('edit') : t('add')}
@@ -286,9 +286,7 @@ export function ProfileConfigDialog({
       style={{ width: 'min(760px, 95vw)' }}
       className="fe-pcfg-dialog"
       contentClassName="fe-pcfg-content"
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error PrimeReact CSSTransitionProps type mismatch — runtime works fine
-      transitionOptions={{ disabled: true }}
+      transitionOptions={{ disabled: true } as object}
     >
       <div className="fe-scope">
         {/* ── Scope row ─────────────────────────────────────────────────────── */}
@@ -374,6 +372,6 @@ export function ProfileConfigDialog({
           </p>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
