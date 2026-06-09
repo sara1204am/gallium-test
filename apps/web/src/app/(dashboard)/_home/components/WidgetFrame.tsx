@@ -12,7 +12,7 @@
 // Delete). The menu renders in a body portal, so it carries the `dashb-menu`
 // hook class for the module CSS to reach it.
 
-import { useRef } from 'react';
+import { type CSSProperties, type HTMLAttributes, type Ref, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
@@ -62,6 +62,17 @@ export interface WidgetFrameProps {
   onDrill?: (route: string) => void;
   /** Toast emitter (title, message, tone). */
   onToast?: (title: string, message: string, tone: WidgetToastTone) => void;
+  // ─── dnd-kit (edit + desktop only) ──────────────────────────────────────────
+  /** `useSortable` node ref applied to the card root. */
+  sortableRef?: Ref<HTMLDivElement>;
+  /** Transform/transition style from `useSortable` (CSS.Transform). */
+  sortableStyle?: CSSProperties;
+  /** Drag-handle props (attributes + listeners) spread onto the `.widget__grip`. */
+  dragHandleProps?: HTMLAttributes<HTMLElement>;
+  /** This card is the one being dragged. */
+  isDragging?: boolean;
+  /** This card is the current drop target. */
+  isOver?: boolean;
 }
 
 /** Resolve display meta (name/icon/tone) for catalog and custom widgets. */
@@ -115,6 +126,11 @@ export function WidgetFrame({
   onResize,
   onDrill,
   onToast,
+  sortableRef,
+  sortableStyle,
+  dragHandleProps,
+  isDragging = false,
+  isOver = false,
 }: WidgetFrameProps): React.JSX.Element {
   const t = useTranslations('dashboardPages.builder');
   const router = useRouter();
@@ -184,16 +200,26 @@ export function WidgetFrame({
     { label: t('menu.delete'), icon: 'pi pi-trash', className: 'danger', command: onDelete },
   ];
 
+  const cardStyle: CSSProperties | undefined =
+    sortableStyle ?? (view && state === 'data' ? { cursor: 'pointer' } : undefined);
+
   return (
     <div
-      className={`widget span-${span}${view ? ' view' : ' edit'}`}
+      ref={sortableRef}
+      className={`widget span-${span}${view ? ' view' : ' edit'}${
+        isDragging ? ' dragging' : ''
+      }${isOver ? ' drop-target' : ''}`}
       data-screen-label={`widget:${widget.type}`}
       onClick={view && state === 'data' ? handleCardClick : undefined}
-      style={view && state === 'data' ? { cursor: 'pointer' } : undefined}
+      style={cardStyle}
     >
       <div className="widget__head" onClick={(e) => e.stopPropagation()}>
         {!view && (
-          <i className="pi pi-bars widget__grip" title={t('frame.dragToReorder')} />
+          <i
+            className="pi pi-bars widget__grip"
+            title={t('frame.dragToReorder')}
+            {...dragHandleProps}
+          />
         )}
         <div className="widget__icon" style={toneStyle(meta.tone)}>
           <i className={`pi ${meta.icon}`} />

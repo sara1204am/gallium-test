@@ -30,3 +30,4 @@ export * from './roles';
 export * from './types/dashboard';
 export * from './schemas/dashboard';
 export * from './constants/dashboard-catalog';
+export * from './dashboard/ai-heuristic';

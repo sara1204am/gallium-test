@@ -19,31 +19,17 @@ import {
   DASHBOARD_CATALOG,
   DASHBOARD_CATEGORIES,
   WIDGET_TONES,
-  type AiWidgetSpec,
   type WidgetCatalogEntry,
   type WidgetTone,
   type WidgetType,
 } from '@ga10/shared';
+import type { CommunityWidget } from '@/lib/dashboard/community-store';
 import { Modal } from '../Modal';
 import { ModalHead } from '../ModalHead';
 
-/**
- * A community-shared widget entry. Mirrors the prototype's community shape;
- * Wave 5 (AI/Community) reuses this exact type.
- */
-export interface CommunityWidget {
-  id: string;
-  name: string;
-  author: string;
-  /** Tone used for the author chip. */
-  authorTone: string;
-  /** Usage count across the team. */
-  uses: number;
-  /** Relative "shared X ago" string. */
-  ago: string;
-  /** The AI spec the community widget renders from. */
-  spec: AiWidgetSpec;
-}
+// The canonical `CommunityWidget` shape now lives in the community store (which
+// owns persistence); re-export it so existing importers keep resolving here.
+export type { CommunityWidget };
 
 export interface AddWidgetModalProps {
   visible: boolean;

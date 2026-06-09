@@ -6,6 +6,8 @@
 
 import { ApiError, call, getCsrfToken } from './client';
 import type {
+  AiWidgetRequestSchemaType,
+  AiWidgetSpec,
   ChartData,
   DashboardConfig,
   DashboardDTO,
@@ -134,4 +136,21 @@ export async function fetchWidgetData(input: FetchWidgetDataInput): Promise<Widg
     headers: csrfHeaders(),
   });
   return data;
+}
+
+// ─── AI widget generation (server fallback) ──────────────────────────────────────
+
+/**
+ * Server-side AI widget generation (the heuristic fallback). The modal's PRIMARY
+ * path is the client `generateWidgetSpec` (which tries `window.claude` first);
+ * this route exists for parity / future real-model generation. Returns the
+ * `aiSpecSchema`-validated spec.
+ */
+export async function generateAiWidget(input: AiWidgetRequestSchemaType): Promise<AiWidgetSpec> {
+  const { spec } = await call<{ spec: AiWidgetSpec }>('/api/dashboards/ai-widget', {
+    method: 'POST',
+    body: JSON.stringify(input),
+    headers: csrfHeaders(),
+  });
+  return spec;
 }

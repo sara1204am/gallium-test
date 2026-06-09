@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import { Message } from 'primereact/message';
 import {
   CATALOG_BY_TYPE,
+  type AiWidgetSpec,
   type DashboardConfig,
   type DashboardDTO,
   type DashboardLayout,
@@ -29,17 +30,25 @@ import {
   type WidgetType,
 } from '@ga10/shared';
 import { useToast } from '@/context/ToastContext';
+import {
+  incrementUses,
+  loadCommunity,
+  shareWidget,
+  type CommunityWidget,
+} from '@/lib/dashboard/community-store';
 import { useDashboard } from '../hooks/useDashboard';
 import {
   useCreateDashboard,
   useDashboards,
   useDeleteDashboard,
   useDuplicateDashboard,
+  useReorderDashboards,
 } from '../hooks/useDashboards';
 import { DashboardGrid } from './DashboardGrid';
 import { DashboardTabs, type TabMenuAction } from './DashboardTabs';
 import { PageHead, type DashboardMode } from './PageHead';
 import { AddWidgetModal } from './modals/AddWidgetModal';
+import { AiWidgetModal } from './modals/AiWidgetModal';
 import { DashboardConfigModal } from './modals/DashboardConfigModal';
 import { DashboardFormModal, type DashboardFormValues } from './modals/DashboardFormModal';
 import { DeleteConfirmModal } from './modals/DeleteConfirmModal';
@@ -55,7 +64,8 @@ type ModalState =
   | { kind: 'deleteWidget'; widget: WidgetInstance }
   | { kind: 'dashboardForm'; mode: 'create' | 'edit'; dashboard?: DashboardDTO }
   | { kind: 'dashboardConfig' }
-  | { kind: 'deleteDashboard'; dashboard: DashboardDTO };
+  | { kind: 'deleteDashboard'; dashboard: DashboardDTO }
+  | { kind: 'aiWidget' };
 
 /** Mint a fresh widget instance from a catalog type. */
 function materializeWidget(
@@ -111,10 +121,17 @@ export function DashboardClient(): React.JSX.Element {
   const [modal, setModal] = useState<ModalState>(null);
   const closeModal = () => setModal(null);
 
+  // ─── Community shared-widget catalog (localStorage-backed) ────────────────
+  const [community, setCommunity] = useState<CommunityWidget[]>([]);
+  useEffect(() => {
+    setCommunity(loadCommunity());
+  }, []);
+
   // ─── Collection mutations ─────────────────────────────────────────────────
   const createDashboard = useCreateDashboard();
   const deleteDashboard = useDeleteDashboard();
   const duplicateDashboard = useDuplicateDashboard();
+  const reorderDashboards = useReorderDashboards();
 
   // ─── Grid callbacks ───────────────────────────────────────────────────────
   const onConfigure = (widget: WidgetInstance, intent: 'config' | 'delete') => {
@@ -144,10 +161,51 @@ export function DashboardClient(): React.JSX.Element {
     toast.success(t('toasts.widgetAdded'), CATALOG_BY_TYPE[type]?.name ?? type);
   };
 
+  // A custom widget keys off its community `sourceId` (so a re-add shows
+  // "Added"); built-in widgets key off their `type` (prototype page.jsx ~239).
   const existingKeys = useMemo(
-    () => new Set<string>((active?.layout ?? []).map((w) => w.type)),
+    () =>
+      new Set<string>(
+        (active?.layout ?? []).map((w) =>
+          w.type === 'custom'
+            ? ((w.config as { sourceId?: string }).sourceId ?? w.id)
+            : w.type,
+        ),
+      ),
     [active?.layout],
   );
+
+  // ─── Community add (materialize a custom widget from a shared spec) ────────
+  const onAddCommunity = (cw: CommunityWidget): void => {
+    if (!active) return;
+    const widget: WidgetInstance = {
+      id: crypto.randomUUID(),
+      type: 'custom',
+      title: cw.name,
+      size: 'M',
+      config: { spec: cw.spec, ai: true, sourceId: cw.id },
+    };
+    setLayout([...active.layout, widget]);
+    setCommunity(incrementUses(cw.id));
+    closeModal();
+    toast.success(t('toasts.widgetAdded'), cw.name);
+  };
+
+  // ─── AI add (the AiWidgetModal already materialized the WidgetInstance) ────
+  const onAddAiWidget = (widget: WidgetInstance, share: boolean): void => {
+    if (!active) return;
+    setLayout([...active.layout, widget]);
+    const spec = (widget.config as { spec?: AiWidgetSpec }).spec;
+    if (share && spec) {
+      shareWidget(spec, t('ai.shareAuthor'));
+      setCommunity(loadCommunity());
+    }
+    closeModal();
+    toast.success(
+      share ? t('toasts.widgetCreatedShared') : t('toasts.widgetCreated'),
+      widget.title ?? spec?.title,
+    );
+  };
 
   // ─── Configure / delete widget ────────────────────────────────────────────
   const onSaveWidget = (updated: WidgetInstance) => {
@@ -297,10 +355,12 @@ export function DashboardClient(): React.JSX.Element {
       <DashboardTabs
         dashboards={dashboards}
         activeId={active?.id}
+        mobile={mobile}
         onSelect={setActiveId}
         onAdd={() => setModal({ kind: 'dashboardForm', mode: 'create' })}
         onMenu={onTabMenu}
         onRename={onTabRename}
+        onReorder={(ids) => reorderDashboards.mutate(ids)}
       />
 
       {active && (
@@ -321,6 +381,16 @@ export function DashboardClient(): React.JSX.Element {
         onHide={closeModal}
         onAdd={onAddWidget}
         existingKeys={existingKeys}
+        onGenerateAi={() => setModal({ kind: 'aiWidget' })}
+        communityWidgets={community}
+        onAddCommunity={onAddCommunity}
+      />
+
+      <AiWidgetModal
+        visible={modal?.kind === 'aiWidget'}
+        onHide={closeModal}
+        onAdd={onAddAiWidget}
+        defaultSize={active?.config.defaultSize ?? 'M'}
       />
 
       {modal?.kind === 'configWidget' && (
