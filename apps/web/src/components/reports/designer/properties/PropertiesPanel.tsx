@@ -1870,7 +1870,7 @@ function ElementTab({
         </div>
       );
 
-    case 'docuseal-signature':
+    case 'signature-field':
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
           <label style={labelStyle}>
@@ -2009,7 +2009,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
                 <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </TabPanel>
             )}
-            {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'docuseal-signature' && (
+            {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && (
               <TabPanel header={t('tabData')}>
                 <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </TabPanel>

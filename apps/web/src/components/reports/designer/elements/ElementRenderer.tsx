@@ -40,7 +40,7 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'chart':       return <ChartElement {...commonProps} />;
     case 'qr':          return <QrElement {...commonProps} />;
     case 'signature':   return <SignatureElement {...commonProps} />;
-    case 'docuseal-signature': return <DocusealSignatureElement {...commonProps} />;
+    case 'signature-field': return <DocusealSignatureElement {...commonProps} />;
     case 'page-number': return <PageNumberElement element={element} mode={mode} pageIndex={pageIndex} totalPages={totalPages} />;
     case 'image':       return <ImageElement {...commonProps} onUpdate={onUpdate} />;
     case 'barcode':     return <BarcodeElement {...commonProps} />;

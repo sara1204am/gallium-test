@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import type { CanvasElement, CanvasPage, CanvasState } from '../types/reports';
 import {
-  hasDocusealSignature,
-  findDocusealSignaturePlacement,
+  hasSignatureField,
+  findSignatureField,
   canvasPageSizePx,
-  toDocusealArea,
+  toSignatureArea,
 } from './canvas-elements';
 
 function el(partial: Partial<CanvasElement> & Pick<CanvasElement, 'type'>): CanvasElement {
@@ -41,44 +41,44 @@ function canvas(pages: CanvasPage[], over: Partial<CanvasState> = {}): CanvasSta
   };
 }
 
-describe('hasDocusealSignature', () => {
+describe('hasSignatureField', () => {
   it('is false for a canvas with no signature field', () => {
-    expect(hasDocusealSignature(canvas([page([el({ type: 'text' })])]))).toBe(false);
+    expect(hasSignatureField(canvas([page([el({ type: 'text' })])]))).toBe(false);
   });
 
   it('detects a field on a page', () => {
-    expect(hasDocusealSignature(canvas([page([el({ type: 'docuseal-signature' })])]))).toBe(true);
+    expect(hasSignatureField(canvas([page([el({ type: 'signature-field' })])]))).toBe(true);
   });
 
   it('detects a field inside a header zone', () => {
     const c = canvas([page([])], {
-      header: { enabled: true, height: 40, elements: [el({ type: 'docuseal-signature' })] },
+      header: { enabled: true, height: 40, elements: [el({ type: 'signature-field' })] },
     });
-    expect(hasDocusealSignature(c)).toBe(true);
+    expect(hasSignatureField(c)).toBe(true);
   });
 
   it('detects a field nested in a group', () => {
     const group = el({
       type: 'conditional',
-      props: { isGroup: true, children: [el({ type: 'docuseal-signature', id: 'inner' })] },
+      props: { isGroup: true, children: [el({ type: 'signature-field', id: 'inner' })] },
     });
-    expect(hasDocusealSignature(canvas([page([group])]))).toBe(true);
+    expect(hasSignatureField(canvas([page([group])]))).toBe(true);
   });
 });
 
-describe('findDocusealSignaturePlacement', () => {
+describe('findSignatureField', () => {
   it('returns the 1-based page number of the field', () => {
     const c = canvas([
       page([el({ type: 'text' })], { id: 'p1' }),
-      page([el({ type: 'docuseal-signature', id: 'sig' })], { id: 'p2' }),
+      page([el({ type: 'signature-field', id: 'sig' })], { id: 'p2' }),
     ]);
-    const placement = findDocusealSignaturePlacement(c);
+    const placement = findSignatureField(c);
     expect(placement?.element.id).toBe('sig');
     expect(placement?.pageNumber).toBe(2);
   });
 
   it('returns null when there is no top-level field', () => {
-    expect(findDocusealSignaturePlacement(canvas([page([el({ type: 'text' })])]))).toBeNull();
+    expect(findSignatureField(canvas([page([el({ type: 'text' })])]))).toBeNull();
   });
 });
 
@@ -92,11 +92,11 @@ describe('canvasPageSizePx', () => {
   });
 });
 
-describe('toDocusealArea', () => {
+describe('toSignatureArea', () => {
   it('translates element coords (offset by margins) into 0..1 page fractions', () => {
-    const p = page([el({ type: 'docuseal-signature', x: 100, y: 200, w: 180, h: 70 })]);
-    const placement = findDocusealSignaturePlacement(canvas([p]))!;
-    const area = toDocusealArea(placement);
+    const p = page([el({ type: 'signature-field', x: 100, y: 200, w: 180, h: 70 })]);
+    const placement = findSignatureField(canvas([p]))!;
+    const area = toSignatureArea(placement);
     expect(area.x).toBeCloseTo((36 + 100) / 595.28, 5);
     expect(area.y).toBeCloseTo((36 + 200) / 841.89, 5);
     expect(area.w).toBeCloseTo(180 / 595.28, 5);
@@ -105,8 +105,8 @@ describe('toDocusealArea', () => {
   });
 
   it('clamps fractions into [0, 1]', () => {
-    const p = page([el({ type: 'docuseal-signature', x: 5000, y: 5000, w: 5000, h: 5000 })]);
-    const area = toDocusealArea(findDocusealSignaturePlacement(canvas([p]))!);
+    const p = page([el({ type: 'signature-field', x: 5000, y: 5000, w: 5000, h: 5000 })]);
+    const area = toSignatureArea(findSignatureField(canvas([p]))!);
     for (const v of [area.x, area.y, area.w, area.h]) {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);

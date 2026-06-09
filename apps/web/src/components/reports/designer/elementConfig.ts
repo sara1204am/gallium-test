@@ -81,12 +81,12 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     w: 180, h: 70,
   },
   {
-    // Interactive DocuSeal signature field. Its presence on the canvas turns on
-    // the template's requiresDocusealSignature flag at save, and its position is
-    // translated into the DocuSeal field area at generation. Only one allowed.
-    type: 'docuseal-signature',
-    label: 'Firma DocuSeal',
-    description: 'Campo de firma electrónica (DocuSeal). Solo uno por plantilla.',
+    // Native interactive signature field. Its presence on the canvas turns on
+    // the template's requiresInteractiveSignature flag at save, and its position is
+    // translated into the signature field area at generation. Only one allowed.
+    type: 'signature-field',
+    label: 'Campo de firma',
+    description: 'Campo de firma electrónica interactivo. Solo uno por plantilla.',
     icon: 'pi pi-verified',
     defaultProps: { signerRole: '', required: true },
     w: 200, h: 80,

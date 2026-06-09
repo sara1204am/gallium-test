@@ -29,13 +29,13 @@ export { renderCanvasHtml } from './reports/backend-html-renderer';
 export type { RenderCanvasHtmlOptions } from './reports/backend-html-renderer';
 export {
   flattenCanvasElements,
-  hasDocusealSignature,
-  findDocusealSignaturePlacement,
+  hasSignatureField,
+  findSignatureField,
   canvasPageSizePx,
-  toDocusealArea,
+  toSignatureArea,
   PAGE_SIZES_PT,
 } from './reports/canvas-elements';
-export type { DocusealSignaturePlacement, DocusealArea } from './reports/canvas-elements';
+export type { SignatureFieldPlacement, SignatureArea } from './reports/canvas-elements';
 export {
   resolvePath,
   interpolateTokens,

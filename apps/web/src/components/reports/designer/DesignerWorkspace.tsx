@@ -6,7 +6,7 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
-import { hasDocusealSignature } from '@ga10/shared';
+import { hasSignatureField } from '@ga10/shared';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
@@ -78,9 +78,9 @@ export function DesignerWorkspace({
   const [showDataSidebar, setShowDataSidebar] = useState(false);
   const [datasources, setDatasources] = useState<Datasource[]>(initialDatasources);
   const [propertiesFirstRender, setPropertiesFirstRender] = useState(true);
-  // The interactive DocuSeal signature field is unique per template; its presence
-  // is the single source of truth for requiresDocusealSignature (derived at save).
-  const signaturePlaced = useMemo(() => hasDocusealSignature(canvasState), [canvasState]);
+  // The interactive native signature field is unique per template; its presence
+  // is the single source of truth for requiresInteractiveSignature (derived at save).
+  const signaturePlaced = useMemo(() => hasSignatureField(canvasState), [canvasState]);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -321,7 +321,7 @@ export function DesignerWorkspace({
                   onZoomChange={setZoom}
                   activeZone={activeZone}
                   onDropNewElement={(element: CanvasElement, pageId: string) => {
-                    if (element.type === 'docuseal-signature' && signaturePlaced) {
+                    if (element.type === 'signature-field' && signaturePlaced) {
                       notifySignatureBlocked();
                       return;
                     }

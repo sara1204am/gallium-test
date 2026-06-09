@@ -1,7 +1,7 @@
 import { Worker } from 'bullmq';
 import crypto from 'node:crypto';
 import puppeteer from 'puppeteer';
-import { renderCanvasHtml, findDocusealSignaturePlacement, toDocusealArea, canvasPageSizePx } from '@ga10/shared';
+import { renderCanvasHtml, findSignatureField, toSignatureArea, canvasPageSizePx } from '@ga10/shared';
 import type { CanvasState } from '@ga10/shared';
 import { redis } from '../redis';
 import { logger } from '../logger';
@@ -82,7 +82,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       // both the PDF page sizing (WYSIWYG so the overlay lands correctly) and the
       // DocuSeal field area sent at submission.
       const docusealPlacement = eff.requiresDocusealSignature
-        ? findDocusealSignaturePlacement(canvas)
+        ? findSignatureField(canvas)
         : null;
 
       let fileBuffer: Buffer;
@@ -206,7 +206,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           // with no placed field (submission then has no signature widget).
           signatureField: docusealPlacement
             ? {
-                area: toDocusealArea(docusealPlacement),
+                area: toSignatureArea(docusealPlacement),
                 role: String(docusealPlacement.element.props?.['signerRole'] ?? ''),
                 required: docusealPlacement.element.props?.['required'] !== false,
               }

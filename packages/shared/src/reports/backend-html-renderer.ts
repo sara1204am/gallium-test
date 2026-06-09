@@ -561,10 +561,10 @@ function elementToHtml(
       return `<div style="${css};border:1px solid #000000">${nameHtml}<span style="position:absolute;bottom:2px;left:2px;font-size:8px;color:#666666">${escapeHtml(label)}</span></div>`;
     }
 
-    case 'docuseal-signature': {
-      // Interactive DocuSeal signature field. The actual widget is overlaid by
-      // DocuSeal on its hosted signing page; in the rendered PDF we draw a dashed
-      // box at the same x/y/w/h so the printed placeholder matches the overlay.
+    case 'signature-field': {
+      // Interactive native signature field. The actual widget is overlaid by the
+      // inline signing layer; in the rendered PDF we draw a dashed box at the same
+      // x/y/w/h so the printed placeholder matches the overlay.
       const role = String(el.props['signerRole'] ?? '');
       const roleHtml = role
         ? `<span style="position:absolute;bottom:2px;left:4px;font-size:8px;color:#9ca3af">${escapeHtml(role)}</span>`

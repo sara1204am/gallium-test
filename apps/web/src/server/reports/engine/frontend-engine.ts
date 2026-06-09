@@ -328,10 +328,10 @@ async function renderElement(
       );
     }
 
-    case 'docuseal-signature': {
-      // Placeholder box for the interactive DocuSeal field — matches the dashed
-      // marker DocuSeal overlays on its signing page (the real widget is added
-      // server-side at submission, not here).
+    case 'signature-field': {
+      // Placeholder box for the interactive native signature field — matches the
+      // dashed marker the inline signing layer overlays (the real widget is added
+      // when the report is signed, not here).
       const role = String(el.props['signerRole'] ?? '');
       return React.createElement(
         View,

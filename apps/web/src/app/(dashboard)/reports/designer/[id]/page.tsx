@@ -7,7 +7,7 @@ import { prisma } from '@/server/prisma';
 import { enforceForUser } from '@/server/auth/acl';
 import { ForbiddenError } from '@/server/http/errors';
 import type { CanvasState, Datasource, ParameterDef } from '@ga10/shared';
-import { hasDocusealSignature } from '@ga10/shared';
+import { hasSignatureField } from '@ga10/shared';
 import { effectiveTemplateParameters } from '@/server/reports/template-parameters';
 import { publishTemplateVersion } from '@/server/reports/publish-template';
 import { DesignerWorkspace } from '@/components/reports/designer/DesignerWorkspace';
@@ -113,7 +113,7 @@ export default async function DesignerPage(props: {
         canvasJson:  state as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['canvasJson'],
         datasources: datasources as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['datasources'],
         parameters:  parameters as unknown as Parameters<typeof prisma.reportTemplate.update>[0]['data']['parameters'],
-        requiresDocusealSignature: hasDocusealSignature(state),
+        requiresInteractiveSignature: hasSignatureField(state),
         updatedAt:   Date.now() / 1000,
       },
     });

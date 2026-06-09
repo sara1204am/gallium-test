@@ -13,7 +13,7 @@ const ELEMENT_LABEL_KEY: Record<string, string> = {
   qr: 'elementQr',
   barcode: 'elementBarcode',
   signature: 'elementSignature',
-  'docuseal-signature': 'elementDocusealSignature',
+  'signature-field': 'elementDocusealSignature',
   'page-number': 'elementPageNumber',
   subreport: 'elementSubreport',
   shape: 'elementShape',
@@ -24,7 +24,7 @@ export const DRAG_DATA_KEY = 'application/report-element';
 interface Props {
   pageId: string;
   dispatch: React.Dispatch<CanvasAction>;
-  /** True when a DocuSeal signature field is already placed — its palette entry
+  /** True when a signature field is already placed — its palette entry
    *  is then disabled (only one per template). */
   signaturePlaced?: boolean;
   /** Called when the user tries to add a second signature field (for a toast). */
@@ -247,7 +247,7 @@ export function ComponentPalette({ pageId, dispatch, signaturePlaced = false, on
   const t = useTranslations('reports.designer.palette');
 
   function isDisabled(et: ElementTypeConfig): boolean {
-    return et.type === 'docuseal-signature' && signaturePlaced;
+    return et.type === 'signature-field' && signaturePlaced;
   }
   // Start expanded=true so SSR and initial client render match, then sync from localStorage.
   const [expanded, setExpanded] = useState(true);

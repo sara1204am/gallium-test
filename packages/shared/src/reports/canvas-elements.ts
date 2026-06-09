@@ -1,18 +1,18 @@
-// Helpers for locating the interactive DocuSeal signature field in a canvas.
+// Helpers for locating the interactive native signature field in a canvas.
 //
 // Shared single source of truth for three callers that must agree:
 //   - the designer reducer (enforces "only one per template"),
-//   - the template save path (derives requiresDocusealSignature from presence),
-//   - the worker (translates the field's position into a DocuSeal field area).
+//   - the template save path (derives requiresInteractiveSignature from presence),
+//   - the worker (translates the field's position into a signature field area).
 
 import type { CanvasElement, CanvasPage, CanvasState, PageSize } from '../types/reports';
 
-const DOCUSEAL_SIGNATURE: CanvasElement['type'] = 'docuseal-signature';
+const SIGNATURE_FIELD: CanvasElement['type'] = 'signature-field';
 
 // Portrait page dimensions in points, used as the px size of the rendered page
 // container (see backend-html-renderer's `.report-page`). Landscape swaps them.
 // Single source of truth: the HTML renderer imports this so element coordinates
-// and DocuSeal field areas share the exact same page box.
+// and signature field areas share the exact same page box.
 export const PAGE_SIZES_PT: Record<PageSize, [number, number]> = {
   A3: [841.89, 1190.55],
   A4: [595.28, 841.89],
@@ -47,42 +47,42 @@ export function flattenCanvasElements(canvas: CanvasState): CanvasElement[] {
   return flatten([...pageElements, ...zoneElements]);
 }
 
-/** True when the canvas contains at least one interactive DocuSeal signature
+/** True when the canvas contains at least one interactive native signature
  *  field (anywhere: page, zone, or inside a group). */
-export function hasDocusealSignature(canvas: CanvasState): boolean {
-  return flattenCanvasElements(canvas).some((el) => el.type === DOCUSEAL_SIGNATURE);
+export function hasSignatureField(canvas: CanvasState): boolean {
+  return flattenCanvasElements(canvas).some((el) => el.type === SIGNATURE_FIELD);
 }
 
-export interface DocusealSignaturePlacement {
+export interface SignatureFieldPlacement {
   element: CanvasElement;
   page: CanvasPage;
-  /** 1-based index of the page the field sits on (DocuSeal `areas.page`). */
+  /** 1-based index of the page the field sits on. */
   pageNumber: number;
   /** Height (pt) of the reserved header band the renderers push the body down by,
-   *  so the DocuSeal area lands on the same spot as the printed placeholder. 0
+   *  so the signature area lands on the same spot as the printed placeholder. 0
    *  when no header is enabled. */
   headerOffset: number;
 }
 
-/** Locate the DocuSeal signature field for coordinate extraction. Only top-level
+/** Locate the native signature field for coordinate extraction. Only top-level
  *  page elements are considered (a field nested in a group or placed in a shared
  *  header/footer zone has no single resolvable page position, so it is skipped
- *  for area extraction even though `hasDocusealSignature` still counts it). */
-export function findDocusealSignaturePlacement(
+ *  for area extraction even though `hasSignatureField` still counts it). */
+export function findSignatureField(
   canvas: CanvasState,
-): DocusealSignaturePlacement | null {
+): SignatureFieldPlacement | null {
   const headerOffset = canvas.header && canvas.header.enabled !== false ? canvas.header.height ?? 40 : 0;
   for (let i = 0; i < canvas.pages.length; i++) {
     const page = canvas.pages[i]!;
-    const element = page.elements.find((el) => el.type === DOCUSEAL_SIGNATURE);
+    const element = page.elements.find((el) => el.type === SIGNATURE_FIELD);
     if (element) return { element, page, pageNumber: i + 1, headerOffset };
   }
   return null;
 }
 
-/** A DocuSeal `areas[]` entry: x/y/w/h as fractions (0..1) of the page box,
+/** A signature field area entry: x/y/w/h as fractions (0..1) of the page box,
  *  top-left origin, with the 1-based page number. */
-export interface DocusealArea {
+export interface SignatureArea {
   x: number;
   y: number;
   w: number;
@@ -92,11 +92,11 @@ export interface DocusealArea {
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
-/** Translate a placed signature field into a DocuSeal field area. Element
+/** Translate a placed signature field into a signature field area. Element
  *  coordinates are relative to the page's content box (inset by the margins),
  *  so the on-page position is `margin + element offset`; dividing by the page
- *  box size yields the 0..1 fraction DocuSeal expects. */
-export function toDocusealArea(placement: DocusealSignaturePlacement): DocusealArea {
+ *  box size yields the 0..1 fraction the signing layer expects. */
+export function toSignatureArea(placement: SignatureFieldPlacement): SignatureArea {
   const { element, page, pageNumber, headerOffset } = placement;
   const { width, height } = canvasPageSizePx(page);
   const ml = page.margins?.left ?? 0;

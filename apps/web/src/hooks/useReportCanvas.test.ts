@@ -112,16 +112,16 @@ describe('useReportCanvas — undo/selection (C-11)', () => {
 });
 
 function sigEl(id: string): CanvasElement {
-  return { id, type: 'docuseal-signature', x: 0, y: 0, w: 180, h: 70, locked: false, visible: true, props: {} };
+  return { id, type: 'signature-field', x: 0, y: 0, w: 180, h: 70, locked: false, visible: true, props: {} };
 }
 
-describe('useReportCanvas — DocuSeal signature is unique', () => {
-  it('ADD_ELEMENT ignores a second docuseal-signature', () => {
+describe('useReportCanvas — signature field is unique', () => {
+  it('ADD_ELEMENT ignores a second signature-field', () => {
     const { result } = renderHook(() => useReportCanvas());
     const pageId = result.current.canvasState.pages[0]!.id;
     act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s1') }));
     act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s2') }));
-    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'docuseal-signature');
+    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'signature-field');
     expect(sigs.map((e) => e.id)).toEqual(['s1']);
   });
 
@@ -130,7 +130,7 @@ describe('useReportCanvas — DocuSeal signature is unique', () => {
     const pageId = result.current.canvasState.pages[0]!.id;
     act(() => result.current.dispatch({ type: 'ADD_ELEMENT', pageId, element: sigEl('s1') }));
     act(() => result.current.dispatch({ type: 'DUPLICATE_ELEMENT', pageId, elementId: 's1' }));
-    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'docuseal-signature');
+    const sigs = result.current.canvasState.pages[0]!.elements.filter((e) => e.type === 'signature-field');
     expect(sigs).toHaveLength(1);
   });
 });

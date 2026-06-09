@@ -1,4 +1,4 @@
-import type { DocusealArea } from '@ga10/shared';
+import type { SignatureArea } from '@ga10/shared';
 import { prisma } from '../../prisma';
 import { logger } from '../../logger';
 import { hub } from '../../ws/hub';
@@ -6,7 +6,7 @@ import { env } from '../../env';
 import { createSubmissionFromPdf } from './client';
 
 export interface SignatureFieldInput {
-  area: DocusealArea;
+  area: SignatureArea;
   role: string;
   required: boolean;
 }

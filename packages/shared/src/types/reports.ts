@@ -17,8 +17,8 @@ export type ElementType =
   | 'chart'
   | 'qr'
   | 'signature'
-  | 'docuseal-signature' // interactive DocuSeal signature field — its placement
-                         // drives requiresDocusealSignature + the DocuSeal field area
+  | 'signature-field' // native interactive signature field — its placement
+                      // drives requiresInteractiveSignature + the signature field area
   | 'page-number'
   | 'image'
   | 'shape'

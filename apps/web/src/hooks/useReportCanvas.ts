@@ -9,7 +9,7 @@ import type {
   PageSize,
   PageOrientation,
 } from '@ga10/shared';
-import { hasDocusealSignature } from '@ga10/shared';
+import { hasSignatureField } from '@ga10/shared';
 
 // ─── Config types (UI-only, not persisted) ────────────────────────────────────
 
@@ -218,9 +218,9 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
     }
 
     case 'ADD_ELEMENT': {
-      // Only one DocuSeal signature field per template — a second add is a no-op
+      // Only one signature field per template — a second add is a no-op
       // (the palette/drop handlers surface the toast).
-      if (action.element.type === 'docuseal-signature' && hasDocusealSignature(present)) return state;
+      if (action.element.type === 'signature-field' && hasSignatureField(present)) return state;
       const zone = zoneFromPageId(action.pageId);
       if (zone) return pushHistory(state, mapZoneElements(present, zone, (els) => [...els, action.element]));
       return pushHistory(state, mapElements(present, action.pageId, (els) => [...els, action.element]));
@@ -277,7 +277,7 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       const src = page?.elements.find((e) => e.id === action.elementId);
       if (!src) return state;
       // The signature field is unique — duplicating it is a no-op (one already exists).
-      if (src.type === 'docuseal-signature') return state;
+      if (src.type === 'signature-field') return state;
       const copy: CanvasElement = { ...src, id: uuid(), x: src.x + 16, y: src.y + 16 };
       return pushHistory(
         state,
@@ -465,10 +465,10 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
 
     case 'PASTE_ELEMENTS': {
       if (!state.clipboard?.length) return state;
-      // Never paste a second DocuSeal signature field if one already exists.
-      const dropSignature = hasDocusealSignature(present);
+      // Never paste a second signature field if one already exists.
+      const dropSignature = hasSignatureField(present);
       const copies = state.clipboard
-        .filter((el) => !(dropSignature && el.type === 'docuseal-signature'))
+        .filter((el) => !(dropSignature && el.type === 'signature-field'))
         .map((el) => ({
           ...el,
           id: uuid(),
