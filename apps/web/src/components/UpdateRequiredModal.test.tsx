@@ -67,13 +67,13 @@ describe('UpdateRequiredModal', () => {
 
   it('renders nothing until show_update_required is received', () => {
     renderModal();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows the blocking alertdialog with a 30 s countdown on the SW message', () => {
     renderModal();
     act(() => emitShowUpdateRequired());
-    const dialog = screen.getByRole('alertdialog');
+    const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.textContent).toContain(en.pwa.updateRequired.title);
     // Countdown starts at 30.

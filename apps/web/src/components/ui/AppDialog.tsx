@@ -7,6 +7,7 @@ export interface AppDialogProps {
   visible: boolean;
   onHide: () => void;
   header?: ReactNode;
+  footer?: ReactNode;
   hideHeader?: boolean;
   draggable?: boolean;
   resizable?: boolean;
@@ -30,6 +31,7 @@ export function AppDialog({
   visible,
   onHide,
   header,
+  footer,
   hideHeader,
   draggable = true,
   resizable = true,
@@ -59,6 +61,7 @@ export function AppDialog({
       visible={visible}
       onHide={onHide}
       header={hideHeader ? undefined : header}
+      footer={footer}
       showHeader={!hideHeader}
       modal={modal}
       closable={closable}
