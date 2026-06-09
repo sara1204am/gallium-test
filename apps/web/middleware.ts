@@ -109,7 +109,13 @@ export async function middleware(req: NextRequest) {
     if (isPortalPublic(pathname)) return NextResponse.next();
     const portalToken = req.cookies.get(PORTAL_COOKIE)?.value;
     const ok = portalToken ? await verifyToken(portalToken, 'portal') : false;
-    if (ok) return NextResponse.next();
+    if (ok) {
+      // Inject the current pathname so Server Component layouts can detect the
+      // active segment (e.g. to skip the onboarding redirect on /portal/onboarding).
+      const res = NextResponse.next();
+      res.headers.set('x-pathname', pathname);
+      return res;
+    }
     if (pathname.startsWith('/api/')) return apiUnauthorized();
     return loginRedirect(req, '/portal/login');
   }

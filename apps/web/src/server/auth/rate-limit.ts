@@ -264,6 +264,141 @@ export async function checkLibraryUploadRate(userId: string): Promise<void> {
   }
 }
 
+// ─── Portal v2 auth (spec §9.3) ───────────────────────────────────────────────
+// Each limiter mirrors one row of the rate-limit table. Keys are caller-chosen
+// (IP, IP+username, email, beneficiaryId) per the "Por" column. All throw a
+// 429 RateLimitError on breach so the route returns the `rate_limited` code.
+
+function throwRateLimited(rejRes: unknown, fallbackMs: number): never {
+  const r = rejRes as { msBeforeNext?: number };
+  throw new RateLimitError(Math.ceil((r.msBeforeNext ?? fallbackMs) / 1000));
+}
+
+// signup — 5/hour/IP.
+const portalSignupPerIp = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:signup-ip',
+  points: 5,
+  duration: 60 * 60,
+  blockDuration: 60 * 60,
+});
+
+export async function checkPortalSignupRate(ip: string): Promise<void> {
+  try {
+    await portalSignupPerIp.consume(ip);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 3600_000);
+  }
+}
+
+// login — 10/15min per (IP + username).
+const portalLoginPerIpUser = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:login',
+  points: 10,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
+
+export async function checkPortalLoginRate(ip: string, usernameOrEmail: string): Promise<void> {
+  try {
+    await portalLoginPerIpUser.consume(`${ip}|${usernameOrEmail.toLowerCase()}`);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 15 * 60_000);
+  }
+}
+
+// forgot-password — 3/hour/email.
+const portalForgotPerEmail = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:forgot-email',
+  points: 3,
+  duration: 60 * 60,
+  blockDuration: 60 * 60,
+});
+
+export async function checkPortalForgotPasswordRate(email: string): Promise<void> {
+  try {
+    await portalForgotPerEmail.consume(email.toLowerCase());
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 3600_000);
+  }
+}
+
+// resend-verification — 1/5min/email.
+const portalResendVerifyPerEmail = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:resend-verify',
+  points: 1,
+  duration: 5 * 60,
+  blockDuration: 5 * 60,
+});
+
+export async function checkPortalResendVerificationRate(email: string): Promise<void> {
+  try {
+    await portalResendVerifyPerEmail.consume(email.toLowerCase());
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 5 * 60_000);
+  }
+}
+
+// verify-email — 10/15min/IP.
+const portalVerifyEmailPerIp = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:verify-email-ip',
+  points: 10,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
+
+export async function checkPortalVerifyEmailRate(ip: string): Promise<void> {
+  try {
+    await portalVerifyEmailPerIp.consume(ip);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 15 * 60_000);
+  }
+}
+
+// reset-password — 5/hour/IP.
+const portalResetPasswordPerIp = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:reset-ip',
+  points: 5,
+  duration: 60 * 60,
+  blockDuration: 60 * 60,
+});
+
+export async function checkPortalResetPasswordRate(ip: string): Promise<void> {
+  try {
+    await portalResetPasswordPerIp.consume(ip);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 3600_000);
+  }
+}
+
+// change-password — 5/hour/beneficiaryId.
+const portalChangePasswordPerAccount = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:change-pw',
+  points: 5,
+  duration: 60 * 60,
+  blockDuration: 60 * 60,
+});
+
+export async function checkPortalChangePasswordRate(beneficiaryId: string): Promise<void> {
+  try {
+    await portalChangePasswordPerAccount.consume(beneficiaryId);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 3600_000);
+  }
+}
+
+// signup-with-invitation shares the per-IP signup bucket (same abuse surface:
+// scripted account creation). Spec §9.3 lists no dedicated row for it.
+export async function checkPortalInvitedSignupRate(ip: string): Promise<void> {
+  return checkPortalSignupRate(ip);
+}
+
 // ─── QuickLink public surface ─────────────────────────────────────────────────
 // Unauthenticated traffic can hit /library/ql/[slug] and
 // /api/library/ql/[slug]/download without a session cookie, so we rate-limit

@@ -970,7 +970,8 @@
       "actions": {
         "download": "تنزيل",
         "delete": "حذف",
-        "restore": "استعادة"
+        "restore": "استعادة",
+        "edit": "[TODO] Edit"
       },
       "errors": {
         "loadFailed": "فشل التحميل.",
@@ -981,7 +982,9 @@
         "writeDenied": "ليس لديك صلاحية تعديل هذا المستند.",
         "uploadFailed": "فشل الرفع أثناء النقل. حاول مرة أخرى.",
         "uploadNotFound": "لم يعثر الخادم على الملف المرفوع. حاول مرة أخرى.",
-        "unknown": "خطأ غير معروف."
+        "unknown": "خطأ غير معروف.",
+        "updateFailed": "[TODO] Could not save changes.",
+        "versionFailed": "[TODO] Could not upload the new version."
       },
       "detail": {
         "notFound": "المستند غير موجود.",
@@ -1018,6 +1021,10 @@
           "entity": "[TODO] Attached to",
           "created": "[TODO] Uploaded",
           "tags": "[TODO] Tags"
+        },
+        "tabs": {
+          "details": "[TODO] Details",
+          "history": "[TODO] History"
         }
       },
       "upload": {
@@ -1047,6 +1054,18 @@
         "errors": {
           "fileRequired": "[TODO] Please pick a file first."
         }
+      },
+      "history": {
+        "empty": "[TODO] No previous versions.",
+        "version": "[TODO] v{n}",
+        "current": "[TODO] Current",
+        "download": "[TODO] Download this version"
+      },
+      "edit": {
+        "dialogTitle": "[TODO] Edit document",
+        "submit": "[TODO] Save",
+        "replaceFileLabel": "[TODO] Replace file (new version)",
+        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
       }
     },
     "forms": {
@@ -3933,6 +3952,163 @@
       "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
       "sessionExpired": "[TODO] Your session has expired. Sign in again.",
       "network": "[TODO] Could not connect. Try again."
+    },
+    "auth": {
+      "login": {
+        "heading": "[TODO] Welcome back",
+        "subheading": "[TODO] Sign in to your beneficiary portal.",
+        "usernameOrEmail": "[TODO] Username or email",
+        "usernameOrEmailPlaceholder": "[TODO] you@example.com",
+        "password": "[TODO] Password",
+        "passwordPlaceholder": "[TODO] Enter your password",
+        "rememberMe": "[TODO] Remember me",
+        "forgotPassword": "[TODO] Forgot password?",
+        "signIn": "[TODO] Sign in",
+        "signingIn": "[TODO] Signing in…",
+        "noAccount": "[TODO] New here?",
+        "createAccount": "[TODO] Create an account",
+        "showPassword": "[TODO] Show password",
+        "hidePassword": "[TODO] Hide password",
+        "errorInvalidCredentials": "[TODO] Incorrect username or password. Please try again.",
+        "errorAccountLocked": "[TODO] Account locked after multiple failed attempts. Try again in 30 minutes, or reset your password.",
+        "errorEmailNotVerified": "[TODO] Please verify your email address before signing in. Check your inbox for the verification link.",
+        "errorAccountSuspended": "[TODO] Your account has been suspended. Please contact staff.",
+        "errorRateLimited": "[TODO] Too many attempts. Please wait a few minutes before trying again.",
+        "errorNetwork": "[TODO] Could not connect to the server. Please check your connection.",
+        "errorGeneric": "[TODO] Something went wrong. Please try again."
+      },
+      "signup": {
+        "heading": "[TODO] Create your account",
+        "subheading": "[TODO] Join the Gallium beneficiary portal.",
+        "firstName": "[TODO] First name",
+        "lastName": "[TODO] Last name",
+        "email": "[TODO] Email",
+        "username": "[TODO] Username",
+        "usernameHint": "[TODO] 3–50 characters · letters, numbers, . _ -",
+        "usernamePlaceholder": "[TODO] choose a username",
+        "password": "[TODO] Password",
+        "passwordPlaceholder": "[TODO] At least 10 characters",
+        "confirmPassword": "[TODO] Confirm password",
+        "language": "[TODO] Language",
+        "iAgree": "[TODO] I agree to the",
+        "terms": "[TODO] Terms",
+        "and": "[TODO] and",
+        "privacy": "[TODO] Privacy policy",
+        "createAccount": "[TODO] Create account",
+        "creating": "[TODO] Creating…",
+        "alreadyHaveAccount": "[TODO] Already have an account?",
+        "signIn": "[TODO] Sign in",
+        "pwWeak": "[TODO] Weak",
+        "pwFair": "[TODO] Fair",
+        "pwGood": "[TODO] Good",
+        "pwStrong": "[TODO] Strong",
+        "errorEmailTaken": "[TODO] This email is already registered. Try signing in instead.",
+        "errorUsernameTaken": "[TODO] That username is already taken. Please choose another.",
+        "errorRateLimited": "[TODO] Too many requests. Please try again in a few minutes.",
+        "errorNetwork": "[TODO] Could not connect to the server. Please check your connection.",
+        "errorGeneric": "[TODO] Something went wrong. Please try again."
+      },
+      "checkEmail": {
+        "heading": "[TODO] Check your email",
+        "body": "[TODO] We sent a verification link to",
+        "linkValid": "[TODO] Click it to activate your account. The link is valid for 24 hours.",
+        "goToSignIn": "[TODO] Go to sign in",
+        "back": "[TODO] Back",
+        "didntGet": "[TODO] Didn't get it?",
+        "resend": "[TODO] Resend email",
+        "resending": "[TODO] Sending…",
+        "resendSent": "[TODO] We've sent a new verification email. Check your inbox.",
+        "resendSentShort": "[TODO] Sent!",
+        "resendError": "[TODO] Could not resend. Please try again in a few minutes."
+      },
+      "verifyEmail": {
+        "checking": "[TODO] Verifying your email…",
+        "pleaseWait": "[TODO] Please wait while we confirm your email address.",
+        "successHeading": "[TODO] Email verified!",
+        "successBody": "[TODO] Your account is now active. You can sign in and complete your welcome setup.",
+        "goToSignIn": "[TODO] Go to sign in",
+        "errorHeading": "[TODO] Verification failed",
+        "errorExpired": "[TODO] This verification link has expired. Please request a new one.",
+        "errorInvalid": "[TODO] This verification link is invalid. Please request a new one.",
+        "errorAlreadyVerified": "[TODO] Your email has already been verified. You can sign in.",
+        "errorGeneric": "[TODO] Something went wrong. Please try again or request a new link.",
+        "resendLink": "[TODO] Resend verification email",
+        "resentLabel": "[TODO] Email sent!",
+        "backToLogin": "[TODO] Back to sign in"
+      },
+      "invited": {
+        "heading": "[TODO] Complete your account",
+        "subheading": "[TODO] Your invitation is ready. Just choose a username and password.",
+        "infoBanner": "[TODO] You’re using an invitation from your caseworker. Identity fields are managed by staff.",
+        "invalidCode": "[TODO] Invitation not found",
+        "invalidCodeBody": "[TODO] This invitation link is invalid or has expired. Please ask your caseworker to send a new one.",
+        "continue": "[TODO] Continue",
+        "continuing": "[TODO] Continuing…",
+        "backToLogin": "[TODO] Back to sign in",
+        "errorUsernameTaken": "[TODO] That username is already taken. Please choose another."
+      },
+      "forgotPassword": {
+        "heading": "[TODO] Forgot password?",
+        "subheading": "[TODO] Enter your email and we’ll send you a link to reset your password.",
+        "email": "[TODO] Email",
+        "sendLink": "[TODO] Send reset link",
+        "sending": "[TODO] Sending…",
+        "backToSignIn": "[TODO] Back to sign in",
+        "sentHeading": "[TODO] Reset link sent",
+        "sentBody": "[TODO] If an account exists for that email, we’ve sent a password reset link valid for 1 hour."
+      },
+      "resetPassword": {
+        "heading": "[TODO] Set a new password",
+        "subheading": "[TODO] Choose a strong password. You’ll be signed out of all devices.",
+        "newPassword": "[TODO] New password",
+        "confirmPassword": "[TODO] Confirm password",
+        "updatePassword": "[TODO] Update password",
+        "updating": "[TODO] Updating…",
+        "successHeading": "[TODO] Password updated",
+        "successBody": "[TODO] Your password has been updated. Please sign in again.",
+        "successToastTitle": "[TODO] Password updated",
+        "successToastBody": "[TODO] Please sign in again.",
+        "goToSignIn": "[TODO] Go to sign in",
+        "errorHeading": "[TODO] Link invalid",
+        "errorInvalid": "[TODO] This reset link is missing or invalid. Please request a new one.",
+        "errorExpired": "[TODO] This reset link has expired. Please request a new one.",
+        "requestNewLink": "[TODO] Request a new link"
+      }
+    },
+    "nav": {
+      "dashboard": "[TODO] Dashboard",
+      "forms": "[TODO] Forms",
+      "documents": "[TODO] Documents",
+      "library": "[TODO] Library",
+      "calendar": "[TODO] Calendar",
+      "certificates": "[TODO] Certificates",
+      "help": "[TODO] Help",
+      "security": "[TODO] Security",
+      "settings": "[TODO] Settings",
+      "logout": "[TODO] Log out"
+    },
+    "onboarding": {
+      "title": "[TODO] Welcome! Let's set up your account",
+      "step1Title": "[TODO] Personal information",
+      "step2Title": "[TODO] Your address",
+      "step3Title": "[TODO] Emergency contacts",
+      "next": "[TODO] Next",
+      "back": "[TODO] Back",
+      "complete": "[TODO] Complete setup",
+      "skip": "[TODO] Skip this step",
+      "addContact": "[TODO] Add another contact",
+      "firstName": "[TODO] First name",
+      "lastName": "[TODO] Last name",
+      "phone": "[TODO] Phone number",
+      "occupation": "[TODO] Occupation",
+      "street": "[TODO] Street address",
+      "city": "[TODO] City",
+      "state": "[TODO] State / Province",
+      "postalCode": "[TODO] Postal code",
+      "country": "[TODO] Country",
+      "contactName": "[TODO] Contact name",
+      "contactPhone": "[TODO] Contact phone",
+      "contactRelationship": "[TODO] Relationship"
     }
   },
   "admin": {
@@ -7367,7 +7543,8 @@
         "restartButton": "إعادة التشغيل",
         "restartOnboardingDescription": "يعرض معالج الإعداد مرة أخرى.",
         "restartOnboardingTitle": "إعادة بدء الإعداد التعريفي",
-        "title": "الصيانة"
+        "title": "الصيانة",
+        "insufficientRole": "[TODO] You need the admin or developer role to run the bootstrap. Switch to an admin account and try again."
       },
       "rerunConfirm": {
         "accept": "إعادة التشغيل",
@@ -7635,11 +7812,10 @@
       "dismiss": "ليس الآن",
       "iosTitle": "إضافة إلى الشاشة الرئيسية",
       "iosInstructions": "اضغط على زر المشاركة ثم اختر \"إضافة إلى الشاشة الرئيسية\".",
-      "rememberLabel": "إخفاء لمدة:",
+      "rememberLabel": "تذكيري خلال:",
       "remember": {
-        "placeholder": "اختر…",
-        "tomorrow": "غدًا",
-        "nextWeek": "الأسبوع القادم",
+        "tomorrow": "يوم واحد",
+        "nextWeek": "7 أيام",
         "never": "أبدًا"
       }
     },

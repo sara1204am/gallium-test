@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react';
+import { PortalRoot } from '@/components/portal/PortalRoot';
+import { PORTAL_MODE_INIT } from '@/components/portal/PortalThemeProvider';
 
-// Minimal shell for the beneficiary portal. No staff nav, no sidebar — the
-// portal is a small set of pages a beneficiary uses to access their own
-// records, so the chrome stays out of the way.
+// Portal layout root — wraps every (portal) route in <PortalRoot> which stamps
+// `.portal-root` + `data-portal-mode` so the portal.css token layer is active.
+// The inline blocking script avoids a flash before hydration.
 export default function PortalLayout({ children }: { children: ReactNode }) {
   return (
-    <div style={{ minHeight: '100vh', background: '#f9fafb' }}>{children}</div>
+    <>
+      {/* Stamp the portal mode before paint (FOUC avoidance). */}
+      <script
+        dangerouslySetInnerHTML={{ __html: PORTAL_MODE_INIT }}
+        suppressHydrationWarning
+      />
+      <PortalRoot style={{ minHeight: '100vh' }}>{children}</PortalRoot>
+    </>
   );
 }
