@@ -58,7 +58,7 @@ async function persistSigned(
   }
 
   await prisma.reportSignature.update({
-    where: { submissionId: sig.submissionId },
+    where: { generatedReportId: sig.generatedReportId },
     data: {
       status: 'signed',
       signedFilePath: signedKey,
@@ -144,7 +144,7 @@ async function fetchSubmission(submissionId: string): Promise<DocusealSubmission
 // next poll (or the webhook) to resolve.
 export async function reconcileSignature(generatedReportId: string): Promise<void> {
   const sig = await prisma.reportSignature.findUnique({ where: { generatedReportId } });
-  if (!sig || TERMINAL.has(sig.status)) return;
+  if (!sig || TERMINAL.has(sig.status) || !sig.submissionId) return;
 
   const sub = await fetchSubmission(sig.submissionId);
   if (!sub) return;
@@ -184,7 +184,7 @@ export async function getSignatureStatus(
     sig = (await prisma.reportSignature.findUnique({ where: { generatedReportId } })) ?? sig;
   }
 
-  const dto: SignatureStatusDto = { status: sig.status, signUrl: sig.signUrl };
+  const dto: SignatureStatusDto = { status: sig.status, signUrl: sig.signUrl ?? '' };
   if (sig.signedFilePath) dto.signedDownloadUrl = await storage.presign(sig.signedFilePath, 'get', PRESIGN_TTL_SEC);
   if (sig.auditLogPath) dto.auditDownloadUrl = await storage.presign(sig.auditLogPath, 'get', PRESIGN_TTL_SEC);
   return dto;

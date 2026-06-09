@@ -2634,6 +2634,7 @@ model ReportTemplate {
   // public /verify page; 'confirm' only confirms the signature without exposing it.
   verifyMode                String   @default("preview") @map("verify_mode") @db.VarChar(20)
   requiresDocusealSignature Boolean  @default(false) @map("requires_docuseal_signature")
+  requiresInteractiveSignature Boolean @default(false) @map("requires_interactive_signature")
   engine                    String   @default("auto") @db.VarChar(20)
   canvasJson                Json     @map("canvas_json")
   datasources               Json
@@ -2729,11 +2730,12 @@ model ReportSignature {
   id                String    @id @default(uuid()) @db.VarChar(50)
   generatedReportId String    @unique @map("generated_report_id") @db.VarChar(50)
   templateId        String    @map("template_id") @db.VarChar(50)
-  provider          String    @default("docuseal") @db.VarChar(30)
-  submissionId      String    @unique @map("submission_id") @db.VarChar(100)
-  submitterEmail    String    @map("submitter_email") @db.VarChar(200)
-  submitterName     String    @map("submitter_name") @db.VarChar(200)
-  signUrl           String    @map("sign_url") @db.Text
+  provider          String    @default("native") @db.VarChar(30)
+  signerUserId      String?   @map("signer_user_id") @db.VarChar(50)
+  submissionId      String?   @unique @map("submission_id") @db.VarChar(100)
+  submitterEmail    String?   @map("submitter_email") @db.VarChar(200)
+  submitterName     String?   @map("submitter_name") @db.VarChar(200)
+  signUrl           String?   @map("sign_url") @db.Text
   status            String    @default("pending") @db.VarChar(20)
   signedFilePath    String?   @map("signed_file_path") @db.Text
   auditLogPath      String?   @map("audit_log_path") @db.Text
