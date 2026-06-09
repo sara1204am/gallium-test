@@ -13,6 +13,7 @@ export interface AppDialogProps {
   closable?: boolean;
   modal?: boolean;
   dismissableMask?: boolean;
+  closeOnEscape?: boolean;
   blockScroll?: boolean;
   maximizable?: boolean;
   maximized?: boolean;
@@ -35,6 +36,7 @@ export function AppDialog({
   closable = true,
   modal = true,
   dismissableMask,
+  closeOnEscape,
   blockScroll = true,
   maximizable = false,
   maximized = false,
@@ -50,7 +52,7 @@ export function AppDialog({
   const canDrag = draggable && closable;
   const canResize = resizable && closable;
   const canDismissMask = dismissableMask ?? closable;
-  const canCloseOnEscape = closable;
+  const canCloseOnEscape = closeOnEscape ?? closable;
 
   return (
     <Dialog
