@@ -12,11 +12,10 @@
 // Form counts come from the workbench-forms list (grouped by component, master
 // "common-fields" rows excluded); common-field counts come from the component.
 
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import type { Toast } from 'primereact/toast';
 import type { FormEngineComponent } from '@ga10/shared';
 import { Pill } from '../ui/Pill';
 import { NewComponentDialog } from './NewComponentDialog';
@@ -25,7 +24,6 @@ export interface ComponentsSectionProps {
   components: FormEngineComponent[];
   /** Data-collection form counts keyed by component id. */
   formCounts: Record<string, number>;
-  toastRef: RefObject<Toast | null>;
 }
 
 function ComponentCard({
@@ -73,7 +71,6 @@ function ComponentCard({
 export function ComponentsSection({
   components,
   formCounts,
-  toastRef,
 }: ComponentsSectionProps) {
   const t = useTranslations('formEngine.dashboard');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -107,7 +104,6 @@ export function ComponentsSection({
       <NewComponentDialog
         visible={dialogOpen}
         onHide={() => setDialogOpen(false)}
-        toastRef={toastRef}
       />
     </section>
   );
