@@ -5075,6 +5075,45 @@
         "invalid": "Some fields are invalid. Check the form and try again.",
         "generic": "Something went wrong. Try again."
       }
+    },
+    "portalAccount": {
+      "tab": "Portal Account",
+      "activityTab": "Portal Activity",
+      "createAccount": "Create portal account",
+      "sendInvitation": "Send invitation",
+      "lockAccount": "Lock account",
+      "unlockAccount": "Unlock account",
+      "emailVerified": "Email verified",
+      "lastLogin": "Last login",
+      "onboardingComplete": "Onboarding complete",
+      "accountLocked": "Account locked",
+      "invitationHistory": "Invitation history",
+      "resendInvitation": "Resend",
+      "noInvitations": "No invitations sent yet",
+      "bulkInvite": "Send portal invitations",
+      "bulkConfirm": "Send portal invitations to {count} beneficiaries?",
+      "bulkSuccess": "Sent {sent} invitations",
+      "bulkFailed": "{failed} failed",
+      "noAccount": "No portal account",
+      "accountActive": "Portal account active",
+      "creating": "Creating…",
+      "sending": "Sending…",
+      "locking": "Locking…",
+      "unlocking": "Unlocking…",
+      "createError": "Failed to create portal account.",
+      "inviteError": "Failed to send invitation.",
+      "lockError": "Failed to lock account.",
+      "unlockError": "Failed to unlock account.",
+      "username": "Username",
+      "email": "Email address for invitation",
+      "activityPlaceholder": "Activity log coming in Phase 7",
+      "invStatusPending": "Pending",
+      "invStatusUsed": "Used",
+      "invStatusExpired": "Expired",
+      "invStatusRevoked": "Revoked",
+      "never": "Never",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "offices": {
@@ -5533,6 +5572,20 @@
       "deletionWarning": "Your account and all data will be permanently deleted after 30 days.",
       "confirmDeletion": "I understand, request deletion",
       "deletionRequested": "Deletion requested. Your account will be deleted on {date}."
+    },
+    "assistant": {
+      "title": "Assistant",
+      "placeholder": "Ask me anything about your data...",
+      "send": "Send",
+      "suggestions": {
+        "pendingForms": "What forms do I have pending?",
+        "recentDocs": "Show my recent documents",
+        "upcomingAppointments": "Any upcoming appointments?"
+      },
+      "rateLimited": "You've reached the message limit. Try again in an hour.",
+      "error": "Something went wrong. Please try again.",
+      "feedback": "Was this helpful?",
+      "feedbackThanks": "Thanks for your feedback!"
     }
   },
   "navigation": {

@@ -3928,21 +3928,16 @@
       "retry": "[TODO] Request a new link"
     },
     "dashboard": {
-      "hello": "[TODO] Hello",
-      "logout": "[TODO] Sign out",
-      "myData": "[TODO] My details",
-      "email": "[TODO] Email",
-      "birthDate": "[TODO] Date of birth",
-      "status": "[TODO] Status",
-      "myDocuments": "[TODO] My documents",
-      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
-      "sendOtp": "[TODO] Send code by SMS",
-      "otpSent": "[TODO] We've sent a code to {destination}.",
-      "otpPlaceholder": "[TODO] 123456",
-      "verifyOtp": "[TODO] Verify",
-      "verifying": "[TODO] Verifying…",
-      "noDocuments": "[TODO] No documents available.",
-      "open": "[TODO] Open"
+      "title": "[TODO] Dashboard",
+      "pendingForms": "[TODO] Pending Forms",
+      "unreadNotifications": "[TODO] Unread Notifications",
+      "upcomingEvents": "[TODO] Upcoming Events",
+      "recentDocuments": "[TODO] Recent Documents",
+      "viewAll": "[TODO] View all",
+      "noForms": "[TODO] No pending forms",
+      "noNotifications": "[TODO] No new notifications",
+      "noEvents": "[TODO] No upcoming events",
+      "noDocuments": "[TODO] No recent documents"
     },
     "errors": {
       "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
@@ -4110,18 +4105,6 @@
       "contactPhone": "[TODO] Contact phone",
       "contactRelationship": "[TODO] Relationship"
     },
-    "dashboard": {
-      "title": "[TODO] Dashboard",
-      "pendingForms": "[TODO] Pending Forms",
-      "unreadNotifications": "[TODO] Unread Notifications",
-      "upcomingEvents": "[TODO] Upcoming Events",
-      "recentDocuments": "[TODO] Recent Documents",
-      "viewAll": "[TODO] View all",
-      "noForms": "[TODO] No pending forms",
-      "noNotifications": "[TODO] No new notifications",
-      "noEvents": "[TODO] No upcoming events",
-      "noDocuments": "[TODO] No recent documents"
-    },
     "notifications": {
       "title": "[TODO] Notifications",
       "all": "[TODO] All",
@@ -4264,6 +4247,20 @@
       "deletionWarning": "[TODO] Your account and all data will be permanently deleted after 30 days.",
       "confirmDeletion": "[TODO] I understand, request deletion",
       "deletionRequested": "[TODO] Deletion requested. Your account will be deleted on {date}."
+    },
+    "assistant": {
+      "title": "[TODO] Assistant",
+      "placeholder": "[TODO] Ask me anything about your data...",
+      "send": "[TODO] Send",
+      "suggestions": {
+        "pendingForms": "[TODO] What forms do I have pending?",
+        "recentDocs": "[TODO] Show my recent documents",
+        "upcomingAppointments": "[TODO] Any upcoming appointments?"
+      },
+      "rateLimited": "[TODO] You've reached the message limit. Try again in an hour.",
+      "error": "[TODO] Something went wrong. Please try again.",
+      "feedback": "[TODO] Was this helpful?",
+      "feedbackThanks": "[TODO] Thanks for your feedback!"
     }
   },
   "navigation": {
@@ -6378,6 +6375,45 @@
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
       }
+    },
+    "portalAccount": {
+      "tab": "[TODO] Portal Account",
+      "activityTab": "[TODO] Portal Activity",
+      "createAccount": "[TODO] Create portal account",
+      "sendInvitation": "[TODO] Send invitation",
+      "lockAccount": "[TODO] Lock account",
+      "unlockAccount": "[TODO] Unlock account",
+      "emailVerified": "[TODO] Email verified",
+      "lastLogin": "[TODO] Last login",
+      "onboardingComplete": "[TODO] Onboarding complete",
+      "accountLocked": "[TODO] Account locked",
+      "invitationHistory": "[TODO] Invitation history",
+      "resendInvitation": "[TODO] Resend",
+      "noInvitations": "[TODO] No invitations sent yet",
+      "bulkInvite": "[TODO] Send portal invitations",
+      "bulkConfirm": "[TODO] Send portal invitations to {count} beneficiaries?",
+      "bulkSuccess": "[TODO] Sent {sent} invitations",
+      "bulkFailed": "[TODO] {failed} failed",
+      "noAccount": "[TODO] No portal account",
+      "accountActive": "[TODO] Portal account active",
+      "creating": "[TODO] Creating…",
+      "sending": "[TODO] Sending…",
+      "locking": "[TODO] Locking…",
+      "unlocking": "[TODO] Unlocking…",
+      "createError": "[TODO] Failed to create portal account.",
+      "inviteError": "[TODO] Failed to send invitation.",
+      "lockError": "[TODO] Failed to lock account.",
+      "unlockError": "[TODO] Failed to unlock account.",
+      "username": "[TODO] Username",
+      "email": "[TODO] Email address for invitation",
+      "activityPlaceholder": "[TODO] Activity log coming in Phase 7",
+      "invStatusPending": "[TODO] Pending",
+      "invStatusUsed": "[TODO] Used",
+      "invStatusExpired": "[TODO] Expired",
+      "invStatusRevoked": "[TODO] Revoked",
+      "never": "[TODO] Never",
+      "yes": "[TODO] Yes",
+      "no": "[TODO] No"
     }
   },
   "offices": {

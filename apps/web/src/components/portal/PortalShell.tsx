@@ -14,6 +14,7 @@ import { Dropdown, MenuItem, MenuSeparator } from './ui/Menu';
 import { usePortalUser } from '@/hooks/portal/usePortalUser';
 import { useNotifications } from '@/hooks/portal/useNotifications';
 import { portalApi } from '@/lib/api/portal-client';
+import { AssistantFab } from './AssistantFab';
 
 // ── Nav config ───────────────────────────────────────────────────────────────
 
@@ -382,6 +383,9 @@ export function PortalShell({ children }: PortalShellProps) {
 
       {/* ── Page content ── */}
       <main style={{ paddingTop: 24 }}>{children}</main>
+
+      {/* ── AI assistant FAB (suppressed on /onboarding) ── */}
+      <AssistantFab />
     </>
   );
 }

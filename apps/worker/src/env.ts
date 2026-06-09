@@ -110,6 +110,15 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  // Portal v2 lifecycle schedulers.
+  SCHEDULER_PORTAL_ANONYMIZER_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_PORTAL_FORM_DUE_NOTIFY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 // `.env` files commonly contain `KEY=` with no value, which parses to `''`

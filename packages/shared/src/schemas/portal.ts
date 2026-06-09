@@ -157,11 +157,23 @@ export const ticketReplySchema = z.object({ body: z.string().min(1).max(5000) })
 export const faqVoteSchema = z.object({ faqId: z.string().min(1), helpful: z.boolean() });
 
 // ── Assistant (read-only) ──────────────────────────────────────────────────
-export const assistantChatSchema = z.object({ message: z.string().min(1).max(5000) });
+const assistantHistoryMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().min(1).max(5000),
+});
+
+export const assistantChatSchema = z.object({
+  message: z.string().min(1).max(5000),
+  /** Conversation history (last ≤20 messages). */
+  history: z.array(assistantHistoryMessageSchema).max(20).optional().default([]),
+});
+export type AssistantChatInput = z.infer<typeof assistantChatSchema>;
+
 export const assistantFeedbackSchema = z.object({
   logId: z.string().min(1),
   feedback: z.enum(['up', 'down']),
 });
+export type AssistantFeedbackInput = z.infer<typeof assistantFeedbackSchema>;
 
 // ── Settings ────────────────────────────────────────────────────────────────
 export const PORTAL_THEME_MODES = ['light', 'dark', 'system'] as const;

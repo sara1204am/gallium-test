@@ -399,6 +399,23 @@ export async function checkPortalInvitedSignupRate(ip: string): Promise<void> {
   return checkPortalSignupRate(ip);
 }
 
+// ─── Portal assistant (read-only AI) — 30/hour/beneficiaryId ─────────────────
+const portalAssistantPerUser = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:portal:assistant',
+  points: 30,
+  duration: 60 * 60,
+  blockDuration: 60 * 60,
+});
+
+export async function checkPortalAssistantRate(beneficiaryId: string): Promise<void> {
+  try {
+    await portalAssistantPerUser.consume(beneficiaryId);
+  } catch (rejRes) {
+    throwRateLimited(rejRes, 3600_000);
+  }
+}
+
 // ─── QuickLink public surface ─────────────────────────────────────────────────
 // Unauthenticated traffic can hit /library/ql/[slug] and
 // /api/library/ql/[slug]/download without a session cookie, so we rate-limit
