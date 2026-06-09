@@ -12,6 +12,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { FormEngineProject } from '@ga10/shared';
+import { Flag } from '@/components/Flag';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Pill } from '../ui/Pill';
 import { Stat } from '../ui/Stat';
@@ -31,11 +32,10 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const t = useTranslations('formEngine.dashboard');
 
-  // Languages → uppercased codes joined with a middot ("EN · ES"). Single
-  // language shows just that code; show what the data says, never the literal.
-  const languagesLabel = project.languages
-    .map((lang) => lang.toUpperCase())
-    .join(' · ');
+  // Languages → real flag SVGs (via the `flag-icons` CSS classes), rendered
+  // through the shared <Flag /> atom so the visuals are identical to the
+  // LanguageSelector dropdown and the project form-engine editor.
+  const languages = project.languages;
 
   return (
     <section className="fe-card fe-dash-project">
@@ -53,7 +53,16 @@ export function ProjectCard({
         <p className="fe-dash-project-desc">{t('projectDescription')}</p>
       </div>
       <div className="fe-dash-stats">
-        <Stat label={t('languages')} value={languagesLabel} />
+        <Stat
+          label={t('languages')}
+          value={
+            <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+              {languages.map((code) => (
+                <Flag key={code} code={code} height={16} />
+              ))}
+            </span>
+          }
+        />
         <Stat label={t('componentsCount')} value={componentsCount} withRule />
         <Stat label={t('activeForms')} value={activeFormsCount} withRule />
       </div>

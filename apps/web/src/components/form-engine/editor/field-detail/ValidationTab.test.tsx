@@ -110,9 +110,9 @@ describe('ValidationTab — prototype parity', () => {
   it('renders one LangRow per project language for the Constraint message', () => {
     setup();
     expect(screen.getByText('Constraint message')).toBeInTheDocument();
-    // Per-language pill (uppercase).
-    expect(screen.getAllByText('EN').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('ES').length).toBeGreaterThanOrEqual(1);
+    // Per-language flag (real <img> with the code as alt text).
+    expect(screen.getAllByAltText('EN').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByAltText('ES').length).toBeGreaterThanOrEqual(1);
   });
 
   it('mirrors the Relevance ExprField inside Validation (per prototype)', () => {

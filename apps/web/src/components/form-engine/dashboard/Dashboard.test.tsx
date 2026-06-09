@@ -137,7 +137,9 @@ describe('Dashboard', () => {
     expect(screen.getByText('Gallium Forms')).toBeInTheDocument();
     expect(screen.getByText('gallium')).toBeInTheDocument();
     expect(screen.getByText('Singleton')).toBeInTheDocument();
-    expect(screen.getByText('EN · ES')).toBeInTheDocument();
+    // Languages are real <img> flag SVGs, not emojis: assert by the alt text.
+    expect(screen.getByAltText('EN')).toBeInTheDocument();
+    expect(screen.getByAltText('ES')).toBeInTheDocument();
     // Active-forms stat = forms in ready/approved status (1 of the 3).
     expect(screen.getByText('Active forms')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();

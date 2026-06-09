@@ -5,17 +5,18 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { setLocaleCookie } from '@/lib/actions/locale';
 import { setPreference } from '@/lib/api/user';
+import { Flag } from '@/components/Flag';
 
 /* ── Language catalogue ─────────────────────────────────────────────────────── */
 
 const LANGUAGES = [
-  { code: 'es', label: 'Español', flag: '🇪🇸' },
-  { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'fr', label: 'Français', flag: '🇫🇷' },
-  { code: 'pt', label: 'Português', flag: '🇵🇹' },
-  { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
-  { code: 'it', label: 'Italiano', flag: '🇮🇹' },
-  { code: 'ar', label: 'العربية', flag: '🇸🇦' },
+  { code: 'es', label: 'Español' },
+  { code: 'en', label: 'English' },
+  { code: 'fr', label: 'Français' },
+  { code: 'pt', label: 'Português' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'ar', label: 'العربية' },
 ] as const;
 
 type LangCode = (typeof LANGUAGES)[number]['code'];
@@ -79,7 +80,7 @@ export function LanguageSelector() {
   }
 
   const currentLabel = LANGUAGES.find((l) => l.code === locale)?.label ?? locale.toUpperCase();
-  const currentFlag  = LANGUAGES.find((l) => l.code === locale)?.flag ?? '🌐';
+  const currentCode = LANGUAGES.find((l) => l.code === locale)?.code ?? locale;
 
   return (
     <div ref={containerRef} className="relative">
@@ -99,7 +100,7 @@ export function LanguageSelector() {
         ].join(' ')}
       >
         <i className="pi pi-globe text-[15px] shrink-0" />
-        <span className="text-base">{currentFlag}</span>
+        <Flag code={currentCode} height={14} />
         <i className={`pi pi-chevron-down text-[10px] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -113,7 +114,7 @@ export function LanguageSelector() {
             'focus:outline-none',
           ].join(' ')}
         >
-          {LANGUAGES.map(({ code, label, flag }) => {
+          {LANGUAGES.map(({ code, label }) => {
             const active = code === locale;
             return (
               <li
@@ -138,7 +139,7 @@ export function LanguageSelector() {
                     lang={code}
                     className="flex items-center gap-2 flex-1"
                   >
-                    <span className="text-base shrink-0">{flag}</span>
+                    <Flag code={code} height={16} />
                     <span>{label}</span>
                   </span>
 

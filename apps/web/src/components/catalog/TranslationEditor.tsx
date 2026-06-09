@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { Flag } from '@/components/Flag';
 import { useCatalogTranslation, LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
 
 interface TranslationEditorProps {
@@ -98,8 +99,8 @@ export function TranslationEditor({
     return (
       <div key={locale} style={{ marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, minWidth: 60 }}>
-            {config.flag} {locale.toUpperCase()}
+          <span style={{ display: 'inline-block', minWidth: 28 }} title={config.label}>
+            <Flag code={locale} height={18} title={config.label} />
           </span>
           <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>{config.label}</span>
           <span title={statusTitle(locale)} style={{ fontSize: 14, marginLeft: 4 }}>
@@ -217,7 +218,7 @@ export function TranslationEditor({
               }}
               title={`${LOCALE_CONFIG[locale].label}${isSource ? ` (${t('editor.sourceParenthetical')})` : ''}${hasValue ? '' : ` — ${t('editor.noTranslation')}`}`}
             >
-              {LOCALE_CONFIG[locale].flag} {locale.toUpperCase()}
+              <Flag code={locale} height={14} title={LOCALE_CONFIG[locale].label} />
             </button>
           );
         })}

@@ -35,6 +35,7 @@ import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Dropdown } from 'primereact/dropdown';
 import type { WorkbenchForm } from '@ga10/shared';
+import { Flag } from '@/components/Flag';
 import { useToast } from '@/context/ToastContext';
 import {
   useWorkbenchForms,
@@ -85,7 +86,7 @@ export function Workbench() {
       toast.error('', t('analyzeFailed', { error: e.error })),
     onTranslateDone: (e) =>
       toast.success('', t('translateDone', {
-        languages: e.translatedLanguages.join(', ').toUpperCase(),
+        languages: e.translatedLanguages.map((c) => c.toUpperCase()).join(', '),
       })),
     onTranslateError: (e) =>
       toast.error('', t('translateFailed', { error: e.error })),
