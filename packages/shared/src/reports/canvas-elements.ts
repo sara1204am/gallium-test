@@ -104,7 +104,7 @@ export function toSignatureArea(placement: SignatureFieldPlacement): SignatureAr
   return {
     x: clamp01((ml + element.x) / width),
     // Body is offset down by the reserved header band in the renderers, so the
-    // printed placeholder — and therefore the DocuSeal field — sits at
+    // printed placeholder — and therefore the signature field — sits at
     // headerOffset + element.y.
     y: clamp01((mt + headerOffset + element.y) / height),
     w: clamp01(element.w / width),

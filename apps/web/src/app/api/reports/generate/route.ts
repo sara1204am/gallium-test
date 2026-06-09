@@ -150,7 +150,6 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
 
   const requiresSignature = src.requiresSignature;
-  const requiresDocusealSignature = src.requiresDocusealSignature;
   const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
   // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
@@ -163,7 +162,6 @@ export const POST = withAuth(async ({ req, claims }) => {
   const selectedEngine = selectEngine({
     requestedEngine,
     requiresSignature,
-    requiresDocusealSignature,
     hasSubreports,
     hasComplexCharts,
     pageCount,
@@ -292,7 +290,6 @@ export const POST = withAuth(async ({ req, claims }) => {
     canvas: renderCanvas,
     // Sign to match the rendered version (snapshot or owner draft), not a since-edited draft.
     requiresSignature: src.requiresSignature,
-    requiresDocusealSignature: src.requiresDocusealSignature,
     signatureReason: src.signatureReason,
   });
 

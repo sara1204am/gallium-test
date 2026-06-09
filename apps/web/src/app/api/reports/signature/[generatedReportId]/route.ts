@@ -2,7 +2,6 @@ import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { NotFoundError, ForbiddenError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
-import { getSignatureStatus } from '@/server/reports/docuseal/service';
 import {
   findSignatureField,
   toSignatureArea,
@@ -57,12 +56,9 @@ export const GET = withAuth<{ generatedReportId: string }>(async ({ params, clai
     throw new ForbiddenError('not_your_report');
   }
 
-  // Back-compat: the DocuSeal-shaped status the legacy modal still reads (T13
-  // removes it). `null` when no signature row exists yet — expected for native.
-  const docusealStatus = await getSignatureStatus(generatedReportId);
-
-  // Native-flow additions: the field area the inline panel renders the overlay
-  // at, plus a normalized provider/status/signed view the panel drives off of.
+  // Native signature view, computed directly from the ReportSignature row (no
+  // external service). `area` is the field the inline panel renders the overlay
+  // at; status/signed/provider drive the panel + ReportButton gate.
   const area = await resolveArea(report.templateId, report.templateVersionId);
 
   const signatureRow = await prisma.reportSignature.findUnique({
@@ -74,11 +70,9 @@ export const GET = withAuth<{ generatedReportId: string }>(async ({ params, clai
   const signed = status === 'signed';
 
   return json({
-    ...(docusealStatus ?? { status: 'none' }),
-    // Native fields (override the back-compat status with the row's real one).
-    provider,
     status,
     signed,
+    provider,
     area,
   });
 }, { csrf: false });

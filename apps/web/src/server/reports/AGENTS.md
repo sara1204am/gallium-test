@@ -17,7 +17,6 @@ Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled 
 | `ai/` | 6 | Vision recognizer + spec-refine prompts; recognition routed through the provider-policy `runVision` (§19), output coerced + Zod-validated |
 | `layout/` | 6 | Auto-layout: semantic spec → deterministic placement engine (no overlaps) |
 | `copilot/` | 6 | Natural-language canvas ops, applied as validated edit operations over the current `CanvasState` |
-| `docuseal/` | — | External async signature via DocuSeal. `webhook-verify` (HMAC), `service` (`handleWebhook`/`getSignatureStatus`), `types` (zod). Submission CREATION lives in `apps/worker/src/jobs/docuseal/` (it owns the rendered PDF); the web side only handles the webhook + status query. |
 
 ## Import rules
 
@@ -59,18 +58,24 @@ POST .../generate  → import/ recognition-to-canvas (deterministic) → CanvasS
 
 Vision/AI **always** runs in `apps/web` (logged to `ai_prompt_log`); the worker only converts/rasterizes. See `packages/shared/src/schemas/recognized-spec.ts` for the artifact.
 
-### DocuSeal signature flow
+### Signature flows
 
-```
-worker report-generate.job → docuseal/submit (createSubmissionFromPdf) → ReportSignature(pending)
-  → hub.emit user:<id> report:signature(pending)
-DocuSeal → POST /api/reports/docuseal/webhook (HMAC) → docuseal/service.handleWebhook
-  → download signed PDF + audit → MinIO reports/<id>.signed.pdf / .audit.pdf
-  → ReportSignature(signed) → redis.publish report:signature:<id>
-  → worker signature-broadcast → hub.emit user:<id> report:signature(signed)
-```
+Two independent flows, both PDF-only:
 
-**Dev:** the webhook needs a public URL. Expose the web app via ngrok/cloudflared and set that URL + `DOCUSEAL_WEBHOOK_SECRET` in the DocuSeal dashboard.
+- **Automatic PKI (`requiresSignature`):** the worker `report-generate.job` POSTs the
+  rendered PDF to `/api/reports/internal/sign`, which embeds a PAdES signature with
+  the org certificate and returns the signed bytes (+ `x-signature-hash`). Persisted
+  on `GeneratedReport` (`signedAt`, `signerUserId`, `hash`).
+- **Interactive native signing (signature-field on the canvas):** generation runs
+  normally, then the client (`InlineSignPanel` via `ReportButton` / `GenerateReportDialog`)
+  reads `GET /api/reports/signature/[id]` → `{ status, signed, area, provider }`,
+  renders the field overlay with pdf.js, captures a drawn/typed signature and POSTs
+  it to `/api/reports/signature/[id]/sign`, which writes the `ReportSignature` row
+  (provider `native`) and returns the signed PDF download URL.
+
+The legacy DocuSeal external-signature integration was removed (T13). The
+`requires_docuseal_signature` columns remain nullable for back-compat history only
+and are no longer read.
 
 ## Casbin resources
 

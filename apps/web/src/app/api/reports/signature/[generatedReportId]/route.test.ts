@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const prisma = vi.hoisted(() => ({ generatedReport: { findUnique: vi.fn() } }));
-const getSignatureStatus = vi.hoisted(() => vi.fn());
+const prisma = vi.hoisted(() => ({
+  generatedReport: { findUnique: vi.fn() },
+  reportSignature: { findUnique: vi.fn() },
+  reportTemplate: { findUnique: vi.fn() },
+  reportTemplateVersion: { findUnique: vi.fn() },
+}));
 
 // The real `withAuth` (src/server/http/with-auth.ts) maps thrown HttpErrors to
 // HTTP responses via `fromHttpError`, and passes the handler an ALREADY-AWAITED
@@ -28,14 +32,18 @@ vi.mock('@/server/http/with-auth', () => {
   return { withAuth, requireAuth };
 });
 vi.mock('@/server/prisma', () => ({ prisma }));
-vi.mock('@/server/reports/docuseal/service', () => ({ getSignatureStatus }));
 
 import { GET } from './route';
 
 const call = (id: string) =>
   GET(new NextRequest('http://x/api/reports/signature/' + id), { params: Promise.resolve({ generatedReportId: id }) });
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // No resolvable canvas → area is null (covered separately in shared helper tests).
+  prisma.reportTemplate.findUnique.mockResolvedValue(null);
+  prisma.reportTemplateVersion.findUnique.mockResolvedValue(null);
+});
 
 describe('GET /api/reports/signature/[generatedReportId]', () => {
   it('404s when the report does not exist', async () => {
@@ -45,24 +53,24 @@ describe('GET /api/reports/signature/[generatedReportId]', () => {
   });
 
   it('403s when the caller does not own the report', async () => {
-    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'someoneElse' });
+    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'someoneElse', templateId: 't1', templateVersionId: null });
     const res = await call('gr1');
     expect(res.status).toBe(403);
   });
 
-  it('returns the signature status for the owner', async () => {
-    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'u1' });
-    getSignatureStatus.mockResolvedValue({ status: 'pending', signUrl: 'https://sign' });
+  it('returns {status:none, signed:false} when no signature row exists', async () => {
+    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'u1', templateId: 't1', templateVersionId: null });
+    prisma.reportSignature.findUnique.mockResolvedValue(null);
     const res = await call('gr1');
     const body = await res.json();
-    expect(body).toEqual({ status: 'pending', signUrl: 'https://sign' });
+    expect(body).toEqual({ status: 'none', signed: false, provider: 'native', area: null });
   });
 
-  it('returns {status:none} when no signature exists', async () => {
-    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'u1' });
-    getSignatureStatus.mockResolvedValue(null);
+  it('returns signed:true for a signed signature row', async () => {
+    prisma.generatedReport.findUnique.mockResolvedValue({ id: 'gr1', requestedBy: 'u1', templateId: 't1', templateVersionId: null });
+    prisma.reportSignature.findUnique.mockResolvedValue({ status: 'signed', provider: 'native' });
     const res = await call('gr1');
     const body = await res.json();
-    expect(body).toEqual({ status: 'none' });
+    expect(body).toEqual({ status: 'signed', signed: true, provider: 'native', area: null });
   });
 });

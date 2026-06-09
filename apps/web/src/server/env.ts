@@ -68,11 +68,6 @@ const schema = z.object({
 
   NEXT_PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
 
-  // DocuSeal — external e-signature service for report PDF submissions.
-  DOCUSEAL_API_KEY: z.string().optional(),
-  DOCUSEAL_URL: z.string().url().default('https://api.docuseal.com'),
-  DOCUSEAL_WEBHOOK_SECRET: z.string().optional(),
-
   // Geocoding — used by `geocoding.service.ts` to enrich address_book rows
   // with lat/lng. `nominatim` uses the public OpenStreetMap service (free, no
   // API key, 1 req/s rate cap per IP — we cache results in Redis). `stub`

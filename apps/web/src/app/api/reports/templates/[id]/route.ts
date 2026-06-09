@@ -15,7 +15,7 @@ export const GET = withAuth<{ id: string }>(async ({ params }) => {
   const { id } = await params;
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, datasources: true, parameters: true, requiresDocusealSignature: true },
+    select: { id: true, name: true, datasources: true, parameters: true },
   });
   if (!template) throw new NotFoundError(`Template ${id}`);
 

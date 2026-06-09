@@ -17,7 +17,6 @@ export interface ReportJobData {
   // owner draft), so the worker signs to match the rendered version rather than a
   // since-edited draft. Omitted by non-route producers (worker falls back).
   requiresSignature?: boolean;
-  requiresDocusealSignature?: boolean;
   signatureReason?: string | null;
 }
 

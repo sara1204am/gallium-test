@@ -76,7 +76,7 @@ export default async function DesignerPage(props: {
   // ── Existing template ─────────────────────────────────────────────────────
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true, requiresDocusealSignature: true, publishedVersionId: true },
+    select: { id: true, name: true, version: true, canvasJson: true, datasources: true, isPublished: true, parameters: true, publishedVersionId: true },
   });
 
   if (!template) notFound();

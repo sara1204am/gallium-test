@@ -1,5 +1,4 @@
 import { prisma } from '@/server/prisma';
-import { reconcileSignature } from '@/server/reports/docuseal/service';
 
 export interface TemplateActivityRow {
   generatedReportId: string;
@@ -15,8 +14,8 @@ export interface TemplateActivityRow {
 const DEFAULT_LIMIT = 50;
 
 // Returns the recent generation activity for a template — each generated report
-// with its (optional) DocuSeal signature status — newest first. The signer name
-// is resolved from the requesting user. Used by the template Activity dialog.
+// with its (optional) signature status — newest first. The signer name is
+// resolved from the requesting user. Used by the template Activity dialog.
 export async function getTemplateActivity(
   templateId: string,
   limit = DEFAULT_LIMIT,
@@ -31,16 +30,7 @@ export async function getTemplateActivity(
   } as const;
   const query = { where: { templateId }, orderBy: { createdAt: 'desc' as const }, take: limit, select };
 
-  let reports = await prisma.generatedReport.findMany(query);
-
-  // Pull DocuSeal state for any signatures still pending so the log reflects the
-  // real signed state even when webhooks never reached this app (e.g. local dev).
-  // Best-effort + bounded to this page; re-read once after reconciling.
-  const pendingIds = reports.filter((r) => r.signature?.status === 'pending').map((r) => r.id);
-  if (pendingIds.length > 0) {
-    await Promise.allSettled(pendingIds.map((id) => reconcileSignature(id)));
-    reports = await prisma.generatedReport.findMany(query);
-  }
+  const reports = await prisma.generatedReport.findMany(query);
 
   const userIds = [...new Set(reports.map((r) => r.requestedBy))];
   const users = await prisma.user.findMany({

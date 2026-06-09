@@ -1,6 +1,6 @@
 // Subscribes to Redis report:signature:* and forwards to connected WS clients.
 // Called once at worker startup. Uses a dedicated Redis subscriber connection.
-// Mirrors theme-broadcast.ts — bridges web-side DocuSeal webhook events to users.
+// Mirrors theme-broadcast.ts — bridges web-side report signature events to users.
 import { redis } from '../redis';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';

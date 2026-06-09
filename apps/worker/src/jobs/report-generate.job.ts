@@ -1,7 +1,7 @@
 import { Worker } from 'bullmq';
 import crypto from 'node:crypto';
 import puppeteer from 'puppeteer';
-import { renderCanvasHtml, findSignatureField, toSignatureArea, canvasPageSizePx } from '@ga10/shared';
+import { renderCanvasHtml, findSignatureField, canvasPageSizePx } from '@ga10/shared';
 import type { CanvasState } from '@ga10/shared';
 import { redis } from '../redis';
 import { logger } from '../logger';
@@ -10,7 +10,6 @@ import { prisma } from '../prisma';
 import { putFile } from '../storage';
 import { env } from '../env';
 import { renderCanvasDocx } from './report-docx-renderer';
-import { createSignatureForReport } from './docuseal/submit';
 
 // Mirrors ReportJobData from apps/web/src/server/queues/report-generate.queue.ts.
 // Kept local so the worker has no cross-app import path dependency.
@@ -29,7 +28,6 @@ interface ReportJobData {
   // to the published snapshot, then the live template, so the signing flags match
   // the canvas actually rendered — not a since-edited draft.
   requiresSignature?: boolean;
-  requiresDocusealSignature?: boolean;
   signatureReason?: string | null;
 }
 
@@ -73,17 +71,15 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       // resolved (matches its canvas), else the published snapshot, else the draft.
       const eff = {
         requiresSignature: job.data.requiresSignature ?? publishedVersion?.requiresSignature ?? template.requiresSignature,
-        requiresDocusealSignature: job.data.requiresDocusealSignature ?? publishedVersion?.requiresDocusealSignature ?? template.requiresDocusealSignature,
         signatureReason: job.data.signatureReason ?? publishedVersion?.signatureReason ?? template.signatureReason,
       };
       await job.updateProgress(15);
 
-      // Locate the placed DocuSeal signature field (if any) up front: it drives
-      // both the PDF page sizing (WYSIWYG so the overlay lands correctly) and the
-      // DocuSeal field area sent at submission.
-      const docusealPlacement = eff.requiresDocusealSignature
-        ? findSignatureField(canvas)
-        : null;
+      // Locate the placed signature field (if any) up front: it drives the PDF
+      // page sizing (WYSIWYG so the in-browser signing overlay lands correctly on
+      // that page). The interactive signature itself is captured client-side after
+      // generation (InlineSignPanel → /api/reports/signature/[id]/sign).
+      const signatureFieldPlacement = findSignatureField(canvas);
 
       let fileBuffer: Buffer;
       let contentType: string;
@@ -119,9 +115,9 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           // (laid out at PAGE_SIZES_PT px) fills the sheet exactly. `format:'A4'`
           // maps to 794×1123 CSS px (96 dpi), which shrinks the 595×842px content
           // into the top-left corner with white margins on every side (and the
-          // DocuSeal field fraction maps 1:1 onto the PDF as a bonus).
+          // signature field fraction maps 1:1 onto the PDF as a bonus).
           const sizingPage =
-            docusealPlacement?.page ??
+            signatureFieldPlacement?.page ??
             canvas.pages.find((p) => p.id === canvas.selectedPageId) ??
             canvas.pages[0];
           const pageBox = sizingPage ? canvasPageSizePx(sizingPage) : { width: 595.28, height: 841.89 };
@@ -188,31 +184,6 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       const s3Key = `reports/${generatedReportId}.${extension}`;
       await putFile(s3Key, fileBuffer, contentType);
       await job.updateProgress(90);
-
-      // External DocuSeal signature (PDF only). Runs BEFORE we mark the report
-      // `done` so the ReportSignature row (pending/failed) already exists when the
-      // web sees status='done' and queries the signature — otherwise the client's
-      // status check races ahead of the row and reports "no signature".
-      // Self-contained + non-throwing: a DocuSeal failure marks the signature
-      // `failed` but never blocks the already-rendered report from completing.
-      if (eff.requiresDocusealSignature && extension === 'pdf') {
-        await createSignatureForReport({
-          generatedReportId,
-          templateId,
-          userId,
-          pdfBuffer: fileBuffer,
-          reportName: template.name,
-          // Field placement → DocuSeal area. Absent for legacy flag-only templates
-          // with no placed field (submission then has no signature widget).
-          signatureField: docusealPlacement
-            ? {
-                area: toSignatureArea(docusealPlacement),
-                role: String(docusealPlacement.element.props?.['signerRole'] ?? ''),
-                required: docusealPlacement.element.props?.['required'] !== false,
-              }
-            : undefined,
-        });
-      }
 
       await prisma.generatedReport.update({
         where: { id: generatedReportId },

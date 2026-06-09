@@ -30,10 +30,11 @@ async function fetchActivity(id: string): Promise<ActivityRow[]> {
   return data.rows ?? [];
 }
 
-// Read-only activity log for a template: each generated report with its DocuSeal
-// signature status, newest first. Signed reports expose a download of the signed PDF.
+// Read-only activity log for a template: each generated report with its signature
+// status, newest first. Signed reports expose a download of the signed PDF.
 export function TemplateActivityDialog({ templateId, templateName, visible, onHide }: Props) {
   const t = useTranslations('reports.templates.activity');
+  // Signature status labels are shared with the signature-element strings.
   const td = useTranslations('reports.docuseal');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -43,7 +44,7 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
     enabled: visible,
   });
 
-  // Signature status → label + color, reusing the docuseal status strings.
+  // Signature status → label + color.
   const sigMeta: Record<string, { color: string; label: string }> = {
     pending: { color: '#d97706', label: td('statusPending') },
     signed: { color: '#16a34a', label: td('statusSigned') },
@@ -55,10 +56,12 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
   async function downloadSigned(generatedReportId: string) {
     setDownloadingId(generatedReportId);
     try {
-      const res = await fetch(`/api/reports/signature/${generatedReportId}`);
+      // Native signing overwrites the stored report file in place, so the signed
+      // PDF is served by the normal report download route.
+      const res = await fetch(`/api/reports/download/${generatedReportId}`);
       if (!res.ok) return;
-      const data = (await res.json()) as { signedDownloadUrl?: string };
-      if (data.signedDownloadUrl) window.open(data.signedDownloadUrl, '_blank', 'noopener,noreferrer');
+      const data = (await res.json()) as { downloadUrl?: string };
+      if (data.downloadUrl) window.open(data.downloadUrl, '_blank', 'noopener,noreferrer');
     } finally {
       setDownloadingId(null);
     }

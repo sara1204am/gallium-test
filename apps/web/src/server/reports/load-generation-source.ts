@@ -12,7 +12,6 @@ export interface GenerationSource {
   parameters: ParameterDef[];
   engine: string;
   requiresSignature: boolean;
-  requiresDocusealSignature: boolean;
   signatureReason: string | null;
   verifyMode: string;
   /** The version row this render came from, or null when served from the draft. */
@@ -27,7 +26,6 @@ export interface DraftTemplate {
   parameters: unknown;
   engine: string;
   requiresSignature: boolean;
-  requiresDocusealSignature: boolean;
   signatureReason: string | null;
   verifyMode: string;
   version: string;
@@ -53,7 +51,6 @@ export async function loadGenerationSource(
     parameters: (template.parameters as ParameterDef[] | null) ?? [],
     engine: template.engine,
     requiresSignature: template.requiresSignature,
-    requiresDocusealSignature: template.requiresDocusealSignature,
     signatureReason: template.signatureReason,
     verifyMode: template.verifyMode,
     templateVersionId: null,
@@ -73,7 +70,6 @@ export async function loadGenerationSource(
     parameters: (v.parameters as unknown as ParameterDef[] | null) ?? draft.parameters,
     engine: v.engine ?? draft.engine,
     requiresSignature: v.requiresSignature ?? draft.requiresSignature,
-    requiresDocusealSignature: v.requiresDocusealSignature ?? draft.requiresDocusealSignature,
     signatureReason: v.signatureReason ?? draft.signatureReason,
     verifyMode: v.verifyMode ?? draft.verifyMode,
     templateVersionId: v.id,

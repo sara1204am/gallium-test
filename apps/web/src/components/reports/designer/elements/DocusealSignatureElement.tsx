@@ -9,10 +9,12 @@ interface DocusealSignatureElementProps {
   mockData?: Record<string, unknown>;
 }
 
-// Visual placeholder for the interactive DocuSeal signature field. It renders a
-// dashed box (matching where DocuSeal will overlay its "Sign here" widget on the
-// generated PDF). It carries no data of its own — the signer's name/email come
-// from the user who generates the report; only the role is authored here.
+// Visual placeholder for the interactive signature field. It renders a dashed box
+// (matching where the inline signing panel overlays its "Sign here" capture on the
+// generated PDF). It carries no data of its own — the signer's name comes from the
+// user who signs the report; only the role is authored here.
+// NOTE: the component/file name keeps its legacy `Docuseal` prefix (renaming is
+// tracked separately); it is wired to the native signature-field, not DocuSeal.
 export const DocusealSignatureElement = React.memo(function DocusealSignatureElement({
   element,
 }: DocusealSignatureElementProps) {

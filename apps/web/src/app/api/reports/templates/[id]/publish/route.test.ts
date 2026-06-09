@@ -80,7 +80,7 @@ describe('PATCH publish — D4 in_review guard', () => {
     // publishTemplateVersion reads the full draft to snapshot it.
     pt.findUniqueOrThrow.mockResolvedValue({
       canvasJson: {}, datasources: [], parameters: [], engine: 'auto',
-      requiresSignature: false, requiresDocusealSignature: false, signatureReason: null, verifyMode: 'preview',
+      requiresSignature: false, signatureReason: null, verifyMode: 'preview',
       versions: [],
     });
     pt.update.mockResolvedValue({});

@@ -136,7 +136,6 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
       userId,
       // Match signing to the rendered snapshot version.
       requiresSignature,
-      requiresDocusealSignature: version.requiresDocusealSignature ?? template.requiresDocusealSignature,
       signatureReason: version.signatureReason ?? template.signatureReason,
     });
     await prisma.generatedReport.update({

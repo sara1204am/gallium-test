@@ -29,7 +29,7 @@ import { cellValueFor } from './calc-eval';
 import { paginateCanvasTables, tableRowSlice } from './table-pagination';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
-// Single source of truth shared with the DocuSeal field-area math.
+// Single source of truth shared with the signature field-area math.
 import { PAGE_SIZES_PT as PAGE_SIZES } from './canvas-elements';
 
 const CHART_PALETTE = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#9333ea'];
