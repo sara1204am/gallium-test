@@ -6868,7 +6868,18 @@
   "reports": {
     "signature": {
       "clear": "Clear",
-      "typedPlaceholder": "Your name"
+      "typedPlaceholder": "Your name",
+      "title": "Sign report",
+      "tabDraw": "Draw",
+      "tabType": "Type",
+      "sign": "Sign",
+      "signing": "Signing…",
+      "signed": "Report signed",
+      "download": "Download signed report",
+      "error": "Could not sign the report. Please try again.",
+      "signerNameLabel": "Signer name",
+      "loading": "Loading document…",
+      "noField": "This report has no signature field."
     },
     "generate": {
       "title": "Generate report",

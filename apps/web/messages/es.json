@@ -8511,7 +8511,18 @@
     },
     "signature": {
       "clear": "[TODO] Clear",
-      "typedPlaceholder": "[TODO] Your name"
+      "typedPlaceholder": "[TODO] Your name",
+      "title": "[TODO] Sign report",
+      "tabDraw": "[TODO] Draw",
+      "tabType": "[TODO] Type",
+      "sign": "[TODO] Sign",
+      "signing": "[TODO] Signing…",
+      "signed": "[TODO] Report signed",
+      "download": "[TODO] Download signed report",
+      "error": "[TODO] Could not sign the report. Please try again.",
+      "signerNameLabel": "[TODO] Signer name",
+      "loading": "[TODO] Loading document…",
+      "noField": "[TODO] This report has no signature field."
     }
   },
   "reportDesigner": {
