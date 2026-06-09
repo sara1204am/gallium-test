@@ -1,6 +1,5 @@
 import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { TranslationsToastProvider } from './_components/TranslationsToastProvider';
 import './translations.css';
 
 /**
@@ -32,9 +31,7 @@ export default async function TranslationManagerLayout({
       className={`tm-root ${dmSans.variable} ${jetBrainsMono.variable}`}
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
-      <TranslationsToastProvider>
-        {children}
-      </TranslationsToastProvider>
+      {children}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { TabMenu } from 'primereact/tabmenu';
@@ -8,7 +8,7 @@ import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import type { BugReportStatus } from '@ga10/shared';
 import { getCsrfToken } from '@/lib/api/client';
 import { BugReportSLABadge } from './BugReportSLABadge';
@@ -91,7 +91,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
   const [row, setRow] = useState<DetailRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(0);
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
 
   // Reset to first tab when a different bug is opened.
   useEffect(() => {
@@ -130,9 +130,12 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
 
   const showToast = useCallback(
     (severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail?: string) => {
-      toastRef.current?.show({ severity, summary, detail, life: 4000 });
+      if (severity === 'success') toast.success(summary, detail);
+      else if (severity === 'error') toast.error(summary, detail);
+      else if (severity === 'warn') toast.warn(summary, detail);
+      else toast.info(summary, detail);
     },
-    [],
+    [toast],
   );
 
   const changeStatus = useCallback(
@@ -230,7 +233,8 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
 
   return (
     <>
-      <Toast ref={toastRef} position="top-right" />
+      {/* Local Toast ref removed: useToast() drives the global PrimeReact
+          toast container mounted in apps/web/src/components/Providers.tsx. */}
       <AppDialog
         visible={!!bugReportId}
         onHide={onHide}

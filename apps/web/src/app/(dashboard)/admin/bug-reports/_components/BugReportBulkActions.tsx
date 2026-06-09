@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
-import { Toast } from 'primereact/toast';
-import { useRef } from 'react';
+import { useToast } from '@/context/ToastContext';
 import type { BugReportStatus } from '@ga10/shared';
 import { getCsrfToken } from '@/lib/api/client';
 
@@ -20,7 +19,7 @@ const STATUS_OPTIONS: BugReportStatus[] = ['open', 'in_progress', 'resolved', 'c
 export function BugReportBulkActions({ selectedIds, onClear, onCompleted }: BugReportBulkActionsProps) {
   const t = useTranslations('adminBugReports');
   const tStatus = useTranslations('adminBugReports.status');
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
   const [status, setStatus] = useState<BugReportStatus | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -38,10 +37,10 @@ export function BugReportBulkActions({ selectedIds, onClear, onCompleted }: BugR
         body: JSON.stringify({ ids: selectedIds, status }),
       });
       if (!res.ok) throw new Error('http');
-      toastRef.current?.show({ severity: 'success', summary: t('toast.statusUpdated', { status: tStatus(status) }) });
+      toast.success('', t('toast.statusUpdated', { status: tStatus(status) }));
       onCompleted();
     } catch {
-      toastRef.current?.show({ severity: 'error', summary: t('toast.statusError') });
+      toast.error('', t('toast.statusError'));
     } finally {
       setPending(false);
     }
@@ -49,7 +48,6 @@ export function BugReportBulkActions({ selectedIds, onClear, onCompleted }: BugR
 
   return (
     <div className="sticky top-0 z-30 flex items-center gap-2 bg-surface-0 border border-surface-200 rounded p-2 shadow-sm">
-      <Toast ref={toastRef} />
       <span className="text-sm font-medium">{t('bulk.selected', { count: selectedIds.length })}</span>
       <Dropdown
         value={status}

@@ -1,26 +1,26 @@
 'use client';
 
-import { createContext, useContext, type RefObject } from 'react';
-import type { Toast } from 'primereact/toast';
+import { useRef } from 'react';
+import { useToast } from '@/context/ToastContext';
 
 /**
- * Context that exposes the module-level PrimeReact `Toast` ref mounted by
- * the Translation Manager layout. Components within `/admin/translations/*`
- * call `useTranslationsToast()` and invoke `toast.show({ severity, summary,
- * detail })` to surface status messages.
- *
- * The ref is provided by the layout so the same `<Toast>` instance is
- * reused for the entire module (avoids stacking-context collisions with
- * the global toaster from the app shell).
+ * Translation Manager toast hook — adapter that delegates to the global
+ * `useToast()` context while preserving the `ref.current?.show({...})` API
+ * that every caller in `/admin/translations/*` expects.
  */
-export const TranslationsToastContext = createContext<RefObject<Toast | null> | null>(null);
+export function useTranslationsToast() {
+  const toast = useToast();
 
-export function useTranslationsToast(): RefObject<Toast | null> {
-  const ref = useContext(TranslationsToastContext);
-  if (!ref) {
-    throw new Error(
-      'useTranslationsToast() must be used inside the /admin/translations layout.',
-    );
-  }
+  const ref = useRef({
+    show: (msg: { severity?: string; summary?: string; detail?: string; life?: number }) => {
+      const sev = msg.severity as 'success' | 'error' | 'info' | 'warn' | undefined;
+      if (sev === 'success') toast.success(msg.summary ?? '', msg.detail);
+      else if (sev === 'error') toast.error(msg.summary ?? '', msg.detail);
+      else if (sev === 'warn') toast.warn(msg.summary ?? '', msg.detail);
+      else toast.info(msg.summary ?? '', msg.detail);
+    },
+  });
+  ref.current.show = ref.current.show;
+
   return ref;
 }
