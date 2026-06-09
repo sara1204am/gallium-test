@@ -92,9 +92,9 @@ export default async function DesignerPage(props: {
 
   async function saveCanvas(state: CanvasState, datasources: unknown[]): Promise<void> {
     'use server';
-    // The presence of the interactive DocuSeal signature field on the canvas is
-    // the single source of truth for requiresDocusealSignature — derive it here
-    // so the flag can never drift from what the user actually placed.
+    // The presence of the interactive signature field on the canvas is the single
+    // source of truth for requiresInteractiveSignature — derive it here so the flag
+    // can never drift from what the user actually placed.
     //
     // Likewise, template.parameters is derived from each datasource's declared
     // params (merged with any manual params) so the generation prompt stays in
