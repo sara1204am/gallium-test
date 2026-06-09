@@ -6,14 +6,14 @@
 // form responses. Handles both the sync path (<500 rows → immediate rowCount)
 // and the async path (≥500 rows → jobId polling via GET /export-jobs/[id]/download).
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Calendar } from 'primereact/calendar';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { RadioButton } from 'primereact/radiobutton';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import type { Nullable } from 'primereact/ts-helpers';
 
 export interface ExportDialogProps {
@@ -36,7 +36,7 @@ const MAX_POLL_ATTEMPTS = 20; // 60 s max
 
 export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
   const t = useTranslations('formEngine.export');
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
 
   const [format, setFormat] = useState<Format>('csv');
   const [from, setFrom] = useState<Nullable<Date>>(null);
@@ -46,9 +46,11 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
 
   const showToast = useCallback(
     (severity: 'success' | 'info' | 'error', detail: string) => {
-      toastRef.current?.show({ severity, detail, life: 6000 });
+      if (severity === 'success') toast.success('', detail);
+      else if (severity === 'error') toast.error('', detail);
+      else toast.info('', detail);
     },
-    [],
+    [toast],
   );
 
   const pollForDownload = useCallback(
@@ -151,18 +153,16 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
   );
 
   return (
-    <>
-      <Toast ref={toastRef} position="top-right" />
-      <AppDialog
-        visible={visible}
-        onHide={onHide}
-        header={t('title')}
-        footer={footer}
-        className="fe-export-dialog"
-        style={{ width: '480px' }}
-        dismissableMask
-        transitionOptions={{ disabled: true } as object}
-      >
+    <AppDialog
+      visible={visible}
+      onHide={onHide}
+      header={t('title')}
+      footer={footer}
+      className="fe-export-dialog"
+      style={{ width: '480px' }}
+      dismissableMask
+      transitionOptions={{ disabled: true } as object}
+    >
         <div className="fe-export-dialog-body">
           {/* Format */}
           <section className="fe-export-section">
@@ -228,7 +228,6 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
             />
           </section>
         </div>
-      </AppDialog>
-    </>
+    </AppDialog>
   );
 }

@@ -18,7 +18,7 @@
 //
 // The drawer does NOT submit anywhere — it is a pure visual sandbox.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Sidebar } from 'primereact/sidebar';
 import { SelectButton } from 'primereact/selectbutton';
@@ -26,7 +26,7 @@ import { Button } from 'primereact/button';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import {
   Ga10FormsRenderer,
   toRenderFields,
@@ -59,11 +59,11 @@ export function PreviewDrawer({
   catalogs,
 }: PreviewDrawerProps) {
   const t = useTranslations('formEngine.editor.preview');
+  const toast = useToast();
   const [mode, setMode] = useState<PreviewMode>('form');
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const [expanded, setExpanded] = useState(false);
   const [seed, setSeed] = useState<number>(() => Date.now() >>> 0);
-  const toastRef = useRef<Toast>(null);
 
   const fields = useMemo(
     () => toRenderFields(schema, catalogs),
@@ -87,12 +87,7 @@ export function PreviewDrawer({
   const regenerate = () => setSeed(Date.now() >>> 0);
 
   const handleSubmit = () => {
-    toastRef.current?.show({
-      severity: 'success',
-      summary: t('submitToastTitle'),
-      detail: t('submitToastDetail'),
-      life: 3500,
-    });
+    toast.success(t('submitToastTitle'), t('submitToastDetail'));
   };
 
   const body = (
@@ -111,7 +106,6 @@ export function PreviewDrawer({
       onExpand={() => setExpanded(true)}
       onCollapse={() => setExpanded(false)}
       onSubmit={handleSubmit}
-      toastRef={toastRef}
     />
   );
 
@@ -145,8 +139,6 @@ export function PreviewDrawer({
           {expanded && body}
         </div>
       </AppDialog>
-
-      <Toast ref={toastRef} position="top-right" />
     </>
   );
 }
@@ -171,7 +163,6 @@ interface PreviewBodyProps {
   onExpand: () => void;
   onCollapse: () => void;
   onSubmit: () => void;
-  toastRef: React.RefObject<Toast | null>;
 }
 
 function PreviewBody({
@@ -189,7 +180,6 @@ function PreviewBody({
   onExpand,
   onCollapse,
   onSubmit,
-  toastRef,
 }: PreviewBodyProps) {
   const t = useTranslations('formEngine.editor.preview');
 
@@ -275,7 +265,6 @@ function PreviewBody({
         {mode === 'json' && (
           <CopyJsonButton
             json={JSON.stringify({ schema, values }, null, 2)}
-            toastRef={toastRef}
           />
         )}
       </div>
@@ -424,23 +413,18 @@ function formatValue(
 
 function CopyJsonButton({
   json,
-  toastRef,
 }: {
   json: string;
-  toastRef: React.RefObject<Toast | null>;
 }) {
   const t = useTranslations('formEngine.editor.preview');
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(json);
       setCopied(true);
-      toastRef.current?.show({
-        severity: 'success',
-        summary: t('copied'),
-        life: 1800,
-      });
+      toast.success(t('copied'));
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard API can fail in sandboxed contexts; the toast is best-effort.

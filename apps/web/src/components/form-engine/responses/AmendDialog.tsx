@@ -7,13 +7,13 @@
 // POST /api/form-engine/responses/[responseId]/amendments.
 // Shows an inline confirm step before committing, and a Toast on success.
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { Message } from 'primereact/message';
 import type { FormFieldMeta } from './AmendButton';
 
@@ -35,7 +35,7 @@ export function AmendDialog({
   onSuccess,
 }: AmendDialogProps) {
   const t = useTranslations('formEngine.amendments');
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
 
   const [values, setValues] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
@@ -85,14 +85,14 @@ export function AmendDialog({
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
         const msg = data?.error?.code ?? res.statusText;
-        toast.current?.show({ severity: 'error', summary: msg, life: 4000 });
+        toast.error('', msg);
         setConfirming(false);
         return;
       }
-      toast.current?.show({ severity: 'success', summary: t('success'), life: 3000 });
+      toast.success('', t('success'));
       onSuccess?.();
     } catch {
-      toast.current?.show({ severity: 'error', summary: 'Network error', life: 4000 });
+      toast.error('', 'Network error');
       setConfirming(false);
     } finally {
       setSaving(false);
@@ -138,9 +138,7 @@ export function AmendDialog({
   );
 
   return (
-    <>
-      <Toast ref={toast} />
-      <AppDialog
+    <AppDialog
         visible={visible}
         onHide={handleHide}
         header={t('title')}
@@ -189,6 +187,5 @@ export function AmendDialog({
           </div>
         </div>
       </AppDialog>
-    </>
   );
 }

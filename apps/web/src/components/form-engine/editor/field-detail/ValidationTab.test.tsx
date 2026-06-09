@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
+import { ToastProvider } from '@/context/ToastContext';
 import {
   cleanup,
   fireEvent,
@@ -43,7 +44,9 @@ function renderRtl(ui: ReactElement): RenderResult {
           locale="ar"
           messages={enMessages as AbstractIntlMessages}
         >
-          <div dir="rtl">{children}</div>
+          <ToastProvider>
+            <div dir="rtl">{children}</div>
+          </ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

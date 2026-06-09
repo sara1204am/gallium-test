@@ -6,19 +6,19 @@
 // One field — a free-form title (server defaults to a placeholder when empty)
 // — plus a Cancel/Create footer. On Create the dialog calls `useCreateWorkbenchForm`
 // with `{ componentId, title: title.trim() || undefined, schema: [], status: 'ready' }`
-// and, on success, toasts via the workbench's existing `Toast` ref and
+// and, on success, toasts via the global Toast context and
 // `router.push`-es to the brand-new editor route for the returned `uid`.
 //
 // Wrapped in `.fe-scope` because PrimeReact portals dialogs to <body>, so the
 // FE design tokens (`--fe-*`) wouldn't otherwise cascade in.
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
 import { Button } from 'primereact/button';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
-import type { Toast } from 'primereact/toast';
 import { useCreateWorkbenchForm } from '../hooks/useFormEngine';
 
 export interface CreateBlankFormDialogProps {
@@ -26,17 +26,15 @@ export interface CreateBlankFormDialogProps {
   onHide: () => void;
   /** Component scope for the new form (`null` if the project has none). */
   componentId?: string | null;
-  /** Shared with the parent so toasts stack with the rest of the screen. */
-  toastRef: RefObject<Toast | null>;
 }
 
 export function CreateBlankFormDialog({
   visible,
   onHide,
   componentId,
-  toastRef,
 }: CreateBlankFormDialogProps) {
   const t = useTranslations('formEngine.workbench.blankDialog');
+  const toast = useToast();
   const router = useRouter();
   const create = useCreateWorkbenchForm();
   const [title, setTitle] = useState('');
@@ -60,11 +58,7 @@ export function CreateBlankFormDialog({
       },
       {
         onSuccess: (result) => {
-          toastRef.current?.show({
-            severity: 'success',
-            detail: t('createSuccess'),
-            life: 3000,
-          });
+          toast.success('', t('createSuccess'));
           onHide();
           // The editor route resolves either the 8-hex `uid` or the row `id`;
           // prefer `uid` (stable) and fall back to `id` if a freshly-minted
@@ -75,11 +69,10 @@ export function CreateBlankFormDialog({
           );
         },
         onError: (err) => {
-          toastRef.current?.show({
-            severity: 'error',
-            detail: err instanceof Error ? err.message : t('createError'),
-            life: 4000,
-          });
+          toast.error(
+            '',
+            err instanceof Error ? err.message : t('createError'),
+          );
         },
       },
     );

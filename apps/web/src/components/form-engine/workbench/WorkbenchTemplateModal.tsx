@@ -6,17 +6,17 @@
 // Lists the available templates as `TemplateCard`s (same atom as the Dashboard
 // "Start from a template" section). Picking a card clones it into a new
 // workbench form via `useSeedFromTemplate({ templateId, componentId })`, then
-// toasts via the workbench's `Toast` ref and `router.push`-es to the editor at
+// toasts via the global Toast context and `router.push`-es to the editor at
 // the seeded form's id.
 //
 // Wrapped in `.fe-scope` because PrimeReact portals dialogs to <body>; the FE
 // tokens (`--fe-*`) wouldn't otherwise cascade into the grid.
 
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
-import type { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import type { TemplateRow } from '@/lib/api/form-engine';
 import { TemplateCard, type FormTemplate } from '../ui/TemplateCard';
 import { useTemplates, useSeedFromTemplate } from '../hooks/useFormEngine';
@@ -26,7 +26,6 @@ export interface WorkbenchTemplateModalProps {
   onHide: () => void;
   /** Component scope for the seeded form (`null` if the project has none). */
   componentId?: string | null;
-  toastRef: RefObject<Toast | null>;
 }
 
 /** Per-category PrimeIcon + accent color, with a neutral fallback. */
@@ -60,10 +59,10 @@ export function WorkbenchTemplateModal({
   visible,
   onHide,
   componentId,
-  toastRef,
 }: WorkbenchTemplateModalProps) {
   const t = useTranslations('formEngine.workbench.templateDialog');
   const router = useRouter();
+  const toast = useToast();
   const templatesQuery = useTemplates();
   const seed = useSeedFromTemplate();
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -75,11 +74,7 @@ export function WorkbenchTemplateModal({
       { templateId: tpl.id, componentId: componentId ?? null },
       {
         onSuccess: ({ workbenchFormId }) => {
-          toastRef.current?.show({
-            severity: 'success',
-            detail: t('pickSuccess', { name: tpl.name }),
-            life: 3000,
-          });
+          toast.success('', t('pickSuccess', { name: tpl.name }));
           onHide();
           router.push(
             `/admin/form-engine/editor/${encodeURIComponent(workbenchFormId)}`,
@@ -87,11 +82,7 @@ export function WorkbenchTemplateModal({
         },
         onError: (err) => {
           setPendingId(null);
-          toastRef.current?.show({
-            severity: 'error',
-            detail: err instanceof Error ? err.message : t('pickError'),
-            life: 5000,
-          });
+          toast.error('', err instanceof Error ? err.message : t('pickError'));
         },
       },
     );
