@@ -4109,6 +4109,161 @@
       "contactName": "[TODO] Contact name",
       "contactPhone": "[TODO] Contact phone",
       "contactRelationship": "[TODO] Relationship"
+    },
+    "dashboard": {
+      "title": "[TODO] Dashboard",
+      "pendingForms": "[TODO] Pending Forms",
+      "unreadNotifications": "[TODO] Unread Notifications",
+      "upcomingEvents": "[TODO] Upcoming Events",
+      "recentDocuments": "[TODO] Recent Documents",
+      "viewAll": "[TODO] View all",
+      "noForms": "[TODO] No pending forms",
+      "noNotifications": "[TODO] No new notifications",
+      "noEvents": "[TODO] No upcoming events",
+      "noDocuments": "[TODO] No recent documents"
+    },
+    "notifications": {
+      "title": "[TODO] Notifications",
+      "all": "[TODO] All",
+      "unread": "[TODO] Unread",
+      "markAllRead": "[TODO] Mark all as read",
+      "empty": "[TODO] No notifications",
+      "emptyUnread": "[TODO] No unread notifications",
+      "justNow": "[TODO] Just now",
+      "minutesAgo": "[TODO] {count} minutes ago",
+      "hoursAgo": "[TODO] {count} hours ago",
+      "daysAgo": "[TODO] {count} days ago"
+    },
+    "forms": {
+      "title": "[TODO] Forms",
+      "pending": "[TODO] Pending",
+      "submitted": "[TODO] Submitted",
+      "reviewed": "[TODO] Reviewed",
+      "fillIn": "[TODO] Fill in",
+      "viewResponses": "[TODO] View responses",
+      "dueDate": "[TODO] Due {date}",
+      "noForms": "[TODO] No forms here",
+      "saving": "[TODO] Saving...",
+      "saved": "[TODO] Saved",
+      "submit": "[TODO] Submit form",
+      "submitConfirm": "[TODO] Are you sure you want to submit? You cannot edit after submitting."
+    },
+    "documents": {
+      "title": "[TODO] Documents",
+      "upload": "[TODO] Upload document",
+      "grid": "[TODO] Grid",
+      "list": "[TODO] List",
+      "name": "[TODO] Name",
+      "category": "[TODO] Category",
+      "size": "[TODO] Size",
+      "date": "[TODO] Date",
+      "delete": "[TODO] Delete",
+      "deleteConfirm": "[TODO] Delete this document?",
+      "empty": "[TODO] No documents yet",
+      "categories": {
+        "identity": "[TODO] Identity",
+        "housing": "[TODO] Housing",
+        "financial": "[TODO] Financial",
+        "health": "[TODO] Health",
+        "other": "[TODO] Other"
+      }
+    },
+    "library": {
+      "title": "[TODO] Library",
+      "search": "[TODO] Search resources...",
+      "all": "[TODO] All",
+      "pdf": "[TODO] PDF",
+      "link": "[TODO] Link",
+      "video": "[TODO] Video",
+      "image": "[TODO] Image",
+      "favorites": "[TODO] Favorites",
+      "open": "[TODO] Open",
+      "favorite": "[TODO] Favorite",
+      "unfavorite": "[TODO] Remove from favorites",
+      "empty": "[TODO] No resources available",
+      "emptyFavorites": "[TODO] No favorites yet"
+    },
+    "calendar": {
+      "title": "[TODO] Calendar",
+      "noEvents": "[TODO] No events this month",
+      "appointment": "[TODO] Appointment",
+      "deadline": "[TODO] Deadline",
+      "event": "[TODO] Event",
+      "allDay": "[TODO] All day"
+    },
+    "certificates": {
+      "title": "[TODO] Certificates",
+      "download": "[TODO] Download",
+      "issued": "[TODO] Issued",
+      "pending": "[TODO] Pending",
+      "empty": "[TODO] No certificates yet",
+      "emptyMessage": "[TODO] Your certificates will appear here once issued",
+      "types": {
+        "certificate": "[TODO] Certificate",
+        "letter": "[TODO] Letter",
+        "constancy": "[TODO] Constancy"
+      }
+    },
+    "help": {
+      "title": "[TODO] Help",
+      "faq": "[TODO] FAQ",
+      "tickets": "[TODO] My support tickets",
+      "newTicket": "[TODO] New ticket",
+      "noTickets": "[TODO] No support tickets",
+      "ticketSubject": "[TODO] Subject",
+      "ticketCategory": "[TODO] Category",
+      "ticketBody": "[TODO] Describe your issue",
+      "ticketSend": "[TODO] Send message",
+      "ticketClose": "[TODO] Close ticket",
+      "ticketReply": "[TODO] Reply",
+      "status": {
+        "open": "[TODO] Open",
+        "in_progress": "[TODO] In progress",
+        "resolved": "[TODO] Resolved",
+        "closed": "[TODO] Closed"
+      }
+    },
+    "profile": {
+      "title": "[TODO] My Profile",
+      "personalInfo": "[TODO] Personal information",
+      "address": "[TODO] Address",
+      "emergencyContacts": "[TODO] Emergency contacts",
+      "edit": "[TODO] Edit",
+      "save": "[TODO] Save changes",
+      "cancel": "[TODO] Cancel",
+      "noContacts": "[TODO] No emergency contacts added"
+    },
+    "security": {
+      "title": "[TODO] Security",
+      "password": "[TODO] Password",
+      "changePassword": "[TODO] Change password",
+      "currentPassword": "[TODO] Current password",
+      "newPassword": "[TODO] New password",
+      "confirmPassword": "[TODO] Confirm new password",
+      "sessions": "[TODO] Active sessions",
+      "revokeSession": "[TODO] Revoke",
+      "passkeys": "[TODO] Passkeys",
+      "noPasskeys": "[TODO] No passkeys registered",
+      "deletePasskey": "[TODO] Remove passkey"
+    },
+    "settings": {
+      "title": "[TODO] Settings",
+      "appearance": "[TODO] Appearance",
+      "theme": "[TODO] Theme",
+      "themeLight": "[TODO] Light",
+      "themeDark": "[TODO] Dark",
+      "themeSystem": "[TODO] System",
+      "language": "[TODO] Language",
+      "notifications": "[TODO] Notifications",
+      "emailNotifs": "[TODO] Email notifications",
+      "notifFormDue": "[TODO] Form deadlines",
+      "notifMessages": "[TODO] New messages",
+      "notifDocuments": "[TODO] New documents",
+      "privacy": "[TODO] Privacy & Data",
+      "requestDeletion": "[TODO] Request account deletion",
+      "deletionWarning": "[TODO] Your account and all data will be permanently deleted after 30 days.",
+      "confirmDeletion": "[TODO] I understand, request deletion",
+      "deletionRequested": "[TODO] Deletion requested. Your account will be deleted on {date}."
     }
   },
   "navigation": {

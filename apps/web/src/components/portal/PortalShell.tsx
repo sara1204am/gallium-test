@@ -12,6 +12,7 @@ import { Avatar } from './ui/Avatar';
 import { Drawer } from './ui/Drawer';
 import { Dropdown, MenuItem, MenuSeparator } from './ui/Menu';
 import { usePortalUser } from '@/hooks/portal/usePortalUser';
+import { useNotifications } from '@/hooks/portal/useNotifications';
 import { portalApi } from '@/lib/api/portal-client';
 
 // ── Nav config ───────────────────────────────────────────────────────────────
@@ -35,15 +36,15 @@ const NAV_LINKS: NavLink[] = [
 // ── NotificationBell ─────────────────────────────────────────────────────────
 
 function NotificationBell() {
-  const count = 0; // Phase 4 will wire real count
+  const { unreadCount } = useNotifications({ enabled: true });
+  const count = unreadCount;
+  const router = useRouter();
 
   return (
     <button
       type="button"
       aria-label="Notifications"
-      onClick={() => {
-        // Phase 5 will open the notifications panel
-      }}
+      onClick={() => router.push('/portal/notifications')}
       style={{
         position: 'relative',
         display: 'flex',

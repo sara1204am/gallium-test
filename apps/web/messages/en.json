@@ -5378,6 +5378,161 @@
       "contactName": "Contact name",
       "contactPhone": "Contact phone",
       "contactRelationship": "Relationship"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "pendingForms": "Pending Forms",
+      "unreadNotifications": "Unread Notifications",
+      "upcomingEvents": "Upcoming Events",
+      "recentDocuments": "Recent Documents",
+      "viewAll": "View all",
+      "noForms": "No pending forms",
+      "noNotifications": "No new notifications",
+      "noEvents": "No upcoming events",
+      "noDocuments": "No recent documents"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "all": "All",
+      "unread": "Unread",
+      "markAllRead": "Mark all as read",
+      "empty": "No notifications",
+      "emptyUnread": "No unread notifications",
+      "justNow": "Just now",
+      "minutesAgo": "{count} minutes ago",
+      "hoursAgo": "{count} hours ago",
+      "daysAgo": "{count} days ago"
+    },
+    "forms": {
+      "title": "Forms",
+      "pending": "Pending",
+      "submitted": "Submitted",
+      "reviewed": "Reviewed",
+      "fillIn": "Fill in",
+      "viewResponses": "View responses",
+      "dueDate": "Due {date}",
+      "noForms": "No forms here",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "submit": "Submit form",
+      "submitConfirm": "Are you sure you want to submit? You cannot edit after submitting."
+    },
+    "documents": {
+      "title": "Documents",
+      "upload": "Upload document",
+      "grid": "Grid",
+      "list": "List",
+      "name": "Name",
+      "category": "Category",
+      "size": "Size",
+      "date": "Date",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this document?",
+      "empty": "No documents yet",
+      "categories": {
+        "identity": "Identity",
+        "housing": "Housing",
+        "financial": "Financial",
+        "health": "Health",
+        "other": "Other"
+      }
+    },
+    "library": {
+      "title": "Library",
+      "search": "Search resources...",
+      "all": "All",
+      "pdf": "PDF",
+      "link": "Link",
+      "video": "Video",
+      "image": "Image",
+      "favorites": "Favorites",
+      "open": "Open",
+      "favorite": "Favorite",
+      "unfavorite": "Remove from favorites",
+      "empty": "No resources available",
+      "emptyFavorites": "No favorites yet"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "noEvents": "No events this month",
+      "appointment": "Appointment",
+      "deadline": "Deadline",
+      "event": "Event",
+      "allDay": "All day"
+    },
+    "certificates": {
+      "title": "Certificates",
+      "download": "Download",
+      "issued": "Issued",
+      "pending": "Pending",
+      "empty": "No certificates yet",
+      "emptyMessage": "Your certificates will appear here once issued",
+      "types": {
+        "certificate": "Certificate",
+        "letter": "Letter",
+        "constancy": "Constancy"
+      }
+    },
+    "help": {
+      "title": "Help",
+      "faq": "FAQ",
+      "tickets": "My support tickets",
+      "newTicket": "New ticket",
+      "noTickets": "No support tickets",
+      "ticketSubject": "Subject",
+      "ticketCategory": "Category",
+      "ticketBody": "Describe your issue",
+      "ticketSend": "Send message",
+      "ticketClose": "Close ticket",
+      "ticketReply": "Reply",
+      "status": {
+        "open": "Open",
+        "in_progress": "In progress",
+        "resolved": "Resolved",
+        "closed": "Closed"
+      }
+    },
+    "profile": {
+      "title": "My Profile",
+      "personalInfo": "Personal information",
+      "address": "Address",
+      "emergencyContacts": "Emergency contacts",
+      "edit": "Edit",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "noContacts": "No emergency contacts added"
+    },
+    "security": {
+      "title": "Security",
+      "password": "Password",
+      "changePassword": "Change password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "sessions": "Active sessions",
+      "revokeSession": "Revoke",
+      "passkeys": "Passkeys",
+      "noPasskeys": "No passkeys registered",
+      "deletePasskey": "Remove passkey"
+    },
+    "settings": {
+      "title": "Settings",
+      "appearance": "Appearance",
+      "theme": "Theme",
+      "themeLight": "Light",
+      "themeDark": "Dark",
+      "themeSystem": "System",
+      "language": "Language",
+      "notifications": "Notifications",
+      "emailNotifs": "Email notifications",
+      "notifFormDue": "Form deadlines",
+      "notifMessages": "New messages",
+      "notifDocuments": "New documents",
+      "privacy": "Privacy & Data",
+      "requestDeletion": "Request account deletion",
+      "deletionWarning": "Your account and all data will be permanently deleted after 30 days.",
+      "confirmDeletion": "I understand, request deletion",
+      "deletionRequested": "Deletion requested. Your account will be deleted on {date}."
     }
   },
   "navigation": {
