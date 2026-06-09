@@ -56,36 +56,35 @@ model user {
   // default to NULL and keep their sessions valid.
   passwordChangedAt DateTime? @map("password_changed_at")
 
-  userOffice              user_office[]
-  roleMapping             role_mapping[]
-  passkeys                passkey_credential[]
-  passkeyChallenges       passkey_challenge[]
-  passkeyRecoveryRequests passkey_recovery_request[]
-  passwordResetTokens     password_reset_token[]
-  staffConsentAgreements  staff_consent_agreement[]
-  auditAccessLogs         audit_access_log[]
-  dmsList                 dms[]
-  dmsLogs                 dms_log[]
-  formResponses           form_response[]
-  schemaDrafts            form_schema_draft[]
-  marketplacePublished    form_marketplace[]          @relation("user_marketplace_published")
-  formAssignmentsMade     form_assignment[]           @relation("user_form_assignments_made")
-  standaloneFormsCreated  form_standalone[]
-  formPagesCreated        form_page[]
-  formAccessTokensCreated form_access_token[]
-  alerts                  alert[]
-  alertUsers              alert_user[]
-  consentAgreements       subject_consent_agreement[]
-  notifications           notification[]              @relation("user_notifications")
-  themePreference         user_theme_preference?      @relation("user_theme_pref")
-  customQueries           custom_query_definition[]
-  bugReportComments       bug_report_comment[]
-  bugReportAssignments    bug_report_assignment[]
-  bugReportHistories      bug_report_history[]
-  refreshTokens           refresh_token[]
-  pushSubscriptions       push_subscription[]
-  importTemplates         data_import_template[]
-  aiSettings              user_ai_settings?
+  userOffice               user_office[]
+  roleMapping              role_mapping[]
+  passkeys                 passkey_credential[]
+  passkeyChallenges        passkey_challenge[]
+  passkeyRecoveryRequests  passkey_recovery_request[]
+  passwordResetTokens      password_reset_token[]
+  auditAccessLogs          audit_access_log[]
+  dmsList                  dms[]
+  dmsLogs                  dms_log[]
+  formResponses            form_response[]
+  schemaDrafts             form_schema_draft[]
+  marketplacePublished     form_marketplace[]         @relation("user_marketplace_published")
+  formAssignmentsMade      form_assignment[]          @relation("user_form_assignments_made")
+  standaloneFormsCreated   form_standalone[]
+  formPagesCreated         form_page[]
+  formAccessTokensCreated  form_access_token[]
+  alerts                   alert[]
+  alertUsers               alert_user[]
+  consentAgreementsCreated consent_agreement[]        @relation("consent_creator")
+  notifications            notification[]             @relation("user_notifications")
+  themePreference          user_theme_preference?     @relation("user_theme_pref")
+  customQueries            custom_query_definition[]
+  bugReportComments        bug_report_comment[]
+  bugReportAssignments     bug_report_assignment[]
+  bugReportHistories       bug_report_history[]
+  refreshTokens            refresh_token[]
+  pushSubscriptions        push_subscription[]
+  importTemplates          data_import_template[]
+  aiSettings               user_ai_settings?
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -134,10 +133,10 @@ model office {
   // AI cost budget (COST_BUDGETS.md §Caps). Default $50/month; super-admin can raise.
   aiMonthlyLimitUsd  Float       @default(50.0) @map("ai_monthly_limit_usd")
 
-  userOffice    user_office[]
-  children      office[]      @relation("offices")
-  parent        office?       @relation("offices", fields: [officeDependencyId], references: [id])
-  beneficiaries beneficiary[]
+  userOffice      user_office[]
+  children        office[]               @relation("offices")
+  parent          office?                @relation("offices", fields: [officeDependencyId], references: [id])
+  beneficiaries   beneficiary[]
   importTemplates data_import_template[]
 
   @@unique([code])
@@ -292,22 +291,6 @@ model passkey_recovery_request {
   user user @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 
   @@index([userId, createdAt])
-}
-
-// ─── Staff consent (T1-A3) ───────────────────────────────────────────────────
-
-model staff_consent_agreement {
-  id         String   @id @default(uuid()) @db.VarChar(50)
-  userId     String   @map("user_id") @db.VarChar(50)
-  version    String   @default("1.0") @db.VarChar(20)
-  acceptedAt DateTime @default(now()) @map("accepted_at")
-  ipAddress  String?  @map("ip_address") @db.VarChar(45)
-  userAgent  String?  @map("user_agent") @db.Text
-
-  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, version])
-  @@index([userId])
 }
 
 // ─── Password reset ──────────────────────────────────────────────────────────
@@ -1129,58 +1112,70 @@ model alert_template {
   @@map("alert_template")
 }
 
-// ─── Subject consent ─────────────────────────────────────────────────────────
-// Consent agreements for beneficiaries / subjects (distinct from staff_consent_agreement).
-// Each agreement has per-language translations; acceptances record who accepted which version.
+// ─── Unified consent ─────────────────────────────────────────────────────────
+// One versioned, multi-language consent module shared by staff and subjects.
+// Exactly one active agreement per audience at a time. Versions chain via parentId
+// (a bump creates a new inactive child). Acceptances bind to a specific translation
+// (the language the subject chose) and are retained for audit even if the agreement
+// or translation is later deleted (FKs are Restrict).
 
-model subject_consent_agreement {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  versionId String   @unique @map("version_id") @db.VarChar(50)
-  isActive  Boolean  @default(false) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  userId    String   @map("user_id") @db.VarChar(50)
-
-  translations subject_consent_translation[]
-  acceptances  subject_consent_acceptance[]
-  createdBy    user                          @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  @@index([isActive])
+enum ConsentAudience {
+  staff
+  subject
 }
 
-model subject_consent_translation {
+model consent_agreement {
+  id          String          @id @default(uuid()) @db.VarChar(50)
+  versionId   String          @unique @map("version_id") @db.VarChar(50)
+  audience    ConsentAudience
+  isActive    Boolean         @default(false) @map("is_active")
+  expiresAt   DateTime?       @map("expires_at") // NULL = never expires
+  parentId    String?         @map("parent_id") @db.VarChar(50) // self-ref version chain
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  createdById String          @map("created_by_id") @db.VarChar(50)
+
+  translations consent_translation[]
+  acceptances  consent_acceptance[]
+  parent       consent_agreement?    @relation("ConsentVersionChain", fields: [parentId], references: [id], onDelete: SetNull)
+  children     consent_agreement[]   @relation("ConsentVersionChain")
+  createdBy    user                  @relation("consent_creator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([audience, isActive])
+}
+
+model consent_translation {
   id          String  @id @default(uuid()) @db.VarChar(50)
   agreementId String  @map("agreement_id") @db.VarChar(50)
   lang        String  @db.VarChar(10)
-  defaultLang Boolean @map("default_lang")
+  defaultLang Boolean @default(false) @map("default_lang")
   title       String  @db.VarChar(200)
   content     String  @db.Text
 
-  agreement   subject_consent_agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  acceptances subject_consent_acceptance[]
+  agreement   consent_agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  acceptances consent_acceptance[]
 
   @@unique([agreementId, lang])
   @@index([agreementId])
 }
 
-model subject_consent_acceptance {
+model consent_acceptance {
   id            String   @id @default(uuid()) @db.VarChar(50)
-  subjectId     String   @map("subject_id") @db.VarChar(50)
-  model         String   @db.VarChar(50)
   agreementId   String   @map("agreement_id") @db.VarChar(50)
   translationId String   @map("translation_id") @db.VarChar(50)
+  subjectType   String   @map("subject_type") @db.VarChar(20) // 'user' | 'beneficiary'
+  subjectId     String   @map("subject_id") @db.VarChar(50)
   acceptedAt    DateTime @default(now()) @map("accepted_at")
   ip            String?  @db.VarChar(50)
 
-  agreement   subject_consent_agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
-  translation subject_consent_translation @relation(fields: [translationId], references: [id], onDelete: Restrict)
+  agreement   consent_agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
+  translation consent_translation @relation(fields: [translationId], references: [id], onDelete: Restrict)
 
-  // REG-005 — legal-critical idempotency. Two clients accepting the same consent
-  // (subject + model + agreement version) offline must collapse to ONE row; the
-  // duplicate sync op is dropped with `already_applied`. The unique key is the
-  // natural acceptance identity (translationId pins the agreement version/locale).
-  @@unique([subjectId, model, agreementId, translationId], map: "subject_consent_acceptance_identity_uq")
-  @@index([agreementId])
-  @@index([subjectId, model])
+  // REG-005 — legal-critical idempotency. The natural acceptance identity collapses
+  // duplicate offline syncs to ONE row (translationId pins the agreement version/locale).
+  @@unique([subjectType, subjectId, agreementId, translationId], map: "consent_acceptance_identity_uq")
+  @@index([subjectType, subjectId])
+  @@index([agreementId, acceptedAt])
 }
 
 // ─── Logs ────────────────────────────────────────────────────────────────────
@@ -2076,36 +2071,36 @@ model anonymizer_preset {
 // ─── Data Import (Tier 3 Wave 1) ──────────────────────────────────────────────
 
 model data_import_batch {
-  id            String   @id @default(uuid()) @db.VarChar(50)
-  userId        String   @map("user_id") @db.VarChar(50)
-  officeId      String?  @map("office_id") @db.VarChar(50)
-  entityType    String   @default("beneficiary") @map("entity_type") @db.VarChar(50)
-  fileName      String   @map("file_name") @db.VarChar(255)
-  status        String   @default("MAPPING") @db.VarChar(20)
+  id                String   @id @default(uuid()) @db.VarChar(50)
+  userId            String   @map("user_id") @db.VarChar(50)
+  officeId          String?  @map("office_id") @db.VarChar(50)
+  entityType        String   @default("beneficiary") @map("entity_type") @db.VarChar(50)
+  fileName          String   @map("file_name") @db.VarChar(255)
+  status            String   @default("MAPPING") @db.VarChar(20)
   // mapping retains the {fieldName: csvColumn} shape only. _upsertKey has been
   // promoted to its own column (see upsertKey below). For MULTI level batches,
   // this is the parent mapping; child mapping lives in childMapping.
-  mapping       Json     @default("{}")
-  importedCount Int      @default(0) @map("imported_count")
-  failedCount   Int      @default(0) @map("failed_count")
-  totalRows     Int      @default(0) @map("total_rows")
-  jobId         String?  @map("job_id") @db.VarChar(100)
+  mapping           Json     @default("{}")
+  importedCount     Int      @default(0) @map("imported_count")
+  failedCount       Int      @default(0) @map("failed_count")
+  totalRows         Int      @default(0) @map("total_rows")
+  jobId             String?  @map("job_id") @db.VarChar(100)
   // Import v2 — multi-level + state machine + AI + audit
-  upsertKey         String?  @map("upsert_key")  @db.VarChar(50)
-  level             String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
-  fileKeyParent     String?  @map("file_key_parent")  @db.VarChar(500)
-  fileKeyChild      String?  @map("file_key_child")   @db.VarChar(500)
-  parentEntityType  String?  @map("parent_entity_type")  @db.VarChar(50)
-  childEntityType   String?  @map("child_entity_type")   @db.VarChar(50)
-  parentKeyColumn   String?  @map("parent_key_column")   @db.VarChar(50)
-  childFkColumn     String?  @map("child_fk_column")     @db.VarChar(50)
-  childFkLookup     String?  @map("child_fk_lookup")     @db.VarChar(20)  // byId | bySlug | byCode
-  validationStatus  String   @default("PENDING")  @db.VarChar(20)  // PENDING | VALIDATED | FAILED
+  upsertKey         String?  @map("upsert_key") @db.VarChar(50)
+  level             String   @default("SINGLE") @db.VarChar(10) // SINGLE | MULTI
+  fileKeyParent     String?  @map("file_key_parent") @db.VarChar(500)
+  fileKeyChild      String?  @map("file_key_child") @db.VarChar(500)
+  parentEntityType  String?  @map("parent_entity_type") @db.VarChar(50)
+  childEntityType   String?  @map("child_entity_type") @db.VarChar(50)
+  parentKeyColumn   String?  @map("parent_key_column") @db.VarChar(50)
+  childFkColumn     String?  @map("child_fk_column") @db.VarChar(50)
+  childFkLookup     String?  @map("child_fk_lookup") @db.VarChar(20) // byId | bySlug | byCode
+  validationStatus  String   @default("PENDING") @db.VarChar(20) // PENDING | VALIDATED | FAILED
   validationErrors  Json?    @map("validation_errors")
-  duplicateStrategy String   @default("skip")     @db.VarChar(20)  // skip | overwrite | merge | error
-  fileEncoding      String?  @map("file_encoding")  @db.VarChar(20)  // utf-8 | latin1 | windows-1252
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt     Float    @default(0) @map("updated_at")
+  duplicateStrategy String   @default("skip") @db.VarChar(20) // skip | overwrite | merge | error
+  fileEncoding      String?  @map("file_encoding") @db.VarChar(20) // utf-8 | latin1 | windows-1252
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt         Float    @default(0) @map("updated_at")
 
   rows data_import_row[]
 
@@ -2126,7 +2121,7 @@ model data_import_row {
   error       String? @db.Text
   rawData     Json    @default("{}") @map("raw_data")
   // Import v2 — multi-level + diff + structured error
-  level       String  @default("PARENT")  @db.VarChar(10)  // PARENT | CHILD
+  level       String  @default("PARENT") @db.VarChar(10) // PARENT | CHILD
   parentRowId String? @map("parent_row_id") @db.VarChar(50)
   diffJson    Json?   @map("diff_json")
   // Structured field-level errors populated by data-import-validate.
@@ -2147,7 +2142,7 @@ model data_import_template {
   officeId           String?  @map("office_id") @db.VarChar(50)
   name               String   @db.VarChar(255)
   entityType         String   @map("entity_type") @db.VarChar(50)
-  level              String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
+  level              String   @default("SINGLE") @db.VarChar(10) // SINGLE | MULTI
   parentMapping      Json?    @map("parent_mapping")
   childMapping       Json?    @map("child_mapping")
   isSharedWithOffice Boolean  @default(false) @map("is_shared_with_office")

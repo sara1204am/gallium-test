@@ -92,7 +92,7 @@ export async function resetPassword(
       roles,
       officeIds,
       firstLoginCompletedAt: refreshed.firstLoginCompletedAt?.toISOString() ?? null,
-      staffConsentAcceptedAt: refreshed.staffConsentAgreements[0]?.acceptedAt.toISOString() ?? null,
+      staffConsentAcceptedAt: refreshed.staffConsentAcceptedAt?.toISOString() ?? null,
     },
     tokens: { access, refresh, csrf },
   };

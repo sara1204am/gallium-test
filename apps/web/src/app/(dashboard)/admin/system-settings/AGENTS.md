@@ -46,17 +46,17 @@ system-settings/
 - API: `app/api/admin/system-settings/[section]/route.ts` — `GET` / `PUT` per section (themes, language, branding, login, consent); each `PUT` is Zod-validated by `server/http/schemas/system-settings.ts` and delegates to `put*` service functions.
 - API: `app/api/admin/system-settings/upload/route.ts` — `POST` (multipart, `field` from a Zod enum) + `DELETE` (by key). On favicon upload, enqueues `enqueueFaviconResize` in the `system-settings` BullMQ queue.
 - Layering (Controller→Service→Repository):
-  - `server/services/system-settings.service.ts` — `getAllSystemSettings`, `putThemes`, `putLanguage`, `putBranding`, `putConsent`, `putLogin`. All writes are wrapped in `prisma.$transaction` with `systemSettingAudit` (see audit log below).
+  - `server/services/system-settings.service.ts` — `getAllSystemSettings`, `putThemes`, `putLanguage`, `putBranding`, `putLogin`. All writes are wrapped in `prisma.$transaction` with `systemSettingAudit` (see audit log below).
   - `server/repositories/system-settings.repository.ts` — typed read/write by `SYSTEM_SETTING_KEYS` constant.
   - `server/system-settings/upload.ts` — `uploadSystemAsset` (MIME whitelist, max bytes, sanitized filename, file-type magic check via `file-type`, `isomorphic-dompurify` for SVG), `deleteSystemAsset`.
   - `server/system-settings/constants.ts` — `SYSTEM_SETTING_KEYS` (canonical key list) + `UPLOAD_ALLOWED_MIMES` + `UPLOAD_MAX_BYTES` + `UploadField` type.
   - `server/queues/system-settings.queue.ts` — favicon resize producer (consumed by `apps/worker/src/jobs/favicon-resize.job.ts`).
-  - `server/http/schemas/system-settings.ts` — Zod schemas: `themesUpdateSchema`, `languageUpdateSchema`, `brandingUpdateSchema`, `loginUpdateSchema`, `consentUpdateSchema`, `uploadFieldSchema`.
+  - `server/http/schemas/system-settings.ts` — Zod schemas: `themesUpdateSchema`, `languageUpdateSchema`, `brandingUpdateSchema`, `loginUpdateSchema`, `uploadFieldSchema`.
 - Service test: `server/services/system-settings.service.test.ts` (covers every PUT path + audit log writes).
 
 ## Storage & cache
 
-- All settings live in the `system_setting` table (key/value: `theme_default`, `theme_mode`, `theme_custom` (JSON), `default_locale`, `branding_logo_h`, `branding_logo_v`, `branding_favicon`, `branding_favicon_sizes` (JSON), `branding_preset`, `platform_name`, `login_layout`, `login_solid_color`, `login_overlay_text`, `login_images` (JSON), `consent_style` (JSON)).
+- All settings live in the `system_setting` table (key/value: `theme_default`, `theme_mode`, `theme_custom` (JSON), `default_locale`, `branding_logo_h`, `branding_logo_v`, `branding_favicon`, `branding_favicon_sizes` (JSON), `branding_preset`, `platform_name`, `login_layout`, `login_solid_color`, `login_overlay_text`, `login_images` (JSON)).
 - Uploads go to MinIO/S3 under `system/{logo-h,logo-v,favicon,login-images,consent-banner}/`.
 - Read-side cache: Redis, 60 s TTL (see `i18n/request.ts` cache helper); invalidate-on-write is wired in the service layer.
 - Public read API (no auth, used by `/login` and `/consent` pre-paint): `/api/public/system-settings` — see `app/api/public/system-settings/route.ts` (cached server-side via `revalidate: 0` + Redis).

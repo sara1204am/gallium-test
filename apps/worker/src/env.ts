@@ -53,6 +53,10 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  SCHEDULER_CONSENT_EXPIRY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
   SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')

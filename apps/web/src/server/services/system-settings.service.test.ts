@@ -61,7 +61,6 @@ describe('getAllSystemSettings', () => {
     expect(result.themes.mode).toBe('light');
     expect(result.language.locale).toBe('es');
     expect(result.login.layout).toBe('split-right');
-    expect(result.consent.cardBg).toBe('#ffffff');
     expect(result.branding.platformName).toBe('Gallium');
   });
 

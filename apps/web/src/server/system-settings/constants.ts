@@ -20,7 +20,6 @@ export const SYSTEM_SETTING_KEYS = [
   'login_show_forgot',
   'login_show_remember',
   'login_show_beneficiary',
-  'consent_style',
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
@@ -68,7 +67,6 @@ export const UPLOAD_FIELDS = [
   'logoV',
   'favicon',
   'loginImage',
-  'consentBanner',
 ] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
 
@@ -108,12 +106,3 @@ export const DEFAULT_THEME_CUSTOM = {
   radius: '6px',
 } as const;
 
-export const DEFAULT_CONSENT_STYLE = {
-  cardBg: '#ffffff',
-  cardFg: '#0f172a',
-  accentColor: '#2563eb',
-  borderColor: '#e2e8f0',
-  fontFamily: 'system-ui, -apple-system, sans-serif',
-  showLogo: true,
-  bannerUrl: null as string | null,
-} as const;

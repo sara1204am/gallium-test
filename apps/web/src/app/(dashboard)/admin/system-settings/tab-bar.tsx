@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-const TABS = ['themes', 'language', 'branding', 'login', 'consent'] as const;
+const TABS = ['themes', 'language', 'branding', 'login'] as const;
 
 export function TabBar() {
   const pathname = usePathname();
