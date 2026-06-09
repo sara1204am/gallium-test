@@ -128,14 +128,24 @@ test.describe('Reports — native inline signature', () => {
     const signBtn = page.getByRole('button', { name: 'Sign', exact: true });
     await expect(signBtn).toBeEnabled();
 
+    // On success ReportButton's onSigned closes the dialog and surfaces the signed
+    // PDF via window.open — capture that instead of racing the dialog's transient
+    // signed state (which unmounts as the dialog closes in the same render).
+    await page.evaluate(() => {
+      (window as unknown as { __openedUrl?: string }).__openedUrl = undefined;
+      window.open = ((url?: string | URL) => {
+        (window as unknown as { __openedUrl?: string }).__openedUrl = String(url);
+        return null;
+      }) as typeof window.open;
+    });
+
     await signBtn.click();
 
-    // Signed state + the download link for the signed PDF.
-    await expect(page.getByText('Report signed')).toBeVisible({ timeout: 15_000 });
-    const downloadLink = page.getByRole('link', { name: 'Download signed report' });
-    await expect(downloadLink).toBeVisible();
-    await expect(downloadLink).toHaveAttribute('href', SIGNED_PDF_URL);
-
-    expect(signCalls).toBe(1);
+    // The native sign endpoint was hit exactly once...
+    await expect.poll(() => signCalls).toBe(1);
+    // ...and the signed PDF URL was surfaced to the user.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __openedUrl?: string }).__openedUrl))
+      .toBe(SIGNED_PDF_URL);
   });
 });
