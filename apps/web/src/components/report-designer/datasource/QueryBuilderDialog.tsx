@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -219,7 +219,7 @@ export function QueryBuilderDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       header={definitionId ? t('editTitle') : t('createTitle')}
       visible={visible}
       onHide={onHide}
@@ -292,6 +292,6 @@ export function QueryBuilderDialog({
           />
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

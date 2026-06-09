@@ -11,7 +11,7 @@ import { SelectButton } from 'primereact/selectbutton';
 import { InputSwitch } from 'primereact/inputswitch';
 import { Tag } from 'primereact/tag';
 import { Toast } from 'primereact/toast';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { ALL_LOCALES, LOCALE_CONFIG, type Locale } from '@/hooks/useCatalogTranslation';
 import {
@@ -790,7 +790,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
 
       {/* Clone dialog */}
       {selectedCatalog && (
-        <Dialog
+        <AppDialog
           visible={cloneDialog.open}
           onHide={() => setCloneDialog({ open: false, code: '', error: null, busy: false })}
           header={
@@ -802,7 +802,6 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
           }
           style={{ width: 420, maxWidth: '95vw' }}
           modal
-          draggable={false}
           footer={
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Button
@@ -865,7 +864,7 @@ export function CatalogWorkbench({ selectedId }: CatalogWorkbenchProps): ReactEl
               <div className="field-error" style={{ marginTop: 4 }}>{cloneDialog.error}</div>
             )}
           </div>
-        </Dialog>
+        </AppDialog>
       )}
     </div>
   );

@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import {
@@ -176,7 +176,7 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
   };
 
   return (
-    <Dialog
+    <AppDialog
       visible={reportId !== null}
       onHide={onClose}
       modal
@@ -307,6 +307,6 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
           </div>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import type { BugReportFormValues } from '../schemas/bug-report-form.schema';
 import type { BugReporterContext } from '../hooks/useBugReporter';
@@ -208,7 +208,7 @@ export function Step3Preview({
         </Panel>
       )}
 
-      <Dialog
+      <AppDialog
         visible={galleryOpen && !!screenshotUrl}
         onHide={() => setGalleryOpen(false)}
         modal
@@ -220,7 +220,7 @@ export function Step3Preview({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={screenshotUrl} alt="screenshot" className="max-w-full" />
         )}
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

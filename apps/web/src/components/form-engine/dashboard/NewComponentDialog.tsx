@@ -10,7 +10,7 @@
 
 import { useState, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -72,7 +72,7 @@ export function NewComponentDialog({
   }
 
   return (
-    <Dialog
+    <AppDialog
       header={t('newComponentDialogTitle')}
       visible={visible}
       onHide={close}
@@ -118,6 +118,6 @@ export function NewComponentDialog({
           />
         </label>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

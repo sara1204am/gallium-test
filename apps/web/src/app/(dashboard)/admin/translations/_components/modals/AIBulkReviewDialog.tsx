@@ -10,7 +10,7 @@
  * Low-confidence rows (< 0.85) are pre-deselected to enforce review.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Checkbox } from 'primereact/checkbox';
@@ -134,7 +134,7 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
   );
 
   return (
-    <Dialog
+    <AppDialog
       header="AI generation review"
       visible={Boolean(batchId)}
       onHide={onClose}
@@ -228,6 +228,6 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

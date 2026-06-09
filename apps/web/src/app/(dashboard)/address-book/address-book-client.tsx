@@ -14,7 +14,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { ProgressBar } from 'primereact/progressbar';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import {
   listContacts,
@@ -1020,14 +1020,12 @@ export function AddressBookClient() {
       />
 
       {/* ── Contact form modal (new / edit) ── */}
-      <Dialog
+      <AppDialog
         visible={editModal.visible}
         onHide={() => setEditModal({ visible: false, contact: null })}
         header={editModal.contact ? t('addressBook.editContact') : t('addressBook.newContact')}
         style={{ width: '640px', maxWidth: '95vw' }}
         modal
-        draggable={false}
-        resizable={false}
         dismissableMask
         closeOnEscape
       >
@@ -1055,7 +1053,7 @@ export function AddressBookClient() {
             onCancel={() => setEditModal({ visible: false, contact: null })}
           />
         )}
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

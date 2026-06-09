@@ -15,7 +15,7 @@
 import { useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import type { Toast } from 'primereact/toast';
 import type { TemplateRow } from '@/lib/api/form-engine';
 import { TemplateCard, type FormTemplate } from '../ui/TemplateCard';
@@ -143,7 +143,7 @@ export function WorkbenchTemplateModal({
   })();
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={
@@ -153,14 +153,12 @@ export function WorkbenchTemplateModal({
         </div>
       }
       modal
-      draggable={false}
-      resizable={false}
       dismissableMask
       closeOnEscape
       className="fe-wb-template-dialog"
       style={{ width: 'min(720px, 96vw)' }}
     >
       <div className="fe-scope fe-wb-template-dialog-body">{body}</div>
-    </Dialog>
+    </AppDialog>
   );
 }

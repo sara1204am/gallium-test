@@ -17,7 +17,7 @@ import type React from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Chips } from 'primereact/chips';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ProgressBar } from 'primereact/progressbar';
 import { StorageQuotaBanner } from '@/components/StorageQuotaBanner';
 import { useWebSocket } from '@/hooks/useWebSocket';
@@ -177,14 +177,12 @@ export function LibraryUploadDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={isReplace ? t('replace.title') : t('dialogTitle')}
       footer={footer}
       modal
-      draggable={false}
-      resizable={false}
       style={{ width: '640px', maxWidth: '95vw' }}
       contentStyle={{ paddingBottom: 0 }}
     >
@@ -322,7 +320,7 @@ export function LibraryUploadDialog({
           <span>{t('replace.confirmTitle')}</span>
         </label>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 

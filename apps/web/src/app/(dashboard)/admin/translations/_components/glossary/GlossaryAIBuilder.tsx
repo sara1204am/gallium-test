@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Btn, Icon } from '../ui';
@@ -131,7 +131,7 @@ export function GlossaryAIBuilder({ open, languages, onClose, onApplied }: Gloss
   };
 
   return (
-    <Dialog
+    <AppDialog
       header="Build glossary with AI"
       visible={open}
       onHide={onClose}
@@ -322,6 +322,6 @@ export function GlossaryAIBuilder({ open, languages, onClose, onApplied }: Gloss
           </>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -9,7 +9,7 @@
 
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -140,15 +140,13 @@ export function AmendDialog({
   return (
     <>
       <Toast ref={toast} />
-      <Dialog
+      <AppDialog
         visible={visible}
         onHide={handleHide}
         header={t('title')}
         footer={footer}
         style={{ width: '34rem', maxWidth: '95vw' }}
         modal
-        draggable={false}
-        resizable={false}
       >
         {confirming && (
           <Message
@@ -190,7 +188,7 @@ export function AmendDialog({
             />
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

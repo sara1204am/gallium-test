@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Skeleton } from 'primereact/skeleton';
 import { Message } from 'primereact/message';
 import { call, ApiError } from '@/lib/api/client';
@@ -235,7 +235,7 @@ export function UserBugReportsClient() {
         ) : null}
       </div>
 
-      <Dialog
+      <AppDialog
         visible={openId !== null}
         onHide={() => setOpenId(null)}
         modal
@@ -347,7 +347,7 @@ export function UserBugReportsClient() {
             )}
           </div>
         )}
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

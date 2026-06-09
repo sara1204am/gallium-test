@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Toast } from 'primereact/toast';
@@ -278,7 +278,7 @@ function CommsTab({ contactId }: { contactId: string }) {
         <Button label="Registrar actividad" icon="pi pi-plus" size="small" onClick={() => setShowDialog(true)} />
       </div>
 
-      <Dialog visible={showDialog} onHide={() => setShowDialog(false)} header="Registrar actividad" style={{ width: '32rem' }} modal footer={dialogFooter}>
+      <AppDialog visible={showDialog} onHide={() => setShowDialog(false)} header="Registrar actividad" style={{ width: '32rem' }} modal footer={dialogFooter}>
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {TYPE_BTNS.map((t) => (
@@ -304,7 +304,7 @@ function CommsTab({ contactId }: { contactId: string }) {
           </div>
           {error && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{error}</p>}
         </form>
-      </Dialog>
+      </AppDialog>
 
       {/* Timeline */}
       {!items && <p style={S.muted}>Cargando…</p>}
@@ -518,7 +518,7 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
       </div>
 
       {/* Vincular contacto dialog */}
-      <Dialog
+      <AppDialog
         visible={showVincular}
         onHide={() => { setShowVincular(false); setVincSearch(''); setVincSuggestions([]); }}
         header="Vincular contacto"
@@ -584,7 +584,7 @@ function RelationshipsTab({ contactId }: { contactId: string }) {
           </div>
           {error && <p style={{ color: '#dc2626', fontSize: 13, margin: 0 }}>{error}</p>}
         </div>
-      </Dialog>
+      </AppDialog>
 
       {view === 'graph' && (
         <div style={S.card}>
@@ -974,13 +974,13 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       </div>
 
       {/* QR Dialog */}
-      <Dialog visible={showQr} onHide={() => setShowQr(false)} header={t('addressBook.detail.qrDialogTitle')} style={{ width: 320 }} modal>
+      <AppDialog visible={showQr} onHide={() => setShowQr(false)} header={t('addressBook.detail.qrDialogTitle')} style={{ width: 320 }} modal>
         {/* biome-ignore lint/performance/noImgElement: dynamic server-side QR generation */}
         <img src={qrCodeUrl(id)} alt="QR Code" style={{ width: '100%', imageRendering: 'pixelated' }} />
         <p style={{ fontSize: 12, color: 'var(--color-muted)', textAlign: 'center', margin: '8px 0 0' }}>
           {t('addressBook.detail.qrScanHint')}
         </p>
-      </Dialog>
+      </AppDialog>
     </main>
   );
 }

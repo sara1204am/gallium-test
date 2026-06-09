@@ -10,7 +10,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Calendar } from 'primereact/calendar';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { RadioButton } from 'primereact/radiobutton';
 import { Toast } from 'primereact/toast';
@@ -153,7 +153,7 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
   return (
     <>
       <Toast ref={toastRef} position="top-right" />
-      <Dialog
+      <AppDialog
         visible={visible}
         onHide={onHide}
         header={t('title')}
@@ -161,11 +161,7 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
         className="fe-export-dialog"
         style={{ width: '480px' }}
         dismissableMask
-        draggable={false}
-        resizable={false}
-        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-        // @ts-expect-error PrimeReact CSSTransitionProps type mismatch — runtime works fine
-        transitionOptions={{ disabled: true }}
+        transitionOptions={{ disabled: true } as object}
       >
         <div className="fe-export-dialog-body">
           {/* Format */}
@@ -232,7 +228,7 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
             />
           </section>
         </div>
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

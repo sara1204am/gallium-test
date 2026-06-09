@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -238,7 +238,7 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
   );
 
   return (
-    <Dialog
+    <AppDialog
       header={t('upload.dialogTitle')}
       visible={visible}
       onHide={onHide}
@@ -455,6 +455,6 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
           />
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   );
 }

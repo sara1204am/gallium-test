@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { TabMenu } from 'primereact/tabmenu';
 import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
@@ -231,7 +231,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
   return (
     <>
       <Toast ref={toastRef} position="top-right" />
-      <Dialog
+      <AppDialog
         visible={!!bugReportId}
         onHide={onHide}
         header={header}
@@ -318,7 +318,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
             )}
           </div>
         )}
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

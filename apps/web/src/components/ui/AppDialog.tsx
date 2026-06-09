@@ -9,6 +9,7 @@ export interface AppDialogProps {
   header?: ReactNode;
   footer?: ReactNode;
   hideHeader?: boolean;
+  showHeader?: boolean;
   draggable?: boolean;
   resizable?: boolean;
   closable?: boolean;
@@ -23,6 +24,29 @@ export interface AppDialogProps {
   contentClassName?: string;
   className?: string;
   closeIcon?: ReactNode;
+  transitionOptions?: object;
+  onShow?: () => void;
+  appendTo?: HTMLElement | 'self' | null;
+  id?: string;
+  baseZIndex?: number;
+  keepInViewport?: boolean;
+  position?: 'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  minX?: number;
+  minY?: number;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+  onMaskClick?: (event: React.MouseEvent<HTMLElement>) => void;
+  onDragStart?: (event: React.MouseEvent<HTMLElement>) => void;
+  onDrag?: (event: React.MouseEvent<HTMLElement>) => void;
+  onDragEnd?: (event: React.MouseEvent<HTMLElement>) => void;
+  onResizeStart?: (event: React.MouseEvent<HTMLElement>) => void;
+  onResize?: (event: React.MouseEvent<HTMLElement>) => void;
+  onResizeEnd?: (event: React.MouseEvent<HTMLElement>) => void;
+  onMaximize?: (event: { originalEvent: React.MouseEvent<HTMLElement>; maximized: boolean }) => void;
+  focusOnShow?: boolean;
+  showCloseIcon?: boolean;
+  maskStyle?: CSSProperties;
+  maskClassName?: string;
+  ariaCloseIconLabel?: string;
   pt?: object;
   children: ReactNode;
 }
@@ -33,6 +57,7 @@ export function AppDialog({
   header,
   footer,
   hideHeader,
+  showHeader,
   draggable = true,
   resizable = true,
   closable = true,
@@ -47,6 +72,29 @@ export function AppDialog({
   contentClassName,
   className,
   closeIcon,
+  transitionOptions,
+  onShow,
+  appendTo,
+  id,
+  baseZIndex,
+  keepInViewport,
+  position,
+  minX,
+  minY,
+  onClick,
+  onMaskClick,
+  onDragStart,
+  onDrag,
+  onDragEnd,
+  onResizeStart,
+  onResize,
+  onResizeEnd,
+  onMaximize,
+  focusOnShow,
+  showCloseIcon = true,
+  maskStyle,
+  maskClassName,
+  ariaCloseIconLabel,
   pt,
   children,
 }: AppDialogProps) {
@@ -62,7 +110,7 @@ export function AppDialog({
       onHide={onHide}
       header={hideHeader ? undefined : header}
       footer={footer}
-      showHeader={!hideHeader}
+      showHeader={showHeader ?? !hideHeader}
       modal={modal}
       closable={closable}
       closeOnEscape={canCloseOnEscape}
@@ -77,6 +125,29 @@ export function AppDialog({
       contentClassName={contentClassName}
       className={className}
       closeIcon={closeIcon}
+      transitionOptions={transitionOptions as never}
+      onShow={onShow}
+      appendTo={appendTo as never}
+      id={id}
+      baseZIndex={baseZIndex}
+      keepInViewport={keepInViewport}
+      position={position}
+      minX={minX}
+      minY={minY}
+      onClick={onClick}
+      onMaskClick={onMaskClick}
+      onDragStart={onDragStart}
+      onDrag={onDrag}
+      onDragEnd={onDragEnd}
+      onResizeStart={onResizeStart}
+      onResize={onResize}
+      onResizeEnd={onResizeEnd}
+      onMaximize={onMaximize}
+      focusOnShow={focusOnShow}
+      showCloseIcon={showCloseIcon}
+      maskStyle={maskStyle}
+      maskClassName={maskClassName}
+      ariaCloseIconLabel={ariaCloseIconLabel ?? 'Close'}
       pt={pt as never}
     >
       {children}

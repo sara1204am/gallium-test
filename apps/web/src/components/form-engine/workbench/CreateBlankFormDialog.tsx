@@ -16,7 +16,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import type { Toast } from 'primereact/toast';
 import { useCreateWorkbenchForm } from '../hooks/useFormEngine';
@@ -105,14 +105,12 @@ export function CreateBlankFormDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={t('title')}
       footer={footer}
       modal
-      draggable={false}
-      resizable={false}
       dismissableMask
       closeOnEscape
       className="fe-wb-blank-dialog"
@@ -137,6 +135,6 @@ export function CreateBlankFormDialog({
           }}
         />
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
 import { KeyPathDisplay } from '../ui';
@@ -40,7 +40,7 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
   }, [q, open]);
 
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -96,6 +96,6 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
           </button>
         ))}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

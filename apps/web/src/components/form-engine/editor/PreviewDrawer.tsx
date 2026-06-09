@@ -23,7 +23,7 @@ import { useTranslations } from 'next-intl';
 import { Sidebar } from 'primereact/sidebar';
 import { SelectButton } from 'primereact/selectbutton';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Toast } from 'primereact/toast';
@@ -131,7 +131,7 @@ export function PreviewDrawer({
         <div className="fe-scope fe-ed-preview">{body}</div>
       </Sidebar>
 
-      <Dialog
+      <AppDialog
         visible={expanded && visible}
         onHide={() => setExpanded(false)}
         showHeader={false}
@@ -144,7 +144,7 @@ export function PreviewDrawer({
         <div className="fe-scope fe-ed-preview fe-ed-preview-fullscreen">
           {expanded && body}
         </div>
-      </Dialog>
+      </AppDialog>
 
       <Toast ref={toastRef} position="top-right" />
     </>

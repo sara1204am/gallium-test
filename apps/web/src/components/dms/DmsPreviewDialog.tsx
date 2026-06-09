@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
 import { getDownload, type DmsListItem } from '@/lib/api/dms';
@@ -82,7 +82,7 @@ export function DmsPreviewDialog({
     doc.model && doc.model !== 'user' ? entityHref(doc.model, doc.modelId) : null;
 
   return (
-    <Dialog
+    <AppDialog
       visible
       header={doc.name}
       onHide={onClose}
@@ -207,6 +207,6 @@ export function DmsPreviewDialog({
           )}
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

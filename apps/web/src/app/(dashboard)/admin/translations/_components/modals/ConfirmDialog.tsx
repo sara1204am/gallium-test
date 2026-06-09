@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Btn, type BtnVariant } from '../ui';
 
 export interface ConfirmDialogProps {
@@ -43,7 +43,7 @@ export function ConfirmDialog({
   onClose,
 }: ConfirmDialogProps) {
   return (
-    <Dialog
+    <AppDialog
       header={title}
       visible={open}
       onHide={onClose}
@@ -69,6 +69,6 @@ export function ConfirmDialog({
           {confirmLabel}
         </Btn>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -3,7 +3,7 @@
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
@@ -105,7 +105,7 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={() => { if (!busy) onClose(); }}
       header={
@@ -116,7 +116,6 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
       }
       style={{ width: 480, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       <div className="ai-lang-pair-row" style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14 }}>
@@ -195,6 +194,6 @@ export function AiTranslateAllModal(props: AiTranslateAllModalProps): React.Reac
         <i className="pi pi-info-circle" style={{ fontSize: 11 }} />
         {t('catalogs.workbench.aiHint')}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from 'primereact/button';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { useTranslations } from 'next-intl';
 import { useImportBatch, useImportBatchDiff, useImportRollback } from '@/hooks/useImportWizard';
@@ -215,7 +215,7 @@ export function ImportBatchDetailClient({ batchId }: { batchId: string }) {
         </div>
       )}
 
-      <Dialog
+      <AppDialog
         header={t('detail.rollbackTitle')}
         visible={showRollback}
         onHide={() => setShowRollback(false)}
@@ -247,7 +247,7 @@ export function ImportBatchDetailClient({ batchId }: { batchId: string }) {
             }
           />
         </div>
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

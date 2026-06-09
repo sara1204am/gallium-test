@@ -7,7 +7,7 @@ import { Button } from 'primereact/button';
 import { Tag } from 'primereact/tag';
 import { Message } from 'primereact/message';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Toast } from 'primereact/toast';
 import { useBugReporterStore } from '@/store/bug-reporter.store';
 import { useScreenCapture } from '@/hooks/useScreenCapture';
@@ -266,7 +266,7 @@ export function BugReporterPanel() {
       <Toast ref={toastRef} />
       <ConfirmDialog />
 
-      <Dialog
+      <AppDialog
         visible={draftPromptVisible}
         onHide={() => setDraftPromptVisible(false)}
         header={t('draftFoundHeader')}
@@ -302,7 +302,7 @@ export function BugReporterPanel() {
         }
       >
         <p className="text-sm">{t('draftFoundBody', { datetime: draft ? new Date(draft.savedAt).toLocaleString() : '' })}</p>
-      </Dialog>
+      </AppDialog>
 
       <Sidebar
         visible={isOpen}

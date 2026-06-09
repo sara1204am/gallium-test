@@ -11,7 +11,7 @@ import { Toast } from 'primereact/toast';
 import { ProgressBar } from 'primereact/progressbar';
 import { Tag } from 'primereact/tag';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import {
   getDataQuality,
@@ -464,7 +464,7 @@ export default function DataQualityPage() {
       )}
 
       {/* ── Business card scanner dialog ── */}
-      <Dialog
+      <AppDialog
         visible={scanOpen}
         onHide={() => setScanOpen(false)}
         header={t('addressBook.quality.scanCard')}
@@ -472,7 +472,7 @@ export default function DataQualityPage() {
         modal
       >
         <BusinessCardScanner onDone={() => { setScanOpen(false); loadQuality(); }} />
-      </Dialog>
+      </AppDialog>
     </main>
   );
 }
