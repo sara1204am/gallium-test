@@ -28,6 +28,7 @@
 // Stable seed IDs prefixed `seed-ur-` (user+role), `seed-role-` (role),
 // `seed-rm-` (role_mapping) and `seed-uo-` (user_office) so re-runs upsert
 // the same rows.
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 
@@ -162,7 +163,9 @@ async function seedUserOffices(): Promise<void> {
 
 // ─── Main ────────────────────────────────────────────────────────────────────
 
-async function main(): Promise<void> {
+// Exported so the top-level seed (`prisma/seed.ts`) can run it as part of the
+// full `pnpm db:seed`. Still runnable standalone via `pnpm db:seed:users-roles`.
+export async function seedUsersRoles(): Promise<void> {
   const roleIdByName = await seedRoles();
   const passwordHash = await SHARED_PASSWORD_HASH_PROMISE;
   await seedUsers(passwordHash);
@@ -178,9 +181,14 @@ async function main(): Promise<void> {
   console.log(`✓ All ${SEEDED_USERS.length} users assigned to HQ office (${HQ_OFFICE_ID})`);
 }
 
-main()
-  .catch((e) => {
-    console.error('seed-users-roles failed:', e);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+// Run standalone only when this file is the entry point (db:seed:users-roles);
+// stays a no-op side-effect when imported by seed.ts.
+const invokedDirectly = !!process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (invokedDirectly) {
+  seedUsersRoles()
+    .catch((e) => {
+      console.error('seed-users-roles failed:', e);
+      process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+}

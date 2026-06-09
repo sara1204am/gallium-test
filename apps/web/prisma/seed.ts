@@ -13,6 +13,7 @@ import type { InputJsonValue } from '@prisma/client/runtime/library';
 import bcrypt from 'bcryptjs';
 import { storage } from '../src/server/storage';
 import { seedSystemViews } from './seed-system-views';
+import { seedUsersRoles } from './seed-users-roles';
 
 const prisma = new PrismaClient();
 
@@ -2914,6 +2915,9 @@ async function main() {
   await seedHQOffice();
   await seedOffices();
   await seedCasbinPolicies();
+  // Canonical role users (super_admin@example.com, admin@…, editor@…, viewer@…,
+  // beneficiary@…) — needs HQ office (above) for office membership.
+  await seedUsersRoles();
   await seedDms();
   await seedForms();
   await seedDemoData();
