@@ -7022,6 +7022,10 @@
       "completedTitle": "تم استلام التوقيع",
       "completedBody": "شكرًا — يمكنك إغلاق هذه النافذة والعودة إلى التطبيق.",
       "closeWindow": "إغلاق النافذة"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "modal": {

@@ -7022,6 +7022,10 @@
       "completedTitle": "Firma ricevuta",
       "completedBody": "Grazie — puoi chiudere questa finestra e tornare all'app.",
       "closeWindow": "Chiudi finestra"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "modal": {

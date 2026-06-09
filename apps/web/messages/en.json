@@ -6866,6 +6866,10 @@
     }
   },
   "reports": {
+    "signature": {
+      "clear": "Clear",
+      "typedPlaceholder": "Your name"
+    },
     "generate": {
       "title": "Generate report",
       "run": "Generate",

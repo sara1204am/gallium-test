@@ -7022,6 +7022,10 @@
       "completedTitle": "Signatur erhalten",
       "completedBody": "Danke — Sie können dieses Fenster schließen und zur App zurückkehren.",
       "closeWindow": "Fenster schließen"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "modal": {

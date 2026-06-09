@@ -7022,6 +7022,10 @@
       "completedTitle": "Assinatura recebida",
       "completedBody": "Obrigado — você pode fechar esta janela e retornar ao app.",
       "closeWindow": "Fechar janela"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "modal": {

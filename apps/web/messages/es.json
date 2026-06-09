@@ -8508,6 +8508,10 @@
       "completedTitle": "Firma recibida",
       "completedBody": "Gracias — podés cerrar esta ventana y volver a la app.",
       "closeWindow": "Cerrar ventana"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "reportDesigner": {

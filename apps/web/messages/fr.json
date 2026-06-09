@@ -7022,6 +7022,10 @@
       "completedTitle": "Signature reçue",
       "completedBody": "Merci — vous pouvez fermer cette fenêtre et revenir à l'application.",
       "closeWindow": "Fermer la fenêtre"
+    },
+    "signature": {
+      "clear": "[TODO] Clear",
+      "typedPlaceholder": "[TODO] Your name"
     }
   },
   "modal": {
