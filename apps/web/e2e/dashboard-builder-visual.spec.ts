@@ -24,15 +24,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { settleForSnapshot } from './_helpers/visual';
 
-// ─── Default-locale (es) strings ─────────────────────────────────────────────
+// ─── Locale-robust matchers (the seed user may render in en or es) ───────────
 const TXT = {
-  modeView: 'Ver',
-  modeEdit: 'Editar',
-  addWidgetButton: 'Añadir widget',
-  addWidgetModalTitle: 'Añadir un widget',
-  widgetConfigTitle: 'Configurar widget',
-  menuConfigure: 'Configurar',
-  widgetMenuLabel: 'Opciones del widget',
+  modeView: /^(Ver|View)$/,
+  modeEdit: /^(Editar|Edit)$/,
+  addWidgetButton: /^(Añadir widget|Add widget)$/,
+  addWidgetModalTitle: /(Añadir un widget|Add a widget)/,
+  widgetConfigTitle: /(Configurar widget|Configure widget)/,
+  menuConfigure: /^(Configurar|Configure)$/,
+  widgetMenuLabel: /(Opciones del widget|Widget options)/,
 } as const;
 
 const DESKTOP = { width: 1440, height: 900 } as const;
