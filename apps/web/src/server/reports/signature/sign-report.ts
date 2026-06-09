@@ -1,0 +1,81 @@
+import { prisma } from '@/server/prisma';
+import { storage, streamToBuffer } from '@/server/storage/storage';
+import { signPdfReport } from '../pki/signer';
+import { embedSignatureImage, type SignatureArea } from './embed';
+
+export interface SignReportInput {
+  generatedReportId: string;
+  userId: string;
+  imageDataUrl: string;
+  area: SignatureArea;
+  signerName: string;
+  reason?: string;
+}
+
+export interface SignReportResult {
+  hash: string;
+  downloadUrl: string;
+}
+
+/**
+ * Native signing orchestrator: read the unsigned PDF → embed the visual
+ * signature → apply the detached PKCS#7 signature with the org cert → store the
+ * signed PDF back under the same key → update audit/status rows.
+ */
+export async function signReport(input: SignReportInput): Promise<SignReportResult> {
+  const { generatedReportId, userId, imageDataUrl, area, signerName } = input;
+
+  const report = await prisma.generatedReport.findFirst({
+    where: { id: generatedReportId },
+    select: { id: true, filePath: true, requestedBy: true, templateId: true },
+  });
+  if (!report || !report.filePath) throw new Error('report_not_found');
+  if (report.requestedBy !== userId) throw new Error('forbidden');
+
+  const unsigned = await streamToBuffer(await storage.get(report.filePath));
+
+  const withImage = await embedSignatureImage(unsigned, { imageDataUrl, area });
+
+  const reason = input.reason ?? `Firmado por ${signerName}`;
+  const { signedPdf, hash } = await signPdfReport(withImage, {
+    userId,
+    generatedReportId,
+    reason,
+  });
+
+  await storage.put(report.filePath, signedPdf, 'application/pdf');
+
+  const now = new Date();
+
+  await prisma.generatedReport.update({
+    where: { id: generatedReportId },
+    data: { hash, signedAt: now, signerUserId: userId },
+  });
+
+  await prisma.reportSignature.upsert({
+    where: { generatedReportId },
+    update: {
+      provider: 'native',
+      status: 'signed',
+      signedFilePath: report.filePath,
+      signedHash: hash,
+      signerUserId: userId,
+      completedAt: now,
+    },
+    create: {
+      generatedReportId,
+      templateId: report.templateId,
+      provider: 'native',
+      status: 'signed',
+      signedFilePath: report.filePath,
+      signedHash: hash,
+      signerUserId: userId,
+      createdBy: userId,
+      completedAt: now,
+    },
+  });
+
+  const downloadUrl = await storage.presign(report.filePath, 'get', 300);
+
+  return { hash, downloadUrl };
+}
