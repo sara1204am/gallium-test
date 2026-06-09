@@ -548,12 +548,10 @@
   font-size: 11.5px;
   color: var(--g-primary);
   margin-top: 8px;
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.dashb .view .kpi.link:hover .kpi__drill {
-  display: inline-flex;
+  font-weight: 500;
 }
 
 /* List */
