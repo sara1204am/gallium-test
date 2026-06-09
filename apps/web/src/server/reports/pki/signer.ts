@@ -3,9 +3,9 @@ import forge from 'node-forge';
 import { PDFDocument } from 'pdf-lib';
 import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
 import { SignPdf, Signer } from '@signpdf/signpdf';
-import { findByteRange, SUBFILTER_ADOBE_PKCS7_DETACHED } from '@signpdf/utils';
+import { SUBFILTER_ADOBE_PKCS7_DETACHED } from '@signpdf/utils';
 import { prisma } from '@/server/prisma';
-import { isCertificateRevoked } from './revocation';
+import { resolveSigningCert } from './org-cert';
 
 // Explicit OID strings to avoid @types/node-forge typing as `string | undefined`
 const OID_SHA256       = '2.16.840.1.101.3.4.2.1';
@@ -45,17 +45,11 @@ class P12Signer extends Signer {
     const signerCert = certBagList[0]!.cert;
     if (!signerCert) throw new Error('PKI signer: failed to extract signer cert from P12 bundle');
 
-    // Extract the content to sign from byte ranges (PDF spec requirement)
-    const { byteRange } = findByteRange(pdfBuffer);
-    const [pos1, len1, pos2, len2] = byteRange.map(Number) as [number, number, number, number];
-    const contentToSign = Buffer.concat([
-      pdfBuffer.subarray(pos1, pos1 + len1),
-      pdfBuffer.subarray(pos2, pos2 + len2),
-    ]);
-
-    // Build detached PKCS7 signature with node-forge
+    // SignPdf has already removed the placeholder /Contents region before
+    // calling the signer, so the buffer handed to us is exactly the content
+    // that must be covered by the detached PKCS#7 signature.
     const p7 = forge.pkcs7.createSignedData();
-    p7.content = forge.util.createBuffer(contentToSign.toString('binary'));
+    p7.content = forge.util.createBuffer(pdfBuffer.toString('binary'));
 
     for (const bag of certBagList) {
       if (bag.cert) p7.addCertificate(bag.cert);
@@ -95,23 +89,9 @@ export async function signPdfReport(
   pdfBuffer: Buffer,
   options: SignOptions,
 ): Promise<SignResult> {
-  const passphrase = process.env.PKI_PASSPHRASE;
-  if (!passphrase) throw new Error('PKI_PASSPHRASE env var is not set');
-
   const { userId, generatedReportId, reason = 'Report certification' } = options;
 
-  const userCert = await prisma.userCertificate.findFirst({
-    where: { userId, status: 'ACTIVE' },
-    orderBy: { validFrom: 'desc' },
-  });
-  if (!userCert) throw new Error(`No active certificate found for user ${userId}`);
-
-  if (new Date() > userCert.validTo) {
-    throw new Error(`Certificate for user ${userId} has expired`);
-  }
-
-  const revoked = await isCertificateRevoked(userCert.serialNumber);
-  if (revoked) throw new Error(`Certificate for user ${userId} has been revoked`);
+  const cert = await resolveSigningCert();
 
   const pdfDoc = await PDFDocument.load(pdfBuffer);
   const pages = pdfDoc.getPages();
@@ -122,7 +102,7 @@ export async function signPdfReport(
     pdfPage: lastPage,
     reason,
     contactInfo: `userId:${userId}`,
-    name: userCert.certificate.match(/CN=([^,\n]+)/)?.[1] ?? userId,
+    name: cert.commonName,
     location: process.env.PKI_ORG_NAME ?? 'Gallium-10',
     subFilter: SUBFILTER_ADOBE_PKCS7_DETACHED,
     signatureLength: 8192,
@@ -130,11 +110,7 @@ export async function signPdfReport(
 
   const pdfWithPlaceholder = Buffer.from(await pdfDoc.save({ useObjectStreams: false }));
 
-  const p12Buffer = Buffer.isBuffer(userCert.p12Bundle)
-    ? userCert.p12Bundle
-    : Buffer.from(userCert.p12Bundle);
-
-  const signer = new P12Signer(p12Buffer, passphrase);
+  const signer = new P12Signer(cert.p12, cert.passphrase);
   const signedPdf = await new SignPdf().sign(pdfWithPlaceholder, signer);
 
   const hash = crypto.createHash('sha256').update(signedPdf).digest('hex');
@@ -144,7 +120,7 @@ export async function signPdfReport(
       userId,
       generatedReportId,
       documentHash: hash,
-      certificateSerial: userCert.serialNumber,
+      certificateSerial: cert.serialNumber,
       reason,
     },
   });
