@@ -278,7 +278,7 @@ describe('REG-005 subjectConsentAcceptance apply', () => {
     // First accept: no existing identity row → applied.
     const tx1 = {
       sync_op_log: { create: vi.fn().mockResolvedValue({}) },
-      subject_consent_acceptance: {
+      consent_acceptance: {
         findFirst: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({}),
       },
@@ -293,7 +293,7 @@ describe('REG-005 subjectConsentAcceptance apply', () => {
     // Second accept (different op + entityId, same identity tuple) → dropped.
     const tx2 = {
       sync_op_log: { create: vi.fn().mockResolvedValue({}) },
-      subject_consent_acceptance: {
+      consent_acceptance: {
         findFirst: vi.fn().mockResolvedValue({ id: 'sca-1' }),
         create: vi.fn(),
       },
@@ -304,7 +304,7 @@ describe('REG-005 subjectConsentAcceptance apply', () => {
     };
     const out2 = await applyOp({ prisma: prisma2 } as unknown as RequestContext, deps, consentOp('sca-2'));
     expect(out2).toMatchObject({ result: 'dropped', reason: 'already_applied', entityId: 'sca-1' });
-    expect(tx2.subject_consent_acceptance.create).not.toHaveBeenCalled();
+    expect(tx2.consent_acceptance.create).not.toHaveBeenCalled();
   });
 });
 

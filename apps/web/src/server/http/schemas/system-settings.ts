@@ -60,16 +60,6 @@ export const loginUpdateSchema = z.object({
 }).strict();
 export type LoginUpdateInput = z.infer<typeof loginUpdateSchema>;
 
-export const consentUpdateSchema = z.object({
-  cardBg: hexColor,
-  cardFg: hexColor,
-  accentColor: hexColor,
-  borderColor: hexColor,
-  fontFamily: z.string().min(1).max(120),
-  showLogo: z.boolean(),
-  bannerKey: storageKey.nullable(),
-}).strict();
-export type ConsentUpdateInput = z.infer<typeof consentUpdateSchema>;
 
 export const uploadFieldSchema = z.enum(UPLOAD_FIELDS);
 export type UploadFieldInput = z.infer<typeof uploadFieldSchema>;

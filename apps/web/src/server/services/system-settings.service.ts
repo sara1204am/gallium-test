@@ -7,7 +7,6 @@ import { storage } from '../storage';
 import { redis } from '../redis';
 import type {
   BrandingUpdateInput,
-  ConsentUpdateInput,
   LanguageUpdateInput,
   LoginUpdateInput,
   ThemesUpdateInput,
@@ -17,7 +16,6 @@ import {
   PUBSUB_CHANNEL_UPDATED,
 } from '../system-settings/constants';
 import {
-  DEFAULT_CONSENT_STYLE,
   DEFAULT_LOGIN_FLAGS,
   DEFAULT_PLATFORM_NAME,
   DEFAULT_THEME_CUSTOM,
@@ -61,16 +59,11 @@ export interface LoginDto {
   showRemember: boolean;
   showBeneficiary: boolean;
 }
-export interface ConsentStyleDto {
-  cardBg: string; cardFg: string; accentColor: string; borderColor: string;
-  fontFamily: string; showLogo: boolean; bannerUrl: string | null;
-}
 export interface AllSettingsDto {
   themes: ThemesDto;
   language: LanguageDto;
   branding: BrandingDto;
   login: LoginDto;
-  consent: ConsentStyleDto;
 }
 
 // ─── Internal cache ──────────────────────────────────────────────────────────
@@ -151,19 +144,7 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     showBeneficiary: (s(raw, 'login_show_beneficiary') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showBeneficiary,
   };
 
-  const cs = (s(raw, 'consent_style') as Record<string, unknown>) ?? { ...DEFAULT_CONSENT_STYLE };
-  const bannerKey = (cs.bannerUrl as string | null) ?? null;
-  const consent: ConsentStyleDto = {
-    cardBg: String(cs.cardBg ?? DEFAULT_CONSENT_STYLE.cardBg),
-    cardFg: String(cs.cardFg ?? DEFAULT_CONSENT_STYLE.cardFg),
-    accentColor: String(cs.accentColor ?? DEFAULT_CONSENT_STYLE.accentColor),
-    borderColor: String(cs.borderColor ?? DEFAULT_CONSENT_STYLE.borderColor),
-    fontFamily: String(cs.fontFamily ?? DEFAULT_CONSENT_STYLE.fontFamily),
-    showLogo: Boolean(cs.showLogo ?? DEFAULT_CONSENT_STYLE.showLogo),
-    bannerUrl: await resolveKey(bannerKey),
-  };
-
-  return { themes, language, branding, login, consent };
+  return { themes, language, branding, login };
 }
 
 export async function getSystemBranding(ctx: RequestContext): Promise<BrandingDto> {
@@ -174,9 +155,6 @@ export async function getSystemLoginConfig(ctx: RequestContext): Promise<LoginDt
   return (await getAllSystemSettings(ctx)).login;
 }
 
-export async function getSystemConsentStyle(ctx: RequestContext): Promise<ConsentStyleDto> {
-  return (await getAllSystemSettings(ctx)).consent;
-}
 
 export async function getSystemDefaultLocale(ctx: RequestContext): Promise<LocaleCode> {
   return (await getAllSystemSettings(ctx)).language.locale;
@@ -273,27 +251,6 @@ export async function putLogin(
   await upsertSystemSetting(ctx.prisma, 'login_show_beneficiary', input.showBeneficiary, userId);
   await invalidateCache();
   return getSystemLoginConfig(ctx);
-}
-
-export async function putConsent(
-  ctx: RequestContext,
-  roles: string[],
-  userId: string,
-  input: ConsentUpdateInput,
-): Promise<ConsentStyleDto> {
-  await requireSuperadmin(roles);
-  const value = {
-    cardBg: input.cardBg,
-    cardFg: input.cardFg,
-    accentColor: input.accentColor,
-    borderColor: input.borderColor,
-    fontFamily: input.fontFamily,
-    showLogo: input.showLogo,
-    bannerUrl: input.bannerKey, // stored as key; resolved on read
-  };
-  await upsertSystemSetting(ctx.prisma, 'consent_style', value, userId);
-  await invalidateCache();
-  return getSystemConsentStyle(ctx);
 }
 
 export async function setFaviconSizes(

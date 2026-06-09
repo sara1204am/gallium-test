@@ -156,6 +156,43 @@ async function seedAdminUser() {
   });
 }
 
+// Unified consent: seed a default ACTIVE staff agreement so the staff gate works
+// out of the box. Idempotent via the unique versionId / (agreementId, lang).
+async function seedConsent() {
+  const agreement = await prisma.consent_agreement.upsert({
+    where: { versionId: 'staff-1.0' },
+    update: {},
+    create: {
+      versionId: 'staff-1.0',
+      audience: 'staff',
+      isActive: true,
+      createdById: ADMIN_USER_ID,
+    },
+  });
+  await prisma.consent_translation.upsert({
+    where: { agreementId_lang: { agreementId: agreement.id, lang: 'en' } },
+    update: {},
+    create: {
+      agreementId: agreement.id,
+      lang: 'en',
+      defaultLang: true,
+      title: 'Acceptable Use & Data Handling Agreement',
+      content: `<h2>Acceptable Use &amp; Data Handling Agreement</h2>
+<p>This agreement governs your access to the Gallium platform as a member of staff. By accepting, you acknowledge that you have read and understood the terms below.</p>
+<h3>1. Authorised access</h3>
+<p>You will access beneficiary and subject records strictly in connection with your assigned duties.</p>
+<h3>2. Confidentiality</h3>
+<p>All personal data processed within Gallium is confidential. You will not disclose, copy, or transmit any record outside the approved systems and channels.</p>
+<h3>3. Security obligations</h3>
+<ul><li>Keep your credentials private and never share your account.</li><li>Lock your session when leaving your workstation.</li><li>Report any suspected breach to the Data Protection Officer without delay.</li></ul>
+<h3>4. Lawful processing</h3>
+<p>You will process personal data only on a lawful basis and in line with the organisation's GDPR policies and retention schedules.</p>
+<h3>5. Accountability</h3>
+<p>Your actions within the platform are logged. Misuse may result in disciplinary action and, where applicable, legal consequences.</p>`,
+    },
+  });
+}
+
 async function seedAdminRoleAndMapping() {
   await prisma.role.upsert({
     where: { id: ADMIN_ROLE_ID },
@@ -2873,6 +2910,7 @@ async function main() {
 
   await seedAdminUser();
   await seedAdminRoleAndMapping();
+  await seedConsent();
   await seedHQOffice();
   await seedOffices();
   await seedCasbinPolicies();

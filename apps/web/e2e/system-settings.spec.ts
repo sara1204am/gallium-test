@@ -450,74 +450,9 @@ test.describe('System Settings — Login + Consent', () => {
     await page.close();
   });
 
-  test('Consent tab — style controls are visible', async ({ context }) => {
-    const page = await loginAsSuperadmin(context);
-    if (!page) {
-      test.skip(true, 'Could not log in as superadmin');
-      return;
-    }
-    await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/consent');
-    await page.waitForLoadState('networkidle').catch(() => undefined);
-    if (!page.url().includes('system-settings')) {
-      test.skip(true, 'system-settings route not reachable');
-      return;
-    }
-
-    // Consent tab has color fields (cardBg, cardFg, accentColor, borderColor)
-    await expect(page.locator('input[type="color"]').first()).toBeVisible({ timeout: 12_000 });
-
-    // showLogo toggle (ToggleSwitch renders as role=switch)
-    const logoToggle = page.getByRole('switch', { name: /logo/i }).first();
-    if (await logoToggle.isVisible()) {
-      const initialChecked = await logoToggle.getAttribute('aria-checked');
-      await logoToggle.click();
-      const afterChecked = await logoToggle.getAttribute('aria-checked');
-      expect(afterChecked).not.toBe(initialChecked);
-      // Reset
-      await logoToggle.click();
-    }
-
-    await page.close();
-  });
-
-  test('Consent tab — Save persists and API is called', async ({ context }) => {
-    const page = await loginAsSuperadmin(context);
-    if (!page) {
-      test.skip(true, 'Could not log in as superadmin');
-      return;
-    }
-    await mockSystemSettingsApi(page);
-
-    // Track PUT calls
-    let putCalled = false;
-    await page.route('**/api/admin/system-settings/consent', (route) => {
-      if (route.request().method() === 'PUT') {
-        putCalled = true;
-        void route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
-      }
-    });
-
-    await page.goto('/admin/system-settings/consent');
-    await page.waitForLoadState('networkidle').catch(() => undefined);
-    if (!page.url().includes('system-settings')) {
-      test.skip(true, 'system-settings route not reachable');
-      return;
-    }
-
-    const saveBtn = page.getByRole('button', { name: /save.*consent|guardar.*consentimiento|save/i }).first();
-    await expect(saveBtn).toBeVisible({ timeout: 12_000 });
-    await saveBtn.click();
-
-    // Either a success toast appears OR we verify the PUT was called
-    // (toast may not appear if the mocked response doesn't trigger the onSuccess path correctly)
-    await page.waitForTimeout(1_500);
-    // At minimum the button should still be accessible (not crash)
-    await expect(saveBtn).toBeVisible();
-    expect(putCalled).toBe(true);
-
-    await page.close();
-  });
+  // The consent-styling tab was removed when consent styling merged into the
+  // global branding system (unified consent module). Its e2e coverage is gone
+  // with it; consent now has its own suite (e2e/consent.spec.ts).
 
   test('Login tab — configure fullbg-modal, Save, /login renders without crash', async ({ context }) => {
     const page = await loginAsSuperadmin(context);
