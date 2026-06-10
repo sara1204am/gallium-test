@@ -7871,7 +7871,15 @@
       "reviewEyebrow": "Traduire et réviser",
       "saveFailed": "Échec de l'enregistrement",
       "targetLabelReview": "{lang} (brouillon IA)",
-      "unknownError": "Inconnu"
+      "unknownError": "Inconnu",
+      "flashcardsTitle": "Cartes",
+      "subtitleFill": "Remplissez vite les traductions manquantes, une à une.",
+      "subtitleReview": "Révisez vite les traductions existantes, une à une.",
+      "modeFill": "Remplir",
+      "modeReview": "Réviser",
+      "modeToggleAria": "Mode des cartes",
+      "railMissing": "Manquant en {lang}",
+      "railReview": "File de révision"
     },
     "review": {
       "title": "Traduire et examiner",

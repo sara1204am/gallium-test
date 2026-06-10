@@ -7871,7 +7871,15 @@
       "reviewEyebrow": "Traduci e revisiona",
       "saveFailed": "Salvataggio non riuscito",
       "targetLabelReview": "{lang} (bozza IA)",
-      "unknownError": "Sconosciuto"
+      "unknownError": "Sconosciuto",
+      "flashcardsTitle": "Schede",
+      "subtitleFill": "Compila rapidamente le traduzioni mancanti, una alla volta.",
+      "subtitleReview": "Revisione rapida delle traduzioni esistenti, una alla volta.",
+      "modeFill": "Compila",
+      "modeReview": "Rivedi",
+      "modeToggleAria": "Modalità schede",
+      "railMissing": "Mancanti in {lang}",
+      "railReview": "Coda di revisione"
     },
     "review": {
       "title": "[TODO] Translate & review",

@@ -669,7 +669,15 @@
       "reviewEyebrow": "Translate & review",
       "saveFailed": "Save failed",
       "targetLabelReview": "{lang} (AI draft)",
-      "unknownError": "Unknown"
+      "unknownError": "Unknown",
+      "flashcardsTitle": "Flashcards",
+      "subtitleFill": "Fast one-at-a-time filling of missing translations.",
+      "subtitleReview": "Fast one-at-a-time review of existing translations.",
+      "modeFill": "Fill",
+      "modeReview": "Review",
+      "modeToggleAria": "Flashcard mode",
+      "railMissing": "Missing in {lang}",
+      "railReview": "Review queue"
     },
     "review": {
       "title": "Translate & review",

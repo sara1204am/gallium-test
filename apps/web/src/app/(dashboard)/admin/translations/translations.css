@@ -361,3 +361,10 @@
     border-radius: 0;
   }
 }
+
+/* Flashcards: stack the queue rail above the card on narrow screens */
+@media (max-width: 767px) {
+  .tm-root .tm-flashcard-grid {
+    grid-template-columns: 1fr;
+  }
+}

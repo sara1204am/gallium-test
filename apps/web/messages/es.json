@@ -7956,7 +7956,15 @@
       "reviewEyebrow": "Traducir y revisar",
       "saveFailed": "Error al guardar",
       "targetLabelReview": "{lang} (borrador de IA)",
-      "unknownError": "Desconocido"
+      "unknownError": "Desconocido",
+      "flashcardsTitle": "Tarjetas",
+      "subtitleFill": "Rellena rápido las traducciones que faltan, una a una.",
+      "subtitleReview": "Revisa rápido las traducciones existentes, una a una.",
+      "modeFill": "Rellenar",
+      "modeReview": "Revisar",
+      "modeToggleAria": "Modo de tarjetas",
+      "railMissing": "Faltan en {lang}",
+      "railReview": "Cola de revisión"
     },
     "review": {
       "title": "Traducir y revisar",

@@ -7871,7 +7871,15 @@
       "reviewEyebrow": "Traduzir e revisar",
       "saveFailed": "Falha ao salvar",
       "targetLabelReview": "{lang} (rascunho de IA)",
-      "unknownError": "Desconhecido"
+      "unknownError": "Desconhecido",
+      "flashcardsTitle": "Cartões",
+      "subtitleFill": "Preencha rapidamente as traduções em falta, uma a uma.",
+      "subtitleReview": "Reveja rapidamente as traduções existentes, uma a uma.",
+      "modeFill": "Preencher",
+      "modeReview": "Rever",
+      "modeToggleAria": "Modo de cartões",
+      "railMissing": "Em falta em {lang}",
+      "railReview": "Fila de revisão"
     },
     "review": {
       "title": "[TODO] Translate & review",

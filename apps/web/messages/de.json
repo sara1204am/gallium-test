@@ -7871,7 +7871,15 @@
       "reviewEyebrow": "Übersetzen & überprüfen",
       "saveFailed": "Speichern fehlgeschlagen",
       "targetLabelReview": "{lang} (KI-Entwurf)",
-      "unknownError": "Unbekannt"
+      "unknownError": "Unbekannt",
+      "flashcardsTitle": "Lernkarten",
+      "subtitleFill": "Schnelles Ausfüllen fehlender Übersetzungen, eine nach der anderen.",
+      "subtitleReview": "Schnelle Überprüfung vorhandener Übersetzungen, eine nach der anderen.",
+      "modeFill": "Ausfüllen",
+      "modeReview": "Prüfen",
+      "modeToggleAria": "Lernkartenmodus",
+      "railMissing": "Fehlt in {lang}",
+      "railReview": "Prüfliste"
     },
     "review": {
       "title": "[TODO] Translate & review",

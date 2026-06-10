@@ -7871,7 +7871,15 @@
       "reviewEyebrow": "الترجمة والمراجعة",
       "saveFailed": "فشل الحفظ",
       "targetLabelReview": "{lang} (مسودة الذكاء الاصطناعي)",
-      "unknownError": "غير معروف"
+      "unknownError": "غير معروف",
+      "flashcardsTitle": "البطاقات",
+      "subtitleFill": "تعبئة سريعة للترجمات الناقصة واحدة تلو الأخرى.",
+      "subtitleReview": "مراجعة سريعة للترجمات الحالية واحدة تلو الأخرى.",
+      "modeFill": "تعبئة",
+      "modeReview": "مراجعة",
+      "modeToggleAria": "وضع البطاقات",
+      "railMissing": "ناقص في {lang}",
+      "railReview": "قائمة المراجعة"
     },
     "review": {
       "title": "[TODO] Translate & review",
