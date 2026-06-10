@@ -3,7 +3,7 @@ import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
-import { llm } from '@/server/ai/client';
+import { cachedComplete } from '@/server/ai/reports-ai-cache';
 import { systemPrompt, userPrompt, outputSchema } from '@/server/ai/prompts/wizard-layout-generate';
 import { buildCanvasFromSpec, type AutoLayoutColumn } from '@/server/reports/layout/auto-layout';
 
@@ -48,9 +48,9 @@ export const POST = withAuth(async ({ req, claims }) => {
       sampleData,
     });
 
-    const completion = await llm().complete({ system: systemPrompt, user, json: true, maxTokens: 2000 });
+    const text = await cachedComplete({ feature: 'reports:layout', system: systemPrompt, user, json: true, maxTokens: 2000 });
 
-    const raw = completion.text.trim()
+    const raw = text.trim()
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```\s*$/i, '');
 

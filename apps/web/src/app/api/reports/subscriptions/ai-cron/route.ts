@@ -2,7 +2,7 @@ import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
-import { llm } from '@/server/ai/client';
+import { cachedComplete } from '@/server/ai/reports-ai-cache';
 import { systemPrompt, userPrompt, outputSchema } from '@/server/ai/prompts/subscription-cron';
 
 export const runtime = 'nodejs';
@@ -25,14 +25,15 @@ export const POST = withAuth(async ({ req, claims }) => {
   }
 
   try {
-    const completion = await llm().complete({
+    const text = await cachedComplete({
+      feature: 'reports:cron',
       system: systemPrompt,
       user: userPrompt({ prompt, timezone }),
       json: true,
       maxTokens: 200,
     });
 
-    const raw = completion.text.trim()
+    const raw = text.trim()
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```\s*$/i, '');
 

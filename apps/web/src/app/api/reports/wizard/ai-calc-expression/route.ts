@@ -3,7 +3,7 @@ import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
-import { llm } from '@/server/ai/client';
+import { cachedComplete } from '@/server/ai/reports-ai-cache';
 import { systemPrompt, userPrompt, outputSchema } from '@/server/ai/prompts/wizard-calc-expression';
 
 export const runtime = 'nodejs';
@@ -38,7 +38,8 @@ export const POST = withAuth(async ({ req, claims }) => {
       sampleData: parsedBody.sampleData ?? [],
     });
 
-    const completion = await llm().complete({
+    const text = await cachedComplete({
+      feature: 'reports:calc-expression',
       system: systemPrompt,
       user,
       json: true,
@@ -46,7 +47,7 @@ export const POST = withAuth(async ({ req, claims }) => {
     });
 
     // Strip markdown code fences that some models add despite the system prompt
-    const raw = completion.text.trim()
+    const raw = text.trim()
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```\s*$/i, '');
 

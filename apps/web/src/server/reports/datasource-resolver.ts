@@ -2,6 +2,7 @@ import { ForbiddenError } from '@/server/http/errors';
 import type { Datasource, TransformStep } from '@ga10/shared';
 import { whitelistedQueries } from './queries/index';
 import { executePrismaQuery } from './prisma-query';
+import { datasourceCacheKey, readDatasourceCache, writeDatasourceCache } from './datasource-cache';
 
 // Anti-SSRF: validate by PARSED HOST (not the raw URL string), covering
 // loopback/link-local/private ranges, IPv6 loopback/ULA/link-local, and IPv4
@@ -246,15 +247,29 @@ export async function resolveDatasource(
   params: Record<string, unknown>,
   userId: string,
   sys: SystemVars = {},
+  opts: { cache?: boolean } = {},
 ): Promise<unknown[]> {
+  // Cache the resolved rows (Redis, short TTL) keyed by (datasource config, params,
+  // userId). On by default; the designer live-preview opts out for freshness.
+  const useCache = opts.cache !== false;
+  const cacheKey = useCache ? datasourceCacheKey(datasource, params, userId) : '';
+  if (useCache) {
+    const cached = await readDatasourceCache(cacheKey);
+    if (cached) return cached;
+  }
+
   const enriched = injectSystemVars(params, sys);
   const rows = await resolveRawDatasource(datasource, enriched, userId);
   // Apply the post-fetch transform pipeline (filter/map/sort/limit) to the rows
-  // that are plain objects; non-object rows pass through unchanged.
-  if (datasource.transformer?.length && rows.every((r) => r !== null && typeof r === 'object')) {
-    return applyTransforms(rows as Record<string, unknown>[], datasource.transformer);
-  }
-  return rows;
+  // that are plain objects; non-object rows pass through unchanged. Calc columns
+  // are applied later (resolveTemplateData) so we cache the base rows here.
+  const result =
+    datasource.transformer?.length && rows.every((r) => r !== null && typeof r === 'object')
+      ? applyTransforms(rows as Record<string, unknown>[], datasource.transformer)
+      : rows;
+
+  if (useCache) await writeDatasourceCache(cacheKey, result);
+  return result;
 }
 
 async function resolveRawDatasource(

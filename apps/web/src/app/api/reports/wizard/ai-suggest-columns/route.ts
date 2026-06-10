@@ -2,7 +2,7 @@ import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
-import { llm } from '@/server/ai/client';
+import { cachedComplete } from '@/server/ai/reports-ai-cache';
 import { systemPrompt, userPrompt, outputSchema } from '@/server/ai/prompts/wizard-column-suggest';
 
 export const runtime = 'nodejs';
@@ -35,14 +35,15 @@ export const POST = withAuth(async ({ req, claims }) => {
       sampleData: parsedBody.sampleData,
     });
 
-    const completion = await llm().complete({
+    const text = await cachedComplete({
+      feature: 'reports:column-suggest',
       system: systemPrompt,
       user,
       json: true,
       maxTokens: 1000,
     });
 
-    const parsedJson = JSON.parse(completion.text);
+    const parsedJson = JSON.parse(text);
     const validated = outputSchema.parse(parsedJson);
 
     return json(validated);

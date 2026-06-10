@@ -3,7 +3,7 @@ import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
 import { redis } from '@/server/redis';
-import { llm } from '@/server/ai/client';
+import { cachedComplete } from '@/server/ai/reports-ai-cache';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -46,8 +46,8 @@ Available fields: ${body.fields.join(', ') || '(none)'}
 Request: "${body.prompt}"`;
 
   try {
-    const completion = await llm().complete({ system, user, json: true, maxTokens: 200 });
-    const raw = completion.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '');
+    const text = await cachedComplete({ feature: `reports:expression:${body.type}`, system, user, json: true, maxTokens: 200 });
+    const raw = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '');
     const parsed = JSON.parse(raw) as { expression: string; explanation: string };
     return json({ expression: String(parsed.expression ?? ''), explanation: String(parsed.explanation ?? '') });
   } catch (err) {

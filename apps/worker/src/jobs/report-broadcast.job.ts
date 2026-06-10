@@ -6,6 +6,7 @@ import { hub } from '../ws/hub';
 import { prisma } from '../prisma';
 import { env } from '../env';
 import { sendSignedWebhook } from './delivery';
+import { renderDedupKey, claimOrWaitRender, publishRenderResult, releaseRender } from './report-render-dedup';
 import type { CanvasState } from '@ga10/shared';
 
 interface BroadcastJobData {
@@ -57,37 +58,65 @@ export const reportBroadcastWorker = new Worker<BroadcastJobData>(
     let errorMsg: string | undefined;
 
     try {
-      const generatedReport = await prisma.generatedReport.create({
-        data: {
+      // Render the report ONCE per identical (canvas + resolvedData) within this
+      // broadcast: the first recipient renders + signs, the rest reuse the file.
+      const dedupKey = renderDedupKey(broadcastId, 'pdf', canvas, resolvedData);
+
+      const renderFresh = async () => {
+        const generatedReport = await prisma.generatedReport.create({
+          data: {
+            templateId,
+            status: 'pending',
+            params: resolvedData as never,
+            output: 'pdf',
+            engine: 'backend',
+            requestedBy: `broadcast:${broadcastId}`,
+          },
+        });
+
+        const generateJob = await reportGenerateQueue.add('generate', {
+          generatedReportId: generatedReport.id,
           templateId,
-          status: 'pending',
-          params: resolvedData as never,
+          resolvedData,
           output: 'pdf',
           engine: 'backend',
-          requestedBy: `broadcast:${broadcastId}`,
-        },
-      });
+          userId: `broadcast:${broadcastId}`,
+          // Render the localized canvas (labels resolved to the creator's locale)
+          // when present; the worker falls back to the DB canvas otherwise.
+          canvas,
+        });
 
-      const generateJob = await reportGenerateQueue.add('generate', {
-        generatedReportId: generatedReport.id,
-        templateId,
-        resolvedData,
-        output: 'pdf',
-        engine: 'backend',
-        userId: `broadcast:${broadcastId}`,
-        // Render the localized canvas (labels resolved to the creator's locale)
-        // when present; the worker falls back to the DB canvas otherwise.
-        canvas,
-      });
+        await generateJob.waitUntilFinished(reportGenerateEvents, 300000);
 
-      await generateJob.waitUntilFinished(reportGenerateEvents, 300000);
+        const done = await prisma.generatedReport.findUniqueOrThrow({
+          where: { id: generatedReport.id },
+        });
+        if (done.status !== 'done') {
+          throw new Error(done.errorMessage ?? 'Report generation failed');
+        }
+        return done;
+      };
 
-      const completed = await prisma.generatedReport.findUniqueOrThrow({
-        where: { id: generatedReport.id },
-      });
-
-      if (completed.status !== 'done') {
-        throw new Error(completed.errorMessage ?? 'Report generation failed');
+      let completed: Awaited<ReturnType<typeof renderFresh>>;
+      const claim = await claimOrWaitRender(dedupKey);
+      if (claim.mode === 'reuse') {
+        const reused = await prisma.generatedReport.findUnique({ where: { id: claim.result.generatedReportId } });
+        if (reused && reused.status === 'done' && reused.filePath) {
+          completed = reused;
+          logger.info({ broadcastId, recipientId, reusedFrom: reused.id }, 'report-broadcast: reused identical render');
+        } else {
+          // Cached render went stale — render fresh and republish.
+          completed = await renderFresh();
+          await publishRenderResult(dedupKey, { generatedReportId: completed.id, filePath: completed.filePath, hash: completed.hash });
+        }
+      } else {
+        try {
+          completed = await renderFresh();
+          await publishRenderResult(dedupKey, { generatedReportId: completed.id, filePath: completed.filePath, hash: completed.hash });
+        } catch (e) {
+          await releaseRender(dedupKey); // let a waiting recipient render instead
+          throw e;
+        }
       }
 
       // Recipient-facing link — use the public base URL (browser-reachable),

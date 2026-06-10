@@ -57,7 +57,8 @@ export const POST = withAuth(async (c) => {
 
     // rest-api / graphql — delegate to the resolver (anti-SSRF enforced there)
     const ds: Datasource = { id: 'preview', type, url, graphqlQuery };
-    const rows = await resolveDatasource(ds, params, c.ctx.user!.id);
+    // Designer live-preview: always resolve fresh (no cache) while editing.
+    const rows = await resolveDatasource(ds, params, c.ctx.user!.id, {}, { cache: false });
     return json({ rows: (rows as unknown[]).slice(0, 50) });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'query_failed';
