@@ -36,6 +36,9 @@ export interface BeneficiaryCreateInput {
   photo?: string;
   objectField?: unknown;
   officeId?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
 }
@@ -55,6 +58,9 @@ export interface BeneficiaryUpdateInput {
   objectField?: unknown;
   officeId?: string;
   status?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
 }
@@ -153,6 +159,9 @@ export async function createBeneficiaryService(
     photo: input.photo,
     objectField: input.objectField,
     officeId: input.officeId,
+    maritalStatusCt: input.maritalStatusCt,
+    educationLevelCt: input.educationLevelCt,
+    addressCountryCt: input.addressCountryCt,
     tags: normalizeTags(input.tags),
     profilePhotoDmsId: input.profilePhotoDmsId,
   });
@@ -216,6 +225,9 @@ export async function updateBeneficiaryService(
     objectField: input.objectField,
     officeId: input.officeId,
     status: input.status,
+    maritalStatusCt: input.maritalStatusCt,
+    educationLevelCt: input.educationLevelCt,
+    addressCountryCt: input.addressCountryCt,
     tags: normalizeTags(input.tags),
     profilePhotoDmsId: input.profilePhotoDmsId,
   });

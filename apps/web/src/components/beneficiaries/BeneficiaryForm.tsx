@@ -26,6 +26,7 @@ import {
 } from '@/lib/api/beneficiary';
 import { ApiError } from '@/lib/api/client';
 import { useToast } from '@/context/ToastContext';
+import { useBeneficiaryCatalogs } from './useBeneficiaryCatalogs';
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,9 @@ function buildSchema(mode: 'create' | 'edit', t: (k: string) => string) {
     gradeLevel: z.string().max(50),
     cityCt: z.string().max(100),
     teacherCt: z.string().max(255),
+    maritalStatusCt: z.string().max(50),
+    educationLevelCt: z.string().max(50),
+    addressCountryCt: z.string().max(50),
     birthDate: z.string(),
     photo: z.string().max(2048),
     officeId: z.string().max(50),
@@ -62,12 +66,14 @@ type BeneficiaryFields = z.infer<ReturnType<typeof buildSchema>>;
 
 const FIELD_KEYS: ReadonlySet<string> = new Set([
   'firstName', 'lastName', 'email', 'username', 'password', 'status',
-  'genderCt', 'gradeLevel', 'cityCt', 'teacherCt', 'birthDate', 'photo', 'officeId',
+  'genderCt', 'gradeLevel', 'cityCt', 'teacherCt', 'maritalStatusCt', 'educationLevelCt',
+  'addressCountryCt', 'birthDate', 'photo', 'officeId',
 ]);
 
 const EMPTY: BeneficiaryFields = {
   firstName: '', lastName: '', email: '', username: '', password: '', status: 'active',
-  genderCt: '', gradeLevel: '', cityCt: '', teacherCt: '', birthDate: '', photo: '', officeId: '',
+  genderCt: '', gradeLevel: '', cityCt: '', teacherCt: '', maritalStatusCt: '', educationLevelCt: '',
+  addressCountryCt: '', birthDate: '', photo: '', officeId: '',
 };
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -123,6 +129,7 @@ function Field({
 export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSavingChange, formId }: BeneficiaryFormProps) {
   const t = useTranslations('beneficiaries.form');
   const toast = useToast();
+  const { options: catalogs } = useBeneficiaryCatalogs();
   const schema = useMemo(() => buildSchema(mode, t), [mode, t]);
 
   const {
@@ -154,7 +161,9 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSa
       username: row.username ?? '', password: '',
       status: (row.status as 'active' | 'inactive' | null) ?? 'active',
       genderCt: row.genderCt ?? '', gradeLevel: row.gradeLevel ?? '', cityCt: row.cityCt ?? '',
-      teacherCt: row.teacherCt ?? '', birthDate: row.birthDate ? row.birthDate.slice(0, 10) : '',
+      teacherCt: row.teacherCt ?? '', maritalStatusCt: row.maritalStatusCt ?? '',
+      educationLevelCt: row.educationLevelCt ?? '', addressCountryCt: row.addressCountryCt ?? '',
+      birthDate: row.birthDate ? row.birthDate.slice(0, 10) : '',
       photo: row.photo ?? '', officeId: row.officeId ?? '',
     });
   }, [detailQuery.data, reset]);
@@ -166,6 +175,8 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSa
           firstName: data.firstName, lastName: data.lastName, email: data.email, username: data.username,
           password: data.password, genderCt: data.genderCt || undefined, gradeLevel: data.gradeLevel || undefined,
           cityCt: data.cityCt || undefined, teacherCt: data.teacherCt || undefined,
+          maritalStatusCt: data.maritalStatusCt || undefined, educationLevelCt: data.educationLevelCt || undefined,
+          addressCountryCt: data.addressCountryCt || undefined,
           birthDate: data.birthDate || undefined, photo: data.photo || undefined, officeId: data.officeId || undefined,
         };
         return createBeneficiary(payload);
@@ -174,6 +185,8 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSa
         firstName: data.firstName, lastName: data.lastName, email: data.email, username: data.username,
         password: data.password || undefined, status: data.status, genderCt: data.genderCt || undefined,
         gradeLevel: data.gradeLevel || undefined, cityCt: data.cityCt || undefined, teacherCt: data.teacherCt || undefined,
+        maritalStatusCt: data.maritalStatusCt || undefined, educationLevelCt: data.educationLevelCt || undefined,
+        addressCountryCt: data.addressCountryCt || undefined,
         birthDate: data.birthDate || undefined, photo: data.photo || undefined, officeId: data.officeId || undefined,
       };
       return updateBeneficiary(id as string, payload);
@@ -252,22 +265,61 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSa
 
       <fieldset className="flex flex-col gap-3.5 rounded-md border border-[var(--color-border)] px-5 py-4">
         <legend className="px-1.5 text-[13px] font-semibold text-[var(--color-muted)]">{t('profileGroup')}</legend>
+
+        {/* Gender — radio group from the GENDER catalog. */}
+        <Field label={t('fields.gender')} error={errors.genderCt}>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1">
+            {(catalogs.GENDER ?? []).map((o) => (
+              <label key={o.value} className="inline-flex items-center gap-1.5 text-sm">
+                <input type="radio" value={o.value} {...register('genderCt')} className="accent-[var(--color-primary)]" />
+                {o.label}
+              </label>
+            ))}
+          </div>
+        </Field>
+
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t('fields.gender')} error={errors.genderCt}>
-            <input {...register('genderCt')} className={inputCls(!!errors.genderCt)} maxLength={50} />
-          </Field>
           <Field label={t('fields.gradeLevel')} error={errors.gradeLevel}>
-            <input {...register('gradeLevel')} className={inputCls(!!errors.gradeLevel)} maxLength={50} />
+            <select {...register('gradeLevel')} className={inputCls(!!errors.gradeLevel)}>
+              <option value="">{t('fields.selectPlaceholder')}</option>
+              {(catalogs.GRADE_LEVEL ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </Field>
+          <Field label={t('fields.city')} error={errors.cityCt}>
+            <select {...register('cityCt')} className={inputCls(!!errors.cityCt)}>
+              <option value="">{t('fields.selectPlaceholder')}</option>
+              {(catalogs.CITY ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </Field>
         </div>
+
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t('fields.city')} error={errors.cityCt}>
-            <input {...register('cityCt')} className={inputCls(!!errors.cityCt)} maxLength={100} />
+          <Field label={t('fields.maritalStatus')} error={errors.maritalStatusCt}>
+            <select {...register('maritalStatusCt')} className={inputCls(!!errors.maritalStatusCt)}>
+              <option value="">{t('fields.selectPlaceholder')}</option>
+              {(catalogs.MARITAL_STATUS ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </Field>
+          <Field label={t('fields.educationLevel')} error={errors.educationLevelCt}>
+            <select {...register('educationLevelCt')} className={inputCls(!!errors.educationLevelCt)}>
+              <option value="">{t('fields.selectPlaceholder')}</option>
+              {(catalogs.EDUCATION_LEVEL ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.country')} error={errors.addressCountryCt}>
+            <select {...register('addressCountryCt')} className={inputCls(!!errors.addressCountryCt)}>
+              <option value="">{t('fields.selectPlaceholder')}</option>
+              {(catalogs.COUNTRY ?? []).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </Field>
           <Field label={t('fields.teacher')} error={errors.teacherCt}>
             <input {...register('teacherCt')} className={inputCls(!!errors.teacherCt)} maxLength={255} />
           </Field>
         </div>
+
         <div className="grid grid-cols-2 gap-3">
           <Field label={t('fields.birthDate')} error={errors.birthDate}>
             <input {...register('birthDate')} type="date" className={inputCls(!!errors.birthDate)} />

@@ -30,6 +30,9 @@ const DEFAULT_SELECT = {
   objectField: true,
   status: true,
   officeId: true,
+  maritalStatusCt: true,
+  educationLevelCt: true,
+  addressCountryCt: true,
   tags: true,
   profilePhotoDmsId: true,
   createdAt: true,
@@ -52,6 +55,9 @@ export type BeneficiaryRow = {
   objectField: unknown;
   status: string | null;
   officeId: string | null;
+  maritalStatusCt: string | null;
+  educationLevelCt: string | null;
+  addressCountryCt: string | null;
   tags: string[];
   profilePhotoDmsId: string | null;
   createdAt: Date | null;
@@ -340,6 +346,9 @@ export async function createBeneficiary(
     photo?: string;
     objectField?: unknown;
     officeId?: string;
+    maritalStatusCt?: string;
+    educationLevelCt?: string;
+    addressCountryCt?: string;
     tags?: string[];
     profilePhotoDmsId?: string | null;
   },
@@ -359,6 +368,9 @@ export async function createBeneficiary(
       photo: data.photo,
       objectField: data.objectField as never,
       officeId: data.officeId,
+      ...(data.maritalStatusCt !== undefined && { maritalStatusCt: data.maritalStatusCt }),
+      ...(data.educationLevelCt !== undefined && { educationLevelCt: data.educationLevelCt }),
+      ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
       status: 'active',
@@ -386,6 +398,9 @@ export async function updateBeneficiary(
     objectField: unknown;
     officeId: string;
     status: string;
+    maritalStatusCt: string;
+    educationLevelCt: string;
+    addressCountryCt: string;
     tags: string[];
     profilePhotoDmsId: string | null;
   }>,
@@ -407,6 +422,9 @@ export async function updateBeneficiary(
       ...(data.objectField !== undefined && { objectField: data.objectField as never }),
       ...(data.officeId !== undefined && { officeId: data.officeId }),
       ...(data.status !== undefined && { status: data.status }),
+      ...(data.maritalStatusCt !== undefined && { maritalStatusCt: data.maritalStatusCt }),
+      ...(data.educationLevelCt !== undefined && { educationLevelCt: data.educationLevelCt }),
+      ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
       updatedAt: Date.now(),

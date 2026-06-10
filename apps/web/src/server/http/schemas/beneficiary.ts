@@ -14,6 +14,10 @@ const baseFields = {
   gradeLevel: z.string().max(50).optional(),
   cityCt: z.string().max(100).optional(),
   teacherCt: z.string().max(255).optional(),
+  // Catalog-backed profile fields (codes; rendered as labels in the UI).
+  maritalStatusCt: z.string().max(50).optional(),
+  educationLevelCt: z.string().max(50).optional(),
+  addressCountryCt: z.string().max(50).optional(),
   birthDate: optionalDate,
   photo: z.string().url().max(2048).optional(),
   objectField: objectFieldSchema,

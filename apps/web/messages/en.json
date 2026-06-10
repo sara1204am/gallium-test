@@ -5052,7 +5052,11 @@
         "birthDate": "Birth date",
         "officeId": "Office ID",
         "officeIdPlaceholder": "UUID",
-        "photo": "Photo URL"
+        "photo": "Photo URL",
+        "maritalStatus": "Marital status",
+        "educationLevel": "Education level",
+        "country": "Country",
+        "selectPlaceholder": "Select…"
       },
       "status": {
         "active": "Active",
@@ -5160,7 +5164,10 @@
       "notProvided": "Not provided",
       "feBanner": "Read-only view · rendered by the Form Engine",
       "completeness": "Profile completeness",
-      "completenessSub": "{filled} of {total} fields completed"
+      "completenessSub": "{filled} of {total} fields completed",
+      "maritalStatus": "Marital status",
+      "educationLevel": "Education level",
+      "country": "Country"
     },
     "notes": {
       "addTitle": "Add note",

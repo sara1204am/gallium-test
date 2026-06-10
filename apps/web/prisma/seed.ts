@@ -285,6 +285,156 @@ async function seedPortalCatalogs() {
   console.log(`  ✓ portal catalogs (${PORTAL_CATALOGS.length})`);
 }
 
+// ─── Beneficiary catalogs (gender / grade / city / marital / education / country) ──
+// Drive the beneficiary form's dropdown/radio fields. Item codes match the values
+// stored in `beneficiary.*Ct` (so existing rows resolve to labels); CITY/COUNTRY
+// re-align the seed data (see seedBeneficiaries).
+const BENEFICIARY_CATALOGS: Array<{
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  items: Array<{ code: string; en: string; es: string }>;
+}> = [
+  {
+    id: 'seed-cat-gender-00000000000000',
+    code: 'GENDER',
+    name: 'Gender',
+    description: 'Beneficiary gender.',
+    items: [
+      { code: 'male', en: 'Male', es: 'Masculino' },
+      { code: 'female', en: 'Female', es: 'Femenino' },
+      { code: 'non_binary', en: 'Non-binary', es: 'No binario' },
+      { code: 'prefer_not_to_say', en: 'Prefer not to say', es: 'Prefiero no decir' },
+    ],
+  },
+  {
+    id: 'seed-cat-grade-level-0000000000',
+    code: 'GRADE_LEVEL',
+    name: 'Grade level',
+    description: 'Academic grade level.',
+    items: [
+      { code: '1st', en: 'Grade 1', es: '1.º' },
+      { code: '2nd', en: 'Grade 2', es: '2.º' },
+      { code: '3rd', en: 'Grade 3', es: '3.º' },
+      { code: '4th', en: 'Grade 4', es: '4.º' },
+      { code: '5th', en: 'Grade 5', es: '5.º' },
+      { code: '6th', en: 'Grade 6', es: '6.º' },
+      { code: '7th', en: 'Grade 7', es: '7.º' },
+      { code: '8th', en: 'Grade 8', es: '8.º' },
+      { code: '9th', en: 'Grade 9', es: '9.º' },
+      { code: '10th', en: 'Grade 10', es: '10.º' },
+      { code: '11th', en: 'Grade 11', es: '11.º' },
+      { code: '12th', en: 'Grade 12', es: '12.º' },
+      { code: 'University', en: 'University', es: 'Universidad' },
+    ],
+  },
+  {
+    id: 'seed-cat-marital-status-0000000',
+    code: 'MARITAL_STATUS',
+    name: 'Marital status',
+    description: 'Beneficiary marital status.',
+    items: [
+      { code: 'single', en: 'Single', es: 'Soltero/a' },
+      { code: 'married', en: 'Married', es: 'Casado/a' },
+      { code: 'divorced', en: 'Divorced', es: 'Divorciado/a' },
+      { code: 'widowed', en: 'Widowed', es: 'Viudo/a' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-education-level-000000',
+    code: 'EDUCATION_LEVEL',
+    name: 'Education level',
+    description: 'Highest education level reached.',
+    items: [
+      { code: 'primary', en: 'Primary', es: 'Primaria' },
+      { code: 'secondary', en: 'Secondary', es: 'Secundaria' },
+      { code: 'technical', en: 'Technical', es: 'Técnico' },
+      { code: 'university', en: 'University', es: 'Universidad' },
+      { code: 'postgraduate', en: 'Postgraduate', es: 'Posgrado' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-city-000000000000000000',
+    code: 'CITY',
+    name: 'City',
+    description: 'Beneficiary city.',
+    items: [
+      { code: 'madrid', en: 'Madrid', es: 'Madrid' },
+      { code: 'barcelona', en: 'Barcelona', es: 'Barcelona' },
+      { code: 'valencia', en: 'Valencia', es: 'Valencia' },
+      { code: 'seville', en: 'Seville', es: 'Sevilla' },
+      { code: 'malaga', en: 'Malaga', es: 'Málaga' },
+      { code: 'bilbao', en: 'Bilbao', es: 'Bilbao' },
+      { code: 'alicante', en: 'Alicante', es: 'Alicante' },
+      { code: 'zaragoza', en: 'Zaragoza', es: 'Zaragoza' },
+    ],
+  },
+  {
+    id: 'seed-cat-country-0000000000000000',
+    code: 'COUNTRY',
+    name: 'Country',
+    description: 'Country of residence.',
+    items: [
+      { code: 'US', en: 'United States', es: 'Estados Unidos' },
+      { code: 'MX', en: 'Mexico', es: 'México' },
+      { code: 'ES', en: 'Spain', es: 'España' },
+      { code: 'FR', en: 'France', es: 'Francia' },
+      { code: 'DE', en: 'Germany', es: 'Alemania' },
+      { code: 'BR', en: 'Brazil', es: 'Brasil' },
+      { code: 'GB', en: 'United Kingdom', es: 'Reino Unido' },
+      { code: 'NG', en: 'Nigeria', es: 'Nigeria' },
+      { code: 'AR', en: 'Argentina', es: 'Argentina' },
+      { code: 'CO', en: 'Colombia', es: 'Colombia' },
+    ],
+  },
+];
+
+async function seedBeneficiaryCatalogs() {
+  for (const cat of BENEFICIARY_CATALOGS) {
+    await prisma.catalog.upsert({
+      where: { id: cat.id },
+      update: { name: cat.name, description: cat.description, updatedAt: Date.now() },
+      create: {
+        id: cat.id,
+        code: cat.code,
+        name: cat.name,
+        description: cat.description,
+        scope: 'global',
+        feEditable: false,
+        updatedAt: Date.now(),
+      },
+    });
+    for (let i = 0; i < cat.items.length; i++) {
+      const opt = cat.items[i];
+      if (!opt) continue;
+      const labelTranslations: InputJsonValue = { en: opt.en, es: opt.es };
+      await prisma.catalog_item.upsert({
+        where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
+        update: { label: opt.en, labelTranslations, sortOrder: i, active: true, updatedAt: Date.now() },
+        create: {
+          id: `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
+          catalogId: cat.id,
+          code: opt.code,
+          label: opt.en,
+          labelTranslations,
+          sortOrder: i,
+          active: true,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+  }
+  console.log(`  ✓ beneficiary catalogs (${BENEFICIARY_CATALOGS.length})`);
+}
+
+/** Item codes for a beneficiary catalog (used to align seed data to catalog values). */
+function beneCatalogCodes(code: string): string[] {
+  return BENEFICIARY_CATALOGS.find((c) => c.code === code)?.items.map((i) => i.code) ?? [];
+}
+
 async function seedAdminUser() {
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   await prisma.user.upsert({
@@ -1627,10 +1777,6 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     'Student', 'Teacher', 'Engineer', 'Doctor', 'Nurse', 'Farmer', 'Merchant',
     'Driver', 'Cook', 'Artisan', 'Social Worker', 'Unemployed', 'Retired',
   ];
-  const COUNTRIES = [
-    'United States', 'Mexico', 'Spain', 'France', 'Germany',
-    'Brazil', 'United Kingdom', 'Nigeria', 'Argentina', 'Colombia',
-  ];
   // Free-form labels for the redesign Tags column / filter (T1/T2).
   const BENEFICIARY_TAGS = [
     'priority', 'scholarship', 'needs-follow-up', 'medical', 'new-intake',
@@ -1652,7 +1798,10 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     const isActive = faker.datatype.boolean(0.85);
     const onboardingDone = faker.datatype.boolean(0.75);
     const hasAddress = faker.datatype.boolean(0.7);
-    const country = faker.helpers.arrayElement(COUNTRIES);
+    // Catalog-aligned values (codes) so the form dropdowns + table labels resolve.
+    const cityCodes = beneCatalogCodes('CITY');
+    const countryCodes = beneCatalogCodes('COUNTRY');
+    const country = faker.helpers.arrayElement(countryCodes);
 
     await prisma.beneficiary.create({
       data: {
@@ -1697,7 +1846,7 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         // Existing core fields
         genderCt: faker.helpers.arrayElement(GENDERS),
         gradeLevel: faker.helpers.arrayElement(GRADE_LEVELS),
-        cityCt: faker.location.city(),
+        cityCt: faker.helpers.arrayElement(cityCodes),
         teacherCt: faker.helpers.arrayElement(TEACHERS),
         birthDate: faker.date.birthdate({ min: 16, max: 45, mode: 'age' }),
         photo: `https://i.pravatar.cc/150?u=student${num}`,
@@ -1811,7 +1960,8 @@ async function seedDemoData() {
     'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Sanchez',
     'Ramirez', 'Torres', 'Rivera', 'Cruz', 'Morales', 'Gutierrez', 'Ortiz', 'Jimenez',
   ];
-  const cities = ['Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante'];
+  // Catalog-aligned CITY codes (so the form dropdown + table labels resolve).
+  const cities = beneCatalogCodes('CITY');
 
   for (let i = 0; i < 25; i++) {
     const firstName = firstNames[i % firstNames.length]!;
@@ -3172,6 +3322,7 @@ async function main() {
         updatedAt: Date.now(),
       },
     });
+    await seedBeneficiaryCatalogs();
     await seedBeneficiaries(north.id, south.id);
     return;
   }
@@ -3195,6 +3346,7 @@ async function main() {
   await seedOffices();
   await seedCasbinPolicies();
   await seedPortalCatalogs();
+  await seedBeneficiaryCatalogs();
   // Canonical role users (super_admin@example.com, admin@…, editor@…, viewer@…,
   // beneficiary@…) — needs HQ office (above) for office membership.
   await seedUsersRoles();

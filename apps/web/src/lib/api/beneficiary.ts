@@ -49,6 +49,9 @@ export interface BeneficiaryRow {
   objectField: unknown;
   status: string | null;
   officeId: string | null;
+  maritalStatusCt: string | null;
+  educationLevelCt: string | null;
+  addressCountryCt: string | null;
   tags: string[];
   profilePhotoDmsId: string | null;
   createdAt: string | null;
@@ -128,6 +131,9 @@ export interface BeneficiaryCreateInput {
   birthDate?: string;
   photo?: string;
   officeId?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
 }
@@ -157,6 +163,9 @@ export interface BeneficiaryUpdateInput {
   birthDate?: string;
   photo?: string;
   officeId?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
 }

@@ -6352,7 +6352,11 @@
         "birthDate": "[TODO] Birth date",
         "officeId": "[TODO] Office ID",
         "officeIdPlaceholder": "[TODO] UUID",
-        "photo": "[TODO] Photo URL"
+        "photo": "[TODO] Photo URL",
+        "maritalStatus": "Marital status",
+        "educationLevel": "Education level",
+        "country": "Country",
+        "selectPlaceholder": "Select…"
       },
       "status": {
         "active": "[TODO] Active",
@@ -6460,7 +6464,10 @@
       "notProvided": "Not provided",
       "feBanner": "Read-only view · rendered by the Form Engine",
       "completeness": "Profile completeness",
-      "completenessSub": "{filled} of {total} fields completed"
+      "completenessSub": "{filled} of {total} fields completed",
+      "maritalStatus": "Marital status",
+      "educationLevel": "Education level",
+      "country": "Country"
     },
     "notes": {
       "addTitle": "Add note",

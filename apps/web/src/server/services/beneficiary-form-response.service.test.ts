@@ -21,7 +21,7 @@ function makeCtx() {
     prisma: {
       beneficiary_form_assignment: { findFirst: vi.fn() },
       form_response: { create: vi.fn() },
-    } as never,
+    },
   };
 }
 
@@ -44,16 +44,16 @@ describe('submitBeneficiaryFormResponse', () => {
   it('404s an assignment that does not belong to the beneficiary', async () => {
     const ctx = makeCtx();
     vi.mocked(findBeneficiaryById).mockResolvedValue({ id: 'b1', officeId: 'o1' } as never);
-    (ctx.prisma.beneficiary_form_assignment.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    ctx.prisma.beneficiary_form_assignment.findFirst.mockResolvedValue(null);
     await expect(submitBeneficiaryFormResponse(ctx as never, 'b1', 'aX', {})).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('creates a beneficiary-scoped form_response on a valid submit', async () => {
     const ctx = makeCtx();
     vi.mocked(findBeneficiaryById).mockResolvedValue({ id: 'b1', officeId: 'o1' } as never);
-    (ctx.prisma.beneficiary_form_assignment.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'a1', formDefinitionId: 'f1' });
+    ctx.prisma.beneficiary_form_assignment.findFirst.mockResolvedValue({ id: 'a1', formDefinitionId: 'f1' });
     vi.mocked(findFormById).mockResolvedValue({ id: 'f1', slug: 'wellbeing', version: 2, fields: [] } as never);
-    (ctx.prisma.form_response.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'r1' });
+    ctx.prisma.form_response.create.mockResolvedValue({ id: 'r1' });
 
     const out = await submitBeneficiaryFormResponse(ctx as never, 'b1', 'a1', {});
     expect(out).toEqual({ id: 'r1' });

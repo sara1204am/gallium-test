@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { BeneficiaryRow } from '@/lib/api/beneficiary';
 import { formatDate } from '@/lib/format/datetime';
+import { useBeneficiaryCatalogs } from '@/components/beneficiaries/useBeneficiaryCatalogs';
 
 // Read-only profile summary (D1). The prototype renders this through the Form
 // Engine in mode='view'; v1 renders a native field grid + completeness ring
@@ -10,16 +11,20 @@ import { formatDate } from '@/lib/format/datetime';
 // schema is a follow-up — see AGENTS.md).
 export function SummaryTab({ beneficiary }: { beneficiary: BeneficiaryRow }) {
   const t = useTranslations('beneficiaries.summary');
+  const { labelOf } = useBeneficiaryCatalogs();
   const fields: Array<[string, string | null | undefined]> = [
     [t('firstName'), beneficiary.firstName],
     [t('lastName'), beneficiary.lastName],
     [t('email'), beneficiary.email],
     [t('username'), beneficiary.username ? `@${beneficiary.username}` : null],
     [t('status'), beneficiary.status === 'active' ? t('active') : t('inactive')],
-    [t('gender'), beneficiary.genderCt],
-    [t('grade'), beneficiary.gradeLevel],
-    [t('city'), beneficiary.cityCt],
+    [t('gender'), labelOf('GENDER', beneficiary.genderCt) || null],
+    [t('grade'), labelOf('GRADE_LEVEL', beneficiary.gradeLevel) || null],
+    [t('city'), labelOf('CITY', beneficiary.cityCt) || null],
     [t('teacher'), beneficiary.teacherCt],
+    [t('maritalStatus'), labelOf('MARITAL_STATUS', beneficiary.maritalStatusCt) || null],
+    [t('educationLevel'), labelOf('EDUCATION_LEVEL', beneficiary.educationLevelCt) || null],
+    [t('country'), labelOf('COUNTRY', beneficiary.addressCountryCt) || null],
     [t('birthDate'), beneficiary.birthDate ? formatDate(beneficiary.birthDate) : null],
     [t('office'), beneficiary.office?.name],
   ];

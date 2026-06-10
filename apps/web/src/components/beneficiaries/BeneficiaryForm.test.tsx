@@ -26,6 +26,11 @@ vi.mock('@/lib/api/beneficiary', () => ({
   getBeneficiary: vi.fn(),
 }));
 
+// The catalog hook would otherwise fetch /api/catalogs; stub it.
+vi.mock('@/components/beneficiaries/useBeneficiaryCatalogs', () => ({
+  useBeneficiaryCatalogs: () => ({ options: {}, labelOf: () => '', isLoading: false }),
+}));
+
 import * as api from '@/lib/api/beneficiary';
 import { BeneficiaryForm } from './BeneficiaryForm';
 
