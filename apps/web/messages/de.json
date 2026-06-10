@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "Konfiguration",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "Lernkarten",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7652,6 +7654,13 @@
         "syncQueued": "Sync in Warteschlange",
         "syncQueuedDetail": "JSON-Sync wird wiederholt.",
         "unknown": "Unbekannter Fehler"
+      },
+      "current": "Aktuell",
+      "publish": "Veröffentlichen",
+      "timeAgo": {
+        "today": "heute",
+        "yesterday": "gestern",
+        "daysAgo": "vor {days} T"
       }
     },
     "history": {
@@ -7718,6 +7727,11 @@
         "reverted": "Änderung zurückgesetzt",
         "revertedDetail": "Der Wert wurde wiederhergestellt.",
         "unknown": "Unbekannter Fehler"
+      },
+      "timeAgo": {
+        "today": "heute",
+        "yesterday": "gestern",
+        "daysAgo": "vor {days} T"
       }
     },
     "settings": {
@@ -7988,6 +8002,25 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Konfiguration",
+      "subtitle": "Sprachen und Moduleinstellungen.",
+      "subtabs": {
+        "languages": "Sprachen",
+        "settings": "Einstellungen"
+      },
+      "aria": {
+        "subtabList": "Konfiguration"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Lernkarten",
+      "subtitle": "Wählen Sie eine Sprache, um fehlende Übersetzungen zu ergänzen oder KI-Entwürfe als Lernkarten zu prüfen.",
+      "fill": "Ergänzen",
+      "review": "KI prüfen",
+      "empty": "Noch keine übersetzbaren Sprachen. Fügen Sie unter Konfiguration → Sprachen eine Nicht-Basissprache hinzu, um Lernkarten zu nutzen.",
+      "chooseLanguage": "Sprache wählen"
     }
   },
   "offline": {

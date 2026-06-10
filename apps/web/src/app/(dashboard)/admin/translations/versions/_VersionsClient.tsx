@@ -30,11 +30,13 @@ export interface VersionsClientProps {
   pendingDrafts: number;
 }
 
-const SYNC_CFG: Record<SyncStatus, { bg: string; text: string; icon: IconName }> = {
-  COMPLETED: { bg: '#ecfdf5', text: '#15803d', icon: 'check' },
-  FAILED: { bg: '#fef2f2', text: '#b91c1c', icon: 'alertTriangle' },
-  PENDING: { bg: '#f9fafb', text: '#6b7280', icon: 'clock' },
-  IN_PROGRESS: { bg: '#eff6ff', text: '#1d4ed8', icon: 'refresh' },
+// Sync-status pill palette aligned to the prototype `syncMap` (secondary.jsx
+// lines 13–17): synced → success, failed → danger, pending/in-progress → info.
+const SYNC_CFG: Record<SyncStatus, { c: string; bg: string; icon: IconName }> = {
+  COMPLETED: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', icon: 'checkCircle' },
+  FAILED: { c: 'var(--tm-danger)', bg: 'var(--tm-danger-light)', icon: 'warning' },
+  PENDING: { c: 'var(--tm-info)', bg: 'var(--tm-info-light)', icon: 'refresh' },
+  IN_PROGRESS: { c: 'var(--tm-info)', bg: 'var(--tm-info-light)', icon: 'refresh' },
 };
 
 function SyncBadge({ status, label }: { status: SyncStatus; label: string }) {
@@ -45,16 +47,16 @@ function SyncBadge({ status, label }: { status: SyncStatus; label: string }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
-        padding: '3px 8px',
-        borderRadius: 5,
+        padding: '4px 9px',
+        borderRadius: 99,
         background: c.bg,
-        color: c.text,
-        fontSize: 11,
+        color: c.c,
+        fontSize: 11.5,
         fontWeight: 600,
         whiteSpace: 'nowrap',
       }}
     >
-      <Icon name={c.icon} size={11} color="currentColor" />
+      <Icon name={c.icon} size={12} color="currentColor" />
       {label}
     </span>
   );
@@ -72,16 +74,37 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
 
   const syncLabel = (status: SyncStatus) => t(`sync.${status}`);
 
+  // Relative timestamp (prototype `timeAgo`, secondary.jsx lines 3–9) using the
+  // real publish date and localized labels — no fixed clock, no hardcoded text.
+  const timeAgo = (iso: string | null) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    const days = Math.round((Date.now() - d.getTime()) / 86400000);
+    if (days <= 0) return t('timeAgo.today');
+    if (days === 1) return t('timeAgo.yesterday');
+    return t('timeAgo.daysAgo', { days });
+  };
+
   const onConfirmRestore = async () => {
     if (!pendingRestore) return;
     setRestoring(true);
     try {
       await restoreVersion(pendingRestore.id);
-      toastRef.current?.show({ severity: 'success', summary: t('toast.restored'), detail: t('toast.restoredDetail', { n: pendingRestore.versionNumber }), life: 3000 });
+      toastRef.current?.show({
+        severity: 'success',
+        summary: t('toast.restored'),
+        detail: t('toast.restoredDetail', { n: pendingRestore.versionNumber }),
+        life: 3000,
+      });
       setPendingRestore(null);
       refresh();
     } catch (e) {
-      toastRef.current?.show({ severity: 'error', summary: t('toast.restoreFailed'), detail: e instanceof Error ? e.message : t('toast.unknown'), life: 4000 });
+      toastRef.current?.show({
+        severity: 'error',
+        summary: t('toast.restoreFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
+        life: 4000,
+      });
     } finally {
       setRestoring(false);
     }
@@ -90,46 +113,97 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
   const onRetry = async (v: VersionRow) => {
     try {
       await retryVersionSync(v.id);
-      toastRef.current?.show({ severity: 'success', summary: t('toast.syncQueued'), detail: t('toast.syncQueuedDetail'), life: 3000 });
+      toastRef.current?.show({
+        severity: 'success',
+        summary: t('toast.syncQueued'),
+        detail: t('toast.syncQueuedDetail'),
+        life: 3000,
+      });
       refresh();
     } catch (e) {
-      toastRef.current?.show({ severity: 'error', summary: t('toast.retryFailed'), detail: e instanceof Error ? e.message : t('toast.unknown'), life: 4000 });
+      toastRef.current?.show({
+        severity: 'error',
+        summary: t('toast.retryFailed'),
+        detail: e instanceof Error ? e.message : t('toast.unknown'),
+        life: 4000,
+      });
     }
   };
 
+  // The most recent published version is the "current" one (it backs the live
+  // JSON). initialVersions is ordered newest-first by the service.
+  const currentId =
+    initialVersions.find((v) => v.status === 'PUBLISHED')?.id ?? initialVersions[0]?.id;
+
   return (
-    <div style={{ padding: 24, maxWidth: 980, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <header>
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--tm-text)', margin: 0 }}>{t('title')}</h2>
-        <p style={{ fontSize: 13, color: 'var(--tm-text-3)', margin: '4px 0 0' }}>{t('subtitle')}</p>
-      </header>
+    <div
+      style={{
+        padding: 24,
+        maxWidth: 980,
+        margin: '0 auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+      }}
+    >
+      <div
+        className="tm-action-row"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
+      >
+        <div>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
+            {t('title')}
+          </h3>
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
+            {t('subtitle')}
+          </p>
+        </div>
+        <Btn
+          variant="publish"
+          icon="publish"
+          badge={pendingDrafts > 0 ? pendingDrafts : undefined}
+          onClick={() => setPublishOpen(true)}
+        >
+          {t('publish')}
+        </Btn>
+      </div>
 
       {pendingDrafts > 0 && (
         <div
-          className="tm-action-row"
           style={{
-            background: '#fff',
-            border: '1.5px solid var(--tm-border)',
-            borderRadius: 10,
-            padding: '16px 20px',
+            background: 'var(--tm-surface)',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 14,
+            boxShadow: 'var(--tm-sh-sm)',
+            padding: '15px 18px',
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
-            justifyContent: 'space-between',
+            gap: 14,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 9, background: '#f0f3fa', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Icon name="pencil" size={20} color="var(--tm-text-3)" />
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 11,
+              background: 'var(--tm-accent-tint)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              color: 'var(--tm-accent)',
+            }}
+          >
+            <Icon name="pencil" size={18} color="currentColor" />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, color: 'var(--tm-text)', fontSize: 14 }}>
+              {t('currentDraft')}
             </div>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--tm-text)', fontSize: 14 }}>{t('currentDraft')}</div>
-              <div style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 2 }}>{t('pendingChanges', { count: pendingDrafts })}</div>
+            <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 2 }}>
+              {t('pendingChanges', { count: pendingDrafts })}
             </div>
           </div>
-          <Btn variant="publish" icon="publish" badge={pendingDrafts} onClick={() => setPublishOpen(true)}>
-            {t('publishVersion')}
-          </Btn>
         </div>
       )}
 
@@ -147,84 +221,115 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
           }
         />
       ) : (
-        <section style={{ background: '#fff', border: '1px solid var(--tm-border)', borderRadius: 10, overflow: 'hidden' }}>
-          {/* Desktop table */}
-          <div className="tm-table-desktop tm-hscroll">
-            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
-              <thead style={{ background: '#fafbfd' }}>
-                <tr>
-                  <Th>{t('col.number')}</Th>
-                  <Th>{t('col.label')}</Th>
-                  <Th>{t('col.published')}</Th>
-                  <Th>{t('col.by')}</Th>
-                  <Th>{t('col.keys')}</Th>
-                  <Th>{t('col.sync')}</Th>
-                  <Th>{t('col.actions')}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {initialVersions.map((v) => (
-                  <tr key={v.id} style={{ borderTop: '1px solid var(--tm-border-light)' }}>
-                    <Td style={{ fontFamily: 'var(--tm-mono)', fontWeight: 700 }}>v{v.versionNumber}</Td>
-                    <Td>{v.label ?? <span style={{ color: 'var(--tm-text-3)', fontStyle: 'italic' }}>{t('noLabel')}</span>}</Td>
-                    <Td style={{ whiteSpace: 'nowrap' }}>{v.publishedAt ? new Date(v.publishedAt).toLocaleString() : '—'}</Td>
-                    <Td>{v.publishedBy ?? '—'}</Td>
-                    <Td style={{ fontFamily: 'var(--tm-mono)', fontWeight: 600 }}>{v.keyCount.toLocaleString()}</Td>
-                    <Td>
-                      <SyncBadge status={v.syncStatus} label={syncLabel(v.syncStatus)} />
-                      {v.syncError && (
-                        <div style={{ fontSize: 11, color: 'var(--tm-danger)', marginTop: 4 }}>{v.syncError}</div>
+        <div
+          style={{
+            background: 'var(--tm-surface)',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 14,
+            boxShadow: 'var(--tm-sh-sm)',
+            overflow: 'hidden',
+          }}
+        >
+          {initialVersions.map((v, i) => {
+            const isCurrent = v.id === currentId;
+            return (
+              <div
+                key={v.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 16,
+                  padding: '15px 18px',
+                  borderBottom:
+                    i < initialVersions.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
+                  background: isCurrent ? 'var(--tm-accent-tint)' : 'transparent',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 11,
+                    background: isCurrent ? 'var(--tm-accent)' : 'var(--tm-surface-2)',
+                    border: isCurrent ? 'none' : '1px solid var(--tm-border)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: isCurrent ? '#fff' : 'var(--tm-text-2)',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    fontFamily: 'var(--tm-mono)',
+                    flexShrink: 0,
+                  }}
+                >
+                  v{v.versionNumber}
+                </div>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--tm-text)' }}>
+                      {v.label ?? (
+                        <span
+                          style={{
+                            fontStyle: 'italic',
+                            color: 'var(--tm-text-3)',
+                            fontWeight: 500,
+                          }}
+                        >
+                          {t('noLabel')}
+                        </span>
                       )}
-                    </Td>
-                    <Td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                        <Btn variant="outline" size="sm" icon="undo" onClick={() => setPendingRestore(v)}>
-                          {t('restore')}
-                        </Btn>
-                        {v.syncStatus === 'FAILED' && (
-                          <Btn variant="outline" size="sm" icon="refresh" onClick={() => void onRetry(v)}>
-                            {t('retrySync')}
-                          </Btn>
-                        )}
-                      </div>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile cards */}
-          <div className="tm-table-mobile-cards">
-            <div className="tm-card-list">
-              {initialVersions.map((v) => (
-                <div key={v.id} className="tm-card">
-                  <div className="tm-card-row">
-                    <span style={{ fontFamily: 'var(--tm-mono)', fontWeight: 700, fontSize: 14 }}>v{v.versionNumber}</span>
-                    <SyncBadge status={v.syncStatus} label={syncLabel(v.syncStatus)} />
-                  </div>
-                  <div style={{ fontSize: 13, color: 'var(--tm-text)' }}>
-                    {v.label ?? <span style={{ color: 'var(--tm-text-3)', fontStyle: 'italic' }}>{t('noLabel')}</span>}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
-                    {v.publishedAt ? new Date(v.publishedAt).toLocaleString() : '—'} · {v.publishedBy ?? '—'} · {t('col.keys')}: {v.keyCount.toLocaleString()}
-                  </div>
-                  {v.syncError && <div style={{ fontSize: 11, color: 'var(--tm-danger)' }}>{v.syncError}</div>}
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <Btn variant="outline" size="sm" icon="undo" onClick={() => setPendingRestore(v)}>
-                      {t('restore')}
-                    </Btn>
-                    {v.syncStatus === 'FAILED' && (
-                      <Btn variant="outline" size="sm" icon="refresh" onClick={() => void onRetry(v)}>
-                        {t('retrySync')}
-                      </Btn>
+                    </span>
+                    {isCurrent && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '3px 9px',
+                          borderRadius: 7,
+                          fontSize: 12,
+                          fontWeight: 500,
+                          color: 'var(--tm-accent)',
+                          background: 'var(--tm-accent-light)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {t('current')}
+                      </span>
                     )}
                   </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 3 }}>
+                    {t('col.keys')}: {v.keyCount.toLocaleString()} · {v.publishedBy ?? '—'} ·{' '}
+                    {timeAgo(v.publishedAt)}
+                  </div>
+                  {v.syncError && (
+                    <div style={{ fontSize: 11.5, color: 'var(--tm-danger)', marginTop: 4 }}>
+                      {v.syncError}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                <SyncBadge status={v.syncStatus} label={syncLabel(v.syncStatus)} />
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                  {v.syncStatus === 'FAILED' && (
+                    <Btn variant="outline" size="sm" icon="refresh" onClick={() => void onRetry(v)}>
+                      {t('retrySync')}
+                    </Btn>
+                  )}
+                  {!isCurrent && (
+                    <Btn
+                      variant="ghost"
+                      size="sm"
+                      icon="rotate"
+                      onClick={() => setPendingRestore(v)}
+                    >
+                      {t('restore')}
+                    </Btn>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       <PublishDialog
@@ -247,24 +352,3 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
     </div>
   );
 }
-
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th
-    style={{
-      textAlign: 'left',
-      padding: '10px 16px',
-      fontSize: 11,
-      fontWeight: 600,
-      color: 'var(--tm-text-3)',
-      letterSpacing: '0.05em',
-      textTransform: 'uppercase',
-      whiteSpace: 'nowrap',
-    }}
-  >
-    {children}
-  </th>
-);
-
-const Td = ({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) => (
-  <td style={{ padding: '12px 16px', fontSize: 13, color: 'var(--tm-text)', verticalAlign: 'middle', ...style }}>{children}</td>
-);

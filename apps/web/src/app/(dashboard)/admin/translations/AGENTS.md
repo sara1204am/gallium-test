@@ -36,14 +36,22 @@ API (admin-gated):
 - `GET /api/translations/sync`
 - `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
 
-Pages:
-- `/admin/translations` — main dashboard (table + side panel + modals).
-- `/admin/translations/languages` — language admin.
-- `/admin/translations/versions` — version history + diff + retry-sync.
-- `/admin/translations/history` — global history of changes.
-- `/admin/translations/settings` — module-wide settings.
-- `/admin/translations/fill` — flashcard fill-in mode.
-- `/admin/translations/review` — translate & review queue.
+Pages (5-tab IA — `_components/TabsBar.tsx`):
+- `/admin/translations` — Translations tab: main dashboard (table + side panel + modals).
+- `/admin/translations/config` — Config tab: Languages + Settings sub-tabs
+  (`_components/config/ConfigTabs.tsx`, `LanguagesTab.tsx`; Settings reuses
+  `_components/settings/SettingsForm.tsx`).
+- `/admin/translations/versions` — Versions tab: version history + diff + retry-sync.
+- `/admin/translations/history` — History tab: global history of changes.
+- `/admin/translations/flashcards` — Flashcards tab: language picker.
+- `/admin/translations/flashcards/[lang]?mode=fill|review` — flashcard session
+  (default `fill`). 404 unless lang is active and non-base.
+
+Legacy redirect stubs (kept for bookmarks, `permanentRedirect`):
+- `/admin/translations/languages` → `…/config`
+- `/admin/translations/settings` → `…/config`
+- `/admin/translations/fill/[lang]` → `…/flashcards/[lang]?mode=fill`
+- `/admin/translations/review/[lang]` → `…/flashcards/[lang]?mode=review`
 
 ## Data model
 

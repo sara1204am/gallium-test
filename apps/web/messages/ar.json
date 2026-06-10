@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "الإعدادات",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "البطاقات",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7652,6 +7654,13 @@
         "syncQueued": "تمت جدولة المزامنة",
         "syncQueuedDetail": "إعادة محاولة مزامنة JSON.",
         "unknown": "خطأ غير معروف"
+      },
+      "current": "الحالية",
+      "publish": "نشر",
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
     },
     "history": {
@@ -7718,6 +7727,11 @@
         "reverted": "تم التراجع عن التغيير",
         "revertedDetail": "تمت استعادة القيمة.",
         "unknown": "خطأ غير معروف"
+      },
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
     },
     "settings": {
@@ -7988,6 +8002,25 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "الإعدادات",
+      "subtitle": "اللغات وإعدادات الوحدة.",
+      "subtabs": {
+        "languages": "اللغات",
+        "settings": "الإعدادات"
+      },
+      "aria": {
+        "subtabList": "الإعدادات"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "البطاقات",
+      "subtitle": "اختر لغة لملء الترجمات الناقصة أو مراجعة مسودات الذكاء الاصطناعي كبطاقات.",
+      "fill": "ملء الناقص",
+      "review": "مراجعة الذكاء",
+      "empty": "لا توجد لغات قابلة للترجمة بعد. أضف لغة غير أساسية من الإعدادات ← اللغات لاستخدام البطاقات.",
+      "chooseLanguage": "اختر لغة"
     }
   },
   "offline": {

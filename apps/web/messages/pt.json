@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "Configuração",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "Cartões",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7652,6 +7654,13 @@
         "syncQueued": "Sincronização na fila",
         "syncQueuedDetail": "Tentando novamente a sincronização JSON.",
         "unknown": "Erro desconhecido"
+      },
+      "current": "Atual",
+      "publish": "Publicar",
+      "timeAgo": {
+        "today": "hoje",
+        "yesterday": "ontem",
+        "daysAgo": "há {days} d"
       }
     },
     "history": {
@@ -7718,6 +7727,11 @@
         "reverted": "Alteração revertida",
         "revertedDetail": "O valor foi restaurado.",
         "unknown": "Erro desconhecido"
+      },
+      "timeAgo": {
+        "today": "hoje",
+        "yesterday": "ontem",
+        "daysAgo": "há {days} d"
       }
     },
     "settings": {
@@ -7988,6 +8002,25 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Configuração",
+      "subtitle": "Idiomas e configurações do módulo.",
+      "subtabs": {
+        "languages": "Idiomas",
+        "settings": "Configurações"
+      },
+      "aria": {
+        "subtabList": "Configuração"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Cartões",
+      "subtitle": "Escolha um idioma para preencher traduções em falta ou rever rascunhos de IA como cartões.",
+      "fill": "Preencher",
+      "review": "Rever IA",
+      "empty": "Ainda não há idiomas traduzíveis. Adicione um idioma não base em Configuração → Idiomas para usar os cartões.",
+      "chooseLanguage": "Escolha um idioma"
     }
   },
   "offline": {

@@ -7295,9 +7295,11 @@
     "shell": {
       "tabs": {
         "translations": "Traducciones",
-        "languages": "Idiomas",
+        "config": "Configuración",
         "versions": "Versiones",
         "history": "Historial",
+        "flashcards": "Tarjetas",
+        "languages": "Idiomas",
         "shared": "Compartidas",
         "glossary": "Glosario",
         "aiReports": "Informes de IA",
@@ -7737,6 +7739,13 @@
         "syncQueued": "Sincronización en cola",
         "syncQueuedDetail": "Reintentando la sincronización JSON.",
         "unknown": "Error desconocido"
+      },
+      "current": "Actual",
+      "publish": "Publicar",
+      "timeAgo": {
+        "today": "hoy",
+        "yesterday": "ayer",
+        "daysAgo": "hace {days} d"
       }
     },
     "history": {
@@ -7803,6 +7812,11 @@
         "reverted": "Cambio revertido",
         "revertedDetail": "Se restauró el valor.",
         "unknown": "Error desconocido"
+      },
+      "timeAgo": {
+        "today": "hoy",
+        "yesterday": "ayer",
+        "daysAgo": "hace {days} d"
       }
     },
     "settings": {
@@ -8073,6 +8087,25 @@
       "valueTooLong": "El valor excede la longitud recomendada.",
       "icuPlaceholdersMismatch": "Los marcadores ICU no coinciden con el idioma base.",
       "tagsMaxExceeded": "Máximo {max} etiquetas permitidas."
+    },
+    "config": {
+      "title": "Configuración",
+      "subtitle": "Idiomas y ajustes del módulo.",
+      "subtabs": {
+        "languages": "Idiomas",
+        "settings": "Ajustes"
+      },
+      "aria": {
+        "subtabList": "Configuración"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Tarjetas",
+      "subtitle": "Elige un idioma para completar traducciones faltantes o revisar borradores de IA como tarjetas.",
+      "fill": "Completar",
+      "review": "Revisar IA",
+      "empty": "Aún no hay idiomas traducibles. Añade un idioma no base en Configuración → Idiomas para usar las tarjetas.",
+      "chooseLanguage": "Elige un idioma"
     }
   },
   "offline": {

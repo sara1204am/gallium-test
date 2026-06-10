@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "Traductions",
-        "languages": "Langues",
+        "config": "Configuration",
         "versions": "Versions",
         "history": "Historique",
+        "flashcards": "Cartes",
+        "languages": "Langues",
         "shared": "Partagées",
         "glossary": "Glossaire",
         "aiReports": "Rapports IA",
@@ -7652,6 +7654,13 @@
         "syncQueued": "Synchro mise en file d'attente",
         "syncQueuedDetail": "Nouvelle tentative de synchro JSON.",
         "unknown": "Erreur inconnue"
+      },
+      "current": "Actuelle",
+      "publish": "Publier",
+      "timeAgo": {
+        "today": "aujourd'hui",
+        "yesterday": "hier",
+        "daysAgo": "il y a {days} j"
       }
     },
     "history": {
@@ -7718,6 +7727,11 @@
         "reverted": "Modification annulée",
         "revertedDetail": "La valeur a été restaurée.",
         "unknown": "Erreur inconnue"
+      },
+      "timeAgo": {
+        "today": "aujourd'hui",
+        "yesterday": "hier",
+        "daysAgo": "il y a {days} j"
       }
     },
     "settings": {
@@ -7988,6 +8002,25 @@
       "valueTooLong": "La valeur dépasse la longueur recommandée.",
       "icuPlaceholdersMismatch": "Les marqueurs ICU ne correspondent pas à la langue de base.",
       "tagsMaxExceeded": "Maximum {max} étiquettes autorisées."
+    },
+    "config": {
+      "title": "Configuration",
+      "subtitle": "Langues et paramètres du module.",
+      "subtabs": {
+        "languages": "Langues",
+        "settings": "Paramètres"
+      },
+      "aria": {
+        "subtabList": "Configuration"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Cartes",
+      "subtitle": "Choisissez une langue pour compléter les traductions manquantes ou relire les brouillons IA sous forme de cartes.",
+      "fill": "Compléter",
+      "review": "Relire IA",
+      "empty": "Aucune langue traduisible pour l’instant. Ajoutez une langue non principale dans Configuration → Langues pour utiliser les cartes.",
+      "chooseLanguage": "Choisir une langue"
     }
   },
   "offline": {

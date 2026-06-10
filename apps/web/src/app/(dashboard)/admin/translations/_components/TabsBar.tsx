@@ -4,26 +4,29 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { Icon, type IconName } from './ui';
 
-type TabKey = 'translations' | 'languages' | 'versions' | 'history' | 'settings';
+type TabKey = 'translations' | 'config' | 'versions' | 'history' | 'flashcards';
 
 interface TabDef {
   id: TabKey;
   href: string;
+  icon: IconName;
 }
 
 const TAB_ITEMS: readonly TabDef[] = [
-  { id: 'translations', href: '/admin/translations' },
-  { id: 'languages', href: '/admin/translations/languages' },
-  { id: 'versions', href: '/admin/translations/versions' },
-  { id: 'history', href: '/admin/translations/history' },
-  { id: 'settings', href: '/admin/translations/settings' },
+  { id: 'translations', href: '/admin/translations', icon: 'language' },
+  { id: 'config', href: '/admin/translations/config', icon: 'settings' },
+  { id: 'versions', href: '/admin/translations/versions', icon: 'versions' },
+  { id: 'history', href: '/admin/translations/history', icon: 'history' },
+  { id: 'flashcards', href: '/admin/translations/flashcards', icon: 'zap' },
 ];
 
 /**
- * Sticky tab bar — Phase 2 now wires each tab to its own route. The active
- * tab is derived from the pathname (last segment match with the `translations`
- * landing page treated as the root tab).
+ * Sticky tab bar — five top-level sections matching the redesign prototype
+ * (main.jsx `TABS` / `TabsBar`): icon + label, accent text + 2px accent bottom
+ * border for the active tab. The active tab is derived from the pathname (the
+ * `translations` landing page is the root tab; the rest match by prefix).
  */
 export function TabsBar() {
   const pathname = usePathname();
@@ -31,7 +34,7 @@ export function TabsBar() {
   const tAria = useTranslations('translationManager.shell.aria');
   const activeRef = useRef<HTMLAnchorElement | null>(null);
 
-  // P1-3: keep the active tab visible inside the horizontally-scrolling bar.
+  // Keep the active tab visible inside the horizontally-scrolling bar.
   useEffect(() => {
     activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [pathname]);
@@ -43,7 +46,7 @@ export function TabsBar() {
         background: '#fff',
         borderBottom: '1px solid var(--tm-border)',
         display: 'flex',
-        gap: 0,
+        gap: 2,
         padding: '0 20px',
         position: 'sticky',
         top: 0,
@@ -58,14 +61,18 @@ export function TabsBar() {
             ? pathname === tab.href
             : pathname.startsWith(tab.href);
         const style: CSSProperties = {
-          padding: '10px 14px',
-          fontSize: 13,
-          fontWeight: isActive ? 600 : 400,
-          color: isActive ? 'var(--tm-accent)' : 'var(--tm-text-3)',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 7,
+          padding: '11px 15px',
+          fontSize: 13.5,
+          fontWeight: 600,
+          color: isActive ? 'var(--tm-accent)' : 'var(--tm-text-2)',
           textDecoration: 'none',
           borderBottom: isActive ? '2px solid var(--tm-accent)' : '2px solid transparent',
           fontFamily: 'var(--tm-font)',
-          transition: 'all 0.15s',
+          whiteSpace: 'nowrap',
+          transition: 'color 0.12s',
           marginBottom: -1,
         };
         return (
@@ -77,21 +84,8 @@ export function TabsBar() {
             ref={isActive ? activeRef : undefined}
             style={style}
           >
+            <Icon name={tab.icon} size={16} color="currentColor" />
             {t(tab.id)}
-            {tab.id === 'translations' && (
-              <span
-                style={{
-                  marginLeft: 5,
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  background: isActive ? 'var(--tm-accent)' : '#d1d5db',
-                  display: 'inline-block',
-                  verticalAlign: 'middle',
-                }}
-                aria-hidden="true"
-              />
-            )}
           </Link>
         );
       })}

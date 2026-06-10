@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "Configurazione",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "Schede",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7652,6 +7654,13 @@
         "syncQueued": "Sincronizzazione in coda",
         "syncQueuedDetail": "Nuovo tentativo di sincronizzazione JSON.",
         "unknown": "Errore sconosciuto"
+      },
+      "current": "Attuale",
+      "publish": "Pubblica",
+      "timeAgo": {
+        "today": "oggi",
+        "yesterday": "ieri",
+        "daysAgo": "{days} g fa"
       }
     },
     "history": {
@@ -7718,6 +7727,11 @@
         "reverted": "Modifica ripristinata",
         "revertedDetail": "Il valore è stato ripristinato.",
         "unknown": "Errore sconosciuto"
+      },
+      "timeAgo": {
+        "today": "oggi",
+        "yesterday": "ieri",
+        "daysAgo": "{days} g fa"
       }
     },
     "settings": {
@@ -7988,6 +8002,25 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Configurazione",
+      "subtitle": "Lingue e impostazioni del modulo.",
+      "subtabs": {
+        "languages": "Lingue",
+        "settings": "Impostazioni"
+      },
+      "aria": {
+        "subtabList": "Configurazione"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Schede",
+      "subtitle": "Scegli una lingua per completare le traduzioni mancanti o rivedere le bozze IA come schede.",
+      "fill": "Completa",
+      "review": "Rivedi IA",
+      "empty": "Nessuna lingua traducibile al momento. Aggiungi una lingua non base in Configurazione → Lingue per usare le schede.",
+      "chooseLanguage": "Scegli una lingua"
     }
   },
   "offline": {

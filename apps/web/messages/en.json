@@ -8,9 +8,11 @@
     "shell": {
       "tabs": {
         "translations": "Translations",
-        "languages": "Languages",
+        "config": "Config",
         "versions": "Versions",
         "history": "History",
+        "flashcards": "Flashcards",
+        "languages": "Languages",
         "shared": "Shared",
         "glossary": "Glossary",
         "aiReports": "AI Reports",
@@ -450,6 +452,13 @@
         "syncQueued": "Sync queued",
         "syncQueuedDetail": "Retrying JSON sync.",
         "unknown": "Unknown error"
+      },
+      "current": "Current",
+      "publish": "Publish",
+      "timeAgo": {
+        "today": "today",
+        "yesterday": "yesterday",
+        "daysAgo": "{days}d ago"
       }
     },
     "history": {
@@ -516,6 +525,11 @@
         "reverted": "Change reverted",
         "revertedDetail": "The value was restored.",
         "unknown": "Unknown error"
+      },
+      "timeAgo": {
+        "today": "today",
+        "yesterday": "yesterday",
+        "daysAgo": "{days}d ago"
       }
     },
     "settings": {
@@ -786,6 +800,25 @@
       "valueTooLong": "Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Configuration",
+      "subtitle": "Languages and module settings.",
+      "subtabs": {
+        "languages": "Languages",
+        "settings": "Settings"
+      },
+      "aria": {
+        "subtabList": "Configuration"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Flashcards",
+      "subtitle": "Pick a language to fill missing translations or review AI drafts as flashcards.",
+      "fill": "Fill missing",
+      "review": "Review AI",
+      "empty": "No translatable languages yet. Add a non-base language in Config → Languages to start using flashcards.",
+      "chooseLanguage": "Choose a language"
     }
   },
   "commandPalette": {
