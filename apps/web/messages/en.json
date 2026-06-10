@@ -55,7 +55,12 @@
       "attentionNone": "Nothing to flag — coverage is healthy.",
       "filterMissingLang": "Show keys missing in {lang}",
       "filterOrphaned": "Show orphaned keys",
-      "coverageRingLabel": "Coverage: {percent}%"
+      "coverageRingLabel": "Coverage: {percent}%",
+      "statTotalKeys": "Total keys",
+      "statDraftsPending": "Drafts pending",
+      "statAiGenerated": "AI-generated",
+      "statNeedsReview": "Needs review",
+      "overallLabel": "overall"
     },
     "recentlyEdited": {
       "title": "Recently edited",
@@ -125,7 +130,8 @@
       "codeCopied": "Copied",
       "columnCode": "Code",
       "copyCode": "Copy {code}",
-      "present": "Present"
+      "present": "Present",
+      "needsReview": "Review"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# key selected} other {# keys selected}}",
@@ -708,7 +714,8 @@
         "modelHelper": "Model used for AI translation features.",
         "modelLabel": "Model",
         "subtitle": "Configure AI translation behavior.",
-        "title": "AI"
+        "title": "AI",
+        "modelConfigured": "configured"
       },
       "files": {
         "localesPathHelper": "Where JSON locale files are written.",

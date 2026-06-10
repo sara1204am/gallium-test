@@ -7257,7 +7257,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "إجمالي المفاتيح",
+      "statDraftsPending": "مسودات معلقة",
+      "statAiGenerated": "منشأ بالذكاء الاصطناعي",
+      "statNeedsReview": "يحتاج مراجعة",
+      "overallLabel": "إجمالي"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7327,7 +7332,8 @@
       "codeCopied": "تم النسخ",
       "columnCode": "الرمز",
       "copyCode": "نسخ {code}",
-      "present": "موجود"
+      "present": "موجود",
+      "needsReview": "مراجعة"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -7910,7 +7916,8 @@
         "modelHelper": "النموذج المستخدم لميزات الترجمة بالذكاء الاصطناعي.",
         "modelLabel": "النموذج",
         "subtitle": "اضبط سلوك الترجمة بالذكاء الاصطناعي.",
-        "title": "الذكاء الاصطناعي"
+        "title": "الذكاء الاصطناعي",
+        "modelConfigured": "مُهيأ"
       },
       "files": {
         "localesPathHelper": "المكان الذي تُكتب فيه ملفات JSON للغات.",

@@ -7257,7 +7257,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "Schlüssel gesamt",
+      "statDraftsPending": "Ausstehende Entwürfe",
+      "statAiGenerated": "KI-generiert",
+      "statNeedsReview": "Überprüfung nötig",
+      "overallLabel": "gesamt"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7327,7 +7332,8 @@
       "codeCopied": "Kopiert",
       "columnCode": "Code",
       "copyCode": "{code} kopieren",
-      "present": "Vorhanden"
+      "present": "Vorhanden",
+      "needsReview": "Prüfen"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -7910,7 +7916,8 @@
         "modelHelper": "Modell für die KI-Übersetzungsfunktionen.",
         "modelLabel": "Modell",
         "subtitle": "Konfigurieren Sie das Verhalten der KI-Übersetzung.",
-        "title": "KI"
+        "title": "KI",
+        "modelConfigured": "konfiguriert"
       },
       "files": {
         "localesPathHelper": "Wo die JSON-Sprachdateien geschrieben werden.",

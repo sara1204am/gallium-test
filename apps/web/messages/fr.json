@@ -7257,7 +7257,12 @@
       "loading": "Chargement de la couverture…",
       "baseBadge": "BASE",
       "missingPercent": "{percent}% manquantes en {lang}",
-      "draftUnpublished": "{days, plural, one {Brouillon non publié depuis # jour} other {Brouillon non publié depuis # jours}}"
+      "draftUnpublished": "{days, plural, one {Brouillon non publié depuis # jour} other {Brouillon non publié depuis # jours}}",
+      "statTotalKeys": "Clés totales",
+      "statDraftsPending": "Brouillons en attente",
+      "statAiGenerated": "Généré par IA",
+      "statNeedsReview": "À vérifier",
+      "overallLabel": "global"
     },
     "recentlyEdited": {
       "title": "Modifiées récemment",
@@ -7327,7 +7332,8 @@
       "codeCopied": "Copié",
       "columnCode": "Code",
       "copyCode": "Copier {code}",
-      "present": "Présent"
+      "present": "Présent",
+      "needsReview": "À vérifier"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clé sélectionnée} other {# clés sélectionnées}}",
@@ -7910,7 +7916,8 @@
         "modelHelper": "Modèle utilisé pour les fonctions de traduction par IA.",
         "modelLabel": "Modèle",
         "subtitle": "Configurez le comportement de la traduction par IA.",
-        "title": "IA"
+        "title": "IA",
+        "modelConfigured": "configuré"
       },
       "files": {
         "localesPathHelper": "Emplacement où les fichiers JSON de langue sont écrits.",
