@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
-import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { InputSwitch } from 'primereact/inputswitch';
 import { TabView, TabPanel } from 'primereact/tabview';
-import { Message } from 'primereact/message';
 import {
   AIConfigurationError,
   aiCheckGlossary,
@@ -28,16 +26,20 @@ import {
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 
-import { Btn, AIBadge, StatusTag, Icon, KeyPathDisplay } from '../ui';
+import { Btn, StatusTag, Icon, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
-import { SuggestionsPanel } from './SuggestionsPanel';
 import { SemanticValidateMessages } from './SemanticValidateMessages';
 import { ExplainKeyOverlay, type ExplainKeyOverlayHandle } from './ExplainKeyOverlay';
 import { DescriptionSuggestion } from './DescriptionSuggestion';
 import { NamespaceSuggestion } from './NamespaceSuggestion';
 import { PreviewIframeDialog } from './PreviewIframeDialog';
 import { KeyHistoryList } from './KeyHistoryList';
+import { FieldLabel, TextInput } from './EditPanelFields';
+import { ValueEditor } from './ValueEditor';
 
+// NOTE(integration): `KEY_PATH_REGEX` and `escapeRegex` are local copies. No
+// shared `_helpers.ts` exists yet under the module. When one is introduced and
+// exports these, import from there and delete the locals.
 const KEY_PATH_REGEX = /^[a-zA-Z0-9._-]+$/;
 
 export interface EditPanelProps {
@@ -121,6 +123,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [validateRunning, setValidateRunning] = useState(false);
   const [inferredUiType, setInferredUiType] = useState<string | null>(null);
   const [enBlurred, setEnBlurred] = useState(false);
+  const [translateAllBusy, setTranslateAllBusy] = useState(false);
   const explainRef = useRef<ExplainKeyOverlayHandle>(null);
 
   // Phase 4 — preview iframe + glossary deviation warnings.
@@ -128,19 +131,37 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [glossaryByLang, setGlossaryByLang] = useState<
     Record<string, Array<{ term: string; expected: string; found: string }>>
   >({});
-  const draftChipRef = useRef<HTMLSpanElement | null>(null);
-  const aiGenerateBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [settings, setSettings] = useState<{ appPreviewUrl: string | null; previewQueryParam: string } | null>(null);
+  const [settings, setSettings] = useState<{
+    appPreviewUrl: string | null;
+    previewQueryParam: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     void fetch('/api/translations/settings', { credentials: 'include' })
       .then((r) => r.json())
-      .then((data) => { if (!cancelled) setSettings(data); })
+      .then((data) => {
+        if (!cancelled) setSettings(data);
+      })
       .catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
+
+  // While translating, block every action in the panel (clicks + Escape close).
+  useEffect(() => {
+    if (!translateAllBusy) return;
+    const block = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('keydown', block, true);
+    return () => window.removeEventListener('keydown', block, true);
+  }, [translateAllBusy]);
 
   // Debounced glossary check on textarea blur for the current active lang.
   // We re-run it lazily on each handleSave too (see runGlossaryCheck below).
@@ -168,6 +189,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     setAiByLang((s) => ({ ...s, [lang]: { ...(s[lang] ?? emptyAiState), ...patch } }));
 
   const baseLang = useMemo(() => languages.find((l) => l.isBase) ?? languages[0], [languages]);
+  const targetLangs = useMemo(() => languages.filter((l) => !l.isBase), [languages]);
 
   // Load key data on open.
   useEffect(() => {
@@ -288,10 +310,20 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       let saved: ApiKey;
       if (isNew) {
         saved = await createKey(payload);
-        toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: saved.keyPath, life: 3000 });
+        toastRef.current?.show({
+          severity: 'success',
+          summary: tToasts('saved'),
+          detail: saved.keyPath,
+          life: 3000,
+        });
       } else if (keyData) {
         saved = await updateKey(keyData.id, payload);
-        toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: saved.keyPath, life: 3000 });
+        toastRef.current?.show({
+          severity: 'success',
+          summary: tToasts('saved'),
+          detail: saved.keyPath,
+          life: 3000,
+        });
       } else {
         return;
       }
@@ -311,7 +343,26 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     } finally {
       setSaving(false);
     }
-  }, [baseLang, keyPath, keyPathError, keyPathTaken, codeTaken, values, code, description, isShared, isNew, keyData, push, onSaved, onClose, toastRef, runGlossaryCheck, tToasts, tErrors]);
+  }, [
+    baseLang,
+    keyPath,
+    keyPathError,
+    keyPathTaken,
+    codeTaken,
+    values,
+    code,
+    description,
+    isShared,
+    isNew,
+    keyData,
+    push,
+    onSaved,
+    onClose,
+    toastRef,
+    runGlossaryCheck,
+    tToasts,
+    tErrors,
+  ]);
 
   const charRatio = (text: string): { ratio: string; ok: boolean } | null => {
     const en = values[baseLang?.code ?? 'en']?.value ?? '';
@@ -330,7 +381,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     const en = values[baseLang?.code ?? 'en']?.value ?? '';
     if (!en || !text) return null;
     const ratio = text.length / en.length;
-    const maxOk = inferredUiType ? UI_TYPE_MAX_RATIO[inferredUiType] ?? 1.7 : 1.7;
+    const maxOk = inferredUiType ? (UI_TYPE_MAX_RATIO[inferredUiType] ?? 1.7) : 1.7;
     if (ratio <= maxOk) return 'ok';
     if (ratio <= maxOk * 1.25) return 'warn';
     return 'over';
@@ -401,6 +452,66 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     }
   };
 
+  // ─── AI: Translate from English into every target language ──────────────
+  // Mirrors the prototype "Translate all" affordance using the proven
+  // per-language generate-one path (sequential), blocking the panel until done.
+  const runTranslateAll = async () => {
+    if (!keyData || isNew) return;
+    const baseValue = values[baseLang?.code ?? 'en']?.value?.trim();
+    if (!baseValue) {
+      toastRef.current?.show({
+        severity: 'warn',
+        summary: 'Cannot translate',
+        detail: `Add the base (${baseLang?.name ?? 'EN'}) value first.`,
+        life: 3500,
+      });
+      return;
+    }
+    setTranslateAllBusy(true);
+    let ok = 0;
+    let configError = false;
+    try {
+      for (const lang of targetLangs) {
+        try {
+          const res = await aiGenerateOne({ keyId: keyData.id, targetLang: lang.code });
+          setValues((v) => ({
+            ...v,
+            [lang.code]: {
+              value: res.translation,
+              status: 'DRAFT',
+              isAiGenerated: true,
+              aiConfidence: res.confidence,
+            },
+          }));
+          ok += 1;
+        } catch (e) {
+          if (e instanceof AIConfigurationError) {
+            configError = true;
+            break;
+          }
+          // Skip a single-language failure; keep going for the rest.
+        }
+      }
+    } finally {
+      setTranslateAllBusy(false);
+    }
+    if (configError) {
+      toastRef.current?.show({
+        severity: 'warn',
+        summary: 'AI not configured',
+        detail: 'Set AI_KEY to use AI features.',
+        life: 4000,
+      });
+    } else {
+      toastRef.current?.show({
+        severity: 'success',
+        summary: 'Translated',
+        detail: `${ok} language${ok === 1 ? '' : 's'} drafted — review low-confidence values.`,
+        life: 3500,
+      });
+    }
+  };
+
   // ─── AI: Suggestions panel ─────────────────────────────────────────────
   const runSuggestions = async (lang: string) => {
     if (!keyData || isNew) return;
@@ -434,7 +545,12 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     variant: AISuggestVariant,
   ) => {
     setValues((v) => {
-      const cur = v[lang] ?? { value: '', status: 'DRAFT' as const, isAiGenerated: false, aiConfidence: null };
+      const cur = v[lang] ?? {
+        value: '',
+        status: 'DRAFT' as const,
+        isAiGenerated: false,
+        aiConfidence: null,
+      };
       return {
         ...v,
         [lang]: {
@@ -483,6 +599,23 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     return JSON.stringify(placeholders(en)) !== JSON.stringify(placeholders(text));
   };
 
+  const applyGlossary = (lang: string, dev: { term: string; expected: string; found: string }) => {
+    setValues((vs) => {
+      const cur = vs[lang];
+      if (!cur) return vs;
+      const next = cur.value.replace(new RegExp(escapeRegex(dev.found), 'gi'), dev.expected);
+      return { ...vs, [lang]: { ...cur, value: next } };
+    });
+    dismissGlossary(lang, dev);
+  };
+
+  const dismissGlossary = (lang: string, dev: { term: string }) => {
+    setGlossaryByLang((g) => ({
+      ...g,
+      [lang]: (g[lang] ?? []).filter((x) => x.term !== dev.term),
+    }));
+  };
+
   // Keyboard shortcut: Cmd/Ctrl+S to save.
   useEffect(() => {
     if (!open) return;
@@ -496,6 +629,9 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     return () => document.removeEventListener('keydown', onKey);
   }, [open, handleSave]);
 
+  const baseValueText = values[baseLang?.code ?? 'en']?.value ?? '';
+  const eyebrowColor = 'var(--tm-accent)';
+
   return (
     <AppDialog
       visible={open}
@@ -504,8 +640,17 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       modal
       dismissableMask
       blockScroll
-      style={{ width: '600px', maxWidth: '95vw' }}
-      contentStyle={{ height: '88vh', display: 'flex', flexDirection: 'column', padding: '1.25rem' }}
+      style={{ width: '620px', maxWidth: '95vw' }}
+      maskStyle={{ background: 'rgba(20,26,40,.4)' }}
+      contentStyle={{
+        height: '88vh',
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 0,
+        borderRadius: 16,
+        overflow: 'hidden',
+        background: 'var(--tm-surface)',
+      }}
       className="tm-root tm-edit-panel tm-modal-panel"
       aria-modal="true"
     >
@@ -519,50 +664,84 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         </div>
       )}
       {!loading && (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-          {/* Header */}
-          <div style={{ paddingBottom: 12, borderBottom: '1px solid var(--tm-border-light)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12 }}>
+        <div
+          style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative' }}
+        >
+          {/* Translate-all blocking overlay */}
+          {translateAllBusy && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 60,
+                cursor: 'wait',
+                background: 'color-mix(in srgb, var(--tm-surface) 60%, transparent)',
+                backdropFilter: 'blur(1.5px)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 11,
+                  padding: '13px 20px',
+                  background: 'var(--tm-surface)',
+                  border: '1px solid var(--tm-border)',
+                  borderRadius: 12,
+                  boxShadow: 'var(--tm-sh-lg)',
+                  color: 'var(--tm-ai)',
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
+              >
+                <Icon name="sparkles" size={18} color="var(--tm-ai)" />
+                Translating to {targetLangs.length} languages…
+              </div>
+            </div>
+          )}
+
+          {/* ── Header ──────────────────────────────────────────────────── */}
+          <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--tm-border)' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
               <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 6 }}>
+                  <span
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      color: eyebrowColor,
+                    }}
+                  >
+                    {isNew ? t('newTitle') : t('editTitle')}
+                  </span>
+                  {!isNew && keyData && (
+                    <StatusTag status={keyData.status as StatusTagValue} small />
+                  )}
+                </div>
                 <div
                   style={{
                     fontSize: 15,
-                    fontWeight: 700,
+                    fontWeight: 500,
                     color: 'var(--tm-text)',
                     fontFamily: 'var(--tm-mono)',
                     lineHeight: 1.2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
+                    wordBreak: 'break-all',
                   }}
                 >
-                  <span>{isNew ? t('newTitle') : keyData?.keyPath ?? '—'}</span>
-                  {!isNew && keyData && (
-                    <>
-                      <button
-                        type="button"
-                        title={t('aiExplain')}
-                        aria-label={t('aiExplain')}
-                        onClick={(e) => explainRef.current?.toggle(e)}
-                        style={{
-                          width: 22,
-                          height: 22,
-                          padding: 0,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: '1px solid var(--tm-border)',
-                          borderRadius: 99,
-                          background: 'var(--tm-ai-light)',
-                          color: 'var(--tm-ai)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <Icon name="info" size={12} color="var(--tm-ai)" />
-                      </button>
-                      <ExplainKeyOverlay ref={explainRef} keyId={keyData.id} />
-                    </>
-                  )}
+                  {isNew ? keyPath || 'untitled.key' : (keyData?.keyPath ?? '—')}
                 </div>
                 {!isNew && keyData && (
                   <div
@@ -576,26 +755,55 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     {keyData.code}
                   </div>
                 )}
-                <div style={{ marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}>
-                  {keyData && <StatusTag status={keyData.status as StatusTagValue} small />}
-                  <span
-                    ref={draftChipRef}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      padding: '2px 8px',
-                      borderRadius: 99,
-                      background: '#fffbeb',
-                      border: '1px solid #fde68a',
-                      fontSize: 11,
-                      color: '#92400e',
-                    }}
-                  >
-                    <Icon name="pencil" size={10} color="#92400e" />
-                    {t('unsavedChanges')}
-                  </span>
-                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 2 }}>
+                {!isNew && keyData && (
+                  <>
+                    <button
+                      type="button"
+                      title={t('aiExplain')}
+                      aria-label={t('aiExplain')}
+                      onClick={(e) => explainRef.current?.toggle(e)}
+                      style={{
+                        width: 30,
+                        height: 30,
+                        padding: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: 'none',
+                        borderRadius: 8,
+                        background: 'transparent',
+                        color: 'var(--tm-ai)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Icon name="info" size={18} color="var(--tm-ai)" />
+                    </button>
+                    <ExplainKeyOverlay ref={explainRef} keyId={keyData.id} />
+                  </>
+                )}
+                <button
+                  type="button"
+                  title={t('close')}
+                  aria-label={t('close')}
+                  onClick={onClose}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    padding: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: 'none',
+                    borderRadius: 8,
+                    background: 'transparent',
+                    color: 'var(--tm-text-3)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Icon name="x" size={19} color="currentColor" />
+                </button>
               </div>
             </div>
             <TabView
@@ -608,135 +816,212 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
             </TabView>
           </div>
 
-          {/* Body */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 0' }}>
+          {/* ── Body ────────────────────────────────────────────────────── */}
+          <div
+            style={{
+              flex: 1,
+              overflowY: 'auto',
+              padding: '20px 22px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 18,
+            }}
+          >
             {activeTab === 'translation' && (
               <>
                 {/* Metadata */}
-                <section
-                  style={{
-                    border: '1px solid var(--tm-border)',
-                    borderRadius: 8,
-                    padding: 14,
-                    marginBottom: 16,
-                    background: '#fafbfd',
-                  }}
-                >
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 12 }}>
-                    Key details
+                <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div>
+                    <FieldLabel htmlFor="tm-edit-keypath">{t('keyPathLabel')}</FieldLabel>
+                    <TextInput
+                      id="tm-edit-keypath"
+                      value={keyPath}
+                      onChange={(v) => setKeyPath(v)}
+                      mono
+                      placeholder={t('keyPathPlaceholder')}
+                      error={Boolean(keyPathError || keyPathTaken)}
+                      success={isNew && Boolean(keyPath) && !keyPathError && !keyPathTaken}
+                      aria-invalid={Boolean(keyPathError || keyPathTaken)}
+                    />
+                    {keyPathError && (
+                      <div style={errTextStyle}>
+                        <Icon name="alertTriangle" size={12} color="var(--tm-danger)" />
+                        {keyPathError}
+                      </div>
+                    )}
+                    {keyPathTaken && (
+                      <div style={errTextStyle}>
+                        <Icon name="alertTriangle" size={12} color="var(--tm-danger)" />
+                        {t('keyPathTaken')}
+                      </div>
+                    )}
+                    {isNew && baseLang && (
+                      <NamespaceSuggestion
+                        enabled={isNew}
+                        keyPath={keyPath}
+                        value={values[baseLang.code]?.value ?? ''}
+                        onApply={(ns) => {
+                          // Replace just the namespace portion (everything before the
+                          // last `.`), keep the leaf intact. If no `.` exists yet, prefix.
+                          const leaf = keyPath.includes('.')
+                            ? (keyPath.split('.').pop() ?? keyPath)
+                            : keyPath;
+                          setKeyPath(`${ns}.${leaf}`);
+                        }}
+                      />
+                    )}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div>
-                      <label htmlFor="tm-edit-keypath" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        {t('keyPathLabel')}
-                      </label>
-                      <InputText
-                        id="tm-edit-keypath"
-                        value={keyPath}
-                        onChange={(e) => setKeyPath(e.target.value)}
-                        invalid={Boolean(keyPathError || keyPathTaken)}
-                        style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
-                      />
-                      {keyPathError && (
-                        <div style={{ color: 'var(--tm-danger)', fontSize: 11, marginTop: 4 }}>
-                          {keyPathError}
-                        </div>
-                      )}
-                      {keyPathTaken && (
-                        <div style={{ color: 'var(--tm-danger)', fontSize: 11, marginTop: 4 }}>
-                          {t('keyPathTaken')}
-                        </div>
-                      )}
-                      {isNew && baseLang && (
-                        <NamespaceSuggestion
-                          enabled={isNew}
-                          keyPath={keyPath}
-                          value={values[baseLang.code]?.value ?? ''}
-                          onApply={(ns) => {
-                            // Replace just the namespace portion (everything before the
-                            // last `.`), keep the leaf intact. If no `.` exists yet, prefix.
-                            const leaf = keyPath.includes('.') ? keyPath.split('.').pop() ?? keyPath : keyPath;
-                            setKeyPath(`${ns}.${leaf}`);
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="tm-edit-code" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        {t('codeLabel')}
-                      </label>
-                      <InputText
-                        id="tm-edit-code"
-                        value={code}
-                        onChange={(e) => setCode(e.target.value)}
-                        invalid={codeTaken}
-                        style={{ width: '100%', fontFamily: 'var(--tm-mono)' }}
-                        placeholder={t('codePlaceholder')}
-                      />
-                      {codeTaken && (
-                        <div style={{ color: 'var(--tm-danger)', fontSize: 11, marginTop: 4 }}>
-                          {t('codeTaken')}
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="tm-edit-description" style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}>
-                        {t('descriptionLabel')}
-                      </label>
-                      <InputTextarea
-                        id="tm-edit-description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        rows={2}
-                        style={{ width: '100%' }}
-                      />
-                      {isNew && enBlurred && !description && baseLang && values[baseLang.code]?.value && (
+                  <div>
+                    <FieldLabel htmlFor="tm-edit-code" hint="· auto-derived">
+                      {t('codeLabel')}
+                    </FieldLabel>
+                    <TextInput
+                      id="tm-edit-code"
+                      value={code}
+                      onChange={(v) => setCode(v)}
+                      mono
+                      placeholder={t('codePlaceholder')}
+                      error={codeTaken}
+                      aria-invalid={codeTaken}
+                    />
+                    {codeTaken && (
+                      <div style={errTextStyle}>
+                        <Icon name="alertTriangle" size={12} color="var(--tm-danger)" />
+                        {t('codeTaken')}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="tm-edit-description">{t('descriptionLabel')}</FieldLabel>
+                    <InputTextarea
+                      id="tm-edit-description"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows={2}
+                      style={{ width: '100%', borderRadius: 8 }}
+                      placeholder={t('descriptionPlaceholder')}
+                    />
+                    {isNew &&
+                      enBlurred &&
+                      !description &&
+                      baseLang &&
+                      values[baseLang.code]?.value && (
                         <DescriptionSuggestion
                           keyPath={keyPath}
                           value={values[baseLang.code]?.value ?? ''}
                           onApply={(d) => setDescription(d)}
                         />
                       )}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>{t('sharedBadge')}</span>
-                      <InputSwitch checked={isShared} onChange={(e) => setIsShared(Boolean(e.value))} />
-                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>
+                      {t('sharedBadge')}
+                    </span>
+                    <InputSwitch
+                      checked={isShared}
+                      onChange={(e) => setIsShared(Boolean(e.value))}
+                    />
                   </div>
                 </section>
 
-                {/* Context: breadcrumb */}
+                {/* Context breadcrumb */}
                 {!isNew && keyData && (
-                  <section
-                    style={{
-                      border: '1px solid var(--tm-border)',
-                      borderRadius: 8,
-                      padding: 12,
-                      marginBottom: 16,
-                    }}
-                  >
-                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>
+                  <section>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: 'var(--tm-text-3)',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                        marginBottom: 8,
+                      }}
+                    >
                       Context
                     </div>
                     <KeyPathDisplay keyPath={keyData.keyPath} />
                   </section>
                 )}
 
-                {/* Language tabs */}
+                {/* Languages */}
                 <section>
+                  {/* Translate-from-English banner */}
+                  {targetLangs.length > 0 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '11px 13px',
+                        marginBottom: 14,
+                        borderRadius: 10,
+                        background: 'var(--tm-ai-tint)',
+                        border: '1px solid var(--tm-ai-light)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 8,
+                          flexShrink: 0,
+                          background: 'color-mix(in srgb, var(--tm-ai) 14%, transparent)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'var(--tm-ai)',
+                        }}
+                      >
+                        <Icon name="globe" size={16} color="var(--tm-ai)" />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--tm-text)' }}>
+                          Translate from {baseLang?.name ?? 'English'}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--tm-text-3)', marginTop: 1 }}>
+                          Fill {targetLangs.map((l) => l.name).join(' + ')} from the base value in
+                          one click.
+                        </div>
+                      </div>
+                      <Btn
+                        variant="ai"
+                        size="sm"
+                        icon="sparkles"
+                        loading={translateAllBusy}
+                        onClick={() => void runTranslateAll()}
+                        disabled={isNew || !keyData || !baseValueText.trim()}
+                        title={
+                          isNew || !keyData
+                            ? 'Save the key first to translate'
+                            : !baseValueText.trim()
+                              ? 'Add the base value first'
+                              : undefined
+                        }
+                      >
+                        Translate all
+                      </Btn>
+                    </div>
+                  )}
+
+                  {/* Language tab strip */}
                   <div
                     style={{
                       display: 'flex',
-                      gap: 0,
+                      gap: 4,
+                      marginBottom: 14,
                       borderBottom: '1px solid var(--tm-border)',
                       overflowX: 'auto',
                     }}
                     role="tablist"
                   >
                     {languages.map((lang) => {
-                      const val = values[lang.code] ?? { value: '', status: 'DRAFT', isAiGenerated: false };
+                      const val = values[lang.code] ?? {
+                        value: '',
+                        status: 'DRAFT',
+                        isAiGenerated: false,
+                      };
                       const isActive = activeLang === lang.code;
-                      const empty = !val.value;
+                      const filled = Boolean(val.value);
                       return (
                         <button
                           type="button"
@@ -745,19 +1030,22 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                           aria-selected={isActive}
                           role="tab"
                           style={{
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
-                            gap: 5,
+                            gap: 7,
                             padding: '9px 13px',
                             border: 'none',
                             background: 'none',
                             cursor: 'pointer',
-                            borderBottom: isActive ? '2px solid var(--tm-accent)' : '2px solid transparent',
-                            color: isActive ? 'var(--tm-accent)' : 'var(--tm-text-3)',
-                            fontSize: 12,
-                            fontWeight: isActive ? 600 : 400,
+                            borderBottom: isActive
+                              ? '2px solid var(--tm-accent)'
+                              : '2px solid transparent',
+                            color: isActive ? 'var(--tm-accent)' : 'var(--tm-text-2)',
+                            fontSize: 13,
+                            fontWeight: 600,
                             fontFamily: 'var(--tm-font)',
                             marginBottom: -1,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {lang.flag && <span>{lang.flag}</span>}
@@ -765,19 +1053,26 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                           {lang.isBase && (
                             <span
                               style={{
-                                fontSize: 9,
+                                fontSize: 9.5,
                                 fontWeight: 700,
-                                color: 'var(--tm-accent)',
+                                padding: '1px 5px',
+                                borderRadius: 4,
                                 background: 'var(--tm-accent-light)',
-                                padding: '0 3px',
-                                borderRadius: 3,
+                                color: 'var(--tm-accent)',
                               }}
                             >
                               BASE
                             </span>
                           )}
-                          {val.isAiGenerated && !empty && <Icon name="sparkles" size={10} color="var(--tm-ai)" />}
-                          {empty && !lang.isBase && <Icon name="alertTriangle" size={10} color="#f59e0b" />}
+                          <span
+                            aria-hidden
+                            style={{
+                              width: 6,
+                              height: 6,
+                              borderRadius: 99,
+                              background: filled ? 'var(--tm-success)' : 'var(--tm-border)',
+                            }}
+                          />
                         </button>
                       );
                     })}
@@ -818,210 +1113,91 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
 
                   {languages.map((lang) => {
                     if (activeLang !== lang.code) return null;
-                    const val = values[lang.code] ?? { value: '', status: 'DRAFT' as const, isAiGenerated: false, aiConfidence: null };
+                    const val = values[lang.code] ?? {
+                      value: '',
+                      status: 'DRAFT' as const,
+                      isAiGenerated: false,
+                      aiConfidence: null,
+                    };
                     const ratio = charRatio(val.value);
                     const severity = ratioSeverity(val.value);
                     const mismatch = !lang.isBase && isPlaceholderMismatch(val.value);
-                    const enValue = values[baseLang?.code ?? 'en']?.value ?? '';
                     const aiState = aiByLang[lang.code] ?? emptyAiState;
                     const ratioColor =
                       severity === 'over'
-                        ? '#b91c1c'
+                        ? 'var(--tm-danger)'
                         : severity === 'warn'
-                          ? '#b45309'
-                          : '#16a34a';
+                          ? 'var(--tm-warning)'
+                          : 'var(--tm-success)';
                     return (
-                      <div key={lang.code} style={{ padding: '14px 0 0' }}>
-                        <div style={{ position: 'relative' }}>
-                          <InputTextarea
-                            value={val.value}
-                            onChange={(e) =>
-                              setValues((v) => ({ ...v, [lang.code]: { ...val, value: e.target.value } }))
-                            }
-                            onBlur={() => {
-                              if (lang.isBase) setEnBlurred(true);
-                            }}
-                            rows={4}
-                            style={{ width: '100%' }}
-                            aria-label={t('valueAria', { lang: lang.name })}
-                            placeholder={t('valuePlaceholder', { lang: lang.name })}
-                            disabled={aiState.generating}
-                          />
-                          {aiState.generating && <div className="tm-skeleton-shimmer" aria-hidden />}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                          <StatusTag status={val.status} small />
-                          {val.isAiGenerated && (
-                            <AIBadge confidence={val.aiConfidence ?? undefined} />
-                          )}
-                          {mismatch && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: '#b45309',
-                                background: '#fffbeb',
-                                padding: '1px 6px',
-                                borderRadius: 3,
-                                border: '1px solid #fde68a',
-                              }}
-                            >
-                              Placeholder mismatch vs EN
-                            </span>
-                          )}
-                          {ratio && (
-                            <span style={{ fontSize: 11, color: ratioColor, marginLeft: 'auto' }}>
-                              {val.value.length} chars · {ratio.ratio}× EN
-                              {inferredUiType && (
-                                <span style={{ color: 'var(--tm-text-3)', marginLeft: 4 }}>
-                                  · {inferredUiType}
-                                </span>
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        {!lang.isBase && (
-                          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                            <Btn
-                              ref={aiGenerateBtnRef}
-                              variant="outline"
-                              icon="sparkles"
-                              onClick={() => void runGenerate(lang.code)}
-                              loading={aiState.generating}
-                              disabled={isNew || !keyData}
-                              title={isNew ? 'Save the key first to generate with AI' : undefined}
-                            >
-                              Generate with AI
-                            </Btn>
-                            <Btn
-                              variant="outline"
-                              icon="layers"
-                              onClick={() => void runSuggestions(lang.code)}
-                              loading={aiState.suggesting}
-                              disabled={isNew || !keyData}
-                              title={isNew ? 'Save the key first to fetch suggestions' : undefined}
-                            >
-                              Suggestions
-                            </Btn>
-                          </div>
-                        )}
-                        {!lang.isBase && (glossaryByLang[lang.code]?.length ?? 0) > 0 && (
-                          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            {(glossaryByLang[lang.code] ?? []).map((dev) => (
-                              <Message
-                                key={`${dev.term}-${dev.found}`}
-                                severity="warn"
-                                content={
-                                  <div style={{ fontSize: 12, lineHeight: 1.4 }}>
-                                    This translation uses <strong>"{dev.found}"</strong> but the
-                                    glossary defines <strong>"{dev.expected}"</strong> for{' '}
-                                    <strong>"{dev.term}"</strong>.
-                                    <span style={{ display: 'inline-flex', gap: 6, marginLeft: 10 }}>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setValues((vs) => {
-                                            const cur = vs[lang.code];
-                                            if (!cur) return vs;
-                                            const next = cur.value.replace(
-                                              new RegExp(escapeRegex(dev.found), 'gi'),
-                                              dev.expected,
-                                            );
-                                            return { ...vs, [lang.code]: { ...cur, value: next } };
-                                          });
-                                          setGlossaryByLang((g) => ({
-                                            ...g,
-                                            [lang.code]: (g[lang.code] ?? []).filter(
-                                              (x) => x.term !== dev.term,
-                                            ),
-                                          }));
-                                        }}
-                                        style={{
-                                          fontSize: 11,
-                                          padding: '2px 7px',
-                                          border: '1px solid #f59e0b',
-                                          background: '#fff',
-                                          color: '#92400e',
-                                          borderRadius: 4,
-                                          cursor: 'pointer',
-                                          fontFamily: 'var(--tm-font)',
-                                        }}
-                                      >
-                                        Apply
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setGlossaryByLang((g) => ({
-                                            ...g,
-                                            [lang.code]: (g[lang.code] ?? []).filter(
-                                              (x) => x.term !== dev.term,
-                                            ),
-                                          }))
-                                        }
-                                        style={{
-                                          fontSize: 11,
-                                          padding: '2px 7px',
-                                          border: '1px solid var(--tm-border)',
-                                          background: '#fff',
-                                          color: 'var(--tm-text-2)',
-                                          borderRadius: 4,
-                                          cursor: 'pointer',
-                                          fontFamily: 'var(--tm-font)',
-                                        }}
-                                      >
-                                        Keep mine
-                                      </button>
-                                    </span>
-                                  </div>
-                                }
-                              />
-                            ))}
-                          </div>
-                        )}
-                        {!lang.isBase && aiState.suggestions && (
-                          <SuggestionsPanel
-                            data={aiState.suggestions}
-                            selected={aiState.selectedTone}
-                            langCode={lang.code}
-                            onSelect={(tone, variant) => onPickSuggestion(lang.code, tone, variant)}
-                          />
-                        )}
-                        {!lang.isBase && enValue && (
-                          <div
-                            style={{
-                              marginTop: 12,
-                              padding: '8px 10px',
-                              background: '#f8faff',
-                              borderRadius: 6,
-                              border: '1px solid #dbeafe',
-                            }}
-                          >
-                            <div style={{ fontSize: 10, fontWeight: 600, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
-                              {baseLang?.flag ?? ''} {baseLang?.name} (reference)
-                            </div>
-                            <div style={{ fontSize: 12, color: 'var(--tm-text-2)' }}>{enValue}</div>
-                          </div>
-                        )}
-                      </div>
+                      <ValueEditor
+                        key={lang.code}
+                        lang={lang}
+                        value={val}
+                        enValue={baseValueText}
+                        baseLang={baseLang}
+                        ratio={ratio}
+                        ratioColor={ratioColor}
+                        inferredUiType={inferredUiType}
+                        placeholderMismatch={mismatch}
+                        generating={aiState.generating}
+                        suggesting={aiState.suggesting}
+                        suggestions={aiState.suggestions}
+                        selectedTone={aiState.selectedTone}
+                        glossaryDeviations={glossaryByLang[lang.code] ?? []}
+                        aiEnabled={!isNew && Boolean(keyData)}
+                        valueAriaLabel={t('valueAria', { lang: lang.name })}
+                        valuePlaceholder={t('valuePlaceholder', { lang: lang.name })}
+                        onChange={(text) =>
+                          setValues((v) => ({ ...v, [lang.code]: { ...val, value: text } }))
+                        }
+                        onBlurBase={() => setEnBlurred(true)}
+                        onGenerate={() => void runGenerate(lang.code)}
+                        onSuggestions={() => void runSuggestions(lang.code)}
+                        onPickSuggestion={(tone, variant) =>
+                          onPickSuggestion(lang.code, tone, variant)
+                        }
+                        onApplyGlossary={(dev) => applyGlossary(lang.code, dev)}
+                        onDismissGlossary={(dev) => dismissGlossary(lang.code, dev)}
+                      />
                     );
                   })}
                 </section>
 
-                {/* AI semantic-validate panel — sits below the language tabs. */}
+                {/* Cross-language AI validation */}
                 {!isNew && keyData && (
-                  <section style={{ marginTop: 16 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <section
+                    style={{ borderTop: '1px solid var(--tm-border-light)', paddingTop: 16 }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          color: 'var(--tm-text-2)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 7,
+                        }}
+                      >
+                        <Icon name="sparkles" size={15} color="var(--tm-ai)" />
+                        Cross-language validation
+                      </span>
                       <Btn
-                        variant="outline"
-                        icon="sparkles"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => void runValidate()}
                         loading={validateRunning}
+                        style={{ color: 'var(--tm-ai)' }}
                       >
                         Validate with AI
                       </Btn>
-                      <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>
-                        Cross-language semantic checks
-                      </span>
                     </div>
                     {validateMessages && (
                       <SemanticValidateMessages
@@ -1051,27 +1227,23 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
             )}
           </div>
 
-          {/* Footer */}
+          {/* ── Footer ──────────────────────────────────────────────────── */}
           <div
             style={{
-              padding: '12px 0',
+              padding: '14px 22px',
               borderTop: '1px solid var(--tm-border)',
               display: 'flex',
-              gap: 8,
-              background: '#fafbfd',
-              marginTop: 8,
+              alignItems: 'center',
+              gap: 10,
+              background: 'var(--tm-surface-2)',
             }}
           >
-            <Btn
-              variant="primary"
-              onClick={() => void handleSave()}
-              loading={saving}
-              style={{ flex: 1, justifyContent: 'center' }}
-            >
-              Save as draft
+            <Btn variant="ghost" onClick={onClose}>
+              {t('discard')}
             </Btn>
-            <Btn variant="outline" onClick={onClose}>
-              Discard
+            <div style={{ flex: 1 }} />
+            <Btn variant="primary" icon="check" onClick={() => void handleSave()} loading={saving}>
+              {isNew ? t('newTitle') : t('saveDraft')}
             </Btn>
           </div>
         </div>
@@ -1094,6 +1266,15 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     </AppDialog>
   );
 }
+
+const errTextStyle = {
+  marginTop: 6,
+  fontSize: 12,
+  color: 'var(--tm-danger)',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 5,
+} as const;
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

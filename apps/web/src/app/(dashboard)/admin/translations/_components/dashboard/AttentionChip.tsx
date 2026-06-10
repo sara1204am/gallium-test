@@ -4,11 +4,13 @@ import { useState, type CSSProperties } from 'react';
 
 export type AttentionType = 'danger' | 'warning' | 'ai' | 'info';
 
-const CHIP_CFG: Record<AttentionType, { bg: string; text: string; dot: string }> = {
-  danger: { bg: '#fef2f2', text: '#b91c1c', dot: '#ef4444' },
-  warning: { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b' },
-  ai: { bg: '#faf5ff', text: '#6d28d9', dot: '#7c3aed' },
-  info: { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6' },
+// Token-based palette mirroring the prototype `Chip` tones (ui.jsx lines
+// 140-161). No raw hex — every colour resolves to a `--tm-*` token.
+const CHIP_CFG: Record<AttentionType, { tint: string; text: string; dot: string }> = {
+  danger: { tint: 'var(--tm-danger-light)', text: 'var(--tm-danger)', dot: 'var(--tm-danger)' },
+  warning: { tint: 'var(--tm-warning-light)', text: 'var(--tm-warning)', dot: 'var(--tm-warning)' },
+  ai: { tint: 'var(--tm-ai-light)', text: 'var(--tm-ai)', dot: 'var(--tm-ai)' },
+  info: { tint: 'var(--tm-info-light)', text: 'var(--tm-info)', dot: 'var(--tm-info)' },
 };
 
 export interface AttentionChipProps {
@@ -27,8 +29,8 @@ export function AttentionChip({ label, type, onClick }: AttentionChipProps) {
     padding: '5px 11px',
     borderRadius: 99,
     flexShrink: 0,
-    background: hover ? cfg.bg : '#fff',
-    border: `1.5px solid ${hover ? cfg.dot : '#e2e8f0'}`,
+    background: hover ? cfg.tint : 'var(--tm-surface)',
+    border: `1.5px solid ${hover ? cfg.dot : 'var(--tm-border)'}`,
     cursor: 'pointer',
     transition: 'all 0.15s',
     fontSize: 12,
@@ -45,6 +47,7 @@ export function AttentionChip({ label, type, onClick }: AttentionChipProps) {
       style={style}
     >
       <span
+        aria-hidden
         style={{
           width: 7,
           height: 7,

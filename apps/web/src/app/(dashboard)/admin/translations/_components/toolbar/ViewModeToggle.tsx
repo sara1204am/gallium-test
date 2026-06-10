@@ -31,6 +31,11 @@ export function ViewModeToggle({ value, onChange }: ViewModeToggleProps) {
   }, [value]);
 
   return (
+    // Restyled to the prototype `SegmentedToggle` (ui.jsx): a surface-2 track
+    // with 3px inset padding holding two pill segments; the selected segment
+    // gets a white fill + sh-sm. The chrome is driven through PrimeReact's
+    // `pt` passthrough so no global CSS override is needed and behaviour
+    // (persistence + onChange) is untouched.
     <SelectButton
       value={value}
       options={OPTIONS}
@@ -39,18 +44,44 @@ export function ViewModeToggle({ value, onChange }: ViewModeToggleProps) {
       onChange={(e) => {
         if (e.value === 'table' || e.value === 'tree') onChange(e.value);
       }}
+      pt={{
+        root: {
+          style: {
+            display: 'inline-flex',
+            padding: 3,
+            gap: 2,
+            background: 'var(--tm-surface-2)',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 9,
+          },
+        },
+        button: ({ context }: { context: { selected: boolean } }) => ({
+          style: {
+            border: 'none',
+            background: context.selected ? 'var(--tm-surface)' : 'transparent',
+            color: context.selected ? 'var(--tm-text)' : 'var(--tm-text-2)',
+            boxShadow: context.selected ? 'var(--tm-sh-sm)' : 'none',
+            borderRadius: 6,
+            padding: 0,
+            transition: 'all 0.12s',
+          },
+        }),
+      }}
       itemTemplate={(opt: (typeof OPTIONS)[number]) => (
+        // Match the prototype `SegmentedToggle` segment: 6px icon-label gap,
+        // 13px / weight-600 label, sm padding.
         <span
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 5,
-            padding: '2px 4px',
-            fontSize: 12,
+            gap: 6,
+            padding: '5px 11px',
+            fontSize: 13,
+            fontWeight: 600,
             fontFamily: 'var(--tm-font)',
           }}
         >
-          <Icon name={opt.icon} size={12} color="currentColor" />
+          <Icon name={opt.icon} size={15} color="currentColor" />
           {opt.label}
         </span>
       )}

@@ -69,7 +69,10 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   }));
 
   const setState = (id: string, patch: Partial<ActionState>) =>
-    setStates((s) => ({ ...s, [id]: { ...(s[id] ?? { running: false, doneAt: null }), ...patch } }));
+    setStates((s) => ({
+      ...s,
+      [id]: { ...(s[id] ?? { running: false, doneAt: null }), ...patch },
+    }));
 
   const showAiError = (e: unknown) => {
     if (e instanceof AIConfigurationError) {
@@ -273,7 +276,22 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   };
 
   return (
-    <OverlayPanel ref={overlayRef} style={{ width: 360 }} dismissable>
+    <OverlayPanel
+      ref={overlayRef}
+      style={{ width: 360 }}
+      dismissable
+      pt={{
+        root: {
+          style: {
+            background: 'var(--tm-surface)',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 'var(--tm-r-lg)',
+            boxShadow: 'var(--tm-sh-lg)',
+          },
+        },
+        content: { style: { padding: 6 } },
+      }}
+    >
       <div style={{ fontFamily: 'var(--tm-font)', padding: 4 }}>
         <SectionLabel>{t('sectionGenerate')}</SectionLabel>
         {languages.map((l) => (

@@ -22,6 +22,7 @@ export function KeyPathDisplay({ keyPath, size = 'sm' }: KeyPathDisplayProps) {
       style={{
         display: 'inline-flex',
         alignItems: 'baseline',
+        flexWrap: 'wrap',
         gap: 0,
         minWidth: 0,
       }}
@@ -41,7 +42,7 @@ export function KeyPathDisplay({ keyPath, size = 'sm' }: KeyPathDisplayProps) {
         style={{
           ...monoStyle,
           color: 'var(--tm-text)',
-          fontWeight: 600,
+          fontWeight: 500,
         }}
       >
         {key}

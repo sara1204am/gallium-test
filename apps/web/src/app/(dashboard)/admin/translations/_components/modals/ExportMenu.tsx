@@ -35,8 +35,8 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
         mode === 'single'
           ? { status: 'published', format: 'single', lang }
           : mode === 'zip'
-          ? { status: 'published', format: 'zip' }
-          : { status: mode, format: 'zip' };
+            ? { status: 'published', format: 'zip' }
+            : { status: mode, format: 'zip' };
       const { blob, filename } = await downloadExport(opts);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -44,7 +44,12 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      toastRef.current?.show({ severity: 'success', summary: t('toastExported'), detail: filename, life: 2500 });
+      toastRef.current?.show({
+        severity: 'success',
+        summary: t('toastExported'),
+        detail: filename,
+        life: 2500,
+      });
       onClose();
     } catch (e) {
       toastRef.current?.show({
@@ -59,7 +64,12 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
   };
 
   const FORMAT_CARDS: Array<{ value: ExportMode; icon: IconName; label: string; hint: string }> = [
-    { value: 'published', icon: 'check', label: t('optionPublishedOnly'), hint: t('cardPublishedHint') },
+    {
+      value: 'published',
+      icon: 'check',
+      label: t('optionPublishedOnly'),
+      hint: t('cardPublishedHint'),
+    },
     { value: 'draft', icon: 'clock', label: t('optionDraftState'), hint: t('cardDraftHint') },
     { value: 'zip', icon: 'download', label: t('optionAllLanguagesZip'), hint: t('cardZipHint') },
     { value: 'single', icon: 'book', label: t('optionSingleLanguage'), hint: t('cardSingleHint') },
@@ -78,11 +88,21 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
       aria-modal="true"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 4px' }}>
-        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)' }}>{t('optionsHeader')}</div>
+        <div
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+            color: 'var(--tm-text-3)',
+          }}
+        >
+          {t('optionsHeader')}
+        </div>
         <div
           role="radiogroup"
           aria-label={t('optionsHeader')}
-          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}
         >
           {FORMAT_CARDS.map((card) => {
             const selected = mode === card.value;
@@ -97,21 +117,26 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-start',
-                  gap: 4,
-                  padding: '12px 14px',
-                  borderRadius: 10,
-                  border: selected ? '2px solid var(--tm-accent)' : '1px solid var(--tm-border)',
-                  background: selected ? 'var(--tm-accent-light)' : '#fff',
+                  gap: 0,
+                  padding: 15,
+                  borderRadius: 12,
+                  border: selected ? '1px solid var(--tm-accent)' : '1px solid var(--tm-border)',
+                  background: selected ? 'var(--tm-accent-tint)' : 'var(--tm-surface)',
                   cursor: 'pointer',
                   textAlign: 'left',
                   fontFamily: 'var(--tm-font)',
+                  transition: 'border-color 0.12s, background 0.12s',
                 }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Icon name={card.icon} size={14} color={selected ? 'var(--tm-accent)' : 'var(--tm-text-3)'} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--tm-text)' }}>{card.label}</span>
+                <Icon name={card.icon} size={22} color="var(--tm-accent)" style={{ marginBottom: 10 }} />
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--tm-text)' }}>
+                  {card.label}
                 </span>
-                <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>{card.hint}</span>
+                <span
+                  style={{ fontSize: 12, color: 'var(--tm-text-3)', marginTop: 3, lineHeight: 1.4 }}
+                >
+                  {card.hint}
+                </span>
               </button>
             );
           })}
@@ -125,10 +150,19 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
             style={{ width: '100%' }}
           />
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            paddingTop: 14,
+            borderTop: '1px solid var(--tm-border)',
+          }}
+        >
           <Btn variant="ghost" onClick={onClose}>
             {t('cancel')}
           </Btn>
+          <div style={{ flex: 1 }} />
           <Btn variant="primary" icon="download" onClick={() => void handleExport()} loading={busy}>
             {t('download')}
           </Btn>

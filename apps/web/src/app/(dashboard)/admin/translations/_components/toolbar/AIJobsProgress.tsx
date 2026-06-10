@@ -22,14 +22,14 @@ export function AIJobsProgress() {
         display: 'flex',
         alignItems: 'center',
         gap: 8,
-        padding: '4px 10px',
+        padding: '5px 11px',
         background: 'var(--tm-ai-light)',
-        border: '1px solid rgba(124,58,237,0.2)',
-        borderRadius: 6,
+        border: '1px solid var(--tm-ai-light)',
+        borderRadius: 'var(--tm-r)',
         fontFamily: 'var(--tm-font)',
       }}
     >
-      <Icon name="sparkles" size={12} color="var(--tm-ai)" />
+      <Icon name="sparkles" size={13} color="var(--tm-ai)" />
       <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--tm-ai)', minWidth: 130 }}>
         {first.label}
         {jobs.length > 1 ? ` (+${jobs.length - 1})` : ''}

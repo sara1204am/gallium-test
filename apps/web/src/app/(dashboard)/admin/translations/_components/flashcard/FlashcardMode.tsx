@@ -140,7 +140,15 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
       const trimmed = value.trim();
       // Read the existing key so we can submit the full values map (PUT replaces).
       const existing: ApiKey = await getKey(cur.keyId);
-      const valuesPayload: Record<string, { value: string; isAiGenerated?: boolean; needsReview?: boolean; aiConfidence?: number | null }> = {};
+      const valuesPayload: Record<
+        string,
+        {
+          value: string;
+          isAiGenerated?: boolean;
+          needsReview?: boolean;
+          aiConfidence?: number | null;
+        }
+      > = {};
       for (const [code, v] of Object.entries(existing.values)) {
         valuesPayload[code] = {
           value: v.value,
@@ -152,8 +160,10 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
       valuesPayload[targetLang.code] = {
         value: trimmed,
         isAiGenerated: opts.isAi,
-        aiConfidence: opts.isAi ? cur.aiConfidence ?? null : null,
-        needsReview: opts.clearNeedsReview ? false : valuesPayload[targetLang.code]?.needsReview ?? false,
+        aiConfidence: opts.isAi ? (cur.aiConfidence ?? null) : null,
+        needsReview: opts.clearNeedsReview
+          ? false
+          : (valuesPayload[targetLang.code]?.needsReview ?? false),
       };
       await updateKey(cur.keyId, { values: valuesPayload });
     },
@@ -311,7 +321,14 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   if (initialQueueSize === 0) {
     const langLabel = `${targetLang.flag ?? ''} ${targetLang.name}`.trim();
     return (
-      <div style={{ minHeight: '100%', background: 'var(--tm-bg)', display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          minHeight: '100%',
+          background: 'var(--tm-bg)',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <FlashcardHeader mode={mode} targetLang={targetLang} onExit={onExit} t={t} />
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <EmptyState
@@ -401,9 +418,9 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
 
       <footer
         style={{
-          background: '#fff',
+          background: 'var(--tm-surface-2)',
           borderTop: '1px solid var(--tm-border)',
-          padding: '12px 24px',
+          padding: '14px 24px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -411,11 +428,21 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 220, flex: '1 1 220px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            minWidth: 220,
+            flex: '1 1 220px',
+          }}
+        >
           <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
             {t('progress', { current: index + 1, total })}
           </span>
-          <div style={{ flex: 1, height: 6, background: 'var(--tm-border-light)', borderRadius: 99 }}>
+          <div
+            style={{ flex: 1, height: 6, background: 'var(--tm-border-light)', borderRadius: 99 }}
+          >
             <div
               style={{
                 width: `${((index + 1) / Math.max(1, total)) * 100}%`,
@@ -432,13 +459,23 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             {t('skip')}
           </Btn>
           {mode === 'fill' && (
-            <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
+            <Btn
+              variant="outline"
+              icon="sparkles"
+              onClick={() => void onGenerateAi()}
+              loading={aiGenerating}
+            >
               {t('generateWithAi')}
             </Btn>
           )}
           {mode === 'review' && (
             <>
-              <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
+              <Btn
+                variant="outline"
+                icon="sparkles"
+                onClick={() => void onGenerateAi()}
+                loading={aiGenerating}
+              >
                 {t('regenerate')}
               </Btn>
               <Btn
@@ -495,7 +532,7 @@ function FlashcardHeader({
   return (
     <header
       style={{
-        background: '#fff',
+        background: 'var(--tm-surface)',
         borderBottom: '1px solid var(--tm-border)',
         padding: '14px 24px',
         display: 'flex',
@@ -509,7 +546,14 @@ function FlashcardHeader({
           {t('exit')}
         </Btn>
         <div>
-          <div style={{ fontSize: 11, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div
+            style={{
+              fontSize: 11,
+              color: 'var(--tm-text-3)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
             {mode === 'fill' ? t('fillEyebrow') : t('reviewEyebrow')}
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
@@ -541,7 +585,15 @@ function ShortcutHint({
     return base;
   }, [mode, t]);
   return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 11, color: 'var(--tm-text-3)' }}>
+    <div
+      style={{
+        display: 'flex',
+        gap: 10,
+        alignItems: 'center',
+        fontSize: 11,
+        color: 'var(--tm-text-3)',
+      }}
+    >
       {hints.map((h) => (
         <span key={h.keys} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <kbd
@@ -551,7 +603,7 @@ function ShortcutHint({
               padding: '1px 5px',
               border: '1px solid var(--tm-border)',
               borderRadius: 4,
-              background: '#fff',
+              background: 'var(--tm-surface)',
               color: 'var(--tm-text-2)',
             }}
           >
