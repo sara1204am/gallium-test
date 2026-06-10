@@ -86,6 +86,7 @@ model user {
   importTemplates          data_import_template[]
   aiSettings               user_ai_settings?
   dashboards               dashboard[]                @relation("user_dashboards")
+  beneficiaryNotes         beneficiary_note[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -984,6 +985,11 @@ model beneficiary {
   status       String?   @default("active") @db.VarChar(50)
   softDelete   Boolean?  @default(false) @map("soft_delete")
   officeId     String?   @map("office_id") @db.VarChar(50)
+  // ── Beneficiaries redesign (T1, P2) ──
+  // Free-form labels (Postgres text[]); filtered with array containment.
+  tags              String[]  @default([]) @map("tags")
+  // FK to the dms row holding the profile photo (categoryCt='profile_photo').
+  profilePhotoDmsId String?   @map("profile_photo_dms_id") @db.VarChar(50)
   // Optimistic-lock / Tier-3 sync: incremented on every write.
   version      Int       @default(0)
   // Pull-cadence watermark — bumped on every server-side write so the client
@@ -1023,6 +1029,7 @@ model beneficiary {
   office          office?                       @relation(fields: [officeId], references: [id])
   personAccount   person_account?
   formAssignments beneficiary_form_assignment[]
+  notes           beneficiary_note[]
 
   // ── Portal v2 relations ──
   emergencyContacts portal_emergency_contact[]
@@ -1048,6 +1055,32 @@ model beneficiary {
   @@index([genderCt], map: "beneficiary_gender_ct_idx")
   // Covering index: WHERE officeId = ? ORDER BY createdAt DESC LIMIT n → index-only scan.
   @@index([officeId, createdAt(sort: Desc)], map: "beneficiary_office_created_at_idx")
+}
+
+// ─── Beneficiary notes (N1) ──────────────────────────────────────────────────
+// Page-wide collaborative sticky notes scoped to one beneficiary and shared
+// with the office team. Position/size/z-index persist so the board reopens as
+// it was left. Soft-deletable (admin can restore within 30 days).
+model beneficiary_note {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  body          String    @default("") @db.Text
+  color         String    @default("yellow") @db.VarChar(20)
+  x             Int       @default(40)
+  y             Int       @default(40)
+  w             Int       @default(230)
+  h             Int       @default(165)
+  zIndex        Int       @default(1) @map("z_index")
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  softDelete    Boolean   @default(false) @map("soft_delete")
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  author      user?       @relation(fields: [createdBy], references: [id])
+
+  @@index([beneficiaryId, softDelete])
+  @@map("beneficiary_note")
 }
 
 // ─── Catalog ─────────────────────────────────────────────────────────────────
@@ -1153,6 +1186,11 @@ model alert {
   scheduledAt DateTime? @map("scheduled_at") @db.Timestamp(0)
   sent        Boolean   @default(false)
   softDelete  Boolean?  @default(false) @map("soft_delete")
+  // ── Beneficiaries redesign (A1) ──
+  // Polymorphic binding so an alert can be scoped to a beneficiary (or other
+  // entity). Both null = a plain office/role alert (unchanged behaviour).
+  entityModel String?   @map("entity_model") @db.VarChar(50)
+  entityId    String?   @map("entity_id") @db.VarChar(50)
 
   alertUsers alert_user[]      @relation("alert_users")
   recipients alert_recipient[] @relation("alert_recipients")
@@ -1162,6 +1200,7 @@ model alert {
   @@index([userId])
   @@index([sent])
   @@index([createdAt])
+  @@index([entityModel, entityId, createdAt(sort: Desc)], map: "alert_entity_idx")
 }
 
 // Declared recipients at creation time (before fan-out).

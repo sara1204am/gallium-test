@@ -27,6 +27,9 @@ export const alertCreateSchema = z
     priority: z.number().int().min(1).max(3).default(1),
     scheduledAt: z.string().datetime().nullable().optional(),
     recipients: recipientsField,
+    // Optional polymorphic binding (A1) — e.g. entityModel='beneficiary'.
+    entityModel: z.string().max(50).nullable().optional(),
+    entityId: z.string().max(50).nullable().optional(),
   })
   .strict();
 export type AlertCreateDto = z.infer<typeof alertCreateSchema>;

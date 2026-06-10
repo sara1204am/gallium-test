@@ -18,6 +18,9 @@ const AUDITED_MODELS = new Set([
   'consent_agreement', 'consent_translation', 'consent_acceptance',
   // LU-2: library file lifecycle — DESIGN §3.4 / §7.2
   'library', 'library_file_version',
+  // Beneficiaries redesign — note board (N10) + form assignments (CF6) feed
+  // the consolidated detail History timeline.
+  'beneficiary_note', 'beneficiary_form_assignment',
 ]);
 
 const WRITE_OPS = new Set([

@@ -93,6 +93,8 @@ export interface CreateAlertInput {
   type: number;
   priority: number;
   scheduledAt: Date | null;
+  entityModel?: string | null;
+  entityId?: string | null;
   recipients: Array<{ recipientType: string; recipientId: string | null }>;
 }
 
@@ -106,6 +108,8 @@ export async function createAlert(db: Db, input: CreateAlertInput): Promise<Aler
       type: input.type,
       priority: input.priority,
       scheduledAt: input.scheduledAt,
+      entityModel: input.entityModel ?? null,
+      entityId: input.entityId ?? null,
       sent: false,
       softDelete: false,
       recipients: { create: input.recipients },
