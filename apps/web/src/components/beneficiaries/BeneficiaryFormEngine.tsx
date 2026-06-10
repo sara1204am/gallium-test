@@ -53,6 +53,9 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
   const [saving, setSaving] = useState(false);
   const [externalErrors, setExternalErrors] = useState<Record<string, string>>({});
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
+  // The renderer doesn't surface dirty state; the modal close guard is a
+  // follow-up. Mark not-dirty (in an effect — never setState during render).
+  useEffect(() => { onDirtyChange?.(false); }, [onDirtyChange]);
 
   const { options: catOptions } = useBeneficiaryCatalogs();
   const officesQuery = useQuery({
@@ -171,10 +174,6 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
   if (mode === 'edit' && detailQuery.isLoading) {
     return <p className="text-sm text-[var(--color-muted)]">{t('actions.saving')}</p>;
   }
-
-  // The renderer doesn't surface dirty state; the modal close guard is a
-  // follow-up. Mark not-dirty so closing isn't blocked.
-  onDirtyChange?.(false);
 
   return (
     <Ga10FormsRenderer
