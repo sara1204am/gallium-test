@@ -7278,10 +7278,10 @@
       "namespacePlaceholder": "Namespace",
       "namespaceAll": "Tous les namespaces",
       "statusPlaceholder": "Statut",
-      "statusAll": "Tous les statuts",
+      "statusAll": "Toutes",
       "statusComplete": "Complète",
       "statusIncomplete": "Incomplète",
-      "statusDraft": "Brouillon",
+      "statusDraft": "Brouillons",
       "statusOrphaned": "Orpheline",
       "missingLangPlaceholder": "Langue manquante",
       "missingLangAll": "Toutes les langues",
@@ -7538,8 +7538,8 @@
       }
     },
     "languages": {
-      "title": "Langues",
-      "subtitle": "Gérez les langues disponibles pour les traducteurs.",
+      "title": "Langues actives",
+      "subtitle": "Gérez les langues dans lesquelles les traductions sont rédigées.",
       "addLanguage": "Ajouter une langue",
       "columnCode": "Code",
       "columnName": "Nom",
@@ -7605,7 +7605,7 @@
     },
     "versions": {
       "title": "Versions publiées",
-      "subtitle": "Restaurer, comparer ou auditer les instantanés historiques.",
+      "subtitle": "Chaque publication crée une version immuable. Restaurez ou relancez la synchronisation ici.",
       "currentDraftTitle": "Brouillon actuel",
       "currentDraftBody": "{added} ajoutées · {modified} modifiées · {removed} supprimées depuis la dernière publication.",
       "publishNow": "Publier maintenant",
@@ -7668,7 +7668,7 @@
     },
     "history": {
       "title": "Historique des changements",
-      "subtitle": "Chaque brouillon, publication, restauration et retour en arrière.",
+      "subtitle": "Journal d’audit en ajout seul de chaque modification.",
       "filterAction": "Action",
       "filterAll": "Toutes",
       "filterCreate": "Créer",

@@ -7363,10 +7363,10 @@
       "namespacePlaceholder": "Namespace",
       "namespaceAll": "Todos los namespaces",
       "statusPlaceholder": "Estado",
-      "statusAll": "Todos los estados",
+      "statusAll": "Todas",
       "statusComplete": "Completa",
       "statusIncomplete": "Incompleta",
-      "statusDraft": "Borrador",
+      "statusDraft": "Borradores",
       "statusOrphaned": "Huérfana",
       "missingLangPlaceholder": "Idioma faltante",
       "missingLangAll": "Todos los idiomas",
@@ -7623,8 +7623,8 @@
       }
     },
     "languages": {
-      "title": "Idiomas",
-      "subtitle": "Gestiona los idiomas disponibles para los traductores.",
+      "title": "Idiomas activos",
+      "subtitle": "Gestiona los idiomas en los que se redactan las traducciones.",
       "addLanguage": "Añadir idioma",
       "columnCode": "Código",
       "columnName": "Nombre",
@@ -7690,7 +7690,7 @@
     },
     "versions": {
       "title": "Versiones publicadas",
-      "subtitle": "Restaura, compara o audita instantáneas históricas.",
+      "subtitle": "Cada publicación crea una versión inmutable. Restaura o reintenta la sincronización aquí.",
       "currentDraftTitle": "Borrador actual",
       "currentDraftBody": "{added} añadidas · {modified} modificadas · {removed} eliminadas desde la última publicación.",
       "publishNow": "Publicar ahora",
@@ -7753,7 +7753,7 @@
     },
     "history": {
       "title": "Historial de cambios",
-      "subtitle": "Cada borrador, publicación, restauración y reversión.",
+      "subtitle": "Registro de auditoría de solo adición de cada cambio.",
       "filterAction": "Acción",
       "filterAll": "Todas",
       "filterCreate": "Crear",

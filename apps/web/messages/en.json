@@ -76,10 +76,10 @@
       "namespacePlaceholder": "Namespace",
       "namespaceAll": "All namespaces",
       "statusPlaceholder": "Status",
-      "statusAll": "All statuses",
+      "statusAll": "All",
       "statusComplete": "Complete",
       "statusIncomplete": "Incomplete",
-      "statusDraft": "Draft",
+      "statusDraft": "Drafts",
       "statusOrphaned": "Orphaned",
       "missingLangPlaceholder": "Missing language",
       "missingLangAll": "All languages",
@@ -336,8 +336,8 @@
       }
     },
     "languages": {
-      "title": "Languages",
-      "subtitle": "Manage the languages available to translators.",
+      "title": "Active languages",
+      "subtitle": "Manage the languages translations are authored in.",
       "addLanguage": "Add language",
       "columnCode": "Code",
       "columnName": "Name",
@@ -403,7 +403,7 @@
     },
     "versions": {
       "title": "Published versions",
-      "subtitle": "Restore, compare, or audit historical snapshots.",
+      "subtitle": "Every publish creates an immutable version. Restore or retry sync from here.",
       "currentDraftTitle": "Current draft",
       "currentDraftBody": "{added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "Publish now",
@@ -466,7 +466,7 @@
     },
     "history": {
       "title": "Change history",
-      "subtitle": "Every draft, publish, restore, and revert.",
+      "subtitle": "Append-only audit log of every mutation.",
       "filterAction": "Action",
       "filterAll": "All",
       "filterCreate": "Create",
