@@ -163,6 +163,7 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         };
         await updateBeneficiary(id as string, payload);
       }
+      toast.success(mode === 'create' ? t('createdToast') : t('updatedToast'));
       onDone();
     } catch (e) {
       handleError(e);

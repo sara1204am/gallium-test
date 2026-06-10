@@ -6378,7 +6378,9 @@
         "usernameTaken": "[TODO] This username is already taken.",
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
-      }
+      },
+      "createdToast": "Beneficiary created",
+      "updatedToast": "Changes saved"
     },
     "portalAccount": {
       "tab": "Compte portail",

@@ -5078,7 +5078,9 @@
         "usernameTaken": "This username is already taken.",
         "invalid": "Some fields are invalid. Check the form and try again.",
         "generic": "Something went wrong. Try again."
-      }
+      },
+      "createdToast": "Beneficiary created",
+      "updatedToast": "Changes saved"
     },
     "portalAccount": {
       "tab": "Portal Account",
