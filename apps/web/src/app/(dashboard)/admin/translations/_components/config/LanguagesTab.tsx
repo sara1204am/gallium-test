@@ -198,9 +198,10 @@ export function LanguagesTab({ initialCoverage, namespaceCoverage }: LanguagesTa
               <thead style={{ background: 'var(--tm-surface-2)' }}>
                 <tr>
                   <Th>{t('col.language')}</Th>
+                  <Th>{t('col.keys')}</Th>
                   <Th>{t('col.coverage')}</Th>
-                  <Th>{t('col.active')}</Th>
-                  <Th>{t('col.actions')}</Th>
+                  <Th>{t('col.base')}</Th>
+                  <Th aria-label={t('col.actions')}> </Th>
                 </tr>
               </thead>
               <tbody>
@@ -225,7 +226,7 @@ export function LanguagesTab({ initialCoverage, namespaceCoverage }: LanguagesTa
                             flexShrink: 0,
                           }}
                         >
-                          {l.flag ?? l.code.slice(0, 2).toUpperCase()}
+                          {l.code.slice(0, 2).toUpperCase()}
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -244,45 +245,44 @@ export function LanguagesTab({ initialCoverage, namespaceCoverage }: LanguagesTa
                         </span>
                       </span>
                     </Td>
-                    <Td style={{ width: 240 }}>
-                      <CoverageBar pct={l.coverage} height={8} />
-                      <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginTop: 4 }}>
-                        {t('coverageDetail', {
-                          complete: l.complete,
-                          draft: l.draft,
-                          total: l.total,
-                        })}
-                      </div>
+                    <Td style={{ width: 110 }}>
+                      <span style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>
+                        {l.complete} / {l.total}
+                      </span>
+                    </Td>
+                    <Td style={{ width: 200 }}>
+                      <CoverageBar pct={l.coverage} width={140} />
                     </Td>
                     <Td style={{ width: 80 }}>
                       {l.isBase ? (
+                        <BaseBadge label={t('base')} />
+                      ) : (
+                        <span style={{ color: 'var(--tm-text-3)' }}>—</span>
+                      )}
+                    </Td>
+                    <Td style={{ width: 110 }}>
+                      {l.isBase ? (
                         <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            color: 'var(--tm-text-3)',
-                          }}
                           title={t('base')}
+                          style={{ display: 'inline-flex', color: 'var(--tm-text-3)' }}
                         >
                           <Icon name="lock" size={16} color="var(--tm-text-3)" />
                         </span>
                       ) : (
-                        <InputSwitch
-                          checked={l.isActive}
-                          onChange={(e) => void onToggleActive(l.id, Boolean(e.value))}
-                          aria-label={t('aria.toggleActive', { name: l.name })}
-                        />
-                      )}
-                    </Td>
-                    <Td style={{ width: 90 }}>
-                      {!l.isBase && (
-                        <Btn
-                          variant="danger"
-                          size="sm"
-                          icon="trash"
-                          onClick={() => setPendingDelete(l)}
-                          aria-label={t('aria.delete', { name: l.name })}
-                        />
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <InputSwitch
+                            checked={l.isActive}
+                            onChange={(e) => void onToggleActive(l.id, Boolean(e.value))}
+                            aria-label={t('aria.toggleActive', { name: l.name })}
+                          />
+                          <Btn
+                            variant="danger"
+                            size="sm"
+                            icon="trash"
+                            onClick={() => setPendingDelete(l)}
+                            aria-label={t('aria.delete', { name: l.name })}
+                          />
+                        </span>
                       )}
                     </Td>
                   </tr>
@@ -322,7 +322,7 @@ export function LanguagesTab({ initialCoverage, namespaceCoverage }: LanguagesTa
                           flexShrink: 0,
                         }}
                       >
-                        {l.flag ?? l.code.slice(0, 2).toUpperCase()}
+                        {l.code.slice(0, 2).toUpperCase()}
                       </span>
                       <span style={{ fontWeight: 600 }}>{l.name}</span>
                       {l.isBase && <BaseBadge label={t('base')} />}

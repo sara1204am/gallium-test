@@ -7572,7 +7572,9 @@
         "actions": "Actions",
         "active": "Actif",
         "coverage": "Couverture",
-        "language": "Langue"
+        "language": "Langue",
+        "keys": "Clés",
+        "base": "Base"
       },
       "coverageDetail": "{complete} publiées · {draft} brouillon · {total} total",
       "deleteDialog": {

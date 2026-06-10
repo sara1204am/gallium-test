@@ -7572,7 +7572,9 @@
         "actions": "الإجراءات",
         "active": "نشط",
         "coverage": "التغطية",
-        "language": "اللغة"
+        "language": "اللغة",
+        "keys": "المفاتيح",
+        "base": "أساسي"
       },
       "coverageDetail": "{complete} منشورة · {draft} مسودة · {total} الإجمالي",
       "deleteDialog": {

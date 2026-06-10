@@ -7572,7 +7572,9 @@
         "actions": "Ações",
         "active": "Ativo",
         "coverage": "Cobertura",
-        "language": "Idioma"
+        "language": "Idioma",
+        "keys": "Chaves",
+        "base": "Base"
       },
       "coverageDetail": "{complete} publicadas · {draft} rascunho · {total} total",
       "deleteDialog": {

@@ -370,7 +370,9 @@
         "actions": "Actions",
         "active": "Active",
         "coverage": "Coverage",
-        "language": "Language"
+        "language": "Language",
+        "keys": "Keys",
+        "base": "Base"
       },
       "coverageDetail": "{complete} published · {draft} draft · {total} total",
       "deleteDialog": {
