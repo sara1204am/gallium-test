@@ -71,6 +71,12 @@ export interface AllSettingsDto {
 type RawSettings = Partial<Record<SystemSettingKey, Prisma.JsonValue>>;
 
 async function loadRaw(ctx: RequestContext): Promise<RawSettings> {
+  // During `next build` (the root layout's generateMetadata runs while
+  // prerendering static pages such as /_not-found) neither Redis nor Postgres
+  // is reachable. Skip the round-trip and fall back to defaults so the build
+  // can't hang on an offline-queued command or crash — real values are loaded
+  // at request time.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return {};
   const cached = await redis.get(REDIS_CACHE_KEY).catch(() => null);
   if (cached) {
     try { return JSON.parse(cached) as RawSettings; } catch { /* fall through */ }
