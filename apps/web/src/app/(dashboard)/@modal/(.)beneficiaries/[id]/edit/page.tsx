@@ -16,9 +16,21 @@ export default function EditBeneficiaryModal({
   const { id } = use(params);
 
   return (
-    <ModalFormShell titleKey="beneficiaries.modal.editTitle" size="lg">
-      {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="edit" id={id} onDone={onDone} onDirtyChange={onDirtyChange} />
+    <ModalFormShell
+      titleKey="beneficiaries.modal.editTitle"
+      size="lg"
+      formId="beneficiary-form"
+      submitLabelKey="beneficiaries.form.actions.save"
+    >
+      {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+        <BeneficiaryForm
+          mode="edit"
+          id={id}
+          onDone={onDone}
+          onDirtyChange={onDirtyChange}
+          onSavingChange={onSavingChange}
+          formId={formId}
+        />
       )}
     </ModalFormShell>
   );

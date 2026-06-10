@@ -94,11 +94,11 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
   const labelIcon = field.style?.labelIcon;
 
   return (
-    <div className="form-field">
+    <div className={`form-field${errMsg ? ' form-field--error' : ''}`}>
       <div className="form-field-label-row">
         <label
           htmlFor={`form-${field.name}`}
-          className="form-field-label"
+          className={`form-field-label${errMsg ? ' form-field-label--error' : ''}`}
           style={lblStyle}
         >
           {labelIcon && (

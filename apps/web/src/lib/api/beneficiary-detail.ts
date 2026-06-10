@@ -129,6 +129,62 @@ export async function listBeneficiaryAlerts(beneficiaryId: string): Promise<Bene
   return rows;
 }
 
+// ─── Custom forms (assignments) ──────────────────────────────────────────────
+export interface FormAssignment {
+  id: string;
+  formDefinitionId: string;
+  formName: string;
+  formSlug: string;
+  assignedAt: string;
+  dueAt: string | null;
+  completedAt: string | null;
+  status: string;
+}
+
+export interface AssignableForm {
+  id: string;
+  slug: string;
+  name: string;
+  version: number;
+}
+
+export async function listBeneficiaryForms(
+  beneficiaryId: string,
+): Promise<{ items: FormAssignment[]; assignable: AssignableForm[] }> {
+  return call(`${base(beneficiaryId)}/forms`, { method: 'GET' });
+}
+
+export async function assignForm(
+  beneficiaryId: string,
+  payload: { formDefinitionId: string; dueAt: string | null },
+): Promise<FormAssignment> {
+  return call(`${base(beneficiaryId)}/forms`, { method: 'POST', body: JSON.stringify(payload) }, { csrf: true });
+}
+
+export async function completeAssignment(beneficiaryId: string, assignmentId: string): Promise<{ ok: boolean }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}`,
+    { method: 'PATCH', body: JSON.stringify({ status: 'completed' }) },
+    { csrf: true },
+  );
+}
+
+export async function unassignAssignment(beneficiaryId: string, assignmentId: string): Promise<{ ok: boolean }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}`,
+    { method: 'DELETE' },
+    { csrf: true },
+  );
+}
+
+export async function mintAssignmentToken(beneficiaryId: string, assignmentId: string): Promise<{ url: string }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/token`,
+    { method: 'POST', body: '{}' },
+    { csrf: true },
+  );
+}
+
 // ─── History (consolidated audit timeline) ───────────────────────────────────
 export interface HistoryEntry {
   id: string;

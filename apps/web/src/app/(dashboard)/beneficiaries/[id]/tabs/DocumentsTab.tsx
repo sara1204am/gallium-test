@@ -77,6 +77,9 @@ export function DocumentsTab({ beneficiaryId }: { beneficiaryId: string }) {
           visible={uploading}
           onHide={() => setUploading(false)}
           onUploaded={() => { setUploading(false); load(); toast.success(t('uploaded')); }}
+          defaultEntityKind="beneficiary"
+          defaultEntityId={beneficiaryId}
+          lockEntity
         />
       )}
     </div>

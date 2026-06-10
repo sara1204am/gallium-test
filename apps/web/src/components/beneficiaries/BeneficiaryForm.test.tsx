@@ -15,6 +15,7 @@ import { cleanup, render, screen, waitFor, type RenderResult } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastProvider } from '@/context/ToastContext';
 import enMessages from '../../../messages/en.json';
 
 // ─── Mock API ─────────────────────────────────────────────────────────────────
@@ -44,7 +45,7 @@ function renderForm(ui: ReactElement): RenderResult {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="en" messages={enMessages}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

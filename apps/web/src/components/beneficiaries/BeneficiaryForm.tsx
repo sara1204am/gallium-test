@@ -1,14 +1,19 @@
 // `<BeneficiaryForm>` — chrome-agnostic beneficiary add/edit form body.
 //
-// Owns RHF + Zod + the TanStack Query
-// mutation + validation. Renders ONLY fields + a submit row — no page header,
-// no dialog header. Hosted by both the `@modal/(.)beneficiaries/…` interceptor
-// and the full-page fallbacks.
+// Owns RHF + Zod + the TanStack Query mutation + validation. Renders ONLY
+// fields (+ an inline submit row when NOT hosted by a modal with a static
+// footer). Hosted by the `@modal/(.)beneficiaries/…` interceptor and the
+// full-page fallbacks.
+//
+// Field errors follow the zn45-forms pattern: validate on blur/touched, red
+// label + red border + an inline message with a short pulse. Server-side
+// validation errors are mapped back onto the matching fields; anything not tied
+// to a field surfaces as a toast.
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useForm, type FieldError, type Path } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -20,25 +25,28 @@ import {
   type BeneficiaryUpdateInput,
 } from '@/lib/api/beneficiary';
 import { ApiError } from '@/lib/api/client';
+import { useToast } from '@/context/ToastContext';
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]+$/;
 
 /**
- * Builds the Zod schema. In `edit` mode the password is optional (blank keeps
- * the current password); in `create` mode it is required.
+ * Builds the Zod schema with friendly, translated messages so `errors.x.message`
+ * is display-ready (and the same render path shows server-mapped errors). In
+ * `edit` mode the password is optional (blank keeps the current one).
  */
-function buildSchema(mode: 'create' | 'edit') {
+function buildSchema(mode: 'create' | 'edit', t: (k: string) => string) {
+  const required = t('errors.required');
   return z.object({
-    firstName: z.string().trim().min(1).max(255),
-    lastName: z.string().trim().min(1).max(255),
-    email: z.string().trim().email().max(254),
-    username: z.string().trim().min(3).max(255).regex(USERNAME_RE),
+    firstName: z.string().trim().min(1, required).max(255),
+    lastName: z.string().trim().min(1, required).max(255),
+    email: z.string().trim().min(1, required).email(t('errors.email')).max(254),
+    username: z.string().trim().min(3, t('errors.usernameMin')).max(255).regex(USERNAME_RE, t('errors.username')),
     password:
       mode === 'create'
-        ? z.string().min(12)
-        : z.string().refine((v) => v === '' || v.length >= 12),
+        ? z.string().min(12, t('errors.passwordMin'))
+        : z.string().refine((v) => v === '' || v.length >= 12, t('errors.passwordMin')),
     status: z.enum(['active', 'inactive']),
     genderCt: z.string().max(50),
     gradeLevel: z.string().max(50),
@@ -52,65 +60,86 @@ function buildSchema(mode: 'create' | 'edit') {
 
 type BeneficiaryFields = z.infer<ReturnType<typeof buildSchema>>;
 
+const FIELD_KEYS: ReadonlySet<string> = new Set([
+  'firstName', 'lastName', 'email', 'username', 'password', 'status',
+  'genderCt', 'gradeLevel', 'cityCt', 'teacherCt', 'birthDate', 'photo', 'officeId',
+]);
+
 const EMPTY: BeneficiaryFields = {
-  firstName: '',
-  lastName: '',
-  email: '',
-  username: '',
-  password: '',
-  status: 'active',
-  genderCt: '',
-  gradeLevel: '',
-  cityCt: '',
-  teacherCt: '',
-  birthDate: '',
-  photo: '',
-  officeId: '',
+  firstName: '', lastName: '', email: '', username: '', password: '', status: 'active',
+  genderCt: '', gradeLevel: '', cityCt: '', teacherCt: '', birthDate: '', photo: '', officeId: '',
 };
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 export interface BeneficiaryFormProps {
-  /** `create` opens a blank form; `edit` loads the record by `id`. */
   mode: 'create' | 'edit';
-  /** Required when `mode === 'edit'`. */
   id?: string;
-  /**
-   * Create-mode initial values (e.g. from `?firstName=…` query-param prefill
-   * driven by the AI assistant). Ignored in edit mode.
-   */
   prefill?: Partial<BeneficiaryFields>;
-  /** Called after a successful create/update. */
   onDone: () => void;
-  /** Expose RHF `formState.isDirty` so the modal can wire the dirty-guard. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Reports `mutation.isPending` so a host modal footer can show a spinner. */
+  onSavingChange?: (saving: boolean) => void;
+  /**
+   * When set, the `<form>` gets this id and the in-body action row is hidden —
+   * the host (ModalFormShell) renders a static footer whose submit button
+   * targets this id. Omit for the full-page fallback (renders its own button).
+   */
+  formId?: string;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// ─── Field wrapper (zn45-forms look) ────────────────────────────────────────────
 
-/**
- * Beneficiary create/edit form body.
- *
- */
-export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange }: BeneficiaryFormProps) {
+function inputCls(hasError: boolean): string {
+  return [
+    'w-full rounded-md border px-3 py-2 text-sm outline-none transition-colors',
+    'focus:ring-2 focus:ring-[var(--color-primary)]/30',
+    hasError ? 'border-[var(--color-danger)]' : 'border-[var(--color-border)] focus:border-[var(--color-primary)]',
+  ].join(' ');
+}
+
+function Field({
+  label, required, error, htmlFor, hint, children,
+}: { label: string; required?: boolean; error?: FieldError; htmlFor?: string; hint?: string; children: ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="flex flex-col gap-1">
+      <span className={`text-[13px] ${error ? 'font-medium text-[var(--color-danger)]' : 'text-[var(--color-muted)]'}`}>
+        {label}{required ? ' *' : ''}
+      </span>
+      {children}
+      {hint && !error && <span className="text-xs text-[var(--color-muted)]">{hint}</span>}
+      {error?.message && (
+        <span className="inline-flex items-center gap-1 text-xs text-[var(--color-danger)] motion-safe:animate-[pulse_1s_ease-in-out_3]">
+          <i className="pi pi-exclamation-circle text-[11px]" aria-hidden />
+          {error.message}
+        </span>
+      )}
+    </label>
+  );
+}
+
+// ─── Component ──────────────────────────────────────────────────────────────────
+
+export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange, onSavingChange, formId }: BeneficiaryFormProps) {
   const t = useTranslations('beneficiaries.form');
+  const toast = useToast();
+  const schema = useMemo(() => buildSchema(mode, t), [mode, t]);
 
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isDirty },
   } = useForm<BeneficiaryFields>({
-    resolver: zodResolver(buildSchema(mode)),
+    resolver: zodResolver(schema),
     defaultValues: { ...EMPTY, ...(mode === 'create' && prefill ? prefill : {}) },
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
   });
 
-  // Surface dirty state to the host modal (for the discard-changes guard).
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
 
-  // Edit mode: load the record and seed the form.
   const detailQuery = useQuery({
     queryKey: ['beneficiary', id],
     queryFn: () => getBeneficiary(id as string),
@@ -121,19 +150,12 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange }: Be
     const row = detailQuery.data;
     if (!row) return;
     reset({
-      firstName: row.firstName ?? '',
-      lastName: row.lastName ?? '',
-      email: row.email ?? '',
-      username: row.username ?? '',
-      password: '',
+      firstName: row.firstName ?? '', lastName: row.lastName ?? '', email: row.email ?? '',
+      username: row.username ?? '', password: '',
       status: (row.status as 'active' | 'inactive' | null) ?? 'active',
-      genderCt: row.genderCt ?? '',
-      gradeLevel: row.gradeLevel ?? '',
-      cityCt: row.cityCt ?? '',
-      teacherCt: row.teacherCt ?? '',
-      birthDate: row.birthDate ? row.birthDate.slice(0, 10) : '',
-      photo: row.photo ?? '',
-      officeId: row.officeId ?? '',
+      genderCt: row.genderCt ?? '', gradeLevel: row.gradeLevel ?? '', cityCt: row.cityCt ?? '',
+      teacherCt: row.teacherCt ?? '', birthDate: row.birthDate ? row.birthDate.slice(0, 10) : '',
+      photo: row.photo ?? '', officeId: row.officeId ?? '',
     });
   }, [detailQuery.data, reset]);
 
@@ -141,210 +163,136 @@ export function BeneficiaryForm({ mode, id, prefill, onDone, onDirtyChange }: Be
     mutationFn: (data: BeneficiaryFields) => {
       if (mode === 'create') {
         const payload: BeneficiaryCreateInput = {
-          firstName: data.firstName,
-          lastName: data.lastName,
-          email: data.email,
-          username: data.username,
-          password: data.password,
-          genderCt: data.genderCt || undefined,
-          gradeLevel: data.gradeLevel || undefined,
-          cityCt: data.cityCt || undefined,
-          teacherCt: data.teacherCt || undefined,
-          birthDate: data.birthDate || undefined,
-          photo: data.photo || undefined,
-          officeId: data.officeId || undefined,
+          firstName: data.firstName, lastName: data.lastName, email: data.email, username: data.username,
+          password: data.password, genderCt: data.genderCt || undefined, gradeLevel: data.gradeLevel || undefined,
+          cityCt: data.cityCt || undefined, teacherCt: data.teacherCt || undefined,
+          birthDate: data.birthDate || undefined, photo: data.photo || undefined, officeId: data.officeId || undefined,
         };
         return createBeneficiary(payload);
       }
       const payload: BeneficiaryUpdateInput = {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        username: data.username,
-        password: data.password || undefined,
-        status: data.status,
-        genderCt: data.genderCt || undefined,
-        gradeLevel: data.gradeLevel || undefined,
-        cityCt: data.cityCt || undefined,
-        teacherCt: data.teacherCt || undefined,
-        birthDate: data.birthDate || undefined,
-        photo: data.photo || undefined,
-        officeId: data.officeId || undefined,
+        firstName: data.firstName, lastName: data.lastName, email: data.email, username: data.username,
+        password: data.password || undefined, status: data.status, genderCt: data.genderCt || undefined,
+        gradeLevel: data.gradeLevel || undefined, cityCt: data.cityCt || undefined, teacherCt: data.teacherCt || undefined,
+        birthDate: data.birthDate || undefined, photo: data.photo || undefined, officeId: data.officeId || undefined,
       };
       return updateBeneficiary(id as string, payload);
     },
     onSuccess: () => onDone(),
+    onError: (err: unknown) => handleSaveError(err),
   });
 
-  function onSubmit(data: BeneficiaryFields) {
-    mutation.mutate(data);
+  // Map a server error onto fields where possible; anything else → toast.
+  function handleSaveError(err: unknown) {
+    if (err instanceof ApiError) {
+      if (err.code === 'email_taken') { setError('email', { message: t('errors.emailTaken') }); return; }
+      if (err.code === 'username_taken') { setError('username', { message: t('errors.usernameTaken') }); return; }
+      if (err.code === 'invalid' && err.details && typeof err.details === 'object') {
+        const d = err.details as { formErrors?: string[]; fieldErrors?: Record<string, string[]> };
+        const toastLines = [...(d.formErrors ?? [])];
+        let mappedAny = false;
+        for (const [k, msgs] of Object.entries(d.fieldErrors ?? {})) {
+          const msg = msgs?.[0] ?? t('errors.invalid');
+          if (FIELD_KEYS.has(k)) { setError(k as Path<BeneficiaryFields>, { message: msg }); mappedAny = true; }
+          else toastLines.push(`${k}: ${msg}`);
+        }
+        if (toastLines.length > 0) toast.error(t('errors.invalid'), toastLines.join(' · '));
+        else if (!mappedAny) toast.error(t('errors.invalid'));
+        return;
+      }
+    }
+    // Not tied to the form (network / 403 / 500 / unknown) → toast.
+    toast.error(t('errors.generic'));
   }
 
   const saving = mutation.isPending;
-  const apiError = mutation.isError ? formatError(mutation.error, t) : null;
+  useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
 
   if (mode === 'edit' && detailQuery.isLoading) {
-    return <p style={S.muted}>{t('actions.saving')}</p>;
+    return <p className="text-sm text-[var(--color-muted)]">{t('actions.saving')}</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} style={S.form} noValidate>
-      <fieldset style={S.fieldset}>
-        <legend style={S.legend}>{t('identityGroup')}</legend>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.firstName')} *</span>
-            <input
-              {...register('firstName')}
-              style={{ ...S.input, ...(errors.firstName ? S.inputError : {}) }}
-              maxLength={255}
-            />
-            {errors.firstName && <span style={S.errMsg}>{t('errors.required')}</span>}
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.lastName')} *</span>
-            <input
-              {...register('lastName')}
-              style={{ ...S.input, ...(errors.lastName ? S.inputError : {}) }}
-              maxLength={255}
-            />
-            {errors.lastName && <span style={S.errMsg}>{t('errors.required')}</span>}
-          </label>
+    <form id={formId} onSubmit={handleSubmit((d) => mutation.mutate(d))} className="flex flex-col gap-5" noValidate>
+      <fieldset className="flex flex-col gap-3.5 rounded-md border border-[var(--color-border)] px-5 py-4">
+        <legend className="px-1.5 text-[13px] font-semibold text-[var(--color-muted)]">{t('identityGroup')}</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.firstName')} required error={errors.firstName}>
+            <input {...register('firstName')} className={inputCls(!!errors.firstName)} maxLength={255} />
+          </Field>
+          <Field label={t('fields.lastName')} required error={errors.lastName}>
+            <input {...register('lastName')} className={inputCls(!!errors.lastName)} maxLength={255} />
+          </Field>
         </div>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.email')} *</span>
-            <input
-              {...register('email')}
-              type="email"
-              style={{ ...S.input, ...(errors.email ? S.inputError : {}) }}
-              maxLength={254}
-            />
-            {errors.email && <span style={S.errMsg}>{t('errors.email')}</span>}
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.username')} *</span>
-            <input
-              {...register('username')}
-              style={{ ...S.input, ...(errors.username ? S.inputError : {}) }}
-              maxLength={255}
-            />
-            {errors.username && <span style={S.errMsg}>{t('errors.username')}</span>}
-          </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.email')} required error={errors.email}>
+            <input {...register('email')} type="email" className={inputCls(!!errors.email)} maxLength={254} />
+          </Field>
+          <Field label={t('fields.username')} required error={errors.username}>
+            <input {...register('username')} className={inputCls(!!errors.username)} maxLength={255} />
+          </Field>
         </div>
-        <label style={S.field}>
-          <span style={S.label}>
-            {t('fields.password')}
-            {mode === 'create' ? ' *' : ''}
-          </span>
-          <input
-            {...register('password')}
-            type="password"
-            autoComplete="new-password"
-            style={{ ...S.input, ...(errors.password ? S.inputError : {}) }}
-          />
-          <span style={S.hint}>
-            {mode === 'create' ? t('fields.passwordHint') : t('fields.passwordEditHint')}
-          </span>
-          {errors.password && <span style={S.errMsg}>{t('errors.passwordMin')}</span>}
-        </label>
+        <Field
+          label={t('fields.password')}
+          required={mode === 'create'}
+          error={errors.password}
+          hint={mode === 'create' ? t('fields.passwordHint') : t('fields.passwordEditHint')}
+        >
+          <input {...register('password')} type="password" autoComplete="new-password" className={inputCls(!!errors.password)} />
+        </Field>
         {mode === 'edit' && (
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.status')}</span>
-            <select {...register('status')} style={S.input}>
+          <Field label={t('fields.status')} error={errors.status}>
+            <select {...register('status')} className={inputCls(!!errors.status)}>
               <option value="active">{t('status.active')}</option>
               <option value="inactive">{t('status.inactive')}</option>
             </select>
-          </label>
+          </Field>
         )}
       </fieldset>
 
-      <fieldset style={S.fieldset}>
-        <legend style={S.legend}>{t('profileGroup')}</legend>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.gender')}</span>
-            <input {...register('genderCt')} style={S.input} maxLength={50} />
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.gradeLevel')}</span>
-            <input {...register('gradeLevel')} style={S.input} maxLength={50} />
-          </label>
+      <fieldset className="flex flex-col gap-3.5 rounded-md border border-[var(--color-border)] px-5 py-4">
+        <legend className="px-1.5 text-[13px] font-semibold text-[var(--color-muted)]">{t('profileGroup')}</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.gender')} error={errors.genderCt}>
+            <input {...register('genderCt')} className={inputCls(!!errors.genderCt)} maxLength={50} />
+          </Field>
+          <Field label={t('fields.gradeLevel')} error={errors.gradeLevel}>
+            <input {...register('gradeLevel')} className={inputCls(!!errors.gradeLevel)} maxLength={50} />
+          </Field>
         </div>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.city')}</span>
-            <input {...register('cityCt')} style={S.input} maxLength={100} />
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.teacher')}</span>
-            <input {...register('teacherCt')} style={S.input} maxLength={255} />
-          </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.city')} error={errors.cityCt}>
+            <input {...register('cityCt')} className={inputCls(!!errors.cityCt)} maxLength={100} />
+          </Field>
+          <Field label={t('fields.teacher')} error={errors.teacherCt}>
+            <input {...register('teacherCt')} className={inputCls(!!errors.teacherCt)} maxLength={255} />
+          </Field>
         </div>
-        <div style={S.row}>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.birthDate')}</span>
-            <input {...register('birthDate')} type="date" style={S.input} />
-          </label>
-          <label style={S.field}>
-            <span style={S.label}>{t('fields.officeId')}</span>
-            <input
-              {...register('officeId')}
-              style={S.input}
-              maxLength={50}
-              placeholder={t('fields.officeIdPlaceholder')}
-            />
-          </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t('fields.birthDate')} error={errors.birthDate}>
+            <input {...register('birthDate')} type="date" className={inputCls(!!errors.birthDate)} />
+          </Field>
+          <Field label={t('fields.officeId')} error={errors.officeId}>
+            <input {...register('officeId')} className={inputCls(!!errors.officeId)} maxLength={50} placeholder={t('fields.officeIdPlaceholder')} />
+          </Field>
         </div>
-        <label style={S.field}>
-          <span style={S.label}>{t('fields.photo')}</span>
-          <input {...register('photo')} type="url" style={S.input} maxLength={2048} placeholder="https://…" />
-        </label>
+        <Field label={t('fields.photo')} error={errors.photo}>
+          <input {...register('photo')} type="url" className={inputCls(!!errors.photo)} maxLength={2048} placeholder="https://…" />
+        </Field>
       </fieldset>
 
-      {apiError && <div style={S.apiError}>{apiError}</div>}
-
-      <div style={S.actions}>
-        <button type="submit" style={S.primary} disabled={saving}>
-          {mode === 'create'
-            ? saving
-              ? t('actions.creating')
-              : t('actions.create')
-            : saving
-              ? t('actions.saving')
-              : t('actions.save')}
-        </button>
-      </div>
+      {/* In-body actions only when there is no host footer (full-page fallback). */}
+      {!formId && (
+        <div className="flex justify-end gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-md bg-[var(--color-primary)] px-3.5 py-2 text-sm font-medium text-[var(--color-primary-fg)] disabled:opacity-60"
+          >
+            {mode === 'create' ? (saving ? t('actions.creating') : t('actions.create')) : saving ? t('actions.saving') : t('actions.save')}
+          </button>
+        </div>
+      )}
     </form>
   );
 }
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatError(e: unknown, t: (k: string) => string): string {
-  if (e instanceof ApiError) {
-    if (e.code === 'email_taken') return t('errors.emailTaken');
-    if (e.code === 'username_taken') return t('errors.usernameTaken');
-    if (e.code === 'invalid') return t('errors.invalid');
-  }
-  return t('errors.generic');
-}
-
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
-const S: Record<string, React.CSSProperties> = {
-  form: { display: 'flex', flexDirection: 'column', gap: 20 },
-  fieldset: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 },
-  legend: { padding: '0 6px', fontSize: 13, fontWeight: 600, color: 'var(--color-muted)' },
-  row: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
-  field: { display: 'flex', flexDirection: 'column', gap: 4 },
-  label: { fontSize: 13, color: 'var(--color-muted)' },
-  hint: { fontSize: 12, color: 'var(--color-muted)' },
-  input: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '8px 10px', fontSize: 14, width: '100%', boxSizing: 'border-box' },
-  inputError: { borderColor: 'var(--color-danger, #dc2626)' },
-  errMsg: { fontSize: 12, color: 'var(--color-danger, #dc2626)' },
-  apiError: { color: 'var(--color-danger, #dc2626)', fontSize: 13, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius)', padding: '8px 10px' },
-  muted: { color: 'var(--color-muted)', fontSize: 14 },
-  actions: { display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 },
-  primary: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', padding: '8px 14px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
-};

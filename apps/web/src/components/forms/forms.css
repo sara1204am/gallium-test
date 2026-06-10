@@ -74,6 +74,19 @@
   gap: 5px;
   font-size: 12px;
   color: var(--ga10f-bad);
+  /* zn45-forms parity: a short attention pulse when the message appears. */
+  animation: ga10FieldErrorPulse 1s ease-in-out 3;
+}
+/* Turn the label red while the field is invalid (mirrors zn45 .error_label). */
+.ga10-form .form-field-label--error {
+  color: var(--ga10f-bad);
+}
+@keyframes ga10FieldErrorPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga10-form .form-field-error { animation: none; }
 }
 .ga10-form .form-field-unsupported {
   font-size: 13px;

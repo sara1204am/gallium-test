@@ -5218,7 +5218,25 @@
         "in_progress": "In progress",
         "pending": "Assigned",
         "assigned": "Assigned"
-      }
+      },
+      "assignTitle": "Assign form",
+      "assignHint": "Pick a published form and an optional due date.",
+      "selectForm": "Published form",
+      "selectFormPlaceholder": "Select a form…",
+      "noPublished": "No published forms available.",
+      "dueDate": "Due date",
+      "cancel": "Cancel",
+      "open": "Open",
+      "complete": "Mark complete",
+      "unassign": "Unassign",
+      "assigned": "Form assigned",
+      "assignFailed": "Could not assign the form.",
+      "completed": "Marked complete",
+      "unassigned": "Form unassigned",
+      "actionFailed": "The action could not be completed.",
+      "openFailed": "Could not open the form.",
+      "unassignTitle": "Unassign form?",
+      "unassignBody": "This removes “{form}” from this beneficiary. Captured answers stay in the form’s history."
     },
     "docs": {
       "title": "Documents",

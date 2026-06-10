@@ -1,39 +1,84 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
+import { Dropdown } from 'primereact/dropdown';
+import { Calendar } from 'primereact/calendar';
 import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
 import { EmptyState } from '@/components/EmptyState';
-
-interface Assignment {
-  id: string;
-  formName: string;
-  status: string;
-  assignedAt: string;
-  dueAt: string | null;
-}
+import {
+  type AssignableForm,
+  type FormAssignment,
+  assignForm,
+  completeAssignment,
+  listBeneficiaryForms,
+  mintAssignmentToken,
+  unassignAssignment,
+} from '@/lib/api/beneficiary-detail';
 
 const STATUS_STYLE: Record<string, string> = {
   completed: 'bg-emerald-100 text-emerald-700',
   in_progress: 'bg-sky-100 text-sky-700',
 };
 
-// Custom forms assigned to this beneficiary (D3). The full assign / open-token /
-// complete / unassign workflow lives on the dedicated forms page; this tab lists
-// the assignments and links to it.
+// Custom forms assigned to this beneficiary (D3). Everything happens in place:
+// assigning opens a modal; Open mints a 7-day token, plus inline mark-complete
+// and unassign — no navigation away from the detail page.
 export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
   const t = useTranslations('beneficiaries.forms');
-  const [items, setItems] = useState<Assignment[] | null>(null);
+  const toast = useToast();
+  const [items, setItems] = useState<FormAssignment[] | null>(null);
+  const [assignable, setAssignable] = useState<AssignableForm[]>([]);
+  const [assigning, setAssigning] = useState(false);
+  const [selectedForm, setSelectedForm] = useState<string | null>(null);
+  const [dueAt, setDueAt] = useState<Date | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmUnassign, setConfirmUnassign] = useState<FormAssignment | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/beneficiaries/${beneficiaryId}/forms`, { credentials: 'include' })
-      .then((r) => (r.ok ? (r.json() as Promise<{ items: Assignment[] }>) : { items: [] }))
-      .then((d) => { if (!cancelled) setItems(d.items ?? []); })
-      .catch(() => { if (!cancelled) setItems([]); });
-    return () => { cancelled = true; };
+  const load = useCallback(() => {
+    listBeneficiaryForms(beneficiaryId)
+      .then((d) => { setItems(d.items); setAssignable(d.assignable); })
+      .catch(() => setItems([]));
   }, [beneficiaryId]);
+  useEffect(() => { load(); }, [load]);
+
+  const doAssign = async () => {
+    if (!selectedForm) return;
+    setBusy(true);
+    try {
+      await assignForm(beneficiaryId, { formDefinitionId: selectedForm, dueAt: dueAt ? dueAt.toISOString() : null });
+      setAssigning(false);
+      setSelectedForm(null);
+      setDueAt(null);
+      toast.success(t('assigned'));
+      load();
+    } catch {
+      toast.error(t('assignFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doComplete = async (a: FormAssignment) => {
+    try { await completeAssignment(beneficiaryId, a.id); toast.success(t('completed')); load(); }
+    catch { toast.error(t('actionFailed')); }
+  };
+
+  const doUnassign = async () => {
+    if (!confirmUnassign) return;
+    try { await unassignAssignment(beneficiaryId, confirmUnassign.id); toast.success(t('unassigned')); load(); }
+    catch { toast.error(t('actionFailed')); }
+    finally { setConfirmUnassign(null); }
+  };
+
+  const doOpen = async (a: FormAssignment) => {
+    try {
+      const { url } = await mintAssignmentToken(beneficiaryId, a.id);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch { toast.error(t('openFailed')); }
+  };
 
   return (
     <div>
@@ -42,9 +87,7 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
           <h2 className="m-0 text-[17px] font-bold">{t('title')}</h2>
           <p className="m-0 mt-1 text-[13.5px] text-[var(--color-muted)]">{t('desc')}</p>
         </div>
-        <Link href={`/beneficiaries/${beneficiaryId}/forms`}>
-          <Button label={t('manage')} icon="pi pi-external-link" />
-        </Link>
+        <Button label={t('assign')} icon="pi pi-plus" onClick={() => setAssigning(true)} />
       </div>
 
       {items === null ? (
@@ -54,7 +97,7 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
           icon="pi pi-clipboard"
           title={t('emptyTitle')}
           description={t('emptyBody')}
-          action={<Link href={`/beneficiaries/${beneficiaryId}/forms`}><Button label={t('assign')} icon="pi pi-plus" outlined /></Link>}
+          action={<Button label={t('assign')} icon="pi pi-plus" outlined onClick={() => setAssigning(true)} />}
         />
       ) : (
         <div className="flex flex-col gap-2.5">
@@ -73,10 +116,67 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
               <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${STATUS_STYLE[f.status] ?? 'bg-amber-100 text-amber-700'}`}>
                 {t.has(`status.${f.status}`) ? t(`status.${f.status}`) : f.status}
               </span>
+              <div className="flex shrink-0 items-center gap-1">
+                <Button text rounded size="small" icon="pi pi-external-link" title={t('open')} aria-label={t('open')} onClick={() => doOpen(f)} />
+                {f.status !== 'completed' && (
+                  <Button text rounded size="small" icon="pi pi-check" title={t('complete')} aria-label={t('complete')} onClick={() => doComplete(f)} />
+                )}
+                <Button text rounded size="small" severity="danger" icon="pi pi-trash" title={t('unassign')} aria-label={t('unassign')} onClick={() => setConfirmUnassign(f)} />
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Assign modal — static footer, scrollable content. */}
+      <Dialog
+        visible={assigning}
+        onHide={() => setAssigning(false)}
+        header={t('assignTitle')}
+        style={{ width: '32rem' }}
+        breakpoints={{ '640px': '95vw' }}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button label={t('cancel')} severity="secondary" outlined onClick={() => setAssigning(false)} disabled={busy} />
+            <Button label={t('assign')} icon="pi pi-plus" loading={busy} disabled={!selectedForm} onClick={doAssign} />
+          </div>
+        }
+      >
+        <p className="mb-3 text-sm text-[var(--color-muted)]">{t('assignHint')}</p>
+        <label className="mb-1.5 block text-[13px] font-semibold">{t('selectForm')}</label>
+        <Dropdown
+          value={selectedForm}
+          options={assignable}
+          optionLabel="name"
+          optionValue="id"
+          onChange={(e) => setSelectedForm(e.value as string)}
+          placeholder={t('selectFormPlaceholder')}
+          filter
+          emptyMessage={t('noPublished')}
+          className="mb-4 w-full"
+        />
+        <label className="mb-1.5 block text-[13px] font-semibold">{t('dueDate')}</label>
+        <Calendar value={dueAt} onChange={(e) => setDueAt((e.value as Date) ?? null)} showIcon dateFormat="yy-mm-dd" className="w-full" />
+      </Dialog>
+
+      {/* Unassign confirm — static footer. */}
+      <Dialog
+        visible={!!confirmUnassign}
+        onHide={() => setConfirmUnassign(null)}
+        header={t('unassignTitle')}
+        style={{ width: '28rem' }}
+        breakpoints={{ '640px': '95vw' }}
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button label={t('cancel')} severity="secondary" outlined onClick={() => setConfirmUnassign(null)} />
+            <Button label={t('unassign')} severity="danger" icon="pi pi-trash" onClick={doUnassign} />
+          </div>
+        }
+      >
+        <p className="m-0 text-sm text-[var(--color-muted)]">
+          {confirmUnassign ? t('unassignBody', { form: confirmUnassign.formName }) : ''}
+        </p>
+      </Dialog>
     </div>
   );
 }

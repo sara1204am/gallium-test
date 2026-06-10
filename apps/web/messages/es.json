@@ -6518,7 +6518,25 @@
         "in_progress": "En progreso",
         "pending": "Asignado",
         "assigned": "Asignado"
-      }
+      },
+      "assignTitle": "Asignar formulario",
+      "assignHint": "Elige un formulario publicado y una fecha límite opcional.",
+      "selectForm": "Formulario publicado",
+      "selectFormPlaceholder": "Selecciona un formulario…",
+      "noPublished": "No hay formularios publicados disponibles.",
+      "dueDate": "Fecha límite",
+      "cancel": "Cancelar",
+      "open": "Abrir",
+      "complete": "Marcar completado",
+      "unassign": "Desasignar",
+      "assigned": "Formulario asignado",
+      "assignFailed": "No se pudo asignar el formulario.",
+      "completed": "Marcado como completado",
+      "unassigned": "Formulario desasignado",
+      "actionFailed": "No se pudo completar la acción.",
+      "openFailed": "No se pudo abrir el formulario.",
+      "unassignTitle": "¿Desasignar formulario?",
+      "unassignBody": "Esto quita “{form}” de este beneficiario. Las respuestas capturadas quedan en el historial del formulario."
     },
     "docs": {
       "title": "Documentos",

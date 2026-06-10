@@ -20,9 +20,21 @@ export default function NewBeneficiaryModal() {
   };
 
   return (
-    <ModalFormShell titleKey="beneficiaries.modal.createTitle" size="lg">
-      {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="create" prefill={prefill} onDone={onDone} onDirtyChange={onDirtyChange} />
+    <ModalFormShell
+      titleKey="beneficiaries.modal.createTitle"
+      size="lg"
+      formId="beneficiary-form"
+      submitLabelKey="beneficiaries.form.actions.create"
+    >
+      {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+        <BeneficiaryForm
+          mode="create"
+          prefill={prefill}
+          onDone={onDone}
+          onDirtyChange={onDirtyChange}
+          onSavingChange={onSavingChange}
+          formId={formId}
+        />
       )}
     </ModalFormShell>
   );
