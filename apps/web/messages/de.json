@@ -5974,6 +5974,7 @@
       "columns": {
         "name": "Name",
         "slug": "Slug",
+        "version": "Version",
         "category": "Kategorie",
         "status": "Status",
         "updated": "Aktualisiert",
@@ -6263,10 +6264,11 @@
         "unpublished": "Veröffentlichung der Vorlage zurückgezogen",
         "unpublishError": "Zurückziehen der Veröffentlichung fehlgeschlagen",
         "previewHeader": "VORSCHAU",
-        "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein DocuSeal-Signaturfeld zulässig.",
+        "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein Signaturfeld zulässig.",
         "datasourceUpdated": "Datenquelle aktualisiert — bitte speichern nicht vergessen"
       },
       "toolbar": {
+        "version": "Version",
         "statusSaved": "Gespeichert",
         "statusUnsaved": "Nicht gespeichert",
         "statusSaving": "Wird gespeichert...",
@@ -6329,8 +6331,8 @@
         "elementConditionalDesc": "Zeigt oder verbirgt Inhalte basierend auf einer Bedingung",
         "elementShapeLabel": "Form",
         "elementShapeDesc": "Kasten, Band, Linie oder Ellipse",
-        "elementDocusealSignatureLabel": "DocuSeal-Signatur",
-        "elementDocusealSignatureDesc": "Elektronisches Signaturfeld (DocuSeal). Nur eines pro Vorlage."
+        "elementDocusealSignatureLabel": "Digitale Signatur",
+        "elementDocusealSignatureDesc": "Elektronisches Signaturfeld. Nur eines pro Vorlage."
       },
       "shortcuts": {
         "title": "Tastenkürzel",
@@ -6641,7 +6643,7 @@
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Nur Backend-Engine",
         "chartSeriesLabel": "Serie",
-        "docusealSignatureLabel": "DocuSeal-Signatur",
+        "docusealSignatureLabel": "Digitale Signatur",
         "docusealSignatureHint": "Dorthin ziehen, wo unterschrieben werden soll",
         "numberPlaceholder": "0"
       },
@@ -6694,6 +6696,7 @@
     },
     "generated": {
       "title": "Verlauf der erstellten Berichte",
+      "description": "Durchsuchen Sie alle von Ihrer Organisation erstellten Berichte – mit Status, Engine und Verifizierungsdetails.",
       "allStatuses": "Alle Status",
       "filterHint": "Es werden die letzten 25 Ergebnisse pro Seite angezeigt.",
       "loading": "Wird geladen…",
@@ -7004,8 +7007,8 @@
       "errRefine": "Die KI konnte das Layout nicht verfeinern. Versuche es erneut."
     },
     "docuseal": {
-      "settingLabel": "Digitale Signatur erforderlich (DocuSeal)",
-      "settingHint": "Wenn aktiviert, erstellt die Berichtsgenerierung eine DocuSeal-Signaturanfrage für die Person, die ihn generiert hat.",
+      "settingLabel": "Digitale Signatur erforderlich",
+      "settingHint": "Wenn aktiviert, muss der Bericht von der Person, die ihn generiert, digital signiert werden.",
       "modalTitle": "Bericht signieren",
       "instructions": "Klicken Sie auf die Schaltfläche, um das Dokument in einem neuen Fenster zu öffnen und zu signieren.",
       "openInTab": "Zum Signieren öffnen",
@@ -7024,7 +7027,8 @@
       "closeWindow": "Fenster schließen"
     },
     "signature": {
-      "clear": "[TODO] Clear",
+      "preparing": "Signatur wird vorbereitet…",
+      "clear":"[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

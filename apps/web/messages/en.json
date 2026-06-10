@@ -6867,7 +6867,8 @@
   },
   "reports": {
     "signature": {
-      "clear": "Clear",
+      "preparing": "Preparing signature…",
+      "clear":"Clear",
       "typedPlaceholder": "Your name",
       "title": "Sign report",
       "tabDraw": "Draw",
@@ -7272,6 +7273,7 @@
       "columns": {
         "name": "Name",
         "slug": "Slug",
+        "version": "Version",
         "category": "Category",
         "status": "Status",
         "updated": "Updated",
@@ -7580,9 +7582,10 @@
         "unpublished": "Template unpublished",
         "unpublishError": "Failed to unpublish",
         "previewHeader": "PREVIEW",
-        "docusealSignatureOnlyOne": "Only one DocuSeal signature field is allowed per template."
+        "docusealSignatureOnlyOne": "Only one signature field is allowed per template."
       },
       "toolbar": {
+        "version": "Version",
         "statusSaved": "Saved",
         "statusUnsaved": "Unsaved",
         "statusSaving": "Saving...",
@@ -7637,8 +7640,8 @@
         "elementBarcodeDesc": "CODE128 barcode or other formats",
         "elementSignatureLabel": "Signature",
         "elementSignatureDesc": "Signature block with name and role",
-        "elementDocusealSignatureLabel": "DocuSeal Signature",
-        "elementDocusealSignatureDesc": "Electronic signature field (DocuSeal). Only one per template.",
+        "elementDocusealSignatureLabel": "Digital Signature",
+        "elementDocusealSignatureDesc": "Electronic signature field. Only one per template.",
         "elementPageNumberLabel": "Page number",
         "elementPageNumberDesc": "Automatic page numbering",
         "elementSubreportLabel": "Subreport",
@@ -7954,7 +7957,7 @@
         "tableMoreRows": "+{count} more rows",
         "signerNamePlaceholder": "Signer Name",
         "signaturePending": "Signature pending",
-        "docusealSignatureLabel": "DocuSeal Signature",
+        "docusealSignatureLabel": "Digital Signature",
         "docusealSignatureHint": "Drop where the signer should sign",
         "subreportDefaultName": "Subreport",
         "subreportId": "ID: {id}",
@@ -7992,6 +7995,7 @@
     },
     "generated": {
       "title": "Generated history",
+      "description": "Browse every report your organization has generated, with status, engine and verification details.",
       "allStatuses": "All statuses",
       "filterHint": "Showing last 25 results per page.",
       "loading": "Loading…",
@@ -8207,8 +8211,8 @@
       "errRefine": "The AI could not refine the layout. Try again."
     },
     "docuseal": {
-      "settingLabel": "Require digital signature (DocuSeal)",
-      "settingHint": "When on, generating this report creates a DocuSeal signature request for the person who generated it.",
+      "settingLabel": "Require digital signature",
+      "settingHint": "When on, the report must be digitally signed by the person who generates it.",
       "modalTitle": "Sign report",
       "instructions": "Click the button to open the document in a new window and sign it.",
       "openInTab": "Open to sign",

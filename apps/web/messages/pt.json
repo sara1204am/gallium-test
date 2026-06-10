@@ -5974,6 +5974,7 @@
       "columns": {
         "name": "Nome",
         "slug": "Slug",
+        "version": "Versão",
         "category": "Categoria",
         "status": "Status",
         "updated": "Atualizado",
@@ -6263,10 +6264,11 @@
         "unpublished": "Modelo despublicado",
         "unpublishError": "Falha ao despublicar",
         "previewHeader": "PRÉ-VISUALIZAÇÃO",
-        "docusealSignatureOnlyOne": "Apenas um campo de assinatura DocuSeal é permitido por modelo.",
+        "docusealSignatureOnlyOne": "Apenas um campo de assinatura é permitido por modelo.",
         "datasourceUpdated": "Fonte de dados atualizada — lembre-se de salvar"
       },
       "toolbar": {
+        "version": "Versão",
         "statusSaved": "Salvo",
         "statusUnsaved": "Não salvo",
         "statusSaving": "Salvando...",
@@ -6329,8 +6331,8 @@
         "elementConditionalDesc": "Mostra ou oculta conteúdo com base em uma condição",
         "elementShapeLabel": "Forma",
         "elementShapeDesc": "Caixa, faixa, linha ou elipse",
-        "elementDocusealSignatureLabel": "Assinatura DocuSeal",
-        "elementDocusealSignatureDesc": "Campo de assinatura eletrônica (DocuSeal). Apenas um por modelo."
+        "elementDocusealSignatureLabel": "Assinatura digital",
+        "elementDocusealSignatureDesc": "Campo de assinatura eletrônica. Apenas um por modelo."
       },
       "shortcuts": {
         "title": "Atalhos de teclado",
@@ -6641,7 +6643,7 @@
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Apenas motor de backend",
         "chartSeriesLabel": "Série",
-        "docusealSignatureLabel": "Assinatura DocuSeal",
+        "docusealSignatureLabel": "Assinatura digital",
         "docusealSignatureHint": "Solte onde o signatário deve assinar",
         "numberPlaceholder": "0"
       },
@@ -6694,6 +6696,7 @@
     },
     "generated": {
       "title": "Histórico de gerados",
+      "description": "Navegue por todos os relatórios gerados pela sua organização, com status, motor e detalhes de verificação.",
       "allStatuses": "Todos os status",
       "filterHint": "Exibindo os últimos 25 resultados por página.",
       "loading": "Carregando…",
@@ -7004,8 +7007,8 @@
       "errRefine": "A IA não conseguiu refinar o layout. Tente novamente."
     },
     "docuseal": {
-      "settingLabel": "Exigir assinatura digital (DocuSeal)",
-      "settingHint": "Quando ativado, a geração deste relatório cria uma solicitação de assinatura DocuSeal para a pessoa que o gerou.",
+      "settingLabel": "Exigir assinatura digital",
+      "settingHint": "Quando ativado, o relatório deve ser assinado digitalmente pela pessoa que o gera.",
       "modalTitle": "Assinar relatório",
       "instructions": "Clique no botão para abrir o documento em uma nova janela e assiná-lo.",
       "openInTab": "Abrir para assinar",
@@ -7024,7 +7027,8 @@
       "closeWindow": "Fechar janela"
     },
     "signature": {
-      "clear": "[TODO] Clear",
+      "preparing": "Preparando a assinatura…",
+      "clear":"[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

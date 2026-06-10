@@ -34,7 +34,8 @@ interface DesignerWorkspaceProps {
   publishedDatasources?: Datasource[] | null;
   canPublish?: boolean;
   onSaveCanvas: (state: CanvasState, datasources: Datasource[]) => Promise<void>;
-  onPublish?: () => Promise<void>;
+  // Returns the new version string so the toolbar label updates without a reload.
+  onPublish?: () => Promise<string | void>;
   onUnpublish?: () => Promise<void>;
 }
 
@@ -72,6 +73,15 @@ export function DesignerWorkspace({
   const [hoveredElementId, setHoveredElementId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | 'saving'>('saved');
   const [isPublished, setIsPublished] = useState(isPublishedProp);
+  // Locally tracked version so (re)publishing bumps the toolbar label immediately
+  // (the prop is fixed at page load).
+  const [version, setVersion] = useState(templateVersion);
+  // Publish in-flight: `publishing` drives the button UI; `publishingRef` is the
+  // synchronous re-entrancy guard so rapid double/triple clicks can't fire
+  // several publishes (each would create a new version) before the disable
+  // re-render lands.
+  const [publishing, setPublishing] = useState(false);
+  const publishingRef = useRef(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showLineage, setShowLineage] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -163,7 +173,11 @@ export function DesignerWorkspace({
   }, [canvasState, datasources, onSaveCanvas]);
 
   const handlePublish = useCallback(async () => {
-    if (!onPublish) return;
+    // Re-entrancy guard: ignore clicks while a publish is already running, so a
+    // rapid double/triple click bumps the version only ONCE.
+    if (!onPublish || publishingRef.current) return;
+    publishingRef.current = true;
+    setPublishing(true);
     try {
       // The publish snapshot is taken server-side from the DB, so persist the
       // current draft first — otherwise it would snapshot the last saved state
@@ -173,7 +187,8 @@ export function DesignerWorkspace({
         savedStateRef.current = JSON.stringify({ canvasState, datasources });
         setSaveStatus('saved');
       }
-      await onPublish();
+      const newVersion = await onPublish();
+      if (typeof newVersion === 'string') setVersion(newVersion);
       setIsPublished(true);
       // The just-published draft is now the served snapshot → clears the
       // "Publish changes" state immediately.
@@ -186,6 +201,9 @@ export function DesignerWorkspace({
         detail: err instanceof Error ? err.message : t('publishError'),
         sticky: true,
       });
+    } finally {
+      publishingRef.current = false;
+      setPublishing(false);
     }
   }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t]);
 
@@ -268,12 +286,13 @@ export function DesignerWorkspace({
         onPreview={() => setShowPreview((v) => !v)}
         isPublished={isPublished}
         hasUnpublishedChanges={hasUnpublishedChanges}
+        publishing={publishing}
         onPublish={canPublish ? handlePublish : undefined}
         onUnpublish={canPublish ? handleUnpublish : undefined}
         onOpenData={() => setShowDataSidebar(true)}
         saveStatus={saveStatus}
         templateName={templateName}
-        templateVersion={templateVersion}
+        templateVersion={version}
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
       />

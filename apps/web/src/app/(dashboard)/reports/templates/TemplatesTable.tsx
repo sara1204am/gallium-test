@@ -16,6 +16,7 @@ interface TemplateRow {
   id: string;
   name: string;
   slug: string;
+  version: string;
   category: string | null;
   isPublished: boolean;
   lifecycleStatus: string;
@@ -192,7 +193,7 @@ export default function TemplatesTable({ templates }: Props) {
         <thead>
           <tr className="border-b text-left text-xs text-gray-500">
             <th className="py-2 pr-4">{t('columns.name')}</th>
-            <th className="py-2 pr-4">{t('columns.slug')}</th>
+            <th className="py-2 pr-4">{t('columns.version')}</th>
             <th className="py-2 pr-4">{t('columns.category')}</th>
             <th className="py-2 pr-4">{t('columns.status')}</th>
             <th className="py-2 pr-4">{t('columns.updated')}</th>
@@ -206,8 +207,12 @@ export default function TemplatesTable({ templates }: Props) {
             return (
               <tr key={tmpl.id} className="border-b hover:bg-gray-50">
                 <td className="py-2 pr-4 font-medium">{tmpl.name}</td>
-                <td className="py-2 pr-4 font-mono text-xs text-gray-500">{tmpl.slug}</td>
-                <td className="py-2 pr-4 text-xs">{tmpl.category ?? 'â€”'}</td>
+                <td className="py-2 pr-4 text-xs text-gray-600">
+                  <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
+                    v{tmpl.version}
+                  </span>
+                </td>
+                <td className="py-2 pr-4 text-xs">{tmpl.category ?? '—'}</td>
                 <td className="py-2 pr-4">
                   <div className="flex items-center gap-1">
                     <Tag value={t(status.key)} severity={status.severity} rounded icon={status.icon} className="px-2" />

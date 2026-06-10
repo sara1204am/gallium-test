@@ -5974,6 +5974,7 @@
       "columns": {
         "name": "الاسم",
         "slug": "المُعرّف",
+        "version": "الإصدار",
         "category": "الفئة",
         "status": "الحالة",
         "updated": "آخر تحديث",
@@ -6263,10 +6264,11 @@
         "unpublished": "تم إلغاء نشر القالب",
         "unpublishError": "فشل إلغاء النشر",
         "previewHeader": "معاينة",
-        "docusealSignatureOnlyOne": "يُسمح بحقل توقيع DocuSeal واحد فقط لكل قالب.",
+        "docusealSignatureOnlyOne": "يُسمح بحقل توقيع واحد فقط لكل قالب.",
         "datasourceUpdated": "تم تحديث مصدر البيانات — تذكّر الحفظ"
       },
       "toolbar": {
+        "version": "الإصدار",
         "statusSaved": "محفوظ",
         "statusUnsaved": "غير محفوظ",
         "statusSaving": "جارٍ الحفظ...",
@@ -6329,8 +6331,8 @@
         "elementConditionalDesc": "يعرض المحتوى أو يخفيه بناءً على شرط",
         "elementShapeLabel": "شكل",
         "elementShapeDesc": "صندوق أو شريط أو خط أو قطع ناقص",
-        "elementDocusealSignatureLabel": "توقيع DocuSeal",
-        "elementDocusealSignatureDesc": "حقل توقيع إلكتروني (DocuSeal). واحد فقط لكل قالب."
+        "elementDocusealSignatureLabel": "توقيع رقمي",
+        "elementDocusealSignatureDesc": "حقل توقيع إلكتروني. واحد فقط لكل قالب."
       },
       "shortcuts": {
         "title": "اختصارات لوحة المفاتيح",
@@ -6641,7 +6643,7 @@
         "subreportId": "المعرّف: {id}",
         "subreportBackendOnly": "محرك الخادم الخلفي فقط",
         "chartSeriesLabel": "السلسلة",
-        "docusealSignatureLabel": "توقيع DocuSeal",
+        "docusealSignatureLabel": "توقيع رقمي",
         "docusealSignatureHint": "أفلِت حيث يجب أن يوقّع الموقّع",
         "numberPlaceholder": "0"
       },
@@ -6694,6 +6696,7 @@
     },
     "generated": {
       "title": "سجل التقارير المُنشأة",
+      "description": "استعرض كل التقارير التي أنشأتها مؤسستك، مع تفاصيل الحالة والمحرك والتحقق.",
       "allStatuses": "كل الحالات",
       "filterHint": "عرض آخر 25 نتيجة لكل صفحة.",
       "loading": "جارٍ التحميل…",
@@ -7004,8 +7007,8 @@
       "errRefine": "تعذّر على الذكاء الاصطناعي تحسين التخطيط. حاول مرة أخرى."
     },
     "docuseal": {
-      "settingLabel": "طلب توقيع رقمي (DocuSeal)",
-      "settingHint": "عند التفعيل، يؤدي إنشاء هذا التقرير إلى إنشاء طلب توقيع DocuSeal للشخص الذي أنشأه.",
+      "settingLabel": "طلب توقيع رقمي",
+      "settingHint": "عند التفعيل، يجب توقيع التقرير رقميًا من قبل الشخص الذي ينشئه.",
       "modalTitle": "توقيع التقرير",
       "instructions": "انقر على الزر لفتح الوثيقة في نافذة جديدة وتوقيعها.",
       "openInTab": "فتح للتوقيع",
@@ -7024,7 +7027,8 @@
       "closeWindow": "إغلاق النافذة"
     },
     "signature": {
-      "clear": "[TODO] Clear",
+      "preparing": "جارٍ تحضير التوقيع…",
+      "clear":"[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

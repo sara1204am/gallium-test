@@ -45,6 +45,7 @@ import { generateFaviconSizesWorker } from './jobs/generate-favicon-sizes.job';
 import { pushFanoutWorker } from './jobs/push-fanout.job';
 import { redis } from './redis';
 import { prisma } from './prisma';
+import { closeBrowser } from './chromium';
 import { bullBoardRouter } from './bull-board';
 import { libraryExpiryJob } from './scheduler/library-expiry';
 import { libraryOrphanSweepJob } from './scheduler/library-orphan-sweep';
@@ -152,6 +153,8 @@ const shutdown = async (signal: string) => {
     generateFaviconSizesWorker.close(),
     pushFanoutWorker.close(),
   ]);
+  // Workers are drained (no job mid-render) — now tear down the shared Chromium.
+  await closeBrowser();
   wss.close();
   httpServer.close();
   await redis.quit();

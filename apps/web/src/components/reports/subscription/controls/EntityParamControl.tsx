@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AutoComplete, type AutoCompleteCompleteEvent } from 'primereact/autocomplete';
-import { getEntitySource, formatEntityLabel, searchEntity } from '../entity-sources';
+import { getEntitySource, formatEntityLabel, searchEntityCached } from '../entity-sources';
 
 interface EntityRow extends Record<string, unknown> { __label?: string }
 
@@ -27,7 +27,7 @@ export function EntityParamControl({
 
   const complete = async (e: AutoCompleteCompleteEvent) => {
     if (!src) { setSuggestions([]); return; }
-    const rows = await searchEntity(src, e.query);
+    const rows = await searchEntityCached(src, e.query);
     setSuggestions(rows.map((r) => ({ ...r, __label: formatEntityLabel(src.labelTemplate, r) })));
   };
 

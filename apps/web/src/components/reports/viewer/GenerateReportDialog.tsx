@@ -4,7 +4,7 @@ import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import type { Datasource, ParameterDef } from '@ga10/shared';
+import type { Datasource, ParameterDef, SignatureArea } from '@ga10/shared';
 import { ParamsStep } from '@/components/reports/subscription/ParamsStep';
 import { allParamsValid } from '@/components/reports/subscription/param-controls';
 import { useReport } from '@/hooks/use-report';
@@ -36,12 +36,16 @@ interface Props {
 // generated without first publishing or touching the designer.
 export function GenerateReportDialog({ templateId, templateName, visible, onHide }: Props) {
   const t = useTranslations('reports.generate');
+  const ts = useTranslations('reports.signature');
   const [values, setValues] = useState<Record<string, string>>({});
 
   const { data: detail, isLoading } = useQuery({
     queryKey: ['report-template-detail', templateId],
     queryFn: () => fetchTemplateDetail(templateId),
     enabled: visible,
+    // The template's params/datasources rarely change mid-session — keep the
+    // detail fresh for a minute so reopening the dialog doesn't refetch.
+    staleTime: 60_000,
   });
 
   const datasources = (detail?.datasources ?? []).filter(
@@ -73,6 +77,9 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
   const generating = status === 'generating';
 
   const [signOpen, setSignOpen] = useState(false);
+  // Prefetched signature field area so the inline panel opens straight into the
+  // signing UI (no "loading document" step).
+  const [signArea, setSignArea] = useState<SignatureArea | null>(null);
   // One-shot signature gate after a generation completes:
   //   'idle'     → not checked yet (a new generation resets this)
   //   'checking' → signature status request in flight
@@ -101,9 +108,10 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
       try {
         const res = await fetch(`/api/reports/signature/${generatedReportId}`);
         if (cancelled) return;
-        const data = res.ok ? ((await res.json()) as { area: unknown; signed?: boolean }) : null;
+        const data = res.ok ? ((await res.json()) as { area: SignatureArea | null; signed?: boolean }) : null;
         if (cancelled) return;
         if (data?.area != null && data.signed !== true) {
+          setSignArea(data.area);
           setSignOpen(true);
           setSigGate('sign');
         } else {
@@ -156,7 +164,15 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
           />
 
           {error && <p className="text-sm text-red-600">{t('failed')}: {error}</p>}
-          {status === 'done' && downloadUrl && (
+          {/* While we check for / open the signature panel, show a clear loading
+              hint instead of the open-report link (which would imply it's done). */}
+          {status === 'done' && (sigGate === 'checking' || sigGate === 'sign') && (
+            <p className="flex items-center gap-2 text-sm text-gray-600">
+              <i className="pi pi-spin pi-spinner" />
+              {ts('preparing')}
+            </p>
+          )}
+          {status === 'done' && downloadUrl && sigGate === 'open-pdf' && (
             <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 underline">
               {t('open')}
             </a>
@@ -191,6 +207,7 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
         >
           <InlineSignPanel
             generatedReportId={generatedReportId}
+            initialArea={signArea}
             onSigned={(signedUrl) => {
               setSignOpen(false);
               window.open(signedUrl, '_blank', 'noopener,noreferrer');

@@ -5974,6 +5974,7 @@
       "columns": {
         "name": "Nome",
         "slug": "Slug",
+        "version": "Versione",
         "category": "Categoria",
         "status": "Stato",
         "updated": "Aggiornato",
@@ -6263,10 +6264,11 @@
         "unpublished": "Pubblicazione del modello annullata",
         "unpublishError": "Annullamento della pubblicazione non riuscito",
         "previewHeader": "ANTEPRIMA",
-        "docusealSignatureOnlyOne": "È consentito un solo campo di firma DocuSeal per modello.",
+        "docusealSignatureOnlyOne": "È consentito un solo campo di firma per modello.",
         "datasourceUpdated": "Origine dati aggiornata — ricordati di salvare"
       },
       "toolbar": {
+        "version": "Versione",
         "statusSaved": "Salvato",
         "statusUnsaved": "Non salvato",
         "statusSaving": "Salvataggio...",
@@ -6329,8 +6331,8 @@
         "elementConditionalDesc": "Mostra o nasconde il contenuto in base a una condizione",
         "elementShapeLabel": "Forma",
         "elementShapeDesc": "Riquadro, banda, linea o ellisse",
-        "elementDocusealSignatureLabel": "Firma DocuSeal",
-        "elementDocusealSignatureDesc": "Campo di firma elettronica (DocuSeal). Solo uno per modello."
+        "elementDocusealSignatureLabel": "Firma digitale",
+        "elementDocusealSignatureDesc": "Campo di firma elettronica. Solo uno per modello."
       },
       "shortcuts": {
         "title": "Scorciatoie da tastiera",
@@ -6641,7 +6643,7 @@
         "subreportId": "ID: {id}",
         "subreportBackendOnly": "Solo motore backend",
         "chartSeriesLabel": "Serie",
-        "docusealSignatureLabel": "Firma DocuSeal",
+        "docusealSignatureLabel": "Firma digitale",
         "docusealSignatureHint": "Trascina dove deve firmare il firmatario",
         "numberPlaceholder": "0"
       },
@@ -6694,6 +6696,7 @@
     },
     "generated": {
       "title": "Cronologia dei report generati",
+      "description": "Esplora tutti i report generati dalla tua organizzazione, con stato, motore e dettagli di verifica.",
       "allStatuses": "Tutti gli stati",
       "filterHint": "Visualizzazione degli ultimi 25 risultati per pagina.",
       "loading": "Caricamento…",
@@ -7004,8 +7007,8 @@
       "errRefine": "L'IA non è riuscita a perfezionare il layout. Riprova."
     },
     "docuseal": {
-      "settingLabel": "Richiedi firma digitale (DocuSeal)",
-      "settingHint": "Se attivo, la generazione di questo report crea una richiesta di firma DocuSeal per la persona che lo ha generato.",
+      "settingLabel": "Richiedi firma digitale",
+      "settingHint": "Se attivo, il report deve essere firmato digitalmente dalla persona che lo genera.",
       "modalTitle": "Firma report",
       "instructions": "Fai clic sul pulsante per aprire il documento in una nuova finestra e firmarlo.",
       "openInTab": "Apri per firmare",
@@ -7024,7 +7027,8 @@
       "closeWindow": "Chiudi finestra"
     },
     "signature": {
-      "clear": "[TODO] Clear",
+      "preparing": "Preparazione della firma…",
+      "clear":"[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

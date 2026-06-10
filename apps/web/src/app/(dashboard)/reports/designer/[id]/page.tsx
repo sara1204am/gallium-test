@@ -119,12 +119,15 @@ export default async function DesignerPage(props: {
     });
   }
 
-  async function publishTemplate(): Promise<void> {
+  async function publishTemplate(): Promise<string> {
     'use server';
     // Snapshots the current draft into a new integer version (v1, v2 …), bumps
     // the version, and repoints publishedVersionId — end-user generation reads
     // that snapshot, not the live draft. Shared with the templates-list PATCH.
-    await publishTemplateVersion(prisma, { templateId: id, userId: claims?.sub ?? 'system', changelog: 'Published from designer' });
+    // Returns the new version string so the designer can update its label without
+    // a full reload.
+    const { version } = await publishTemplateVersion(prisma, { templateId: id, userId: claims?.sub ?? 'system', changelog: 'Published from designer' });
+    return version;
   }
 
   async function unpublishTemplate(): Promise<void> {

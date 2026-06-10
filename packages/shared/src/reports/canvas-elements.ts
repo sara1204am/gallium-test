@@ -92,21 +92,25 @@ export interface SignatureArea {
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
-/** Translate a placed signature field into a signature field area. Element
- *  coordinates are relative to the page's content box (inset by the margins),
- *  so the on-page position is `margin + element offset`; dividing by the page
- *  box size yields the 0..1 fraction the signing layer expects. */
+/** Translate a placed signature field into a signature field area.
+ *
+ *  Page elements use ABSOLUTE page coordinates and are NOT inset by the page
+ *  margins — this matches the backend HTML renderer (`pageToHtml`), which is the
+ *  engine signed reports always use (the engine selector forces backend when a
+ *  report requires a signature). The renderer draws each element at its raw
+ *  `x`/`y` inside a body box that is pushed down by the reserved header band, so
+ *  the only offset is `headerOffset`. Dividing by the page box size yields the
+ *  0..1 fraction (top-left origin) the signing overlay + embed expect.
+ *
+ *  (Adding the margins here was a bug: it shifted the overlay/embedded signature
+ *  down by margin.top and right by margin.left relative to the printed
+ *  placeholder, so the signature landed below its box.) */
 export function toSignatureArea(placement: SignatureFieldPlacement): SignatureArea {
   const { element, page, pageNumber, headerOffset } = placement;
   const { width, height } = canvasPageSizePx(page);
-  const ml = page.margins?.left ?? 0;
-  const mt = page.margins?.top ?? 0;
   return {
-    x: clamp01((ml + element.x) / width),
-    // Body is offset down by the reserved header band in the renderers, so the
-    // printed placeholder — and therefore the signature field — sits at
-    // headerOffset + element.y.
-    y: clamp01((mt + headerOffset + element.y) / height),
+    x: clamp01(element.x / width),
+    y: clamp01((headerOffset + element.y) / height),
     w: clamp01(element.w / width),
     h: clamp01(element.h / height),
     page: pageNumber,

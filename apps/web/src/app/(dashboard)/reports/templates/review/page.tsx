@@ -33,6 +33,7 @@ export default async function ReviewQueuePage() {
       id: true,
       name: true,
       slug: true,
+      version: true,
       category: true,
       isPublished: true,
       lifecycleStatus: true,

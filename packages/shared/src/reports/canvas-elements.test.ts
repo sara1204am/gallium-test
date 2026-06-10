@@ -93,15 +93,26 @@ describe('canvasPageSizePx', () => {
 });
 
 describe('toSignatureArea', () => {
-  it('translates element coords (offset by margins) into 0..1 page fractions', () => {
+  it('translates absolute element coords (no margin inset) into 0..1 page fractions', () => {
     const p = page([el({ type: 'signature-field', x: 100, y: 200, w: 180, h: 70 })]);
     const placement = findSignatureField(canvas([p]))!;
     const area = toSignatureArea(placement);
-    expect(area.x).toBeCloseTo((36 + 100) / 595.28, 5);
-    expect(area.y).toBeCloseTo((36 + 200) / 841.89, 5);
+    // Elements are absolute page coords — margins are NOT added (matches the
+    // backend renderer the signed PDF is produced by).
+    expect(area.x).toBeCloseTo(100 / 595.28, 5);
+    expect(area.y).toBeCloseTo(200 / 841.89, 5);
     expect(area.w).toBeCloseTo(180 / 595.28, 5);
     expect(area.h).toBeCloseTo(70 / 841.89, 5);
     expect(area.page).toBe(1);
+  });
+
+  it('offsets y by the reserved header band only (not the margins)', () => {
+    const c = canvas([page([el({ type: 'signature-field', x: 0, y: 0, w: 100, h: 40 })])], {
+      header: { enabled: true, height: 50, elements: [] },
+    });
+    const area = toSignatureArea(findSignatureField(c)!);
+    expect(area.x).toBeCloseTo(0, 5); // no margin.left inset
+    expect(area.y).toBeCloseTo(50 / 841.89, 5); // header band, no margin.top
   });
 
   it('clamps fractions into [0, 1]', () => {

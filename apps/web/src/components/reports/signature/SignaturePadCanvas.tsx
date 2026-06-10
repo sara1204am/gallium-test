@@ -46,28 +46,25 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
   }, [width, height]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            padRef.current?.clear();
+            onChangeRef.current('');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+        >
+          <i className="pi pi-eraser text-xs" />
+          {t('clear')}
+        </button>
+      </div>
       <canvas
         ref={canvasRef}
-        style={{
-          width,
-          height,
-          border: '1px solid var(--color-border)',
-          borderRadius: 6,
-          touchAction: 'none',
-          background: '#fff',
-        }}
+        className="rounded-lg border border-gray-300 bg-white"
+        style={{ width, height, touchAction: 'none' }}
       />
-      <button
-        type="button"
-        onClick={() => {
-          padRef.current?.clear();
-          onChangeRef.current('');
-        }}
-        style={{ alignSelf: 'flex-start', fontSize: 12 }}
-      >
-        {t('clear')}
-      </button>
     </div>
   );
 }

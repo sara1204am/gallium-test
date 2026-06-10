@@ -1,130 +1,42 @@
-import crypto from 'node:crypto';
-import forge from 'node-forge';
 import { prisma } from '@/server/prisma';
-import { encryptPrivateKey, decryptPrivateKey } from './crypto-util';
+import {
+  resolveSigningCert as resolveSigningCertShared,
+  type SigningCert,
+  type PkiCertStore,
+} from '@ga10/shared/reports/pki/cert';
 
-// PKCS#12 cert-bag OID, used to read the signer cert out of a P12 bundle.
-const OID_CERT_BAG = '1.2.840.113549.1.12.10.1.3';
+// Cert generation/parsing logic lives in @ga10/shared (shared with the worker).
+// This thin adapter wires the shared resolver to the web app's Prisma client.
+export { generateSelfSignedP12, readP12Meta } from '@ga10/shared/reports/pki/cert';
+export type { SigningCert } from '@ga10/shared/reports/pki/cert';
 
-const FIVE_YEARS_MS = 5 * 365.25 * 24 * 3600 * 1000;
+// Prisma-backed store for the persisted dev (self-signed) signing cert.
+const store: PkiCertStore = {
+  async findActiveCert() {
+    const c = await prisma.pkiCertificate.findFirst({
+      where: { type: 'org-signing', status: 'ACTIVE', validTo: { gt: new Date() } },
+    });
+    return c
+      ? { encryptedPrivateKey: c.encryptedPrivateKey, serialNumber: c.serialNumber, commonName: c.commonName }
+      : null;
+  },
+  async persistCert(row) {
+    await prisma.pkiCertificate.create({
+      data: {
+        type: 'org-signing',
+        commonName: row.commonName,
+        certificate: '',
+        encryptedPrivateKey: row.encryptedPrivateKey,
+        serialNumber: row.serialNumber,
+        validFrom: row.validFrom,
+        validTo: row.validTo,
+        status: 'ACTIVE',
+      },
+    });
+  },
+};
 
-export interface SigningCert {
-  p12: Buffer;
-  passphrase: string;
-  serialNumber: string;
-  commonName: string;
-}
-
-function orgName(): string {
-  return process.env.PKI_ORG_NAME ?? 'Gallium-10';
-}
-
-/**
- * Generate a self-signed RSA-2048 signing certificate bundled as a P12 (3DES, 5y validity).
- * Used for the dev fallback when no organization P12 is provided via env.
- */
-export function generateSelfSignedP12(commonName: string, passphrase: string): SigningCert {
-  const keyPair = forge.pki.rsa.generateKeyPair({ bits: 2048 });
-
-  const cert = forge.pki.createCertificate();
-  cert.publicKey = keyPair.publicKey;
-  const serialNumber = crypto.randomBytes(16).toString('hex');
-  cert.serialNumber = serialNumber;
-
-  const now = new Date();
-  cert.validity.notBefore = now;
-  cert.validity.notAfter = new Date(now.getTime() + FIVE_YEARS_MS);
-
-  const attrs = [
-    { name: 'commonName', value: commonName },
-    { name: 'organizationName', value: orgName() },
-  ];
-  cert.setSubject(attrs);
-  cert.setIssuer(attrs);
-  cert.setExtensions([
-    { name: 'basicConstraints', cA: false, critical: true },
-    { name: 'keyUsage', digitalSignature: true, nonRepudiation: true, critical: true },
-    { name: 'extKeyUsage', emailProtection: true },
-    { name: 'subjectKeyIdentifier' },
-  ]);
-  cert.sign(keyPair.privateKey, forge.md.sha256.create());
-
-  const p12Asn1 = forge.pkcs12.toPkcs12Asn1(keyPair.privateKey, [cert], passphrase, {
-    algorithm: '3des',
-  });
-  const p12Der = forge.asn1.toDer(p12Asn1).getBytes();
-  const p12 = Buffer.from(p12Der, 'binary');
-
-  return { p12, passphrase, serialNumber, commonName };
-}
-
-/** Parse a P12 and read the serial number + common name of its first certificate. */
-export function readP12Meta(
-  p12: Buffer,
-  passphrase: string,
-): { serialNumber: string; commonName: string; validTo: Date } {
-  const asn1 = forge.asn1.fromDer(p12.toString('binary'));
-  const parsed = forge.pkcs12.pkcs12FromAsn1(asn1, passphrase);
-  const certBags = parsed.getBags({ bagType: OID_CERT_BAG })[OID_CERT_BAG] ?? [];
-  const cert = certBags[0]?.cert;
-  if (!cert) throw new Error('readP12Meta: no certificate found in P12 bundle');
-  const cnField = cert.subject.getField('CN');
-  const commonName =
-    typeof cnField?.value === 'string' && cnField.value ? cnField.value : 'Gallium-10 Signer';
-  return { serialNumber: cert.serialNumber, commonName, validTo: cert.validity.notAfter };
-}
-
-/**
- * Resolve the organization signing certificate.
- *
- * - Production: read the P12 from `SIGNING_P12_BASE64` (+ `SIGNING_P12_PASSPHRASE`).
- * - Development: reuse a persisted self-signed `org-signing` certificate, or generate and
- *   persist one (encrypted with `PKI_PASSPHRASE`) on first use.
- */
-export async function resolveSigningCert(): Promise<SigningCert> {
-  const envP12 = process.env.SIGNING_P12_BASE64;
-  if (envP12) {
-    const p12 = Buffer.from(envP12, 'base64');
-    const passphrase = process.env.SIGNING_P12_PASSPHRASE ?? '';
-    const { serialNumber, commonName, validTo } = readP12Meta(p12, passphrase);
-    if (validTo.getTime() < Date.now()) {
-      throw new Error('SIGNING_P12 certificate has expired');
-    }
-    return { p12, passphrase, serialNumber, commonName };
-  }
-
-  const passphrase = process.env.PKI_PASSPHRASE;
-  if (!passphrase) throw new Error('PKI_PASSPHRASE env var is not set');
-
-  // Only reuse a non-expired active cert; an expired one is skipped so a fresh
-  // self-signed P12 is generated below (parity with the old expiry enforcement).
-  const existing = await prisma.pkiCertificate.findFirst({
-    where: { type: 'org-signing', status: 'ACTIVE', validTo: { gt: new Date() } },
-  });
-  if (existing) {
-    const p12 = decryptPrivateKey(existing.encryptedPrivateKey, passphrase);
-    return {
-      p12,
-      passphrase,
-      serialNumber: existing.serialNumber,
-      commonName: existing.commonName,
-    };
-  }
-
-  const signing = generateSelfSignedP12(`${orgName()} Dev Signer`, passphrase);
-  const now = new Date();
-  await prisma.pkiCertificate.create({
-    data: {
-      type: 'org-signing',
-      commonName: signing.commonName,
-      certificate: '',
-      encryptedPrivateKey: encryptPrivateKey(signing.p12, passphrase),
-      serialNumber: signing.serialNumber,
-      validFrom: now,
-      validTo: new Date(now.getTime() + FIVE_YEARS_MS),
-      status: 'ACTIVE',
-    },
-  });
-
-  return signing;
+/** Resolve the org signing cert (env P12 in prod, persisted self-signed in dev). */
+export function resolveSigningCert(): Promise<SigningCert> {
+  return resolveSigningCertShared(store);
 }

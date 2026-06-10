@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq';
 import crypto from 'node:crypto';
-import puppeteer from 'puppeteer';
+import { withPage } from '../chromium';
 import { renderCanvasHtml, findSignatureField, canvasPageSizePx } from '@ga10/shared';
 import type { CanvasState } from '@ga10/shared';
 import { redis } from '../redis';
@@ -8,8 +8,8 @@ import { logger } from '../logger';
 import { hub } from '../ws/hub';
 import { prisma } from '../prisma';
 import { putFile } from '../storage';
-import { env } from '../env';
 import { renderCanvasDocx } from './report-docx-renderer';
+import { signGeneratedReportPdf } from './sign-report-pki';
 
 // Mirrors ReportJobData from apps/web/src/server/queues/report-generate.queue.ts.
 // Kept local so the worker has no cross-app import path dependency.
@@ -99,15 +99,9 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
         const html = renderCanvasHtml(canvas, resolvedData);
         await job.updateProgress(25);
 
-        const browser = await puppeteer.launch({
-          headless: true,
-          args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
-          executablePath: env.CHROMIUM_PATH,
-          timeout: env.REPORT_JOB_TIMEOUT_MS,
-        });
-
-        try {
-          const page = await browser.newPage();
+        // Render on the shared (warm) Chromium — a fresh page per job, no
+        // per-job browser launch (see ../chromium).
+        fileBuffer = await withPage(async (page) => {
           await page.setContent(html, { waitUntil: 'load' });
           await job.updateProgress(60);
 
@@ -126,12 +120,10 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
             height: `${pageBox.height}px`,
             printBackground: true,
           });
-          fileBuffer = Buffer.from(pdfBuffer);
-          contentType = 'application/pdf';
-          extension = 'pdf';
-        } finally {
-          await browser.close();
-        }
+          return Buffer.from(pdfBuffer);
+        });
+        contentType = 'application/pdf';
+        extension = 'pdf';
       }
 
       await job.updateProgress(75);
@@ -147,34 +139,17 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
       // Digital signing is PDF-only (the internal signer embeds a PAdES signature
       // into the PDF). DOCX output is therefore never signed.
       if (eff.requiresSignature && extension === 'pdf') {
-        const appUrl = env.NEXT_PUBLIC_APP_URL || 'http://localhost:3650';
-        const signUrl = `${appUrl}/api/reports/internal/sign`;
-        logger.info({ jobId: job.id, signUrl }, 'Requesting digital signature from web internal API');
-
-        const res = await fetch(signUrl, {
-          method: 'POST',
-          body: new Uint8Array(fileBuffer),
-          headers: {
-            'x-internal-secret': env.INTERNAL_API_SECRET || '',
-            'x-user-id': userId,
-            'x-generated-report-id': generatedReportId,
-            'x-reason': eff.signatureReason || 'Report certification',
-            'Content-Type': 'application/pdf',
-          },
+        // Sign in-process (no HTTP hop to the web app) — same shared PKI signer.
+        logger.info({ jobId: job.id, generatedReportId }, 'report-generate: signing PDF in-process');
+        const signed = await signGeneratedReportPdf(fileBuffer, {
+          userId,
+          generatedReportId,
+          reason: eff.signatureReason || 'Report certification',
         });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Failed to sign PDF (status ${res.status}): ${errText}`);
-        }
-
-        const signedArrayBuffer = await res.arrayBuffer();
-        fileBuffer = Buffer.from(signedArrayBuffer);
-
-        // Use the signer's hash (over the signed bytes) rather than recomputing,
-        // so GeneratedReport.hash === SignatureAuditLog.documentHash.
-        const signatureHash = res.headers.get('x-signature-hash');
-        hash = signatureHash ?? crypto.createHash('sha256').update(fileBuffer).digest('hex');
+        // The signer's hash is over the signed bytes, so GeneratedReport.hash ===
+        // SignatureAuditLog.documentHash.
+        fileBuffer = signed.signedPdf;
+        hash = signed.hash;
         signedAt = new Date();
         signerUserId = userId;
       } else {

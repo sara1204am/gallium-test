@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'bullmq';
-import puppeteer from 'puppeteer';
+import { withPage } from '../chromium';
 import {
   GetObjectCommand,
   PutObjectCommand,
@@ -175,24 +175,21 @@ export const bugReportPdfWorker = new Worker<BugReportPdfJobData>(
 
     await job.updateProgress(30);
 
-    let browser: Awaited<ReturnType<typeof puppeteer.launch>> | undefined;
     try {
-      browser = await puppeteer.launch({
-        headless: true,
-        executablePath: process.env.CHROMIUM_PATH ?? undefined,
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+      // Render on the shared (warm) Chromium — a fresh page per job, no per-job
+      // browser launch (see ../chromium).
+      const pdfBuffer = await withPage(async (page) => {
+        await page.setContent(html, { waitUntil: 'load', timeout: 30_000 });
+        await job.updateProgress(60);
+        return Buffer.from(
+          await page.pdf({
+            format: 'A4',
+            landscape: type === 'list',
+            printBackground: true,
+            margin: { top: '15mm', bottom: '15mm', left: '15mm', right: '15mm' },
+          }),
+        );
       });
-      const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'load', timeout: 30_000 });
-      await job.updateProgress(60);
-      const pdfBuffer = await page.pdf({
-        format: 'A4',
-        landscape: type === 'list',
-        printBackground: true,
-        margin: { top: '15mm', bottom: '15mm', left: '15mm', right: '15mm' },
-      });
-      await browser.close();
-      browser = undefined;
       await job.updateProgress(80);
 
       const timestamp = Date.now();
@@ -215,8 +212,6 @@ export const bugReportPdfWorker = new Worker<BugReportPdfJobData>(
     } catch (err) {
       logger.error({ err }, 'bug-report-pdf: failed');
       throw err;
-    } finally {
-      if (browser) await browser.close().catch(() => undefined);
     }
   },
   { connection: redis, concurrency: 1 },

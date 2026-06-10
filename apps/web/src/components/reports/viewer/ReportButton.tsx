@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { useReport } from '@/hooks/use-report';
 import { InlineSignPanel } from '@/components/reports/signature/InlineSignPanel';
-import type { ReportEngine, ReportOutput } from '@ga10/shared';
+import type { ReportEngine, ReportOutput, SignatureArea } from '@ga10/shared';
 
 interface ReportButtonProps {
   templateId?: string;
@@ -29,6 +30,7 @@ export function ReportButton({
   onGenerated,
   onError,
 }: ReportButtonProps) {
+  const ts = useTranslations('reports.signature');
   const { generate, status, progress, downloadUrl, error, generatedReportId } = useReport({
     templateId,
     reportSlug,
@@ -38,6 +40,9 @@ export function ReportButton({
   });
 
   const [signOpen, setSignOpen] = useState(false);
+  // The resolved signature field area, prefetched here so the inline panel can
+  // open straight into the signing UI (no "loading document" step).
+  const [signArea, setSignArea] = useState<SignatureArea | null>(null);
   // Signature gate: decides whether the done-handler (onGenerated / auto-open
   // PDF) may fire. A report needs an interactive signature when its status has a
   // resolved field `area` and is not yet `signed` — there is no ReportSignature
@@ -66,10 +71,11 @@ export function ReportButton({
         const res = await fetch(`/api/reports/signature/${generatedReportId}`);
         if (cancelled) return;
         const data = res.ok
-          ? ((await res.json()) as { area: unknown; signed?: boolean })
+          ? ((await res.json()) as { area: SignatureArea | null; signed?: boolean })
           : null;
         if (cancelled) return;
         if (data?.area != null && data.signed !== true) {
+          setSignArea(data.area);
           setSignOpen(true);
           setSigGate('sign');
         } else {
@@ -104,14 +110,18 @@ export function ReportButton({
 
   const isLoading = status === 'generating';
   const progressLabel = progress !== null ? ` ${progress}%` : '';
+  // After generation, while we check for / open the signature panel, keep the
+  // button in a loading state with a "preparing signature" label so the gap
+  // before the sign window appears has clear feedback.
+  const preparing = status === 'done' && (sigGate === 'checking' || sigGate === 'sign');
 
   return (
     <>
       <Button
-        label={isLoading ? `${label}${progressLabel}` : label}
-        icon={isLoading ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'}
-        loading={isLoading}
-        disabled={isLoading}
+        label={isLoading ? `${label}${progressLabel}` : preparing ? ts('preparing') : label}
+        icon={isLoading || preparing ? 'pi pi-spin pi-spinner' : 'pi pi-file-pdf'}
+        loading={isLoading || preparing}
+        disabled={isLoading || preparing}
         onClick={() => void generate()}
       />
       {generatedReportId && (
@@ -128,6 +138,7 @@ export function ReportButton({
           <InlineSignPanel
             generatedReportId={generatedReportId}
             signerName={signerName}
+            initialArea={signArea}
             onSigned={(signedUrl) => {
               setSignOpen(false);
               if (onGenerated) {

@@ -22,6 +22,8 @@ interface DesignerToolbarProps {
   isPublished?: boolean;
   /** Published, but the live draft has diverged from the served snapshot. */
   hasUnpublishedChanges?: boolean;
+  /** A publish is in flight — disables the publish buttons to block double-clicks. */
+  publishing?: boolean;
   onPublish?: () => void;
   onUnpublish?: () => void;
   onOpenData?: () => void;
@@ -205,6 +207,7 @@ export function DesignerToolbar({
   onPreview,
   isPublished = false,
   hasUnpublishedChanges = false,
+  publishing = false,
   onPublish,
   onUnpublish,
   onOpenData,
@@ -284,8 +287,20 @@ export function DesignerToolbar({
           {templateName}
         </span>
         {templateVersion && (
-          <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            &nbsp;/ {templateVersion}
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: 'var(--color-text-secondary)',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              marginLeft: 8,
+              padding: '1px 8px',
+              borderRadius: 99,
+              background: 'var(--color-surface-secondary, #f3f4f6)',
+            }}
+          >
+            {tt('version')}: {templateVersion}
           </span>
         )}
         <span style={{ flexShrink: 0, marginLeft: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -521,6 +536,8 @@ export function DesignerToolbar({
               icon="pi pi-send"
               size="small"
               severity="success"
+              loading={publishing}
+              disabled={publishing}
               style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
               tooltip={tt('publishTooltip')}
               tooltipOptions={{ position: 'left' }}
@@ -534,6 +551,8 @@ export function DesignerToolbar({
                 icon="pi pi-cloud-upload"
                 size="small"
                 severity="warning"
+                loading={publishing}
+                disabled={publishing}
                 style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
                 tooltip={tt('publishChangesTooltip')}
                 tooltipOptions={{ position: 'left' }}

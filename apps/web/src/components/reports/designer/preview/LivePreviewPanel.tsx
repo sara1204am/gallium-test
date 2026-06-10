@@ -1,8 +1,8 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { applyCalcColumns, type CanvasState, type CanvasElement, type Datasource, type ParameterDef } from '@ga10/shared';
+import { applyCalcColumns, type CanvasState, type Datasource, type ParameterDef } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
 import { ParamControl } from '../../subscription/controls/ParamControl';
 import { getCsrfToken } from '@/lib/api/client';
@@ -34,14 +34,14 @@ function withFirstDsAlias(data: Record<string, unknown[]>, datasources: Datasour
 
 // ─── Mock data (brief §18: datos de ejemplo configurados en el datasource) ────
 
-function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Record<string, unknown[]> {
+// Takes the (deduped) datasource ids referenced by the page, NOT the elements,
+// so the (potentially expensive) mock build only re-runs when the referenced
+// datasource set or the datasources change — not on every element move/edit.
+function buildMockData(dsIds: string[], datasources: Datasource[]): Record<string, unknown[]> {
   const data: Record<string, unknown[]> = {};
   const dsMap = new Map(datasources.map((d) => [d.id, d]));
 
-  for (const el of elements) {
-    const dsId = el.props['datasourceId'] as string | undefined;
-    if (!dsId) continue;
-
+  for (const dsId of dsIds) {
     const ds = resolveDsConfig(dsId, dsMap, datasources);
     if (!ds || ds.id in data) continue;
 
@@ -60,7 +60,7 @@ function buildMockData(elements: CanvasElement[], datasources: Datasource[]): Re
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function collectDatasourcesByType(
-  elements: CanvasElement[],
+  dsIds: string[],
   datasources: Datasource[],
 ): { paramDatasources: Datasource[]; prismaQueryDatasources: Datasource[]; externalDatasources: Datasource[] } {
   const dsMap = new Map(datasources.map((d) => [d.id, d]));
@@ -68,9 +68,7 @@ function collectDatasourcesByType(
   const paramDatasources: Datasource[] = [];
   const prismaQueryDatasources: Datasource[] = [];
   const externalDatasources: Datasource[] = [];
-  for (const el of elements) {
-    const rawId = el.props['datasourceId'] as string | undefined;
-    if (!rawId) continue;
+  for (const rawId of dsIds) {
     const ds = resolveDsConfig(rawId, dsMap, datasources);
     if (!ds || seen.has(ds.id)) continue;
     seen.add(ds.id);
@@ -219,6 +217,20 @@ interface LivePreviewPanelProps {
   datasources?: Datasource[];
 }
 
+// Module-level cache for the whitelisted-query defs (/api/reports/queries). They
+// are near-static, so cache the in-flight promise for a few minutes — this dedupes
+// concurrent callers and avoids a refetch every time the preview panel reopens.
+let queriesDefsCache: { at: number; promise: Promise<{ queries: { key: string; params?: ParameterDef[] }[] }> } | null = null;
+function fetchWhitelistedQueryDefs(): Promise<{ queries: { key: string; params?: ParameterDef[] }[] }> {
+  const now = Date.now();
+  if (queriesDefsCache && now - queriesDefsCache.at < 5 * 60_000) return queriesDefsCache.promise;
+  const promise = fetch('/api/reports/queries', { credentials: 'include' })
+    .then((r) => (r.ok ? r.json() : { queries: [] }) as Promise<{ queries: { key: string; params?: ParameterDef[] }[] }>)
+    .catch(() => { queriesDefsCache = null; return { queries: [] }; });
+  queriesDefsCache = { at: now, promise };
+  return promise;
+}
+
 function loadPreviewStorage(templateId: string): { dsParams: DsParamState; mode: 'mock' | 'real'; zoom: number } {
   if (typeof window === 'undefined') return { dsParams: {}, mode: 'mock', zoom: 0.5 };
   try {
@@ -245,15 +257,11 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
   useEffect(() => {
     if (!hasInternalDs) return;
     let cancelled = false;
-    const req = fetch('/api/reports/queries', { credentials: 'include' });
-    if (!req || typeof req.then !== 'function') return;
-    void req
-      .then((r) => (r.ok ? r.json() : { queries: [] }) as Promise<{ queries: { key: string; params?: ParameterDef[] }[] }>)
-      .then((d) => {
-        if (cancelled) return;
-        setQueryParamsByKey(Object.fromEntries((d.queries ?? []).map((q) => [q.key, q.params ?? []])));
-      })
-      .catch(() => { /* keep empty — falls back to free key/value */ });
+    // Cached + deduped (module-level, 5-min TTL) — no refetch on every reopen.
+    void fetchWhitelistedQueryDefs().then((d) => {
+      if (cancelled) return;
+      setQueryParamsByKey(Object.fromEntries((d.queries ?? []).map((q) => [q.key, q.params ?? []])));
+    });
     return () => { cancelled = true; };
   }, [hasInternalDs]);
 
@@ -272,11 +280,34 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
   const pageH = (currentPage?.orientation === 'landscape' ? pw! : ph!) * PT_TO_PX;
   const elements = currentPage?.elements ?? [];
 
-  useEffect(() => {
-    if (mode === 'mock') {
-      setResolvedData(buildMockData(elements, datasources));
+  // Stable key of the datasource ids referenced on this page — changes only when
+  // the SET of referenced datasources changes, NOT when elements move/resize. The
+  // mock build + datasource classification memoize on this, so editing the canvas
+  // with the preview open no longer recomputes them on every frame.
+  const referencedKey = useMemo(() => {
+    const seen = new Set<string>();
+    const ids: string[] = [];
+    for (const el of elements) {
+      const id = el.props['datasourceId'] as string | undefined;
+      if (id && !seen.has(id)) { seen.add(id); ids.push(id); }
     }
-  }, [elements, datasources, mode]);
+    return ids.join('|');
+  }, [elements]);
+  const referencedDsIds = useMemo(() => (referencedKey ? referencedKey.split('|') : []), [referencedKey]);
+
+  const mockData = useMemo(() => buildMockData(referencedDsIds, datasources), [referencedDsIds, datasources]);
+  const { paramDatasources, prismaQueryDatasources, externalDatasources } = useMemo(
+    () => collectDatasourcesByType(referencedDsIds, datasources),
+    [referencedDsIds, datasources],
+  );
+  const allPreviewDatasources = useMemo(
+    () => [...paramDatasources, ...prismaQueryDatasources, ...externalDatasources],
+    [paramDatasources, prismaQueryDatasources, externalDatasources],
+  );
+
+  useEffect(() => {
+    if (mode === 'mock') setResolvedData(mockData);
+  }, [mode, mockData]);
 
   // Seed static datasources when switching to real
   useEffect(() => {
@@ -284,9 +315,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
     const base: Record<string, unknown[]> = {};
     const dsMap = new Map(datasources.map((d) => [d.id, d]));
     const seen = new Set<string>();
-    for (const el of elements) {
-      const rawId = el.props['datasourceId'] as string | undefined;
-      if (!rawId) continue;
+    for (const rawId of referencedDsIds) {
       const ds = resolveDsConfig(rawId, dsMap, datasources);
       if (!ds || seen.has(ds.id)) continue;
       seen.add(ds.id);
@@ -296,10 +325,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
       }
     }
     setResolvedData((prev) => withFirstDsAlias({ ...prev, ...base }, datasources));
-  }, [mode, elements, datasources]);
-
-  const { paramDatasources, prismaQueryDatasources, externalDatasources } = collectDatasourcesByType(elements, datasources);
-  const allPreviewDatasources = [...paramDatasources, ...prismaQueryDatasources, ...externalDatasources];
+  }, [mode, referencedDsIds, datasources]);
 
   // Real mode is MANUAL (§18): data is fetched only when the user clicks
   // "Actualizar" (handleFetchAll), never automatically on mode switch. Static
@@ -418,7 +444,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
         (() => {
           const missing = datasources.filter((ds) =>
             ds.type !== 'static' && !ds.sampleData &&
-            elements.some((el) => el.props['datasourceId'] === ds.id)
+            referencedDsIds.includes(ds.id)
           );
           if (missing.length === 0) return null;
           return (
