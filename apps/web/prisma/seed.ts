@@ -1588,6 +1588,9 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   await prisma.portal_invitation.deleteMany({});
   await prisma.portal_emergency_contact.deleteMany({});
   await prisma.beneficiary_form_assignment.deleteMany({});
+  // Redesign: page-wide sticky notes (cascades on beneficiary delete, but wipe
+  // explicitly so a reseed starts clean).
+  await prisma.beneficiary_note.deleteMany({});
   await prisma.beneficiary.deleteMany({});
 
   const SAMPLE_PASSWORD_HASH = await bcrypt.hash('sample', 12);
@@ -1627,6 +1630,11 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   const COUNTRIES = [
     'United States', 'Mexico', 'Spain', 'France', 'Germany',
     'Brazil', 'United Kingdom', 'Nigeria', 'Argentina', 'Colombia',
+  ];
+  // Free-form labels for the redesign Tags column / filter (T1/T2).
+  const BENEFICIARY_TAGS = [
+    'priority', 'scholarship', 'needs-follow-up', 'medical', 'new-intake',
+    'mentorship', 'at-risk', 'graduating', 'transport', 'esl', 'volunteer-family',
   ];
 
   const now = new Date();
@@ -1708,6 +1716,8 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         status: isActive ? 'active' : 'inactive',
         softDelete: false,
         officeId,
+        // Redesign: free-form tags (0–3 each).
+        tags: faker.helpers.arrayElements(BENEFICIARY_TAGS, { min: 0, max: 3 }),
         createdAt: faker.date.recent({ days: 730, refDate: now }),
         lastSyncedAt: faker.datatype.boolean(0.4)
           ? faker.date.recent({ days: 30, refDate: now })
@@ -1717,7 +1727,50 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     });
   }
 
+  // Redesign: page-wide sticky notes for the first 12 students so the Notes
+  // overlay / directory tab has demo content. Authored by Admin Local.
+  const NOTE_COLORS = ['yellow', 'pink', 'blue', 'green', 'purple', 'orange'];
+  const NOTE_BODIES = [
+    'Mentor pairing confirmed. First session booked for next Tuesday after school.',
+    'Guardian prefers contact by SMS, evenings only. Do not call during work hours.',
+    'Scholarship renewal paperwork due end of term — chase the academic transcript.',
+    'Loves science club — flag for the STEM enrichment cohort.',
+    'Needs transport assistance on Fridays. Coordinate with the south route.',
+    'Follow up on the missing medical consent before the next field trip.',
+    'Great progress in reading this term. Share with the family at the next check-in.',
+    'At-risk of disengagement — schedule a wellbeing check-in within two weeks.',
+  ];
+  // `--beneficiary-only` can run before seedAdminUser, so resolve the author
+  // defensively (falls back to null → "System" in the UI).
+  const author = await prisma.user.findUnique({ where: { id: ADMIN_USER_ID }, select: { id: true } });
+  const noteAuthor = author?.id ?? null;
+  const noteRows: Array<{
+    id: string; beneficiaryId: string; body: string; color: string;
+    x: number; y: number; w: number; h: number; zIndex: number; createdBy: string | null;
+  }> = [];
+  for (let i = 1; i <= 12; i++) {
+    const num = String(i).padStart(2, '0');
+    const beneficiaryId = `seed-beneficiary-${num}-000000000000000`;
+    const count = faker.number.int({ min: 2, max: 4 });
+    for (let j = 0; j < count; j++) {
+      noteRows.push({
+        id: `seed-note-${num}-${j}-0000000000000000`.slice(0, 50),
+        beneficiaryId,
+        body: faker.helpers.arrayElement(NOTE_BODIES),
+        color: faker.helpers.arrayElement(NOTE_COLORS),
+        x: 40 + (j % 3) * 250,
+        y: 130 + Math.floor(j / 3) * 200 + j * 24,
+        w: 230,
+        h: 165,
+        zIndex: j + 1,
+        createdBy: noteAuthor,
+      });
+    }
+  }
+  await prisma.beneficiary_note.createMany({ data: noteRows });
+
   console.log('  ✓ Seeded 100 portal beneficiaries — student01–student100@example.com / password: "sample"');
+  console.log(`  ✓ Seeded ${noteRows.length} beneficiary notes across the first 12 students`);
 }
 
 async function seedDemoData() {
@@ -1777,6 +1830,8 @@ async function seedDemoData() {
         cityCt: city,
         status: 'active',
         officeId,
+        // Redesign: a deterministic handful of tags for the list Tags column.
+        tags: i % 3 === 0 ? ['priority', 'mentorship'] : i % 3 === 1 ? ['scholarship'] : [],
         updatedAt: Date.now(),
       },
     });
