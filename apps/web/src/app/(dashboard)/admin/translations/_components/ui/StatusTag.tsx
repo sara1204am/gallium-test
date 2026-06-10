@@ -13,24 +13,27 @@ export type StatusTagValue =
   | 'PENDING'
   | 'IN_PROGRESS';
 
-// Color map copied verbatim from `STATUS_CFG` in tm-components.jsx lines 58–69
-// plus IN_PROGRESS (sync state shown in versions table — same palette as
-// PENDING per the prototype's syncStatus rendering in tm-screen4.jsx).
-const STATUS_CFG: Record<
-  StatusTagValue,
-  { bg: string; text: string; border: string }
-> = {
-  Complete:   { bg: '#ecfdf5', text: '#15803d', border: '#bbf7d0' },
-  Incomplete: { bg: '#fffbeb', text: '#b45309', border: '#fde68a' },
-  Draft:      { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe' },
-  Orphaned:   { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca' },
-  Shared:     { bg: '#f5f3ff', text: '#6d28d9', border: '#ddd6fe' },
-  PUBLISHED:  { bg: '#ecfdf5', text: '#15803d', border: '#bbf7d0' },
-  DRAFT:      { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe' },
-  COMPLETED:  { bg: '#ecfdf5', text: '#15803d', border: '#bbf7d0' },
-  FAILED:     { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca' },
-  PENDING:    { bg: '#f9fafb', text: '#6b7280', border: '#e5e7eb' },
-  IN_PROGRESS:{ bg: '#f9fafb', text: '#6b7280', border: '#e5e7eb' },
+// Token-based palette + label, aligned to the prototype `StatusTag` (ui.jsx
+// lines 86–108): a rounded pill (radius 99) with a 6px leading dot in the
+// status colour. Same colour means the same thing everywhere (spec §3.5.3):
+//   complete/published  → success
+//   incomplete/draft    → warning
+//   orphaned            → text-2 on border-light
+//   needsReview/shared  → ai (shared is being removed; kept for back-compat)
+//   failed              → danger
+//   pending/in-progress → text-2 on border-light (sync states in Versions)
+const STATUS_CFG: Record<StatusTagValue, { c: string; bg: string; label: string }> = {
+  Complete: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', label: 'Complete' },
+  Incomplete: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Incomplete' },
+  Draft: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Draft' },
+  Orphaned: { c: 'var(--tm-text-2)', bg: 'var(--tm-border-light)', label: 'Orphaned' },
+  Shared: { c: 'var(--tm-ai)', bg: 'var(--tm-ai-light)', label: 'Shared' },
+  PUBLISHED: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', label: 'Published' },
+  DRAFT: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Draft' },
+  COMPLETED: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', label: 'Completed' },
+  FAILED: { c: 'var(--tm-danger)', bg: 'var(--tm-danger-light)', label: 'Failed' },
+  PENDING: { c: 'var(--tm-text-2)', bg: 'var(--tm-border-light)', label: 'Pending' },
+  IN_PROGRESS: { c: 'var(--tm-text-2)', bg: 'var(--tm-border-light)', label: 'In progress' },
 };
 
 export interface StatusTagProps {
@@ -43,18 +46,21 @@ export function StatusTag({ status, small = false }: StatusTagProps) {
   const style: CSSProperties = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: 4,
-    padding: small ? '1px 6px' : '2px 8px',
-    borderRadius: 4,
-    fontSize: small ? 10 : 11,
+    gap: 5,
+    padding: small ? '2px 8px' : '3px 9px',
+    borderRadius: 99,
+    fontSize: small ? 11 : 11.5,
     fontWeight: 600,
-    letterSpacing: '0.03em',
-    textTransform: 'uppercase',
+    letterSpacing: '0.01em',
     background: cfg.bg,
-    color: cfg.text,
-    border: `1px solid ${cfg.border}`,
+    color: cfg.c,
     whiteSpace: 'nowrap',
     fontFamily: 'var(--tm-font)',
   };
-  return <span style={style}>{status}</span>;
+  return (
+    <span style={style}>
+      <span aria-hidden style={{ width: 6, height: 6, borderRadius: 99, background: cfg.c }} />
+      {cfg.label}
+    </span>
+  );
 }
