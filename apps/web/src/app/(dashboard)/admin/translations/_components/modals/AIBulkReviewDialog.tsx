@@ -142,12 +142,19 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
       modal
       dismissableMask
     >
-      {loading && (
-        <div style={{ padding: 24, color: 'var(--tm-text-3)' }}>Loading…</div>
-      )}
+      {loading && <div style={{ padding: 24, color: 'var(--tm-text-3)' }}>Loading…</div>}
       {!loading && batch && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 10,
+              alignItems: 'center',
+              padding: '12px 14px',
+              background: 'var(--tm-ai-tint)',
+              borderRadius: 11,
+            }}
+          >
             <AIBadge />
             <span style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>
               {batch.items.length} translations generated · {selected.length} selected
@@ -192,7 +199,9 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
               header="Key"
               field="keyPath"
               body={(row: AIBulkReviewItem) => (
-                <code style={{ fontFamily: 'var(--tm-mono)', fontSize: 11, color: 'var(--tm-text-2)' }}>
+                <code
+                  style={{ fontFamily: 'var(--tm-mono)', fontSize: 11, color: 'var(--tm-text-2)' }}
+                >
                   {row.keyPath}
                 </code>
               )}
@@ -213,12 +222,25 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
               style={{ width: 130 }}
             />
           </DataTable>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              paddingTop: 14,
+              borderTop: '1px solid var(--tm-border)',
+            }}
+          >
+            <span style={{ fontSize: 12.5, color: 'var(--tm-text-3)' }}>
+              {selected.length} of {batch.items.length} selected
+            </span>
+            <div style={{ flex: 1 }} />
             <Btn variant="ghost" onClick={onClose}>
               Cancel
             </Btn>
             <Btn
-              variant="primary"
+              variant="ai"
+              icon="check"
               loading={applying}
               disabled={selected.length === 0}
               onClick={() => void handleApply()}

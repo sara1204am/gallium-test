@@ -5,11 +5,10 @@
  * `job.data.kind`:
  *   - post-publish-sync   (Phase 2) — writes apps/web/messages/*.json
  *   - generate-translations — AI batch generation, stages in Redis for review
- *   - detect-shared       — AI shared-key detection (near-identical + semantic)
  *   - apply-bulk-review   — persist approved subset from a generate batch
- *   - check-placeholders  — AI placeholder-integrity audit
- *   - check-tone          — AI tone-consistency audit per lang
- *   - run-all-checks      — fan-out (placeholders + tone per lang + lengths + glossary)
+ *   - check-placeholders  — AI placeholder-integrity audit (notification only)
+ *   - check-tone          — AI tone-consistency audit per lang (Redis cache)
+ *   - run-all-checks      — fan-out (placeholders + tone per lang + lengths)
  *
  * Producer: apps/web/src/server/queues/translation-ai.queue.ts.
  *
@@ -17,7 +16,6 @@
  * possible — jobIds are derived from `batchId` / `versionId`.
  */
 import { Worker, type Job } from 'bullmq';
-import { Prisma } from '@prisma/client';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,44 +30,56 @@ const MESSAGES_DIR = join(dirname(__filename), '..', '..', '..', 'web', 'message
 
 // Redis keys mirror apps/web/src/server/services/translations/ai/bulk-review-store.ts
 const BULK_REVIEW_PREFIX = 'tm:bulk-review:';
-const SHARED_CANDIDATES_PREFIX = 'tm:shared-candidates:';
 const TONE_CACHE_PREFIX = 'tm:tone:';
-const GLOSSARY_BUILD_PREFIX = 'tm:glossary-build:';
 const BULK_REVIEW_TTL_SEC = 30 * 60;
-const SHARED_CANDIDATES_TTL_SEC = 60 * 60;
 const TONE_CACHE_TTL_SEC = 60 * 60;
-const GLOSSARY_BUILD_TTL_SEC = 30 * 60;
+
+// Mirrors apps/web/src/server/services/translations/ai/ai-thresholds.ts —
+// keep in sync. AI values below this confidence are flagged `needsReview`.
+const LOW_CONFIDENCE_THRESHOLD = 0.85;
 
 // ─── Job data union (mirrors producer) ──────────────────────────────────────
 
-interface PostPublishSyncData { kind: 'post-publish-sync'; versionId: string }
+interface PostPublishSyncData {
+  kind: 'post-publish-sync';
+  versionId: string;
+}
 interface GenerateTranslationsData {
   kind: 'generate-translations';
   batchId: string;
   pairs: Array<{ keyId: string; targetLang: string }>;
   userId: string;
 }
-interface DetectSharedData { kind: 'detect-shared'; batchId: string; userId: string }
 interface ApplyBulkReviewData {
   kind: 'apply-bulk-review';
   batchId: string;
   approvedIds: string[];
   userId: string;
 }
-interface CheckPlaceholdersData { kind: 'check-placeholders'; batchId: string; userId: string }
-interface CheckToneData { kind: 'check-tone'; batchId: string; lang: string; userId: string }
-interface RunAllChecksData { kind: 'run-all-checks'; batchId: string; userId: string }
-interface GlossaryAiBuildData { kind: 'glossary-ai-build'; batchId: string; userId: string }
+interface CheckPlaceholdersData {
+  kind: 'check-placeholders';
+  batchId: string;
+  userId: string;
+}
+interface CheckToneData {
+  kind: 'check-tone';
+  batchId: string;
+  lang: string;
+  userId: string;
+}
+interface RunAllChecksData {
+  kind: 'run-all-checks';
+  batchId: string;
+  userId: string;
+}
 
 type TranslationAiJobData =
   | PostPublishSyncData
   | GenerateTranslationsData
-  | DetectSharedData
   | ApplyBulkReviewData
   | CheckPlaceholdersData
   | CheckToneData
-  | RunAllChecksData
-  | GlossaryAiBuildData;
+  | RunAllChecksData;
 
 // ─── unflatten (mirrors apps/web/src/lib/utils/unflatten-keys.ts) ───────────
 type NestedMessages = { [key: string]: string | NestedMessages | string[] };
@@ -159,7 +169,11 @@ async function handlePostPublishSync(data: PostPublishSyncData): Promise<void> {
 
 // ─── generate-translations handler ──────────────────────────────────────────
 
-interface GenerateRaw { translation: string; confidence: number; notes: string }
+interface GenerateRaw {
+  translation: string;
+  confidence: number;
+  notes: string;
+}
 
 function buildTranslatePrompt(input: {
   keyPath: string;
@@ -168,31 +182,14 @@ function buildTranslatePrompt(input: {
   sourceLang: string;
   targetLang: string;
   appContext: string;
-  glossary?: Array<{ term: string; translation: string; isMandatory: boolean }>;
 }): { system: string; user: string } {
   const ctx = input.appContext.trim() ? `\n\nProject context:\n${input.appContext.trim()}` : '';
-  const glossary = (() => {
-    if (!input.glossary || input.glossary.length === 0) return '';
-    const mandatory = input.glossary.filter((g) => g.isMandatory);
-    const optional = input.glossary.filter((g) => !g.isMandatory);
-    const lines: string[] = ['\n\nApproved glossary:'];
-    if (mandatory.length > 0) {
-      lines.push('MANDATORY (use these exact translations):');
-      for (const g of mandatory) lines.push(`- "${g.term}" → "${g.translation}"`);
-    }
-    if (optional.length > 0) {
-      lines.push('RECOMMENDED:');
-      for (const g of optional) lines.push(`- "${g.term}" → "${g.translation}"`);
-    }
-    return lines.join('\n');
-  })();
   return {
     system: [
       'You are an expert UI translator for web applications.',
       'Translate the source value into the target language while preserving placeholders such as {name}, HTML tags, and the tone implied by the keyPath.',
       'Reply ONLY with a single JSON object. Schema: { "translation": string, "confidence": number /* 0-1 */, "notes": string }',
       ctx,
-      glossary,
     ].join('\n'),
     user: [
       `keyPath: ${input.keyPath}`,
@@ -200,24 +197,10 @@ function buildTranslatePrompt(input: {
       `source language: ${input.sourceLang}`,
       `target language: ${input.targetLang}`,
       `source value: ${input.sourceValue}`,
-    ].filter(Boolean).join('\n'),
+    ]
+      .filter(Boolean)
+      .join('\n'),
   };
-}
-
-async function loadGlossaryForLang(
-  langCode: string,
-): Promise<Array<{ term: string; translation: string; isMandatory: boolean }>> {
-  const entries = await prisma.translation_glossary_entry.findMany({
-    include: { translations: { include: { language: true } } },
-  });
-  if (entries.length === 0) return [];
-  const out: Array<{ term: string; translation: string; isMandatory: boolean }> = [];
-  for (const e of entries) {
-    const t = e.translations.find((tr) => tr.language.code === langCode);
-    if (!t || !t.value.trim()) continue;
-    out.push({ term: e.term, translation: t.value, isMandatory: e.isMandatory });
-  }
-  return out;
 }
 
 async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): Promise<void> {
@@ -229,8 +212,14 @@ async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): P
   }
   const appContext = await getAppContext();
   const items: Array<{
-    id: string; keyId: string; keyPath: string; lang: string; value: string;
-    confidence: number; notes: string; model: string;
+    id: string;
+    keyId: string;
+    keyPath: string;
+    lang: string;
+    value: string;
+    confidence: number;
+    notes: string;
+    model: string;
   }> = [];
 
   let done = 0;
@@ -239,11 +228,16 @@ async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): P
       where: { id: pair.keyId },
       include: { values: { include: { language: true } } },
     });
-    if (!key) { done += 1; continue; }
+    if (!key) {
+      done += 1;
+      continue;
+    }
     const sourceValue = key.values.find((v) => v.languageId === baseLang.id)?.value;
-    if (!sourceValue) { done += 1; continue; }
+    if (!sourceValue) {
+      done += 1;
+      continue;
+    }
     try {
-      const glossary = await loadGlossaryForLang(pair.targetLang);
       const { system, user } = buildTranslatePrompt({
         keyPath: key.keyPath,
         description: key.description ?? null,
@@ -251,7 +245,6 @@ async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): P
         sourceLang: baseLang.code,
         targetLang: pair.targetLang,
         appContext,
-        glossary,
       });
       const out = await callAi<GenerateRaw>({ system, user, maxTokens: 512 });
       if (out.json) {
@@ -295,110 +288,6 @@ async function handleGenerateTranslations(job: Job<GenerateTranslationsData>): P
   });
 }
 
-// ─── detect-shared handler ──────────────────────────────────────────────────
-
-function normalize(s: string): string {
-  return s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[^a-z0-9 ]/g, '');
-}
-
-interface DetectSharedRaw {
-  nearIdentical?: Array<{ value: string; keyPaths: string[]; confidence: number }>;
-  semantic?: Array<{ representative: string; keyPaths: string[]; confidence: number }>;
-}
-
-async function handleDetectShared(job: Job<DetectSharedData>): Promise<void> {
-  const { batchId } = job.data;
-  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
-  if (!baseLang) return;
-  const rows = await prisma.translation_value.findMany({
-    where: { languageId: baseLang.id },
-    include: { key: true },
-  });
-  await job.updateProgress(20);
-
-  // Pass 1 — near-identical via normalize.
-  const byNorm = new Map<string, Array<{ keyPath: string; value: string }>>();
-  for (const r of rows) {
-    if (!r.value) continue;
-    const k = normalize(r.value);
-    const list = byNorm.get(k) ?? [];
-    list.push({ keyPath: r.key.keyPath, value: r.value });
-    byNorm.set(k, list);
-  }
-  const nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }> = [];
-  for (const [, group] of byNorm) {
-    if (group.length < 2) continue;
-    const [first] = group;
-    if (!first) continue;
-    nearIdentical.push({
-      value: first.value,
-      keyPaths: group.map((g) => g.keyPath),
-      confidence: 1.0,
-    });
-  }
-  await job.updateProgress(50);
-
-  // Pass 2 — semantic via AI on representative-deduped corpus (one per cluster
-  // from pass 1, capped at 200 entries to stay within token budget).
-  const semantic: Array<{ representative: string; keyPaths: string[]; confidence: number }> = [];
-  const corpus: Array<{ keyPath: string; value: string }> = [];
-  const seen = new Set<string>();
-  for (const r of rows) {
-    if (!r.value) continue;
-    const k = normalize(r.value);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    corpus.push({ keyPath: r.key.keyPath, value: r.value });
-    if (corpus.length >= 200) break;
-  }
-  if (corpus.length > 1) {
-    try {
-      const appContext = await getAppContext();
-      const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
-      const { text: _text, json } = await callAi<DetectSharedRaw>({
-        system: [
-          'You group translation keys whose source values are semantically equivalent (different wording, same meaning).',
-          'Reply ONLY with a single JSON object. Schema: { "semantic": [{ "representative": string, "keyPaths": string[], "confidence": number }] }',
-          ctx,
-        ].join('\n'),
-        user: corpus.map((v) => `  ${v.keyPath} = ${JSON.stringify(v.value)}`).join('\n'),
-        maxTokens: 2000,
-      });
-      for (const g of json?.semantic ?? []) {
-        if (Array.isArray(g.keyPaths) && g.keyPaths.length > 1) semantic.push(g);
-      }
-    } catch (err) {
-      logger.error({ err }, 'translation-ai: semantic detect-shared failed');
-    }
-  }
-  await job.updateProgress(95);
-
-  await redis.set(
-    SHARED_CANDIDATES_PREFIX + batchId,
-    JSON.stringify({
-      batchId,
-      createdAt: new Date().toISOString(),
-      nearIdentical,
-      semantic,
-    }),
-    'EX',
-    SHARED_CANDIDATES_TTL_SEC,
-  );
-
-  await prisma.translation_notification.create({
-    data: {
-      type: 'SHARED_SUGGESTION',
-      message: `Found ${nearIdentical.length} near-identical and ${semantic.length} semantic groups`,
-      isRead: false,
-      metadata: {
-        batchId,
-        nearIdenticalCount: nearIdentical.length,
-        semanticCount: semantic.length,
-      },
-    },
-  });
-}
-
 // ─── apply-bulk-review handler ──────────────────────────────────────────────
 
 interface BulkReviewBatchShape {
@@ -406,8 +295,14 @@ interface BulkReviewBatchShape {
   createdAt: string;
   createdBy: string;
   items: Array<{
-    id: string; keyId: string; keyPath: string; lang: string; value: string;
-    confidence: number; notes: string; model: string;
+    id: string;
+    keyId: string;
+    keyPath: string;
+    lang: string;
+    value: string;
+    confidence: number;
+    notes: string;
+    model: string;
   }>;
 }
 
@@ -442,7 +337,7 @@ async function handleApplyBulkReview(data: ApplyBulkReviewData): Promise<void> {
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
         update: {
           value: item.value,
@@ -450,7 +345,7 @@ async function handleApplyBulkReview(data: ApplyBulkReviewData): Promise<void> {
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
       });
       await tx.translation_change.create({
@@ -499,9 +394,15 @@ async function handleCheckPlaceholders(job: Job<CheckPlaceholdersData>): Promise
   let done = 0;
   for (const k of keys) {
     const value = k.values[0]?.value;
-    if (!value) { done += 1; continue; }
+    if (!value) {
+      done += 1;
+      continue;
+    }
     // Heuristic skip: already has placeholders.
-    if (/\{[^}]+\}/.test(value)) { done += 1; continue; }
+    if (/\{[^}]+\}/.test(value)) {
+      done += 1;
+      continue;
+    }
     try {
       const out = await callAi<PlaceholderRaw>({
         system: [
@@ -526,20 +427,12 @@ async function handleCheckPlaceholders(job: Job<CheckPlaceholdersData>): Promise
     if (done % 5 === 0) await job.updateProgress(Math.floor((done / keys.length) * 100));
   }
 
-  await prisma.translation_ai_report.create({
-    data: {
-      checkType: 'placeholders',
-      results: { issues },
-      summary: { totalIssues: issues.length, totalAnalyzed: keys.length },
-      ranBy: job.data.userId,
-    },
-  });
   await prisma.translation_notification.create({
     data: {
       type: 'AI_CHECK_DONE',
       message: `Placeholder check complete — ${issues.length} suggestion${issues.length === 1 ? '' : 's'}`,
       isRead: false,
-      metadata: { checkType: 'placeholders', issueCount: issues.length },
+      metadata: { checkType: 'placeholders', issueCount: issues.length, issues },
     },
   });
 }
@@ -574,14 +467,8 @@ async function handleCheckTone(job: Job<CheckToneData>): Promise<void> {
   });
   await job.updateProgress(90);
   const payload = out.json ?? { predominantTone: 'neutral', outliers: [] };
-  await prisma.translation_ai_report.create({
-    data: {
-      checkType: `tone:${lang}`,
-      results: payload as unknown as Prisma.InputJsonValue,
-      summary: { totalIssues: payload.outliers.length, predominantTone: payload.predominantTone },
-      ranBy: job.data.userId,
-    },
-  });
+  // Tone results are surfaced directly via the tone Redis cache (read by the
+  // `check-tone/[lang]` GET → ToneConsistencyDialog); no historical report row.
   await redis.set(
     TONE_CACHE_PREFIX + lang,
     JSON.stringify({ lang, ranAt: new Date().toISOString(), ...payload }),
@@ -620,31 +507,32 @@ async function handleRunAllChecks(job: Job<RunAllChecksData>): Promise<void> {
   await job.updateProgress(40);
 
   // Lengths — synchronous, inline (mirrors web check-lengths.service.ts).
+  let lengthIssueCount = 0;
   const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
   if (baseLang) {
     const keys = await prisma.translation_key.findMany({
       where: { isOrphaned: false },
       include: { values: { include: { language: true } } },
     });
-    const issues: Array<{ keyPath: string; lang: string; ratio: number; severity: 'warn' | 'error' }> = [];
+    const issues: Array<{
+      keyPath: string;
+      lang: string;
+      ratio: number;
+      severity: 'warn' | 'error';
+    }> = [];
     for (const k of keys) {
       const base = k.values.find((v) => v.languageId === baseLang.id);
       if (!base?.value) continue;
       for (const v of k.values) {
         if (v.languageId === baseLang.id || !v.value || !v.language.isActive) continue;
         const ratio = v.value.length / Math.max(1, base.value.length);
-        if (ratio >= 2.0) issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'error' });
-        else if (ratio >= 1.5) issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'warn' });
+        if (ratio >= 2.0)
+          issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'error' });
+        else if (ratio >= 1.5)
+          issues.push({ keyPath: k.keyPath, lang: v.language.code, ratio, severity: 'warn' });
       }
     }
-    await prisma.translation_ai_report.create({
-      data: {
-        checkType: 'lengths',
-        results: { issues },
-        summary: { totalIssues: issues.length },
-        ranBy: job.data.userId,
-      },
-    });
+    lengthIssueCount = issues.length;
   }
   await job.updateProgress(60);
 
@@ -657,7 +545,12 @@ async function handleRunAllChecks(job: Job<RunAllChecksData>): Promise<void> {
     if (!lang) continue;
     try {
       const miniJob: MiniJob<CheckToneData> = {
-        data: { kind: 'check-tone', batchId: job.data.batchId, lang: lang.code, userId: job.data.userId },
+        data: {
+          kind: 'check-tone',
+          batchId: job.data.batchId,
+          lang: lang.code,
+          userId: job.data.userId,
+        },
         updateProgress: noopProgress,
       };
       await handleCheckTone(miniJob as unknown as Job<CheckToneData>);
@@ -672,113 +565,13 @@ async function handleRunAllChecks(job: Job<RunAllChecksData>): Promise<void> {
       type: 'AI_CHECK_DONE',
       message: `All AI checks complete (placeholders + lengths + tone × ${langs.length})`,
       isRead: false,
-      metadata: { checkType: 'run-all-checks', batchId: job.data.batchId },
+      metadata: {
+        checkType: 'run-all-checks',
+        batchId: job.data.batchId,
+        lengthIssueCount,
+      },
     },
   });
-}
-
-// ─── glossary-ai-build handler ──────────────────────────────────────────────
-
-interface GlossaryBuildRaw {
-  candidates: Array<{
-    term: string;
-    description: string;
-    occurrences: string[];
-    translations: Record<string, string>;
-  }>;
-}
-
-function glossarySlug(term: string): string {
-  return term.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
-}
-
-async function handleGlossaryAiBuild(job: Job<GlossaryAiBuildData>): Promise<void> {
-  const baseLang = await prisma.translation_language.findFirst({ where: { isBase: true } });
-  if (!baseLang) return;
-  // Sample the corpus (up to 800 values across all langs) so the model can
-  // suggest terminology rooted in real translations.
-  const sample = await prisma.translation_value.findMany({
-    where: { language: { isActive: true } },
-    include: { key: true, language: true },
-    take: 800,
-    orderBy: { updatedAt: 'desc' },
-  });
-  if (sample.length === 0) return;
-  await job.updateProgress(20);
-
-  // Build per-base-lang corpus, indexed by keyPath → value for sibling lookup.
-  const baseEntries: Array<{ keyPath: string; value: string }> = [];
-  const perLangByKeyPath: Record<string, Record<string, string>> = {};
-  for (const v of sample) {
-    if (!v.value.trim()) continue;
-    if (v.languageId === baseLang.id) {
-      baseEntries.push({ keyPath: v.key.keyPath, value: v.value });
-    }
-    const bucket = (perLangByKeyPath[v.key.keyPath] ??= {});
-    bucket[v.language.code] = v.value;
-  }
-  // Bound the base corpus passed to the model.
-  const trimmed = baseEntries.slice(0, 200);
-  const appContext = await getAppContext();
-  const ctx = appContext.trim() ? `\n\nProject context:\n${appContext.trim()}` : '';
-  const out = await callAi<GlossaryBuildRaw>({
-    system: [
-      'You build a domain glossary from a translation corpus. Extract 8-20',
-      'product-specific terms that appear across multiple keys (nouns, named',
-      'concepts, action verbs unique to the product). Skip generic words like',
-      '"Save", "Cancel", "Yes".',
-      'For each term, suggest a concise developer-facing description (<140',
-      'chars) and list the keyPaths where it appears (sample up to 4).',
-      'Reply ONLY with a JSON object.',
-      'Schema: { "candidates": [{ "term": string, "description": string, "occurrences": string[], "translations": { "<lang>": string } }] }',
-      'Use the base language as the canonical "term" string.',
-      ctx,
-    ].join('\n'),
-    user: `Base language: ${baseLang.code}\n\nCorpus (keyPath = value):\n${trimmed
-      .map((e) => `${e.keyPath} = ${JSON.stringify(e.value)}`)
-      .join('\n')}`,
-    maxTokens: 3000,
-  });
-  await job.updateProgress(80);
-
-  const candidatesRaw = out.json?.candidates ?? [];
-  const finalCandidates = candidatesRaw.slice(0, 30).map((c) => {
-    // Fill missing target-lang translations by scanning the corpus for any
-    // value containing the term (best-effort, no AI round-trip per lang).
-    const translations: Record<string, string> = { ...(c.translations ?? {}) };
-    if (!translations[baseLang.code]) translations[baseLang.code] = c.term;
-    return {
-      id: `gloss:${glossarySlug(c.term)}:${Math.random().toString(36).slice(2, 8)}`,
-      term: c.term,
-      description: c.description ?? '',
-      occurrences: Array.isArray(c.occurrences) ? c.occurrences.slice(0, 6) : [],
-      translations,
-    };
-  });
-
-  const payload = {
-    batchId: job.data.batchId,
-    createdAt: new Date().toISOString(),
-    createdBy: job.data.userId,
-    candidates: finalCandidates,
-  };
-  await redis.set(
-    GLOSSARY_BUILD_PREFIX + job.data.batchId,
-    JSON.stringify(payload),
-    'EX',
-    GLOSSARY_BUILD_TTL_SEC,
-  );
-  await prisma.translation_notification.create({
-    data: {
-      type: 'AI_JOB_DONE',
-      message: `Glossary builder ready — ${finalCandidates.length} candidate term${
-        finalCandidates.length === 1 ? '' : 's'
-      } to review`,
-      isRead: false,
-      metadata: { kind: 'glossary-ai-build', batchId: job.data.batchId, count: finalCandidates.length },
-    },
-  });
-  await job.updateProgress(100);
 }
 
 // ─── Worker ─────────────────────────────────────────────────────────────────
@@ -794,9 +587,6 @@ export const translationAiWorker = new Worker<TranslationAiJobData>(
       case 'generate-translations':
         await handleGenerateTranslations(job as Job<GenerateTranslationsData>);
         return;
-      case 'detect-shared':
-        await handleDetectShared(job as Job<DetectSharedData>);
-        return;
       case 'apply-bulk-review':
         await handleApplyBulkReview(job.data);
         return;
@@ -808,9 +598,6 @@ export const translationAiWorker = new Worker<TranslationAiJobData>(
         return;
       case 'run-all-checks':
         await handleRunAllChecks(job as Job<RunAllChecksData>);
-        return;
-      case 'glossary-ai-build':
-        await handleGlossaryAiBuild(job as Job<GlossaryAiBuildData>);
         return;
       default: {
         const _exhaustive: never = job.data;

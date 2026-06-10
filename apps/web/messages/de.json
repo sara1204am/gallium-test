@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "Konfiguration",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "Lernkarten",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7257,7 +7259,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "Schlüssel gesamt",
+      "statDraftsPending": "Ausstehende Entwürfe",
+      "statAiGenerated": "KI-generiert",
+      "statNeedsReview": "Überprüfung nötig",
+      "overallLabel": "gesamt"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7271,10 +7278,10 @@
       "namespacePlaceholder": "[TODO] Namespace",
       "namespaceAll": "[TODO] All namespaces",
       "statusPlaceholder": "[TODO] Status",
-      "statusAll": "[TODO] All statuses",
+      "statusAll": "Alle",
       "statusComplete": "[TODO] Complete",
       "statusIncomplete": "[TODO] Incomplete",
-      "statusDraft": "[TODO] Draft",
+      "statusDraft": "Entwürfe",
       "statusOrphaned": "[TODO] Orphaned",
       "missingLangPlaceholder": "[TODO] Missing language",
       "missingLangAll": "[TODO] All languages",
@@ -7303,7 +7310,8 @@
         "checkLengthsSub": "[TODO] Runs synchronously",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "Überprüfung nötig"
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -7327,7 +7335,8 @@
       "codeCopied": "Kopiert",
       "columnCode": "Code",
       "copyCode": "{code} kopieren",
-      "present": "Vorhanden"
+      "present": "Vorhanden",
+      "needsReview": "Prüfen"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -7529,8 +7538,8 @@
       }
     },
     "languages": {
-      "title": "[TODO] Languages",
-      "subtitle": "[TODO] Manage the languages available to translators.",
+      "title": "Aktive Sprachen",
+      "subtitle": "Verwalte die Sprachen, in denen Übersetzungen erstellt werden.",
       "addLanguage": "[TODO] Add language",
       "columnCode": "[TODO] Code",
       "columnName": "[TODO] Name",
@@ -7563,7 +7572,9 @@
         "actions": "Aktionen",
         "active": "Aktiv",
         "coverage": "Abdeckung",
-        "language": "Sprache"
+        "language": "Sprache",
+        "keys": "Schlüssel",
+        "base": "Basis"
       },
       "coverageDetail": "{complete} veröffentlicht · {draft} Entwurf · {total} gesamt",
       "deleteDialog": {
@@ -7594,7 +7605,7 @@
     },
     "versions": {
       "title": "[TODO] Published versions",
-      "subtitle": "[TODO] Restore, compare, or audit historical snapshots.",
+      "subtitle": "Jede Veröffentlichung erzeugt eine unveränderliche Version. Hier wiederherstellen oder Synchronisierung erneut versuchen.",
       "currentDraftTitle": "[TODO] Current draft",
       "currentDraftBody": "[TODO] {added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "[TODO] Publish now",
@@ -7646,11 +7657,18 @@
         "syncQueued": "Sync in Warteschlange",
         "syncQueuedDetail": "JSON-Sync wird wiederholt.",
         "unknown": "Unbekannter Fehler"
+      },
+      "current": "Aktuell",
+      "publish": "Veröffentlichen",
+      "timeAgo": {
+        "today": "heute",
+        "yesterday": "gestern",
+        "daysAgo": "vor {days} T"
       }
     },
     "history": {
       "title": "[TODO] Change history",
-      "subtitle": "[TODO] Every draft, publish, restore, and revert.",
+      "subtitle": "Nur-Anhängen-Audit-Protokoll jeder Änderung.",
       "filterAction": "[TODO] Action",
       "filterAll": "[TODO] All",
       "filterCreate": "[TODO] Create",
@@ -7712,176 +7730,12 @@
         "reverted": "Änderung zurückgesetzt",
         "revertedDetail": "Der Wert wurde wiederhergestellt.",
         "unknown": "Unbekannter Fehler"
+      },
+      "timeAgo": {
+        "today": "heute",
+        "yesterday": "gestern",
+        "daysAgo": "vor {days} T"
       }
-    },
-    "shared": {
-      "title": "[TODO] Shared key groups",
-      "subtitle": "[TODO] Keys reused across modules with a single canonical value.",
-      "columnPath": "[TODO] Canonical path",
-      "columnMembers": "[TODO] Members",
-      "columnLastEdited": "[TODO] Last edited",
-      "promote": "[TODO] Promote a key",
-      "unshare": "[TODO] Unshare",
-      "empty": {
-        "message": "Erstellen Sie eine Gruppe oder führen Sie die KI-Analyse aus, um Kandidaten zu finden.",
-        "title": "Keine gemeinsamen Gruppen"
-      },
-      "aiBanner": {
-        "dismiss": "Verwerfen",
-        "subtitle": "Überprüfen Sie Gruppen von Schlüsseln mit demselben Wert.",
-        "title": "Die KI hat gemeinsame Kandidaten gefunden"
-      },
-      "analyzeHint": "Finden Sie Schlüssel mit identischen Werten, die geteilt werden könnten.",
-      "analyzeWithAi": "Mit KI analysieren",
-      "aria": {
-        "deleteGroup": "Gruppe {name} löschen"
-      },
-      "deleteDialog": {
-        "body": "Gruppe {name} löschen? Die Schlüssel behalten ihre Werte.",
-        "cancel": "Abbrechen",
-        "confirm": "Löschen",
-        "title": "Gruppe löschen"
-      },
-      "emptyGroup": {
-        "message": "Fügen Sie Schlüssel hinzu, um einen einzigen Wert zu teilen.",
-        "title": "Keine Schlüssel in dieser Gruppe"
-      },
-      "keyCount": "{count} Schlüssel",
-      "newGroup": "Neue Gruppe",
-      "newGroupDialog": {
-        "cancel": "Abbrechen",
-        "create": "Erstellen",
-        "description": "Beschreibung",
-        "name": "Name",
-        "title": "Neue gemeinsame Gruppe"
-      },
-      "sharedTag": "GETEILT",
-      "toast": {
-        "aiNotConfigured": "KI nicht konfiguriert",
-        "aiNotConfiguredDetail": "Setzen Sie AI_KEY, um KI-Funktionen zu nutzen.",
-        "analysisEnqueued": "Analyse in Warteschlange",
-        "analysisEnqueuedDetail": "Die Ergebnisse erscheinen, sobald die KI fertig ist.",
-        "analyzeFailed": "Analyse fehlgeschlagen",
-        "createFailed": "Erstellen fehlgeschlagen",
-        "deleteFailed": "Löschen fehlgeschlagen",
-        "deleted": "Gruppe gelöscht",
-        "groupCreated": "Gruppe erstellt",
-        "unknown": "Unbekannter Fehler"
-      }
-    },
-    "glossary": {
-      "title": "[TODO] Glossary",
-      "subtitle": "[TODO] Terms whose translation must stay consistent.",
-      "addEntry": "[TODO] Add entry",
-      "columnTerm": "[TODO] Term",
-      "columnDefinition": "[TODO] Definition",
-      "columnTranslations": "[TODO] Translations",
-      "columnActions": "[TODO] Actions",
-      "entryDialogTitle": "[TODO] Glossary entry",
-      "termLabel": "[TODO] Term",
-      "definitionLabel": "[TODO] Definition",
-      "translationsLabel": "[TODO] Translations",
-      "save": "[TODO] Save",
-      "cancel": "[TODO] Cancel",
-      "delete": "[TODO] Delete",
-      "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": {
-        "message": "Fügen Sie Begriffe hinzu, um Übersetzungen konsistent zu halten.",
-        "title": "Keine Glossareinträge"
-      },
-      "ai": {
-        "button": "[TODO] Build with AI",
-        "dialog": {
-          "title": "[TODO] Build glossary with AI",
-          "run": "[TODO] Run",
-          "cancel": "[TODO] Cancel"
-        }
-      },
-      "mandatory": "[TODO] Mandatory",
-      "optional": "[TODO] Optional",
-      "aria": {
-        "delete": "{term} löschen",
-        "edit": "{term} bearbeiten"
-      },
-      "buildWithAi": "Mit KI erstellen",
-      "col": {
-        "actions": "Aktionen",
-        "description": "Beschreibung",
-        "mandatory": "Pflicht",
-        "term": "Begriff",
-        "translations": "Übersetzungen"
-      },
-      "deleteDialog": {
-        "body": "Glossareintrag {term} löschen?",
-        "cancel": "Abbrechen",
-        "confirm": "Löschen",
-        "title": "Eintrag löschen"
-      },
-      "emptyTable": "Keine Einträge.",
-      "newEntry": "Neuer Eintrag",
-      "toast": {
-        "deleteFailed": "Löschen fehlgeschlagen",
-        "deleted": "Eintrag gelöscht",
-        "loadFailed": "Glossar konnte nicht geladen werden",
-        "unknown": "Unbekannter Fehler"
-      }
-    },
-    "aiReports": {
-      "title": "[TODO] AI reports",
-      "subtitle": "[TODO] Quality scores and tone checks run by AI.",
-      "columnType": "[TODO] Check type",
-      "columnLang": "[TODO] Language",
-      "columnScore": "[TODO] Score",
-      "columnIssues": "[TODO] Issues",
-      "columnGenerated": "[TODO] Generated",
-      "columnActions": "[TODO] Actions",
-      "open": "[TODO] Open",
-      "rerun": "[TODO] Re-run",
-      "empty": {
-        "message": "Führen Sie eine Prüfung aus, um einen Bericht zu erstellen.",
-        "title": "Noch keine Berichte"
-      },
-      "check": {
-        "glossary": {
-          "description": "Stellt sicher, dass Glossarbegriffe einheitlich übersetzt werden.",
-          "title": "Glossarprüfung"
-        },
-        "lengths": {
-          "description": "Markiert Übersetzungen, die ungewöhnlich lang oder kurz sind.",
-          "title": "Längenprüfung"
-        },
-        "placeholders": {
-          "description": "Prüft, ob die Platzhalter mit der Basissprache übereinstimmen.",
-          "title": "Platzhalterprüfung"
-        },
-        "tone": {
-          "description": "Prüft die Tonkonsistenz für {name}.",
-          "title": "Tonprüfung — {name}"
-        }
-      },
-      "findings": "{count} Befunde",
-      "issues": "Probleme",
-      "lastRun": "Letzte Ausführung {at}",
-      "loading": "Wird geladen…",
-      "neverRun": "Nie ausgeführt",
-      "noFindings": "Keine Probleme gefunden.",
-      "noStructuredFindings": "Keine strukturierten Befunde.",
-      "ranAt": "Ausgeführt {at}",
-      "reportFallback": "Bericht",
-      "runAll": "Alle Prüfungen ausführen",
-      "stale": "Veraltet",
-      "summary": "Zusammenfassung",
-      "toast": {
-        "aiNotConfigured": "KI nicht konfiguriert",
-        "aiNotConfiguredDetail": "Setzen Sie AI_KEY, um KI-Funktionen zu nutzen.",
-        "checkEnqueued": "Prüfung in Warteschlange",
-        "checkEnqueuedDetail": "Die Ergebnisse erscheinen, sobald die KI fertig ist.",
-        "checkFinished": "Prüfung abgeschlossen",
-        "runFailed": "Ausführung fehlgeschlagen",
-        "unknown": "Unbekannter Fehler"
-      },
-      "tone": "Ton",
-      "viewDetails": "Details anzeigen"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -7910,7 +7764,8 @@
         "modelHelper": "Modell für die KI-Übersetzungsfunktionen.",
         "modelLabel": "Modell",
         "subtitle": "Konfigurieren Sie das Verhalten der KI-Übersetzung.",
-        "title": "KI"
+        "title": "KI",
+        "modelConfigured": "konfiguriert"
       },
       "files": {
         "localesPathHelper": "Wo die JSON-Sprachdateien geschrieben werden.",
@@ -8016,7 +7871,15 @@
       "reviewEyebrow": "Übersetzen & überprüfen",
       "saveFailed": "Speichern fehlgeschlagen",
       "targetLabelReview": "{lang} (KI-Entwurf)",
-      "unknownError": "Unbekannt"
+      "unknownError": "Unbekannt",
+      "flashcardsTitle": "Lernkarten",
+      "subtitleFill": "Schnelles Ausfüllen fehlender Übersetzungen, eine nach der anderen.",
+      "subtitleReview": "Schnelle Überprüfung vorhandener Übersetzungen, eine nach der anderen.",
+      "modeFill": "Ausfüllen",
+      "modeReview": "Prüfen",
+      "modeToggleAria": "Lernkartenmodus",
+      "railMissing": "Fehlt in {lang}",
+      "railReview": "Prüfliste"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -8150,6 +8013,31 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Konfiguration",
+      "subtitle": "Sprachen und Moduleinstellungen.",
+      "subtabs": {
+        "languages": "Sprachen",
+        "settings": "Einstellungen"
+      },
+      "aria": {
+        "subtabList": "Konfiguration"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Lernkarten",
+      "subtitle": "Wählen Sie eine Sprache, um fehlende Übersetzungen zu ergänzen oder KI-Entwürfe als Lernkarten zu prüfen.",
+      "fill": "Ergänzen",
+      "review": "KI prüfen",
+      "empty": "Noch keine übersetzbaren Sprachen. Fügen Sie unter Konfiguration → Sprachen eine Nicht-Basissprache hinzu, um Lernkarten zu nutzen.",
+      "chooseLanguage": "Sprache wählen"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Übersetzungen",
+      "title": "Übersetzungsmanager",
+      "subtitle": "Erstelle, prüfe und veröffentliche jeden für Nutzer sichtbaren Text in Gallium-10."
     }
   },
   "offline": {

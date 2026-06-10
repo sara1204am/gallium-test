@@ -11,8 +11,7 @@ End-to-end authoring environment for every user-visible string in Gallium-10.
 Replaces the legacy `/admin/i18n` flat-table editor (whose `translation` DB
 table is now renamed to `form_engine_translation` and reserved for form-engine
 runtime chrome). The module owns the draft → publish → JSON-sync workflow,
-version history, AI generation/validation, glossary, shared translations,
-import/export, and onboarding.
+version history, AI generation/validation, import/export, and onboarding.
 
 ## Routes owned
 
@@ -27,36 +26,36 @@ API (admin-gated):
 - `GET /api/translations/history`, `POST …/[id]/revert`
 - `GET/POST /api/translations/notifications`, `PATCH …/read-all`
 - `GET /api/translations/settings`, `PUT …/settings`, `POST …/rerun-bootstrap`
-- `GET/POST/PATCH/DELETE /api/translations/glossary[/…]`
-- `POST /api/translations/glossary/ai-build`,
-  `GET /api/translations/glossary/ai-build/[batchId]`,
-  `POST /api/translations/glossary/ai-build/[batchId]/apply`
-- `GET /api/translations/ai-reports`, `GET …/[id]`, `POST …/run/[checkType]`
 - `POST /api/translations/import` (analyze), `POST …/confirm` (apply)
 - `GET /api/translations/export`
 - `POST /api/translations/ai/generate`, `…/generate-one`, `…/suggest`, `…/validate`,
   `…/explain-key/[id]`, `…/suggest-description`, `…/suggest-namespace`,
-  `…/detect-shared`, `…/merge-suggest`, `…/check-glossary`, `…/check-lengths`,
-  `…/check-placeholders`, `…/check-tone/[lang]`, `…/run-all-checks`,
-  `…/bulk-review/[batchId]`, `…/shared-candidates/[batchId]`, `…/jobs/[jobId]`
+  `…/check-lengths`, `…/check-placeholders`,
+  `POST/GET …/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache),
+  `…/run-all-checks`, `…/bulk-review/[batchId]`, `…/jobs/[jobId]`
 - `GET /api/translations/sync`
 - `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
 
-Pages:
-- `/admin/translations` — main dashboard (table + side panel + modals).
-- `/admin/translations/languages` — language admin.
-- `/admin/translations/versions` — version history + diff + retry-sync.
-- `/admin/translations/history` — global history of changes.
-- `/admin/translations/shared` — shared translation groups.
-- `/admin/translations/glossary` — domain dictionary.
-- `/admin/translations/ai-reports` — AI check reports list.
-- `/admin/translations/settings` — module-wide settings.
-- `/admin/translations/fill` — flashcard fill-in mode.
-- `/admin/translations/review` — translate & review queue.
+Pages (5-tab IA — `_components/TabsBar.tsx`):
+- `/admin/translations` — Translations tab: main dashboard (table + side panel + modals).
+- `/admin/translations/config` — Config tab: Languages + Settings sub-tabs
+  (`_components/config/ConfigTabs.tsx`, `LanguagesTab.tsx`; Settings reuses
+  `_components/settings/SettingsForm.tsx`).
+- `/admin/translations/versions` — Versions tab: version history + diff + retry-sync.
+- `/admin/translations/history` — History tab: global history of changes.
+- `/admin/translations/flashcards` — Flashcards tab: language picker.
+- `/admin/translations/flashcards/[lang]?mode=fill|review` — flashcard session
+  (default `fill`). 404 unless lang is active and non-base.
+
+Legacy redirect stubs (kept for bookmarks, `permanentRedirect`):
+- `/admin/translations/languages` → `…/config`
+- `/admin/translations/settings` → `…/config`
+- `/admin/translations/fill/[lang]` → `…/flashcards/[lang]?mode=fill`
+- `/admin/translations/review/[lang]` → `…/flashcards/[lang]?mode=review`
 
 ## Data model
 
-Eight Prisma tables (all prefixed `translation_*`):
+Prisma tables (all prefixed `translation_*`):
 
 - `translation_key` — canonical row per keyPath, status, tags, owner.
   Snapshot data stored as JSON in `translation_version.snapshotData`.
@@ -64,9 +63,8 @@ Eight Prisma tables (all prefixed `translation_*`):
 - `translation_language` — active languages, base flag, plurals metadata.
 - `translation_version` — versioned snapshots (full JSON), diffSummary, syncStatus.
 - `translation_change` — append-only audit log of every save (was `translation_history` in earlier docs).
-- `translation_shared_group` — shared groups. Membership via `translation_key.groupId` FK.
-- `translation_glossary_entry` + `translation_glossary_translation` — domain dictionary.
-- `translation_ai_report` — AI check reports. (Individual AI batches use Redis.)
+
+AI batches and the latest tone-check result live in Redis (no persistent tables).
 - `translation_notification` — in-app notifications (sync OK / failed, etc.).
 - `translation_module_settings` — singleton row (bootstrap flag, AI context).
 
@@ -81,18 +79,15 @@ All under `apps/web/src/server/services/translations/`:
 - `languages.service.ts` — language admin + coverage stats.
 - `versions.service.ts` — publish, restore, retry sync.
 - `history.service.ts` — read-only history listing.
-- `shared.service.ts` — shared groups + member operations.
-- `glossary.service.ts` — entries + AI build.
 - `import.service.ts` / `export.service.ts` — JSON / ZIP I/O.
 - `settings.service.ts` — singleton settings row.
 - `notifications.service.ts` — in-app notification queue.
 - `sync.service.ts` — JSON file writer (called by worker).
 - `docs.service.ts` — reads MDX docs for the sidebar.
-- `ai-reports.service.ts` — AI check reports CRUD.
 - `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
   per-capability services (`generate`, `suggest`, `validate`, `explain-key`,
-  `suggest-description`, `suggest-namespace`, `detect-shared`, `merge-suggest`,
-  `check-glossary`, `check-lengths`, `check-placeholders`, `check-tone`).
+  `suggest-description`, `suggest-namespace`, `check-lengths`,
+  `check-placeholders`, `check-tone`).
 
 ## AI integration
 
@@ -107,7 +102,7 @@ All under `apps/web/src/server/services/translations/`:
   function returning a `{system, user}` pair. Easy to audit and unit-test.
 - Confidence scoring: every response includes `confidence: number (0–1)`.
 - Context priming: global app context from `translation_module_settings.aiContext`
-  plus matching glossary entries are inlined into every prompt.
+  is inlined into every prompt.
 
 ## BullMQ queue
 
@@ -116,10 +111,11 @@ All under `apps/web/src/server/services/translations/`:
 - Job kinds:
   - `post-publish-sync` — writes `messages/<lang>.json` after a publish.
   - `generate-translations` — fills missing values for a target language (was `batch-translate`).
-  - `bulk-review` — runs validate on a key set, persists results in Redis.
-  - `detect-shared` — clusters candidates, persists for `ReviewCandidatesWizard`.
-  - `tone-check` — full-language tone sweep, produces an `ai_report`.
-  - `ai-report-run` — generic dispatcher for the AI Reports menu.
+  - `apply-bulk-review` — persists an approved subset of a generate batch.
+  - `check-placeholders` — placeholder-integrity audit (emits an `AI_CHECK_DONE` notification).
+  - `check-tone` — full-language tone sweep; the latest result is cached in
+    Redis (`tm:tone:<lang>`) and read back by `ToneConsistencyDialog`.
+  - `run-all-checks` — fan-out of placeholders + lengths + tone per active lang.
 - Cleanup: `apps/worker/src/scheduler/translation-version-prune.ts` —
   daily, drops snapshots older than `VERSION_RETENTION_DAYS` (default 365).
 

@@ -22,7 +22,7 @@
  * Shortcuts are SUSPENDED while the discard-changes ConfirmDialog is open so it
  * owns Escape/focus (P2-8).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
@@ -68,6 +68,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   const [draft, setDraft] = useState('');
   const [savedCount, setSavedCount] = useState(0);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [resolved, setResolved] = useState<Record<string, 'saved' | 'skipped'>>({});
   const [aiGenerating, setAiGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -140,7 +141,15 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
       const trimmed = value.trim();
       // Read the existing key so we can submit the full values map (PUT replaces).
       const existing: ApiKey = await getKey(cur.keyId);
-      const valuesPayload: Record<string, { value: string; isAiGenerated?: boolean; needsReview?: boolean; aiConfidence?: number | null }> = {};
+      const valuesPayload: Record<
+        string,
+        {
+          value: string;
+          isAiGenerated?: boolean;
+          needsReview?: boolean;
+          aiConfidence?: number | null;
+        }
+      > = {};
       for (const [code, v] of Object.entries(existing.values)) {
         valuesPayload[code] = {
           value: v.value,
@@ -152,8 +161,10 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
       valuesPayload[targetLang.code] = {
         value: trimmed,
         isAiGenerated: opts.isAi,
-        aiConfidence: opts.isAi ? cur.aiConfidence ?? null : null,
-        needsReview: opts.clearNeedsReview ? false : valuesPayload[targetLang.code]?.needsReview ?? false,
+        aiConfidence: opts.isAi ? (cur.aiConfidence ?? null) : null,
+        needsReview: opts.clearNeedsReview
+          ? false
+          : (valuesPayload[targetLang.code]?.needsReview ?? false),
       };
       await updateKey(cur.keyId, { values: valuesPayload });
     },
@@ -177,6 +188,8 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     try {
       await persist(trimmed, { isAi: isAiFromInline, clearNeedsReview: true });
       setSavedCount((c) => c + 1);
+      const k = queue[index];
+      if (k) setResolved((r) => ({ ...r, [k.keyId]: 'saved' }));
       setIndex((i) => i + 1);
     } catch (e) {
       toastRef.current?.show({
@@ -195,6 +208,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     const cur = queue[index];
     if (!cur) return;
     setSkipped((s) => [...s, cur.keyPath]);
+    setResolved((r) => ({ ...r, [cur.keyId]: 'skipped' }));
     setIndex((i) => i + 1);
   }, [queue, index]);
 
@@ -279,18 +293,88 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
     return () => window.removeEventListener('keydown', handler);
   }, [mode, onExit, onSaveAndNext, onSkip, onGenerateAi, confirmExitOpen]);
 
-  // Loading.
-  if (!queue) {
-    return (
+  const total = queue?.length ?? 0;
+  const resolvedCount = queue ? queue.filter((q) => resolved[q.keyId]).length : 0;
+  const targetLabel = targetLang.name;
+  const switchMode = (m: 'fill' | 'review') => {
+    if (m !== mode) router.push(`?mode=${m}`);
+  };
+
+  const chrome = (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: 12,
+        padding: '18px 0',
+        flexWrap: 'wrap',
+      }}
+    >
+      <div>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
+          {t('flashcardsTitle')} · {targetLabel}
+        </h3>
+        <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
+          {mode === 'fill' ? t('subtitleFill') : t('subtitleReview')}
+        </p>
+      </div>
       <div
+        role="group"
+        aria-label={t('modeToggleAria')}
         style={{
-          minHeight: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'var(--tm-bg)',
+          display: 'inline-flex',
+          padding: 3,
+          gap: 2,
+          background: 'var(--tm-surface-2)',
+          border: '1px solid var(--tm-border)',
+          borderRadius: 9,
         }}
       >
+        {(['fill', 'review'] as const).map((m) => {
+          const on = mode === m;
+          return (
+            <button
+              key={m}
+              type="button"
+              onClick={() => switchMode(m)}
+              aria-pressed={on}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 14px',
+                fontSize: 13,
+                fontWeight: 600,
+                borderRadius: 6,
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'var(--tm-font)',
+                color: on ? 'var(--tm-text)' : 'var(--tm-text-2)',
+                background: on ? 'var(--tm-surface)' : 'transparent',
+                boxShadow: on ? 'var(--tm-sh-sm)' : 'none',
+              }}
+            >
+              <Icon name={m === 'fill' ? 'pencil' : 'eye'} size={15} color="currentColor" />
+              {m === 'fill' ? t('modeFill') : t('modeReview')}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const wrap = (children: ReactNode) => (
+    <div style={{ background: 'var(--tm-bg)', minHeight: '100%', padding: '0 20px 24px' }}>
+      {chrome}
+      {children}
+    </div>
+  );
+
+  // Loading.
+  if (!queue) {
+    return wrap(
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80 }}>
         <span
           role="status"
           aria-label={t('loading')}
@@ -303,39 +387,33 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             animation: 'spin 0.7s linear infinite',
           }}
         />
-      </div>
+      </div>,
     );
   }
 
-  // Empty queue (P0-1): nothing to fill / review. NEVER a blank card.
+  // Empty queue.
   if (initialQueueSize === 0) {
-    const langLabel = `${targetLang.flag ?? ''} ${targetLang.name}`.trim();
-    return (
-      <div style={{ minHeight: '100%', background: 'var(--tm-bg)', display: 'flex', flexDirection: 'column' }}>
-        <FlashcardHeader mode={mode} targetLang={targetLang} onExit={onExit} t={t} />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <EmptyState
-            icon={mode === 'fill' ? 'check' : 'eye'}
-            title={mode === 'fill' ? t('emptyFillTitle') : t('emptyReviewTitle')}
-            message={
-              mode === 'fill'
-                ? t('emptyFillMessage', { lang: langLabel })
-                : t('emptyReviewMessage', { lang: langLabel })
-            }
-            action={
-              <Btn variant="primary" icon="arrowRight" onClick={leave}>
-                {t('goToDashboard')}
-              </Btn>
-            }
-          />
-        </div>
-      </div>
+    return wrap(
+      <EmptyState
+        icon={mode === 'fill' ? 'check' : 'eye'}
+        title={mode === 'fill' ? t('emptyFillTitle') : t('emptyReviewTitle')}
+        message={
+          mode === 'fill'
+            ? t('emptyFillMessage', { lang: targetLang.name })
+            : t('emptyReviewMessage', { lang: targetLang.name })
+        }
+        action={
+          <Btn variant="primary" icon="arrowRight" onClick={leave}>
+            {t('goToDashboard')}
+          </Btn>
+        }
+      />,
     );
   }
 
-  // Completion screen — only after working a NON-EMPTY queue.
+  // Completion.
   if (index >= queue.length) {
-    return (
+    return wrap(
       <FlashcardCompletion
         mode={mode}
         targetLang={targetLang}
@@ -344,45 +422,175 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         onReviewSkipped={
           skipped.length > 0
             ? () => {
-                // Re-queue the skipped items as a fresh non-empty session.
                 const reQueue = queue.filter((q) => skipped.includes(q.keyPath));
                 setQueue(reQueue);
                 setInitialQueueSize(reQueue.length);
                 setIndex(0);
                 setSkipped([]);
                 setSavedCount(0);
+                setResolved({});
               }
             : undefined
         }
         onDone={leave}
-      />
+      />,
     );
   }
 
-  const total = queue.length;
   const cur = queue[index];
   if (!cur) return null;
 
-  return (
+  return wrap(
     <div
-      style={{
-        minHeight: '100%',
-        background: 'var(--tm-bg)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      className="tm-flashcard-grid"
+      style={{ display: 'grid', gridTemplateColumns: '262px 1fr', gap: 18, alignItems: 'start' }}
     >
-      <FlashcardHeader mode={mode} targetLang={targetLang} onExit={onExit} t={t} />
-
-      <main
+      {/* jumpable queue rail */}
+      <div
         style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 24,
+          background: 'var(--tm-surface)',
+          border: '1px solid var(--tm-border)',
+          borderRadius: 14,
+          boxShadow: 'var(--tm-sh-sm)',
+          overflow: 'hidden',
         }}
       >
+        <div style={{ padding: '13px 15px', borderBottom: '1px solid var(--tm-border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--tm-text)' }}>
+              {mode === 'fill' ? t('railMissing', { lang: targetLabel }) : t('railReview')}
+            </span>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: 'var(--tm-text-2)',
+                background: 'var(--tm-surface-2)',
+                border: '1px solid var(--tm-border)',
+                borderRadius: 7,
+                padding: '2px 8px',
+              }}
+            >
+              {resolvedCount}/{total}
+            </span>
+          </div>
+          <div
+            style={{
+              marginTop: 9,
+              height: 5,
+              borderRadius: 99,
+              background: 'var(--tm-border-light)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${(resolvedCount / Math.max(1, total)) * 100}%`,
+                height: '100%',
+                background: 'var(--tm-accent)',
+                transition: 'width 0.3s',
+              }}
+            />
+          </div>
+        </div>
+        <div className="tm-scroll" style={{ maxHeight: 420, overflowY: 'auto', padding: 6 }}>
+          {queue.map((q, i) => {
+            const st = resolved[q.keyId];
+            const isCur = i === index;
+            const leaf = q.keyPath.split('.').slice(-1)[0];
+            const ns = q.keyPath.split('.').slice(0, -1).join('.');
+            return (
+              <button
+                key={q.keyId}
+                type="button"
+                onClick={() => setIndex(i)}
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '9px 10px',
+                  borderRadius: 9,
+                  marginBottom: 2,
+                  cursor: 'pointer',
+                  fontFamily: 'var(--tm-font)',
+                  background: isCur ? 'var(--tm-accent-tint)' : 'transparent',
+                  border: `1px solid ${isCur ? 'var(--tm-accent)' : 'transparent'}`,
+                }}
+              >
+                <span
+                  style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 99,
+                    flexShrink: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background:
+                      st === 'saved'
+                        ? 'var(--tm-success-light)'
+                        : st === 'skipped'
+                          ? 'var(--tm-border-light)'
+                          : 'var(--tm-surface-2)',
+                    border: st ? 'none' : '1.5px solid var(--tm-border)',
+                    color: st === 'saved' ? 'var(--tm-success)' : 'var(--tm-text-3)',
+                  }}
+                >
+                  {st === 'saved' ? (
+                    <Icon name="check" size={12} color="currentColor" />
+                  ) : st === 'skipped' ? (
+                    <Icon name="skip" size={12} color="currentColor" />
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        color: isCur ? 'var(--tm-accent)' : 'var(--tm-text-3)',
+                      }}
+                    >
+                      {i + 1}
+                    </span>
+                  )}
+                </span>
+                <span style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
+                  <span
+                    style={{
+                      display: 'block',
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: isCur ? 'var(--tm-accent)' : 'var(--tm-text)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {leaf}
+                  </span>
+                  <span
+                    style={{
+                      display: 'block',
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 10.5,
+                      color: 'var(--tm-text-3)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {ns}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* card + actions */}
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
         <FlashcardCard
           ref={textareaRef}
           mode={mode}
@@ -397,72 +605,38 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             setIsAiFromInline(false);
           }}
         />
-      </main>
-
-      <footer
-        style={{
-          background: '#fff',
-          borderTop: '1px solid var(--tm-border)',
-          padding: '12px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 220, flex: '1 1 220px' }}>
-          <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
-            {t('progress', { current: index + 1, total })}
-          </span>
-          <div style={{ flex: 1, height: 6, background: 'var(--tm-border-light)', borderRadius: 99 }}>
-            <div
-              style={{
-                width: `${((index + 1) / Math.max(1, total)) * 100}%`,
-                height: '100%',
-                borderRadius: 99,
-                background: 'var(--tm-accent)',
-                transition: 'width 0.2s',
-              }}
-            />
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Btn variant="ghost" onClick={onSkip}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            marginTop: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Btn variant="ghost" icon="skip" onClick={onSkip}>
             {t('skip')}
           </Btn>
-          {mode === 'fill' && (
-            <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
-              {t('generateWithAi')}
-            </Btn>
-          )}
-          {mode === 'review' && (
-            <>
-              <Btn variant="outline" icon="sparkles" onClick={() => void onGenerateAi()} loading={aiGenerating}>
-                {t('regenerate')}
-              </Btn>
-              <Btn
-                variant="primary"
-                icon="check"
-                onClick={() => void onSaveAndNext()}
-                loading={saving}
-              >
-                {t('acceptAsIs')}
-              </Btn>
-            </>
-          )}
-          {mode === 'fill' && (
-            <Btn
-              variant="primary"
-              icon="arrowRight"
-              onClick={() => void onSaveAndNext()}
-              loading={saving}
-            >
-              {t('saveAndNext')}
-            </Btn>
-          )}
+          <div style={{ flex: 1 }} />
+          <Btn
+            variant="ghost"
+            icon="sparkles"
+            onClick={() => void onGenerateAi()}
+            loading={aiGenerating}
+            style={{ color: 'var(--tm-ai)' }}
+          >
+            {mode === 'fill' ? t('generateWithAi') : t('regenerate')}
+          </Btn>
+          <Btn
+            variant="primary"
+            icon={mode === 'fill' ? 'cornerDownLeft' : 'check'}
+            onClick={() => void onSaveAndNext()}
+            loading={saving}
+          >
+            {mode === 'fill' ? t('saveAndNext') : t('acceptAsIs')}
+          </Btn>
         </div>
-      </footer>
+      </div>
 
       <ConfirmDialog
         open={confirmExitOpen}
@@ -477,90 +651,6 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         }}
         onClose={() => setConfirmExitOpen(false)}
       />
-    </div>
-  );
-}
-
-function FlashcardHeader({
-  mode,
-  targetLang,
-  onExit,
-  t,
-}: {
-  mode: 'fill' | 'review';
-  targetLang: { code: string; name: string; flag: string | null };
-  onExit: () => void;
-  t: ReturnType<typeof useTranslations>;
-}) {
-  return (
-    <header
-      style={{
-        background: '#fff',
-        borderBottom: '1px solid var(--tm-border)',
-        padding: '14px 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Btn variant="ghost" icon="chevronLeft" onClick={onExit}>
-          {t('exit')}
-        </Btn>
-        <div>
-          <div style={{ fontSize: 11, color: 'var(--tm-text-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            {mode === 'fill' ? t('fillEyebrow') : t('reviewEyebrow')}
-          </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
-            <span aria-hidden>{targetLang.flag ?? ''}</span> {targetLang.name}
-          </div>
-        </div>
-      </div>
-      <div className="tm-desktop-only" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <ShortcutHint mode={mode} t={t} />
-      </div>
-    </header>
-  );
-}
-
-function ShortcutHint({
-  mode,
-  t,
-}: {
-  mode: 'fill' | 'review';
-  t: ReturnType<typeof useTranslations>;
-}) {
-  const hints = useMemo(() => {
-    const base = [
-      { keys: '⌘↩', label: mode === 'fill' ? t('hintSave') : t('hintAccept') },
-      { keys: '⌘.', label: t('hintSkip') },
-    ];
-    if (mode === 'fill') base.push({ keys: '⌘G', label: t('hintGenerate') });
-    base.push({ keys: 'Esc', label: t('hintExit') });
-    return base;
-  }, [mode, t]);
-  return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 11, color: 'var(--tm-text-3)' }}>
-      {hints.map((h) => (
-        <span key={h.keys} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <kbd
-            style={{
-              fontFamily: 'var(--tm-mono)',
-              fontSize: 10,
-              padding: '1px 5px',
-              border: '1px solid var(--tm-border)',
-              borderRadius: 4,
-              background: '#fff',
-              color: 'var(--tm-text-2)',
-            }}
-          >
-            {h.keys}
-          </kbd>
-          {h.label}
-        </span>
-      ))}
-      <Icon name="info" size={13} color="var(--tm-text-3)" />
-    </div>
+    </div>,
   );
 }

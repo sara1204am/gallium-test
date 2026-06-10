@@ -26,33 +26,9 @@ export interface TranslatePromptInput {
   sourceLang: string;
   targetLang: string;
   appContext: string;
-  /**
-   * Optional approved-terminology list. Mandatory entries MUST be honoured
-   * verbatim; non-mandatory entries are strong recommendations.
-   */
-  glossary?: Array<{ term: string; translation: string; isMandatory?: boolean }>;
-}
-
-function glossaryBlock(
-  glossary?: Array<{ term: string; translation: string; isMandatory?: boolean }>,
-): string {
-  if (!glossary || glossary.length === 0) return '';
-  const mandatory = glossary.filter((g) => g.isMandatory);
-  const optional = glossary.filter((g) => !g.isMandatory);
-  const lines: string[] = ['\n\nApproved glossary:'];
-  if (mandatory.length > 0) {
-    lines.push('MANDATORY (use these exact translations):');
-    for (const g of mandatory) lines.push(`- "${g.term}" → "${g.translation}"`);
-  }
-  if (optional.length > 0) {
-    lines.push('RECOMMENDED (prefer these unless context disagrees):');
-    for (const g of optional) lines.push(`- "${g.term}" → "${g.translation}"`);
-  }
-  return lines.join('\n');
 }
 
 export function translatePrompt(input: TranslatePromptInput): { system: string; user: string } {
-  const glossary = glossaryBlock(input.glossary);
   return {
     system: [
       'You are an expert UI translator for web applications.',
@@ -64,7 +40,6 @@ export function translatePrompt(input: TranslatePromptInput): { system: string; 
       COMMON_JSON_RULES,
       'Schema: { "translation": string, "confidence": number /* 0-1 */, "notes": string }',
       appContextBlock(input.appContext),
-      glossary,
     ].join('\n'),
     user: [
       `keyPath: ${input.keyPath}`,
@@ -91,7 +66,6 @@ export function suggestionsPrompt(input: SuggestionsPromptInput): { system: stri
       '          "neutral": { "translation": string, "confidence": number, "notes": string },',
       '          "colloquial": { "translation": string, "confidence": number, "notes": string } }',
       appContextBlock(input.appContext),
-      glossaryBlock(input.glossary),
     ].join('\n'),
     user: [
       `keyPath: ${input.keyPath}`,
@@ -138,57 +112,6 @@ export function validatePrompt(input: ValidatePromptInput): { system: string; us
   };
 }
 
-export interface DetectSharedPromptInput {
-  appContext: string;
-  /** Array of { keyPath, value } in the base language to compare. */
-  valuesBatch: Array<{ keyPath: string; value: string }>;
-}
-
-export function detectSharedPrompt(input: DetectSharedPromptInput): { system: string; user: string } {
-  return {
-    system: [
-      'You group translation keys whose source values are duplicates or',
-      'semantically equivalent. Two groups must be returned:',
-      '- "nearIdentical" — identical or whitespace/punctuation-only differences.',
-      '- "semantic" — different wording, same meaning (e.g. "Save" vs "Save changes").',
-      'Only group entries when the meaning is the same. Skip singletons.',
-      COMMON_JSON_RULES,
-      'Schema: { "nearIdentical": [{ "value": string, "keyPaths": string[], "confidence": number }], "semantic": [{ "representative": string, "keyPaths": string[], "confidence": number }] }',
-      appContextBlock(input.appContext),
-    ].join('\n'),
-    user: `Analyze these ${input.valuesBatch.length} entries:\n${input.valuesBatch
-      .map((v) => `  ${v.keyPath} = ${JSON.stringify(v.value)}`)
-      .join('\n')}`,
-  };
-}
-
-export interface MergeSuggestPromptInput {
-  appContext: string;
-  incoming: Array<{ keyPath: string; value: string }>;
-  existing: Array<{ keyPath: string; value: string }>;
-}
-
-export function mergeSuggestPrompt(input: MergeSuggestPromptInput): { system: string; user: string } {
-  return {
-    system: [
-      'You compare incoming-import keys with existing keys to find likely',
-      'duplicates (same meaning under a different keyPath). Return pairs ranked',
-      'by confidence. Skip exact-match keyPaths (those are not duplicates).',
-      COMMON_JSON_RULES,
-      'Schema: { "pairs": [{ "incoming": string, "existing": string, "confidence": number, "rationale": string }] }',
-      appContextBlock(input.appContext),
-    ].join('\n'),
-    user: [
-      `Incoming (${input.incoming.length}):\n${input.incoming
-        .map((v) => `  ${v.keyPath} = ${JSON.stringify(v.value)}`)
-        .join('\n')}`,
-      `Existing (${input.existing.length}):\n${input.existing
-        .map((v) => `  ${v.keyPath} = ${JSON.stringify(v.value)}`)
-        .join('\n')}`,
-    ].join('\n\n'),
-  };
-}
-
 export interface PlaceholderDetectionPromptInput {
   appContext: string;
   keyPath: string;
@@ -196,9 +119,10 @@ export interface PlaceholderDetectionPromptInput {
   value: string;
 }
 
-export function placeholderDetectionPrompt(
-  input: PlaceholderDetectionPromptInput,
-): { system: string; user: string } {
+export function placeholderDetectionPrompt(input: PlaceholderDetectionPromptInput): {
+  system: string;
+  user: string;
+} {
   return {
     system: [
       'You inspect a translation string and decide whether it SHOULD contain',
@@ -239,33 +163,6 @@ export function lengthCheckPrompt(input: LengthCheckPromptInput): { system: stri
   };
 }
 
-export interface GlossaryCheckPromptInput {
-  appContext: string;
-  value: string;
-  lang: string;
-  glossaryEntries: Array<{ term: string; translation: string; isMandatory: boolean }>;
-}
-
-export function glossaryCheckPrompt(input: GlossaryCheckPromptInput): { system: string; user: string } {
-  return {
-    system: [
-      'You verify whether a translated value uses the mandated glossary terms.',
-      'List entries that appear in the value but use a different wording than',
-      'the glossary mandates. Skip optional-only glossary entries.',
-      COMMON_JSON_RULES,
-      'Schema: { "deviations": [{ "term": string, "expected": string, "found": string, "severity": "error"|"warn" }] }',
-      appContextBlock(input.appContext),
-    ].join('\n'),
-    user: [
-      `lang: ${input.lang}`,
-      `value: ${input.value}`,
-      `glossary:\n${input.glossaryEntries
-        .map((g) => `  - "${g.term}" → "${g.translation}" (${g.isMandatory ? 'mandatory' : 'optional'})`)
-        .join('\n')}`,
-    ].join('\n'),
-  };
-}
-
 export interface TonePromptInput {
   appContext: string;
   lang: string;
@@ -293,9 +190,10 @@ export interface DescriptionSuggestionPromptInput {
   value: string;
 }
 
-export function descriptionSuggestionPrompt(
-  input: DescriptionSuggestionPromptInput,
-): { system: string; user: string } {
+export function descriptionSuggestionPrompt(input: DescriptionSuggestionPromptInput): {
+  system: string;
+  user: string;
+} {
   return {
     system: [
       'You write a SHORT (≤120 chars) developer-facing description for a',
@@ -315,9 +213,10 @@ export interface NamespaceSuggestionPromptInput {
   existingNamespaces: string[];
 }
 
-export function namespaceSuggestionPrompt(
-  input: NamespaceSuggestionPromptInput,
-): { system: string; user: string } {
+export function namespaceSuggestionPrompt(input: NamespaceSuggestionPromptInput): {
+  system: string;
+  user: string;
+} {
   return {
     system: [
       'You suggest the best namespace for a translation key. Prefer reusing an',

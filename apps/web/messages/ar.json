@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "الإعدادات",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "البطاقات",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7257,7 +7259,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "إجمالي المفاتيح",
+      "statDraftsPending": "مسودات معلقة",
+      "statAiGenerated": "منشأ بالذكاء الاصطناعي",
+      "statNeedsReview": "يحتاج مراجعة",
+      "overallLabel": "إجمالي"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7271,10 +7278,10 @@
       "namespacePlaceholder": "[TODO] Namespace",
       "namespaceAll": "[TODO] All namespaces",
       "statusPlaceholder": "[TODO] Status",
-      "statusAll": "[TODO] All statuses",
+      "statusAll": "الكل",
       "statusComplete": "[TODO] Complete",
       "statusIncomplete": "[TODO] Incomplete",
-      "statusDraft": "[TODO] Draft",
+      "statusDraft": "المسودات",
       "statusOrphaned": "[TODO] Orphaned",
       "missingLangPlaceholder": "[TODO] Missing language",
       "missingLangAll": "[TODO] All languages",
@@ -7303,7 +7310,8 @@
         "checkLengthsSub": "[TODO] Runs synchronously",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "بحاجة إلى مراجعة"
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -7327,7 +7335,8 @@
       "codeCopied": "تم النسخ",
       "columnCode": "الرمز",
       "copyCode": "نسخ {code}",
-      "present": "موجود"
+      "present": "موجود",
+      "needsReview": "مراجعة"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -7529,8 +7538,8 @@
       }
     },
     "languages": {
-      "title": "[TODO] Languages",
-      "subtitle": "[TODO] Manage the languages available to translators.",
+      "title": "اللغات النشطة",
+      "subtitle": "إدارة اللغات التي تُكتب بها الترجمات.",
       "addLanguage": "[TODO] Add language",
       "columnCode": "[TODO] Code",
       "columnName": "[TODO] Name",
@@ -7563,7 +7572,9 @@
         "actions": "الإجراءات",
         "active": "نشط",
         "coverage": "التغطية",
-        "language": "اللغة"
+        "language": "اللغة",
+        "keys": "المفاتيح",
+        "base": "أساسي"
       },
       "coverageDetail": "{complete} منشورة · {draft} مسودة · {total} الإجمالي",
       "deleteDialog": {
@@ -7594,7 +7605,7 @@
     },
     "versions": {
       "title": "[TODO] Published versions",
-      "subtitle": "[TODO] Restore, compare, or audit historical snapshots.",
+      "subtitle": "كل نشر ينشئ نسخة غير قابلة للتغيير. استعِد أو أعد المزامنة من هنا.",
       "currentDraftTitle": "[TODO] Current draft",
       "currentDraftBody": "[TODO] {added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "[TODO] Publish now",
@@ -7646,11 +7657,18 @@
         "syncQueued": "تمت جدولة المزامنة",
         "syncQueuedDetail": "إعادة محاولة مزامنة JSON.",
         "unknown": "خطأ غير معروف"
+      },
+      "current": "الحالية",
+      "publish": "نشر",
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
     },
     "history": {
       "title": "[TODO] Change history",
-      "subtitle": "[TODO] Every draft, publish, restore, and revert.",
+      "subtitle": "سجل تدقيق للإضافة فقط لكل تغيير.",
       "filterAction": "[TODO] Action",
       "filterAll": "[TODO] All",
       "filterCreate": "[TODO] Create",
@@ -7712,176 +7730,12 @@
         "reverted": "تم التراجع عن التغيير",
         "revertedDetail": "تمت استعادة القيمة.",
         "unknown": "خطأ غير معروف"
+      },
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
-    },
-    "shared": {
-      "title": "[TODO] Shared key groups",
-      "subtitle": "[TODO] Keys reused across modules with a single canonical value.",
-      "columnPath": "[TODO] Canonical path",
-      "columnMembers": "[TODO] Members",
-      "columnLastEdited": "[TODO] Last edited",
-      "promote": "[TODO] Promote a key",
-      "unshare": "[TODO] Unshare",
-      "empty": {
-        "message": "أنشئ مجموعة أو شغّل تحليل الذكاء الاصطناعي للعثور على مرشحين.",
-        "title": "لا توجد مجموعات مشتركة"
-      },
-      "aiBanner": {
-        "dismiss": "تجاهل",
-        "subtitle": "راجع مجموعات المفاتيح التي تشترك في القيمة نفسها.",
-        "title": "عثر الذكاء الاصطناعي على مرشحين مشتركين"
-      },
-      "analyzeHint": "ابحث عن المفاتيح ذات القيم المتطابقة التي يمكن مشاركتها.",
-      "analyzeWithAi": "التحليل بالذكاء الاصطناعي",
-      "aria": {
-        "deleteGroup": "حذف المجموعة {name}"
-      },
-      "deleteDialog": {
-        "body": "حذف المجموعة {name}؟ تحتفظ المفاتيح بقيمها.",
-        "cancel": "إلغاء",
-        "confirm": "حذف",
-        "title": "حذف المجموعة"
-      },
-      "emptyGroup": {
-        "message": "أضف مفاتيح لمشاركة قيمة واحدة.",
-        "title": "لا توجد مفاتيح في هذه المجموعة"
-      },
-      "keyCount": "{count} مفتاح",
-      "newGroup": "مجموعة جديدة",
-      "newGroupDialog": {
-        "cancel": "إلغاء",
-        "create": "إنشاء",
-        "description": "الوصف",
-        "name": "الاسم",
-        "title": "مجموعة مشتركة جديدة"
-      },
-      "sharedTag": "مشترك",
-      "toast": {
-        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
-        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
-        "analysisEnqueued": "تمت جدولة التحليل",
-        "analysisEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
-        "analyzeFailed": "فشل التحليل",
-        "createFailed": "فشل الإنشاء",
-        "deleteFailed": "فشل الحذف",
-        "deleted": "تم حذف المجموعة",
-        "groupCreated": "تم إنشاء المجموعة",
-        "unknown": "خطأ غير معروف"
-      }
-    },
-    "glossary": {
-      "title": "[TODO] Glossary",
-      "subtitle": "[TODO] Terms whose translation must stay consistent.",
-      "addEntry": "[TODO] Add entry",
-      "columnTerm": "[TODO] Term",
-      "columnDefinition": "[TODO] Definition",
-      "columnTranslations": "[TODO] Translations",
-      "columnActions": "[TODO] Actions",
-      "entryDialogTitle": "[TODO] Glossary entry",
-      "termLabel": "[TODO] Term",
-      "definitionLabel": "[TODO] Definition",
-      "translationsLabel": "[TODO] Translations",
-      "save": "[TODO] Save",
-      "cancel": "[TODO] Cancel",
-      "delete": "[TODO] Delete",
-      "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": {
-        "message": "أضف مصطلحات للحفاظ على اتساق الترجمات.",
-        "title": "لا توجد مدخلات في المسرد"
-      },
-      "ai": {
-        "button": "[TODO] Build with AI",
-        "dialog": {
-          "title": "[TODO] Build glossary with AI",
-          "run": "[TODO] Run",
-          "cancel": "[TODO] Cancel"
-        }
-      },
-      "mandatory": "[TODO] Mandatory",
-      "optional": "[TODO] Optional",
-      "aria": {
-        "delete": "حذف {term}",
-        "edit": "تحرير {term}"
-      },
-      "buildWithAi": "البناء بالذكاء الاصطناعي",
-      "col": {
-        "actions": "الإجراءات",
-        "description": "الوصف",
-        "mandatory": "إلزامي",
-        "term": "المصطلح",
-        "translations": "الترجمات"
-      },
-      "deleteDialog": {
-        "body": "حذف مدخل المسرد {term}؟",
-        "cancel": "إلغاء",
-        "confirm": "حذف",
-        "title": "حذف المدخل"
-      },
-      "emptyTable": "لا توجد مدخلات.",
-      "newEntry": "مدخل جديد",
-      "toast": {
-        "deleteFailed": "فشل الحذف",
-        "deleted": "تم حذف المدخل",
-        "loadFailed": "فشل تحميل المسرد",
-        "unknown": "خطأ غير معروف"
-      }
-    },
-    "aiReports": {
-      "title": "[TODO] AI reports",
-      "subtitle": "[TODO] Quality scores and tone checks run by AI.",
-      "columnType": "[TODO] Check type",
-      "columnLang": "[TODO] Language",
-      "columnScore": "[TODO] Score",
-      "columnIssues": "[TODO] Issues",
-      "columnGenerated": "[TODO] Generated",
-      "columnActions": "[TODO] Actions",
-      "open": "[TODO] Open",
-      "rerun": "[TODO] Re-run",
-      "empty": {
-        "message": "شغّل فحصًا لإنشاء تقرير.",
-        "title": "لا توجد تقارير بعد"
-      },
-      "check": {
-        "glossary": {
-          "description": "يضمن ترجمة مصطلحات المسرد بشكل متسق.",
-          "title": "فحص المسرد"
-        },
-        "lengths": {
-          "description": "يحدد الترجمات الطويلة أو القصيرة بشكل غير معتاد.",
-          "title": "فحص الطول"
-        },
-        "placeholders": {
-          "description": "يتحقق من تطابق العناصر النائبة مع اللغة الأساسية.",
-          "title": "فحص العناصر النائبة"
-        },
-        "tone": {
-          "description": "يتحقق من اتساق النبرة لـ {name}.",
-          "title": "فحص النبرة — {name}"
-        }
-      },
-      "findings": "{count} نتيجة",
-      "issues": "المشكلات",
-      "lastRun": "آخر تشغيل {at}",
-      "loading": "جارٍ التحميل…",
-      "neverRun": "لم يُشغّل قط",
-      "noFindings": "لم يُعثر على مشكلات.",
-      "noStructuredFindings": "لا توجد نتائج منظمة.",
-      "ranAt": "شُغّل {at}",
-      "reportFallback": "تقرير",
-      "runAll": "تشغيل كل الفحوصات",
-      "stale": "قديم",
-      "summary": "ملخص",
-      "toast": {
-        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
-        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
-        "checkEnqueued": "تمت جدولة الفحص",
-        "checkEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
-        "checkFinished": "اكتمل الفحص",
-        "runFailed": "فشل التشغيل",
-        "unknown": "خطأ غير معروف"
-      },
-      "tone": "النبرة",
-      "viewDetails": "عرض التفاصيل"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -7910,7 +7764,8 @@
         "modelHelper": "النموذج المستخدم لميزات الترجمة بالذكاء الاصطناعي.",
         "modelLabel": "النموذج",
         "subtitle": "اضبط سلوك الترجمة بالذكاء الاصطناعي.",
-        "title": "الذكاء الاصطناعي"
+        "title": "الذكاء الاصطناعي",
+        "modelConfigured": "مُهيأ"
       },
       "files": {
         "localesPathHelper": "المكان الذي تُكتب فيه ملفات JSON للغات.",
@@ -8016,7 +7871,15 @@
       "reviewEyebrow": "الترجمة والمراجعة",
       "saveFailed": "فشل الحفظ",
       "targetLabelReview": "{lang} (مسودة الذكاء الاصطناعي)",
-      "unknownError": "غير معروف"
+      "unknownError": "غير معروف",
+      "flashcardsTitle": "البطاقات",
+      "subtitleFill": "تعبئة سريعة للترجمات الناقصة واحدة تلو الأخرى.",
+      "subtitleReview": "مراجعة سريعة للترجمات الحالية واحدة تلو الأخرى.",
+      "modeFill": "تعبئة",
+      "modeReview": "مراجعة",
+      "modeToggleAria": "وضع البطاقات",
+      "railMissing": "ناقص في {lang}",
+      "railReview": "قائمة المراجعة"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -8150,6 +8013,31 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "الإعدادات",
+      "subtitle": "اللغات وإعدادات الوحدة.",
+      "subtabs": {
+        "languages": "اللغات",
+        "settings": "الإعدادات"
+      },
+      "aria": {
+        "subtabList": "الإعدادات"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "البطاقات",
+      "subtitle": "اختر لغة لملء الترجمات الناقصة أو مراجعة مسودات الذكاء الاصطناعي كبطاقات.",
+      "fill": "ملء الناقص",
+      "review": "مراجعة الذكاء",
+      "empty": "لا توجد لغات قابلة للترجمة بعد. أضف لغة غير أساسية من الإعدادات ← اللغات لاستخدام البطاقات.",
+      "chooseLanguage": "اختر لغة"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "الترجمات",
+      "title": "مدير الترجمة",
+      "subtitle": "أنشئ وراجع وانشر كل نص يظهر للمستخدم في Gallium-10."
     }
   },
   "offline": {

@@ -38,34 +38,37 @@ export function UndoDeleteToast() {
     <div
       role="status"
       aria-live="polite"
+      className="tm-anim-fade"
       style={{
         position: 'fixed',
-        bottom: 24,
+        bottom: 26,
         right: 24,
-        zIndex: 90,
-        background: '#1c2337',
+        zIndex: 1500,
+        background: '#1f2738',
         color: '#fff',
-        borderRadius: 10,
+        borderRadius: 13,
         padding: '12px 16px',
         minWidth: 320,
-        boxShadow: '0 8px 32px rgba(0,0,0,0.25)',
+        boxShadow: 'var(--tm-sh-lg)',
         fontFamily: 'var(--tm-font)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Icon name="trash" size={14} color="#fca5a5" />
-        <span style={{ flex: 1, fontSize: 13 }}>{t('message', { key: pending.label })}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+        <Icon name="trash" size={16} color="#f7a7a3" />
+        <span style={{ flex: 1, fontSize: 13.5 }}>{t('message', { key: pending.label })}</span>
         <button
           type="button"
+          className="tm-focusable"
           onClick={cancel}
           style={{
             border: '1px solid rgba(255,255,255,0.2)',
             background: 'transparent',
             color: '#fff',
-            padding: '4px 10px',
-            borderRadius: 5,
+            padding: '5px 11px',
+            borderRadius: 8,
             cursor: 'pointer',
-            fontSize: 12,
+            fontSize: 13,
+            fontWeight: 600,
             fontFamily: 'var(--tm-font)',
           }}
         >
@@ -76,8 +79,8 @@ export function UndoDeleteToast() {
         aria-hidden
         style={{
           height: 3,
-          marginTop: 8,
-          background: 'rgba(255,255,255,0.15)',
+          marginTop: 9,
+          background: 'rgba(255,255,255,0.16)',
           borderRadius: 99,
           overflow: 'hidden',
         }}
@@ -86,7 +89,7 @@ export function UndoDeleteToast() {
           style={{
             height: '100%',
             width: `${pct}%`,
-            background: '#fca5a5',
+            background: '#f7a7a3',
             transition: 'width 0.1s linear',
           }}
         />

@@ -7210,9 +7210,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "Configuração",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "Cartões",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7257,7 +7259,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "Total de chaves",
+      "statDraftsPending": "Rascunhos pendentes",
+      "statAiGenerated": "Gerado por IA",
+      "statNeedsReview": "Requer revisão",
+      "overallLabel": "geral"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7271,10 +7278,10 @@
       "namespacePlaceholder": "[TODO] Namespace",
       "namespaceAll": "[TODO] All namespaces",
       "statusPlaceholder": "[TODO] Status",
-      "statusAll": "[TODO] All statuses",
+      "statusAll": "Todas",
       "statusComplete": "[TODO] Complete",
       "statusIncomplete": "[TODO] Incomplete",
-      "statusDraft": "[TODO] Draft",
+      "statusDraft": "Rascunhos",
       "statusOrphaned": "[TODO] Orphaned",
       "missingLangPlaceholder": "[TODO] Missing language",
       "missingLangAll": "[TODO] All languages",
@@ -7303,7 +7310,8 @@
         "checkLengthsSub": "[TODO] Runs synchronously",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "Requer revisão"
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -7327,7 +7335,8 @@
       "codeCopied": "Copiado",
       "columnCode": "Código",
       "copyCode": "Copiar {code}",
-      "present": "Presente"
+      "present": "Presente",
+      "needsReview": "Rever"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -7529,8 +7538,8 @@
       }
     },
     "languages": {
-      "title": "[TODO] Languages",
-      "subtitle": "[TODO] Manage the languages available to translators.",
+      "title": "Idiomas ativos",
+      "subtitle": "Faça a gestão dos idiomas em que as traduções são redigidas.",
       "addLanguage": "[TODO] Add language",
       "columnCode": "[TODO] Code",
       "columnName": "[TODO] Name",
@@ -7563,7 +7572,9 @@
         "actions": "Ações",
         "active": "Ativo",
         "coverage": "Cobertura",
-        "language": "Idioma"
+        "language": "Idioma",
+        "keys": "Chaves",
+        "base": "Base"
       },
       "coverageDetail": "{complete} publicadas · {draft} rascunho · {total} total",
       "deleteDialog": {
@@ -7594,7 +7605,7 @@
     },
     "versions": {
       "title": "[TODO] Published versions",
-      "subtitle": "[TODO] Restore, compare, or audit historical snapshots.",
+      "subtitle": "Cada publicação cria uma versão imutável. Restaure ou repita a sincronização aqui.",
       "currentDraftTitle": "[TODO] Current draft",
       "currentDraftBody": "[TODO] {added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "[TODO] Publish now",
@@ -7646,11 +7657,18 @@
         "syncQueued": "Sincronização na fila",
         "syncQueuedDetail": "Tentando novamente a sincronização JSON.",
         "unknown": "Erro desconhecido"
+      },
+      "current": "Atual",
+      "publish": "Publicar",
+      "timeAgo": {
+        "today": "hoje",
+        "yesterday": "ontem",
+        "daysAgo": "há {days} d"
       }
     },
     "history": {
       "title": "[TODO] Change history",
-      "subtitle": "[TODO] Every draft, publish, restore, and revert.",
+      "subtitle": "Registo de auditoria apenas de adição de cada alteração.",
       "filterAction": "[TODO] Action",
       "filterAll": "[TODO] All",
       "filterCreate": "[TODO] Create",
@@ -7712,176 +7730,12 @@
         "reverted": "Alteração revertida",
         "revertedDetail": "O valor foi restaurado.",
         "unknown": "Erro desconhecido"
+      },
+      "timeAgo": {
+        "today": "hoje",
+        "yesterday": "ontem",
+        "daysAgo": "há {days} d"
       }
-    },
-    "shared": {
-      "title": "[TODO] Shared key groups",
-      "subtitle": "[TODO] Keys reused across modules with a single canonical value.",
-      "columnPath": "[TODO] Canonical path",
-      "columnMembers": "[TODO] Members",
-      "columnLastEdited": "[TODO] Last edited",
-      "promote": "[TODO] Promote a key",
-      "unshare": "[TODO] Unshare",
-      "empty": {
-        "message": "Crie um grupo ou execute a análise com IA para encontrar candidatos.",
-        "title": "Nenhum grupo compartilhado"
-      },
-      "aiBanner": {
-        "dismiss": "Dispensar",
-        "subtitle": "Revise os grupos de chaves que compartilham o mesmo valor.",
-        "title": "A IA encontrou candidatos compartilhados"
-      },
-      "analyzeHint": "Encontre chaves com valores idênticos que poderiam ser compartilhadas.",
-      "analyzeWithAi": "Analisar com IA",
-      "aria": {
-        "deleteGroup": "Excluir grupo {name}"
-      },
-      "deleteDialog": {
-        "body": "Excluir o grupo {name}? As chaves mantêm seus valores.",
-        "cancel": "Cancelar",
-        "confirm": "Excluir",
-        "title": "Excluir grupo"
-      },
-      "emptyGroup": {
-        "message": "Adicione chaves para compartilhar um único valor.",
-        "title": "Nenhuma chave neste grupo"
-      },
-      "keyCount": "{count} chaves",
-      "newGroup": "Novo grupo",
-      "newGroupDialog": {
-        "cancel": "Cancelar",
-        "create": "Criar",
-        "description": "Descrição",
-        "name": "Nome",
-        "title": "Novo grupo compartilhado"
-      },
-      "sharedTag": "COMPARTILHADO",
-      "toast": {
-        "aiNotConfigured": "IA não configurada",
-        "aiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
-        "analysisEnqueued": "Análise na fila",
-        "analysisEnqueuedDetail": "Os resultados aparecem quando a IA termina.",
-        "analyzeFailed": "Falha na análise",
-        "createFailed": "Falha ao criar",
-        "deleteFailed": "Falha ao excluir",
-        "deleted": "Grupo excluído",
-        "groupCreated": "Grupo criado",
-        "unknown": "Erro desconhecido"
-      }
-    },
-    "glossary": {
-      "title": "[TODO] Glossary",
-      "subtitle": "[TODO] Terms whose translation must stay consistent.",
-      "addEntry": "[TODO] Add entry",
-      "columnTerm": "[TODO] Term",
-      "columnDefinition": "[TODO] Definition",
-      "columnTranslations": "[TODO] Translations",
-      "columnActions": "[TODO] Actions",
-      "entryDialogTitle": "[TODO] Glossary entry",
-      "termLabel": "[TODO] Term",
-      "definitionLabel": "[TODO] Definition",
-      "translationsLabel": "[TODO] Translations",
-      "save": "[TODO] Save",
-      "cancel": "[TODO] Cancel",
-      "delete": "[TODO] Delete",
-      "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": {
-        "message": "Adicione termos para manter as traduções consistentes.",
-        "title": "Nenhuma entrada no glossário"
-      },
-      "ai": {
-        "button": "[TODO] Build with AI",
-        "dialog": {
-          "title": "[TODO] Build glossary with AI",
-          "run": "[TODO] Run",
-          "cancel": "[TODO] Cancel"
-        }
-      },
-      "mandatory": "[TODO] Mandatory",
-      "optional": "[TODO] Optional",
-      "aria": {
-        "delete": "Excluir {term}",
-        "edit": "Editar {term}"
-      },
-      "buildWithAi": "Criar com IA",
-      "col": {
-        "actions": "Ações",
-        "description": "Descrição",
-        "mandatory": "Obrigatório",
-        "term": "Termo",
-        "translations": "Traduções"
-      },
-      "deleteDialog": {
-        "body": "Excluir a entrada do glossário {term}?",
-        "cancel": "Cancelar",
-        "confirm": "Excluir",
-        "title": "Excluir entrada"
-      },
-      "emptyTable": "Nenhuma entrada.",
-      "newEntry": "Nova entrada",
-      "toast": {
-        "deleteFailed": "Falha ao excluir",
-        "deleted": "Entrada excluída",
-        "loadFailed": "Falha ao carregar o glossário",
-        "unknown": "Erro desconhecido"
-      }
-    },
-    "aiReports": {
-      "title": "[TODO] AI reports",
-      "subtitle": "[TODO] Quality scores and tone checks run by AI.",
-      "columnType": "[TODO] Check type",
-      "columnLang": "[TODO] Language",
-      "columnScore": "[TODO] Score",
-      "columnIssues": "[TODO] Issues",
-      "columnGenerated": "[TODO] Generated",
-      "columnActions": "[TODO] Actions",
-      "open": "[TODO] Open",
-      "rerun": "[TODO] Re-run",
-      "empty": {
-        "message": "Execute uma verificação para gerar um relatório.",
-        "title": "Ainda não há relatórios"
-      },
-      "check": {
-        "glossary": {
-          "description": "Garante que os termos do glossário sejam traduzidos de forma consistente.",
-          "title": "Verificação do glossário"
-        },
-        "lengths": {
-          "description": "Sinaliza traduções incomumente longas ou curtas.",
-          "title": "Verificação de comprimento"
-        },
-        "placeholders": {
-          "description": "Verifica se os marcadores correspondem ao idioma base.",
-          "title": "Verificação de marcadores"
-        },
-        "tone": {
-          "description": "Verifica a consistência de tom para {name}.",
-          "title": "Verificação de tom — {name}"
-        }
-      },
-      "findings": "{count} constatações",
-      "issues": "Problemas",
-      "lastRun": "Última execução {at}",
-      "loading": "Carregando…",
-      "neverRun": "Nunca executado",
-      "noFindings": "Nenhum problema encontrado.",
-      "noStructuredFindings": "Nenhuma constatação estruturada.",
-      "ranAt": "Executado {at}",
-      "reportFallback": "Relatório",
-      "runAll": "Executar todas as verificações",
-      "stale": "Desatualizado",
-      "summary": "Resumo",
-      "toast": {
-        "aiNotConfigured": "IA não configurada",
-        "aiNotConfiguredDetail": "Defina AI_KEY para usar os recursos de IA.",
-        "checkEnqueued": "Verificação na fila",
-        "checkEnqueuedDetail": "Os resultados aparecem quando a IA termina.",
-        "checkFinished": "Verificação concluída",
-        "runFailed": "Falha na execução",
-        "unknown": "Erro desconhecido"
-      },
-      "tone": "Tom",
-      "viewDetails": "Ver detalhes"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -7910,7 +7764,8 @@
         "modelHelper": "Modelo usado para os recursos de tradução com IA.",
         "modelLabel": "Modelo",
         "subtitle": "Configure o comportamento da tradução com IA.",
-        "title": "IA"
+        "title": "IA",
+        "modelConfigured": "configurado"
       },
       "files": {
         "localesPathHelper": "Onde os arquivos JSON de idioma são gravados.",
@@ -8016,7 +7871,15 @@
       "reviewEyebrow": "Traduzir e revisar",
       "saveFailed": "Falha ao salvar",
       "targetLabelReview": "{lang} (rascunho de IA)",
-      "unknownError": "Desconhecido"
+      "unknownError": "Desconhecido",
+      "flashcardsTitle": "Cartões",
+      "subtitleFill": "Preencha rapidamente as traduções em falta, uma a uma.",
+      "subtitleReview": "Reveja rapidamente as traduções existentes, uma a uma.",
+      "modeFill": "Preencher",
+      "modeReview": "Rever",
+      "modeToggleAria": "Modo de cartões",
+      "railMissing": "Em falta em {lang}",
+      "railReview": "Fila de revisão"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -8150,6 +8013,31 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Configuração",
+      "subtitle": "Idiomas e configurações do módulo.",
+      "subtabs": {
+        "languages": "Idiomas",
+        "settings": "Configurações"
+      },
+      "aria": {
+        "subtabList": "Configuração"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Cartões",
+      "subtitle": "Escolha um idioma para preencher traduções em falta ou rever rascunhos de IA como cartões.",
+      "fill": "Preencher",
+      "review": "Rever IA",
+      "empty": "Ainda não há idiomas traduzíveis. Adicione um idioma não base em Configuração → Idiomas para usar os cartões.",
+      "chooseLanguage": "Escolha um idioma"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traduções",
+      "title": "Gestor de traduções",
+      "subtitle": "Crie, revise e publique cada texto visível ao utilizador no Gallium-10."
     }
   },
   "offline": {

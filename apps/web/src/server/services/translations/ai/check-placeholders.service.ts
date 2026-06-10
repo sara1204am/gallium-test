@@ -1,6 +1,6 @@
 /**
  * AI placeholder-integrity check — enqueues the BullMQ job. The job fans across
- * keys, persists results in `translation_ai_report`, and emits `AI_CHECK_DONE`.
+ * keys and emits an `AI_CHECK_DONE` notification with the issue count.
  */
 import 'server-only';
 import { randomUUID } from 'node:crypto';
@@ -15,12 +15,5 @@ export class CheckPlaceholdersService {
     const userId = this.ctx.user?.id ?? 'system';
     const job = await enqueueCheckPlaceholders({ batchId, userId });
     return { batchId, jobId: job.id ?? batchId };
-  }
-
-  async latestReport() {
-    return this.ctx.prisma.translation_ai_report.findFirst({
-      where: { checkType: 'placeholders' },
-      orderBy: { ranAt: 'desc' },
-    });
   }
 }

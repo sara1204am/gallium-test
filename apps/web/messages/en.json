@@ -8,9 +8,11 @@
     "shell": {
       "tabs": {
         "translations": "Translations",
-        "languages": "Languages",
+        "config": "Config",
         "versions": "Versions",
         "history": "History",
+        "flashcards": "Flashcards",
+        "languages": "Languages",
         "shared": "Shared",
         "glossary": "Glossary",
         "aiReports": "AI Reports",
@@ -55,7 +57,12 @@
       "attentionNone": "Nothing to flag — coverage is healthy.",
       "filterMissingLang": "Show keys missing in {lang}",
       "filterOrphaned": "Show orphaned keys",
-      "coverageRingLabel": "Coverage: {percent}%"
+      "coverageRingLabel": "Coverage: {percent}%",
+      "statTotalKeys": "Total keys",
+      "statDraftsPending": "Drafts pending",
+      "statAiGenerated": "AI-generated",
+      "statNeedsReview": "Needs review",
+      "overallLabel": "overall"
     },
     "recentlyEdited": {
       "title": "Recently edited",
@@ -69,10 +76,10 @@
       "namespacePlaceholder": "Namespace",
       "namespaceAll": "All namespaces",
       "statusPlaceholder": "Status",
-      "statusAll": "All statuses",
+      "statusAll": "All",
       "statusComplete": "Complete",
       "statusIncomplete": "Incomplete",
-      "statusDraft": "Draft",
+      "statusDraft": "Drafts",
       "statusOrphaned": "Orphaned",
       "missingLangPlaceholder": "Missing language",
       "missingLangAll": "All languages",
@@ -101,7 +108,8 @@
         "checkLengthsSub": "Runs synchronously",
         "checkGlossary": "Check glossary consistency",
         "checkGlossarySub": "Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "Needs review"
     },
     "notifications": {
       "title": "Notifications",
@@ -125,7 +133,8 @@
       "codeCopied": "Copied",
       "columnCode": "Code",
       "copyCode": "Copy {code}",
-      "present": "Present"
+      "present": "Present",
+      "needsReview": "Review"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# key selected} other {# keys selected}}",
@@ -327,8 +336,8 @@
       }
     },
     "languages": {
-      "title": "Languages",
-      "subtitle": "Manage the languages available to translators.",
+      "title": "Active languages",
+      "subtitle": "Manage the languages translations are authored in.",
       "addLanguage": "Add language",
       "columnCode": "Code",
       "columnName": "Name",
@@ -361,7 +370,9 @@
         "actions": "Actions",
         "active": "Active",
         "coverage": "Coverage",
-        "language": "Language"
+        "language": "Language",
+        "keys": "Keys",
+        "base": "Base"
       },
       "coverageDetail": "{complete} published · {draft} draft · {total} total",
       "deleteDialog": {
@@ -392,7 +403,7 @@
     },
     "versions": {
       "title": "Published versions",
-      "subtitle": "Restore, compare, or audit historical snapshots.",
+      "subtitle": "Every publish creates an immutable version. Restore or retry sync from here.",
       "currentDraftTitle": "Current draft",
       "currentDraftBody": "{added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "Publish now",
@@ -444,11 +455,18 @@
         "syncQueued": "Sync queued",
         "syncQueuedDetail": "Retrying JSON sync.",
         "unknown": "Unknown error"
+      },
+      "current": "Current",
+      "publish": "Publish",
+      "timeAgo": {
+        "today": "today",
+        "yesterday": "yesterday",
+        "daysAgo": "{days}d ago"
       }
     },
     "history": {
       "title": "Change history",
-      "subtitle": "Every draft, publish, restore, and revert.",
+      "subtitle": "Append-only audit log of every mutation.",
       "filterAction": "Action",
       "filterAll": "All",
       "filterCreate": "Create",
@@ -510,176 +528,12 @@
         "reverted": "Change reverted",
         "revertedDetail": "The value was restored.",
         "unknown": "Unknown error"
+      },
+      "timeAgo": {
+        "today": "today",
+        "yesterday": "yesterday",
+        "daysAgo": "{days}d ago"
       }
-    },
-    "shared": {
-      "title": "Shared key groups",
-      "subtitle": "Keys reused across modules with a single canonical value.",
-      "columnPath": "Canonical path",
-      "columnMembers": "Members",
-      "columnLastEdited": "Last edited",
-      "promote": "Promote a key",
-      "unshare": "Unshare",
-      "empty": {
-        "message": "Create a group or run AI analysis to find candidates.",
-        "title": "No shared groups"
-      },
-      "aiBanner": {
-        "dismiss": "Dismiss",
-        "subtitle": "Review groups of keys that share the same value.",
-        "title": "AI found shared candidates"
-      },
-      "analyzeHint": "Find keys with identical values that could be shared.",
-      "analyzeWithAi": "Analyze with AI",
-      "aria": {
-        "deleteGroup": "Delete group {name}"
-      },
-      "deleteDialog": {
-        "body": "Delete the group {name}? The keys keep their values.",
-        "cancel": "Cancel",
-        "confirm": "Delete",
-        "title": "Delete group"
-      },
-      "emptyGroup": {
-        "message": "Add keys to share a single value.",
-        "title": "No keys in this group"
-      },
-      "keyCount": "{count} keys",
-      "newGroup": "New group",
-      "newGroupDialog": {
-        "cancel": "Cancel",
-        "create": "Create",
-        "description": "Description",
-        "name": "Name",
-        "title": "New shared group"
-      },
-      "sharedTag": "SHARED",
-      "toast": {
-        "aiNotConfigured": "AI not configured",
-        "aiNotConfiguredDetail": "Set AI_KEY to use AI features.",
-        "analysisEnqueued": "Analysis enqueued",
-        "analysisEnqueuedDetail": "Results appear when AI finishes.",
-        "analyzeFailed": "Analysis failed",
-        "createFailed": "Create failed",
-        "deleteFailed": "Delete failed",
-        "deleted": "Group deleted",
-        "groupCreated": "Group created",
-        "unknown": "Unknown error"
-      }
-    },
-    "glossary": {
-      "title": "Glossary",
-      "subtitle": "Terms whose translation must stay consistent.",
-      "addEntry": "Add entry",
-      "columnTerm": "Term",
-      "columnDefinition": "Definition",
-      "columnTranslations": "Translations",
-      "columnActions": "Actions",
-      "entryDialogTitle": "Glossary entry",
-      "termLabel": "Term",
-      "definitionLabel": "Definition",
-      "translationsLabel": "Translations",
-      "save": "Save",
-      "cancel": "Cancel",
-      "delete": "Delete",
-      "deleteConfirm": "Remove the entry for '{term}'?",
-      "empty": {
-        "message": "Add terms to keep translations consistent.",
-        "title": "No glossary entries"
-      },
-      "ai": {
-        "button": "Build with AI",
-        "dialog": {
-          "title": "Build glossary with AI",
-          "run": "Run",
-          "cancel": "Cancel"
-        }
-      },
-      "mandatory": "Mandatory",
-      "optional": "Optional",
-      "aria": {
-        "delete": "Delete {term}",
-        "edit": "Edit {term}"
-      },
-      "buildWithAi": "Build with AI",
-      "col": {
-        "actions": "Actions",
-        "description": "Description",
-        "mandatory": "Mandatory",
-        "term": "Term",
-        "translations": "Translations"
-      },
-      "deleteDialog": {
-        "body": "Delete the glossary entry {term}?",
-        "cancel": "Cancel",
-        "confirm": "Delete",
-        "title": "Delete entry"
-      },
-      "emptyTable": "No entries.",
-      "newEntry": "New entry",
-      "toast": {
-        "deleteFailed": "Delete failed",
-        "deleted": "Entry deleted",
-        "loadFailed": "Failed to load glossary",
-        "unknown": "Unknown error"
-      }
-    },
-    "aiReports": {
-      "title": "AI reports",
-      "subtitle": "Quality scores and tone checks run by AI.",
-      "columnType": "Check type",
-      "columnLang": "Language",
-      "columnScore": "Score",
-      "columnIssues": "Issues",
-      "columnGenerated": "Generated",
-      "columnActions": "Actions",
-      "open": "Open",
-      "rerun": "Re-run",
-      "empty": {
-        "message": "Run a check to generate a report.",
-        "title": "No reports yet"
-      },
-      "check": {
-        "glossary": {
-          "description": "Ensures glossary terms are translated consistently.",
-          "title": "Glossary check"
-        },
-        "lengths": {
-          "description": "Flags translations that are unusually long or short.",
-          "title": "Length check"
-        },
-        "placeholders": {
-          "description": "Verifies placeholders match the base language.",
-          "title": "Placeholder check"
-        },
-        "tone": {
-          "description": "Checks tone consistency for {name}.",
-          "title": "Tone check — {name}"
-        }
-      },
-      "findings": "{count} findings",
-      "issues": "Issues",
-      "lastRun": "Last run {at}",
-      "loading": "Loading…",
-      "neverRun": "Never run",
-      "noFindings": "No issues found.",
-      "noStructuredFindings": "No structured findings.",
-      "ranAt": "Ran {at}",
-      "reportFallback": "Report",
-      "runAll": "Run all checks",
-      "stale": "Stale",
-      "summary": "Summary",
-      "toast": {
-        "aiNotConfigured": "AI not configured",
-        "aiNotConfiguredDetail": "Set AI_KEY to use AI features.",
-        "checkEnqueued": "Check enqueued",
-        "checkEnqueuedDetail": "Results appear when AI finishes.",
-        "checkFinished": "Check finished",
-        "runFailed": "Run failed",
-        "unknown": "Unknown error"
-      },
-      "tone": "Tone",
-      "viewDetails": "View details"
     },
     "settings": {
       "title": "Translation manager settings",
@@ -708,7 +562,8 @@
         "modelHelper": "Model used for AI translation features.",
         "modelLabel": "Model",
         "subtitle": "Configure AI translation behavior.",
-        "title": "AI"
+        "title": "AI",
+        "modelConfigured": "configured"
       },
       "files": {
         "localesPathHelper": "Where JSON locale files are written.",
@@ -814,7 +669,15 @@
       "reviewEyebrow": "Translate & review",
       "saveFailed": "Save failed",
       "targetLabelReview": "{lang} (AI draft)",
-      "unknownError": "Unknown"
+      "unknownError": "Unknown",
+      "flashcardsTitle": "Flashcards",
+      "subtitleFill": "Fast one-at-a-time filling of missing translations.",
+      "subtitleReview": "Fast one-at-a-time review of existing translations.",
+      "modeFill": "Fill",
+      "modeReview": "Review",
+      "modeToggleAria": "Flashcard mode",
+      "railMissing": "Missing in {lang}",
+      "railReview": "Review queue"
     },
     "review": {
       "title": "Translate & review",
@@ -948,6 +811,31 @@
       "valueTooLong": "Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "Configuration",
+      "subtitle": "Languages and module settings.",
+      "subtabs": {
+        "languages": "Languages",
+        "settings": "Settings"
+      },
+      "aria": {
+        "subtabList": "Configuration"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Flashcards",
+      "subtitle": "Pick a language to fill missing translations or review AI drafts as flashcards.",
+      "fill": "Fill missing",
+      "review": "Review AI",
+      "empty": "No translatable languages yet. Add a non-base language in Config → Languages to start using flashcards.",
+      "chooseLanguage": "Choose a language"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Translations",
+      "title": "Translation Manager",
+      "subtitle": "Author, review and publish every user-visible string in Gallium-10."
     }
   },
   "commandPalette": {
