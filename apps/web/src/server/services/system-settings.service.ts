@@ -7,7 +7,6 @@ import { storage } from '../storage';
 import { redis } from '../redis';
 import type {
   BrandingUpdateInput,
-  ConsentUpdateInput,
   LanguageUpdateInput,
   LoginUpdateInput,
   ThemesUpdateInput,
@@ -17,7 +16,7 @@ import {
   PUBSUB_CHANNEL_UPDATED,
 } from '../system-settings/constants';
 import {
-  DEFAULT_CONSENT_STYLE,
+  DEFAULT_LOGIN_FLAGS,
   DEFAULT_PLATFORM_NAME,
   DEFAULT_THEME_CUSTOM,
   REDIS_CACHE_KEY,
@@ -55,17 +54,16 @@ export interface LoginDto {
   solidColor: string;
   overlayText: string;
   imageUrls: string[];
-}
-export interface ConsentStyleDto {
-  cardBg: string; cardFg: string; accentColor: string; borderColor: string;
-  fontFamily: string; showLogo: boolean; bannerUrl: string | null;
+  showPasskey: boolean;
+  showForgot: boolean;
+  showRemember: boolean;
+  showBeneficiary: boolean;
 }
 export interface AllSettingsDto {
   themes: ThemesDto;
   language: LanguageDto;
   branding: BrandingDto;
   login: LoginDto;
-  consent: ConsentStyleDto;
 }
 
 // ─── Internal cache ──────────────────────────────────────────────────────────
@@ -73,6 +71,12 @@ export interface AllSettingsDto {
 type RawSettings = Partial<Record<SystemSettingKey, Prisma.JsonValue>>;
 
 async function loadRaw(ctx: RequestContext): Promise<RawSettings> {
+  // During `next build` (the root layout's generateMetadata runs while
+  // prerendering static pages such as /_not-found) neither Redis nor Postgres
+  // is reachable. Skip the round-trip and fall back to defaults so the build
+  // can't hang on an offline-queued command or crash — real values are loaded
+  // at request time.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return {};
   const cached = await redis.get(REDIS_CACHE_KEY).catch(() => null);
   if (cached) {
     try { return JSON.parse(cached) as RawSettings; } catch { /* fall through */ }
@@ -140,21 +144,13 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     solidColor: (s(raw, 'login_solid_color') as string) ?? '#2563eb',
     overlayText: (s(raw, 'login_overlay_text') as string) ?? '',
     imageUrls,
+    showPasskey: (s(raw, 'login_show_passkey') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showPasskey,
+    showForgot: (s(raw, 'login_show_forgot') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showForgot,
+    showRemember: (s(raw, 'login_show_remember') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showRemember,
+    showBeneficiary: (s(raw, 'login_show_beneficiary') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showBeneficiary,
   };
 
-  const cs = (s(raw, 'consent_style') as Record<string, unknown>) ?? { ...DEFAULT_CONSENT_STYLE };
-  const bannerKey = (cs.bannerUrl as string | null) ?? null;
-  const consent: ConsentStyleDto = {
-    cardBg: String(cs.cardBg ?? DEFAULT_CONSENT_STYLE.cardBg),
-    cardFg: String(cs.cardFg ?? DEFAULT_CONSENT_STYLE.cardFg),
-    accentColor: String(cs.accentColor ?? DEFAULT_CONSENT_STYLE.accentColor),
-    borderColor: String(cs.borderColor ?? DEFAULT_CONSENT_STYLE.borderColor),
-    fontFamily: String(cs.fontFamily ?? DEFAULT_CONSENT_STYLE.fontFamily),
-    showLogo: Boolean(cs.showLogo ?? DEFAULT_CONSENT_STYLE.showLogo),
-    bannerUrl: await resolveKey(bannerKey),
-  };
-
-  return { themes, language, branding, login, consent };
+  return { themes, language, branding, login };
 }
 
 export async function getSystemBranding(ctx: RequestContext): Promise<BrandingDto> {
@@ -165,9 +161,6 @@ export async function getSystemLoginConfig(ctx: RequestContext): Promise<LoginDt
   return (await getAllSystemSettings(ctx)).login;
 }
 
-export async function getSystemConsentStyle(ctx: RequestContext): Promise<ConsentStyleDto> {
-  return (await getAllSystemSettings(ctx)).consent;
-}
 
 export async function getSystemDefaultLocale(ctx: RequestContext): Promise<LocaleCode> {
   return (await getAllSystemSettings(ctx)).language.locale;
@@ -258,29 +251,12 @@ export async function putLogin(
   await upsertSystemSetting(ctx.prisma, 'login_solid_color', input.solidColor, userId);
   await upsertSystemSetting(ctx.prisma, 'login_overlay_text', input.overlayText, userId);
   await upsertSystemSetting(ctx.prisma, 'login_images', input.imageKeys, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_passkey', input.showPasskey, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_forgot', input.showForgot, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_remember', input.showRemember, userId);
+  await upsertSystemSetting(ctx.prisma, 'login_show_beneficiary', input.showBeneficiary, userId);
   await invalidateCache();
   return getSystemLoginConfig(ctx);
-}
-
-export async function putConsent(
-  ctx: RequestContext,
-  roles: string[],
-  userId: string,
-  input: ConsentUpdateInput,
-): Promise<ConsentStyleDto> {
-  await requireSuperadmin(roles);
-  const value = {
-    cardBg: input.cardBg,
-    cardFg: input.cardFg,
-    accentColor: input.accentColor,
-    borderColor: input.borderColor,
-    fontFamily: input.fontFamily,
-    showLogo: input.showLogo,
-    bannerUrl: input.bannerKey, // stored as key; resolved on read
-  };
-  await upsertSystemSetting(ctx.prisma, 'consent_style', value, userId);
-  await invalidateCache();
-  return getSystemConsentStyle(ctx);
 }
 
 export async function setFaviconSizes(

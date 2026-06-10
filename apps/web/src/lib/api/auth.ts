@@ -16,6 +16,9 @@ export interface AuthUser {
   officeIds: string[];
   firstLoginCompletedAt: string | null;
   staffConsentAcceptedAt: string | null;
+  // True only when an active staff agreement exists and this user hasn't
+  // accepted it. Drives the blocking consent gate in AppShell.
+  staffConsentPending: boolean;
 }
 
 export async function login(input: { email: string; password: string }): Promise<{ user: AuthUser }> {

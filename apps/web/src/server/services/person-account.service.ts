@@ -58,6 +58,8 @@ async function issueTokens(account: PersonAccountRow, otpVerifiedAt: number): Pr
     sub: account.id,
     beneficiaryId: account.beneficiaryId,
     email: account.email,
+    // Legacy v1 magic-link/OTP tokens carry no session watermark.
+    sessionVersion: 0,
     otpVerifiedAt,
   });
   const csrf = generateCsrfToken();

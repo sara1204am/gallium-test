@@ -28,7 +28,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -115,7 +115,7 @@ export function CatalogPicker({
   }, [open]);
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={
@@ -132,8 +132,6 @@ export function CatalogPicker({
         </div>
       }
       modal
-      draggable={false}
-      resizable={false}
       className="fe-ed-cp-dialog"
       style={{ width: 'min(1080px, 96vw)', height: 'min(720px, 90vh)' }}
       contentStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
@@ -185,7 +183,7 @@ export function CatalogPicker({
           )}
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 

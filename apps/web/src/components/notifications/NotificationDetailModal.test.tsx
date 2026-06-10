@@ -44,7 +44,7 @@ describe('NotificationDetailModal', () => {
   it('Escape closes', () => {
     const onClose = vi.fn();
     render(wrap(<NotificationDetailModal notification={base} onClose={onClose} />));
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

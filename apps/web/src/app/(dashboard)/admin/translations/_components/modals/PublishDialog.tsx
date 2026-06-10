@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { BlockUI } from 'primereact/blockui';
 import { getVersionDiff, publishVersion, type DiffSummary } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
-import { Btn } from '../ui';
+import { Btn, Icon, type IconName } from '../ui';
 
 export interface PublishDialogProps {
   open: boolean;
@@ -61,7 +61,7 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
   };
 
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -70,65 +70,171 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
       dismissableMask
       aria-modal="true"
     >
-      <BlockUI blocked={publishing} fullScreen>
-
-      </BlockUI>
+      <BlockUI blocked={publishing} fullScreen></BlockUI>
       {loading && (
         <div role="status" aria-live="polite" style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>
           {tAria('loading')}…
         </div>
       )}
       {!loading && diff && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-            <StatCard label="New" count={diff.newKeys} color="#16a34a" bg="#f0fdf4" />
-            <StatCard label="Modified" count={diff.modifiedKeys} color="#b45309" bg="#fffbeb" />
-            <StatCard label="Deleted" count={diff.deletedKeys} color="#dc2626" bg="#fef2f2" />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <StatCard
+              label="New"
+              count={diff.newKeys}
+              tone="var(--tm-success)"
+              bg="var(--tm-success-light)"
+              icon="plus"
+            />
+            <StatCard
+              label="Modified"
+              count={diff.modifiedKeys}
+              tone="var(--tm-warning)"
+              bg="var(--tm-warning-light)"
+              icon="pencil"
+            />
+            <StatCard
+              label="Deleted"
+              count={diff.deletedKeys}
+              tone="var(--tm-danger)"
+              bg="var(--tm-danger-light)"
+              icon="trash"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setExpandDiff((e) => !e)}
-            style={{
-              border: 'none',
-              background: 'none',
-              color: 'var(--tm-accent)',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontFamily: 'var(--tm-font)',
-              textAlign: 'left',
-              padding: 0,
-            }}
-          >
-            {expandDiff ? 'Hide changes' : 'Review changes'} ▾
-          </button>
+          {diff.samples.length > 0 && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setExpandDiff((e) => !e)}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  color: 'var(--tm-text-2)',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  fontFamily: 'var(--tm-font)',
+                  textAlign: 'left',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  marginBottom: 10,
+                }}
+              >
+                <Icon
+                  name="chevronRight"
+                  size={15}
+                  color="var(--tm-text-2)"
+                  style={{
+                    transform: expandDiff ? 'rotate(90deg)' : 'none',
+                    transition: 'transform 0.15s',
+                  }}
+                />
+                {expandDiff ? 'Hide changes' : 'Review changes'}
+              </button>
 
-          {expandDiff && diff.samples.length > 0 && (
-            <div
-              style={{
-                maxHeight: 280,
-                overflowY: 'auto',
-                border: '1px solid var(--tm-border)',
-                borderRadius: 6,
-                padding: '8px 12px',
-                fontSize: 12,
-              }}
-            >
-              {diff.samples.map((s) => (
-                <div key={`${s.keyPath}|${s.lang}`} style={{ padding: '4px 0', borderBottom: '1px solid var(--tm-border-light)' }}>
-                  <code style={{ fontFamily: 'var(--tm-mono)', color: 'var(--tm-text-2)' }}>{s.keyPath}</code>
-                  <span style={{ color: 'var(--tm-text-3)', marginLeft: 6 }}>[{s.lang}]</span>
-                  {s.before !== null && <span style={{ textDecoration: 'line-through', color: '#dc2626', marginLeft: 6 }}>{s.before}</span>}
-                  <span style={{ color: '#16a34a', marginLeft: 6 }}>→ {s.after}</span>
+              {expandDiff && (
+                <div
+                  style={{
+                    maxHeight: 280,
+                    overflowY: 'auto',
+                    border: '1px solid var(--tm-border)',
+                    borderRadius: 10,
+                  }}
+                >
+                  {diff.samples.map((s, i) => (
+                    <div
+                      key={`${s.keyPath}|${s.lang}`}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '10px 13px',
+                        borderBottom:
+                          i < diff.samples.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <code
+                        style={{
+                          fontFamily: 'var(--tm-mono)',
+                          color: 'var(--tm-text)',
+                          flex: '0 0 auto',
+                          maxWidth: 200,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {s.keyPath}
+                      </code>
+                      <span
+                        style={{
+                          fontFamily: 'var(--tm-mono)',
+                          fontSize: 10.5,
+                          padding: '1px 6px',
+                          borderRadius: 5,
+                          background: 'var(--tm-border-light)',
+                          color: 'var(--tm-text-2)',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {s.lang}
+                      </span>
+                      <div
+                        style={{
+                          flex: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          minWidth: 0,
+                        }}
+                      >
+                        {s.before !== null && (
+                          <span
+                            style={{
+                              color: 'var(--tm-danger)',
+                              textDecoration: 'line-through',
+                              opacity: 0.7,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {s.before}
+                          </span>
+                        )}
+                        <Icon name="arrowRight" size={12} color="var(--tm-text-3)" />
+                        <span
+                          style={{
+                            color: 'var(--tm-success)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {s.after}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
 
           <div>
             <label
               htmlFor="publish-label-input"
-              style={{ fontSize: 12, fontWeight: 600, color: 'var(--tm-text-3)', display: 'block', marginBottom: 4 }}
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                color: 'var(--tm-text-2)',
+                display: 'block',
+                marginBottom: 6,
+              }}
             >
               {t('labelInput')}
             </label>
@@ -143,44 +249,89 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
 
           <div
             style={{
-              padding: 10,
-              background: '#fffbeb',
-              border: '1px solid #fde68a',
-              borderRadius: 6,
-              fontSize: 12,
-              color: '#92400e',
+              padding: '12px 14px',
+              background: 'var(--tm-warning-light)',
+              border: '1px solid color-mix(in srgb, var(--tm-warning) 35%, transparent)',
+              borderRadius: 10,
+              fontSize: 12.5,
+              color: 'var(--tm-text-2)',
+              lineHeight: 1.5,
+              display: 'flex',
+              gap: 9,
+              alignItems: 'flex-start',
             }}
           >
-            Publishing promotes every DRAFT to PUBLISHED and rewrites <code>messages/*.json</code> via the worker. This action cannot be undone (you can restore the previous version, but the new one will exist in the history).
+            <Icon
+              name="alertTriangle"
+              size={15}
+              color="var(--tm-warning)"
+              style={{ flexShrink: 0, marginTop: 1 }}
+            />
+            <span>
+              Publishing promotes every DRAFT to PUBLISHED and rewrites{' '}
+              <code style={{ fontFamily: 'var(--tm-mono)' }}>messages/*.json</code> via the worker.
+              This action cannot be undone (you can restore the previous version, but the new one
+              will exist in the history).
+            </span>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              paddingTop: 14,
+              borderTop: '1px solid var(--tm-border)',
+            }}
+          >
             <Btn variant="ghost" onClick={onClose} disabled={publishing}>
               {t('cancel')}
             </Btn>
-            <Btn variant="publish" icon="publish" onClick={() => void handlePublish()} loading={publishing}>
+            <div style={{ flex: 1 }} />
+            <Btn
+              variant="publish"
+              icon="publish"
+              onClick={() => void handlePublish()}
+              loading={publishing}
+            >
               {publishing ? t('publishing') : t('publish')}
             </Btn>
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 
-function StatCard({ label, count, color, bg }: { label: string; count: number; color: string; bg: string }) {
+function StatCard({
+  label,
+  count,
+  tone,
+  bg,
+  icon,
+}: {
+  label: string;
+  count: number;
+  tone: string;
+  bg: string;
+  icon: IconName;
+}) {
   return (
     <div
       style={{
         background: bg,
-        border: `1px solid ${color}30`,
-        borderRadius: 8,
-        padding: 12,
-        textAlign: 'center',
+        borderRadius: 12,
+        padding: 15,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
       }}
     >
-      <div style={{ fontSize: 22, fontWeight: 700, color }}>{count}</div>
-      <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginTop: 4 }}>{label}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: tone }}>
+        <Icon name={icon} size={15} color={tone} />
+        <span style={{ fontSize: 12, fontWeight: 600 }}>{label}</span>
+      </div>
+      <div style={{ fontSize: 28, fontWeight: 700, color: tone, lineHeight: 1.1 }}>{count}</div>
     </div>
   );
 }

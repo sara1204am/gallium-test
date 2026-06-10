@@ -1,7 +1,11 @@
+import { redirect } from 'next/navigation';
 import { buildContext } from '@/server/http/context';
-import { getSystemConsentStyle, getSystemBranding } from '@/server/services/system-settings.service';
+import { getActiveStaffAgreementService } from '@/server/services/consent.service';
+import { getSystemBranding } from '@/server/services/system-settings.service';
 import { ConsentClient } from './consent-client';
 
+// Staff consent gate. Content comes from the active staff agreement; branding
+// comes from the global branding system (the legacy consent_style is gone).
 export default async function ConsentPage({
   searchParams,
 }: {
@@ -11,14 +15,20 @@ export default async function ConsentPage({
   const destination = next?.startsWith('/') ? next : '/';
 
   const ctx = buildContext({ ip: 'system' });
-  const [style, branding] = await Promise.all([
-    getSystemConsentStyle(ctx).catch(() => null),
-    getSystemBranding(ctx).catch(() => null),
-  ]);
+  const agreement = await getActiveStaffAgreementService(ctx).catch(() => null);
+  // Nothing to accept (no active staff agreement) → don't trap the user.
+  if (!agreement || agreement.translations.length === 0) redirect(destination);
 
-  return (
-    <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
-      <ConsentClient next={destination} style={style} brandingLogoV={branding?.logoV ?? null} />
-    </main>
-  );
+  const branding = await getSystemBranding(ctx).catch(() => null);
+  const dto = {
+    versionId: agreement.versionId,
+    translations: agreement.translations.map((tr) => ({
+      lang: tr.lang,
+      title: tr.title,
+      content: tr.content,
+      defaultLang: tr.defaultLang,
+    })),
+  };
+
+  return <ConsentClient next={destination} agreement={dto} brandingLogoV={branding?.logoV ?? null} />;
 }

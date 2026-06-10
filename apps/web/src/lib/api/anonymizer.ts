@@ -4,7 +4,9 @@ import type {
   AnonymizerPreset,
   AnonymizerSystemPreset,
 } from '@ga10/shared/types/anonymizer';
-import { readCsrf } from '@/lib/csrf';
+import { call, getCsrfToken, ApiError } from './client';
+
+export { ApiError as AnonymizerApiError };
 
 export interface AnonymizerLog {
   id: string;
@@ -57,57 +59,9 @@ export interface BulkResult {
 
 const BASE = '/api/admin/anonymizer';
 
-export class AnonymizerApiError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: string,
-  ) {
-    super(code);
-  }
-}
-
-async function get<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
-  return res.json() as Promise<T>;
-}
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
-  return res.json() as Promise<T>;
-}
-
-async function patch<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrf() },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
-  return res.json() as Promise<T>;
-}
-
-async function del<T>(url: string): Promise<T> {
-  const res = await fetch(url, {
-    method: 'DELETE',
-    headers: { 'X-CSRF-Token': readCsrf() },
-  });
-  if (!res.ok) throw new AnonymizerApiError(res.status, await codeOf(res));
-  return res.json() as Promise<T>;
-}
-
-async function codeOf(res: Response): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: { code?: string } };
-    return body?.error?.code ?? `http_${res.status}`;
-  } catch {
-    return `http_${res.status}`;
-  }
+function csrf(): Record<string, string> {
+  const token = getCsrfToken();
+  return token ? { 'X-CSRF-Token': token } : {};
 }
 
 export function getAnonymizerLogs(params: { status?: 'all' | 'FAILED'; cursor?: string; limit?: number } = {}) {
@@ -116,25 +70,29 @@ export function getAnonymizerLogs(params: { status?: 'all' | 'FAILED'; cursor?: 
   if (params.cursor) sp.set('cursor', params.cursor);
   if (params.limit) sp.set('limit', String(params.limit));
   const qs = sp.toString();
-  return get<{ items: AnonymizerLog[]; nextCursor: string | null }>(`${BASE}${qs ? `?${qs}` : ''}`);
+  return call<{ items: AnonymizerLog[]; nextCursor: string | null }>(`${BASE}${qs ? `?${qs}` : ''}`);
 }
 
 export function getAnonymizerStats() {
-  return get<AnonymizerStats>(`${BASE}/stats`);
+  return call<AnonymizerStats>(`${BASE}/stats`);
 }
 
 export function searchEntities(entityType: AnonymizerEntityType, q: string) {
   const sp = new URLSearchParams({ entityType, q });
-  return get<{ items: EntitySearchResult[] }>(`${BASE}/search?${sp.toString()}`);
+  return call<{ items: EntitySearchResult[] }>(`${BASE}/search?${sp.toString()}`);
 }
 
 export function getEntityFields(entityType: AnonymizerEntityType, entityId: string) {
   const sp = new URLSearchParams({ entityType, entityId });
-  return get<{ fields: AnonymizerFieldPreview[] }>(`${BASE}/fields?${sp.toString()}`);
+  return call<{ fields: AnonymizerFieldPreview[] }>(`${BASE}/fields?${sp.toString()}`);
 }
 
 export function detectAiFields(entityType: AnonymizerEntityType, fieldNames: string[]) {
-  return post<{ aiFields: string[] }>(`${BASE}/detect`, { entityType, fieldNames });
+  return call<{ aiFields: string[] }>(`${BASE}/detect`, {
+    method: 'POST',
+    headers: csrf(),
+    body: JSON.stringify({ entityType, fieldNames }),
+  });
 }
 
 export function enqueueAnonymizerJob(input: {
@@ -142,11 +100,15 @@ export function enqueueAnonymizerJob(input: {
   entityId: string;
   fieldRules: AnonymizerFieldRule[];
 }) {
-  return post<{ logId: string; jobId: string }>(BASE, input);
+  return call<{ logId: string; jobId: string }>(BASE, {
+    method: 'POST',
+    headers: csrf(),
+    body: JSON.stringify(input),
+  });
 }
 
 export function getBulkCandidates() {
-  return get<{ items: BulkCandidate[] }>(`${BASE}/bulk`);
+  return call<{ items: BulkCandidate[] }>(`${BASE}/bulk`);
 }
 
 export function enqueueAnonymizerBulk(input: {
@@ -154,31 +116,46 @@ export function enqueueAnonymizerBulk(input: {
   entityIds: string[];
   fieldRules: AnonymizerFieldRule[];
 }) {
-  return post<BulkResult>(`${BASE}/bulk`, input);
+  return call<BulkResult>(`${BASE}/bulk`, {
+    method: 'POST',
+    headers: csrf(),
+    body: JSON.stringify(input),
+  });
 }
 
 const PRESETS_BASE = `${BASE}/presets`;
 
 export function listAnonymizerPresets() {
-  return get<{ system: AnonymizerSystemPreset[]; custom: AnonymizerPreset[] }>(PRESETS_BASE);
+  return call<{ system: AnonymizerSystemPreset[]; custom: AnonymizerPreset[] }>(PRESETS_BASE);
 }
 
 export function previewAnonymizerPresetRule(rule: string) {
-  return get<{ rule: string; value: string }>(`${PRESETS_BASE}?preview=1&rule=${encodeURIComponent(rule)}`);
+  return call<{ rule: string; value: string }>(`${PRESETS_BASE}?preview=1&rule=${encodeURIComponent(rule)}`);
 }
 
 export function createAnonymizerPreset(input: { name: string; description?: string; rule: string; icon?: string }) {
-  return post<AnonymizerPreset>(PRESETS_BASE, input);
+  return call<AnonymizerPreset>(PRESETS_BASE, {
+    method: 'POST',
+    headers: csrf(),
+    body: JSON.stringify(input),
+  });
 }
 
 export function getAnonymizerPreset(id: string) {
-  return get<AnonymizerPreset>(`${PRESETS_BASE}/${id}`);
+  return call<AnonymizerPreset>(`${PRESETS_BASE}/${id}`);
 }
 
 export function updateAnonymizerPreset(id: string, body: { name?: string; description?: string | null; rule?: string; icon?: string | null }) {
-  return patch<AnonymizerPreset>(`${PRESETS_BASE}/${id}`, body);
+  return call<AnonymizerPreset>(`${PRESETS_BASE}/${id}`, {
+    method: 'PATCH',
+    headers: csrf(),
+    body: JSON.stringify(body),
+  });
 }
 
 export function deleteAnonymizerPreset(id: string) {
-  return del<{ ok: true }>(`${PRESETS_BASE}/${id}`);
+  return call<{ ok: true }>(`${PRESETS_BASE}/${id}`, {
+    method: 'DELETE',
+    headers: csrf(),
+  });
 }

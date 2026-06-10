@@ -1,3 +1,11 @@
+// Toast lives contract (D7):
+//   success: 3500 ms | info: 3500 ms | warn: 5000 ms | error: 6000 ms | undo: 6000 ms
+// Toast position: top-right (D7).
+// The skin lives in `apps/web/src/styles/toast-skin.css` and targets
+// PrimeReact `.p-toast-message*` selectors; the per-severity icon colouring
+// is handled by CSS rules there. PrimeReact's built-in severity icon
+// mapping (info / success / warn / error) is preserved.
+
 'use client';
 
 import { createContext, useCallback, useContext, useRef } from 'react';
@@ -43,16 +51,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const api: ToastApi = {
-    success: (summary, detail) => show({ severity: 'success', summary, detail, life: 4000 }),
-    error:   (summary, detail) => show({ severity: 'error',   summary, detail, life: 6000 }),
-    info:    (summary, detail) => show({ severity: 'info',    summary, detail, life: 4000 }),
-    warn:    (summary, detail) => show({ severity: 'warn',    summary, detail, life: 5000 }),
+    success: (summary, detail) => show({ severity: 'success', summary, detail, life: 3500 }),
+    error: (summary, detail) => show({ severity: 'error', summary, detail, life: 6000 }),
+    info: (summary, detail) => show({ severity: 'info', summary, detail, life: 3500 }),
+    warn: (summary, detail) => show({ severity: 'warn', summary, detail, life: 5000 }),
     undo: (summary, { detail, actionLabel, onUndo, life = 6000 }) =>
       show({
         severity: 'info',
         life,
-        // Custom content keeps the existing four variants untouched while
-        // rendering an inline action button for the undo flow.
         content: (
           <div className="flex flex-col gap-2 w-full">
             <div className="flex flex-col">
@@ -77,7 +83,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastContext.Provider value={api}>
-      <Toast ref={ref} position="bottom-right" />
+      <Toast ref={ref} position="top-right" />
       {children}
     </ToastContext.Provider>
   );

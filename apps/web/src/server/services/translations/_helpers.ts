@@ -5,7 +5,9 @@
  *   dot-notation keyPath. Matches the bootstrap convention so a key created
  *   manually has the same code shape as one imported from messages/*.json.
  * - `KEY_PATH_REGEX` is the FR-10 validation rule. Exported as a constant so
- *   both the Zod schema and the service share it.
+ *   both the Zod schema and the service share it. The client mirrors this in
+ *   `app/(dashboard)/admin/translations/_components/_helpers.ts` (the hard
+ *   server/client boundary forbids a single import); the two MUST stay in sync.
  * - `computeKeyStatus` derives the prototype's `"Complete" | "Incomplete" |
  *   "Draft" | "Orphaned"` label from the value map. Pure — no DB calls.
  */

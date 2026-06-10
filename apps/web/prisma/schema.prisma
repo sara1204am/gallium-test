@@ -56,36 +56,37 @@ model user {
   // default to NULL and keep their sessions valid.
   passwordChangedAt DateTime? @map("password_changed_at")
 
-  userOffice              user_office[]
-  roleMapping             role_mapping[]
-  passkeys                passkey_credential[]
-  passkeyChallenges       passkey_challenge[]
-  passkeyRecoveryRequests passkey_recovery_request[]
-  passwordResetTokens     password_reset_token[]
-  staffConsentAgreements  staff_consent_agreement[]
-  auditAccessLogs         audit_access_log[]
-  dmsList                 dms[]
-  dmsLogs                 dms_log[]
-  formResponses           form_response[]
-  schemaDrafts            form_schema_draft[]
-  marketplacePublished    form_marketplace[]          @relation("user_marketplace_published")
-  formAssignmentsMade     form_assignment[]           @relation("user_form_assignments_made")
-  standaloneFormsCreated  form_standalone[]
-  formPagesCreated        form_page[]
-  formAccessTokensCreated form_access_token[]
-  alerts                  alert[]
-  alertUsers              alert_user[]
-  consentAgreements       subject_consent_agreement[]
-  notifications           notification[]              @relation("user_notifications")
-  themePreference         user_theme_preference?      @relation("user_theme_pref")
-  customQueries           custom_query_definition[]
-  bugReportComments       bug_report_comment[]
-  bugReportAssignments    bug_report_assignment[]
-  bugReportHistories      bug_report_history[]
-  refreshTokens           refresh_token[]
-  pushSubscriptions       push_subscription[]
-  importTemplates         data_import_template[]
-  aiSettings              user_ai_settings?
+  userOffice               user_office[]
+  roleMapping              role_mapping[]
+  passkeys                 passkey_credential[]
+  passkeyChallenges        passkey_challenge[]
+  passkeyRecoveryRequests  passkey_recovery_request[]
+  passwordResetTokens      password_reset_token[]
+  auditAccessLogs          audit_access_log[]
+  dmsList                  dms[]
+  dmsLogs                  dms_log[]
+  formResponses            form_response[]
+  schemaDrafts             form_schema_draft[]
+  marketplacePublished     form_marketplace[]         @relation("user_marketplace_published")
+  formAssignmentsMade      form_assignment[]          @relation("user_form_assignments_made")
+  standaloneFormsCreated   form_standalone[]
+  formPagesCreated         form_page[]
+  formAccessTokensCreated  form_access_token[]
+  alerts                   alert[]
+  alertUsers               alert_user[]
+  consentAgreementsCreated consent_agreement[]        @relation("consent_creator")
+  notifications            notification[]             @relation("user_notifications")
+  themePreference          user_theme_preference?     @relation("user_theme_pref")
+  customQueries            custom_query_definition[]
+  bugReportComments        bug_report_comment[]
+  bugReportAssignments     bug_report_assignment[]
+  bugReportHistories       bug_report_history[]
+  refreshTokens            refresh_token[]
+  pushSubscriptions        push_subscription[]
+  importTemplates          data_import_template[]
+  aiSettings               user_ai_settings?
+  dashboards               dashboard[]                @relation("user_dashboards")
+  beneficiaryNotes         beneficiary_note[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -134,10 +135,10 @@ model office {
   // AI cost budget (COST_BUDGETS.md §Caps). Default $50/month; super-admin can raise.
   aiMonthlyLimitUsd  Float       @default(50.0) @map("ai_monthly_limit_usd")
 
-  userOffice    user_office[]
-  children      office[]      @relation("offices")
-  parent        office?       @relation("offices", fields: [officeDependencyId], references: [id])
-  beneficiaries beneficiary[]
+  userOffice      user_office[]
+  children        office[]               @relation("offices")
+  parent          office?                @relation("offices", fields: [officeDependencyId], references: [id])
+  beneficiaries   beneficiary[]
   importTemplates data_import_template[]
 
   @@unique([code])
@@ -294,22 +295,6 @@ model passkey_recovery_request {
   @@index([userId, createdAt])
 }
 
-// ─── Staff consent (T1-A3) ───────────────────────────────────────────────────
-
-model staff_consent_agreement {
-  id         String   @id @default(uuid()) @db.VarChar(50)
-  userId     String   @map("user_id") @db.VarChar(50)
-  version    String   @default("1.0") @db.VarChar(20)
-  acceptedAt DateTime @default(now()) @map("accepted_at")
-  ipAddress  String?  @map("ip_address") @db.VarChar(45)
-  userAgent  String?  @map("user_agent") @db.Text
-
-  user user @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, version])
-  @@index([userId])
-}
-
 // ─── Password reset ──────────────────────────────────────────────────────────
 
 model password_reset_token {
@@ -400,8 +385,12 @@ model dms {
   // derivable office (e.g. a user-owned doc); a scoped query excludes NULLs
   // (fail-closed), an admin sees all. Set on upload from the uploader's office.
   officeId    String?   @map("office_id") @db.VarChar(50)
+  // Current revision number. The `dms` row always mirrors the latest version's
+  // file columns; every revision (incl. v1) is snapshotted in `dms_version`.
+  version     Int       @default(1)
 
   user user @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "user_dms_ibfk_1")
+  versions dms_version[]
 
   @@index([dmsDefId], map: "dms_def_id")
   @@index([userId], map: "dms_user_id_idx")
@@ -409,6 +398,28 @@ model dms {
   @@index([categoryCt], map: "dms_category_ct_idx")
   @@index([parseStatus], map: "dms_parse_status_idx")
   @@index([officeId], map: "dms_office_id_idx")
+}
+
+// Per-document file revision history. A new row is created (scan_status=PENDING)
+// when a replacement file upload is initiated; on confirm it is promoted to the
+// current revision and the parent `dms` row's file columns are updated to match.
+// Each revision keeps its own MinIO object key so prior files stay downloadable.
+model dms_version {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  documentId String    @map("document_id") @db.VarChar(50)
+  version    Int
+  fileName   String    @map("file_name") @db.VarChar(100)
+  filePath   String    @map("file_path") @db.VarChar(200)
+  fileSize   Decimal?  @map("file_size") @db.Decimal(10, 2)
+  fileMime   String?   @map("file_mime") @db.VarChar(100)
+  scanStatus String?   @default("PENDING") @map("scan_status") @db.VarChar(20)
+  userId     String    @map("user_id") @db.VarChar(50)
+
+  dms dms @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "dms_version_dms_ibfk_1")
+
+  @@unique([documentId, version], map: "dms_version_doc_version_uq")
+  @@index([documentId], map: "dms_version_document_id_idx")
 }
 
 model dms_log {
@@ -905,6 +916,30 @@ model user_ai_settings {
   @@map("user_ai_settings")
 }
 
+// ─── Dashboard Builder ────────────────────────────────────────────────────────
+// One row per user-owned dashboard. `config` holds the DashboardConfig JSON and
+// `layout` the ordered WidgetInstance[] (array order = visual order). See
+// `@ga10/shared` types/schemas for the JSON shapes.
+
+model dashboard {
+  id         String   @id @default(uuid()) @db.VarChar(50)
+  userId     String   @map("user_id") @db.VarChar(50)
+  name       String   @db.VarChar(120)
+  icon       String?  @db.VarChar(60)
+  isDefault  Boolean  @default(false) @map("is_default")
+  sortOrder  Int      @default(0) @map("sort_order")
+  config     Json
+  layout     Json
+  softDelete Boolean? @default(false) @map("soft_delete")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float    @default(0) @map("updated_at")
+
+  user user @relation("user_dashboards", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder], map: "dashboard_user_sort_idx")
+  @@map("dashboard")
+}
+
 // ─── AI eval harness (Tier 3) ────────────────────────────────────────────────
 // One row per test case. The nightly BullMQ job upserts results here.
 // CI script fails if pass rate < 95% based on last_run_at rows.
@@ -950,25 +985,102 @@ model beneficiary {
   status       String?   @default("active") @db.VarChar(50)
   softDelete   Boolean?  @default(false) @map("soft_delete")
   officeId     String?   @map("office_id") @db.VarChar(50)
+  // ── Beneficiaries redesign (T1, P2) ──
+  // Free-form labels (Postgres text[]); filtered with array containment.
+  tags              String[]  @default([]) @map("tags")
+  // FK to the dms row holding the profile photo (categoryCt='profile_photo').
+  profilePhotoDmsId String?   @map("profile_photo_dms_id") @db.VarChar(50)
   // Optimistic-lock / Tier-3 sync: incremented on every write.
   version      Int       @default(0)
   // Pull-cadence watermark — bumped on every server-side write so the client
   // pull endpoint can return rows changed since the client's last sync.
   lastSyncedAt DateTime? @map("last_synced_at") @db.Timestamp(0)
 
+  // ── Portal v2 auth & lifecycle (big-bang replacement of person_account) ──
+  // The beneficiary IS the portal auth subject. username/password already
+  // exist above. These add verification, lockout, session-watermark and the
+  // self-service lifecycle the portal needs.
+  emailVerified         Boolean?  @default(false) @map("email_verified")
+  emailVerifiedAt       DateTime? @map("email_verified_at") @db.Timestamp(0)
+  // Bumped on password change / reset / "revoke other sessions" so JWTs issued
+  // before the bump fail verification (mirrors user.passwordChangedAt).
+  sessionVersion        Int       @default(0) @map("session_version")
+  passwordChangedAt     DateTime? @map("password_changed_at") @db.Timestamp(0)
+  failedLoginCount      Int       @default(0) @map("failed_login_count")
+  lastFailedLoginAt     DateTime? @map("last_failed_login_at") @db.Timestamp(0)
+  lockedUntil           DateTime? @map("locked_until") @db.Timestamp(0)
+  lastLoginAt           DateTime? @map("last_login_at") @db.Timestamp(0)
+  onboardingCompletedAt DateTime? @map("onboarding_completed_at") @db.Timestamp(0)
+  // GDPR/LOPD self-service deletion — 30-day grace before the anonymizer runs.
+  deletionRequestedAt   DateTime? @map("deletion_requested_at") @db.Timestamp(0)
+  // ── Portal v2 profile (self-editable whitelist) ──
+  phone                 String?   @db.VarChar(50)
+  preferredLanguage     String?   @default("en") @map("preferred_language") @db.VarChar(10)
+  timezone              String?   @db.VarChar(64)
+  occupation            String?   @db.VarChar(120)
+  maritalStatusCt       String?   @map("marital_status_ct") @db.VarChar(50)
+  educationLevelCt      String?   @map("education_level_ct") @db.VarChar(50)
+  addressStreet         String?   @map("address_street") @db.VarChar(255)
+  addressCity           String?   @map("address_city") @db.VarChar(100)
+  addressState          String?   @map("address_state") @db.VarChar(100)
+  addressPostalCode     String?   @map("address_postal_code") @db.VarChar(20)
+  addressCountryCt      String?   @map("address_country_ct") @db.VarChar(50)
+
   office          office?                       @relation(fields: [officeId], references: [id])
   personAccount   person_account?
   formAssignments beneficiary_form_assignment[]
+  notes           beneficiary_note[]
+
+  // ── Portal v2 relations ──
+  emergencyContacts portal_emergency_contact[]
+  invitations       portal_invitation[]
+  emailVerifications portal_email_verification[]
+  passwordResets    portal_password_reset[]
+  notifications     portal_notification[]
+  tickets           portal_support_ticket[]
+  libraryFavorites  portal_library_favorite[]
+  certificates      portal_certificate[]
+  calendarEvents    portal_calendar_event[]
+  assistantLogs     portal_assistant_log[]
 
   @@index([email])
+  @@index([username], map: "beneficiary_username_idx")
   @@index([officeId])
   @@index([status])
   @@index([softDelete])
+  @@index([lockedUntil], map: "beneficiary_locked_until_idx")
+  @@index([deletionRequestedAt], map: "beneficiary_deletion_requested_idx")
   // Performance: default-sort + new filter.
   @@index([createdAt(sort: Desc)], map: "beneficiary_created_at_idx")
   @@index([genderCt], map: "beneficiary_gender_ct_idx")
   // Covering index: WHERE officeId = ? ORDER BY createdAt DESC LIMIT n → index-only scan.
   @@index([officeId, createdAt(sort: Desc)], map: "beneficiary_office_created_at_idx")
+}
+
+// ─── Beneficiary notes (N1) ──────────────────────────────────────────────────
+// Page-wide collaborative sticky notes scoped to one beneficiary and shared
+// with the office team. Position/size/z-index persist so the board reopens as
+// it was left. Soft-deletable (admin can restore within 30 days).
+model beneficiary_note {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  body          String    @default("") @db.Text
+  color         String    @default("yellow") @db.VarChar(20)
+  x             Int       @default(40)
+  y             Int       @default(40)
+  w             Int       @default(230)
+  h             Int       @default(165)
+  zIndex        Int       @default(1) @map("z_index")
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  softDelete    Boolean   @default(false) @map("soft_delete")
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  author      user?       @relation(fields: [createdBy], references: [id])
+
+  @@index([beneficiaryId, softDelete])
+  @@map("beneficiary_note")
 }
 
 // ─── Catalog ─────────────────────────────────────────────────────────────────
@@ -1074,6 +1186,11 @@ model alert {
   scheduledAt DateTime? @map("scheduled_at") @db.Timestamp(0)
   sent        Boolean   @default(false)
   softDelete  Boolean?  @default(false) @map("soft_delete")
+  // ── Beneficiaries redesign (A1) ──
+  // Polymorphic binding so an alert can be scoped to a beneficiary (or other
+  // entity). Both null = a plain office/role alert (unchanged behaviour).
+  entityModel String?   @map("entity_model") @db.VarChar(50)
+  entityId    String?   @map("entity_id") @db.VarChar(50)
 
   alertUsers alert_user[]      @relation("alert_users")
   recipients alert_recipient[] @relation("alert_recipients")
@@ -1083,6 +1200,7 @@ model alert {
   @@index([userId])
   @@index([sent])
   @@index([createdAt])
+  @@index([entityModel, entityId, createdAt(sort: Desc)], map: "alert_entity_idx")
 }
 
 // Declared recipients at creation time (before fan-out).
@@ -1129,58 +1247,70 @@ model alert_template {
   @@map("alert_template")
 }
 
-// ─── Subject consent ─────────────────────────────────────────────────────────
-// Consent agreements for beneficiaries / subjects (distinct from staff_consent_agreement).
-// Each agreement has per-language translations; acceptances record who accepted which version.
+// ─── Unified consent ─────────────────────────────────────────────────────────
+// One versioned, multi-language consent module shared by staff and subjects.
+// Exactly one active agreement per audience at a time. Versions chain via parentId
+// (a bump creates a new inactive child). Acceptances bind to a specific translation
+// (the language the subject chose) and are retained for audit even if the agreement
+// or translation is later deleted (FKs are Restrict).
 
-model subject_consent_agreement {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  versionId String   @unique @map("version_id") @db.VarChar(50)
-  isActive  Boolean  @default(false) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  userId    String   @map("user_id") @db.VarChar(50)
-
-  translations subject_consent_translation[]
-  acceptances  subject_consent_acceptance[]
-  createdBy    user                          @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  @@index([isActive])
+enum ConsentAudience {
+  staff
+  subject
 }
 
-model subject_consent_translation {
+model consent_agreement {
+  id          String          @id @default(uuid()) @db.VarChar(50)
+  versionId   String          @unique @map("version_id") @db.VarChar(50)
+  audience    ConsentAudience
+  isActive    Boolean         @default(false) @map("is_active")
+  expiresAt   DateTime?       @map("expires_at") // NULL = never expires
+  parentId    String?         @map("parent_id") @db.VarChar(50) // self-ref version chain
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  createdById String          @map("created_by_id") @db.VarChar(50)
+
+  translations consent_translation[]
+  acceptances  consent_acceptance[]
+  parent       consent_agreement?    @relation("ConsentVersionChain", fields: [parentId], references: [id], onDelete: SetNull)
+  children     consent_agreement[]   @relation("ConsentVersionChain")
+  createdBy    user                  @relation("consent_creator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([audience, isActive])
+}
+
+model consent_translation {
   id          String  @id @default(uuid()) @db.VarChar(50)
   agreementId String  @map("agreement_id") @db.VarChar(50)
   lang        String  @db.VarChar(10)
-  defaultLang Boolean @map("default_lang")
+  defaultLang Boolean @default(false) @map("default_lang")
   title       String  @db.VarChar(200)
   content     String  @db.Text
 
-  agreement   subject_consent_agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
-  acceptances subject_consent_acceptance[]
+  agreement   consent_agreement    @relation(fields: [agreementId], references: [id], onDelete: Cascade)
+  acceptances consent_acceptance[]
 
   @@unique([agreementId, lang])
   @@index([agreementId])
 }
 
-model subject_consent_acceptance {
+model consent_acceptance {
   id            String   @id @default(uuid()) @db.VarChar(50)
-  subjectId     String   @map("subject_id") @db.VarChar(50)
-  model         String   @db.VarChar(50)
   agreementId   String   @map("agreement_id") @db.VarChar(50)
   translationId String   @map("translation_id") @db.VarChar(50)
+  subjectType   String   @map("subject_type") @db.VarChar(20) // 'user' | 'beneficiary'
+  subjectId     String   @map("subject_id") @db.VarChar(50)
   acceptedAt    DateTime @default(now()) @map("accepted_at")
   ip            String?  @db.VarChar(50)
 
-  agreement   subject_consent_agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
-  translation subject_consent_translation @relation(fields: [translationId], references: [id], onDelete: Restrict)
+  agreement   consent_agreement   @relation(fields: [agreementId], references: [id], onDelete: Restrict)
+  translation consent_translation @relation(fields: [translationId], references: [id], onDelete: Restrict)
 
-  // REG-005 — legal-critical idempotency. Two clients accepting the same consent
-  // (subject + model + agreement version) offline must collapse to ONE row; the
-  // duplicate sync op is dropped with `already_applied`. The unique key is the
-  // natural acceptance identity (translationId pins the agreement version/locale).
-  @@unique([subjectId, model, agreementId, translationId], map: "subject_consent_acceptance_identity_uq")
-  @@index([agreementId])
-  @@index([subjectId, model])
+  // REG-005 — legal-critical idempotency. The natural acceptance identity collapses
+  // duplicate offline syncs to ONE row (translationId pins the agreement version/locale).
+  @@unique([subjectType, subjectId, agreementId, translationId], map: "consent_acceptance_identity_uq")
+  @@index([subjectType, subjectId])
+  @@index([agreementId, acceptedAt])
 }
 
 // ─── Logs ────────────────────────────────────────────────────────────────────
@@ -1254,9 +1384,8 @@ model translation_language {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  values               translation_value[]
-  glossaryTranslations glossary_translation[]
-  changeHistory        translation_change[]
+  values        translation_value[]
+  changeHistory translation_change[]
 
   @@index([isActive])
 }
@@ -1266,20 +1395,15 @@ model translation_key {
   keyPath     String   @unique @map("key_path") @db.VarChar(500)
   code        String   @unique @db.VarChar(255)
   description String?  @db.Text
-  isShared    Boolean  @default(false) @map("is_shared")
-  groupId     String?  @map("group_id") @db.VarChar(50)
   isOrphaned  Boolean  @default(false) @map("is_orphaned")
   metadata    Json? // FR-AI-04 inferred UI type cache, FR-AI-01 dismissed warnings, etc.
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  group   translation_shared_group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   values  translation_value[]
   history translation_change[]
 
-  @@index([groupId])
   @@index([isOrphaned])
-  @@index([isShared])
 }
 
 model translation_value {
@@ -1339,7 +1463,8 @@ enum VersionSyncStatus {
 
 model translation_change {
   id            String     @id @default(uuid()) @db.VarChar(50)
-  keyId         String     @map("key_id") @db.VarChar(50)
+  // Nullable: global events (PUBLISH, RESTORE) are not tied to a single key.
+  keyId         String?    @map("key_id") @db.VarChar(50)
   languageId    String?    @map("language_id") @db.VarChar(50)
   previousValue String?    @map("previous_value") @db.Text
   newValue      String?    @map("new_value") @db.Text
@@ -1349,7 +1474,7 @@ model translation_change {
   metadata      Json?
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamp(0)
 
-  key      translation_key       @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  key      translation_key?      @relation(fields: [keyId], references: [id], onDelete: Cascade)
   language translation_language? @relation(fields: [languageId], references: [id], onDelete: SetNull)
 
   @@index([keyId, createdAt])
@@ -1366,16 +1491,6 @@ enum ChangeType {
   REVERT
   PUBLISH
   RESTORE
-}
-
-model translation_shared_group {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  name        String   @unique @db.VarChar(255)
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-
-  keys translation_key[]
 }
 
 model translation_notification {
@@ -1395,7 +1510,6 @@ enum TranslationNotificationType {
   IMPORT_COMPLETE
   AI_JOB_DONE
   VALIDATION_ERROR
-  SHARED_SUGGESTION
   KEY_ORPHANED
   AI_CHECK_DONE
 }
@@ -1409,40 +1523,6 @@ model translation_module_settings {
   bootstrapCompleted Boolean  @default(false) @map("bootstrap_completed")
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-}
-
-model translation_glossary_entry {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  term        String   @unique @db.VarChar(255)
-  description String?  @db.Text
-  isMandatory Boolean  @default(false) @map("is_mandatory")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-
-  translations glossary_translation[]
-}
-
-model glossary_translation {
-  id         String @id @default(uuid()) @db.VarChar(50)
-  entryId    String @map("entry_id") @db.VarChar(50)
-  languageId String @map("language_id") @db.VarChar(50)
-  value      String @db.VarChar(500)
-
-  entry    translation_glossary_entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  language translation_language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
-
-  @@unique([entryId, languageId])
-}
-
-model translation_ai_report {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  checkType String   @map("check_type") @db.VarChar(50) // "placeholders" | "tone:es" | "lengths" | ...
-  results   Json
-  summary   Json? // { totalIssues, byCategory, ... }
-  ranAt     DateTime @default(now()) @map("ran_at") @db.Timestamp(0)
-  ranBy     String?  @map("ran_by") @db.VarChar(50)
-
-  @@index([checkType, ranAt])
 }
 
 // ─── System Settings (k/v store, superadmin) ─────────────────────────────────
@@ -2076,36 +2156,36 @@ model anonymizer_preset {
 // ─── Data Import (Tier 3 Wave 1) ──────────────────────────────────────────────
 
 model data_import_batch {
-  id            String   @id @default(uuid()) @db.VarChar(50)
-  userId        String   @map("user_id") @db.VarChar(50)
-  officeId      String?  @map("office_id") @db.VarChar(50)
-  entityType    String   @default("beneficiary") @map("entity_type") @db.VarChar(50)
-  fileName      String   @map("file_name") @db.VarChar(255)
-  status        String   @default("MAPPING") @db.VarChar(20)
+  id                String   @id @default(uuid()) @db.VarChar(50)
+  userId            String   @map("user_id") @db.VarChar(50)
+  officeId          String?  @map("office_id") @db.VarChar(50)
+  entityType        String   @default("beneficiary") @map("entity_type") @db.VarChar(50)
+  fileName          String   @map("file_name") @db.VarChar(255)
+  status            String   @default("MAPPING") @db.VarChar(20)
   // mapping retains the {fieldName: csvColumn} shape only. _upsertKey has been
   // promoted to its own column (see upsertKey below). For MULTI level batches,
   // this is the parent mapping; child mapping lives in childMapping.
-  mapping       Json     @default("{}")
-  importedCount Int      @default(0) @map("imported_count")
-  failedCount   Int      @default(0) @map("failed_count")
-  totalRows     Int      @default(0) @map("total_rows")
-  jobId         String?  @map("job_id") @db.VarChar(100)
+  mapping           Json     @default("{}")
+  importedCount     Int      @default(0) @map("imported_count")
+  failedCount       Int      @default(0) @map("failed_count")
+  totalRows         Int      @default(0) @map("total_rows")
+  jobId             String?  @map("job_id") @db.VarChar(100)
   // Import v2 — multi-level + state machine + AI + audit
-  upsertKey         String?  @map("upsert_key")  @db.VarChar(50)
-  level             String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
-  fileKeyParent     String?  @map("file_key_parent")  @db.VarChar(500)
-  fileKeyChild      String?  @map("file_key_child")   @db.VarChar(500)
-  parentEntityType  String?  @map("parent_entity_type")  @db.VarChar(50)
-  childEntityType   String?  @map("child_entity_type")   @db.VarChar(50)
-  parentKeyColumn   String?  @map("parent_key_column")   @db.VarChar(50)
-  childFkColumn     String?  @map("child_fk_column")     @db.VarChar(50)
-  childFkLookup     String?  @map("child_fk_lookup")     @db.VarChar(20)  // byId | bySlug | byCode
-  validationStatus  String   @default("PENDING")  @db.VarChar(20)  // PENDING | VALIDATED | FAILED
+  upsertKey         String?  @map("upsert_key") @db.VarChar(50)
+  level             String   @default("SINGLE") @db.VarChar(10) // SINGLE | MULTI
+  fileKeyParent     String?  @map("file_key_parent") @db.VarChar(500)
+  fileKeyChild      String?  @map("file_key_child") @db.VarChar(500)
+  parentEntityType  String?  @map("parent_entity_type") @db.VarChar(50)
+  childEntityType   String?  @map("child_entity_type") @db.VarChar(50)
+  parentKeyColumn   String?  @map("parent_key_column") @db.VarChar(50)
+  childFkColumn     String?  @map("child_fk_column") @db.VarChar(50)
+  childFkLookup     String?  @map("child_fk_lookup") @db.VarChar(20) // byId | bySlug | byCode
+  validationStatus  String   @default("PENDING") @db.VarChar(20) // PENDING | VALIDATED | FAILED
   validationErrors  Json?    @map("validation_errors")
-  duplicateStrategy String   @default("skip")     @db.VarChar(20)  // skip | overwrite | merge | error
-  fileEncoding      String?  @map("file_encoding")  @db.VarChar(20)  // utf-8 | latin1 | windows-1252
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt     Float    @default(0) @map("updated_at")
+  duplicateStrategy String   @default("skip") @db.VarChar(20) // skip | overwrite | merge | error
+  fileEncoding      String?  @map("file_encoding") @db.VarChar(20) // utf-8 | latin1 | windows-1252
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt         Float    @default(0) @map("updated_at")
 
   rows data_import_row[]
 
@@ -2126,7 +2206,7 @@ model data_import_row {
   error       String? @db.Text
   rawData     Json    @default("{}") @map("raw_data")
   // Import v2 — multi-level + diff + structured error
-  level       String  @default("PARENT")  @db.VarChar(10)  // PARENT | CHILD
+  level       String  @default("PARENT") @db.VarChar(10) // PARENT | CHILD
   parentRowId String? @map("parent_row_id") @db.VarChar(50)
   diffJson    Json?   @map("diff_json")
   // Structured field-level errors populated by data-import-validate.
@@ -2147,7 +2227,7 @@ model data_import_template {
   officeId           String?  @map("office_id") @db.VarChar(50)
   name               String   @db.VarChar(255)
   entityType         String   @map("entity_type") @db.VarChar(50)
-  level              String   @default("SINGLE") @db.VarChar(10)  // SINGLE | MULTI
+  level              String   @default("SINGLE") @db.VarChar(10) // SINGLE | MULTI
   parentMapping      Json?    @map("parent_mapping")
   childMapping       Json?    @map("child_mapping")
   isSharedWithOffice Boolean  @default(false) @map("is_shared_with_office")
@@ -2240,6 +2320,252 @@ model person_account_otp {
   @@index([personAccountId], map: "person_account_otp_account_idx")
   @@index([expiresAt], map: "person_account_otp_expires_idx")
   @@map("person_account_otp")
+}
+
+// ─── Beneficiary Portal v2 ───────────────────────────────────────────────────
+// Self-service surface for beneficiaries. The beneficiary row is the auth
+// subject (username/password/emailVerified/sessionVersion live there). These
+// models back the 13 portal modules. All are scoped to a beneficiary except
+// portal_library_item / portal_faq (system-wide, visibility-filtered).
+
+// Up to 5 per beneficiary (validated in the service / Zod, not the DB).
+model portal_emergency_contact {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  name          String    @db.VarChar(255)
+  relation      String    @db.VarChar(100)
+  phone         String    @db.VarChar(50)
+  email         String?   @db.VarChar(254)
+  sortOrder     Int       @default(0) @map("sort_order")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(0) @map("updated_at")
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId], map: "portal_emergency_contact_beneficiary_idx")
+  @@map("portal_emergency_contact")
+}
+
+// Staff-issued single-use invitation → /portal/signup?invitation=CODE (7d TTL).
+model portal_invitation {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  codeHash      String    @unique @map("code_hash") @db.VarChar(128)
+  email         String    @db.VarChar(254)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamp(0)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamp(0)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamp(0)
+  createdById   String?   @map("created_by_id") @db.VarChar(50)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId], map: "portal_invitation_beneficiary_idx")
+  @@index([expiresAt], map: "portal_invitation_expires_idx")
+  @@map("portal_invitation")
+}
+
+// Email-verification token after public signup (6-char code, 24h TTL).
+model portal_email_verification {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  tokenHash     String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamp(0)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamp(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId], map: "portal_email_verification_beneficiary_idx")
+  @@index([expiresAt], map: "portal_email_verification_expires_idx")
+  @@map("portal_email_verification")
+}
+
+// Forgot-password token (32+ char, 1h TTL).
+model portal_password_reset {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  tokenHash     String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamp(0)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamp(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId], map: "portal_password_reset_beneficiary_idx")
+  @@index([expiresAt], map: "portal_password_reset_expires_idx")
+  @@map("portal_password_reset")
+}
+
+// In-app notification inbox + header bell (polled 60s). type: form_assigned |
+// doc_approved | doc_rejected | ticket_replied | certificate_uploaded | ...
+model portal_notification {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  type          String    @db.VarChar(50)
+  title         String    @db.VarChar(255)
+  body          String?   @db.Text
+  link          String?   @db.VarChar(255)
+  readAt        DateTime? @map("read_at") @db.Timestamp(0)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId, createdAt(sort: Desc)], map: "portal_notification_beneficiary_created_idx")
+  @@index([beneficiaryId, readAt], map: "portal_notification_beneficiary_read_idx")
+  @@map("portal_notification")
+}
+
+// Support ticket. status: OPEN | IN_PROGRESS | AWAITING_BENEFICIARY | RESOLVED
+// | CLOSED. priority: LOW | MEDIUM | HIGH.
+model portal_support_ticket {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  number        Int       @unique @default(autoincrement())
+  subject       String    @db.VarChar(255)
+  categoryCt    String?   @map("category_ct") @db.VarChar(50)
+  status        String    @default("OPEN") @db.VarChar(30)
+  priority      String    @default("MEDIUM") @db.VarChar(20)
+  // Bumped when staff replies → drives the "New reply" badge / warning tint.
+  unreadByBeneficiary Boolean @default(false) @map("unread_by_beneficiary")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  beneficiary beneficiary                     @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  messages    portal_support_ticket_message[]
+
+  @@index([beneficiaryId, updatedAt(sort: Desc)], map: "portal_ticket_beneficiary_updated_idx")
+  @@index([status], map: "portal_ticket_status_idx")
+  @@map("portal_support_ticket")
+}
+
+// Email-style thread message. authorType: beneficiary | staff.
+model portal_support_ticket_message {
+  id          String    @id @default(uuid()) @db.VarChar(50)
+  ticketId    String    @map("ticket_id") @db.VarChar(50)
+  authorType  String    @map("author_type") @db.VarChar(20)
+  authorId    String?   @map("author_id") @db.VarChar(50)
+  authorName  String?   @map("author_name") @db.VarChar(255)
+  body        String    @db.Text
+  attachments Json?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  ticket portal_support_ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt], map: "portal_ticket_message_ticket_idx")
+  @@map("portal_support_ticket_message")
+}
+
+// System library resource. type: pdf | link | video | image. visibility:
+// all_beneficiaries | office. officeId set only when visibility='office'.
+model portal_library_item {
+  id          String    @id @default(uuid()) @db.VarChar(50)
+  name        String    @db.VarChar(255)
+  type        String    @db.VarChar(20)
+  categoryCt  String?   @map("category_ct") @db.VarChar(50)
+  description String?   @db.Text
+  url         String?   @db.VarChar(2048)
+  dmsId       String?   @map("dms_id") @db.VarChar(50)
+  visibility  String    @default("all_beneficiaries") @db.VarChar(30)
+  officeId    String?   @map("office_id") @db.VarChar(50)
+  publishedAt DateTime? @map("published_at") @db.Timestamp(0)
+  softDelete  Boolean   @default(false) @map("soft_delete")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt   Float     @default(0) @map("updated_at")
+
+  favorites portal_library_favorite[]
+
+  @@index([visibility, officeId], map: "portal_library_visibility_idx")
+  @@index([type], map: "portal_library_type_idx")
+  @@map("portal_library_item")
+}
+
+model portal_library_favorite {
+  id            String   @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String   @map("beneficiary_id") @db.VarChar(50)
+  libraryItemId String   @map("library_item_id") @db.VarChar(50)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary         @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  libraryItem portal_library_item @relation(fields: [libraryItemId], references: [id], onDelete: Cascade)
+
+  @@unique([beneficiaryId, libraryItemId])
+  @@index([beneficiaryId], map: "portal_library_favorite_beneficiary_idx")
+  @@map("portal_library_favorite")
+}
+
+// Certificate/letter/constancy issued to a beneficiary by staff. type:
+// Certificate | Letter | Constancy. File lives in DMS.
+model portal_certificate {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  name          String    @db.VarChar(255)
+  type          String    @db.VarChar(30)
+  issuedBy      String?   @map("issued_by") @db.VarChar(255)
+  dmsId         String?   @map("dms_id") @db.VarChar(50)
+  issuedAt      DateTime? @map("issued_at") @db.Timestamp(0)
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId, issuedAt(sort: Desc)], map: "portal_certificate_beneficiary_idx")
+  @@map("portal_certificate")
+}
+
+// Calendar event shown to a beneficiary. type: appointment | deadline | event.
+// source: staff_appointment | form_deadline | program_event. No recurrence (v1).
+model portal_calendar_event {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  title         String    @db.VarChar(255)
+  type          String    @db.VarChar(20)
+  source        String?   @db.VarChar(40)
+  startsAt      DateTime  @map("starts_at") @db.Timestamp(0)
+  endsAt        DateTime? @map("ends_at") @db.Timestamp(0)
+  location      String?   @db.VarChar(255)
+  description   String?   @db.Text
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId, startsAt], map: "portal_calendar_beneficiary_starts_idx")
+  @@map("portal_calendar_event")
+}
+
+// FAQ entry (system-wide). Grouped by category catalog; full-text searched.
+model portal_faq {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  categoryCt   String?  @map("category_ct") @db.VarChar(50)
+  question     String   @db.Text
+  answer       String   @db.Text
+  questionTranslations Json? @map("question_translations")
+  answerTranslations   Json? @map("answer_translations")
+  sortOrder    Int      @default(0) @map("sort_order")
+  active       Boolean  @default(true)
+  softDelete   Boolean  @default(false) @map("soft_delete")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    Float    @default(0) @map("updated_at")
+
+  @@index([categoryCt], map: "portal_faq_category_idx")
+  @@map("portal_faq")
+}
+
+// Read-only AI assistant audit log + 👍/👎 feedback. rate-limited 30/hr.
+model portal_assistant_log {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  prompt        String    @db.Text
+  response      String?   @db.Text
+  intent        String?   @db.VarChar(50)
+  feedback      String?   @db.VarChar(10)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId, createdAt(sort: Desc)], map: "portal_assistant_log_beneficiary_idx")
+  @@map("portal_assistant_log")
 }
 
 // ─── SyncEngine v3 (Tier 3 Wave 6) ───────────────────────────────────────────

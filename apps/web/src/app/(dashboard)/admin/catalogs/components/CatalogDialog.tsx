@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
@@ -138,7 +138,7 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={
@@ -148,7 +148,6 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
       }
       style={{ width: 540, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       <form
@@ -314,6 +313,6 @@ export function CatalogDialog(props: CatalogDialogProps): React.ReactElement | n
           </div>
         </div>
       </form>
-    </Dialog>
+    </AppDialog>
   );
 }

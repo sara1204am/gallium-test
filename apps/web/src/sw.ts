@@ -105,7 +105,7 @@ const serwist = new Serwist({
   // The injection point below must use the bare `self` (not the `swSelf` alias)
   // and appear exactly once in the file; Serwist replaces it at build time.
   precacheEntries: self.__SW_MANIFEST,
-  skipWaiting: true,
+  skipWaiting: false,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [

@@ -63,13 +63,17 @@ async function applyCreate(
     return { opId: op.opId, result: 'dropped', reason: 'entity_not_found', entityId: op.entityId };
   }
 
+  // The unified consent_acceptance uses `subjectType` ('user' | 'beneficiary')
+  // in place of the legacy polymorphic `model`. Offline acceptances originate
+  // from the beneficiary portal unless the op explicitly says 'user'.
   const model = (op.fields.model as string | undefined) ?? CONSENT_DEFAULT_MODEL;
+  const subjectType = model === 'user' ? 'user' : 'beneficiary';
 
   // Pre-check the identity tuple so the common duplicate path returns
   // `already_applied` cleanly. The unique index remains the source of truth for
   // the race where two ops insert concurrently (handled in the catch below).
-  const existing = await tx.subject_consent_acceptance.findFirst({
-    where: { subjectId, model, agreementId, translationId },
+  const existing = await tx.consent_acceptance.findFirst({
+    where: { subjectType, subjectId, agreementId, translationId },
     select: { id: true },
   });
   if (existing) {
@@ -87,11 +91,11 @@ async function applyCreate(
   }
 
   try {
-    await tx.subject_consent_acceptance.create({
+    await tx.consent_acceptance.create({
       data: {
         id: op.entityId,
         subjectId,
-        model,
+        subjectType,
         agreementId,
         translationId,
         ...(op.fields.acceptedAt

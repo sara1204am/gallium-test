@@ -429,10 +429,12 @@ export function ThemeSelector() {
             </div>
           )}
 
-          {/* 2 × 2 theme cards (custom is admin-only and hidden from users) */}
+          {/* 2 × 2 theme cards */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {THEMES.filter((theme) => theme.id !== 'custom').map((theme) => {
-              const colors = theme[mode];
+            {THEMES.map((theme) => {
+              const colors = theme.id === 'custom' && customColors
+                ? customColors[mode]
+                : theme[mode];
               const isActive = current === theme.id;
               return (
                 <button

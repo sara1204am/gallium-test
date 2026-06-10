@@ -15,7 +15,7 @@ export {
   TemplatesSection,
   type TemplatesSectionProps,
 } from './TemplatesSection';
-export { PublishCard, type PublishCardProps } from './PublishCard';
+export { PublishCard } from './PublishCard';
 export {
   NewComponentDialog,
   type NewComponentDialogProps,

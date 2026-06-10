@@ -23,7 +23,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Toast } from 'primereact/toast';
 import { Sidebar } from 'primereact/sidebar';
 import { Button } from 'primereact/button';
 import {
@@ -70,6 +69,7 @@ import type { CatalogChoice } from './field-detail/BasicsTab';
 import { PreviewDrawer } from './PreviewDrawer';
 import { HistoryDrawer } from './HistoryDrawer';
 import { ProfilesTab } from './ProfilesTab';
+import { useToast } from '@/context/ToastContext';
 import {
   GenerateFromPromptDialog,
   SuggestFieldsDialog,
@@ -86,18 +86,14 @@ export interface FormEngineEditorProps {
 
 export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const t = useTranslations('formEngine.editor');
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
 
   const { formId, form, isLoading, notFound, languages, defaultLanguage } =
     useEditorForm(formUid);
 
   const onSaveError = useCallback(() => {
-    toastRef.current?.show({
-      severity: 'error',
-      detail: t('autosaveError'),
-      life: 4000,
-    });
-  }, [t]);
+    toast.error(t('autosaveError'));
+  }, [t, toast]);
 
   const schema = useFormSchema(formId, { onSaveError });
   const {
@@ -297,26 +293,18 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
         if (res.ok && res.undone && res.entry?.afterState) {
           // The fresh form arrives via query invalidation → re-seed effect.
         } else if (!res.undone) {
-          toastRef.current?.show({
-            severity: 'info',
-            detail: t('undoError'),
-            life: 2500,
-          });
+          toast.info('', t('undoError'));
         }
       },
     });
-  }, [formId, undoEdit, t]);
+  }, [formId, undoEdit, t, toast]);
 
   const handleRedo = useCallback(() => {
     if (!formId) return;
     redoEdit.mutate(formId, {
       onSuccess: (res) => {
         if (!res.redone) {
-          toastRef.current?.show({
-            severity: 'info',
-            detail: t('redoError'),
-            life: 2500,
-          });
+          toast.info('', t('redoError'));
         }
       },
     });
@@ -329,20 +317,12 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       { formId, input: {} },
       {
         onSuccess: (res) =>
-          toastRef.current?.show({
-            severity: 'success',
-            detail: t('versionSaved', { version: res.version }),
-            life: 3000,
-          }),
+          toast.success('', t('versionSaved', { version: res.version })),
         onError: () =>
-          toastRef.current?.show({
-            severity: 'error',
-            detail: t('versionSaveError'),
-            life: 4000,
-          }),
+          toast.error('', t('versionSaveError')),
       },
     );
-  }, [formId, flush, snapshot, t]);
+  }, [formId, flush, snapshot, t, toast]);
 
   const handleRestore = useCallback(
     (version: number) => {
@@ -354,19 +334,11 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           onSuccess: (res) => {
             setHistoryOpen(false);
             setReadOnly(false);
-            toastRef.current?.show({
-              severity: 'success',
-              detail: t('restoreSuccess', { version: res.version }),
-              life: 3000,
-            });
+            toast.success('', t('restoreSuccess', { version: res.version }));
             // The invalidated workbench-form query refetches → re-seed effect.
           },
           onError: () =>
-            toastRef.current?.show({
-              severity: 'error',
-              detail: t('restoreError'),
-              life: 4000,
-            }),
+            toast.error('', t('restoreError')),
           onSettled: () => setRestoringVersion(null),
         },
       );
@@ -430,13 +402,9 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
               setCenterTab('fields');
             }
             setGenerateOpen(false);
-            toastRef.current?.show({
-              severity: 'success',
-              detail: tAi('generateApplied', { count: res.fields.length }),
-              life: 3000,
-            });
+            toast.success('', tAi('generateApplied', { count: res.fields.length }));
           },
-          onError: (e) => setGenerateError(aiErrorMessage(e, tAi)),
+          onError: (e) => setSuggestError(aiErrorMessage(e, tAi)),
         },
       );
     },
@@ -541,12 +509,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   );
 
   const showAiDisabledToast = useCallback(() => {
-    toastRef.current?.show({
-      severity: 'warn',
-      detail: t('aiDisabledToast'),
-      life: 3500,
-    });
-  }, [t]);
+    toast.warn('', t('aiDisabledToast'));
+  }, [t, toast]);
 
   const detailPane = (
     <FieldDetailPanel
@@ -648,7 +612,6 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
 
   return (
     <div>
-      <Toast ref={toastRef} position="top-right" />
       {backLink}
 
       <Sidebar

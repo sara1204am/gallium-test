@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DataBrowser } from '@/components/DataBrowser';
@@ -17,7 +17,8 @@ import type {
   BulkAction,
   SummaryConfig,
 } from '@/components/DataBrowser/types';
-import { BENEFICIARY_COLUMNS } from './_browser-schema';
+import { buildBeneficiaryColumns } from './_browser-schema';
+import { useBeneficiaryCatalogs } from '@/components/beneficiaries/useBeneficiaryCatalogs';
 
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
@@ -38,8 +39,23 @@ async function bulkBeneficiaries(body: Record<string, unknown>): Promise<void> {
   if (!res.ok) throw new Error('Bulk operation failed');
 }
 
+async function bulkPortalInvite(ids: string[]): Promise<{ sent: number; failed: number }> {
+  const csrf = getCsrf();
+  const res = await fetch('/api/admin/beneficiaries/bulk/portal-invitation', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+    body: JSON.stringify({ beneficiaryIds: ids }),
+  });
+  if (!res.ok) throw new Error('Bulk invitation failed');
+  return res.json() as Promise<{ sent: number; failed: number }>;
+}
+
 export function BeneficiaryListClient() {
+  const cat = useBeneficiaryCatalogs();
+  const columns = useMemo(() => buildBeneficiaryColumns(cat), [cat]);
   const t = useTranslations('dashboardPages');
+  const tPortal = useTranslations('beneficiaries.portalAccount');
   const router = useRouter();
 
   const fetchData = useCallback(
@@ -75,7 +91,7 @@ export function BeneficiaryListClient() {
   ];
 
   // Selection bar: Edit (bulk-edit dialog, via `enableBulkEdit`) + Delete (with
-  // confirmation). Matches the prototype's two-action selection bar.
+  // confirmation) + Send portal invitations.
   const bulkActions: BulkAction[] = [
     {
       label: t('beneficiaries.actions.delete'),
@@ -88,6 +104,19 @@ export function BeneficiaryListClient() {
         cancelLabel: t('beneficiaries.deleteConfirm.cancel'),
       },
       onClick: async (ids) => { await bulkBeneficiaries({ type: 'delete', ids }); },
+    },
+    {
+      label: tPortal('bulkInvite'),
+      icon: 'mail',
+      confirm: {
+        title: tPortal('bulkInvite'),
+        message: tPortal('bulkConfirm', { count: 0 }),
+        confirmLabel: tPortal('sendInvitation'),
+        cancelLabel: t('beneficiaries.deleteConfirm.cancel'),
+      },
+      onClick: async (ids) => {
+        await bulkPortalInvite(ids);
+      },
     },
   ];
 
@@ -104,7 +133,7 @@ export function BeneficiaryListClient() {
   return (
     <DataBrowser<BeneficiaryRow>
       moduleId="beneficiaries"
-      columns={BENEFICIARY_COLUMNS}
+      columns={columns}
       fetchData={fetchData}
       onUpdate={onUpdate}
       onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}

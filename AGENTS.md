@@ -34,6 +34,8 @@ pnpm -w typecheck
 pnpm -w lint
 pnpm -w test
 docker compose up -d        # postgres + redis + minio
+pnpm setup                # bootstrap interactivo del entorno (Windows/Linux/macOS)
+pnpm setup --check        # solo pre-flight: verifica requisitos sin modificar nada
 ```
 
 ## Safety rules
@@ -67,6 +69,21 @@ Long-form context that the AI operational layer above does NOT capture (the *why
 - `docs/project-intelligence/business-tech-bridge.md` — domain-to-tech mapping table.
 
 Read these when starting fresh on a non-trivial change. Update them in the same PR that motivates the change (see `docs/README_FOR_HUMANS.md`).
+
+## Beneficiary Portal v2
+
+Branch: `feat/beneficiary-portal-v2`. Route group: `apps/web/src/app/(portal)/`. All portal pages live under the `/portal` path prefix.
+
+Auth: username/password with httpOnly JWT cookies (`aud: "portal"`). The portal token audience is strictly separate from the staff token audience — cross-token access is blocked at the JWT layer. `beneficiaryId` is always sourced from the verified JWT, never from request input.
+
+Key locations:
+- Pages: `apps/web/src/app/(portal)/portal/`
+- Components + UI kit: `apps/web/src/components/portal/`
+- API routes: `apps/web/src/app/api/portal/`
+- Services: `apps/web/src/server/services/portal-*.service.ts`
+- Auth middleware: `apps/web/src/server/http/with-portal-auth.ts`
+
+Architecture decisions: `docs/adr/0042-beneficiary-portal-v2.md`.
 
 ## CI/CD
 

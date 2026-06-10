@@ -19,6 +19,7 @@ import {
   findById,
   type UserWithAuth,
 } from '../repositories/user.repository';
+import { activeStaffAgreementExists } from '../repositories/consent.repository';
 import type { SignupInput } from '../http/schemas/auth';
 import { storage } from '../storage';
 
@@ -39,6 +40,11 @@ export interface AuthUserDto {
   officeIds: string[];
   firstLoginCompletedAt: string | null;
   staffConsentAcceptedAt: string | null;
+  // True only when an active staff agreement exists AND this user hasn't
+  // accepted it. Authoritative only on the `me()` path (the shell gate reads
+  // it); other builders leave it `false` since their response is never used
+  // for gating (the client re-fetches `me()` after auth).
+  staffConsentPending: boolean;
 }
 
 export interface LoginResult {
@@ -63,7 +69,8 @@ function toDto(user: UserWithAuth): AuthUserDto {
     roles,
     officeIds,
     firstLoginCompletedAt: user.firstLoginCompletedAt?.toISOString() ?? null,
-    staffConsentAcceptedAt: user.staffConsentAgreements[0]?.acceptedAt.toISOString() ?? null,
+    staffConsentAcceptedAt: user.staffConsentAcceptedAt?.toISOString() ?? null,
+    staffConsentPending: false,
   };
 }
 
@@ -160,6 +167,10 @@ export async function me(ctx: RequestContext, userId: string): Promise<AuthUserD
   if (!user) throw new UnauthorizedError('user_not_found');
   const dto = toDto(user);
   await setProfileImageUrl(dto, user.profileImage);
+  // Authoritative staff-consent gate signal for the shell: pending only when an
+  // active staff agreement exists and this user hasn't accepted it.
+  dto.staffConsentPending =
+    !user.staffConsentAcceptedAt && (await activeStaffAgreementExists(ctx.prisma));
   return dto;
 }
 

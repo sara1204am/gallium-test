@@ -8,7 +8,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
 
@@ -75,29 +75,22 @@ export function Modal({
   const resolvedWidth = width ?? SIZE_WIDTHS[size === 'fullscreen' ? 'lg' : size];
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={hideHeader ? undefined : header}
-      showHeader={!hideHeader}
-      modal
-      draggable={false}
-      resizable={false}
+      hideHeader={hideHeader}
       maximizable={false}
-      // Scrim click and ESC both route through `onHide`.
+      maximized={fullscreen}
       dismissableMask
       closeOnEscape
       blockScroll
-      maximized={fullscreen}
       style={fullscreen ? undefined : { width: resolvedWidth, maxWidth: '95vw' }}
-      // a11y: PrimeReact `Dialog` applies a focus trap + `role="dialog"` +
-      // focus restore to the trigger on close. Make semantics explicit.
       aria-modal="true"
       closeIcon="pi pi-times"
-      // Honour document direction for RTL locales.
       pt={{ root: { dir } }}
     >
       {children}
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -1,23 +1,27 @@
 /**
- * POST /api/translations/ai/check-tone/[lang] — enqueue tone job for `lang`.
+ * GET /api/translations/ai/check-tone/[lang] — read the latest tone result
+ *     from the Redis tone cache (written by the `check-tone` worker job).
+ *     Surfaces results directly to `ToneConsistencyDialog` without a historical
+ *     report row (the `translation_ai_report` model was removed).
+ *
+ * This is a CACHE READ, not an AI call — the tone *trigger* (POST) now lives in
+ * the unified `POST /api/translations/ai/jobs` (`{ kind: 'check-tone', lang }`).
+ * Kept as a thin standalone GET because it has no AI-call semantics.
  */
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { CheckToneService } from '@/server/services/translations/ai/check-tone.service';
 import { AiCheckToneParams } from '@/server/http/schemas/translations';
-import { checkAiConfigured } from '../../_guard';
+import { getToneCache } from '@/server/services/translations/ai/bulk-review-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export const POST = withAuth<{ lang: string }>(
+export const GET = withAuth<{ lang: string }>(
   async ({ ctx, params }) => {
-    const guard = checkAiConfigured();
-    if (guard) return guard;
     const parsed = AiCheckToneParams.safeParse(params);
     if (!parsed.success) return error(400, 'invalid_lang');
-    const out = await new CheckToneService(ctx).enqueue(parsed.data.lang);
-    return json(out);
+    const tone = await getToneCache(ctx.redis, parsed.data.lang);
+    return json({ tone });
   },
   { roles: ['admin', 'developer'] },
 );

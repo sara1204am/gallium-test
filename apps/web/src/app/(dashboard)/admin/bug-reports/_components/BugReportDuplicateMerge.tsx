@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { Message } from 'primereact/message';
 import { ProgressSpinner } from 'primereact/progressspinner';
@@ -124,7 +124,7 @@ export function BugReportDuplicateMerge({
           type="button"
         />
       )}
-      <Dialog
+      <AppDialog
         visible={open}
         onHide={() => {
           setOpen(false);
@@ -201,7 +201,7 @@ export function BugReportDuplicateMerge({
             />
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

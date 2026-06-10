@@ -4,18 +4,16 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from 'primereact/button';
-import { InputText } from 'primereact/inputtext';
-import { Message } from 'primereact/message';
-import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@ga10/shared';
-import { forgotPassword } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
 import { useTranslations } from 'next-intl';
+import { forgotPasswordSchema, type ForgotPasswordFormValues } from '@ga10/shared';
+import { ApiError, forgotPassword } from '@/lib/api/auth';
+import { AuthField, Banner, Icon, ProgressBar, SubmitButton } from '@/components/auth';
 
 export function ForgotForm() {
   const t = useTranslations('accessPages');
   const [sent, setSent] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [sentEmail, setSentEmail] = useState('');
+  const [rateLimited, setRateLimited] = useState(false);
 
   const {
     register,
@@ -27,63 +25,76 @@ export function ForgotForm() {
   });
 
   async function onSubmit(data: ForgotPasswordFormValues) {
-    setServerError(null);
+    setRateLimited(false);
     try {
       await forgotPassword(data.email);
-      setSent(true);
+      setSentEmail(data.email);
+      setSent(true); // anti-enumeration: always the "sent" state on success
     } catch (e) {
-      const code = e instanceof ApiError ? e.code : 'unknown';
-      if (code === 'rate_limited') {
-        setServerError(t('forgotPassword.errors.rateLimited'));
+      if (e instanceof ApiError && e.code === 'rate_limited') {
+        setRateLimited(true);
       } else {
+        // Any other failure still shows "sent" — never reveal account existence.
+        setSentEmail(data.email);
         setSent(true);
       }
     }
   }
 
   if (sent) {
+    const masked = sentEmail.replace(/^(.).*(@.*)$/, '$1•••$2');
     return (
-      <div className="flex flex-col gap-4">
-        <p className="text-sm leading-relaxed text-[var(--color-fg)]">
-          {t('forgotPassword.sentMessage')}
+      <div className="success-wrap" style={{ alignItems: 'stretch', textAlign: 'left' }}>
+        <div className="success-check" style={{ margin: '0 0 18px' }}>
+          <Icon name="envelope" size={32} />
+        </div>
+        <h1 className="auth-title">{t('forgotPassword.sentTitle')}</h1>
+        <p className="auth-subtitle">
+          {t.rich('forgotPassword.sentBody', { email: masked, b: (c) => <b>{c}</b> })}
         </p>
-        <p className="text-center text-sm text-[var(--color-muted)]">
-          <Link href="/login" className="hover:underline">{t('forgotPassword.backToSignIn')}</Link>
-        </p>
+        <div className="success-cta-col">
+          <Link className="btn btn-secondary" href="/login">
+            {t('forgotPassword.backToSignIn')}
+          </Link>
+          <button type="button" className="btn-ghost" style={{ alignSelf: 'center' }} onClick={() => setSent(false)}>
+            {t('forgotPassword.useDifferentEmail')}
+          </button>
+        </div>
       </div>
     );
   }
 
+  const email = register('email');
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium text-[var(--color-fg)]">{t('forgotPassword.emailLabel')}</label>
-        <InputText
-          id="email"
-          type="email"
-          autoComplete="email"
-          className={`w-full${errors.email ? ' p-invalid' : ''}`}
-          {...register('email')}
-        />
-        {errors.email && <small className="text-[var(--color-danger)]">{errors.email.message}</small>}
+    <>
+      <ProgressBar active={isSubmitting} label={t('login.loading')} />
+      <div className="auth-heading">
+        <h1 className="auth-title">{t('forgotPassword.title')}</h1>
+        <p className="auth-subtitle">{t('forgotPassword.subtitle')}</p>
       </div>
-
-      {serverError && (
-        <Message severity="error" text={serverError} className="w-full justify-start" />
-      )}
-
-      <Button
-        type="submit"
-        label={isSubmitting ? t('forgotPassword.sending') : t('forgotPassword.sendLink')}
-        icon={isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-envelope'}
-        loading={isSubmitting}
-        disabled={isSubmitting}
-        className="w-full"
-      />
-
-      <p className="text-center text-sm text-[var(--color-muted)]">
-        <Link href="/login" className="hover:underline">{t('forgotPassword.backToSignIn')}</Link>
-      </p>
-    </form>
+      <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate style={{ marginTop: 24 }}>
+        {rateLimited && (
+          <Banner kind="warning" title={t('forgotPassword.banner.rateLimitedTitle')}>
+            {t('forgotPassword.banner.rateLimitedBody')}
+          </Banner>
+        )}
+        <AuthField
+          id="fp-email"
+          label={t('forgotPassword.emailLabel')}
+          icon="envelope"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder={t('login.emailPlaceholder')}
+          autoFocus
+          error={errors.email?.message}
+          {...email}
+        />
+        <SubmitButton loading={isSubmitting} loadingLabel={t('forgotPassword.sending')} icon="envelope">
+          {t('forgotPassword.sendLink')}
+        </SubmitButton>
+      </form>
+    </>
   );
 }

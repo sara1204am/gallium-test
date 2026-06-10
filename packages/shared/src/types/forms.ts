@@ -19,6 +19,7 @@ export type FieldType =
   | 'textarea'
   | 'number'
   | 'email'
+  | 'password'
   | 'phone'
   | 'date'
   | 'datetime'

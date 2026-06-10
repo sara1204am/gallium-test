@@ -123,6 +123,8 @@ export async function acceptInvitationService(
       officeIds,
       firstLoginCompletedAt: null,
       staffConsentAcceptedAt: null,
+      // Not a gating path; the client re-fetches `me()` (authoritative) after auth.
+      staffConsentPending: false,
     },
     tokens: { access, refresh, csrf },
   };

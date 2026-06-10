@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { SelectButton } from 'primereact/selectbutton';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 
 type Tool = 'rect' | 'text' | 'arrow';
@@ -233,7 +233,7 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
         <Button label={t('saveAndContinue')} icon="pi pi-check" size="small" onClick={save} type="button" />
       </div>
 
-      <Dialog
+      <AppDialog
         visible={textPrompt !== null}
         onHide={cancelTextAnnotation}
         header={t('annotationTextDialogHeader')}
@@ -277,7 +277,7 @@ export function Step2ScreenshotEditor({ source, onSave, onRetake, onSkip }: Step
           maxLength={120}
           autoFocus
         />
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

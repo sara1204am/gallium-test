@@ -4,14 +4,12 @@ import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import {
   brandingUpdateSchema,
-  consentUpdateSchema,
   languageUpdateSchema,
   loginUpdateSchema,
   themesUpdateSchema,
 } from '@/server/http/schemas/system-settings';
 import {
   putBranding,
-  putConsent,
   putLanguage,
   putLogin,
   putThemes,
@@ -36,8 +34,6 @@ export const PUT = withAuth<SectionParams>(
         return json({ branding: await putBranding(ctx, claims.roles, claims.sub, brandingUpdateSchema.parse(raw)) });
       case 'login':
         return json({ login: await putLogin(ctx, claims.roles, claims.sub, loginUpdateSchema.parse(raw)) });
-      case 'consent':
-        return json({ consent: await putConsent(ctx, claims.roles, claims.sub, consentUpdateSchema.parse(raw)) });
       default:
         throw new ValidationError('unknown_section');
     }

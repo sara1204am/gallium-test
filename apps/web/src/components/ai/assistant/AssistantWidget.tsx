@@ -15,7 +15,6 @@ import { useBackendEngine } from './useBackendEngine';
 import { AssistantFabs } from './AssistantFabs';
 import { AssistantPanel } from './AssistantPanel';
 import { AssistantSettingsModal } from './AssistantSettingsModal';
-import { AssistantToasts } from './AssistantToasts';
 
 const KNOWN_ROLES: AssistantRole[] = ['superadmin', 'admin', 'editor', 'viewer', 'auditor', 'beneficiary'];
 
@@ -205,8 +204,6 @@ export function AssistantWidget() {
           onToast={a.addToast}
         />
       )}
-
-      <AssistantToasts items={a.toasts} onDismiss={a.dismissToast} />
     </div>,
     document.body,
   );

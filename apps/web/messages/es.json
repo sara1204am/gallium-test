@@ -460,6 +460,238 @@
     "clearAll": "Borrar todo",
     "noRecentItems": "Sin elementos recientes",
     "recent": "Recientes",
+    "builder": {
+      "title": "Panel",
+      "subtitle": "Tu resumen personalizado: añade, organiza y configura widgets.",
+      "mobileBanner": "Solo lectura en móvil. Abre el panel en una pantalla más grande para editarlo.",
+      "breadcrumbs": {
+        "root": "Gallium",
+        "dashboard": "Panel"
+      },
+      "mode": {
+        "view": "Ver",
+        "edit": "Editar"
+      },
+      "settings": {
+        "tooltip": "Ajustes del panel"
+      },
+      "autosave": {
+        "idle": "Todos los cambios guardados",
+        "saving": "Guardando…",
+        "saved": "Guardado",
+        "failed": "No se pudo guardar"
+      },
+      "common": {
+        "cancel": "Cancelar",
+        "save": "Guardar"
+      },
+      "tabs": {
+        "default": "Predeterminado",
+        "createTooltip": "Crear panel",
+        "menu": {
+          "label": "Opciones del panel",
+          "rename": "Renombrar",
+          "edit": "Editar nombre e icono",
+          "duplicate": "Duplicar",
+          "delete": "Eliminar"
+        }
+      },
+      "states": {
+        "loading": "Cargando tus paneles…",
+        "emptyTitle": "Aún no hay datos",
+        "emptySub": "Los datos aparecerán aquí cuando estén disponibles.",
+        "errorTitle": "No se pudieron cargar los datos",
+        "errorSub": "Algo salió mal al cargar este widget.",
+        "retry": "Reintentar"
+      },
+      "grid": {
+        "emptyTitle": "Este panel está vacío",
+        "emptyViewSub": "Cambia al modo Editar para empezar a añadir widgets.",
+        "emptyEditSub": "Añade tu primer widget para empezar.",
+        "addFirstWidget": "Añadir un widget"
+      },
+      "frame": {
+        "ai": "IA",
+        "aiGenerated": "Widget generado por IA",
+        "dragToReorder": "Arrastra para reordenar",
+        "menu": "Opciones del widget"
+      },
+      "menu": {
+        "configure": "Configurar",
+        "duplicate": "Duplicar",
+        "size": "Tamaño",
+        "delete": "Eliminar"
+      },
+      "toast": {
+        "retryingTitle": "Reintentando…",
+        "retryingMsg": "Recargando los datos de este widget."
+      },
+      "kpi": {
+        "noChange": "Sin cambios",
+        "trendVsLastMonth": "{value}% frente al mes pasado",
+        "openDrill": "Abrir {target}"
+      },
+      "addWidget": {
+        "button": "Añadir widget",
+        "title": "Añadir un widget",
+        "subtitle": "Elige un widget para añadir a tu panel.",
+        "searchPlaceholder": "Buscar widgets…",
+        "add": "Añadir",
+        "added": "Añadido",
+        "communityBy": "por {author} · {uses} usos",
+        "communityShared": "Compartido con la comunidad",
+        "communityDivider": "De la comunidad",
+        "categories": {
+          "all": "Todos",
+          "kpis": "KPIs",
+          "lists": "Listas",
+          "charts": "Gráficos",
+          "activity": "Actividad",
+          "community": "Comunidad"
+        },
+        "aiBanner": {
+          "title": "Crea un widget con IA",
+          "subtitle": "Describe lo que quieres y deja que la IA lo cree.",
+          "cta": "Probar"
+        },
+        "empty": {
+          "title": "No se encontraron widgets",
+          "sub": "Prueba con otra búsqueda o categoría.",
+          "communitySub": "Aún no se ha compartido ningún widget de la comunidad."
+        }
+      },
+      "config": {
+        "title": "Ajustes del panel",
+        "subtitle": "Ajusta la disposición de este panel.",
+        "columns": "Columnas",
+        "columnsHint": "Cuántas columnas de widgets usa la cuadrícula en escritorio.",
+        "densityLabel": "Densidad",
+        "density": {
+          "comfortable": "Cómoda",
+          "compact": "Compacta"
+        },
+        "defaultSize": "Tamaño de widget predeterminado",
+        "apply": "Aplicar"
+      },
+      "widgetConfig": {
+        "title": "Configurar widget",
+        "livePreview": "Vista previa en vivo",
+        "titleField": "Título",
+        "size": "Tamaño",
+        "rowsToShow": "Filas a mostrar",
+        "rowsSuffix": "filas",
+        "items": "Elementos",
+        "itemsSuffix": "elementos",
+        "period": "Periodo",
+        "period7": "7 días",
+        "period30": "30 días",
+        "period90": "90 días",
+        "moreOptions": "Más opciones",
+        "fewerOptions": "Menos opciones",
+        "showTrend": "Mostrar tendencia",
+        "showSpark": "Mostrar minigráfico",
+        "drillDown": "Detalle",
+        "drillDownLabel": "Hacer este widget interactivo"
+      },
+      "form": {
+        "createTitle": "Crear panel",
+        "createSubtitle": "Dale un nombre a tu nuevo panel y elige una plantilla.",
+        "editTitle": "Editar panel",
+        "editSubtitle": "Actualiza el nombre y el icono de este panel.",
+        "name": "Nombre",
+        "namePlaceholder": "p. ej. Mi resumen",
+        "icon": "Icono",
+        "iconOptional": "(opcional)",
+        "starterTemplate": "Plantilla inicial",
+        "createButton": "Crear panel",
+        "saveChanges": "Guardar cambios",
+        "errors": {
+          "required": "El nombre es obligatorio",
+          "maxLength": "Máximo {max} caracteres"
+        },
+        "templates": {
+          "blank": {
+            "name": "En blanco",
+            "desc": "Empieza vacío y añade tus propios widgets."
+          },
+          "summary": {
+            "name": "Resumen",
+            "desc": "KPIs de un vistazo más un gráfico de tendencia."
+          },
+          "operations": {
+            "name": "Operaciones",
+            "desc": "Listas recientes y carga de formularios."
+          }
+        }
+      },
+      "iconPicker": {
+        "searchPlaceholder": "Buscar iconos…",
+        "noIcon": "Sin icono"
+      },
+      "delete": {
+        "title": "Eliminar",
+        "confirm": "Eliminar",
+        "gotIt": "Entendido"
+      },
+      "deleteWidget": {
+        "title": "Quitar widget",
+        "message": "Este widget se quitará del panel.",
+        "confirm": "Quitar"
+      },
+      "deleteDashboard": {
+        "title": "Eliminar panel",
+        "message": "«{name}» y su disposición se eliminarán de forma permanente.",
+        "blockedMessage": "El panel predeterminado no se puede eliminar.",
+        "confirm": "Eliminar"
+      },
+      "ai": {
+        "title": "Crea un widget con IA",
+        "subtitle": "Describe lo que quieres ver: la IA construye el widget y los datos.",
+        "promptLabel": "¿Qué debe mostrar este widget?",
+        "promptPlaceholder": "p. ej. Formularios vencidos agrupados por oficina, como gráfico de barras",
+        "tryLabel": "Prueba:",
+        "widgetType": "Tipo de widget",
+        "vizHintAuto": "La IA elige la mejor opción",
+        "vizHintForced": "La IA usará esta visualización",
+        "viz": {
+          "auto": "Automático",
+          "metric": "Métrica",
+          "bar": "Barras",
+          "line": "Líneas",
+          "pie": "Circular",
+          "list": "Tabla"
+        },
+        "generatingTitle": "Generando tu widget…",
+        "generatingSub": "Eligiendo una visualización y reuniendo los datos",
+        "previewLabel": "Vista previa generada",
+        "regenerate": "Regenerar",
+        "sizeLabel": "Tamaño en el panel",
+        "shareTitle": "Compartir con tu equipo",
+        "shareSub": "Lo publica en el catálogo de la Comunidad para que todos lo reutilicen.",
+        "shareAuthor": "Tú",
+        "cancel": "Cancelar",
+        "generate": "Generar",
+        "generating": "Generando…",
+        "add": "Añadir widget",
+        "addAndShare": "Añadir y compartir widget"
+      },
+      "toasts": {
+        "widgetAdded": "Widget añadido",
+        "widgetCreated": "Widget creado",
+        "widgetCreatedShared": "Widget creado y compartido",
+        "widgetSaved": "Widget actualizado",
+        "widgetRemoved": "Widget eliminado",
+        "layoutUpdated": "Panel actualizado",
+        "layoutApplied": "Ajustes aplicados",
+        "dashboardSaved": "Panel guardado",
+        "dashboardCreated": "Panel creado",
+        "dashboardCreateFailed": "No se pudo crear el panel",
+        "dashboardDuplicated": "Panel duplicado",
+        "dashboardDuplicateFailed": "No se pudo duplicar el panel",
+        "dashboardDeleted": "Panel eliminado",
+        "dashboardDeleteFailed": "No se pudo eliminar el panel"
+      }
+    },
     "error": {
       "sessionExpiredTitle": "Sesión expirada",
       "sessionExpiredMessage": "Tu sesión ha expirado o no es válida. Inicia sesión de nuevo para continuar.",
@@ -968,6 +1200,7 @@
       "colCreated": "Creado",
       "deleteConfirm": "¿Eliminar \"{name}\"? Un administrador puede restaurarlo.",
       "actions": {
+        "edit": "Editar",
         "download": "Descargar",
         "delete": "Eliminar",
         "restore": "Restaurar"
@@ -981,6 +1214,8 @@
         "writeDenied": "No tienes permiso para modificar este documento.",
         "uploadFailed": "Error durante la subida. Inténtalo de nuevo.",
         "uploadNotFound": "El servidor no encontró el archivo subido. Inténtalo de nuevo.",
+        "updateFailed": "No se pudieron guardar los cambios.",
+        "versionFailed": "No se pudo subir la nueva versión.",
         "unknown": "Error desconocido."
       },
       "detail": {
@@ -1010,6 +1245,10 @@
       "preview": {
         "unsupported": "[TODO] Preview is not available for this file type.",
         "download": "[TODO] Download to view",
+        "tabs": {
+          "details": "Detalles",
+          "history": "Historial"
+        },
         "metadata": {
           "fileName": "[TODO] File",
           "size": "[TODO] Size",
@@ -1020,23 +1259,35 @@
           "tags": "[TODO] Tags"
         }
       },
+      "history": {
+        "empty": "No hay versiones anteriores.",
+        "version": "v{n}",
+        "current": "Actual",
+        "download": "Descargar esta versión"
+      },
+      "edit": {
+        "dialogTitle": "Editar documento",
+        "submit": "Guardar",
+        "replaceFileLabel": "Reemplazar archivo (nueva versión)",
+        "replaceHint": "Arrastra un archivo aquí o haz clic para subir una nueva versión (opcional)"
+      },
       "upload": {
         "dialogTitle": "[TODO] Upload document",
         "dropHint": "[TODO] Drop a file here or click to browse",
         "dropSubhint": "[TODO] Up to 100 MB",
         "submit": "[TODO] Upload",
-        "cancel": "[TODO] Cancel",
-        "categoryPlaceholder": "[TODO] Select or type a category…",
-        "tagsPlaceholder": "[TODO] Type and press Enter",
+        "cancel": "Cancelar",
+        "categoryPlaceholder": "Selecciona o escribe una categoría…",
+        "tagsPlaceholder": "Escribe y pulsa Enter",
         "entityPlaceholder": "[TODO] Search…",
         "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
         "entityHint": "[TODO] Type to search",
         "entityEmpty": "[TODO] No matches",
         "field": {
-          "name": "[TODO] Name",
-          "description": "[TODO] Description",
-          "category": "[TODO] Category",
-          "tags": "[TODO] Tags",
+          "name": "Nombre",
+          "description": "Descripción",
+          "category": "Categoría",
+          "tags": "Etiquetas",
           "entity": "[TODO] Attach to",
           "entityKind": {
             "none": "[TODO] Nothing",
@@ -2380,17 +2631,17 @@
           "date": "[TODO] Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "[TODO] Random number",
-            "description": "[TODO] Random integer 0–99999."
+            "description": "[TODO] Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "[TODO] Random UUID",
             "description": "[TODO] Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "[TODO] Random word",
-            "description": "[TODO] Single random English word."
+            "description": "[TODO] Single random Latin word."
           },
           "person_firstName": {
             "name": "[TODO] First name",
@@ -3191,7 +3442,12 @@
         "previewLabel": "Vista previa",
         "save": "Guardar inicio de sesión",
         "saving": "Guardando…",
-        "saved": "Configuración guardada"
+        "saved": "Configuración guardada",
+        "featuresLabel": "[TODO] Sign-in options",
+        "showPasskey": "[TODO] Show passkey sign-in",
+        "showForgot": "[TODO] Show \"Forgot password\" link",
+        "showRemember": "[TODO] Show \"Remember me\"",
+        "showBeneficiary": "[TODO] Show beneficiary sign-in"
       },
       "consent": {
         "cardBg": "Fondo de tarjeta",
@@ -3274,17 +3530,53 @@
   },
   "accessPages": {
     "login": {
-      "subtitle": "Inicia sesión en tu cuenta",
+      "title": "Iniciar sesión",
+      "subtitle": "Bienvenido de nuevo a tu espacio de Gallium.",
       "loading": "Cargando…",
       "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@organizacion.org",
       "passwordLabel": "Contraseña",
+      "forgotShort": "¿Olvidaste?",
+      "rememberMe": "Recordarme",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
       "signIn": "Iniciar sesión",
-      "signingIn": "Iniciando sesión…",
+      "signingIn": "Espera…",
       "or": "o",
       "signInPasskey": "Iniciar sesión con passkey",
-      "waitingDevice": "Esperando al dispositivo…",
+      "waitingDevice": "Esperando la passkey…",
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "lostPasskey": "¿Perdiste el acceso con passkey?",
+      "signInFailed": "Error al iniciar sesión",
+      "beneficiaryQuestion": "¿Eres beneficiario?",
+      "beneficiarySignIn": "Inicia sesión aquí",
+      "successTitle": "Bienvenido de nuevo",
+      "successBody": "Has iniciado sesión. Te llevamos a tu espacio de trabajo…",
+      "redirecting": "Redirigiendo en {seconds}s…",
+      "banner": {
+        "invalidCredentials": "Correo o contraseña incorrectos.",
+        "accountDisabledTitle": "Cuenta desactivada",
+        "accountDisabledBody": "Tu cuenta está desactivada. Contacta con tu administrador.",
+        "networkErrorTitle": "Error al iniciar sesión (error de red)",
+        "networkErrorBody": "No se pudo contactar con el servidor. Tus datos se conservaron — inténtalo de nuevo.",
+        "rateLimitedTitle": "Demasiados intentos",
+        "rateLimitedTry": "Inténtalo de nuevo en <b>{time}</b>.",
+        "rateLimitedNow": "Ya puedes intentarlo de nuevo.",
+        "resetInstead": "¿Prefieres restablecer tu contraseña?"
+      },
+      "passkey": {
+        "cancelled": "El inicio de sesión con passkey fue cancelado.",
+        "unknownTitle": "Passkey no reconocida",
+        "unknownBody": "No pudimos asociar esa passkey a una cuenta.",
+        "setupCta": "¿No tienes una passkey? Configura una ahora"
+      },
+      "already": {
+        "message": "Ya has iniciado sesión como <b>{email}</b>.",
+        "dashboard": "Ir al panel",
+        "signOut": "Cerrar sesión",
+        "signedOutTitle": "Sesión cerrada",
+        "signedOutBody": "Sesión eliminada."
+      },
       "errors": {
         "emailFirst": "Introduce tu correo primero y luego elige passkey.",
         "invalid_credentials": "Correo o contraseña incorrectos.",
@@ -3299,15 +3591,31 @@
     },
     "signup": {
       "title": "Crea tu cuenta",
+      "subtitle": "Únete al espacio de Gallium de tu organización.",
       "firstNameLabel": "Nombre",
+      "firstNamePlaceholder": "Ada",
       "lastNameLabel": "Apellidos",
+      "lastNamePlaceholder": "Lovelace",
       "emailLabel": "Correo electrónico",
       "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Crea una contraseña segura",
       "passwordHint": "Al menos 12 caracteres, un número y un símbolo.",
       "createAccount": "Crear cuenta",
-      "creating": "Creando cuenta…",
+      "creating": "Espera…",
       "alreadyHaveAccount": "¿Ya tienes una cuenta?",
       "signIn": "Inicia sesión",
+      "backToSignIn": "Volver al inicio de sesión",
+      "signupFailed": "No se pudo crear la cuenta",
+      "successTitle": "Cuenta creada",
+      "successBody": "Estamos preparando tu espacio de trabajo. A continuación, revisa tus preferencias de consentimiento.",
+      "continueConsent": "Continuar al consentimiento",
+      "banner": {
+        "emailTakenTitle": "Correo ya registrado",
+        "emailTakenBody": "Ya existe una cuenta con ese correo.",
+        "signInInstead": "Inicia sesión en su lugar",
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiados intentos de registro. Inténtalo en una hora."
+      },
       "errors": {
         "email_taken": "Ya existe una cuenta con ese correo.",
         "rate_limited": "Demasiados intentos de registro. Inténtalo en una hora.",
@@ -3317,30 +3625,78 @@
     },
     "forgotPassword": {
       "title": "Restablecer contraseña",
-      "subtitle": "Introduce tu correo y te enviaremos un enlace de restablecimiento.",
+      "subtitle": "Introduce el correo de tu cuenta y te enviaremos un enlace para establecer una nueva contraseña.",
       "emailLabel": "Correo electrónico",
       "sendLink": "Enviar enlace",
-      "sending": "Enviando…",
+      "sending": "Espera…",
       "backToSignIn": "Volver al inicio de sesión",
+      "sentTitle": "Revisa tu bandeja de entrada",
+      "sentBody": "Si existe una cuenta para <b>{email}</b>, te hemos enviado un enlace para restablecer tu contraseña. Caduca en 60 minutos.",
+      "useDifferentEmail": "Usar otro correo",
       "sentMessage": "Si existe una cuenta con ese correo, recibirás un enlace de restablecimiento en breve. Revisa tu bandeja de entrada (y la carpeta de spam).",
+      "banner": {
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiadas solicitudes. Inténtalo en una hora."
+      },
       "errors": {
         "rateLimited": "Demasiadas solicitudes. Inténtalo en una hora."
       }
     },
     "resetPassword": {
       "title": "Establecer nueva contraseña",
+      "subtitle": "Elige una que no hayas usado antes.",
       "linkExpired": "¿El enlace ha caducado?",
       "requestNew": "Solicita uno nuevo",
       "newPasswordLabel": "Nueva contraseña",
       "confirmPasswordLabel": "Confirmar contraseña",
+      "passwordPlaceholder": "Crea una contraseña segura",
+      "confirmPlaceholder": "Vuelve a escribir tu contraseña",
       "passwordHint": "Al menos 12 caracteres, un número y un símbolo.",
       "setPassword": "Establecer nueva contraseña",
-      "resetting": "Restableciendo…",
+      "updatePassword": "Actualizar contraseña",
+      "resetting": "Espera…",
+      "invalid": {
+        "title": "Este enlace ya no es válido",
+        "body": "Los enlaces de restablecimiento caducan a los 60 minutos y solo se pueden usar una vez.",
+        "requestNew": "Solicita uno nuevo",
+        "backToSignIn": "Volver al inicio de sesión"
+      },
+      "success": {
+        "title": "Tu contraseña se ha actualizado",
+        "body": "Ya puedes iniciar sesión con tu nueva contraseña.",
+        "goDashboard": "Ir al panel"
+      },
+      "banner": {
+        "rateLimitedTitle": "Demasiadas solicitudes",
+        "rateLimitedBody": "Demasiadas solicitudes. Inténtalo en una hora."
+      },
       "errors": {
         "token_invalid": "Este enlace es inválido o ha caducado. Solicita uno nuevo.",
         "invalid": "Comprueba el formulario e inténtalo de nuevo.",
         "generic": "Error al restablecer ({code})."
       }
+    },
+    "passwordRules": {
+      "length": "Al menos 12 caracteres",
+      "number": "Contiene un número",
+      "symbol": "Contiene un símbolo"
+    },
+    "steps": {
+      "email": "Correo",
+      "newPassword": "Nueva contraseña",
+      "ariaLabel": "Paso {current} de {total}"
+    },
+    "brandPanel": {
+      "staffWorkspace": "Espacio del personal",
+      "pill": "Plataforma de operaciones de campo",
+      "headline": "Un único espacio para cada operación de campo.",
+      "sub": "Beneficiarios, documentos, informes y consentimientos — unificados para equipos de ONG, protegidos de extremo a extremo.",
+      "stat1Value": "40+",
+      "stat1Label": "oficinas de campo",
+      "stat2Value": "SOC 2",
+      "stat2Label": "Tipo II",
+      "stat3Value": "7",
+      "stat3Label": "idiomas"
     },
     "recover": {
       "title": "Recuperar acceso",
@@ -3556,46 +3912,355 @@
   },
   "portal": {
     "login": {
-      "title": "[TODO] Portal access",
-      "lede": "[TODO] Enter your email and we'll send you an access link.",
-      "email": "[TODO] Email",
-      "submit": "[TODO] Send link",
-      "sending": "[TODO] Sending…",
-      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+      "title": "Acceso al portal",
+      "lede": "Introduzca su correo electrónico y le enviaremos un enlace de acceso.",
+      "email": "Correo electrónico",
+      "submit": "Enviar enlace",
+      "sending": "Enviando…",
+      "sent": "Si existe una cuenta con ese correo, le hemos enviado un enlace de acceso. Compruebe su bandeja de entrada y la carpeta de spam."
     },
     "verify": {
-      "checking": "[TODO] Checking link…",
-      "ok": "[TODO] Access granted. Redirecting…",
-      "errorTitle": "[TODO] We couldn't verify the link.",
-      "expired": "[TODO] This link has expired or has already been used.",
-      "suspended": "[TODO] Your account is suspended. Contact your office.",
-      "retry": "[TODO] Request a new link"
+      "checking": "Verificando enlace…",
+      "ok": "Acceso concedido. Redirigiendo…",
+      "errorTitle": "No pudimos verificar el enlace.",
+      "expired": "Este enlace ha caducado o ya se ha utilizado.",
+      "suspended": "Su cuenta está suspendida. Contacte con su oficina.",
+      "retry": "Solicitar un nuevo enlace"
     },
     "dashboard": {
-      "hello": "[TODO] Hello",
-      "logout": "[TODO] Sign out",
-      "myData": "[TODO] My details",
-      "email": "[TODO] Email",
-      "birthDate": "[TODO] Date of birth",
-      "status": "[TODO] Status",
-      "myDocuments": "[TODO] My documents",
-      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
-      "sendOtp": "[TODO] Send code by SMS",
-      "otpSent": "[TODO] We've sent a code to {destination}.",
-      "otpPlaceholder": "[TODO] 123456",
-      "verifyOtp": "[TODO] Verify",
-      "verifying": "[TODO] Verifying…",
-      "noDocuments": "[TODO] No documents available.",
-      "open": "[TODO] Open"
+      "title": "Panel de inicio",
+      "pendingForms": "Formularios pendientes",
+      "unreadNotifications": "Notificaciones no leídas",
+      "upcomingEvents": "Próximos eventos",
+      "recentDocuments": "Documentos recientes",
+      "viewAll": "Ver todos",
+      "noForms": "Sin formularios pendientes",
+      "noNotifications": "Sin notificaciones nuevas",
+      "noEvents": "Sin próximos eventos",
+      "noDocuments": "Sin documentos recientes"
     },
     "errors": {
-      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
-      "invalid": "[TODO] Please check your input.",
-      "otpInvalid": "[TODO] Wrong code. Try again.",
-      "otpLocked": "[TODO] Too many attempts. Request a new code.",
-      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
-      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
-      "network": "[TODO] Could not connect. Try again."
+      "rateLimited": "Demasiados intentos. Vuelva a intentarlo en unos minutos.",
+      "invalid": "Por favor, revise sus datos.",
+      "otpInvalid": "Código incorrecto. Inténtelo de nuevo.",
+      "otpLocked": "Demasiados intentos. Solicite un nuevo código.",
+      "noPhone": "Su cuenta no tiene un teléfono registrado. Contacte con su oficina.",
+      "sessionExpired": "Su sesión ha expirado. Inicie sesión de nuevo.",
+      "network": "No se pudo conectar. Inténtelo de nuevo."
+    },
+    "auth": {
+      "login": {
+        "heading": "Bienvenido/a",
+        "subheading": "Acceda a su portal de beneficiarios.",
+        "usernameOrEmail": "Usuario o correo electrónico",
+        "usernameOrEmailPlaceholder": "usted@ejemplo.com",
+        "password": "Contraseña",
+        "passwordPlaceholder": "Introduzca su contraseña",
+        "rememberMe": "Recordarme",
+        "forgotPassword": "¿Olvidó su contraseña?",
+        "signIn": "Iniciar sesión",
+        "signingIn": "Iniciando sesión…",
+        "noAccount": "¿Es nuevo aquí?",
+        "createAccount": "Crear una cuenta",
+        "showPassword": "Mostrar contraseña",
+        "hidePassword": "Ocultar contraseña",
+        "errorInvalidCredentials": "Usuario o contraseña incorrectos. Por favor, inténtelo de nuevo.",
+        "errorAccountLocked": "Cuenta bloqueada tras varios intentos fallidos. Inténtelo de nuevo en 30 minutos o restablezca su contraseña.",
+        "errorEmailNotVerified": "Por favor, verifique su dirección de correo antes de iniciar sesión. Revise su bandeja de entrada.",
+        "errorAccountSuspended": "Su cuenta ha sido suspendida. Por favor, contacte con el personal.",
+        "errorRateLimited": "Demasiados intentos. Espere unos minutos antes de volver a intentarlo.",
+        "errorNetwork": "No se pudo conectar al servidor. Compruebe su conexión.",
+        "errorGeneric": "Algo salió mal. Por favor, inténtelo de nuevo."
+      },
+      "signup": {
+        "heading": "Cree su cuenta",
+        "subheading": "Únase al portal de beneficiarios de Gallium.",
+        "firstName": "Nombre",
+        "lastName": "Apellidos",
+        "email": "Correo electrónico",
+        "username": "Nombre de usuario",
+        "usernameHint": "3–50 caracteres · letras, números, . _ -",
+        "usernamePlaceholder": "elija un nombre de usuario",
+        "password": "Contraseña",
+        "passwordPlaceholder": "Al menos 10 caracteres",
+        "confirmPassword": "Confirmar contraseña",
+        "language": "Idioma",
+        "iAgree": "Acepto los",
+        "terms": "Términos",
+        "and": "y la",
+        "privacy": "Política de privacidad",
+        "createAccount": "Crear cuenta",
+        "creating": "Creando…",
+        "alreadyHaveAccount": "¿Ya tiene una cuenta?",
+        "signIn": "Iniciar sesión",
+        "pwWeak": "Débil",
+        "pwFair": "Regular",
+        "pwGood": "Buena",
+        "pwStrong": "Fuerte",
+        "errorEmailTaken": "Este correo ya está registrado. Intente iniciar sesión.",
+        "errorUsernameTaken": "Ese nombre de usuario ya está en uso. Por favor, elija otro.",
+        "errorRateLimited": "Demasiadas solicitudes. Inténtelo de nuevo en unos minutos.",
+        "errorNetwork": "No se pudo conectar al servidor. Compruebe su conexión.",
+        "errorGeneric": "Algo salió mal. Por favor, inténtelo de nuevo."
+      },
+      "checkEmail": {
+        "heading": "Revise su correo electrónico",
+        "body": "Hemos enviado un enlace de verificación a",
+        "linkValid": "Haga clic en él para activar su cuenta. El enlace es válido durante 24 horas.",
+        "goToSignIn": "Ir al inicio de sesión",
+        "back": "Volver",
+        "didntGet": "¿No lo recibió?",
+        "resend": "Reenviar correo",
+        "resending": "Enviando…",
+        "resendSent": "Hemos enviado un nuevo correo de verificación. Revise su bandeja de entrada.",
+        "resendSentShort": "¡Enviado!",
+        "resendError": "No se pudo reenviar. Inténtelo de nuevo en unos minutos."
+      },
+      "verifyEmail": {
+        "checking": "Verificando su correo…",
+        "pleaseWait": "Por favor, espere mientras confirmamos su dirección de correo electrónico.",
+        "successHeading": "¡Correo verificado!",
+        "successBody": "Su cuenta ya está activa. Puede iniciar sesión y completar la configuración de bienvenida.",
+        "goToSignIn": "Ir al inicio de sesión",
+        "errorHeading": "Verificación fallida",
+        "errorExpired": "Este enlace de verificación ha caducado. Por favor, solicite uno nuevo.",
+        "errorInvalid": "Este enlace de verificación no es válido. Por favor, solicite uno nuevo.",
+        "errorAlreadyVerified": "Su correo ya ha sido verificado. Puede iniciar sesión.",
+        "errorGeneric": "Algo salió mal. Inténtelo de nuevo o solicite un nuevo enlace.",
+        "resendLink": "Reenviar correo de verificación",
+        "resentLabel": "¡Correo enviado!",
+        "backToLogin": "Volver al inicio de sesión"
+      },
+      "invited": {
+        "heading": "Complete su cuenta",
+        "subheading": "Su invitación está lista. Solo tiene que elegir un nombre de usuario y contraseña.",
+        "infoBanner": "Está usando una invitación de su trabajador/a social. Los datos de identidad son gestionados por el personal.",
+        "invalidCode": "Invitación no encontrada",
+        "invalidCodeBody": "Este enlace de invitación no es válido o ha caducado. Pida a su trabajador/a social que le envíe uno nuevo.",
+        "continue": "Continuar",
+        "continuing": "Continuando…",
+        "backToLogin": "Volver al inicio de sesión",
+        "errorUsernameTaken": "Ese nombre de usuario ya está en uso. Por favor, elija otro."
+      },
+      "forgotPassword": {
+        "heading": "¿Olvidó su contraseña?",
+        "subheading": "Introduzca su correo y le enviaremos un enlace para restablecer su contraseña.",
+        "email": "Correo electrónico",
+        "sendLink": "Enviar enlace de restablecimiento",
+        "sending": "Enviando…",
+        "backToSignIn": "Volver al inicio de sesión",
+        "sentHeading": "Enlace enviado",
+        "sentBody": "Si existe una cuenta con ese correo, hemos enviado un enlace de restablecimiento de contraseña válido por 1 hora."
+      },
+      "resetPassword": {
+        "heading": "Establezca una nueva contraseña",
+        "subheading": "Elija una contraseña segura. Se cerrará su sesión en todos los dispositivos.",
+        "newPassword": "Nueva contraseña",
+        "confirmPassword": "Confirmar contraseña",
+        "updatePassword": "Actualizar contraseña",
+        "updating": "Actualizando…",
+        "successHeading": "Contraseña actualizada",
+        "successBody": "Su contraseña ha sido actualizada. Por favor, inicie sesión de nuevo.",
+        "successToastTitle": "Contraseña actualizada",
+        "successToastBody": "Por favor, inicie sesión de nuevo.",
+        "goToSignIn": "Ir al inicio de sesión",
+        "errorHeading": "Enlace no válido",
+        "errorInvalid": "Este enlace de restablecimiento falta o no es válido. Por favor, solicite uno nuevo.",
+        "errorExpired": "Este enlace de restablecimiento ha caducado. Por favor, solicite uno nuevo.",
+        "requestNewLink": "Solicitar un nuevo enlace"
+      }
+    },
+    "nav": {
+      "dashboard": "Panel de inicio",
+      "forms": "Formularios",
+      "documents": "Documentos",
+      "library": "Biblioteca",
+      "calendar": "Calendario",
+      "certificates": "Certificados",
+      "help": "Ayuda",
+      "security": "Seguridad",
+      "settings": "Configuración",
+      "logout": "Cerrar sesión"
+    },
+    "onboarding": {
+      "title": "Bienvenido/a. Configuremos su cuenta",
+      "step1Title": "Información personal",
+      "step2Title": "Su dirección",
+      "step3Title": "Contactos de emergencia",
+      "next": "Siguiente",
+      "back": "Volver",
+      "complete": "Completar configuración",
+      "skip": "Omitir este paso",
+      "addContact": "Añadir otro contacto",
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "phone": "Número de teléfono",
+      "occupation": "Ocupación",
+      "street": "Dirección",
+      "city": "Ciudad",
+      "state": "Provincia / Estado",
+      "postalCode": "Código postal",
+      "country": "País",
+      "contactName": "Nombre del contacto",
+      "contactPhone": "Teléfono del contacto",
+      "contactRelationship": "Relación"
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "all": "Todas",
+      "unread": "No leídas",
+      "markAllRead": "Marcar todas como leídas",
+      "empty": "Sin notificaciones",
+      "emptyUnread": "Sin notificaciones no leídas",
+      "justNow": "Ahora mismo",
+      "minutesAgo": "Hace {count} minutos",
+      "hoursAgo": "Hace {count} horas",
+      "daysAgo": "Hace {count} días"
+    },
+    "forms": {
+      "title": "Formularios",
+      "pending": "Pendiente",
+      "submitted": "Enviado",
+      "reviewed": "Revisado",
+      "fillIn": "Rellenar",
+      "viewResponses": "Ver respuestas",
+      "dueDate": "Fecha límite: {date}",
+      "noForms": "No hay formularios aquí",
+      "saving": "Guardando...",
+      "saved": "Guardado",
+      "submit": "Enviar formulario",
+      "submitConfirm": "¿Seguro que desea enviar? No podrá editarlo después del envío."
+    },
+    "documents": {
+      "title": "Documentos",
+      "upload": "Subir documento",
+      "grid": "Cuadrícula",
+      "list": "Lista",
+      "name": "Nombre",
+      "category": "Categoría",
+      "size": "Tamaño",
+      "date": "Fecha",
+      "delete": "Eliminar",
+      "deleteConfirm": "¿Eliminar este documento?",
+      "empty": "Aún no hay documentos",
+      "categories": {
+        "identity": "Identidad",
+        "housing": "Vivienda",
+        "financial": "Financiero",
+        "health": "Salud",
+        "other": "Otro"
+      }
+    },
+    "library": {
+      "title": "Biblioteca",
+      "search": "Buscar recursos...",
+      "all": "Todos",
+      "pdf": "PDF",
+      "link": "Enlace",
+      "video": "Vídeo",
+      "image": "Imagen",
+      "favorites": "Favoritos",
+      "open": "Abrir",
+      "favorite": "Marcar como favorito",
+      "unfavorite": "Quitar de favoritos",
+      "empty": "No hay recursos disponibles",
+      "emptyFavorites": "Aún no hay favoritos"
+    },
+    "calendar": {
+      "title": "Calendario",
+      "noEvents": "No hay eventos este mes",
+      "appointment": "Cita",
+      "deadline": "Fecha límite",
+      "event": "Evento",
+      "allDay": "Todo el día"
+    },
+    "certificates": {
+      "title": "Certificados",
+      "download": "Descargar",
+      "issued": "Emitido",
+      "pending": "Pendiente",
+      "empty": "Aún no hay certificados",
+      "emptyMessage": "Sus certificados aparecerán aquí una vez emitidos",
+      "types": {
+        "certificate": "Certificado",
+        "letter": "Carta",
+        "constancy": "Constancia"
+      }
+    },
+    "help": {
+      "title": "Ayuda",
+      "faq": "Preguntas frecuentes",
+      "tickets": "Mis solicitudes de soporte",
+      "newTicket": "Nueva solicitud",
+      "noTickets": "No hay solicitudes de soporte",
+      "ticketSubject": "Asunto",
+      "ticketCategory": "Categoría",
+      "ticketBody": "Describa su problema",
+      "ticketSend": "Enviar mensaje",
+      "ticketClose": "Cerrar solicitud",
+      "ticketReply": "Responder",
+      "status": {
+        "open": "Abierto",
+        "in_progress": "En curso",
+        "resolved": "Resuelto",
+        "closed": "Cerrado"
+      }
+    },
+    "profile": {
+      "title": "Mi perfil",
+      "personalInfo": "Información personal",
+      "address": "Dirección",
+      "emergencyContacts": "Contactos de emergencia",
+      "edit": "Editar",
+      "save": "Guardar cambios",
+      "cancel": "Cancelar",
+      "noContacts": "No hay contactos de emergencia añadidos"
+    },
+    "security": {
+      "title": "Seguridad",
+      "password": "Contraseña",
+      "changePassword": "Cambiar contraseña",
+      "currentPassword": "Contraseña actual",
+      "newPassword": "Nueva contraseña",
+      "confirmPassword": "Confirmar nueva contraseña",
+      "sessions": "Sesiones activas",
+      "revokeSession": "Revocar",
+      "passkeys": "Llaves de acceso",
+      "noPasskeys": "No hay llaves de acceso registradas",
+      "deletePasskey": "Eliminar llave de acceso"
+    },
+    "settings": {
+      "title": "Configuración",
+      "appearance": "Apariencia",
+      "theme": "Tema",
+      "themeLight": "Claro",
+      "themeDark": "Oscuro",
+      "themeSystem": "Sistema",
+      "language": "Idioma",
+      "notifications": "Notificaciones",
+      "emailNotifs": "Notificaciones por correo",
+      "notifFormDue": "Fechas límite de formularios",
+      "notifMessages": "Nuevos mensajes",
+      "notifDocuments": "Nuevos documentos",
+      "privacy": "Privacidad y datos",
+      "requestDeletion": "Solicitar eliminación de cuenta",
+      "deletionWarning": "Su cuenta y todos los datos serán eliminados permanentemente tras 30 días.",
+      "confirmDeletion": "Entendido, solicitar eliminación",
+      "deletionRequested": "Eliminación solicitada. Su cuenta será eliminada el {date}."
+    },
+    "assistant": {
+      "title": "Asistente",
+      "placeholder": "Pregúnteme cualquier cosa sobre sus datos...",
+      "send": "Enviar",
+      "suggestions": {
+        "pendingForms": "¿Qué formularios tengo pendientes?",
+        "recentDocs": "Mostrar mis documentos recientes",
+        "upcomingAppointments": "¿Tengo alguna cita próxima?"
+      },
+      "rateLimited": "Ha alcanzado el límite de mensajes. Inténtelo de nuevo en una hora.",
+      "error": "Algo salió mal. Por favor, inténtelo de nuevo.",
+      "feedback": "¿Le resultó útil?",
+      "feedbackThanks": "¡Gracias por su opinión!"
     }
   },
   "navigation": {
@@ -5687,7 +6352,11 @@
         "birthDate": "[TODO] Birth date",
         "officeId": "[TODO] Office ID",
         "officeIdPlaceholder": "[TODO] UUID",
-        "photo": "[TODO] Photo URL"
+        "photo": "[TODO] Photo URL",
+        "maritalStatus": "Estado civil",
+        "educationLevel": "Nivel educativo",
+        "country": "País",
+        "selectPlaceholder": "Seleccionar…"
       },
       "status": {
         "active": "[TODO] Active",
@@ -5709,6 +6378,327 @@
         "usernameTaken": "[TODO] This username is already taken.",
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
+      },
+      "createdToast": "Beneficiario creado",
+      "updatedToast": "Cambios guardados"
+    },
+    "portalAccount": {
+      "tab": "Cuenta del portal",
+      "activityTab": "Actividad en el portal",
+      "createAccount": "Crear cuenta de portal",
+      "sendInvitation": "Enviar invitación",
+      "lockAccount": "Bloquear cuenta",
+      "unlockAccount": "Desbloquear cuenta",
+      "emailVerified": "Correo verificado",
+      "lastLogin": "Último acceso",
+      "onboardingComplete": "Configuración completada",
+      "accountLocked": "Cuenta bloqueada",
+      "invitationHistory": "Historial de invitaciones",
+      "resendInvitation": "Reenviar",
+      "noInvitations": "Aún no se han enviado invitaciones",
+      "bulkInvite": "Enviar invitaciones al portal",
+      "bulkConfirm": "¿Enviar invitaciones al portal a {count} beneficiarios?",
+      "bulkSuccess": "{sent} invitaciones enviadas",
+      "bulkFailed": "{failed} fallidas",
+      "noAccount": "Sin cuenta de portal",
+      "accountActive": "Cuenta de portal activa",
+      "creating": "Creando…",
+      "sending": "Enviando…",
+      "locking": "Bloqueando…",
+      "unlocking": "Desbloqueando…",
+      "createError": "Error al crear la cuenta de portal.",
+      "inviteError": "Error al enviar la invitación.",
+      "lockError": "Error al bloquear la cuenta.",
+      "unlockError": "Error al desbloquear la cuenta.",
+      "username": "Nombre de usuario",
+      "email": "Correo electrónico para la invitación",
+      "activityPlaceholder": "Registro de actividad disponible en la Fase 7",
+      "invStatusPending": "Pendiente",
+      "invStatusUsed": "Usada",
+      "invStatusExpired": "Caducada",
+      "invStatusRevoked": "Revocada",
+      "never": "Nunca",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "detail": {
+      "crumb": "Beneficiarios",
+      "errorNotFound": "Beneficiario no encontrado.",
+      "errorApi": "No se pudo cargar el beneficiario: {detail}",
+      "loading": "Cargando…",
+      "backLink": "← Volver a beneficiarios",
+      "deletedBanner": "Este beneficiario ha sido eliminado.",
+      "restore": "Restaurar",
+      "restoring": "Restaurando…",
+      "restored": "Beneficiario restaurado.",
+      "restoreFailed": "No se pudo restaurar el beneficiario.",
+      "noteAdded": "Nota añadida — búscala en la página.",
+      "years": "{age} años",
+      "live": "En vivo",
+      "liveTitle": "Otro miembro del personal lo está viendo",
+      "addNote": "Añadir nota",
+      "notes": "Notas",
+      "edit": "Editar"
+    },
+    "tabs": {
+      "summary": "Resumen",
+      "notes": "Notas",
+      "forms": "Formularios",
+      "documents": "Documentos",
+      "alerts": "Alertas",
+      "reports": "Reportes",
+      "history": "Historial"
+    },
+    "summary": {
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "email": "Correo",
+      "username": "Usuario",
+      "status": "Estado",
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "gender": "Género",
+      "grade": "Nivel",
+      "city": "Ciudad",
+      "teacher": "Tutor / responsable",
+      "birthDate": "Fecha de nacimiento",
+      "office": "Oficina",
+      "notProvided": "No indicado",
+      "feBanner": "Vista de solo lectura · renderizada por el Form Engine",
+      "completeness": "Perfil completado",
+      "completenessSub": "{filled} de {total} campos completados",
+      "maritalStatus": "Estado civil",
+      "educationLevel": "Nivel educativo",
+      "country": "País"
+    },
+    "notes": {
+      "addTitle": "Añadir nota",
+      "editTitle": "Editar nota",
+      "cancel": "Cancelar",
+      "create": "Crear nota",
+      "saveChanges": "Guardar cambios",
+      "shareHint": "Compartida con todos los que pueden gestionar este beneficiario (su equipo de oficina).",
+      "noteLabel": "Nota",
+      "placeholder": "Escribe una nota rápida…",
+      "colourLabel": "Color",
+      "title": "Notas",
+      "desc": "Notas adhesivas ancladas a este beneficiario y compartidas con todo su equipo de oficina.",
+      "addNote": "Añadir nota",
+      "addFirst": "Añade tu primera nota",
+      "emptyTitle": "Aún no hay notas",
+      "emptyBody": "Ancla una nota de color para tener el contexto a mano para todo el equipo.",
+      "emptyNote": "Nota vacía",
+      "locate": "Localizar en la página",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar nota?",
+      "deleteBody": "La nota se eliminará de la página. Un administrador puede restaurarla en 30 días.",
+      "deleted": "Nota eliminada",
+      "added": "Nota añadida",
+      "addedMsg": "Búscala en la página — arrástrala a cualquier sitio.",
+      "updated": "Nota actualizada",
+      "showingOnPage": "Las notas se muestran en la página",
+      "showOnPage": "Mostrar notas en la página",
+      "showOnPageBtn": "Mostrar en la página",
+      "launcherSub": "Flota todas las notas sobre el beneficiario y suelta nuevas donde quieras.",
+      "hide": "Ocultar",
+      "dropped": "Nota colocada",
+      "droppedMsg": "Escribe para editar, arrastra para mover.",
+      "placeHint": "Haz clic en cualquier lugar para soltar tu nota · Esc para cancelar",
+      "placeDockHint": "Haz clic en cualquier parte de la página para colocarla.",
+      "dockHint": "Las notas flotan sobre toda la página — arrastra para mover, arrastra la esquina para redimensionar.",
+      "cancelPlacement": "Cancelar colocación",
+      "sharedWith": "Compartida con el equipo de <b>{office}</b>",
+      "sharedSub": "Todos los que pueden gestionar este beneficiario ven y editan estas notas.",
+      "yourOffice": "tu oficina"
+    },
+    "forms": {
+      "title": "Formularios personalizados",
+      "desc": "Formularios ad-hoc asignados a este beneficiario vía el Form Engine.",
+      "manage": "Gestionar formularios",
+      "loading": "Cargando…",
+      "emptyTitle": "Sin formularios asignados",
+      "emptyBody": "Diseña y publica un formulario en el Form Engine y asígnalo aquí.",
+      "assign": "Asignar formulario",
+      "assignedOn": "asignado {date}",
+      "due": "vence {date}",
+      "status": {
+        "completed": "Completado",
+        "in_progress": "En progreso",
+        "pending": "Asignado",
+        "assigned": "Asignado"
+      },
+      "assignTitle": "Asignar formulario",
+      "assignHint": "Elige un formulario publicado y una fecha límite opcional.",
+      "selectForm": "Formulario publicado",
+      "selectFormPlaceholder": "Selecciona un formulario…",
+      "noPublished": "No hay formularios publicados disponibles.",
+      "dueDate": "Fecha límite",
+      "cancel": "Cancelar",
+      "open": "Abrir",
+      "complete": "Marcar completado",
+      "unassign": "Desasignar",
+      "assigned": "Formulario asignado",
+      "assignFailed": "No se pudo asignar el formulario.",
+      "completed": "Marcado como completado",
+      "unassigned": "Formulario desasignado",
+      "actionFailed": "No se pudo completar la acción.",
+      "openFailed": "No se pudo abrir el formulario.",
+      "unassignTitle": "¿Desasignar formulario?",
+      "unassignBody": "Esto quita “{form}” de este beneficiario. Las respuestas capturadas quedan en el historial del formulario.",
+      "fill": "Llenar / Editar",
+      "fillTitle": "Llenar formulario",
+      "save": "Guardar",
+      "saved": "Respuesta guardada",
+      "saveFailed": "No se pudo guardar la respuesta.",
+      "loadFailed": "No se pudo cargar el formulario.",
+      "openPublic": "Abrir enlace público"
+    },
+    "docs": {
+      "title": "Documentos",
+      "countDesc": "{count} archivos · almacenados en DMS.",
+      "upload": "Subir documento",
+      "loading": "Cargando…",
+      "emptyTitle": "Aún no hay documentos",
+      "emptyBody": "Sube el primer documento para este beneficiario.",
+      "uploaded": "Documento subido",
+      "deleted": "Documento eliminado",
+      "deleteFailed": "No se pudo eliminar el documento.",
+      "downloadFailed": "No se pudo descargar el documento.",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "viewList": "Vista lista",
+      "viewCards": "Vista tarjetas"
+    },
+    "alerts": {
+      "title": "Alertas y recordatorios",
+      "desc": "Notificaciones programadas vinculadas a este beneficiario.",
+      "new": "Nueva alerta",
+      "newTitle": "Nueva alerta",
+      "loading": "Cargando…",
+      "emptyTitle": "Sin recordatorios",
+      "emptyBody": "Programa una alerta para avisar al equipo sobre este beneficiario.",
+      "high": "Alta",
+      "medium": "Media",
+      "low": "Baja",
+      "sent": "Enviada",
+      "recipients": "{count, plural, one {# destinatario} other {# destinatarios}}",
+      "scheduled": "Alerta programada",
+      "createFailed": "No se pudo programar la alerta.",
+      "cancel": "Cancelar",
+      "schedule": "Programar alerta",
+      "recipientsHint": "Los destinatarios se rellenan con los usuarios de la oficina {office}.",
+      "thisOffice": "esta",
+      "titleLabel": "Título",
+      "titlePlaceholder": "p. ej. Llamada de seguimiento",
+      "messageLabel": "Mensaje",
+      "messagePlaceholder": "Detalles…",
+      "priorityLabel": "Prioridad"
+    },
+    "reports": {
+      "title": "Reportes",
+      "desc": "Reportes por beneficiario generados a partir de plantillas.",
+      "banner": "El motor de reportes llega con la rama feat/reports-development. Esta pestaña muestra el diseño.",
+      "emptyTitle": "Aún no hay reportes",
+      "emptyBody": "Ejecuta un reporte para verlo listado aquí."
+    },
+    "history": {
+      "title": "Historial",
+      "desc": "Registro de auditoría consolidado del beneficiario y sus sub-entidades.",
+      "loading": "Cargando…",
+      "loadingMore": "Cargando…",
+      "emptyTitle": "Sin historial todavía",
+      "emptyBody": "Los cambios de este beneficiario aparecerán aquí.",
+      "system": "Sistema",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "viewChanges": "Ver cambios {count}",
+      "loadOlder": "Cargar anteriores",
+      "close": "Cerrar",
+      "changeDetails": "Detalle del cambio",
+      "field": "Campo",
+      "oldValue": "Anterior",
+      "newValue": "Nuevo",
+      "empty": "vacío",
+      "noFields": "No se registraron cambios a nivel de campo.",
+      "auditRef": "entity_audit_log",
+      "model": {
+        "beneficiary": "Perfil",
+        "beneficiary_note": "Nota",
+        "dms": "Documento",
+        "alert": "Alerta",
+        "beneficiary_form_assignment": "Formulario"
+      },
+      "badge": {
+        "create": "CREADO",
+        "update": "ACTUALIZADO",
+        "delete": "ELIMINADO",
+        "upload": "SUBIDO",
+        "assign": "ASIGNADO",
+        "note": "AÑADIDO",
+        "send": "ENVIADO"
+      },
+      "fields": {
+        "firstName": "Nombre",
+        "lastName": "Apellido",
+        "email": "Correo",
+        "username": "Usuario",
+        "status": "Estado",
+        "genderCt": "Género",
+        "gradeLevel": "Grado",
+        "cityCt": "Ciudad",
+        "teacherCt": "Docente",
+        "maritalStatusCt": "Estado civil",
+        "educationLevelCt": "Nivel educativo",
+        "addressCountryCt": "País",
+        "birthDate": "Fecha de nacimiento",
+        "officeId": "Oficina",
+        "profilePhotoDmsId": "Foto",
+        "name": "Nombre",
+        "fileName": "Nombre de archivo",
+        "fileSize": "Tamaño",
+        "fileMime": "Tipo",
+        "categoryCt": "Categoría",
+        "description": "Descripción",
+        "scanStatus": "Estado de análisis",
+        "body": "Nota",
+        "color": "Color",
+        "formDefinitionId": "Formulario",
+        "dueAt": "Vence",
+        "completedAt": "Completado",
+        "title": "Título",
+        "content": "Mensaje",
+        "priority": "Prioridad",
+        "scheduledAt": "Programado",
+        "tags": "Etiquetas"
+      },
+      "op": {
+        "fallback": "realizó un cambio",
+        "beneficiary": {
+          "create": "creó el beneficiario",
+          "update": "actualizó el perfil del beneficiario",
+          "delete": "eliminó el beneficiario"
+        },
+        "beneficiary_note": {
+          "create": "añadió una nota",
+          "update": "editó una nota",
+          "delete": "eliminó una nota"
+        },
+        "dms": {
+          "create": "subió un documento",
+          "update": "actualizó un documento",
+          "delete": "eliminó un documento"
+        },
+        "alert": {
+          "create": "programó una alerta",
+          "update": "actualizó una alerta",
+          "delete": "eliminó una alerta"
+        },
+        "beneficiary_form_assignment": {
+          "create": "asignó un formulario",
+          "update": "actualizó una asignación de formulario",
+          "delete": "desasignó un formulario"
+        }
       }
     }
   },
@@ -6305,9 +7295,11 @@
     "shell": {
       "tabs": {
         "translations": "Traducciones",
-        "languages": "Idiomas",
+        "config": "Configuración",
         "versions": "Versiones",
         "history": "Historial",
+        "flashcards": "Tarjetas",
+        "languages": "Idiomas",
         "shared": "Compartidas",
         "glossary": "Glosario",
         "aiReports": "Informes de IA",
@@ -6352,7 +7344,12 @@
       "loading": "Cargando cobertura…",
       "baseBadge": "BASE",
       "missingPercent": "{percent}% faltante en {lang}",
-      "draftUnpublished": "{days, plural, one {Borrador sin publicar por # día} other {Borrador sin publicar por # días}}"
+      "draftUnpublished": "{days, plural, one {Borrador sin publicar por # día} other {Borrador sin publicar por # días}}",
+      "statTotalKeys": "Claves totales",
+      "statDraftsPending": "Borradores pendientes",
+      "statAiGenerated": "Generado por IA",
+      "statNeedsReview": "Requiere revisión",
+      "overallLabel": "global"
     },
     "recentlyEdited": {
       "title": "Editadas recientemente",
@@ -6366,10 +7363,10 @@
       "namespacePlaceholder": "Namespace",
       "namespaceAll": "Todos los namespaces",
       "statusPlaceholder": "Estado",
-      "statusAll": "Todos los estados",
+      "statusAll": "Todas",
       "statusComplete": "Completa",
       "statusIncomplete": "Incompleta",
-      "statusDraft": "Borrador",
+      "statusDraft": "Borradores",
       "statusOrphaned": "Huérfana",
       "missingLangPlaceholder": "Idioma faltante",
       "missingLangAll": "Todos los idiomas",
@@ -6398,7 +7395,8 @@
         "checkLengthsSub": "Se ejecuta sincrónicamente",
         "checkGlossary": "Verificar coherencia del glosario",
         "checkGlossarySub": "Sincrónico — los resultados se abren en AI Reports"
-      }
+      },
+      "filterNeedsReview": "Requiere revisión"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -6422,7 +7420,8 @@
       "codeCopied": "Copiado",
       "columnCode": "Código",
       "copyCode": "Copiar {code}",
-      "present": "Presente"
+      "present": "Presente",
+      "needsReview": "Revisar"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clave seleccionada} other {# claves seleccionadas}}",
@@ -6624,8 +7623,8 @@
       }
     },
     "languages": {
-      "title": "Idiomas",
-      "subtitle": "Gestiona los idiomas disponibles para los traductores.",
+      "title": "Idiomas activos",
+      "subtitle": "Gestiona los idiomas en los que se redactan las traducciones.",
       "addLanguage": "Añadir idioma",
       "columnCode": "Código",
       "columnName": "Nombre",
@@ -6658,7 +7657,9 @@
         "actions": "Acciones",
         "active": "Activo",
         "coverage": "Cobertura",
-        "language": "Idioma"
+        "language": "Idioma",
+        "keys": "Claves",
+        "base": "Base"
       },
       "coverageDetail": "{complete} publicadas · {draft} borrador · {total} total",
       "deleteDialog": {
@@ -6689,7 +7690,7 @@
     },
     "versions": {
       "title": "Versiones publicadas",
-      "subtitle": "Restaura, compara o audita instantáneas históricas.",
+      "subtitle": "Cada publicación crea una versión inmutable. Restaura o reintenta la sincronización aquí.",
       "currentDraftTitle": "Borrador actual",
       "currentDraftBody": "{added} añadidas · {modified} modificadas · {removed} eliminadas desde la última publicación.",
       "publishNow": "Publicar ahora",
@@ -6741,11 +7742,18 @@
         "syncQueued": "Sincronización en cola",
         "syncQueuedDetail": "Reintentando la sincronización JSON.",
         "unknown": "Error desconocido"
+      },
+      "current": "Actual",
+      "publish": "Publicar",
+      "timeAgo": {
+        "today": "hoy",
+        "yesterday": "ayer",
+        "daysAgo": "hace {days} d"
       }
     },
     "history": {
       "title": "Historial de cambios",
-      "subtitle": "Cada borrador, publicación, restauración y reversión.",
+      "subtitle": "Registro de auditoría de solo adición de cada cambio.",
       "filterAction": "Acción",
       "filterAll": "Todas",
       "filterCreate": "Crear",
@@ -6807,176 +7815,12 @@
         "reverted": "Cambio revertido",
         "revertedDetail": "Se restauró el valor.",
         "unknown": "Error desconocido"
+      },
+      "timeAgo": {
+        "today": "hoy",
+        "yesterday": "ayer",
+        "daysAgo": "hace {days} d"
       }
-    },
-    "shared": {
-      "title": "Grupos de claves compartidas",
-      "subtitle": "Claves reutilizadas entre módulos con un único valor canónico.",
-      "columnPath": "Ruta canónica",
-      "columnMembers": "Miembros",
-      "columnLastEdited": "Última edición",
-      "promote": "Promover una clave",
-      "unshare": "Dejar de compartir",
-      "empty": {
-        "message": "Crea un grupo o ejecuta el análisis con IA para encontrar candidatos.",
-        "title": "No hay grupos compartidos"
-      },
-      "aiBanner": {
-        "dismiss": "Descartar",
-        "subtitle": "Revisa los grupos de claves que comparten el mismo valor.",
-        "title": "La IA encontró candidatos compartidos"
-      },
-      "analyzeHint": "Encuentra claves con valores idénticos que podrían compartirse.",
-      "analyzeWithAi": "Analizar con IA",
-      "aria": {
-        "deleteGroup": "Eliminar grupo {name}"
-      },
-      "deleteDialog": {
-        "body": "¿Eliminar el grupo {name}? Las claves conservan sus valores.",
-        "cancel": "Cancelar",
-        "confirm": "Eliminar",
-        "title": "Eliminar grupo"
-      },
-      "emptyGroup": {
-        "message": "Añade claves para compartir un único valor.",
-        "title": "No hay claves en este grupo"
-      },
-      "keyCount": "{count} claves",
-      "newGroup": "Nuevo grupo",
-      "newGroupDialog": {
-        "cancel": "Cancelar",
-        "create": "Crear",
-        "description": "Descripción",
-        "name": "Nombre",
-        "title": "Nuevo grupo compartido"
-      },
-      "sharedTag": "COMPARTIDO",
-      "toast": {
-        "aiNotConfigured": "IA no configurada",
-        "aiNotConfiguredDetail": "Configura AI_KEY para usar las funciones de IA.",
-        "analysisEnqueued": "Análisis en cola",
-        "analysisEnqueuedDetail": "Los resultados aparecen cuando la IA termina.",
-        "analyzeFailed": "Error en el análisis",
-        "createFailed": "Error al crear",
-        "deleteFailed": "Error al eliminar",
-        "deleted": "Grupo eliminado",
-        "groupCreated": "Grupo creado",
-        "unknown": "Error desconocido"
-      }
-    },
-    "glossary": {
-      "title": "Glosario",
-      "subtitle": "Términos cuya traducción debe mantenerse consistente.",
-      "addEntry": "Añadir entrada",
-      "columnTerm": "Término",
-      "columnDefinition": "Definición",
-      "columnTranslations": "Traducciones",
-      "columnActions": "Acciones",
-      "entryDialogTitle": "Entrada del glosario",
-      "termLabel": "Término",
-      "definitionLabel": "Definición",
-      "translationsLabel": "Traducciones",
-      "save": "Guardar",
-      "cancel": "Cancelar",
-      "delete": "Eliminar",
-      "deleteConfirm": "¿Eliminar la entrada de '{term}'?",
-      "empty": {
-        "message": "Añade términos para mantener la coherencia de las traducciones.",
-        "title": "No hay entradas en el glosario"
-      },
-      "ai": {
-        "button": "Construir con IA",
-        "dialog": {
-          "title": "Construir glosario con IA",
-          "run": "Ejecutar",
-          "cancel": "Cancelar"
-        }
-      },
-      "mandatory": "Obligatorio",
-      "optional": "Opcional",
-      "aria": {
-        "delete": "Eliminar {term}",
-        "edit": "Editar {term}"
-      },
-      "buildWithAi": "Crear con IA",
-      "col": {
-        "actions": "Acciones",
-        "description": "Descripción",
-        "mandatory": "Obligatorio",
-        "term": "Término",
-        "translations": "Traducciones"
-      },
-      "deleteDialog": {
-        "body": "¿Eliminar la entrada del glosario {term}?",
-        "cancel": "Cancelar",
-        "confirm": "Eliminar",
-        "title": "Eliminar entrada"
-      },
-      "emptyTable": "No hay entradas.",
-      "newEntry": "Nueva entrada",
-      "toast": {
-        "deleteFailed": "Error al eliminar",
-        "deleted": "Entrada eliminada",
-        "loadFailed": "Error al cargar el glosario",
-        "unknown": "Error desconocido"
-      }
-    },
-    "aiReports": {
-      "title": "Informes de IA",
-      "subtitle": "Puntuaciones de calidad y verificación de tono ejecutadas por IA.",
-      "columnType": "Tipo de verificación",
-      "columnLang": "Idioma",
-      "columnScore": "Puntuación",
-      "columnIssues": "Incidencias",
-      "columnGenerated": "Generado",
-      "columnActions": "Acciones",
-      "open": "Abrir",
-      "rerun": "Volver a ejecutar",
-      "empty": {
-        "message": "Ejecuta una verificación para generar un informe.",
-        "title": "Aún no hay informes"
-      },
-      "check": {
-        "glossary": {
-          "description": "Garantiza que los términos del glosario se traduzcan de forma coherente.",
-          "title": "Verificación del glosario"
-        },
-        "lengths": {
-          "description": "Marca las traducciones que son inusualmente largas o cortas.",
-          "title": "Verificación de longitud"
-        },
-        "placeholders": {
-          "description": "Comprueba que los marcadores de posición coinciden con el idioma base.",
-          "title": "Verificación de marcadores"
-        },
-        "tone": {
-          "description": "Comprueba la coherencia de tono para {name}.",
-          "title": "Verificación de tono — {name}"
-        }
-      },
-      "findings": "{count} hallazgos",
-      "issues": "Problemas",
-      "lastRun": "Última ejecución {at}",
-      "loading": "Cargando…",
-      "neverRun": "Nunca ejecutado",
-      "noFindings": "No se encontraron problemas.",
-      "noStructuredFindings": "No hay hallazgos estructurados.",
-      "ranAt": "Ejecutado {at}",
-      "reportFallback": "Informe",
-      "runAll": "Ejecutar todas las verificaciones",
-      "stale": "Desactualizado",
-      "summary": "Resumen",
-      "toast": {
-        "aiNotConfigured": "IA no configurada",
-        "aiNotConfiguredDetail": "Configura AI_KEY para usar las funciones de IA.",
-        "checkEnqueued": "Verificación en cola",
-        "checkEnqueuedDetail": "Los resultados aparecen cuando la IA termina.",
-        "checkFinished": "Verificación finalizada",
-        "runFailed": "Error en la ejecución",
-        "unknown": "Error desconocido"
-      },
-      "tone": "Tono",
-      "viewDetails": "Ver detalles"
     },
     "settings": {
       "title": "Ajustes del gestor de traducciones",
@@ -7005,7 +7849,8 @@
         "modelHelper": "Modelo usado para las funciones de traducción con IA.",
         "modelLabel": "Modelo",
         "subtitle": "Configura el comportamiento de la traducción con IA.",
-        "title": "IA"
+        "title": "IA",
+        "modelConfigured": "configurado"
       },
       "files": {
         "localesPathHelper": "Dónde se escriben los archivos JSON de idioma.",
@@ -7017,6 +7862,7 @@
         "title": "Archivos"
       },
       "maintenance": {
+        "insufficientRole": "Necesitas el rol de administrador o developer para ejecutar el bootstrap. Inicia sesión con una cuenta de administrador e inténtalo de nuevo.",
         "reloadButton": "Recargar",
         "reloadDescription": "Recarga los valores desde el disco.",
         "reloadTitle": "Recargar desde archivos",
@@ -7110,7 +7956,15 @@
       "reviewEyebrow": "Traducir y revisar",
       "saveFailed": "Error al guardar",
       "targetLabelReview": "{lang} (borrador de IA)",
-      "unknownError": "Desconocido"
+      "unknownError": "Desconocido",
+      "flashcardsTitle": "Tarjetas",
+      "subtitleFill": "Rellena rápido las traducciones que faltan, una a una.",
+      "subtitleReview": "Revisa rápido las traducciones existentes, una a una.",
+      "modeFill": "Rellenar",
+      "modeReview": "Revisar",
+      "modeToggleAria": "Modo de tarjetas",
+      "railMissing": "Faltan en {lang}",
+      "railReview": "Cola de revisión"
     },
     "review": {
       "title": "Traducir y revisar",
@@ -7244,6 +8098,31 @@
       "valueTooLong": "El valor excede la longitud recomendada.",
       "icuPlaceholdersMismatch": "Los marcadores ICU no coinciden con el idioma base.",
       "tagsMaxExceeded": "Máximo {max} etiquetas permitidas."
+    },
+    "config": {
+      "title": "Configuración",
+      "subtitle": "Idiomas y ajustes del módulo.",
+      "subtabs": {
+        "languages": "Idiomas",
+        "settings": "Ajustes"
+      },
+      "aria": {
+        "subtabList": "Configuración"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "Tarjetas",
+      "subtitle": "Elige un idioma para completar traducciones faltantes o revisar borradores de IA como tarjetas.",
+      "fill": "Completar",
+      "review": "Revisar IA",
+      "empty": "Aún no hay idiomas traducibles. Añade un idioma no base en Configuración → Idiomas para usar las tarjetas.",
+      "chooseLanguage": "Elige un idioma"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traducciones",
+      "title": "Gestor de traducciones",
+      "subtitle": "Crea, revisa y publica cada texto visible para el usuario en Gallium-10."
     }
   },
   "offline": {
@@ -7296,7 +8175,13 @@
       "installButton": "Instalar",
       "dismiss": "Ahora no",
       "iosTitle": "Añadir a la pantalla de inicio",
-      "iosInstructions": "Toca el botón Compartir y luego elige \"Añadir a la pantalla de inicio\"."
+      "iosInstructions": "Toca el botón Compartir y luego elige \"Añadir a la pantalla de inicio\".",
+      "rememberLabel": "Recordarme en:",
+      "remember": {
+        "tomorrow": "1 día",
+        "nextWeek": "7 días",
+        "never": "Nunca"
+      }
     },
     "modeBanner": {
       "title": "Estás usando Gallium como aplicación",
@@ -7491,6 +8376,272 @@
         "clearCancel": "[TODO] Cancel",
         "clearYes": "[TODO] Yes, delete everything"
       }
+    }
+  },
+  "consent": {
+    "metaTitle": "[TODO] Consents",
+    "breadcrumb": "[TODO] Consents",
+    "title": "[TODO] Consents",
+    "subtitle": "[TODO] Manage versioned, multi-language consent agreements for staff and subjects. One agreement is active per audience at a time.",
+    "never": "[TODO] Never",
+    "default": "[TODO] Default",
+    "audience": {
+      "staff": "[TODO] Staff",
+      "subjects": "[TODO] Subjects"
+    },
+    "status": {
+      "active": "[TODO] Active",
+      "expired": "[TODO] Expired",
+      "draft": "[TODO] Draft",
+      "inactive": "[TODO] Inactive",
+      "pending": "[TODO] Pending"
+    },
+    "chain": {
+      "current": "[TODO] current",
+      "superseded": "[TODO] superseded"
+    },
+    "columns": {
+      "version": "[TODO] Version",
+      "languages": "[TODO] Languages",
+      "acceptances": "[TODO] Acceptances",
+      "status": "[TODO] Status",
+      "expires": "[TODO] Expires",
+      "created": "[TODO] Created",
+      "actions": "[TODO] Actions"
+    },
+    "actions": {
+      "new": "[TODO] New",
+      "newAgreement": "[TODO] New agreement",
+      "manage": "[TODO] Manage",
+      "activate": "[TODO] Activate",
+      "deactivate": "[TODO] Deactivate",
+      "bumpVersion": "[TODO] Bump version",
+      "exportAcceptances": "[TODO] Export acceptances",
+      "exportCSV": "[TODO] Export CSV",
+      "previewSubject": "[TODO] Preview as subject",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "confirm": "[TODO] Confirm",
+      "done": "[TODO] Done",
+      "back": "[TODO] Back",
+      "continue": "[TODO] Continue",
+      "clear": "[TODO] Clear",
+      "clearSearch": "[TODO] Clear search",
+      "clearFilters": "[TODO] Clear filters",
+      "remove": "[TODO] Remove"
+    },
+    "stats": {
+      "activeAgreement": "[TODO] Active agreement",
+      "totalVersions": "[TODO] Total versions",
+      "recordedAcceptances": "[TODO] Recorded acceptances",
+      "expires": "[TODO] Expires {date}",
+      "neverExpires": "[TODO] Never expires",
+      "noneActive": "[TODO] None active",
+      "acrossChain": "[TODO] Across the version chain",
+      "allVersions": "[TODO] All versions, this audience"
+    },
+    "list": {
+      "searchPlaceholder": "[TODO] Search by version…",
+      "noLangs": "[TODO] — none —",
+      "langCount": "[TODO] {count} langs",
+      "emptyTitle": "[TODO] No {audience} agreements yet",
+      "emptySub": "[TODO] Create your first {audience} consent agreement. You'll add a version, write the content, translate it, then activate.",
+      "emptySearchTitle": "[TODO] No matching agreements",
+      "emptySearchSub": "[TODO] No {audience} agreement matches “{query}”.",
+      "agreementCount": "[TODO] {count} agreements",
+      "sortNote": "[TODO] Rows are sorted with the active version first."
+    },
+    "detail": {
+      "createdBy": "[TODO] Created {date} by {name}",
+      "versionChain": "[TODO] Version chain",
+      "tabTranslations": "[TODO] Translations",
+      "tabAcceptances": "[TODO] Acceptances",
+      "tabPending": "[TODO] Pending",
+      "translationsToolbar": "[TODO] {count} languages · subjects choose their language when accepting",
+      "addTranslation": "[TODO] Add translation",
+      "editTranslation": "[TODO] Edit translation",
+      "saveTranslation": "[TODO] Save translation",
+      "deleteTranslation": "[TODO] Delete translation",
+      "backToList": "[TODO] Back to list",
+      "makeDefault": "[TODO] Make default",
+      "noTranslationsTitle": "[TODO] No translations yet",
+      "noTranslationsSub": "[TODO] Add at least one translation before this agreement can be activated. You can write it yourself or generate a draft with AI.",
+      "previewTitle": "[TODO] Preview",
+      "previewMsg": "[TODO] Opens the subject-facing acceptance view."
+    },
+    "acceptances": {
+      "searchPlaceholder": "[TODO] Search subject or ID…",
+      "allSubjects": "[TODO] All subjects",
+      "staffUser": "[TODO] Staff (user)",
+      "beneficiary": "[TODO] Beneficiary",
+      "from": "[TODO] From",
+      "to": "[TODO] To",
+      "subject": "[TODO] Subject",
+      "type": "[TODO] Type",
+      "accepted": "[TODO] Accepted",
+      "ip": "[TODO] IP address",
+      "count": "[TODO] {count} acceptances",
+      "filtered": "[TODO] (filtered)",
+      "emptyTitle": "[TODO] No acceptances yet",
+      "emptySub": "[TODO] When subjects accept this agreement, their records appear here with timestamp and IP for audit.",
+      "emptyFilteredTitle": "[TODO] No matching acceptances",
+      "emptyFilteredSub": "[TODO] Try widening your filters or clearing the search."
+    },
+    "pending": {
+      "inactiveInfo": "[TODO] Pending tracking applies to the active agreement. Activate this version to see who still needs to accept it.",
+      "upToDateTitle": "[TODO] Everyone is up to date",
+      "upToDateSub": "[TODO] All {audience} have accepted the current agreement.",
+      "toolbar": "[TODO] {count} {audience} haven't accepted {version} yet",
+      "note": "[TODO] They're prompted on their next sign-in or interaction — no emails are sent.",
+      "staffMember": "[TODO] Staff member",
+      "beneficiary": "[TODO] Beneficiary",
+      "role": "[TODO] Role",
+      "office": "[TODO] Office",
+      "email": "[TODO] Email",
+      "id": "[TODO] ID"
+    },
+    "editor": {
+      "language": "[TODO] Language",
+      "defaultLanguage": "[TODO] Default language",
+      "title": "[TODO] Title",
+      "titlePlaceholder": "[TODO] e.g. Consent to Process Personal Data",
+      "placeholder": "[TODO] Start writing the consent text, or use AI Draft to generate it…",
+      "wordCount": "[TODO] {count} words · rendered as HTML",
+      "subjectsSee": "[TODO] Subjects see this when accepting",
+      "bold": "[TODO] Bold",
+      "italic": "[TODO] Italic",
+      "paragraph": "[TODO] Paragraph",
+      "bulletList": "[TODO] Bulleted list",
+      "numberList": "[TODO] Numbered list",
+      "link": "[TODO] Insert link",
+      "clear": "[TODO] Clear formatting"
+    },
+    "wizard": {
+      "metaTitle": "[TODO] New consent agreement",
+      "newAgreement": "[TODO] New agreement",
+      "subtitle": "[TODO] Create a versioned agreement, write and translate its content, then activate it.",
+      "step": "[TODO] Step {n}",
+      "stepDetails": "[TODO] Details",
+      "stepTranslation": "[TODO] Translation",
+      "stepReview": "[TODO] Review & Activate",
+      "audience": "[TODO] Audience",
+      "audienceHint": "[TODO] Staff agreements gate dashboard access; subject agreements are accepted by beneficiaries.",
+      "versionId": "[TODO] Version identifier",
+      "versionHint": "[TODO] A human-readable label, e.g. “subject-3.1”.",
+      "expiry": "[TODO] Expiry",
+      "expiryDate": "[TODO] Expiry date",
+      "neverExpires": "[TODO] Never expires",
+      "autoDeactivates": "[TODO] Auto-deactivates on:",
+      "createInfo": "[TODO] The agreement is created as inactive with no translations. You'll add content in the next step, and it can only be activated once it has at least one translation.",
+      "defaultTranslation": "[TODO] Default translation",
+      "defaultTranslationHint": "[TODO] Write the primary version, then use AI Translate to generate the other languages — the source stays as-is.",
+      "defaultLangTag": "[TODO] Default · {lang}",
+      "aiTranslations": "[TODO] AI-generated translations",
+      "includedOnCreate": "[TODO] Included when you create the agreement",
+      "reviewActivate": "[TODO] Review & activate",
+      "contentPreview": "[TODO] Content preview",
+      "activateImmediately": "[TODO] Activate immediately",
+      "activateOn": "[TODO] This will become the active {audience} agreement and deactivate any other active {audience} version.",
+      "activateOff": "[TODO] The agreement will be saved as inactive. You can activate it later from its detail page.",
+      "createActivate": "[TODO] Create & activate",
+      "createAgreement": "[TODO] Create agreement",
+      "errVersionRequired": "[TODO] A version identifier is required.",
+      "errVersionPattern": "[TODO] Use letters, numbers, dots or dashes only.",
+      "errExpiryRequired": "[TODO] Pick an expiry date or turn off expiry.",
+      "errTitleRequired": "[TODO] A title is required.",
+      "errContentRequired": "[TODO] Add the consent content (at least a short paragraph)."
+    },
+    "ai": {
+      "assist": "[TODO] AI assist",
+      "draft": "[TODO] Draft",
+      "improve": "[TODO] Improve",
+      "audit": "[TODO] Audit GDPR",
+      "translate": "[TODO] Translate",
+      "poweredBy": "[TODO] Powered by Gallium AI · GDPR-tuned",
+      "working": "[TODO] Working…",
+      "generate": "[TODO] Generate draft",
+      "discard": "[TODO] Discard",
+      "keepOriginal": "[TODO] Keep original",
+      "applyToEditor": "[TODO] Apply to editor",
+      "applyImprovements": "[TODO] Apply improvements",
+      "draftApplied": "[TODO] Draft applied",
+      "improveApplied": "[TODO] Improvements applied",
+      "rerun": "[TODO] Re-run audit",
+      "draftTitle": "[TODO] AI Draft",
+      "draftSub": "[TODO] Generate a first draft from a short brief",
+      "draftThinking": "[TODO] Drafting your consent agreement…",
+      "draftPromptLabel": "[TODO] Describe the agreement you need",
+      "draftPromptPlaceholder": "[TODO] e.g. Consent for beneficiaries to receive SMS appointment reminders and to store contact details for 24 months…",
+      "outputLanguage": "[TODO] Output language: {lang}",
+      "improveTitle": "[TODO] AI Improve",
+      "improveSub": "[TODO] Suggested wording improvements",
+      "improveThinking": "[TODO] Reviewing wording for clarity & precision…",
+      "original": "[TODO] Original",
+      "improved": "[TODO] Improved",
+      "whatChanged": "[TODO] What changed",
+      "generatedDraft": "[TODO] Generated draft",
+      "auditTitle": "[TODO] GDPR Compliance Audit",
+      "auditSub": "[TODO] Checklist against core GDPR requirements",
+      "auditThinking": "[TODO] Auditing against the GDPR checklist…",
+      "compliant": "[TODO] Largely compliant",
+      "needsAttention": "[TODO] Needs attention",
+      "auditSummary": "[TODO] {issues} issue(s) found. Review the items below before activating.",
+      "issue": "[TODO] Issue",
+      "suggestion": "[TODO] Suggestion",
+      "allGood": "[TODO] No issues found.",
+      "guidanceOnly": "[TODO] This automated check is guidance only and does not constitute legal advice.",
+      "translateTitle": "[TODO] AI Translate",
+      "translateSub": "[TODO] Translate while preserving legal meaning",
+      "translateThinking": "[TODO] Translating and preserving legal meaning…",
+      "translateInfo": "[TODO] Source: {lang} is kept untouched. Pick the languages to generate — each becomes its own translation. Legal meaning is preserved.",
+      "translatePick": "[TODO] Select one or more target languages",
+      "selectAll": "[TODO] Select all",
+      "clearAll": "[TODO] Clear all",
+      "translateTo": "[TODO] Translate to {count} language(s)",
+      "addTranslations": "[TODO] Add {count} translation(s)",
+      "translationsAdded": "[TODO] Added {count} translation(s).",
+      "translationsGenerated": "[TODO] {count} translation(s) generated",
+      "meaningPreserved": "[TODO] Legal meaning preserved · source kept",
+      "failedTitle": "[TODO] AI request failed",
+      "failedMsg": "[TODO] Something went wrong. Please try again."
+    },
+    "gate": {
+      "kicker": "[TODO] Before you continue",
+      "required": "[TODO] Required to continue",
+      "accept": "[TODO] I accept the terms",
+      "decline": "[TODO] Decline & sign out",
+      "acceptFailed": "[TODO] Could not record your acceptance. Please try again.",
+      "recordedTitle": "[TODO] Consent recorded",
+      "recordedSub": "[TODO] Thanks — you accepted {version}. You now have access to the dashboard.",
+      "continue": "[TODO] Continue to dashboard",
+      "lockNote": "[TODO] Your acceptance is logged with date & IP for compliance."
+    },
+    "confirm": {
+      "activateTitle": "[TODO] Activate {version}?",
+      "activateMsg": "[TODO] This becomes the active {audience} agreement and deactivates any other active {audience} version.",
+      "deactivateTitle": "[TODO] Deactivate {version}?",
+      "deactivateMsg": "[TODO] No agreement will be active for {audience} until you activate another version. New acceptances will be blocked.",
+      "deleteTranslationTitle": "[TODO] Delete the {lang} translation?",
+      "deleteTranslationMsg": "[TODO] Subjects who accepted in this language keep their records. New acceptances in this language will no longer be possible."
+    },
+    "toast": {
+      "activated": "[TODO] Activated",
+      "deactivated": "[TODO] Deactivated",
+      "actionFailed": "[TODO] Action failed",
+      "cannotActivate": "[TODO] Cannot activate",
+      "cannotActivateMsg": "[TODO] Add at least one translation before activating this agreement.",
+      "versionCreated": "[TODO] New version created",
+      "created": "[TODO] Agreement created",
+      "createdActivated": "[TODO] Agreement created & activated",
+      "createFailed": "[TODO] Could not create the agreement",
+      "translationAdded": "[TODO] Translation added",
+      "translationSaved": "[TODO] Translation saved",
+      "translationDeleted": "[TODO] Translation deleted",
+      "defaultUpdated": "[TODO] Default updated",
+      "duplicateLang": "[TODO] Duplicate language",
+      "duplicateLangMsg": "[TODO] This language already exists.",
+      "exportReady": "[TODO] Export ready"
     }
   }
 }

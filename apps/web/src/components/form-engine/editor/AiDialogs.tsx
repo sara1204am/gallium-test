@@ -11,7 +11,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Message } from 'primereact/message';
@@ -38,7 +38,7 @@ export function GenerateFromPromptDialog({
   const [prompt, setPrompt] = useState('');
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={tAi('generateTitle')}
@@ -71,7 +71,7 @@ export function GenerateFromPromptDialog({
           disabled={loading}
         />
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 
@@ -106,7 +106,7 @@ export function SuggestFieldsDialog({
   const tAi = useTranslations('formEngine.editor.ai');
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={tAi('suggestTitle')}
@@ -150,6 +150,6 @@ export function SuggestFieldsDialog({
           ))
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

@@ -48,6 +48,7 @@ export interface DmsListItem {
   modelId: string;
   ownerUserId: string;
   tags: string[];
+  version: number;
 }
 
 export interface DmsList {
@@ -160,6 +161,105 @@ export async function initUpload(input: InitUploadInput): Promise<InitUploadResu
 
 export async function confirmUpload(id: string): Promise<{ id: string; status: 'uploaded' }> {
   return call(`/api/dms/${encodeURIComponent(id)}/confirm`, { method: 'POST' }, { csrf: true });
+}
+
+// ─── Metadata edit ───────────────────────────────────────────────────────────
+
+export interface UpdateDocumentInput {
+  name?: string;
+  description?: string | null;
+  categoryCt?: string | null;
+  tags?: string[];
+}
+
+export async function updateDocument(id: string, input: UpdateDocumentInput): Promise<DmsDetail> {
+  return call(
+    `/api/dms/${encodeURIComponent(id)}`,
+    { method: 'PATCH', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+// ─── Version history ─────────────────────────────────────────────────────────
+
+export interface DmsVersion {
+  id: string;
+  version: number;
+  fileName: string;
+  fileMime: string | null;
+  fileSize: number | null;
+  scanStatus: string | null;
+  createdAt: string;
+  userId: string;
+  isCurrent: boolean;
+}
+
+export async function listVersions(id: string): Promise<{ items: DmsVersion[] }> {
+  return call(`/api/dms/${encodeURIComponent(id)}/versions`, { method: 'GET' });
+}
+
+export async function getVersionDownload(id: string, versionId: string): Promise<DownloadInfo> {
+  return call(
+    `/api/dms/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/download`,
+    { method: 'GET' },
+  );
+}
+
+export interface InitVersionUploadResult {
+  versionId: string;
+  version: number;
+  key: string;
+  uploadUrl: string;
+  expiresInSec: number;
+  requiredHeaders: Record<string, string>;
+}
+
+export async function initVersionUpload(
+  id: string,
+  input: { fileName: string; fileMime: string; fileSize: number },
+): Promise<InitVersionUploadResult> {
+  return call(
+    `/api/dms/${encodeURIComponent(id)}/versions`,
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+export async function confirmVersionUpload(
+  id: string,
+  versionId: string,
+): Promise<{ id: string; version: number; scanStatus: 'CLEAN' | 'INFECTED' }> {
+  return call(
+    `/api/dms/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/confirm`,
+    { method: 'POST' },
+    { csrf: true },
+  );
+}
+
+/**
+ * Upload a replacement file as a new version: init → PUT to MinIO → confirm.
+ * Mirrors `uploadFile`. Throws ApiError on any step.
+ */
+export async function uploadNewVersion(
+  id: string,
+  file: File,
+): Promise<{ id: string; version: number; scanStatus: 'CLEAN' | 'INFECTED' }> {
+  const init = await initVersionUpload(id, {
+    fileName: file.name,
+    fileMime: file.type || 'application/octet-stream',
+    fileSize: file.size,
+  });
+
+  const putRes = await fetch(init.uploadUrl, {
+    method: 'PUT',
+    body: file,
+    headers: init.requiredHeaders,
+  });
+  if (!putRes.ok) {
+    throw new ApiError(putRes.status, 'upload_put_failed', await putRes.text().catch(() => ''));
+  }
+
+  return confirmVersionUpload(id, init.versionId);
 }
 
 /**

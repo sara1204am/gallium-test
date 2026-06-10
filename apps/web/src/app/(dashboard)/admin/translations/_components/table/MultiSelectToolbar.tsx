@@ -47,9 +47,19 @@ export function MultiSelectToolbar({
   if (selected.length === 0) return null;
 
   const showSuccess = (msg: string) =>
-    toastRef.current?.show({ severity: 'success', summary: tToasts('saved'), detail: msg, life: 3000 });
+    toastRef.current?.show({
+      severity: 'success',
+      summary: tToasts('saved'),
+      detail: msg,
+      life: 3000,
+    });
   const showError = (msg: string) =>
-    toastRef.current?.show({ severity: 'error', summary: tErrors('unknown'), detail: msg, life: 4000 });
+    toastRef.current?.show({
+      severity: 'error',
+      summary: tErrors('unknown'),
+      detail: msg,
+      life: 4000,
+    });
 
   const onGenerateLang = async (lang: string) => {
     setGenerating(true);
@@ -124,158 +134,159 @@ export function MultiSelectToolbar({
 
   return (
     <>
-    <div
-      role="toolbar"
-      aria-label={t('selectedLabel', { count: selected.length })}
-      style={{
-        position: 'fixed',
-        bottom: 24,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        background: '#1c2337',
-        color: '#fff',
-        borderRadius: 10,
-        padding: '10px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        boxShadow: '0 8px 32px rgba(0,0,0,0.25)',
-        zIndex: 50,
-        fontFamily: 'var(--tm-font)',
-      }}
-    >
-      <span style={{ fontSize: 13, fontWeight: 600, color: '#e2e8f0' }}>
-        {t('selectedLabel', { count: selected.length })}
-      </span>
-      <div style={{ width: 1, height: 18, background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
-      <button
-        type="button"
-        onClick={(e) => overlayRef.current?.toggle(e)}
-        disabled={generating}
+      <div
+        role="toolbar"
+        aria-label={t('selectedLabel', { count: selected.length })}
+        className="tm-anim-fade"
         style={{
+          position: 'fixed',
+          bottom: 26,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: '#1f2738',
+          color: '#fff',
+          borderRadius: 13,
+          padding: '11px 14px 11px 18px',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
-          border: 'none',
-          background: 'rgba(255,255,255,0.1)',
-          color: '#e2e8f0',
-          padding: '5px 10px',
-          borderRadius: 6,
-          cursor: generating ? 'wait' : 'pointer',
-          fontSize: 12,
+          gap: 14,
+          boxShadow: 'var(--tm-sh-lg)',
+          zIndex: 1500,
+          fontFamily: 'var(--tm-font)',
         }}
       >
-        <Icon name="sparkles" size={13} color="var(--tm-ai)" /> {t('generateWithAI')}
-        <Icon name="chevronDown" size={11} color="currentColor" />
-      </button>
-      <OverlayPanel ref={overlayRef} style={{ width: 220 }} dismissable>
-        <div style={{ fontFamily: 'var(--tm-font)' }}>
-          <div
-            style={{
-              padding: '4px 6px 8px',
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-              color: 'var(--tm-text-3)',
-            }}
-          >
-            {t('targetLanguage')}
-          </div>
-          {languages.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => void onGenerateLang(l.code)}
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: '#fff' }}>
+          {t('selectedLabel', { count: selected.length })}
+        </span>
+        <div
+          style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.16)' }}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          className="tm-reset-btn"
+          onClick={(e) => overlayRef.current?.toggle(e)}
+          disabled={generating}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            color: '#d9c8fb',
+            padding: '6px 10px',
+            borderRadius: 8,
+            cursor: generating ? 'wait' : 'pointer',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <Icon name="sparkles" size={16} color="currentColor" /> {t('generateWithAI')}
+          <Icon name="chevronDown" size={12} color="currentColor" />
+        </button>
+        <OverlayPanel ref={overlayRef} style={{ width: 220 }} dismissable>
+          <div style={{ fontFamily: 'var(--tm-font)' }}>
+            <div
               style={{
-                width: '100%',
-                textAlign: 'left',
-                padding: '8px 10px',
-                border: 'none',
-                background: 'transparent',
-                cursor: 'pointer',
-                fontSize: 13,
-                color: 'var(--tm-text)',
-                borderRadius: 4,
+                padding: '4px 6px 8px',
+                fontSize: 10,
+                fontWeight: 700,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+                color: 'var(--tm-text-3)',
               }}
             >
-              {l.name} <span style={{ color: 'var(--tm-text-3)' }}>· {l.code}</span>
-            </button>
-          ))}
-          {languages.length === 0 && (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)', padding: 8 }}>
-              {t('noActiveLanguages')}
+              {t('targetLanguage')}
             </div>
-          )}
-        </div>
-      </OverlayPanel>
-      <button
-        type="button"
-        onClick={onExportSelected}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          border: 'none',
-          background: 'rgba(255,255,255,0.1)',
-          color: '#e2e8f0',
-          padding: '5px 10px',
-          borderRadius: 6,
-          cursor: 'pointer',
-          fontSize: 12,
-        }}
-      >
-        <Icon name="download" size={13} color="currentColor" /> {t('exportSelected')}
-      </button>
-      <button
-        type="button"
-        onClick={() => setConfirmOpen(true)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          border: 'none',
-          background: 'rgba(220,38,38,0.15)',
-          color: '#fca5a5',
-          padding: '5px 10px',
-          borderRadius: 6,
-          cursor: 'pointer',
-          fontSize: 12,
-        }}
-      >
-        <Icon name="trash" size={13} color="currentColor" /> {t('deleteBulk')}
-      </button>
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label={tTable('clearSelection')}
-        style={{
-          width: 24,
-          height: 24,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          border: 'none',
-          background: 'rgba(255,255,255,0.1)',
-          borderRadius: 4,
-          cursor: 'pointer',
-          color: 'rgba(255,255,255,0.5)',
-        }}
-      >
-        <Icon name="x" size={12} color="currentColor" />
-      </button>
-    </div>
-    <ConfirmDialog
-      open={confirmOpen}
-      title={t('deleteBulk')}
-      body={t('deleteBulkConfirm', { count: selected.length })}
-      confirmLabel={t('deleteBulk')}
-      cancelLabel={t('cancel')}
-      variant="danger"
-      busy={deleting}
-      onConfirm={() => void doDelete()}
-      onClose={() => setConfirmOpen(false)}
-    />
+            {languages.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => void onGenerateLang(l.code)}
+                style={{
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '8px 10px',
+                  border: 'none',
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  fontSize: 13,
+                  color: 'var(--tm-text)',
+                  borderRadius: 4,
+                }}
+              >
+                {l.name} <span style={{ color: 'var(--tm-text-3)' }}>· {l.code}</span>
+              </button>
+            ))}
+            {languages.length === 0 && (
+              <div style={{ fontSize: 12, color: 'var(--tm-text-3)', padding: 8 }}>
+                {t('noActiveLanguages')}
+              </div>
+            )}
+          </div>
+        </OverlayPanel>
+        <button
+          type="button"
+          className="tm-reset-btn"
+          onClick={onExportSelected}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            color: 'rgba(255,255,255,0.85)',
+            padding: '6px 10px',
+            borderRadius: 8,
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <Icon name="download" size={16} color="currentColor" /> {t('exportSelected')}
+        </button>
+        <button
+          type="button"
+          className="tm-reset-btn"
+          onClick={() => setConfirmOpen(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 7,
+            color: '#f7a7a3',
+            padding: '6px 10px',
+            borderRadius: 8,
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <Icon name="trash" size={16} color="currentColor" /> {t('deleteBulk')}
+        </button>
+        <button
+          type="button"
+          className="tm-reset-btn"
+          onClick={onClear}
+          aria-label={tTable('clearSelection')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 6,
+            cursor: 'pointer',
+            color: 'rgba(255,255,255,0.6)',
+          }}
+        >
+          <Icon name="x" size={17} color="currentColor" />
+        </button>
+      </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t('deleteBulk')}
+        body={t('deleteBulkConfirm', { count: selected.length })}
+        confirmLabel={t('deleteBulk')}
+        cancelLabel={t('cancel')}
+        variant="danger"
+        busy={deleting}
+        onConfirm={() => void doDelete()}
+        onClose={() => setConfirmOpen(false)}
+      />
     </>
   );
 }

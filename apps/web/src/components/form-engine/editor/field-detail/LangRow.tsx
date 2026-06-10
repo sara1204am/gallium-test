@@ -17,6 +17,7 @@
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { useTranslations } from 'next-intl';
+import { Flag } from '@/components/Flag';
 
 /** Languages that read right-to-left — flip the input direction for these. */
 const RTL_LANGS = new Set(['ar', 'he', 'fa', 'ur']);
@@ -59,7 +60,9 @@ export function LangRow({
 
   return (
     <div className={`fe-ed-langrow${tinted ? ' is-empty' : ''}`}>
-      <span className="fe-ed-langrow-pill">{lang.toUpperCase()}</span>
+      <span className="fe-ed-langrow-pill">
+        <Flag code={lang} height={14} />
+      </span>
       <InputText
         value={value}
         onChange={(e) => onChange(e.target.value)}

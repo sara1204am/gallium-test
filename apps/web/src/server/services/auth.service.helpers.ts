@@ -18,7 +18,10 @@ export function userToDto(user: UserWithAuth): AuthUserDto {
     roles,
     officeIds,
     firstLoginCompletedAt: user.firstLoginCompletedAt?.toISOString() ?? null,
-    staffConsentAcceptedAt: user.staffConsentAgreements[0]?.acceptedAt.toISOString() ?? null,
+    staffConsentAcceptedAt: user.staffConsentAcceptedAt?.toISOString() ?? null,
+    // Not used for gating on the passkey-login path; the client re-fetches
+    // `me()` (which computes this authoritatively) right after auth.
+    staffConsentPending: false,
   };
 }
 

@@ -8,7 +8,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { ModalFormShell } from '@/components/modal/ModalFormShell';
-import { BeneficiaryForm } from '@/components/beneficiaries/BeneficiaryForm';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
 
 export default function NewBeneficiaryModal() {
   const sp = useSearchParams();
@@ -20,9 +20,21 @@ export default function NewBeneficiaryModal() {
   };
 
   return (
-    <ModalFormShell titleKey="beneficiaries.modal.createTitle" size="lg">
-      {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="create" prefill={prefill} onDone={onDone} onDirtyChange={onDirtyChange} />
+    <ModalFormShell
+      titleKey="beneficiaries.modal.createTitle"
+      size="lg"
+      formId="beneficiary-form"
+      submitLabelKey="beneficiaries.form.actions.create"
+    >
+      {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+        <BeneficiaryFormEngine
+          mode="create"
+          prefill={prefill}
+          onDone={onDone}
+          onDirtyChange={onDirtyChange}
+          onSavingChange={onSavingChange}
+          formId={formId}
+        />
       )}
     </ModalFormShell>
   );

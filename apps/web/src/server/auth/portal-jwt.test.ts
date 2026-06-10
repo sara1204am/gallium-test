@@ -39,6 +39,7 @@ describe('cross-token guard', () => {
       sub: 'pa-1',
       beneficiaryId: 'b-1',
       email: 'a@example.com',
+      sessionVersion: 0,
       otpVerifiedAt: 0,
     });
     const claims = await verifyPortalAccessToken(token);
@@ -52,20 +53,21 @@ describe('cross-token guard', () => {
       sub: 'pa-1',
       beneficiaryId: 'b-1',
       email: 'a@example.com',
+      sessionVersion: 0,
       otpVerifiedAt: 0,
     });
     await expect(verifyAccessToken(token)).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
-  it('portal verifier carries the otpVerifiedAt claim back out', async () => {
-    const t = Math.floor(Date.now() / 1000);
+  it('portal verifier carries the sessionVersion claim back out', async () => {
     const token = await signPortalAccessToken({
       sub: 'pa-1',
       beneficiaryId: 'b-1',
       email: 'a@example.com',
-      otpVerifiedAt: t,
+      sessionVersion: 3,
+      otpVerifiedAt: 0,
     });
     const claims = await verifyPortalAccessToken(token);
-    expect(claims.otpVerifiedAt).toBe(t);
+    expect(claims.sessionVersion).toBe(3);
   });
 });

@@ -264,4 +264,29 @@
     border: none;
     background: transparent;
   }
+
+  /* ── Sticky table head ──────────────────────────────────── */
+  /* Pin the header row to the top of the bounded .p-datatable-wrapper scroll
+     container (the .g-db-table flex sizing + scrollHeight="flex" already gives
+     us a bounded height). Covers both the non-virtualized and virtualized
+     (>.p-virtualscroller) table layouts. Stacking order: body z-index auto
+     (0), non-frozen sticky head z-index 3, frozen-column head z-index 4
+     (defined above) — so the frozen columns correctly overlay the scrolling
+     body and the rest of the head sits above the body. Declared at the end
+     of the layer so the high-specificity selectors don't trigger the
+     `noDescendingSpecificity` lint on the lower-specificity body rules above. */
+  .p-datatable.g-db-table.p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead > tr,
+  .p-datatable.g-db-table.p-datatable-scrollable > .p-datatable-wrapper > .p-virtualscroller > .p-datatable-table > .p-datatable-thead > tr {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  .p-datatable.g-db-table.p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead > tr > th,
+  .p-datatable.g-db-table.p-datatable-scrollable > .p-datatable-wrapper > .p-virtualscroller > .p-datatable-table > .p-datatable-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--g-surface-2);
+    box-shadow: inset 0 -1px 0 var(--g-border);
+  }
 }

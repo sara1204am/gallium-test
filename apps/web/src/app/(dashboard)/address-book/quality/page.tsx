@@ -7,11 +7,11 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { ProgressBar } from 'primereact/progressbar';
 import { Tag } from 'primereact/tag';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import {
   getDataQuality,
@@ -55,7 +55,7 @@ interface DupePair {
 
 function DupePairRow({ pair, onMerged }: { pair: DupePair; onMerged: () => void }) {
   const tQ = useTranslations('dashboardPages');
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
   const [merging, setMerging] = useState(false);
   const [keepId, setKeepId] = useState<string>(pair.a.id);
 
@@ -64,10 +64,10 @@ function DupePairRow({ pair, onMerged }: { pair: DupePair; onMerged: () => void 
     setMerging(true);
     try {
       await mergeContacts(keepId, sourceId);
-      toast.current?.show({ severity: 'success', summary: tQ('addressBook.quality.merged'), life: 2000 });
+      toast.success(tQ('addressBook.quality.merged'));
       onMerged();
     } catch {
-      toast.current?.show({ severity: 'error', summary: tQ('addressBook.quality.mergeFailed'), life: 3000 });
+      toast.error(tQ('addressBook.quality.mergeFailed'));
     } finally {
       setMerging(false);
     }
@@ -81,7 +81,6 @@ function DupePairRow({ pair, onMerged }: { pair: DupePair; onMerged: () => void 
       border: '1px solid var(--color-border)', borderRadius: 8, padding: '12px 16px',
       display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
     }}>
-      <Toast ref={toast} />
       {/* A */}
       <div
         onClick={() => setKeepId(pair.a.id)}
@@ -154,7 +153,7 @@ function BusinessCardScanner({ onDone }: { onDone: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
 
   async function handleFile(file: File) {
     setError(null);
@@ -194,7 +193,7 @@ function BusinessCardScanner({ onDone }: { onDone: () => void }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(draft),
       });
-      toast.current?.show({ severity: 'success', summary: tQ('addressBook.quality.scan.created'), life: 2000 });
+      toast.success(tQ('addressBook.quality.scan.created'));
       setStep('done');
       setTimeout(onDone, 1500);
     } catch {
@@ -227,7 +226,6 @@ function BusinessCardScanner({ onDone }: { onDone: () => void }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Toast ref={toast} />
       {step === 'upload' && (
         <>
           <div
@@ -290,7 +288,7 @@ export default function DataQualityPage() {
   const [loadingD, setLoadingD] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [dismissedPairs, setDismissedPairs] = useState<Set<string>>(new Set());
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
 
   async function loadQuality() {
     setLoadingQ(true);
@@ -298,7 +296,7 @@ export default function DataQualityPage() {
       const q = await getDataQuality();
       setQuality(q);
     } catch {
-      toast.current?.show({ severity: 'error', summary: t('addressBook.quality.loadStatsFailed'), life: 3000 });
+      toast.error('', t('addressBook.quality.loadStatsFailed'));
     } finally {
       setLoadingQ(false);
     }
@@ -325,7 +323,7 @@ export default function DataQualityPage() {
       );
       setDupePairs(pairs);
     } catch {
-      toast.current?.show({ severity: 'error', summary: t('addressBook.quality.loadDupeFailed'), life: 3000 });
+      toast.error('', t('addressBook.quality.loadDupeFailed'));
     } finally {
       setLoadingD(false);
     }
@@ -338,8 +336,7 @@ export default function DataQualityPage() {
 
   return (
     <main style={fullWidthPage}>
-      <Toast ref={toast} />
-      <ConfirmDialog />
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--color-muted)' }}>
         <Link href="/address-book">{t('addressBook.title')}</Link> / {t('addressBook.quality.title')}
@@ -464,7 +461,7 @@ export default function DataQualityPage() {
       )}
 
       {/* ── Business card scanner dialog ── */}
-      <Dialog
+      <AppDialog
         visible={scanOpen}
         onHide={() => setScanOpen(false)}
         header={t('addressBook.quality.scanCard')}
@@ -472,7 +469,7 @@ export default function DataQualityPage() {
         modal
       >
         <BusinessCardScanner onDone={() => { setScanOpen(false); loadQuality(); }} />
-      </Dialog>
+      </AppDialog>
     </main>
   );
 }

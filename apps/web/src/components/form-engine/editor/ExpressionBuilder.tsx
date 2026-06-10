@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { extractRefs } from '../ui/ExpressionInput';
@@ -168,7 +168,7 @@ export function ExpressionBuilder({
   const titleKey = kind === 'calculation' ? 'titleCalc' : kind === 'relevant' ? 'titleRelevant' : 'titleConstraint';
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={
@@ -331,6 +331,6 @@ export function ExpressionBuilder({
           />
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

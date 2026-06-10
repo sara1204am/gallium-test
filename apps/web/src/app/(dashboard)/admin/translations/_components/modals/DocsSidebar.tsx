@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { listTranslationDocs, type TranslationDoc } from '@/lib/api/translations';
 
 export interface DocsSidebarProps {
@@ -46,7 +46,7 @@ export function DocsSidebar({ open, onClose }: DocsSidebarProps) {
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={t('title')}
@@ -122,7 +122,7 @@ export function DocsSidebar({ open, onClose }: DocsSidebarProps) {
           {active ? <MarkdownBody body={active.body} title={active.title} /> : null}
         </article>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 

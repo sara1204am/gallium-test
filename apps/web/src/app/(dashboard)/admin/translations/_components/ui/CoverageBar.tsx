@@ -3,22 +3,25 @@ export interface CoverageBarProps {
   pct: number;
   showLabel?: boolean;
   height?: number;
+  /** Fixed track width in px (prototype default 120). When omitted the track flexes to fill its container. */
+  width?: number;
 }
 
 export function getCoverageColor(pct: number): string {
-  if (pct >= 90) return '#16a34a';
-  if (pct >= 50) return '#d97706';
-  return '#dc2626';
+  // Aligned to the prototype `CoverageBar` thresholds (ui.jsx lines 164-165):
+  // >=95 success, >=70 accent, >=40 warning, else danger.
+  if (pct >= 95) return 'var(--tm-success)';
+  if (pct >= 70) return 'var(--tm-accent)';
+  if (pct >= 40) return 'var(--tm-warning)';
+  return 'var(--tm-danger)';
 }
 
 /**
- * Slim coverage bar matching tm-components.jsx lines 104–123.
+ * Slim coverage bar — pixel-matched to the prototype `CoverageBar`
+ * (translations_editor_v2/app/ui.jsx lines 163-174): 6px track on
+ * `--tm-border-light`, rounded fill in the threshold colour, mono % label.
  */
-export function CoverageBar({
-  pct,
-  showLabel = true,
-  height = 6,
-}: CoverageBarProps) {
+export function CoverageBar({ pct, showLabel = true, height = 6, width }: CoverageBarProps) {
   const clamped = Math.max(0, Math.min(100, pct));
   const color = getCoverageColor(clamped);
   return (
@@ -26,7 +29,9 @@ export function CoverageBar({
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 8,
+        gap: 9,
+        // Prototype: fixed track width + 44px label gutter when labelled, else just the track.
+        width: width != null ? (showLabel ? width + 44 : width) : undefined,
         minWidth: 0,
       }}
       role="progressbar"
@@ -38,10 +43,10 @@ export function CoverageBar({
         style={{
           flex: 1,
           height,
-          background: '#e9ecf3',
+          background: 'var(--tm-border-light)',
           borderRadius: 99,
           overflow: 'hidden',
-          minWidth: 40,
+          minWidth: width != null ? undefined : 40,
         }}
       >
         <div
@@ -50,17 +55,19 @@ export function CoverageBar({
             height: '100%',
             background: color,
             borderRadius: 99,
-            transition: 'width 0.6s ease',
+            transition: 'width 0.4s ease',
           }}
         />
       </div>
       {showLabel && (
         <span
+          className="mono"
           style={{
+            fontFamily: 'var(--tm-mono)',
             fontSize: 12,
             fontWeight: 600,
             color,
-            minWidth: 32,
+            minWidth: 36,
             textAlign: 'right',
           }}
         >

@@ -16,10 +16,22 @@ export const SYSTEM_SETTING_KEYS = [
   'login_solid_color',
   'login_overlay_text',
   'login_images',
-  'consent_style',
+  'login_show_passkey',
+  'login_show_forgot',
+  'login_show_remember',
+  'login_show_beneficiary',
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
+
+// Login form feature toggles. Default ON so existing installs keep the full
+// sign-in form until an admin opts an element out.
+export const DEFAULT_LOGIN_FLAGS = {
+  showPasskey: true,
+  showForgot: true,
+  showRemember: true,
+  showBeneficiary: true,
+} as const;
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 
@@ -55,7 +67,6 @@ export const UPLOAD_FIELDS = [
   'logoV',
   'favicon',
   'loginImage',
-  'consentBanner',
 ] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
 
@@ -95,12 +106,3 @@ export const DEFAULT_THEME_CUSTOM = {
   radius: '6px',
 } as const;
 
-export const DEFAULT_CONSENT_STYLE = {
-  cardBg: '#ffffff',
-  cardFg: '#0f172a',
-  accentColor: '#2563eb',
-  borderColor: '#e2e8f0',
-  fontFamily: 'system-ui, -apple-system, sans-serif',
-  showLogo: true,
-  bannerUrl: null as string | null,
-} as const;

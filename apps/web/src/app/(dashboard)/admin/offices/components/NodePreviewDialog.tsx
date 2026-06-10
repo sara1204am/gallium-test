@@ -16,7 +16,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Chip } from 'primereact/chip';
 import { Divider } from 'primereact/divider';
@@ -140,12 +140,10 @@ export function NodePreviewDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       style={{ width: 480 }}
-      draggable={false}
-      resizable={false}
       modal
       header={header}
       footer={footer}
@@ -225,6 +223,6 @@ export function NodePreviewDialog({
           />
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

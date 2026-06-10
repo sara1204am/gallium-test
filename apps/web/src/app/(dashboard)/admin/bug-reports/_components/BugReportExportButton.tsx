@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { getCsrfToken } from '@/lib/api/client';
 
 interface BugReportExportButtonProps {
@@ -24,8 +24,8 @@ interface JobStatus {
 
 export function BugReportExportButton({ bugReportId }: BugReportExportButtonProps) {
   const t = useTranslations('adminBugReports.export');
+  const toast = useToast();
   const [pending, setPending] = useState(false);
-  const toastRef = useRef<Toast>(null);
 
   const start = async () => {
     setPending(true);
@@ -38,7 +38,7 @@ export function BugReportExportButton({ bugReportId }: BugReportExportButtonProp
       });
       if (!res.ok) throw new Error('http');
       const body = (await res.json()) as { jobId: string };
-      toastRef.current?.show({ severity: 'info', summary: t('generating') });
+      toast.info('', t('generating'));
       for (let i = 0; i < 60; i++) {
         await new Promise((r) => setTimeout(r, 3000));
         const sr = await fetch(`/api/admin/bug-reports/jobs/${body.jobId}?queue=bug-report-pdf`, {
@@ -47,35 +47,32 @@ export function BugReportExportButton({ bugReportId }: BugReportExportButtonProp
         if (!sr.ok) continue;
         const st = (await sr.json()) as JobStatus;
         if (st.status === 'done' && st.result?.url) {
-          toastRef.current?.show({ severity: 'success', summary: t('ready') });
+          toast.success('', t('ready'));
           window.open(st.result.url, '_blank', 'noopener,noreferrer');
           return;
         }
         if (st.status === 'failed') {
-          toastRef.current?.show({ severity: 'error', summary: t('error') });
+          toast.error('', t('error'));
           return;
         }
       }
-      toastRef.current?.show({ severity: 'warn', summary: t('error') });
+      toast.warn('', t('error'));
     } catch {
-      toastRef.current?.show({ severity: 'error', summary: t('error') });
+      toast.error('', t('error'));
     } finally {
       setPending(false);
     }
   };
 
   return (
-    <>
-      <Toast ref={toastRef} />
-      <Button
-        label={t('pdfIndividual')}
-        icon="pi pi-file-pdf"
-        severity="secondary"
-        size="small"
-        onClick={start}
-        loading={pending}
-        type="button"
-      />
-    </>
+    <Button
+      label={t('pdfIndividual')}
+      icon="pi pi-file-pdf"
+      severity="secondary"
+      size="small"
+      onClick={start}
+      loading={pending}
+      type="button"
+    />
   );
 }

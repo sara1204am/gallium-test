@@ -53,6 +53,10 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  SCHEDULER_CONSENT_EXPIRY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
   SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')
@@ -103,6 +107,15 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   SCHEDULER_PIVOT_SWEEP_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Portal v2 lifecycle schedulers.
+  SCHEDULER_PORTAL_ANONYMIZER_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SCHEDULER_PORTAL_FORM_DUE_NOTIFY_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),

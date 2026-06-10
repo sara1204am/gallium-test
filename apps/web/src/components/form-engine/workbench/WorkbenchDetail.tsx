@@ -22,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { ProgressBar } from 'primereact/progressbar';
 import type { WorkbenchForm, WorkbenchFormStatus } from '@ga10/shared';
+import { Flag } from '@/components/Flag';
 import { StatusBadge } from '../ui/StatusBadge';
 import { IngestPipeline } from '../ui/IngestPipeline';
 import { Card } from '../ui/Card';
@@ -51,7 +52,7 @@ export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
 
   // Editor link keys off the stable uid; fall back to the row id when absent.
   const editorKey = form.uid ?? form.id;
-  const languages = (form.detectedLanguages ?? []).join(', ').toUpperCase();
+  const detectedLanguages = form.detectedLanguages ?? [];
   const confidence =
     form.confidence != null ? `${Math.round(form.confidence * 100)}%` : t('notDetected');
 
@@ -133,7 +134,17 @@ export function WorkbenchDetail({ form, progress }: WorkbenchDetailProps) {
           <dt>{tPipe('detectedType')}</dt>
           <dd>{form.detectedType ?? t('notDetected')}</dd>
           <dt>{tPipe('detectedLanguages')}</dt>
-          <dd>{languages || t('notDetected')}</dd>
+          <dd>
+            {detectedLanguages.length > 0 ? (
+              <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                {detectedLanguages.map((code) => (
+                  <Flag key={code} code={code} height={16} />
+                ))}
+              </span>
+            ) : (
+              t('notDetected')
+            )}
+          </dd>
           <dt>{tPipe('confidence')}</dt>
           <dd>{confidence}</dd>
           <dt>{tPipe('fieldCount')}</dt>

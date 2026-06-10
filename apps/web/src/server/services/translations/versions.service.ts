@@ -11,6 +11,7 @@
  *  - `diffSummary()` powers the publish dialog — counts + sample rows
  *    comparing draft state vs. the latest PUBLISHED snapshot.
  */
+import type IORedis from 'ioredis';
 import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
 import * as versionsRepo from '@/server/repositories/translations/versions.repo';
@@ -146,9 +147,11 @@ export class VersionsService {
       await valuesRepo.promoteAllDraftsToPublished(tx);
       // Single PUBLISH row at the version level — per-key rows would explode.
       // The history page filters changeType=PUBLISH to show only these.
+      // PUBLISH is a global event: keyId is null (translation_change.keyId is
+      // nullable so this row does not point at an arbitrary first key).
       await tx.translation_change.create({
         data: {
-          keyId: (await tx.translation_key.findFirst({ select: { id: true } }))?.id ?? '',
+          keyId: null,
           languageId: null,
           previousValue: null,
           newValue: `v${created.versionNumber}`,
@@ -173,15 +176,17 @@ export class VersionsService {
 
     // Invalidate the `/api/i18n` Redis cache so the next page load picks up
     // the freshly published values. Cache keys are
-    // `tm:published:<lang>:<module>` per route.ts; we wildcard them in one
-    // pipeline. Fire-and-forget — a stale cache is at most 5 minutes old.
+    // `tm:published:<lang>:<module>` per route.ts. We use a non-blocking SCAN
+    // cursor + pipelined deletes instead of the O(n) blocking `KEYS` command,
+    // which can stall Redis on large keyspaces. Fire-and-forget — a stale
+    // cache is at most 5 minutes old.
     try {
-      const keys = await this.ctx.redis.keys('tm:published:*');
-      if (keys.length > 0) {
-        await this.ctx.redis.del(...keys);
-      }
+      await scanDelete(this.ctx.redis, 'tm:published:*');
     } catch (err) {
-      this.ctx.logger.error({ err, versionId: version.id }, 'tm:published cache invalidation failed');
+      this.ctx.logger.error(
+        { err, versionId: version.id },
+        'tm:published cache invalidation failed',
+      );
     }
 
     // Enqueue post-publish sync (idempotent). Fire-and-forget — if Redis is
@@ -213,18 +218,17 @@ export class VersionsService {
           await valuesRepo.upsert(tx, key.id, lang.id, { value, status: 'DRAFT' });
         }
       }
-      const anyKey = await tx.translation_key.findFirst({ select: { id: true } });
-      if (anyKey) {
-        await historyRepo.create(tx, {
-          keyId: anyKey.id,
-          languageId: null,
-          previousValue: null,
-          newValue: `v${version.versionNumber}`,
-          changedBy: userId,
-          changeType: 'RESTORE',
-          versionId: version.id,
-        });
-      }
+      // RESTORE is a global event: keyId is null so the row exists even when
+      // the snapshot references only deleted keys (or the DB has no keys yet).
+      await historyRepo.create(tx, {
+        keyId: null,
+        languageId: null,
+        previousValue: null,
+        newValue: `v${version.versionNumber}`,
+        changedBy: userId,
+        changeType: 'RESTORE',
+        versionId: version.id,
+      });
       return version;
     });
   }
@@ -236,6 +240,24 @@ export class VersionsService {
     await enqueuePostPublishSync({ versionId: id });
     return { ok: true };
   }
+}
+
+/**
+ * Non-blocking cache invalidation: walks the keyspace with SCAN (cursor-based,
+ * O(1) per call) and deletes matching keys in pipelined batches. Unlike `KEYS`,
+ * SCAN never blocks Redis on large keyspaces.
+ */
+async function scanDelete(redis: IORedis, pattern: string): Promise<void> {
+  let cursor = '0';
+  do {
+    const [next, keys] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+    cursor = next;
+    if (keys.length > 0) {
+      const pipeline = redis.pipeline();
+      for (const key of keys) pipeline.del(key);
+      await pipeline.exec();
+    }
+  } while (cursor !== '0');
 }
 
 function snapshotKeyCount(snap: unknown): number {

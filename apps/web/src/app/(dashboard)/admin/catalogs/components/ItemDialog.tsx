@@ -6,7 +6,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
@@ -214,13 +214,12 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={header}
       style={{ width: 640, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       <div className="form-grid" style={{ marginBottom: 12 }}>
@@ -398,6 +397,6 @@ export function ItemDialog(props: ItemDialogProps): ReactElement | null {
           );
         })}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

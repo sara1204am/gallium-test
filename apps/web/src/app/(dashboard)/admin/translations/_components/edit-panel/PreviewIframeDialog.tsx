@@ -9,7 +9,7 @@
  * which decides whether to disable based on `appPreviewUrl`.
  */
 import { useEffect, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Icon } from '../ui';
 
 export interface PreviewIframeDialogProps {
@@ -53,7 +53,7 @@ export function PreviewIframeDialog({
   const src = buildPreviewUrl(appPreviewUrl, previewQueryParam, lang.code);
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       modal
@@ -117,6 +117,6 @@ export function PreviewIframeDialog({
           </div>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

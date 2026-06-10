@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Icon } from '../ui';
 
 interface HistoryEntry {
@@ -34,7 +34,7 @@ export function KeyHistoryModal({ open, keyId, onClose }: KeyHistoryModalProps) 
   }, [open, keyId]);
 
   return (
-    <Dialog header="Key history" visible={open} onHide={onClose} style={{ width: 580, maxWidth: '95vw' }} modal dismissableMask>
+    <AppDialog header="Key history" visible={open} onHide={onClose} style={{ width: 580, maxWidth: '95vw' }} modal dismissableMask>
       {loading && <div style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>Loading…</div>}
       {!loading && items.length === 0 && (
         <div style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>No history yet.</div>
@@ -63,6 +63,6 @@ export function KeyHistoryModal({ open, keyId, onClose }: KeyHistoryModalProps) 
             </div>
           </div>
         ))}
-    </Dialog>
+    </AppDialog>
   );
 }

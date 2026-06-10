@@ -2,45 +2,52 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from 'primereact/button';
-import { InputText } from 'primereact/inputtext';
-import { Password } from 'primereact/password';
-import { Message } from 'primereact/message';
-import { signupSchema, type SignupFormValues } from '@ga10/shared';
-import { signup } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { signupSchema, type SignupFormValues } from '@ga10/shared';
+import { ApiError, signup } from '@/lib/api/auth';
+import { useToast } from '@/context/ToastContext';
+import {
+  AuthField,
+  AuthSuccess,
+  Banner,
+  PasswordField,
+  PasswordRequirementsChecklist,
+  ProgressBar,
+  SubmitButton,
+} from '@/components/auth';
 
-type TFn = ReturnType<typeof useTranslations<'accessPages'>>;
-
-function formatError(e: unknown, t: TFn): string {
-  const code = e instanceof ApiError ? e.code : 'unknown';
-  const knownCodes = ['email_taken', 'rate_limited', 'invalid'] as const;
-  if (knownCodes.includes(code as typeof knownCodes[number])) {
-    return t(`signup.errors.${code as typeof knownCodes[number]}`);
-  }
-  return t('signup.errors.generic', { code });
-}
+type ServerKind = 'email_taken' | 'rate_limited' | 'generic';
 
 export function SignupForm() {
   const t = useTranslations('accessPages');
+  const toast = useToast();
   const router = useRouter();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [server, setServer] = useState<{ kind: ServerKind; code?: string } | null>(null);
+  const [shake, setShake] = useState(false);
+  const [done, setDone] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     mode: 'onBlur',
   });
 
+  const pwValue = watch('password') ?? '';
+  const ruleLabels = {
+    length: t('passwordRules.length'),
+    number: t('passwordRules.number'),
+    symbol: t('passwordRules.symbol'),
+  };
+
   async function onSubmit(data: SignupFormValues) {
-    setServerError(null);
+    setServer(null);
     try {
       await signup({
         email: data.email,
@@ -48,83 +55,127 @@ export function SignupForm() {
         firstName: data.firstName || undefined,
         lastName: data.lastName || undefined,
       });
-      router.push('/consent?next=/');
-      router.refresh();
+      setDone(true);
     } catch (e) {
-      setServerError(formatError(e, t));
+      const code = e instanceof ApiError ? e.code : 'unknown';
+      if (code === 'email_taken') {
+        setServer({ kind: 'email_taken' });
+        setShake(true);
+        setTimeout(() => setShake(false), 260);
+        toast.error(t('signup.signupFailed'), t('signup.banner.emailTakenBody'));
+      } else if (code === 'rate_limited') {
+        setServer({ kind: 'rate_limited' });
+      } else {
+        setServer({ kind: 'generic', code });
+      }
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="firstName" className="text-sm font-medium text-[var(--color-fg)]">{t('signup.firstNameLabel')}</label>
-          <InputText
-            id="firstName"
-            autoComplete="given-name"
-            className={`w-full${errors.firstName ? ' p-invalid' : ''}`}
-            {...register('firstName')}
-          />
-          {errors.firstName && <small className="text-[var(--color-danger)]">{errors.firstName.message}</small>}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="lastName" className="text-sm font-medium text-[var(--color-fg)]">{t('signup.lastNameLabel')}</label>
-          <InputText
-            id="lastName"
-            autoComplete="family-name"
-            className={`w-full${errors.lastName ? ' p-invalid' : ''}`}
-            {...register('lastName')}
-          />
-          {errors.lastName && <small className="text-[var(--color-danger)]">{errors.lastName.message}</small>}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium text-[var(--color-fg)]">{t('signup.emailLabel')}</label>
-        <InputText
-          id="email"
-          type="email"
-          autoComplete="email"
-          className={`w-full${errors.email ? ' p-invalid' : ''}`}
-          {...register('email')}
-        />
-        {errors.email && <small className="text-[var(--color-danger)]">{errors.email.message}</small>}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-medium text-[var(--color-fg)]">{t('signup.passwordLabel')}</label>
-        <Password
-          inputId="password"
-          autoComplete="new-password"
-          toggleMask
-          feedback={false}
-          className="w-full"
-          inputClassName="w-full"
-          pt={{ root: { className: 'w-full' } }}
-          {...register('password')}
-        />
-        <small className="text-[var(--color-muted)]">{t('signup.passwordHint')}</small>
-        {errors.password && <small className="text-[var(--color-danger)]">{errors.password.message}</small>}
-      </div>
-
-      {serverError && (
-        <Message severity="error" text={serverError} className="w-full justify-start" />
-      )}
-
-      <Button
-        type="submit"
-        label={isSubmitting ? t('signup.creating') : t('signup.createAccount')}
-        icon={isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-user-plus'}
-        loading={isSubmitting}
-        disabled={isSubmitting}
-        className="w-full mt-1"
+  if (done) {
+    return (
+      <AuthSuccess
+        title={t('signup.successTitle')}
+        body={t('signup.successBody')}
+        ctas={
+          <button type="button" className="btn btn-primary" onClick={() => router.push('/consent?next=/')}>
+            {t('signup.continueConsent')}
+          </button>
+        }
       />
+    );
+  }
 
-      <p className="text-center text-sm text-[var(--color-muted)] mt-2">
-        {t('signup.alreadyHaveAccount')}{' '}
-        <Link href="/login" className="hover:underline">{t('signup.signIn')}</Link>.
-      </p>
-    </form>
+  const first = register('firstName');
+  const last = register('lastName');
+  const email = register('email');
+  const pw = register('password');
+
+  return (
+    <>
+      <ProgressBar active={isSubmitting} label={t('login.loading')} />
+      <div className="auth-heading">
+        <h1 className="auth-title">{t('signup.title')}</h1>
+        <p className="auth-subtitle">{t('signup.subtitle')}</p>
+      </div>
+
+      <form className={`auth-form${shake ? ' shake' : ''}`} onSubmit={handleSubmit(onSubmit)} noValidate style={{ marginTop: 24 }}>
+        {server?.kind === 'email_taken' && (
+          <Banner
+            kind="error"
+            title={t('signup.banner.emailTakenTitle')}
+            cta={
+              <Link className="link" href="/login">
+                {t('signup.banner.signInInstead')}
+              </Link>
+            }
+          >
+            {t('signup.banner.emailTakenBody')}
+          </Banner>
+        )}
+        {server?.kind === 'rate_limited' && (
+          <Banner kind="warning" title={t('signup.banner.rateLimitedTitle')}>
+            {t('signup.banner.rateLimitedBody')}
+          </Banner>
+        )}
+        {server?.kind === 'generic' && <Banner kind="error">{t('signup.errors.generic', { code: server.code ?? 'unknown' })}</Banner>}
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <AuthField
+            id="su-first"
+            label={t('signup.firstNameLabel')}
+            icon="user"
+            autoComplete="given-name"
+            placeholder={t('signup.firstNamePlaceholder')}
+            error={errors.firstName?.message}
+            {...first}
+          />
+          <AuthField
+            id="su-last"
+            label={t('signup.lastNameLabel')}
+            autoComplete="family-name"
+            placeholder={t('signup.lastNamePlaceholder')}
+            error={errors.lastName?.message}
+            {...last}
+          />
+        </div>
+
+        <AuthField
+          id="su-email"
+          label={t('signup.emailLabel')}
+          icon="envelope"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder={t('login.emailPlaceholder')}
+          error={errors.email?.message}
+          {...email}
+        />
+
+        <div>
+          <PasswordField
+            id="su-pw"
+            label={t('signup.passwordLabel')}
+            autoComplete="new-password"
+            placeholder={t('signup.passwordPlaceholder')}
+            showLabel={t('login.showPassword')}
+            hideLabel={t('login.hidePassword')}
+            error={errors.password?.message}
+            {...pw}
+          />
+          <PasswordRequirementsChecklist value={pwValue} labels={ruleLabels} />
+        </div>
+
+        <SubmitButton loading={isSubmitting} loadingLabel={t('signup.creating')}>
+          {t('signup.createAccount')}
+        </SubmitButton>
+      </form>
+
+      <div className="beneficiary-link">
+        {t('signup.alreadyHaveAccount')}
+        <Link className="link" href="/login">
+          {t('signup.signIn')}
+        </Link>
+      </div>
+    </>
   );
 }

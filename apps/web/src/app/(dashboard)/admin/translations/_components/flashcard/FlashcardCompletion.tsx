@@ -48,31 +48,31 @@ export function FlashcardCompletion({
       <article
         style={{
           width: 'min(540px, 100%)',
-          background: '#fff',
-          borderRadius: 14,
-          boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+          background: 'var(--tm-surface)',
+          borderRadius: 16,
+          boxShadow: 'var(--tm-sh-sm)',
           border: '1px solid var(--tm-border)',
-          padding: '28px 24px',
+          padding: '48px 24px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: 14,
           textAlign: 'center',
         }}
       >
         <div
           style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            background: 'var(--tm-accent-light)',
+            width: 64,
+            height: 64,
+            borderRadius: 99,
+            background: 'var(--tm-success-light)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
+            marginBottom: 16,
           }}
           aria-hidden
         >
-          <Icon name="check" size={26} color="var(--tm-accent)" />
+          <Icon name="check" size={32} color="var(--tm-success)" />
         </div>
         <h2
           style={{
@@ -87,19 +87,21 @@ export function FlashcardCompletion({
         </h2>
         <p
           style={{
-            margin: 0,
+            margin: '8px 0 20px',
             fontFamily: 'var(--tm-font)',
             fontSize: 14,
             color: 'var(--tm-text-2)',
             lineHeight: 1.5,
           }}
         >
-          {mode === 'fill'
-            ? t('summaryFill', { count: savedCount, lang: langLabel })
-            : t('summaryReview', { count: savedCount, lang: langLabel })}
+          <b style={{ color: 'var(--tm-success)' }}>
+            {mode === 'fill'
+              ? t('summaryFill', { count: savedCount, lang: langLabel })
+              : t('summaryReview', { count: savedCount, lang: langLabel })}
+          </b>
           {skippedCount > 0 && <> {t('skippedSummary', { count: skippedCount })}</>}
         </p>
-        <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           {skippedCount > 0 && onReviewSkipped && (
             <Btn variant="outline" icon="undo" onClick={onReviewSkipped}>
               {t('reviewSkipped')}

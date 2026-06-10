@@ -26,6 +26,7 @@ import { buildContext, extractIp, type RequestContext } from './context';
 import { fromHttpError } from './response';
 import { logger } from '../logger';
 import { prisma } from '../prisma';
+import { auditContext } from '../prisma-audit';
 import { redis } from '../redis';
 import { isJtiRevoked } from '../auth/revocation';
 
@@ -107,13 +108,17 @@ export function withAuth<Params = unknown>(
         roles: claims.roles,
         officeIds: claims.officeIds,
       };
+      // `buildContext` seeded the audit context with userId=null (the user was
+      // unknown pre-auth); now that the JWT is verified, attribute audit writes
+      // to the real actor so the History timeline shows their name, not "System".
+      auditContext.enterWith({ userId: claims.sub });
 
       if (csrfRequired && isMutation(req.method)) {
         verifyCsrf(req);
       }
 
       if (requiredRoles.length > 0) {
-        const has = claims.roles.some((r) => requiredRoles.includes(r));
+        const has = claims.roles.some((r) => requiredRoles.includes(r) || r === 'super_admin');
         if (!has) throw new ForbiddenError('insufficient_role');
       }
 

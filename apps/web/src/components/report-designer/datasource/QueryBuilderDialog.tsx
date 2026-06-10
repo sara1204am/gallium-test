@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import type { RelationPath, QueryFilter } from '@ga10/shared';
 import {
@@ -21,7 +21,7 @@ import { ColumnPreview } from './ColumnPreview';
 interface QueryBuilderDialogProps {
   visible: boolean;
   onHide: () => void;
-  definitionId: string | null; // Null means create new
+  definitionId: string | null;
   /** Called after the custom query definition is saved. Receives the saved id,
    *  the data-source name, and the list of selected model names (for tags). */
   onConfirm: (id: string, name: string, models: string[]) => void;
@@ -34,7 +34,7 @@ export function QueryBuilderDialog({
   onConfirm,
 }: QueryBuilderDialogProps) {
   const t = useTranslations('reportDesigner.queryBuilder');
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
 
   // Form states
   const [name, setName] = useState('');
@@ -134,29 +134,17 @@ export function QueryBuilderDialog({
   // Save changes
   async function handleSave() {
     if (!name.trim()) {
-      toastRef.current?.show({
-        severity: 'error',
-        summary: t('validationError'),
-        detail: t('nameRequired'),
-      });
+      toast.error(t('validationError'), t('nameRequired'));
       return;
     }
 
     if (selectedModels.length === 0) {
-      toastRef.current?.show({
-        severity: 'error',
-        summary: t('validationError'),
-        detail: t('modelsRequired'),
-      });
+      toast.error(t('validationError'), t('modelsRequired'));
       return;
     }
 
     if (columns.length === 0) {
-      toastRef.current?.show({
-        severity: 'error',
-        summary: t('validationError'),
-        detail: t('columnsRequired'),
-      });
+      toast.error(t('validationError'), t('columnsRequired'));
       return;
     }
 
@@ -175,11 +163,10 @@ export function QueryBuilderDialog({
         definition: payload,
       });
 
-      toastRef.current?.show({
-        severity: 'success',
-        summary: t('saveSuccess'),
-        detail: definitionId ? t('updatedSuccess') : t('createdSuccess'),
-      });
+      toast.success(
+        t('saveSuccess'),
+        definitionId ? t('updatedSuccess') : t('createdSuccess'),
+      );
 
       // Let parents know definition is saved
       if (saved.id) {
@@ -187,11 +174,7 @@ export function QueryBuilderDialog({
       }
       onHide();
     } catch (err) {
-      toastRef.current?.show({
-        severity: 'error',
-        summary: t('saveError'),
-        detail: (err as Error).message || t('saveErrorDesc'),
-      });
+      toast.error(t('saveError'), (err as Error).message || t('saveErrorDesc'));
     }
   }
 
@@ -219,7 +202,7 @@ export function QueryBuilderDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       header={definitionId ? t('editTitle') : t('createTitle')}
       visible={visible}
       onHide={onHide}
@@ -229,8 +212,6 @@ export function QueryBuilderDialog({
       style={{ width: '85vw', maxWidth: '1000px' }}
       className="p-fluid overflow-hidden"
     >
-      <Toast ref={toastRef} />
-
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <ProgressSpinner style={{ width: '45px', height: '45px' }} strokeWidth="4" />
@@ -292,6 +273,6 @@ export function QueryBuilderDialog({
           />
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

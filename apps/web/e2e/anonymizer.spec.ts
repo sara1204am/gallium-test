@@ -82,6 +82,38 @@ test.describe('Anonymizer · individual', () => {
     await expect(page.getByTestId('anonymize-btn')).toBeDisabled();
   });
 
+  test('CF-09 · preset preview loads on hover and shows error state on failure', async ({ page }) => {
+    const ok = await detectFirstBeneficiary(page);
+    test.skip(!ok, 'no seeded beneficiaries');
+    // Select firstName to reveal the rule pill
+    const cb = page.getByTestId('field-checkbox-firstName');
+    if ((await cb.getAttribute('aria-checked')) !== 'true') await cb.click();
+    // Open the popover
+    await page.getByTestId('field-rule-firstName-trigger').click();
+    const popover = page.getByTestId('field-rule-firstName-popover');
+    await expect(popover).toBeVisible();
+    // Hover over "Random UUID" — preview should appear
+    await popover.getByRole('option', { name: /Random UUID/i }).hover();
+    const previewCode = popover.locator('code');
+    await expect(previewCode).toBeVisible({ timeout: 5_000 });
+    const text = await previewCode.textContent();
+    expect(text?.length).toBeGreaterThan(0);
+    // Close popover
+    await page.keyboard.press('Escape');
+    await expect(popover).toHaveCount(0);
+    // Test error state: mock the preview endpoint to 500
+    await page.route(
+      (url) => url.pathname === '/api/admin/anonymizer/presets' && url.searchParams.get('preview') === '1' && url.searchParams.get('rule') === 'string.uuid',
+      async (route) => {
+        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal' } }) });
+      },
+    );
+    await page.getByTestId('field-rule-firstName-trigger').click();
+    await expect(page.getByTestId('field-rule-firstName-popover')).toBeVisible({ timeout: 3_000 });
+    await page.getByTestId('field-rule-firstName-popover').getByRole('option', { name: /Random UUID/i }).hover();
+    await expect(popover.locator('.pi-exclamation-triangle')).toBeVisible({ timeout: 5_000 });
+  });
+
   test('CF-02 · cancel during the grace period — no job enqueued', async ({ page }) => {
     const ok = await detectFirstBeneficiary(page);
     test.skip(!ok, 'no seeded beneficiaries');

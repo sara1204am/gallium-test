@@ -11,17 +11,16 @@
 // icon/preview, so we derive a per-category icon + accent from a small map (with
 // a neutral fallback) and render the card without preview chips.
 
-import { useState, type RefObject } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { Toast } from 'primereact/toast';
 import type { TemplateRow } from '@/lib/api/form-engine';
 import { TemplateCard, type FormTemplate } from '../ui/TemplateCard';
 import { useSeedFromTemplate } from '../hooks/useFormEngine';
+import { useToast } from '@/context/ToastContext';
 
 export interface TemplatesSectionProps {
   templates: TemplateRow[];
-  toastRef: RefObject<Toast | null>;
 }
 
 /** Per-category PrimeIcon + accent color, with a neutral fallback. */
@@ -51,9 +50,10 @@ function toFormTemplate(row: TemplateRow): FormTemplate {
   };
 }
 
-export function TemplatesSection({ templates, toastRef }: TemplatesSectionProps) {
+export function TemplatesSection({ templates }: TemplatesSectionProps) {
   const t = useTranslations('formEngine.dashboard');
   const router = useRouter();
+  const toast = useToast();
   const seed = useSeedFromTemplate();
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -64,25 +64,20 @@ export function TemplatesSection({ templates, toastRef }: TemplatesSectionProps)
       { templateId: template.id },
       {
         onSuccess: ({ workbenchFormId }) => {
-          toastRef.current?.show({
-            severity: 'success',
-            summary: t('templateSeedSuccessTitle'),
-            detail: t('templateSeedSuccessDetail', { name: template.name }),
-            life: 3000,
-          });
+          toast.success(
+            t('templateSeedSuccessTitle'),
+            t('templateSeedSuccessDetail', { name: template.name }),
+          );
           router.push(
             `/admin/form-engine/editor/${encodeURIComponent(workbenchFormId)}`,
           );
         },
         onError: (err) => {
           setPendingId(null);
-          toastRef.current?.show({
-            severity: 'error',
-            summary: t('templateSeedErrorTitle'),
-            detail:
-              err instanceof Error ? err.message : t('templateSeedErrorGeneric'),
-            life: 5000,
-          });
+          toast.error(
+            t('templateSeedErrorTitle'),
+            err instanceof Error ? err.message : t('templateSeedErrorGeneric'),
+          );
         },
       },
     );

@@ -55,7 +55,12 @@ export function MobileKeyCards({
     return (
       <div
         className="tm-card-list"
-        style={{ alignItems: 'center', color: 'var(--tm-text-3)', fontSize: 13, padding: '40px 16px' }}
+        style={{
+          alignItems: 'center',
+          color: 'var(--tm-text-3)',
+          fontSize: 13,
+          padding: '40px 16px',
+        }}
       >
         {emptyMessage ?? t('emptyMessage')}
       </div>
@@ -87,12 +92,14 @@ export function MobileKeyCards({
                 <KeyPathDisplay keyPath={key.keyPath} size="md" />
               </button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                {key.isShared && <StatusTag status="Shared" small />}
                 <StatusTag status={key.status as StatusTagValue} small />
               </div>
             </div>
 
-            <div className="tm-card-row" style={{ justifyContent: 'flex-start', gap: 10, flexWrap: 'wrap', fontSize: 11 }}>
+            <div
+              className="tm-card-row"
+              style={{ justifyContent: 'flex-start', gap: 10, flexWrap: 'wrap', fontSize: 11 }}
+            >
               {languages.map((lang) => {
                 const hasVal = Boolean(key.values[lang.code]?.value);
                 return (
@@ -103,14 +110,14 @@ export function MobileKeyCards({
                       display: 'flex',
                       alignItems: 'center',
                       gap: 3,
-                      color: hasVal ? 'var(--tm-text-3)' : '#b45309',
+                      color: hasVal ? 'var(--tm-text-3)' : 'var(--tm-warning)',
                     }}
                   >
                     <span aria-hidden="true">{lang.flag ?? lang.code}</span>
                     <Icon
                       name={hasVal ? 'check' : 'alertTriangle'}
                       size={11}
-                      color={hasVal ? 'var(--tm-success)' : '#f59e0b'}
+                      color={hasVal ? 'var(--tm-success)' : 'var(--tm-warning)'}
                     />
                   </span>
                 );

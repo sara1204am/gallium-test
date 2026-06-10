@@ -24,7 +24,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 
 export type DocsTopic =
@@ -61,13 +61,11 @@ export function DocsModal({ open, topic, onClose }: DocsModalProps) {
   const subtitle = tCommon(`${topic}Sub`);
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       showHeader={false}
       modal
-      draggable={false}
-      resizable={false}
       dismissableMask
       closeOnEscape
       className="fe-docs-modal-dialog"
@@ -84,7 +82,7 @@ export function DocsModal({ open, topic, onClose }: DocsModalProps) {
         />
         <DocsLayout topic={topic} t={t} tocLabel={tCommon('toc')} />
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 
