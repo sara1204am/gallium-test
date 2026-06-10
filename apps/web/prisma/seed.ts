@@ -3549,5 +3549,10 @@ async function main() {
 }
 
 main()
-  .catch((_e) => { process.exit(1); })
+  .catch((e) => {
+    // Log the cause so a failed seed (e.g. during deploy) is diagnosable
+    // instead of exiting silently.
+    console.error('[seed] failed:', e);
+    process.exit(1);
+  })
   .finally(() => prisma.$disconnect());
