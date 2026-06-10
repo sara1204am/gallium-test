@@ -1,7 +1,7 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, resolvePath, interpolateTokens, resolveCellColor, type CanvasElement, type ColorRule } from '@ga10/shared';
+import { translateLabel, resolvePath, interpolateTokens, resolveConditionalColors, type CanvasElement, type ColorRule } from '@ga10/shared';
 import { boundRow } from './binding';
 
 // Highlight {{variable}} tokens with a subtle background
@@ -67,10 +67,10 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
 
   const isEmpty = !displayContent.trim();
 
-  // Conditional text color: first matching rule overrides the static style color.
+  // Conditional color: first matching rule per target overrides the static style.
   // `{{value}}` = the element's bound value (or the shown text when not bound).
   const condValue = element.binding ? resolvePath(element.binding, row) : displayContent;
-  const condColor = resolveCellColor(element.props['colorRules'] as ColorRule[] | undefined, condValue, row);
+  const cond = resolveConditionalColors(element.props['colorRules'] as ColorRule[] | undefined, condValue, row);
 
   // Inicializa el contenido editable UNA SOLA VEZ cuando arranca el modo edición.
   // No usar dangerouslySetInnerHTML porque React lo resetea en cada re-render.
@@ -113,9 +113,9 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
         fontSize: s.fontSize ?? 12,
         fontWeight: s.fontWeight ?? 'normal',
         fontStyle: s.fontStyle ?? 'normal',
-        color: condColor ?? s.color ?? 'inherit',
+        color: cond.textColor ?? s.color ?? 'inherit',
         textAlign: (s.textAlign as React.CSSProperties['textAlign']) ?? 'left',
-        backgroundColor: s.backgroundColor,
+        backgroundColor: cond.background ?? s.backgroundColor,
         padding: s.padding ?? 4,
         overflow: 'hidden',
         boxSizing: 'border-box',

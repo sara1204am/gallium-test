@@ -10,6 +10,7 @@ import {
   formatNumberValue,
   resolvePath,
   resolveCellColor,
+  resolveConditionalColors,
   resolveCellDecoration,
   computeColumnDomain,
   paginateCanvasTables,
@@ -133,13 +134,18 @@ async function renderElement(
         fontSize: st.fontSize ?? 12,
         padding: typeof st.padding === 'number' ? st.padding : 0,
       });
-      // Conditional text color: first matching rule overrides the static color.
+      // Conditional color: first matching rule per target (text / background).
       const txtSource = sourceRow(el, data);
       const txtCondValue = el.binding ? resolvePath(el.binding, txtSource) : txt;
-      const txtColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
+      const txtCond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
       return React.createElement(
         PDFText,
-        { key: el.id, style: { ...s, fontSize: fitted, ...(txtColor ? { color: txtColor } : {}) } as PDFStyle },
+        { key: el.id, style: {
+          ...s,
+          fontSize: fitted,
+          ...(txtCond.textColor ? { color: txtCond.textColor } : {}),
+          ...(txtCond.background ? { backgroundColor: txtCond.background } : {}),
+        } as PDFStyle },
         txt,
       );
     }
@@ -317,7 +323,8 @@ async function renderElement(
     case 'number': {
       // Bound value wins over the static props.value; format with the SHARED helper
       // so the PDF matches the designer canvas exactly.
-      const raw = el.binding ? resolvePath(el.binding, sourceRow(el, data)) : el.props['value'];
+      const numSource = sourceRow(el, data);
+      const raw = el.binding ? resolvePath(el.binding, numSource) : el.props['value'];
       const txt = formatNumberValue(raw, {
         decimals: el.props['decimals'] as number | undefined,
         thousandsSeparator: el.props['thousandsSeparator'] as boolean | undefined,
@@ -326,7 +333,13 @@ async function renderElement(
         showSign: el.props['showSign'] as boolean | undefined,
       });
       if (!txt) return null;
-      return React.createElement(PDFText, { key: el.id, style: s }, txt);
+      // Conditional color: first matching rule per target (text / background).
+      const numCond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, raw, numSource);
+      return React.createElement(PDFText, { key: el.id, style: {
+        ...s,
+        ...(numCond.textColor ? { color: numCond.textColor } : {}),
+        ...(numCond.background ? { backgroundColor: numCond.background } : {}),
+      } as PDFStyle }, txt);
     }
 
     case 'signature': {

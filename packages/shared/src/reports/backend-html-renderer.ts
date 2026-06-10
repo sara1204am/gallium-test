@@ -23,6 +23,7 @@ import {
   fitTextFontSize,
   formatNumberValue,
   resolveCellColor,
+  resolveConditionalColors,
   resolveCellDecoration,
   computeColumnDomain,
 } from './render-utils';
@@ -504,11 +505,12 @@ function elementToHtml(
         fontSize: st.fontSize ?? 12,
         padding: st.padding ?? 0,
       });
-      // Conditional text color: first matching rule overrides the static color.
+      // Conditional color: first matching rule per target (text / background).
       const txtSource = firstRow(el.props['datasourceId'] as string | undefined, data);
       const txtCondValue = el.binding ? resolvePath(el.binding, txtSource) : txt;
-      const txtColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
-      return `<div style="${css};font-size:${fitted}px${txtColor ? `;color:${escapeHtml(txtColor)}` : ''}">${escapeHtml(txt)}</div>`;
+      const txtCond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, txtCondValue, txtSource);
+      const txtExtra = `${txtCond.textColor ? `;color:${escapeHtml(txtCond.textColor)}` : ''}${txtCond.background ? `;background-color:${escapeHtml(txtCond.background)}` : ''}`;
+      return `<div style="${css};font-size:${fitted}px${txtExtra}">${escapeHtml(txt)}</div>`;
     }
 
     case 'number': {
@@ -525,7 +527,9 @@ function elementToHtml(
       });
       const st = el.style ?? {};
       const fitted = fitTextFontSize(txt, { width: el.w, height: el.h, fontSize: st.fontSize ?? 12, padding: st.padding ?? 0 });
-      return `<div style="${css};font-size:${fitted}px">${escapeHtml(txt)}</div>`;
+      const numCond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, raw, source);
+      const numExtra = `${numCond.textColor ? `;color:${escapeHtml(numCond.textColor)}` : ''}${numCond.background ? `;background-color:${escapeHtml(numCond.background)}` : ''}`;
+      return `<div style="${css};font-size:${fitted}px${numExtra}">${escapeHtml(txt)}</div>`;
     }
 
     case 'page-number':

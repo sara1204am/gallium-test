@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { resolvePath, formatNumberValue, type CanvasElement } from '@ga10/shared';
+import { resolvePath, formatNumberValue, resolveConditionalColors, type CanvasElement, type ColorRule } from '@ga10/shared';
 import { boundRow } from './binding';
 
 interface NumberElementProps {
@@ -38,6 +38,10 @@ export const NumberElement = React.memo(function NumberElement({ element, mode, 
     showSign: props.showSign,
   };
 
+  // Conditional color (text + background): first matching rule per target wins.
+  // `{{value}}` = the element's numeric value.
+  const cond = resolveConditionalColors(element.props['colorRules'] as ColorRule[] | undefined, rawValue, row);
+
   const formatted = formatNumberValue(rawValue, opts);
   // In design mode a bound element with no data yet shows the field token so the
   // canvas isn't misleading (mirrors TextElement).
@@ -54,8 +58,8 @@ export const NumberElement = React.memo(function NumberElement({ element, mode, 
         fontSize: s.fontSize ?? 12,
         fontWeight: s.fontWeight ?? 'normal',
         fontStyle: s.fontStyle ?? 'normal',
-        color: s.color ?? 'inherit',
-        backgroundColor: s.backgroundColor,
+        color: cond.textColor ?? s.color ?? 'inherit',
+        backgroundColor: cond.background ?? s.backgroundColor,
         padding: s.padding ?? 4,
         overflow: 'hidden',
         boxSizing: 'border-box',

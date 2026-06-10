@@ -45,6 +45,7 @@ export {
   fitTextFontSize,
   formatNumberValue,
   resolveCellColor,
+  resolveConditionalColors,
   computeColumnDomain,
   computeDataBar,
   computeColorScale,

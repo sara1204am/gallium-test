@@ -14,7 +14,7 @@
 //     (these are richly handled by the PDF/HTML path; DOCX parity is deferred)
 
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
-import { formatNumberValue, cellValueFor, resolveCellColor, resolveCellDecoration, computeColumnDomain } from '@ga10/shared';
+import { formatNumberValue, cellValueFor, resolveCellColor, resolveConditionalColors, resolveCellDecoration, computeColumnDomain } from '@ga10/shared';
 import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import {
   AlignmentType,
@@ -112,20 +112,22 @@ async function renderElement(
   switch (el.type) {
     case 'text': {
       const txt = resolveText(el, data);
-      // Conditional text color: first matching rule overrides the static color.
+      // Conditional color: first matching rule per target (text / background).
       const source = firstRow(el.props['datasourceId'] as string | undefined, data);
       const condValue = el.binding ? resolvePath(el.binding, source) : txt;
-      const condColor = resolveCellColor(el.props['colorRules'] as ColorRule[] | undefined, condValue, source) ?? el.style?.color;
+      const cond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, condValue, source);
+      const fill = cond.background ? hexColor(cond.background) : undefined;
       return [
         new Paragraph({
           alignment: toAlignment(el.style?.textAlign),
+          ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
           children: [
             new TextRun({
               text: txt,
               bold: el.style?.fontWeight === 'bold',
               italics: el.style?.fontStyle === 'italic',
               size: el.style?.fontSize != null ? el.style.fontSize * 2 : undefined,
-              color: hexColor(condColor),
+              color: hexColor(cond.textColor ?? el.style?.color),
             }),
           ],
         }),
@@ -144,16 +146,20 @@ async function renderElement(
         showSign: el.props['showSign'] as boolean | undefined,
       });
       if (!text) return [];
+      // Conditional color: first matching rule per target (text / background).
+      const cond = resolveConditionalColors(el.props['colorRules'] as ColorRule[] | undefined, raw, source);
+      const fill = cond.background ? hexColor(cond.background) : undefined;
       return [
         new Paragraph({
           alignment: toAlignment(el.style?.textAlign),
+          ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
           children: [
             new TextRun({
               text,
               bold: el.style?.fontWeight === 'bold',
               italics: el.style?.fontStyle === 'italic',
               size: el.style?.fontSize != null ? el.style.fontSize * 2 : undefined,
-              color: hexColor(el.style?.color),
+              color: hexColor(cond.textColor ?? el.style?.color),
             }),
           ],
         }),

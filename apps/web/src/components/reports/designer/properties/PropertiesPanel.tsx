@@ -254,7 +254,7 @@ function ColorRulesEditor({
   const list = rules ?? [];
   const update = (i: number, patch: Partial<ColorRule>) =>
     onChange(list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-  const add = () => onChange([...list, { condition: '', color: '#16a34a' }]);
+  const add = () => onChange([...list, { condition: '', color: '#16a34a', target: 'text' }]);
   const remove = (i: number) => onChange(list.filter((_, j) => j !== i));
 
   return (
@@ -278,6 +278,19 @@ function ColorRulesEditor({
             >
               <i className="pi pi-trash" style={{ fontSize: 10 }} />
             </button>
+          </div>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', flexShrink: 0 }}>{t('applyTo')}</span>
+            <Dropdown
+              value={rule.target ?? 'text'}
+              options={[
+                { label: t('colorTargetText'), value: 'text' },
+                { label: t('colorTargetBackground'), value: 'background' },
+              ]}
+              onChange={(e) => update(i, { target: e.value as 'text' | 'background' })}
+              style={{ ...dropStyle, flex: 1 }}
+              pt={dropPt}
+            />
           </div>
           <ExpressionBuilder
             label={t('whenCondition')}
@@ -959,9 +972,10 @@ function StyleTab({ el, pageId, dispatch, datasources, t }: { el: CanvasElement;
         <InputNumber value={s.borderRadius ?? 0} onValueChange={(e) => updateStyle({ borderRadius: e.value ?? 0 })} suffix=" px" style={numStyle} inputStyle={numInput} min={0} />
       </label>
 
-      {/* Conditional text color (text elements) — first matching rule overrides the
-          static Text color above. `{{value}}` = the element's value. */}
-      {el.type === 'text' && (
+      {/* Conditional color (text + number elements) — first matching rule overrides
+          the static color above; each rule targets the text or the background.
+          `{{value}}` = the element's value. */}
+      {(el.type === 'text' || el.type === 'number') && (
         <>
           <div style={{ height: 1, background: 'var(--color-border)' }} />
           <ColorRulesEditor

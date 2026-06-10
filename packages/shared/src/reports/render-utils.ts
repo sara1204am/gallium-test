@@ -93,28 +93,50 @@ export function formatPageNumber(
 export interface ColorRule {
   condition: string;
   color: string;
+  /** Where the color applies — the text (default) or the background. */
+  target?: 'text' | 'background';
 }
 
 /**
- * Resolve the conditional text color for a table cell: the first rule whose
- * condition holds wins; returns undefined when no rule matches (caller falls back
- * to the column's static color). `{{value}}` resolves to the cell value and every
- * row field is also available (e.g. "{{stock}} === 0"). Shared by the canvas
- * preview AND all render engines so the output matches the designer exactly.
+ * Resolve the first matching conditional color for the given `target` (default
+ * 'text'): the first rule whose condition holds AND whose target matches wins;
+ * undefined when none match (caller falls back to a static color). `{{value}}`
+ * resolves to the cell value and every row field is also available (e.g.
+ * "{{stock}} === 0"). Rules without an explicit target count as 'text'. Shared by
+ * the canvas preview AND all render engines so the output matches the designer.
  */
 export function resolveCellColor(
   rules: ColorRule[] | undefined,
   cellValue: unknown,
   row: Record<string, unknown>,
+  target: 'text' | 'background' = 'text',
 ): string | undefined {
   if (!rules || rules.length === 0) return undefined;
   const source = { ...row, value: cellValue };
   for (const rule of rules) {
-    if (rule?.color && rule.condition && evaluateConditional(rule.condition, source)) {
+    if (
+      rule?.color &&
+      rule.condition &&
+      (rule.target ?? 'text') === target &&
+      evaluateConditional(rule.condition, source)
+    ) {
       return rule.color;
     }
   }
   return undefined;
+}
+
+/** Conditional text + background colors from one rule list (for non-table
+ * elements like `text` / `number`). First matching rule per target wins. */
+export function resolveConditionalColors(
+  rules: ColorRule[] | undefined,
+  value: unknown,
+  row: Record<string, unknown>,
+): { textColor?: string; background?: string } {
+  return {
+    textColor: resolveCellColor(rules, value, row, 'text'),
+    background: resolveCellColor(rules, value, row, 'background'),
+  };
 }
 
 // ─── Visual conditional formatting (table columns) ───────────────────────────────
@@ -310,7 +332,10 @@ export function resolveCellDecoration(
     }
   }
 
-  const bg = resolveCellColor(col.backgroundRules, cellValue, row) ?? col.backgroundColor;
+  const bg =
+    resolveCellColor(col.colorRules, cellValue, row, 'background') ??
+    resolveCellColor(col.backgroundRules, cellValue, row) ??
+    col.backgroundColor;
   return { textColor: explicitText, background: bg };
 }
 
