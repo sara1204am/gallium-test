@@ -1384,9 +1384,8 @@ model translation_language {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  values               translation_value[]
-  glossaryTranslations glossary_translation[]
-  changeHistory        translation_change[]
+  values        translation_value[]
+  changeHistory translation_change[]
 
   @@index([isActive])
 }
@@ -1396,20 +1395,15 @@ model translation_key {
   keyPath     String   @unique @map("key_path") @db.VarChar(500)
   code        String   @unique @db.VarChar(255)
   description String?  @db.Text
-  isShared    Boolean  @default(false) @map("is_shared")
-  groupId     String?  @map("group_id") @db.VarChar(50)
   isOrphaned  Boolean  @default(false) @map("is_orphaned")
   metadata    Json? // FR-AI-04 inferred UI type cache, FR-AI-01 dismissed warnings, etc.
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
 
-  group   translation_shared_group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   values  translation_value[]
   history translation_change[]
 
-  @@index([groupId])
   @@index([isOrphaned])
-  @@index([isShared])
 }
 
 model translation_value {
@@ -1498,16 +1492,6 @@ enum ChangeType {
   RESTORE
 }
 
-model translation_shared_group {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  name        String   @unique @db.VarChar(255)
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-
-  keys translation_key[]
-}
-
 model translation_notification {
   id        String                      @id @default(uuid()) @db.VarChar(50)
   type      TranslationNotificationType
@@ -1525,7 +1509,6 @@ enum TranslationNotificationType {
   IMPORT_COMPLETE
   AI_JOB_DONE
   VALIDATION_ERROR
-  SHARED_SUGGESTION
   KEY_ORPHANED
   AI_CHECK_DONE
 }
@@ -1539,40 +1522,6 @@ model translation_module_settings {
   bootstrapCompleted Boolean  @default(false) @map("bootstrap_completed")
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamp(0)
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-}
-
-model translation_glossary_entry {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  term        String   @unique @db.VarChar(255)
-  description String?  @db.Text
-  isMandatory Boolean  @default(false) @map("is_mandatory")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
-
-  translations glossary_translation[]
-}
-
-model glossary_translation {
-  id         String @id @default(uuid()) @db.VarChar(50)
-  entryId    String @map("entry_id") @db.VarChar(50)
-  languageId String @map("language_id") @db.VarChar(50)
-  value      String @db.VarChar(500)
-
-  entry    translation_glossary_entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
-  language translation_language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
-
-  @@unique([entryId, languageId])
-}
-
-model translation_ai_report {
-  id        String   @id @default(uuid()) @db.VarChar(50)
-  checkType String   @map("check_type") @db.VarChar(50) // "placeholders" | "tone:es" | "lengths" | ...
-  results   Json
-  summary   Json? // { totalIssues, byCategory, ... }
-  ranAt     DateTime @default(now()) @map("ran_at") @db.Timestamp(0)
-  ranBy     String?  @map("ran_by") @db.VarChar(50)
-
-  @@index([checkType, ranAt])
 }
 
 // ─── System Settings (k/v store, superadmin) ─────────────────────────────────

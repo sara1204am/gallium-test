@@ -41,8 +41,6 @@ export interface UpsertKeyInput {
   keyPath: string;
   code?: string;
   description?: string | null;
-  isShared?: boolean;
-  groupId?: string | null;
   values: Record<string /* lang code */, KeyValuePayload>;
 }
 
@@ -61,9 +59,7 @@ export interface ApiKey {
   namespace: string;
   description: string | null;
   status: KeyStatusLabel;
-  isShared: boolean;
   isOrphaned: boolean;
-  sharedGroup: string | null;
   values: Record<string, ApiKeyValue>;
 }
 
@@ -117,7 +113,6 @@ export class KeysService {
           needsReview: v.needsReview,
           languageCode: v.language.code,
         })),
-        row.group?.name ?? null,
         langCodes,
       ),
     );
@@ -145,7 +140,6 @@ export class KeysService {
         needsReview: v.needsReview,
         languageCode: v.language.code,
       })),
-      row.group?.name ?? null,
       langCodes,
     );
   }
@@ -178,8 +172,6 @@ export class KeysService {
         keyPath: input.keyPath,
         code,
         description: input.description ?? null,
-        isShared: input.isShared ?? false,
-        groupId: input.groupId ?? null,
         isOrphaned: false,
       });
       for (const [code, payload] of Object.entries(input.values)) {
@@ -242,8 +234,6 @@ export class KeysService {
       if (input.keyPath !== undefined) updateData.keyPath = input.keyPath;
       if (input.code !== undefined) updateData.code = input.code;
       if (input.description !== undefined) updateData.description = input.description;
-      if (input.isShared !== undefined) updateData.isShared = input.isShared;
-      if (input.groupId !== undefined) updateData.groupId = input.groupId;
       if (Object.keys(updateData).length > 0) {
         await keysRepo.update(tx, id, updateData);
       }
@@ -314,7 +304,10 @@ export class KeysService {
           metadata: { code: k.code },
         });
       }
-      await keysRepo.removeMany(tx, found.map((k) => k.id));
+      await keysRepo.removeMany(
+        tx,
+        found.map((k) => k.id),
+      );
     });
     return { deleted: found.length };
   }
@@ -336,9 +329,7 @@ export class KeysService {
     if (byCode) throw new ConflictError('code_taken');
   }
 
-  private async assertBaseValuePresent(
-    values: Record<string, KeyValuePayload>,
-  ): Promise<void> {
+  private async assertBaseValuePresent(values: Record<string, KeyValuePayload>): Promise<void> {
     const baseLang = await this.ctx.prisma.translation_language.findFirst({
       where: { isBase: true },
     });
@@ -366,7 +357,6 @@ export class KeysService {
         needsReview: v.needsReview,
         languageCode: v.language.code,
       })),
-      row.group?.name ?? null,
       langs.filter((l) => l.isActive).map((l) => l.code),
     );
   }
@@ -378,7 +368,6 @@ function toApiKey(
     keyPath: string;
     code: string;
     description: string | null;
-    isShared: boolean;
     isOrphaned: boolean;
   },
   values: Array<{
@@ -389,7 +378,6 @@ function toApiKey(
     needsReview: boolean;
     languageCode: string;
   }>,
-  sharedGroup: string | null,
   activeLangCodes: string[],
 ): ApiKey {
   const valuesMap: Record<string, ApiKeyValue> = {};
@@ -409,9 +397,7 @@ function toApiKey(
     namespace: namespaceOf(row.keyPath),
     description: row.description,
     status: computeKeyStatus(values, activeLangCodes, row.isOrphaned),
-    isShared: row.isShared,
     isOrphaned: row.isOrphaned,
-    sharedGroup,
     values: valuesMap,
   };
 }

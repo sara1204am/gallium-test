@@ -109,9 +109,7 @@ export async function runBootstrap(
   await prisma.$transaction(
     async (tx) => {
       if (reset) {
-        // Wipe in FK-safe order. Glossary rows reference languages, so they
-        // must die first. Notifications/reports stay (they're history).
-        await tx.glossary_translation.deleteMany({});
+        // Wipe in FK-safe order. Notifications stay (they're history).
         await tx.translation_change.deleteMany({});
         await tx.translation_value.deleteMany({});
         await tx.translation_version.deleteMany({});
@@ -144,7 +142,6 @@ export async function runBootstrap(
             id: randomUUID(),
             keyPath,
             code: keyPathToCode(keyPath),
-            isShared: false,
             isOrphaned: false,
           },
           select: { id: true },

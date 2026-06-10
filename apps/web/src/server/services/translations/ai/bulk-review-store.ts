@@ -5,12 +5,12 @@
  *   - `generate-translations` worker job — writes the batch when done.
  *   - `bulk-review/[batchId]` GET — reads pending results.
  *   - `bulk-review/[batchId]` POST — applies approved rows in one transaction.
- *   - `detect-shared` worker job — writes shared-candidate batches under a
- *     separate key prefix.
+ *   - `check-tone` worker job — writes the latest tone result under the tone
+ *     cache prefix; the `check-tone/[lang]` GET reads it for the dialog.
  *
  * Key scheme:
  *   tm:bulk-review:{batchId}    -> JSON.stringify({ items, meta }) TTL 30min
- *   tm:shared-candidates:{id}   -> JSON.stringify({ nearIdentical, semantic }) TTL 1h
+ *   tm:tone:{lang}              -> JSON.stringify({ predominantTone, outliers }) TTL 1h
  */
 import 'server-only';
 import type IORedis from 'ioredis';
@@ -18,11 +18,9 @@ import type { RequestContext } from '@/server/http/context';
 import { NotFoundError } from '@/server/http/errors';
 
 const BULK_REVIEW_PREFIX = 'tm:bulk-review:';
-const SHARED_CANDIDATES_PREFIX = 'tm:shared-candidates:';
 const TONE_CACHE_PREFIX = 'tm:tone:';
 
 export const BULK_REVIEW_TTL_SEC = 30 * 60;
-export const SHARED_CANDIDATES_TTL_SEC = 60 * 60;
 export const TONE_CACHE_TTL_SEC = 60 * 60;
 
 export interface BulkReviewItem {
@@ -44,13 +42,6 @@ export interface BulkReviewBatch {
   items: BulkReviewItem[];
 }
 
-export interface SharedCandidatesPayload {
-  batchId: string;
-  createdAt: string;
-  nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }>;
-  semantic: Array<{ representative: string; keyPaths: string[]; confidence: number }>;
-}
-
 export interface TonePayload {
   lang: string;
   predominantTone: string;
@@ -58,10 +49,7 @@ export interface TonePayload {
   ranAt: string;
 }
 
-export async function saveBatch(
-  redis: IORedis,
-  payload: BulkReviewBatch,
-): Promise<void> {
+export async function saveBatch(redis: IORedis, payload: BulkReviewBatch): Promise<void> {
   await redis.set(
     BULK_REVIEW_PREFIX + payload.batchId,
     JSON.stringify(payload),
@@ -70,10 +58,7 @@ export async function saveBatch(
   );
 }
 
-export async function getBatch(
-  redis: IORedis,
-  batchId: string,
-): Promise<BulkReviewBatch | null> {
+export async function getBatch(redis: IORedis, batchId: string): Promise<BulkReviewBatch | null> {
   const raw = await redis.get(BULK_REVIEW_PREFIX + batchId);
   if (!raw) return null;
   try {
@@ -157,39 +142,9 @@ export async function applyBatch(
   return { applied, skipped: batch.items.length - applied };
 }
 
-// ─── Shared candidates ──────────────────────────────────────────────────────
-
-export async function saveSharedCandidates(
-  redis: IORedis,
-  payload: SharedCandidatesPayload,
-): Promise<void> {
-  await redis.set(
-    SHARED_CANDIDATES_PREFIX + payload.batchId,
-    JSON.stringify(payload),
-    'EX',
-    SHARED_CANDIDATES_TTL_SEC,
-  );
-}
-
-export async function getSharedCandidates(
-  redis: IORedis,
-  batchId: string,
-): Promise<SharedCandidatesPayload | null> {
-  const raw = await redis.get(SHARED_CANDIDATES_PREFIX + batchId);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as SharedCandidatesPayload;
-  } catch {
-    return null;
-  }
-}
-
 // ─── Tone cache ─────────────────────────────────────────────────────────────
 
-export async function saveToneCache(
-  redis: IORedis,
-  payload: TonePayload,
-): Promise<void> {
+export async function saveToneCache(redis: IORedis, payload: TonePayload): Promise<void> {
   await redis.set(
     TONE_CACHE_PREFIX + payload.lang,
     JSON.stringify(payload),

@@ -3,10 +3,11 @@
 /**
  * ToneConsistencyDialog (FR-UX-16).
  *
- * Opened when an AI_CHECK_DONE notification for `kind === 'check-tone'`
- * arrives, with the matching `reportId`. Reads `translation_ai_report` via
- * `/api/translations/ai-reports/[id]` and renders a DataTable of outliers
- * with per-row Apply / Keep / Edit actions.
+ * Opened when a `check-tone` job finishes (the `onToneDone` callback fires with
+ * the lang). Reads the latest tone result directly from the worker-written
+ * Redis tone cache via `/api/translations/ai/check-tone/[lang]` (the historical
+ * `translation_ai_report` model was removed) and renders a DataTable of
+ * outliers with per-row Apply / Keep / Edit actions.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,8 +16,8 @@ import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import {
   aiCheckTone,
-  getAIReport,
   getKey,
+  getToneResult,
   listKeys,
   updateKey,
   type ApiKey,
@@ -25,19 +26,13 @@ import { Btn, Icon } from '../ui';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 
 interface ToneSummary {
-  predominantTone?: 'formal' | 'neutral' | 'informal';
+  predominantTone?: string;
   totalIssues?: number;
-  confidence?: number;
-}
-
-interface ToneResults {
-  outliers: Array<{ keyPath: string; detectedTone: string; suggestion: string }>;
 }
 
 export interface ToneConsistencyDialogProps {
-  reportId: string | null;
-  /** Inferred from `report.checkType` (`tone:<lang>`); falls back to query lookup. */
-  lang?: string;
+  /** Target language whose tone result should be loaded, or null when closed. */
+  lang: string | null;
   onClose: () => void;
 }
 
@@ -49,7 +44,7 @@ interface OutlierRow {
   keyId: string | null;
 }
 
-export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsistencyDialogProps) {
+export function ToneConsistencyDialog({ lang, onClose }: ToneConsistencyDialogProps) {
   const router = useRouter();
   const toastRef = useTranslationsToast();
   const [loading, setLoading] = useState(false);
@@ -60,16 +55,18 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
   const [applying, setApplying] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!reportId) return;
+    if (!lang) return;
+    setResolvedLang(lang);
     setLoading(true);
     try {
-      const report = await getAIReport(reportId);
-      const detectedLang =
-        report.checkType.startsWith('tone:') ? report.checkType.slice(5) : (lang ?? null);
-      setResolvedLang(detectedLang);
-      setSummary(report.summary as ToneSummary);
-      const results = (report.results ?? {}) as ToneResults;
-      const outliers = results.outliers ?? [];
+      const { tone } = await getToneResult(lang);
+      if (!tone) {
+        setSummary({});
+        setRows([]);
+        return;
+      }
+      const outliers = tone.outliers ?? [];
+      setSummary({ predominantTone: tone.predominantTone, totalIssues: outliers.length });
       if (outliers.length === 0) {
         setRows([]);
       } else {
@@ -87,7 +84,7 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
             keyPath: o.keyPath,
             detectedTone: o.detectedTone,
             suggestion: o.suggestion,
-            currentValue: (detectedLang && k?.values[detectedLang]?.value) || '',
+            currentValue: k?.values[lang]?.value || '',
             keyId: k?.id ?? null,
           };
         });
@@ -103,11 +100,11 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
     } finally {
       setLoading(false);
     }
-  }, [reportId, lang, toastRef]);
+  }, [lang, toastRef]);
 
   useEffect(() => {
-    if (reportId) void load();
-  }, [reportId, load]);
+    if (lang) void load();
+  }, [lang, load]);
 
   const onApply = async (row: OutlierRow) => {
     if (!row.keyId || !resolvedLang) return;
@@ -177,7 +174,7 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
 
   return (
     <AppDialog
-      visible={reportId !== null}
+      visible={lang !== null}
       onHide={onClose}
       modal
       dismissableMask
@@ -200,11 +197,6 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
             <>
               Detected tone:{' '}
               <strong style={{ color: 'var(--tm-text)' }}>{summary.predominantTone}</strong>
-              {typeof summary.confidence === 'number' && (
-                <span style={{ color: 'var(--tm-text-3)', marginLeft: 6 }}>
-                  ({Math.round((summary.confidence ?? 0) * 100)}%)
-                </span>
-              )}
               {typeof summary.totalIssues === 'number' && (
                 <span style={{ marginLeft: 12, color: 'var(--tm-text-3)' }}>
                   · {summary.totalIssues} outlier{summary.totalIssues === 1 ? '' : 's'}
@@ -216,7 +208,11 @@ export function ToneConsistencyDialog({ reportId, lang, onClose }: ToneConsisten
           )}
         </header>
 
-        <DataTable value={rows} loading={loading} emptyMessage="No outliers — translations are on tone.">
+        <DataTable
+          value={rows}
+          loading={loading}
+          emptyMessage="No outliers — translations are on tone."
+        >
           <Column
             field="keyPath"
             header="Key"

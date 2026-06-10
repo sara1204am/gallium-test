@@ -92,7 +92,6 @@ export function MobileKeyCards({
                 <KeyPathDisplay keyPath={key.keyPath} size="md" />
               </button>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                {key.isShared && <StatusTag status="Shared" small />}
                 <StatusTag status={key.status as StatusTagValue} small />
               </div>
             </div>

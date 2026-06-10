@@ -21,8 +21,6 @@ export interface TranslationsToolbarProps {
   languages: Array<{ code: string; name: string }>;
   /** Called when a `generate-translations` batch finishes — opens the bulk-review dialog. */
   onBatchReviewReady: (batchId: string) => void;
-  /** Called when a `detect-shared` batch finishes — opens the candidates wizard. */
-  onSharedReviewReady: (batchId: string) => void;
   /** Called when a `check-tone` job finishes — opens ToneConsistencyDialog. */
   onToneReady: (lang: string) => void;
   /** Current view mode (table vs tree). */
@@ -47,7 +45,6 @@ export function TranslationsToolbar({
   onOpenPublish,
   languages,
   onBatchReviewReady,
-  onSharedReviewReady,
   onToneReady,
   viewMode,
   onViewModeChange,
@@ -311,9 +308,6 @@ export function TranslationsToolbar({
         keyIdsMissingAny={keyIdsMissingAny}
         onBatchDone={(batchId) => {
           if (batchId) onBatchReviewReady(batchId);
-        }}
-        onSharedDone={(batchId) => {
-          if (batchId) onSharedReviewReady(batchId);
         }}
         onToneDone={(lang) => onToneReady(lang)}
       />

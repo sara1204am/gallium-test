@@ -7,7 +7,6 @@ import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
 import { callAi, getAppContext } from './ai-client';
 import { suggestionsPrompt } from './prompts';
-import { loadGlossaryForLang } from './glossary-prompt-helper';
 
 export interface SuggestInput {
   keyId: string;
@@ -56,7 +55,6 @@ export class SuggestService {
     if (!sourceValue) throw new BadRequestError('source_value_missing');
 
     const appContext = await getAppContext(this.ctx.prisma);
-    const glossary = await loadGlossaryForLang(this.ctx.prisma, targetLang.code);
     const { system, user } = suggestionsPrompt({
       keyPath: key.keyPath,
       description: key.description ?? null,
@@ -64,7 +62,6 @@ export class SuggestService {
       sourceLang: baseLang.code,
       targetLang: targetLang.code,
       appContext,
-      glossary,
     });
     const out = await callAi<SuggestRaw>({
       prisma: this.ctx.prisma,

@@ -5,7 +5,6 @@ export type StatusTagValue =
   | 'Incomplete'
   | 'Draft'
   | 'Orphaned'
-  | 'Shared'
   | 'PUBLISHED'
   | 'DRAFT'
   | 'FAILED'
@@ -19,7 +18,6 @@ export type StatusTagValue =
 //   complete/published  → success
 //   incomplete/draft    → warning
 //   orphaned            → text-2 on border-light
-//   needsReview/shared  → ai (shared is being removed; kept for back-compat)
 //   failed              → danger
 //   pending/in-progress → text-2 on border-light (sync states in Versions)
 const STATUS_CFG: Record<StatusTagValue, { c: string; bg: string; label: string }> = {
@@ -27,7 +25,6 @@ const STATUS_CFG: Record<StatusTagValue, { c: string; bg: string; label: string 
   Incomplete: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Incomplete' },
   Draft: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Draft' },
   Orphaned: { c: 'var(--tm-text-2)', bg: 'var(--tm-border-light)', label: 'Orphaned' },
-  Shared: { c: 'var(--tm-ai)', bg: 'var(--tm-ai-light)', label: 'Shared' },
   PUBLISHED: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', label: 'Published' },
   DRAFT: { c: 'var(--tm-warning)', bg: 'var(--tm-warning-light)', label: 'Draft' },
   COMPLETED: { c: 'var(--tm-success)', bg: 'var(--tm-success-light)', label: 'Completed' },

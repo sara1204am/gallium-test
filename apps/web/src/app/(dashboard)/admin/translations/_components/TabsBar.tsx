@@ -5,15 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type CSSProperties } from 'react';
 
-type TabKey =
-  | 'translations'
-  | 'languages'
-  | 'versions'
-  | 'history'
-  | 'shared'
-  | 'glossary'
-  | 'aiReports'
-  | 'settings';
+type TabKey = 'translations' | 'languages' | 'versions' | 'history' | 'settings';
 
 interface TabDef {
   id: TabKey;
@@ -25,9 +17,6 @@ const TAB_ITEMS: readonly TabDef[] = [
   { id: 'languages', href: '/admin/translations/languages' },
   { id: 'versions', href: '/admin/translations/versions' },
   { id: 'history', href: '/admin/translations/history' },
-  { id: 'shared', href: '/admin/translations/shared' },
-  { id: 'glossary', href: '/admin/translations/glossary' },
-  { id: 'aiReports', href: '/admin/translations/ai-reports' },
   { id: 'settings', href: '/admin/translations/settings' },
 ];
 
@@ -65,7 +54,9 @@ export function TabsBar() {
     >
       {TAB_ITEMS.map((tab) => {
         const isActive =
-          tab.href === '/admin/translations' ? pathname === tab.href : pathname.startsWith(tab.href);
+          tab.href === '/admin/translations'
+            ? pathname === tab.href
+            : pathname.startsWith(tab.href);
         const style: CSSProperties = {
           padding: '10px 14px',
           fontSize: 13,

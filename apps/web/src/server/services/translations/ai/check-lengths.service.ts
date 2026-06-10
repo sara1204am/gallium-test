@@ -12,7 +12,6 @@
  *   body:    warn at 1.7, error at 2.5
  */
 import 'server-only';
-import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '@/server/http/context';
 import { callAi, getAppContext } from './ai-client';
 import { lengthCheckPrompt } from './prompts';
@@ -44,7 +43,6 @@ export interface LengthIssue {
 export interface LengthCheckResult {
   issues: LengthIssue[];
   totalAnalyzed: number;
-  reportId: string;
 }
 
 export class CheckLengthsService {
@@ -93,14 +91,7 @@ export class CheckLengthsService {
       where: { isBase: true },
     });
     if (!baseLang) {
-      const report = await this.ctx.prisma.translation_ai_report.create({
-        data: {
-          checkType: 'lengths',
-          results: { issues: [] } as unknown as Prisma.InputJsonValue,
-          summary: { totalIssues: 0 },
-        },
-      });
-      return { issues: [], totalAnalyzed: 0, reportId: report.id };
+      return { issues: [], totalAnalyzed: 0 };
     }
     const keys = await this.ctx.prisma.translation_key.findMany({
       where: { isOrphaned: false },
@@ -137,21 +128,6 @@ export class CheckLengthsService {
         }
       }
     }
-    const report = await this.ctx.prisma.translation_ai_report.create({
-      data: {
-        checkType: 'lengths',
-        results: { issues } as unknown as Prisma.InputJsonValue,
-        summary: {
-          totalIssues: issues.length,
-          totalAnalyzed: analyzed,
-          byCategory: {
-            error: issues.filter((i) => i.severity === 'error').length,
-            warn: issues.filter((i) => i.severity === 'warn').length,
-          },
-        },
-        ranBy: this.ctx.user?.id ?? null,
-      },
-    });
-    return { issues, totalAnalyzed: analyzed, reportId: report.id };
+    return { issues, totalAnalyzed: analyzed };
   }
 }

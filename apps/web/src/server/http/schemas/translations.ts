@@ -59,8 +59,6 @@ export const CreateKeyBody = z
     keyPath: KEY_PATH,
     code: KEY_CODE.optional(),
     description: z.string().max(2000).nullable().optional(),
-    isShared: z.boolean().optional(),
-    groupId: z.string().max(50).nullable().optional(),
     values: z.record(LANG_CODE, KeyValuePayload),
   })
   .strict();
@@ -71,8 +69,6 @@ export const UpdateKeyBody = z
     keyPath: KEY_PATH.optional(),
     code: KEY_CODE.optional(),
     description: z.string().max(2000).nullable().optional(),
-    isShared: z.boolean().optional(),
-    groupId: z.string().max(50).nullable().optional(),
     values: z.record(LANG_CODE, KeyValuePayload).optional(),
   })
   .strict();
@@ -112,9 +108,7 @@ export const PatchLanguageBody = z
 
 // ─── Versions ────────────────────────────────────────────────────────────────
 
-export const PublishBody = z
-  .object({ label: z.string().max(255).nullable().optional() })
-  .strict();
+export const PublishBody = z.object({ label: z.string().max(255).nullable().optional() }).strict();
 
 // ─── History ─────────────────────────────────────────────────────────────────
 
@@ -162,29 +156,6 @@ export const ExportQuery = z
   })
   .strict();
 
-// ─── Shared groups ───────────────────────────────────────────────────────────
-
-export const CreateGroupBody = z
-  .object({
-    name: z.string().min(1).max(255),
-    description: z.string().max(2000).nullable().optional(),
-  })
-  .strict();
-
-export const PatchGroupBody = z
-  .object({
-    name: z.string().min(1).max(255).optional(),
-    description: z.string().max(2000).nullable().optional(),
-  })
-  .strict();
-
-export const AssignKeysBody = z
-  .object({
-    keyIds: z.array(z.string().min(1).max(50)).min(1).max(500),
-    groupId: z.string().max(50).nullable(),
-  })
-  .strict();
-
 // ─── Settings ────────────────────────────────────────────────────────────────
 
 export const UpdateSettingsBody = z
@@ -216,20 +187,6 @@ export const AiSuggestBody = AiGenerateOneBody;
 
 export const AiValidateBody = z.object({ keyId: KeyIdSchema }).strict();
 
-export const AiMergeSuggestBody = z
-  .object({
-    incoming: z
-      .array(
-        z.object({
-          keyPath: z.string().min(1).max(500),
-          value: z.string().max(4000),
-        }),
-      )
-      .min(1)
-      .max(500),
-  })
-  .strict();
-
 export const AiSuggestDescriptionBody = z
   .object({
     keyPath: z.string().min(1).max(500),
@@ -243,42 +200,4 @@ export const AiCheckToneParams = z.object({ lang: LangCodeSchema }).strict();
 
 export const AiBulkReviewApplyBody = z
   .object({ approvedIds: z.array(z.string().min(1).max(100)).min(1).max(5000) })
-  .strict();
-
-// ─── Glossary (Phase 4) ──────────────────────────────────────────────────────
-
-const GlossaryTermSchema = z.string().min(1).max(255);
-const GlossaryTranslationsSchema = z.record(LangCodeSchema, z.string().max(500));
-
-export const CreateGlossaryEntryBody = z
-  .object({
-    term: GlossaryTermSchema,
-    description: z.string().max(2000).nullable().optional(),
-    isMandatory: z.boolean().optional(),
-    translations: GlossaryTranslationsSchema.optional(),
-  })
-  .strict();
-
-export const UpdateGlossaryEntryBody = z
-  .object({
-    term: GlossaryTermSchema.optional(),
-    description: z.string().max(2000).nullable().optional(),
-    isMandatory: z.boolean().optional(),
-    translations: GlossaryTranslationsSchema.optional(),
-  })
-  .strict();
-
-export const GlossaryEnforcementBody = z
-  .object({
-    value: z.string().max(4000),
-    lang: LangCodeSchema,
-  })
-  .strict();
-
-// ─── AI Reports (Phase 4) ────────────────────────────────────────────────────
-
-export const RunAiReportParams = z
-  .object({
-    checkType: z.string().min(1).max(50).regex(/^[a-z]+(?::[a-z]{2,5})?$/),
-  })
   .strict();

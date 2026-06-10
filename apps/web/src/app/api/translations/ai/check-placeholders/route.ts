@@ -1,6 +1,5 @@
 /**
  * POST /api/translations/ai/check-placeholders — enqueue job.
- * GET  /api/translations/ai/check-placeholders — return latest report.
  */
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
@@ -16,14 +15,6 @@ export const POST = withAuth(
     if (guard) return guard;
     const out = await new CheckPlaceholdersService(ctx).enqueue();
     return json(out);
-  },
-  { roles: ['admin', 'developer'] },
-);
-
-export const GET = withAuth(
-  async ({ ctx }) => {
-    const report = await new CheckPlaceholdersService(ctx).latestReport();
-    return json({ report });
   },
   { roles: ['admin', 'developer'] },
 );

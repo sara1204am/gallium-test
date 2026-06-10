@@ -118,9 +118,7 @@ export interface ApiKey {
   namespace: string;
   description: string | null;
   status: KeyStatusLabel;
-  isShared: boolean;
   isOrphaned: boolean;
-  sharedGroup: string | null;
   values: Record<string, ApiKeyValue>;
 }
 
@@ -180,14 +178,12 @@ export interface ImportAnalysis {
   newKeys: Array<{ keyPath: string; lang: string; current: string | null; incoming: string }>;
   modified: Array<{ keyPath: string; lang: string; current: string | null; incoming: string }>;
   unchanged: number;
-  possibleDuplicates: Array<{ keyPath: string; lang: string; current: string | null; incoming: string }>;
-}
-
-export interface SharedGroupRow {
-  id: string;
-  name: string;
-  description: string | null;
-  keyCount: number;
+  possibleDuplicates: Array<{
+    keyPath: string;
+    lang: string;
+    current: string | null;
+    incoming: string;
+  }>;
 }
 
 // ─── Keys ────────────────────────────────────────────────────────────────────
@@ -212,7 +208,9 @@ export async function listKeys(params: ListKeysParams = {}): Promise<ListKeysRes
       pageSize: params.pageSize ?? keys.length,
     };
   }
-  return call<ListKeysResponse>('/api/translations/keys', { query: params as Record<string, string | number | boolean | undefined | null> });
+  return call<ListKeysResponse>('/api/translations/keys', {
+    query: params as Record<string, string | number | boolean | undefined | null>,
+  });
 }
 
 export async function getKey(id: string): Promise<ApiKey> {
@@ -228,14 +226,15 @@ export function createKey(body: {
   keyPath: string;
   code?: string;
   description?: string | null;
-  isShared?: boolean;
-  groupId?: string | null;
   values: Record<string, { value: string }>;
 }): Promise<ApiKey> {
   return call<ApiKey>('/api/translations/keys', { method: 'POST', body });
 }
 
-export function updateKey(id: string, body: Partial<Parameters<typeof createKey>[0]>): Promise<ApiKey> {
+export function updateKey(
+  id: string,
+  body: Partial<Parameters<typeof createKey>[0]>,
+): Promise<ApiKey> {
   return call<ApiKey>(`/api/translations/keys/${id}`, { method: 'PUT', body });
 }
 
@@ -247,7 +246,11 @@ export function bulkDeleteKeys(ids: string[]): Promise<{ deleted: number }> {
   return call('/api/translations/keys/bulk-delete', { method: 'POST', body: { ids } });
 }
 
-export function checkUnique(query: { keyPath?: string; code?: string; excludeId?: string }): Promise<{
+export function checkUnique(query: {
+  keyPath?: string;
+  code?: string;
+  excludeId?: string;
+}): Promise<{
   keyPathTaken: boolean;
   codeTaken: boolean;
 }> {
@@ -268,7 +271,11 @@ export function listLanguages(): Promise<{ languages: LanguageCoverageRow[] }> {
   return call('/api/translations/languages');
 }
 
-export function addLanguage(body: { code: string; name: string; flag?: string | null }): Promise<LanguageRow> {
+export function addLanguage(body: {
+  code: string;
+  name: string;
+  flag?: string | null;
+}): Promise<LanguageRow> {
   return call('/api/translations/languages', { method: 'POST', body });
 }
 
@@ -289,7 +296,9 @@ export function listVersions(): Promise<ListVersionsResponse> {
   return call('/api/translations/versions');
 }
 
-export function publishVersion(body: { label?: string | null } = {}): Promise<{ id: string; versionNumber: number }> {
+export function publishVersion(
+  body: { label?: string | null } = {},
+): Promise<{ id: string; versionNumber: number }> {
   return call('/api/translations/versions/publish', { method: 'POST', body });
 }
 
@@ -317,19 +326,29 @@ export interface HistoryRow {
   previousValue: string | null;
   newValue: string | null;
   changedBy: string;
-  changeType: 'CREATE' | 'UPDATE' | 'DELETE' | 'IMPORT' | 'AI_GENERATED' | 'REVERT' | 'PUBLISH' | 'RESTORE';
+  changeType:
+    | 'CREATE'
+    | 'UPDATE'
+    | 'DELETE'
+    | 'IMPORT'
+    | 'AI_GENERATED'
+    | 'REVERT'
+    | 'PUBLISH'
+    | 'RESTORE';
   versionId: string | null;
 }
 
-export function listHistory(query: {
-  page?: number;
-  pageSize?: number;
-  keyId?: string;
-  languageCode?: string;
-  changeType?: HistoryRow['changeType'];
-  dateFrom?: string;
-  dateTo?: string;
-} = {}): Promise<{ rows: HistoryRow[]; total: number; page: number; pageSize: number }> {
+export function listHistory(
+  query: {
+    page?: number;
+    pageSize?: number;
+    keyId?: string;
+    languageCode?: string;
+    changeType?: HistoryRow['changeType'];
+    dateFrom?: string;
+    dateTo?: string;
+  } = {},
+): Promise<{ rows: HistoryRow[]; total: number; page: number; pageSize: number }> {
   return call('/api/translations/history', { query });
 }
 
@@ -394,35 +413,6 @@ export function reloadFromSource(): Promise<{
   return call('/api/translations/sync', { method: 'POST' });
 }
 
-// ─── Shared groups ───────────────────────────────────────────────────────────
-
-export function listSharedGroups(): Promise<{ groups: SharedGroupRow[] }> {
-  return call('/api/translations/shared/groups');
-}
-
-export function listSharedWithKeys(): Promise<{ groups: Array<{ id: string; name: string; description: string | null; keys: ApiKey[] }> }> {
-  return call('/api/translations/shared');
-}
-
-export function createGroup(body: { name: string; description?: string | null }): Promise<SharedGroupRow> {
-  return call('/api/translations/shared/groups', { method: 'POST', body });
-}
-
-export function patchGroup(
-  id: string,
-  body: { name?: string; description?: string | null },
-): Promise<SharedGroupRow> {
-  return call(`/api/translations/shared/groups/${id}`, { method: 'PATCH', body });
-}
-
-export function deleteGroup(id: string): Promise<{ ok: true }> {
-  return call(`/api/translations/shared/groups/${id}`, { method: 'DELETE' });
-}
-
-export function assignKeysToGroup(groupId: string, keyIds: string[]): Promise<unknown> {
-  return call(`/api/translations/shared/groups/${groupId}/keys`, { method: 'POST', body: { keyIds } });
-}
-
 // ─── Settings ────────────────────────────────────────────────────────────────
 
 export interface TranslationSettings {
@@ -439,12 +429,14 @@ export function getSettings(): Promise<TranslationSettings> {
   return call('/api/translations/settings');
 }
 
-export function updateSettings(body: Partial<{
-  appContext: string | null;
-  aiModel: string;
-  appPreviewUrl: string | null;
-  previewQueryParam: string;
-}>): Promise<TranslationSettings> {
+export function updateSettings(
+  body: Partial<{
+    appContext: string | null;
+    aiModel: string;
+    appPreviewUrl: string | null;
+    previewQueryParam: string;
+  }>,
+): Promise<TranslationSettings> {
   return call('/api/translations/settings', { method: 'PATCH', body });
 }
 
@@ -516,20 +508,6 @@ export interface AIBulkReviewBatch {
   items: AIBulkReviewItem[];
 }
 
-export interface AISharedCandidates {
-  batchId: string;
-  createdAt: string;
-  nearIdentical: Array<{ value: string; keyPaths: string[]; confidence: number }>;
-  semantic: Array<{ representative: string; keyPaths: string[]; confidence: number }>;
-}
-
-export interface AIMergePair {
-  incoming: string;
-  existing: string;
-  confidence: number;
-  rationale: string;
-}
-
 export interface AINamespaceSuggestion {
   namespace: string;
   confidence: number;
@@ -584,31 +562,8 @@ export function aiValidate(body: { keyId: string }): Promise<AIValidateResponse>
   return aiCall('/api/translations/ai/validate', { method: 'POST', body });
 }
 
-export function aiDetectShared(): Promise<{ batchId: string; jobId: string }> {
-  return aiCall('/api/translations/ai/detect-shared', { method: 'POST', body: {} });
-}
-
-export function aiMergeSuggest(body: {
-  incoming: Array<{ keyPath: string; value: string }>;
-}): Promise<{ pairs: AIMergePair[]; model: string }> {
-  return aiCall('/api/translations/ai/merge-suggest', { method: 'POST', body });
-}
-
 export function aiCheckPlaceholders(): Promise<{ batchId: string; jobId: string }> {
   return aiCall('/api/translations/ai/check-placeholders', { method: 'POST', body: {} });
-}
-
-export function aiCheckPlaceholdersLatest(): Promise<{
-  report: {
-    id: string;
-    checkType: string;
-    results: unknown;
-    summary: unknown;
-    ranAt: string;
-    ranBy: string | null;
-  } | null;
-}> {
-  return call('/api/translations/ai/check-placeholders');
 }
 
 export function aiCheckLengths(signal?: AbortSignal): Promise<{
@@ -621,24 +576,8 @@ export function aiCheckLengths(signal?: AbortSignal): Promise<{
     inferredUiType: string;
   }>;
   totalAnalyzed: number;
-  reportId: string;
 }> {
   return aiCall('/api/translations/ai/check-lengths', { method: 'POST', body: {}, signal });
-}
-
-export function aiCheckGlossary(): Promise<{
-  deviations: Array<{
-    term: string;
-    expected: string;
-    found: string;
-    severity: 'error' | 'warn';
-    keyPath: string;
-    lang: string;
-  }>;
-  totalEntries: number;
-  reportId: string;
-}> {
-  return aiCall('/api/translations/ai/check-glossary', { method: 'POST', body: {} });
 }
 
 export function aiCheckTone(lang: string): Promise<{ batchId: string; jobId: string }> {
@@ -646,6 +585,18 @@ export function aiCheckTone(lang: string): Promise<{ batchId: string; jobId: str
     method: 'POST',
     body: {},
   });
+}
+
+export interface ToneResult {
+  lang: string;
+  predominantTone: string;
+  outliers: Array<{ keyPath: string; detectedTone: string; suggestion: string }>;
+  ranAt: string;
+}
+
+/** Read the latest cached tone result for a lang (worker-written Redis cache). */
+export function getToneResult(lang: string): Promise<{ tone: ToneResult | null }> {
+  return call(`/api/translations/ai/check-tone/${encodeURIComponent(lang)}`);
 }
 
 export function aiRunAllChecks(): Promise<{ batchId: string; jobId: string }> {
@@ -691,10 +642,6 @@ export function aiApplyBulkReview(
   });
 }
 
-export function aiGetSharedCandidates(batchId: string): Promise<AISharedCandidates> {
-  return call(`/api/translations/ai/shared-candidates/${encodeURIComponent(batchId)}`);
-}
-
 // ─── Settings — Phase 4 helpers ──────────────────────────────────────────────
 
 export function rerunBootstrap(): Promise<{
@@ -705,111 +652,6 @@ export function rerunBootstrap(): Promise<{
   reset: boolean;
 }> {
   return call('/api/translations/settings/rerun-bootstrap', { method: 'POST', body: {} });
-}
-
-// ─── Glossary (Phase 4) ──────────────────────────────────────────────────────
-
-export interface GlossaryEntry {
-  id: string;
-  term: string;
-  description: string | null;
-  isMandatory: boolean;
-  translations: Record<string, string>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GlossaryBuildCandidate {
-  id: string;
-  term: string;
-  description: string;
-  translations: Record<string, string>;
-  occurrences: string[];
-}
-
-export interface GlossaryBuildBatch {
-  batchId: string;
-  createdAt: string;
-  createdBy: string;
-  candidates: GlossaryBuildCandidate[];
-}
-
-export function listGlossary(): Promise<{ entries: GlossaryEntry[] }> {
-  return call('/api/translations/glossary');
-}
-
-export function createGlossaryEntry(body: {
-  term: string;
-  description?: string | null;
-  isMandatory?: boolean;
-  translations?: Record<string, string>;
-}): Promise<GlossaryEntry> {
-  return call('/api/translations/glossary', { method: 'POST', body });
-}
-
-export function updateGlossaryEntry(
-  id: string,
-  body: Partial<{
-    term: string;
-    description: string | null;
-    isMandatory: boolean;
-    translations: Record<string, string>;
-  }>,
-): Promise<GlossaryEntry> {
-  return call(`/api/translations/glossary/${encodeURIComponent(id)}`, { method: 'PATCH', body });
-}
-
-export function deleteGlossaryEntry(id: string): Promise<{ ok: true }> {
-  return call(`/api/translations/glossary/${encodeURIComponent(id)}`, { method: 'DELETE' });
-}
-
-export function aiBuildGlossary(): Promise<{ batchId: string; jobId: string }> {
-  return aiCall('/api/translations/glossary/ai-build', { method: 'POST', body: {} });
-}
-
-export function getGlossaryBuildBatch(batchId: string): Promise<GlossaryBuildBatch> {
-  return call(`/api/translations/glossary/ai-build/${encodeURIComponent(batchId)}`);
-}
-
-export function applyGlossaryBuildBatch(
-  batchId: string,
-  approvedIds: string[],
-): Promise<{ applied: number; skipped: number }> {
-  return call(`/api/translations/glossary/ai-build/${encodeURIComponent(batchId)}`, {
-    method: 'POST',
-    body: { approvedIds },
-  });
-}
-
-// ─── AI Reports (Phase 4) ────────────────────────────────────────────────────
-
-export interface AIReportRow {
-  id: string;
-  checkType: string;
-  results: unknown;
-  summary: unknown;
-  ranAt: string;
-  ranBy: string | null;
-}
-
-export function listAIReports(): Promise<{ reports: AIReportRow[] }> {
-  return call('/api/translations/ai-reports');
-}
-
-export function getAIReport(id: string): Promise<AIReportRow> {
-  return call(`/api/translations/ai-reports/${encodeURIComponent(id)}`);
-}
-
-export function runAIReport(checkType: string): Promise<{
-  kind: 'async' | 'sync';
-  jobId?: string;
-  batchId?: string;
-  reportId?: string;
-}> {
-  return aiCall(`/api/translations/ai-reports/run/${encodeURIComponent(checkType)}`, {
-    method: 'POST',
-    body: {},
-  });
 }
 
 // ── Docs ────────────────────────────────────────────────────────────────────

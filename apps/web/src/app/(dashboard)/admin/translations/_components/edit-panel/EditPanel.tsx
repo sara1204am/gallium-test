@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { InputSwitch } from 'primereact/inputswitch';
 import { TabView, TabPanel } from 'primereact/tabview';
 import {
   AIConfigurationError,
-  aiCheckGlossary,
   aiCheckLengths,
   aiGenerateOne,
   aiSuggest,
@@ -37,9 +35,9 @@ import { KeyHistoryList } from './KeyHistoryList';
 import { FieldLabel, TextInput } from './EditPanelFields';
 import { ValueEditor } from './ValueEditor';
 
-// NOTE(integration): `KEY_PATH_REGEX` and `escapeRegex` are local copies. No
-// shared `_helpers.ts` exists yet under the module. When one is introduced and
-// exports these, import from there and delete the locals.
+// NOTE(integration): `KEY_PATH_REGEX` is a local copy. No shared `_helpers.ts`
+// exists yet under the module. When one is introduced and exports it, import
+// from there and delete the local.
 const KEY_PATH_REGEX = /^[a-zA-Z0-9._-]+$/;
 
 export interface EditPanelProps {
@@ -109,7 +107,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [keyPath, setKeyPath] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
-  const [isShared, setIsShared] = useState(false);
   const [values, setValues] = useState<Record<string, ValueDraft>>({});
   const [keyPathTaken, setKeyPathTaken] = useState(false);
   const [codeTaken, setCodeTaken] = useState(false);
@@ -126,11 +123,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [translateAllBusy, setTranslateAllBusy] = useState(false);
   const explainRef = useRef<ExplainKeyOverlayHandle>(null);
 
-  // Phase 4 — preview iframe + glossary deviation warnings.
+  // Phase 4 — preview iframe.
   const [previewLang, setPreviewLang] = useState<string | null>(null);
-  const [glossaryByLang, setGlossaryByLang] = useState<
-    Record<string, Array<{ term: string; expected: string; found: string }>>
-  >({});
   const [settings, setSettings] = useState<{
     appPreviewUrl: string | null;
     previewQueryParam: string;
@@ -163,28 +157,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     return () => window.removeEventListener('keydown', block, true);
   }, [translateAllBusy]);
 
-  // Debounced glossary check on textarea blur for the current active lang.
-  // We re-run it lazily on each handleSave too (see runGlossaryCheck below).
-  const runGlossaryCheck = useCallback(async () => {
-    if (isNew) return;
-    try {
-      const res = await aiCheckGlossary();
-      // Filter to the active key only.
-      const byLang: Record<string, Array<{ term: string; expected: string; found: string }>> = {};
-      for (const d of res.deviations) {
-        // The sync endpoint scans the whole corpus, but we only need entries
-        // matching this key's path. Defer to keyData?.keyPath comparison.
-        if (!keyData || d.keyPath !== keyData.keyPath) continue;
-        const list = byLang[d.lang] ?? [];
-        list.push({ term: d.term, expected: d.expected, found: d.found });
-        byLang[d.lang] = list;
-      }
-      setGlossaryByLang(byLang);
-    } catch {
-      // Swallow — AI may be unconfigured, glossary empty, etc.
-    }
-  }, [isNew, keyData]);
-
   const setLangAi = (lang: string, patch: Partial<LangAiState>) =>
     setAiByLang((s) => ({ ...s, [lang]: { ...(s[lang] ?? emptyAiState), ...patch } }));
 
@@ -203,7 +175,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       setKeyPath('');
       setCode('');
       setDescription('');
-      setIsShared(false);
       setValues(empty);
       setKeyPathTaken(false);
       setCodeTaken(false);
@@ -229,7 +200,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         setKeyPath(k.keyPath);
         setCode(k.code);
         setDescription(k.description ?? '');
-        setIsShared(k.isShared);
         const next: Record<string, ValueDraft> = {};
         for (const l of languages) next[l.code] = toValueDraft(k.values[l.code]);
         setValues(next);
@@ -304,7 +274,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         keyPath,
         code: code || undefined,
         description: description || null,
-        isShared,
         values: valuesPayload,
       };
       let saved: ApiKey;
@@ -328,9 +297,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
         return;
       }
       push({ id: saved.id, keyPath: saved.keyPath, status: saved.status });
-      // Fire-and-forget glossary check after save so deviations show up on
-      // the next render of the panel (also visible from the AI Reports tab).
-      void runGlossaryCheck();
       onSaved();
       onClose();
     } catch (e) {
@@ -352,14 +318,12 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     values,
     code,
     description,
-    isShared,
     isNew,
     keyData,
     push,
     onSaved,
     onClose,
     toastRef,
-    runGlossaryCheck,
     tToasts,
     tErrors,
   ]);
@@ -597,23 +561,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
     if (!en || !text) return false;
     const placeholders = (s: string) => (s.match(/\{[^}]+\}/g) ?? []).sort();
     return JSON.stringify(placeholders(en)) !== JSON.stringify(placeholders(text));
-  };
-
-  const applyGlossary = (lang: string, dev: { term: string; expected: string; found: string }) => {
-    setValues((vs) => {
-      const cur = vs[lang];
-      if (!cur) return vs;
-      const next = cur.value.replace(new RegExp(escapeRegex(dev.found), 'gi'), dev.expected);
-      return { ...vs, [lang]: { ...cur, value: next } };
-    });
-    dismissGlossary(lang, dev);
-  };
-
-  const dismissGlossary = (lang: string, dev: { term: string }) => {
-    setGlossaryByLang((g) => ({
-      ...g,
-      [lang]: (g[lang] ?? []).filter((x) => x.term !== dev.term),
-    }));
   };
 
   // Keyboard shortcut: Cmd/Ctrl+S to save.
@@ -913,15 +860,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         />
                       )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--tm-text-2)' }}>
-                      {t('sharedBadge')}
-                    </span>
-                    <InputSwitch
-                      checked={isShared}
-                      onChange={(e) => setIsShared(Boolean(e.value))}
-                    />
-                  </div>
                 </section>
 
                 {/* Context breadcrumb */}
@@ -1144,7 +1082,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         suggesting={aiState.suggesting}
                         suggestions={aiState.suggestions}
                         selectedTone={aiState.selectedTone}
-                        glossaryDeviations={glossaryByLang[lang.code] ?? []}
                         aiEnabled={!isNew && Boolean(keyData)}
                         valueAriaLabel={t('valueAria', { lang: lang.name })}
                         valuePlaceholder={t('valuePlaceholder', { lang: lang.name })}
@@ -1157,8 +1094,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         onPickSuggestion={(tone, variant) =>
                           onPickSuggestion(lang.code, tone, variant)
                         }
-                        onApplyGlossary={(dev) => applyGlossary(lang.code, dev)}
-                        onDismissGlossary={(dev) => dismissGlossary(lang.code, dev)}
                       />
                     );
                   })}
@@ -1275,7 +1210,3 @@ const errTextStyle = {
   alignItems: 'center',
   gap: 5,
 } as const;
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}

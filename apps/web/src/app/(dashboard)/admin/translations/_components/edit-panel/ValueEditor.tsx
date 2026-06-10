@@ -6,11 +6,10 @@
  *
  * Presentational + thin: all AI calls, value mutation, and validation live in
  * the parent `EditPanel`, which passes handlers down. Behaviour (generate /
- * suggestions gating, placeholder-mismatch warning, length ratio, glossary
- * deviations, EN reference) is preserved 1:1 from the original inline block.
+ * suggestions gating, placeholder-mismatch warning, length ratio, EN
+ * reference) is preserved 1:1 from the original inline block.
  */
 import type { CSSProperties } from 'react';
-import { Message } from 'primereact/message';
 import { InputTextarea } from 'primereact/inputtextarea';
 import type { AISuggestResponse, AISuggestVariant } from '@/lib/api/translations';
 import { Btn, AIBadge, StatusTag, Icon } from '../ui';
@@ -41,7 +40,6 @@ export interface ValueEditorProps {
   suggesting: boolean;
   suggestions: AISuggestResponse | null;
   selectedTone: Tone | null;
-  glossaryDeviations: Array<{ term: string; expected: string; found: string }>;
   /** True once the key exists server-side (AI affordances require it). */
   aiEnabled: boolean;
   valueAriaLabel: string;
@@ -51,8 +49,6 @@ export interface ValueEditorProps {
   onGenerate: () => void;
   onSuggestions: () => void;
   onPickSuggestion: (tone: Tone, variant: AISuggestVariant) => void;
-  onApplyGlossary: (dev: { term: string; expected: string; found: string }) => void;
-  onDismissGlossary: (dev: { term: string; expected: string; found: string }) => void;
 }
 
 const metaText: CSSProperties = { fontSize: 11.5, color: 'var(--tm-text-3)' };
@@ -70,7 +66,6 @@ export function ValueEditor({
   suggesting,
   suggestions,
   selectedTone,
-  glossaryDeviations,
   aiEnabled,
   valueAriaLabel,
   valuePlaceholder,
@@ -79,8 +74,6 @@ export function ValueEditor({
   onGenerate,
   onSuggestions,
   onPickSuggestion,
-  onApplyGlossary,
-  onDismissGlossary,
 }: ValueEditorProps) {
   return (
     <div style={{ padding: '14px 0 0' }}>
@@ -179,59 +172,6 @@ export function ValueEditor({
           </>
         )}
       </div>
-
-      {/* glossary deviations */}
-      {!lang.isBase && glossaryDeviations.length > 0 && (
-        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {glossaryDeviations.map((dev) => (
-            <Message
-              key={`${dev.term}-${dev.found}`}
-              severity="warn"
-              content={
-                <div style={{ fontSize: 12, lineHeight: 1.4 }}>
-                  This translation uses <strong>&quot;{dev.found}&quot;</strong> but the glossary
-                  defines <strong>&quot;{dev.expected}&quot;</strong> for{' '}
-                  <strong>&quot;{dev.term}&quot;</strong>.
-                  <span style={{ display: 'inline-flex', gap: 6, marginLeft: 10 }}>
-                    <button
-                      type="button"
-                      onClick={() => onApplyGlossary(dev)}
-                      style={{
-                        fontSize: 11,
-                        padding: '2px 7px',
-                        border: '1px solid var(--tm-warning)',
-                        background: 'var(--tm-surface)',
-                        color: 'var(--tm-warning)',
-                        borderRadius: 4,
-                        cursor: 'pointer',
-                        fontFamily: 'var(--tm-font)',
-                      }}
-                    >
-                      Apply
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDismissGlossary(dev)}
-                      style={{
-                        fontSize: 11,
-                        padding: '2px 7px',
-                        border: '1px solid var(--tm-border)',
-                        background: 'var(--tm-surface)',
-                        color: 'var(--tm-text-2)',
-                        borderRadius: 4,
-                        cursor: 'pointer',
-                        fontFamily: 'var(--tm-font)',
-                      }}
-                    >
-                      Keep mine
-                    </button>
-                  </span>
-                </div>
-              }
-            />
-          ))}
-        </div>
-      )}
 
       {/* suggestions panel */}
       {!lang.isBase && suggestions && (

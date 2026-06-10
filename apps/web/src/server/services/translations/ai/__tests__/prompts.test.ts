@@ -33,28 +33,6 @@ describe('prompts', () => {
     expect(result.system).toContain('NGO aid platform');
   });
 
-  it('translatePrompt includes glossary entries', () => {
-    const result = translatePrompt({
-      ...BASE_INPUT,
-      glossary: [
-        { term: 'beneficiary', translation: 'beneficiario', isMandatory: true },
-      ],
-    });
-    expect(result.system).toContain('MANDATORY');
-    expect(result.system).toContain('"beneficiary" → "beneficiario"');
-  });
-
-  it('translatePrompt handles optional glossary entries', () => {
-    const result = translatePrompt({
-      ...BASE_INPUT,
-      glossary: [
-        { term: 'office', translation: 'oficina', isMandatory: false },
-      ],
-    });
-    expect(result.system).toContain('RECOMMENDED');
-    expect(result.system).not.toContain('MANDATORY');
-  });
-
   it('suggestionsPrompt returns three-tone schema', () => {
     const result = suggestionsPrompt(BASE_INPUT);
     expect(result.system).toContain('formal');

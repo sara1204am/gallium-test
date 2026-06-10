@@ -208,7 +208,6 @@ export function KeyTable({
                 onClick={() => onEdit(row.id)}
               >
                 <KeyPathDisplay keyPath={row.keyPath} />
-                {row.isShared && <StatusTag status="Shared" small />}
                 {row.description && (
                   <span title={row.description} style={{ cursor: 'help', display: 'inline-flex' }}>
                     <Icon name="info" size={12} color="var(--tm-text-3)" />
