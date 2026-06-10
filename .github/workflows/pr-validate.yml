@@ -72,6 +72,9 @@ jobs:
           REDIS_URL: 'redis://localhost:6379'
           JWT_SECRET: 'ci-build-only-secret'
           NEXT_TELEMETRY_DISABLED: '1'
+          # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
+          # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.
+          NODE_OPTIONS: '--max-old-space-size=6144'
       - name: Build worker
         working-directory: apps/worker
         run: pnpm build
