@@ -8,6 +8,7 @@ import {
   type CanvasState,
   type SignatureArea,
 } from '@ga10/shared';
+import { getReportSettings } from '@/server/reports/settings/get-settings';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -69,10 +70,15 @@ export const GET = withAuth<{ generatedReportId: string }>(async ({ params, clai
   const provider = signatureRow?.provider ?? 'native';
   const signed = status === 'signed';
 
+  // Drives whether the inline panel locks the signer name to the logged-in user
+  // ('locked') or lets them edit it ('open').
+  const { signerNameMode } = await getReportSettings();
+
   return json({
     status,
     signed,
     provider,
     area,
+    signerNameMode,
   });
 }, { csrf: false });

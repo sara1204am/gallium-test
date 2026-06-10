@@ -10,6 +10,7 @@ import { prisma } from '../prisma';
 import { putFile } from '../storage';
 import { renderCanvasDocx } from './report-docx-renderer';
 import { signGeneratedReportPdf } from './sign-report-pki';
+import { getReportSettings } from '../reports/settings';
 
 // Mirrors ReportJobData from apps/web/src/server/queues/report-generate.queue.ts.
 // Kept local so the worker has no cross-app import path dependency.
@@ -38,6 +39,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
     const channel = `user:${userId}`;
 
     try {
+      const settings = await getReportSettings();
       await prisma.generatedReport.update({
         where: { id: generatedReportId },
         data: { status: 'processing' },
@@ -102,7 +104,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
         // Render on the shared (warm) Chromium — a fresh page per job, no
         // per-job browser launch (see ../chromium).
         fileBuffer = await withPage(async (page) => {
-          await page.setContent(html, { waitUntil: 'load' });
+          await page.setContent(html, { waitUntil: 'load', timeout: settings.jobTimeoutMs });
           await job.updateProgress(60);
 
           // Size the PDF page to the canvas page in PX so the rendered HTML
@@ -119,6 +121,7 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
             width: `${pageBox.width}px`,
             height: `${pageBox.height}px`,
             printBackground: true,
+            timeout: settings.jobTimeoutMs,
           });
           return Buffer.from(pdfBuffer);
         });

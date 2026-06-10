@@ -84,6 +84,10 @@ export function InlineSignPanel({
   // The signer name drives BOTH the typed-signature image and the `signerName`
   // sent to the server (the endpoint requires a non-empty name).
   const [name, setName] = useState(signerName ?? '');
+  // 'locked' (default) = name is the logged-in user, read-only; 'open' = editable.
+  // Resolved from the signature status endpoint (reports settings). Defaults to
+  // 'locked' until known, and on the initialArea fast-path (which skips the GET).
+  const [signerNameMode, setSignerNameMode] = useState<'locked' | 'open'>('locked');
 
   const pageCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -96,6 +100,8 @@ export function InlineSignPanel({
   const sessionName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.username || user.email
     : '';
+  // Prefill the session name as the default. In 'open' mode this is only a
+  // starting value the user can override; in 'locked' mode it is the final value.
   useEffect(() => {
     if (sessionName) setName(sessionName);
   }, [sessionName]);
@@ -110,8 +116,13 @@ export function InlineSignPanel({
       try {
         const res = await fetch(`/api/reports/signature/${generatedReportId}`);
         if (!res.ok) throw new Error(`status ${res.status}`);
-        const s = (await res.json()) as { area: SignatureArea | null; signed?: boolean };
+        const s = (await res.json()) as {
+          area: SignatureArea | null;
+          signed?: boolean;
+          signerNameMode?: 'locked' | 'open';
+        };
         if (cancelled) return;
+        if (s.signerNameMode) setSignerNameMode(s.signerNameMode);
         if (s.signed) return setStatus('signed');
         if (!s.area) return setStatus('noField');
         setArea(s.area);
@@ -362,14 +373,26 @@ export function InlineSignPanel({
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-gray-600">{t('signerNameLabel')}</span>
               <div className="relative">
-                <input
-                  value={name}
-                  readOnly
-                  disabled
-                  placeholder={t('typedPlaceholder')}
-                  className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 pr-9 text-sm text-gray-600 outline-none placeholder:text-gray-400"
-                />
-                <i className="pi pi-lock pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400" />
+                {signerNameMode === 'open' ? (
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={200}
+                    placeholder={t('typedPlaceholder')}
+                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-blue-500 placeholder:text-gray-400"
+                  />
+                ) : (
+                  <>
+                    <input
+                      value={name}
+                      readOnly
+                      disabled
+                      placeholder={t('typedPlaceholder')}
+                      className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 pr-9 text-sm text-gray-600 outline-none placeholder:text-gray-400"
+                    />
+                    <i className="pi pi-lock pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400" />
+                  </>
+                )}
               </div>
             </label>
 

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const ttl = vi.hoisted(() => ({ value: 300 }));
-vi.mock('@/server/env', () => ({ get env() { return { REPORT_CACHE_TTL: ttl.value }; } }));
+vi.mock('./settings/get-settings', () => ({
+  getReportSettings: vi.fn(async () => ({ cacheTtlSeconds: ttl.value })),
+}));
 
 import {
   reportCacheKey,
@@ -50,7 +52,7 @@ describe('readReportCache', () => {
 
   it('does nothing when the cache is disabled (TTL 0)', async () => {
     ttl.value = 0;
-    expect(reportCacheEnabled()).toBe(false);
+    expect(await reportCacheEnabled()).toBe(false);
     const r = fakeRedis();
     expect(await readReportCache(r as never, 'k')).toBeNull();
     expect(r.incr).not.toHaveBeenCalled();
@@ -58,16 +60,16 @@ describe('readReportCache', () => {
 });
 
 describe('writeReportCache', () => {
-  it('SETs with the configured TTL', () => {
+  it('SETs with the configured TTL', async () => {
     const r = fakeRedis();
-    writeReportCache(r as never, 'k', { generatedReportId: 'g1', hash: 'h1' });
+    await writeReportCache(r as never, 'k', { generatedReportId: 'g1', hash: 'h1' });
     expect(r.set).toHaveBeenCalledWith('k', JSON.stringify({ generatedReportId: 'g1', hash: 'h1' }), 'EX', 300);
   });
 
-  it('is a no-op when disabled', () => {
+  it('is a no-op when disabled', async () => {
     ttl.value = 0;
     const r = fakeRedis();
-    writeReportCache(r as never, 'k', { generatedReportId: 'g1', hash: null });
+    await writeReportCache(r as never, 'k', { generatedReportId: 'g1', hash: null });
     expect(r.set).not.toHaveBeenCalled();
   });
 });

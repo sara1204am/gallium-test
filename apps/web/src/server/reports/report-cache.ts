@@ -6,7 +6,7 @@
 // so we skip re-rendering. Hit/miss counters feed the queue monitor (C-7).
 import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
-import { env } from '@/server/env';
+import { getReportSettings } from './settings/get-settings';
 
 const HITS_KEY = 'rptc:stats:hits';
 const MISSES_KEY = 'rptc:stats:misses';
@@ -16,8 +16,13 @@ export interface CachedReport {
   hash: string | null;
 }
 
-export function reportCacheEnabled(): boolean {
-  return env.REPORT_CACHE_TTL > 0;
+/** Cache TTL (seconds) from the reports settings. 0 disables the cache. */
+async function reportCacheTtl(): Promise<number> {
+  return (await getReportSettings()).cacheTtlSeconds;
+}
+
+export async function reportCacheEnabled(): Promise<boolean> {
+  return (await reportCacheTtl()) > 0;
 }
 
 export function reportCacheKey(parts: {
@@ -35,7 +40,7 @@ export function reportCacheKey(parts: {
 
 /** Read a cached report. Records a hit on success, a miss otherwise. */
 export async function readReportCache(redis: Redis, key: string): Promise<CachedReport | null> {
-  if (!reportCacheEnabled()) return null;
+  if (!(await reportCacheEnabled())) return null;
   // Fully defensive: a down or misconfigured Redis must degrade to a cache miss,
   // never throw into the request path.
   try {
@@ -51,11 +56,12 @@ export async function readReportCache(redis: Redis, key: string): Promise<Cached
   return null;
 }
 
-/** Store a freshly generated report result under `key` for REPORT_CACHE_TTL seconds. */
-export function writeReportCache(redis: Redis, key: string, value: CachedReport): void {
-  if (!reportCacheEnabled()) return;
+/** Store a freshly generated report result under `key` for the configured TTL. */
+export async function writeReportCache(redis: Redis, key: string, value: CachedReport): Promise<void> {
+  const ttl = await reportCacheTtl();
+  if (ttl <= 0) return;
   try {
-    void redis.set(key, JSON.stringify(value), 'EX', env.REPORT_CACHE_TTL).catch(() => {});
+    void redis.set(key, JSON.stringify(value), 'EX', ttl).catch(() => {});
   } catch {
     // Redis unavailable — caching is best-effort.
   }

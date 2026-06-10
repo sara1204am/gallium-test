@@ -48,6 +48,12 @@ export function requirePkiAdmin(auth: ReportAuth): Promise<void> {
   return require(auth, 'report:pki', 'admin');
 }
 
+/** `report:settings` admin — reports-module settings card (PKI identity, signing,
+ * generation, retention). */
+export function requireReportSettingsAdmin(auth: ReportAuth): Promise<void> {
+  return require(auth, 'report:settings', 'admin');
+}
+
 /** `datasource:*` admin — datasource management. */
 export function requireDatasourceAdmin(auth: ReportAuth): Promise<void> {
   return require(auth, 'datasource:*', 'admin');

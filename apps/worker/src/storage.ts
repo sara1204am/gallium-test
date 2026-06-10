@@ -4,6 +4,7 @@
 // AbortMultipartUpload. Presign/put still live in apps/web.
 import {
   AbortMultipartUploadCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -42,6 +43,11 @@ export async function objectExists(key: string): Promise<boolean> {
     if (name === 'NotFound' || name === 'NoSuchKey' || status === 404) return false;
     throw err;
   }
+}
+
+/** Delete an object. Idempotent — S3/MinIO returns success even if absent. */
+export async function deleteFile(key: string): Promise<void> {
+  await s3.send(new DeleteObjectCommand({ Bucket: env.MINIO_BUCKET, Key: key }));
 }
 
 /** Abort an in-progress multipart upload, releasing any uploaded parts. */

@@ -4,6 +4,7 @@ import {
   type SigningCert,
   type PkiCertStore,
 } from '@ga10/shared/reports/pki/cert';
+import { getReportSettings } from '../settings/get-settings';
 
 // Cert generation/parsing logic lives in @ga10/shared (shared with the worker).
 // This thin adapter wires the shared resolver to the web app's Prisma client.
@@ -36,7 +37,12 @@ const store: PkiCertStore = {
   },
 };
 
-/** Resolve the org signing cert (env P12 in prod, persisted self-signed in dev). */
-export function resolveSigningCert(): Promise<SigningCert> {
-  return resolveSigningCertShared(store);
+/** Resolve the org signing cert (env P12 in prod, persisted self-signed in dev).
+ * Org name + country for the cert subject come from the report settings. */
+export async function resolveSigningCert(): Promise<SigningCert> {
+  const settings = await getReportSettings();
+  return resolveSigningCertShared(store, {
+    orgName: settings.pkiOrgName,
+    country: settings.pkiCountry,
+  });
 }

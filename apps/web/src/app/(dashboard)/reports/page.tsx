@@ -4,11 +4,14 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
+import { useSession } from '@/hooks/useSession';
 
 const WizardModal = dynamic(() => import('@/components/reports/wizard/WizardModal'), { ssr: false });
 
 export default function ReportsHubPage() {
   const t = useTranslations('reports.hub');
+  const { user } = useSession();
+  const isAdmin = user?.roles?.includes('admin') ?? false;
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const cards = [
@@ -17,6 +20,11 @@ export default function ReportsHubPage() {
     { href: '/reports/broadcasting',  icon: 'pi-send',        label: t('broadcasting'),  desc: t('broadcastingDesc') },
     { href: '/reports/generated',     icon: 'pi-history',     label: t('generated'),     desc: t('generatedDesc') },
     { href: '/reports/marketplace',   icon: 'pi-th-large',    label: t('marketplace'),   desc: t('marketplaceDesc') },
+  ];
+
+  // Admin-only tools (the API routes also enforce `report:settings` admin).
+  const adminCards = [
+    { href: '/reports/admin/settings', icon: 'pi-cog', label: t('settings'), desc: t('settingsDesc') },
   ];
 
   return (
@@ -76,6 +84,29 @@ export default function ReportsHubPage() {
           </Link>
         ))}
       </div>
+
+      {/* ── Admin section (admins only) ───────────────────────────────────── */}
+      {isAdmin && (
+        <>
+          <h2 style={styles.sectionTitle}>{t('adminSection')}</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {adminCards.map((card) => (
+              <Link key={card.href} href={card.href} className="reports-hub-card group">
+                <div className="reports-hub-card__icon">
+                  <span className={`pi ${card.icon}`} />
+                </div>
+                <div className="reports-hub-card__content">
+                  <p className="reports-hub-card__title">{card.label}</p>
+                  <p className="reports-hub-card__desc">{card.desc}</p>
+                </div>
+                <div className="reports-hub-card__arrow">
+                  <span className="pi pi-arrow-right" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
 
       {/* ── Wizard modal ──────────────────────────────────────────────────── */}
       <WizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
@@ -247,4 +278,5 @@ const styles: Record<string, React.CSSProperties> = {
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
+  sectionTitle: { margin: '32px 0 16px', fontSize: 16, fontWeight: 600, color: 'var(--color-muted)' },
 };

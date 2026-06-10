@@ -123,6 +123,7 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin',  'report:public',      'admin'],
   ['role:admin',  'report:pki',         'admin'],
   ['role:admin',  'report:apikey',      'admin'],
+  ['role:admin',  'report:settings',    'admin'],
   ['role:admin',  'datasource:*',       'admin'],
 
   // viewer
@@ -3170,6 +3171,36 @@ async function seedAlerts() {
   console.log(`  ✓ Seeded ${ALERT_TEMPLATES.length} alert templates, ${ALERT_USERS.length} staff, ${COUNT} random alerts`);
 }
 
+// Reports module global settings (singleton). Seeds the current env-driven values
+// as the editable defaults so behavior is unchanged until an admin edits the card.
+// Idempotent: a fixed id + upsert. `update` only touches updatedAt so re-seeding
+// never clobbers values an admin already changed in the UI.
+const REPORT_SETTINGS_ID = 'seed-report-settings-0000000000';
+
+function envInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+async function seedReportSettings() {
+  await prisma.reportSettings.upsert({
+    where: { id: REPORT_SETTINGS_ID },
+    update: {},
+    create: {
+      id: REPORT_SETTINGS_ID,
+      pkiOrgName: process.env.PKI_ORG_NAME?.trim() || 'Gallium-10',
+      pkiCountry: (process.env.PKI_COUNTRY?.trim() || 'BO').toUpperCase().slice(0, 2),
+      signerNameMode: 'locked',
+      defaultSignReason: null,
+      cacheTtlSeconds: envInt('REPORT_CACHE_TTL', 300),
+      jobTimeoutMs: envInt('REPORT_JOB_TIMEOUT_MS', 120000),
+      maxJobRetries: envInt('MAX_JOB_RETRIES', 3),
+      retentionDays: 0,
+    },
+  });
+}
+
 async function main() {
   if (process.argv.includes('--beneficiary-only')) {
     await seedHQOffice();
@@ -3219,6 +3250,7 @@ async function main() {
   // oficina). Idempotent (upsert by slug):
   //   `pnpm --filter @ga10/web run db:seed -- --reports-only`.
   if (process.argv.includes('--reports-only')) {
+    await seedReportSettings();
     await seedReportTemplates();
     return;
   }
@@ -3235,6 +3267,7 @@ async function main() {
   await seedAiCapabilities();
   await seedSystemViews(prisma);
   await seedFormEngine();
+  await seedReportSettings();
   await seedReportTemplates();
   await seedLibrary();
   await seedAlerts();

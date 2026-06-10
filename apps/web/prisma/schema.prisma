@@ -2772,6 +2772,46 @@ model ReportDocumentImport {
   @@map("report_document_import")
 }
 
+// Global, single-row configuration for the reports module. Replaces a handful of
+// process.env values (PKI_ORG_NAME, PKI_COUNTRY, REPORT_CACHE_TTL,
+// REPORT_JOB_TIMEOUT_MS, MAX_JOB_RETRIES) with DB-backed, editable settings so an
+// admin can change them without a redeploy. Seeded from those env values on first
+// run (see seed.ts). Enforced as a singleton by the service/seed via a fixed id;
+// callers read it with `findFirst()` and fall back to env defaults if absent.
+// Secrets (PKI_PASSPHRASE, SIGNING_P12_*) intentionally stay in env, never here.
+model ReportSettings {
+  id String @id @default(uuid()) @db.VarChar(50)
+
+  // ── PKI / certificado de firma ──
+  // Embedded in the X.509 subject (O=, C=) of newly generated signing certs and
+  // in the visible signature appearance. Changing orgName/country only affects
+  // certs issued afterwards — existing certs keep their baked-in subject.
+  pkiOrgName String @default("Gallium-10") @map("pki_org_name") @db.VarChar(200)
+  pkiCountry String @default("BO") @map("pki_country") @db.VarChar(2)
+
+  // ── Firma ──
+  // 'locked' → el nombre del firmante es el del usuario logueado (solo lectura).
+  // 'open'   → el firmante puede editar el nombre mostrado en la firma.
+  signerNameMode    String  @default("locked") @map("signer_name_mode") @db.VarChar(10)
+  defaultSignReason String? @map("default_sign_reason") @db.VarChar(200)
+
+  // ── Generación ──
+  cacheTtlSeconds Int @default(300) @map("cache_ttl_seconds")
+  jobTimeoutMs    Int @default(120000) @map("job_timeout_ms")
+  maxJobRetries   Int @default(3) @map("max_job_retries")
+
+  // ── Retención ──
+  // Días para conservar un GeneratedReport antes de la limpieza automática.
+  // 0 = conservar indefinidamente (sin limpieza).
+  retentionDays Int @default(0) @map("retention_days")
+
+  updatedBy String?  @map("updated_by") @db.VarChar(50)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+
+  @@map("report_settings")
+}
+
 model PkiCertificate {
   id                  String   @id @default(uuid()) @db.VarChar(50)
   type                String   @db.VarChar(20)

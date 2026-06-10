@@ -82,6 +82,14 @@ export interface SignPdfOptions {
   /** Embedded in the signature contact info (`userId:<id>`). */
   userId: string;
   reason?: string;
+  /** ISO-3166 alpha-2 country, shown as the signature `location` (where signed).
+   * Falls back to env, then omitted. The organization is carried by the cert
+   * subject (O=) and common name, not by this appearance field. */
+  country?: string;
+  /** Human signer name shown as the signature `/Name` (visible in the viewer's
+   * signature properties). The cert (issued by the organization) stays the
+   * authority; this only labels who signed. Falls back to the cert common name. */
+  signerName?: string;
 }
 
 export interface SignPdfResult {
@@ -101,6 +109,10 @@ export async function signPdf(
   options: SignPdfOptions,
 ): Promise<SignPdfResult> {
   const { userId, reason = 'Report certification' } = options;
+  // PAdES `location` = where the signing happened → the country code.
+  const location = (options.country?.trim() || process.env.PKI_COUNTRY?.trim() || '').toUpperCase();
+  // `/Name` = who signed (the person). Falls back to the org cert common name.
+  const signerName = options.signerName?.trim() || cert.commonName;
 
   const pdfDoc = await PDFDocument.load(pdfBuffer);
   const pages = pdfDoc.getPages();
@@ -111,8 +123,8 @@ export async function signPdf(
     pdfPage: lastPage,
     reason,
     contactInfo: `userId:${userId}`,
-    name: cert.commonName,
-    location: process.env.PKI_ORG_NAME ?? 'Gallium-10',
+    name: signerName,
+    location,
     subFilter: SUBFILTER_ADOBE_PKCS7_DETACHED,
     signatureLength: 8192,
   });

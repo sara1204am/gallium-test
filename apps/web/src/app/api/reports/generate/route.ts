@@ -14,6 +14,7 @@ import { resolveTemplateData } from '@/server/reports/resolve-template-data';
 import { loadGenerationSource } from '@/server/reports/load-generation-source';
 import { resolveCanvasForRender } from '@/server/reports/engine/resolve-canvas';
 import { readReportCache, writeReportCache, reportCacheKey } from '@/server/reports/report-cache';
+import { getReportSettings } from '@/server/reports/settings/get-settings';
 import type { SystemContext } from '@/server/reports/formula/functions';
 import { reportGenerateQueue } from '@/server/queues/report-generate.queue';
 import { storage } from '@/server/storage/storage';
@@ -267,7 +268,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       });
 
       // Cache the result so an identical request within the TTL skips rendering.
-      if (cacheKey) writeReportCache(redis, cacheKey, { generatedReportId: generatedReport.id, hash });
+      if (cacheKey) await writeReportCache(redis, cacheKey, { generatedReportId: generatedReport.id, hash });
 
       return json({ generatedReportId: generatedReport.id, hash, engine: 'frontend' });
     } catch (err) {
@@ -280,18 +281,25 @@ export const POST = withAuth(async ({ req, claims }) => {
     }
   }
 
-  const job = await reportGenerateQueue.add('generate', {
-    generatedReportId: generatedReport.id,
-    templateId,
-    resolvedData,
-    output,
-    engine: requestedEngine,
-    userId: claims.sub,
-    canvas: renderCanvas,
-    // Sign to match the rendered version (snapshot or owner draft), not a since-edited draft.
-    requiresSignature: src.requiresSignature,
-    signatureReason: src.signatureReason,
-  });
+  // Retry count comes from the editable reports settings (overrides the queue's
+  // env-seeded default) so an admin can tune it without a redeploy.
+  const { maxJobRetries } = await getReportSettings();
+  const job = await reportGenerateQueue.add(
+    'generate',
+    {
+      generatedReportId: generatedReport.id,
+      templateId,
+      resolvedData,
+      output,
+      engine: requestedEngine,
+      userId: claims.sub,
+      canvas: renderCanvas,
+      // Sign to match the rendered version (snapshot or owner draft), not a since-edited draft.
+      requiresSignature: src.requiresSignature,
+      signatureReason: src.signatureReason,
+    },
+    { attempts: maxJobRetries },
+  );
 
   await prisma.generatedReport.update({
     where: { id: generatedReport.id },

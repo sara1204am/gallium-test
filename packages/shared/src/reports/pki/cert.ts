@@ -42,15 +42,32 @@ export interface PkiCertStore {
   }): Promise<void>;
 }
 
-function orgName(): string {
-  return process.env.PKI_ORG_NAME ?? 'Gallium-10';
+/** Organization / country for the cert subject. Resolution order: explicit
+ * override (from the DB-backed report settings) → env → built-in default. */
+export interface OrgIdentity {
+  orgName?: string;
+  /** ISO-3166 alpha-2; emitted as the subject `C=` field when present. */
+  country?: string;
+}
+
+function resolveOrgName(override?: string): string {
+  return override?.trim() || process.env.PKI_ORG_NAME?.trim() || 'Gallium-10';
+}
+
+function resolveCountry(override?: string): string | undefined {
+  const c = (override ?? process.env.PKI_COUNTRY)?.trim();
+  return c ? c.toUpperCase().slice(0, 2) : undefined;
 }
 
 /**
  * Generate a self-signed RSA-2048 signing certificate bundled as a P12 (3DES, 5y validity).
  * Used for the dev fallback when no organization P12 is provided via env.
  */
-export function generateSelfSignedP12(commonName: string, passphrase: string): SigningCert {
+export function generateSelfSignedP12(
+  commonName: string,
+  passphrase: string,
+  identity: OrgIdentity = {},
+): SigningCert {
   const keyPair = forge.pki.rsa.generateKeyPair({ bits: 2048 });
 
   const cert = forge.pki.createCertificate();
@@ -62,9 +79,11 @@ export function generateSelfSignedP12(commonName: string, passphrase: string): S
   cert.validity.notBefore = now;
   cert.validity.notAfter = new Date(now.getTime() + FIVE_YEARS_MS);
 
+  const country = resolveCountry(identity.country);
   const attrs = [
     { name: 'commonName', value: commonName },
-    { name: 'organizationName', value: orgName() },
+    { name: 'organizationName', value: resolveOrgName(identity.orgName) },
+    ...(country ? [{ name: 'countryName', value: country }] : []),
   ];
   cert.setSubject(attrs);
   cert.setIssuer(attrs);
@@ -108,7 +127,10 @@ export function readP12Meta(
  * - Development: reuse the persisted self-signed `org-signing` cert via `store`,
  *   or generate and persist one (encrypted with `PKI_PASSPHRASE`) on first use.
  */
-export async function resolveSigningCert(store: PkiCertStore): Promise<SigningCert> {
+export async function resolveSigningCert(
+  store: PkiCertStore,
+  identity: OrgIdentity = {},
+): Promise<SigningCert> {
   const envP12 = process.env.SIGNING_P12_BASE64;
   if (envP12) {
     const p12 = Buffer.from(envP12, 'base64');
@@ -136,7 +158,11 @@ export async function resolveSigningCert(store: PkiCertStore): Promise<SigningCe
     };
   }
 
-  const signing = generateSelfSignedP12(`${orgName()} Dev Signer`, passphrase);
+  const signing = generateSelfSignedP12(
+    `${resolveOrgName(identity.orgName)} Dev Signer`,
+    passphrase,
+    identity,
+  );
   const now = new Date();
   await store.persistCert({
     commonName: signing.commonName,
