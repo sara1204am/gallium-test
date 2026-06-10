@@ -15,6 +15,7 @@ beneficiaries/
     ├── beneficiary-detail.css     Bespoke visuals (timeline line, note flash, placement tint)
     ├── BeneficiaryDetailHeader.tsx
     ├── tabs/                      SummaryTab, FormsTab, DocumentsTab, AlertsTab, ReportsTab, HistoryTab
+    │                              + ChangeDetailsModal, history-utils (op meta / diff extraction / day bucket)
     ├── notes/                     useNotesController, NotesOverlay, StickyNote, NoteEditor, NotesTab, OfficeShareBar, note-colors
     └── forms/                     Existing REQ-26 forms-assignment management page
 ```
@@ -29,6 +30,11 @@ Shared leaves in `components/beneficiaries/` (TagChip, BeneficiaryAvatar, Status
 - Per-beneficiary alerts: `beneficiary-alert.service.ts` + `/api/beneficiaries/[id]/alerts`
   (reuses the alert pipeline; injects `entityModel='beneficiary'` server-side).
 - `beneficiary_note` and `beneficiary_form_assignment` are in `AUDITED_MODELS` (prisma-audit.ts).
+- History: `beneficiary-history.service.ts` + `/api/beneficiaries/[id]/history` UNIONs the
+  beneficiary's `entity_audit_log` trail with its note/dms/alert/form-assignment sub-entities,
+  office-scoped, cursor-paginated, with actor userId→name resolution.
+- `prisma-audit.ts` now captures the prior row on update/delete (`diffJson.before`) so the
+  timeline renders old→new diffs. Pre-existing rows have no `before` (old shown as `empty`).
 
 ## Rules
 
@@ -47,8 +53,6 @@ this page). Full context: memory `beneficiaries-redesign-decisions`.
 ## Documented follow-ups (not in this slice)
 
 - Summary tab → render via `Ga10FormsRenderer` mode='view' against the seeded `beneficiary_base`.
-- History tab → UNION audit across note/dms/alert/form-assignment sub-entities (currently the
-  beneficiary's own `entity_audit_log` rows only).
 - Tags → server-side array-containment filter on the list (column is display-only today).
 - Notes `OfficeShareBar` → team avatar stack (needs a users-by-office endpoint).
 - Profile photo → DMS upload in the form + presigned-URL avatar render.

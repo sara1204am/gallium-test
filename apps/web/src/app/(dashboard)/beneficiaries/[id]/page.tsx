@@ -75,6 +75,18 @@ export default function BeneficiaryDetailPage() {
     return () => { cancelled = true; };
   }, [id, t]);
 
+  // Refresh the header/summary when an edit completes in the modal route (it
+  // can't update this client page's state directly).
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ id?: string }>).detail;
+      if (detail?.id && detail.id !== id) return;
+      getBeneficiary(id, { includeDeleted: true }).then(setRow).catch(() => {});
+    };
+    window.addEventListener('ga10:beneficiary-updated', onUpdated);
+    return () => window.removeEventListener('ga10:beneficiary-updated', onUpdated);
+  }, [id]);
+
   const selectTab = useCallback((next: Tab) => {
     setTab(next);
     const params = new URLSearchParams(searchParams.toString());

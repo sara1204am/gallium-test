@@ -164,6 +164,11 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         await updateBeneficiary(id as string, payload);
       }
       toast.success(mode === 'create' ? t('createdToast') : t('updatedToast'));
+      // Let open detail surfaces (e.g. the History timeline) refresh themselves
+      // even though the edit happened in a separate modal route.
+      if (typeof window !== 'undefined' && mode === 'edit' && id) {
+        window.dispatchEvent(new CustomEvent('ga10:beneficiary-updated', { detail: { id } }));
+      }
       onDone();
     } catch (e) {
       handleError(e);

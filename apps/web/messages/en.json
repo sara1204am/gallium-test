@@ -5304,15 +5304,101 @@
     },
     "history": {
       "title": "History",
-      "desc": "Consolidated audit trail for this beneficiary.",
+      "desc": "Consolidated audit trail across the beneficiary and its sub-entities.",
       "loading": "Loading…",
+      "loadingMore": "Loading…",
       "emptyTitle": "No history yet",
       "emptyBody": "Changes to this beneficiary will appear here.",
       "system": "System",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "viewChanges": "View changes {count}",
+      "loadOlder": "Load older",
+      "close": "Close",
+      "changeDetails": "Change details",
+      "field": "Field",
+      "oldValue": "Old",
+      "newValue": "New",
+      "empty": "empty",
+      "noFields": "No field-level changes were recorded.",
+      "auditRef": "entity_audit_log",
+      "model": {
+        "beneficiary": "Profile",
+        "beneficiary_note": "Note",
+        "dms": "Document",
+        "alert": "Alert",
+        "beneficiary_form_assignment": "Form"
+      },
+      "badge": {
+        "create": "CREATED",
+        "update": "UPDATED",
+        "delete": "DELETED",
+        "upload": "UPLOADED",
+        "assign": "ASSIGNED",
+        "note": "ADDED",
+        "send": "SENT"
+      },
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "username": "Username",
+        "status": "Status",
+        "genderCt": "Gender",
+        "gradeLevel": "Grade level",
+        "cityCt": "City",
+        "teacherCt": "Teacher",
+        "maritalStatusCt": "Marital status",
+        "educationLevelCt": "Education level",
+        "addressCountryCt": "Country",
+        "birthDate": "Birth date",
+        "officeId": "Office",
+        "profilePhotoDmsId": "Photo",
+        "name": "Name",
+        "fileName": "File name",
+        "fileSize": "Size",
+        "fileMime": "Type",
+        "categoryCt": "Category",
+        "description": "Description",
+        "scanStatus": "Scan status",
+        "body": "Note",
+        "color": "Color",
+        "formDefinitionId": "Form",
+        "dueAt": "Due",
+        "completedAt": "Completed",
+        "title": "Title",
+        "content": "Message",
+        "priority": "Priority",
+        "scheduledAt": "Scheduled",
+        "tags": "Tags"
+      },
       "op": {
-        "create": "created the beneficiary",
-        "update": "updated the beneficiary",
-        "delete": "deleted the beneficiary"
+        "fallback": "made a change",
+        "beneficiary": {
+          "create": "created the beneficiary",
+          "update": "updated the beneficiary profile",
+          "delete": "deleted the beneficiary"
+        },
+        "beneficiary_note": {
+          "create": "added a note",
+          "update": "edited a note",
+          "delete": "removed a note"
+        },
+        "dms": {
+          "create": "uploaded a document",
+          "update": "updated a document",
+          "delete": "removed a document"
+        },
+        "alert": {
+          "create": "scheduled an alert",
+          "update": "updated an alert",
+          "delete": "removed an alert"
+        },
+        "beneficiary_form_assignment": {
+          "create": "assigned a form",
+          "update": "updated a form assignment",
+          "delete": "unassigned a form"
+        }
       }
     }
   },

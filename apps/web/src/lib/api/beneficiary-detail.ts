@@ -199,20 +199,32 @@ export async function submitBeneficiaryFormResponse(
 }
 
 // ─── History (consolidated audit timeline) ───────────────────────────────────
+export interface HistoryActor {
+  id: string;
+  name: string;
+}
+
 export interface HistoryEntry {
   id: string;
   model: string;
   entityId: string;
   operation: string;
   userId: string | null;
+  actor: HistoryActor | null;
   diffJson: unknown;
   createdAt: string;
 }
 
-export async function listHistory(beneficiaryId: string, limit = 30): Promise<HistoryEntry[]> {
-  const { rows } = await call<{ rows: HistoryEntry[] }>(
-    `${base(beneficiaryId)}/history?limit=${limit}`,
-    { method: 'GET' },
-  );
-  return rows;
+export interface HistoryPage {
+  rows: HistoryEntry[];
+  nextCursor: string | null;
+}
+
+export async function listHistory(
+  beneficiaryId: string,
+  opts: { limit?: number; cursor?: string } = {},
+): Promise<HistoryPage> {
+  const params = new URLSearchParams({ limit: String(opts.limit ?? 30) });
+  if (opts.cursor) params.set('cursor', opts.cursor);
+  return call<HistoryPage>(`${base(beneficiaryId)}/history?${params.toString()}`, { method: 'GET' });
 }

@@ -6604,15 +6604,101 @@
     },
     "history": {
       "title": "Historial",
-      "desc": "Registro de auditoría consolidado de este beneficiario.",
+      "desc": "Registro de auditoría consolidado del beneficiario y sus sub-entidades.",
       "loading": "Cargando…",
-      "emptyTitle": "Aún no hay historial",
-      "emptyBody": "Los cambios en este beneficiario aparecerán aquí.",
+      "loadingMore": "Cargando…",
+      "emptyTitle": "Sin historial todavía",
+      "emptyBody": "Los cambios de este beneficiario aparecerán aquí.",
       "system": "Sistema",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "viewChanges": "Ver cambios {count}",
+      "loadOlder": "Cargar anteriores",
+      "close": "Cerrar",
+      "changeDetails": "Detalle del cambio",
+      "field": "Campo",
+      "oldValue": "Anterior",
+      "newValue": "Nuevo",
+      "empty": "vacío",
+      "noFields": "No se registraron cambios a nivel de campo.",
+      "auditRef": "entity_audit_log",
+      "model": {
+        "beneficiary": "Perfil",
+        "beneficiary_note": "Nota",
+        "dms": "Documento",
+        "alert": "Alerta",
+        "beneficiary_form_assignment": "Formulario"
+      },
+      "badge": {
+        "create": "CREADO",
+        "update": "ACTUALIZADO",
+        "delete": "ELIMINADO",
+        "upload": "SUBIDO",
+        "assign": "ASIGNADO",
+        "note": "AÑADIDO",
+        "send": "ENVIADO"
+      },
+      "fields": {
+        "firstName": "Nombre",
+        "lastName": "Apellido",
+        "email": "Correo",
+        "username": "Usuario",
+        "status": "Estado",
+        "genderCt": "Género",
+        "gradeLevel": "Grado",
+        "cityCt": "Ciudad",
+        "teacherCt": "Docente",
+        "maritalStatusCt": "Estado civil",
+        "educationLevelCt": "Nivel educativo",
+        "addressCountryCt": "País",
+        "birthDate": "Fecha de nacimiento",
+        "officeId": "Oficina",
+        "profilePhotoDmsId": "Foto",
+        "name": "Nombre",
+        "fileName": "Nombre de archivo",
+        "fileSize": "Tamaño",
+        "fileMime": "Tipo",
+        "categoryCt": "Categoría",
+        "description": "Descripción",
+        "scanStatus": "Estado de análisis",
+        "body": "Nota",
+        "color": "Color",
+        "formDefinitionId": "Formulario",
+        "dueAt": "Vence",
+        "completedAt": "Completado",
+        "title": "Título",
+        "content": "Mensaje",
+        "priority": "Prioridad",
+        "scheduledAt": "Programado",
+        "tags": "Etiquetas"
+      },
       "op": {
-        "create": "creó el beneficiario",
-        "update": "actualizó el beneficiario",
-        "delete": "eliminó el beneficiario"
+        "fallback": "realizó un cambio",
+        "beneficiary": {
+          "create": "creó el beneficiario",
+          "update": "actualizó el perfil del beneficiario",
+          "delete": "eliminó el beneficiario"
+        },
+        "beneficiary_note": {
+          "create": "añadió una nota",
+          "update": "editó una nota",
+          "delete": "eliminó una nota"
+        },
+        "dms": {
+          "create": "subió un documento",
+          "update": "actualizó un documento",
+          "delete": "eliminó un documento"
+        },
+        "alert": {
+          "create": "programó una alerta",
+          "update": "actualizó una alerta",
+          "delete": "eliminó una alerta"
+        },
+        "beneficiary_form_assignment": {
+          "create": "asignó un formulario",
+          "update": "actualizó una asignación de formulario",
+          "delete": "desasignó un formulario"
+        }
       }
     }
   },
