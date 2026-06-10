@@ -1573,92 +1573,151 @@ const CATALOG_TRANSLATIONS = {
 };
 
 async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
-  // Deterministic output across runs so demo data is stable / reviewable.
-  faker.seed(20260605);
+  faker.seed(20260609);
 
-  await prisma.beneficiary.deleteMany({
-    where: { id: { startsWith: 'seed-beneficiary-' } },
-  });
+  // Wipe ALL portal-related tables first (dependency order), then all beneficiaries.
+  await prisma.portal_assistant_log.deleteMany({});
+  await prisma.portal_library_favorite.deleteMany({});
+  await prisma.portal_calendar_event.deleteMany({});
+  await prisma.portal_certificate.deleteMany({});
+  await prisma.portal_support_ticket_message.deleteMany({});
+  await prisma.portal_support_ticket.deleteMany({});
+  await prisma.portal_notification.deleteMany({});
+  await prisma.portal_email_verification.deleteMany({});
+  await prisma.portal_password_reset.deleteMany({});
+  await prisma.portal_invitation.deleteMany({});
+  await prisma.portal_emergency_contact.deleteMany({});
+  await prisma.beneficiary_form_assignment.deleteMany({});
+  await prisma.beneficiary.deleteMany({});
 
-  // Same value domains as before — faker picks from these for realistic variety.
-  const genders = ['male', 'female', 'prefer_not_to_say'];
-  const gradeLevels = [
+  const SAMPLE_PASSWORD_HASH = await bcrypt.hash('sample', 12);
+
+  const GENDERS = ['male', 'female', 'prefer_not_to_say'] as const;
+  const GRADE_LEVELS = [
     '1st', '2nd', '3rd', '4th', '5th', '6th',
     '7th', '8th', '9th', '10th', '11th', '12th', 'University',
   ];
-  const teachers = [
+  const TEACHERS = [
     'Prof. Lourdes Vega', 'Prof. Enrique Solis', 'Prof. Claudia Rojas',
     'Prof. Andres Paredes', 'Prof. Beatriz Luna', 'Prof. Hugo Miranda',
     'Prof. Diana Fuentes', 'Prof. Raul Santana', 'Prof. Monica Delgado',
     'Prof. Oscar Leiva', 'Prof. Ximena Navarro', 'Prof. Fernando Rios',
     'Prof. Patricia Araya', 'Prof. Gustavo Mendez', 'Prof. Rosa Villegas',
   ];
-  const hobbies = [
+  const HOBBIES = [
     'reading', 'soccer', 'drawing', 'chess', 'basketball', 'music',
     'swimming', 'dance', 'coding', 'gardening', 'photography', 'cycling',
     'cooking', 'hiking', 'painting', 'theater', 'robotics', 'languages',
   ];
-  const languages = ['Spanish', 'English', 'French', 'Portuguese', 'Italian', 'German', 'Catalan'];
-  const riskLevels = ['low', 'medium', 'high'];
-  const programs = ['tutoring', 'mentorship', 'scholarship', 'vocational', 'sports', 'arts'];
+  const SPOKEN_LANGS = ['Spanish', 'English', 'French', 'Portuguese', 'Italian', 'German', 'Catalan'];
+  const RISK_LEVELS = ['low', 'medium', 'high'];
+  const PROGRAMS = ['tutoring', 'mentorship', 'scholarship', 'vocational', 'sports', 'arts'];
+  const LOCALES = ['en', 'es', 'fr', 'de', 'it', 'pt', 'ar'];
+  const TIMEZONES = [
+    'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Toronto',
+    'Europe/London', 'Europe/Madrid', 'Europe/Paris', 'Europe/Berlin',
+    'America/Sao_Paulo', 'Africa/Lagos', 'Asia/Dubai',
+  ];
+  const MARITAL_STATUSES = ['single', 'married', 'divorced', 'widowed', 'other'];
+  const EDUCATION_LEVELS = ['primary', 'secondary', 'technical', 'university', 'postgraduate', 'other'];
+  const OCCUPATIONS = [
+    'Student', 'Teacher', 'Engineer', 'Doctor', 'Nurse', 'Farmer', 'Merchant',
+    'Driver', 'Cook', 'Artisan', 'Social Worker', 'Unemployed', 'Retired',
+  ];
+  const COUNTRIES = [
+    'United States', 'Mexico', 'Spain', 'France', 'Germany',
+    'Brazil', 'United Kingdom', 'Nigeria', 'Argentina', 'Colombia',
+  ];
 
-  const DEMO_PASSWORD_HASH = bcrypt.hashSync('Demo123!', 10);
+  const now = new Date();
 
-  for (let i = 0; i < 100; i++) {
+  for (let i = 1; i <= 100; i++) {
+    const num = String(i).padStart(2, '0');
     const firstName = faker.person.firstName();
     const lastName = faker.person.lastName();
-    // Distribute across both offices; last 10% get HQ for variety.
-    const officeId = i < 90 ? (i % 2 === 0 ? northOfficeId : southOfficeId) : HQ_OFFICE_ID;
-    // Unique slug: append zero-padded index to avoid collisions from name reuse.
-    const namePart = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, '');
-    const slug = `${namePart}${String(i).padStart(3, '0')}`;
-    const objectField = {
-      hobbies: faker.helpers.arrayElements(hobbies, { min: 1, max: 4 }),
-      languages: faker.helpers.arrayElements(languages, { min: 1, max: 3 }),
-      program: faker.helpers.arrayElement(programs),
-      riskLevel: faker.helpers.arrayElement(riskLevels),
-      score: faker.number.int({ min: 0, max: 100 }),
-      attendanceRate: faker.number.int({ min: 50, max: 100 }),
-      sessionsCompleted: faker.number.int({ min: 0, max: 48 }),
-      notes: faker.datatype.boolean(0.7)
-        ? `Case notes for ${firstName} ${lastName}: ${faker.lorem.sentence()}`
-        : null,
-      emergencyContact: {
-        name: faker.person.fullName(),
-        phone: faker.phone.number(),
-        relation: faker.helpers.arrayElement(['parent', 'sibling', 'guardian', 'spouse']),
-      },
-    };
+    const email = `student${num}@example.com`;
+    const username = `student${num}`;
+
+    // Distribute across offices: 1-45 → North, 46-90 → South, 91-100 → HQ.
+    const officeId = i <= 45 ? northOfficeId : i <= 90 ? southOfficeId : HQ_OFFICE_ID;
+
+    const isActive = faker.datatype.boolean(0.85);
+    const onboardingDone = faker.datatype.boolean(0.75);
+    const hasAddress = faker.datatype.boolean(0.7);
+    const country = faker.helpers.arrayElement(COUNTRIES);
 
     await prisma.beneficiary.create({
       data: {
-        id: `seed-beneficiary-${String(i).padStart(3, '0')}-00000000000000`,
+        id: `seed-beneficiary-${num}-000000000000000`,
         firstName,
         lastName,
-        email: `${slug}@demo.local`,
-        username: slug,
-        password: DEMO_PASSWORD_HASH,
-        genderCt: faker.helpers.arrayElement(genders),
-        gradeLevel: faker.helpers.arrayElement(gradeLevels),
+        email,
+        username,
+        password: SAMPLE_PASSWORD_HASH,
+        // Portal v2 auth fields
+        emailVerified: true,
+        emailVerifiedAt: faker.date.recent({ days: 365, refDate: now }),
+        sessionVersion: faker.number.int({ min: 0, max: 3 }),
+        passwordChangedAt: faker.datatype.boolean(0.3)
+          ? faker.date.recent({ days: 90, refDate: now })
+          : null,
+        lastLoginAt: faker.datatype.boolean(0.6)
+          ? faker.date.recent({ days: 30, refDate: now })
+          : null,
+        failedLoginCount: faker.datatype.boolean(0.1)
+          ? faker.number.int({ min: 1, max: 3 })
+          : 0,
+        onboardingCompletedAt: onboardingDone
+          ? faker.date.recent({ days: 300, refDate: now })
+          : null,
+        // Portal v2 profile fields
+        phone: faker.datatype.boolean(0.7) ? faker.phone.number() : null,
+        preferredLanguage: faker.helpers.arrayElement(LOCALES),
+        timezone: faker.helpers.arrayElement(TIMEZONES),
+        occupation: faker.helpers.arrayElement(OCCUPATIONS),
+        maritalStatusCt: faker.datatype.boolean(0.6)
+          ? faker.helpers.arrayElement(MARITAL_STATUSES)
+          : null,
+        educationLevelCt: faker.datatype.boolean(0.6)
+          ? faker.helpers.arrayElement(EDUCATION_LEVELS)
+          : null,
+        addressStreet: hasAddress ? faker.location.streetAddress() : null,
+        addressCity: hasAddress ? faker.location.city() : null,
+        addressState: hasAddress ? faker.location.state() : null,
+        addressPostalCode: hasAddress ? faker.location.zipCode() : null,
+        addressCountryCt: hasAddress ? country : null,
+        // Existing core fields
+        genderCt: faker.helpers.arrayElement(GENDERS),
+        gradeLevel: faker.helpers.arrayElement(GRADE_LEVELS),
         cityCt: faker.location.city(),
-        teacherCt: faker.helpers.arrayElement(teachers),
-        // School-age beneficiaries (6–18 years old).
-        birthDate: faker.date.birthdate({ min: 6, max: 18, mode: 'age' }),
-        photo: `https://i.pravatar.cc/150?u=seed-${String(i).padStart(3, '0')}`,
-        objectField,
-        // ~85% active, the rest inactive.
-        status: faker.datatype.boolean(0.85) ? 'active' : 'inactive',
-        // All 100 visible — never soft-deleted.
+        teacherCt: faker.helpers.arrayElement(TEACHERS),
+        birthDate: faker.date.birthdate({ min: 16, max: 45, mode: 'age' }),
+        photo: `https://i.pravatar.cc/150?u=student${num}`,
+        objectField: {
+          hobbies: faker.helpers.arrayElements(HOBBIES, { min: 1, max: 4 }),
+          languages: faker.helpers.arrayElements(SPOKEN_LANGS, { min: 1, max: 3 }),
+          program: faker.helpers.arrayElement(PROGRAMS),
+          riskLevel: faker.helpers.arrayElement(RISK_LEVELS),
+          score: faker.number.int({ min: 0, max: 100 }),
+          attendanceRate: faker.number.int({ min: 50, max: 100 }),
+          sessionsCompleted: faker.number.int({ min: 0, max: 48 }),
+          notes: faker.datatype.boolean(0.7)
+            ? `Case notes for ${firstName} ${lastName}: ${faker.lorem.sentence()}`
+            : null,
+        },
+        status: isActive ? 'active' : 'inactive',
         softDelete: false,
         officeId,
-        createdAt: faker.date.recent({ days: 730 }),
-        lastSyncedAt: faker.datatype.boolean(0.4) ? faker.date.recent({ days: 30 }) : null,
+        createdAt: faker.date.recent({ days: 730, refDate: now }),
+        lastSyncedAt: faker.datatype.boolean(0.4)
+          ? faker.date.recent({ days: 30, refDate: now })
+          : null,
         updatedAt: Date.now(),
       },
     });
   }
 
-  console.log('  ✓ Seeded 100 demo beneficiaries via faker (softDelete=false for all)');
+  console.log('  ✓ Seeded 100 portal beneficiaries — student01–student100@example.com / password: "sample"');
 }
 
 async function seedDemoData() {

@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default async function PortalAppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
   const headersList = await headers();
-  const pathname = headersList.get('x-pathname') ?? headersList.get('referer') ?? '';
+  const pathname = headersList.get('x-pathname') ?? '';
 
   const token = cookieStore.get(PORTAL_COOKIE_NAMES.access)?.value;
   if (!token) {
