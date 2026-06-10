@@ -95,6 +95,7 @@ export function KeyTable({
   const namespace = sp.get('namespace') ?? undefined;
   const status = sp.get('status') ?? undefined;
   const missingLang = sp.get('missingLang') ?? undefined;
+  const needsReview = sp.get('needsReview') === '1' ? true : undefined;
 
   const fetchPage = useCallback(
     async (firstIdx: number, size: number) => {
@@ -111,6 +112,7 @@ export function KeyTable({
               ? (status as 'Complete' | 'Incomplete' | 'Draft' | 'Orphaned')
               : undefined,
           missingLang: missingLang && missingLang !== 'all' ? missingLang : undefined,
+          needsReview,
         });
         setRows(res.keys);
         setTotal(res.total);
@@ -118,7 +120,7 @@ export function KeyTable({
         setLoading(false);
       }
     },
-    [search, namespace, status, missingLang],
+    [search, namespace, status, missingLang, needsReview],
   );
 
   useEffect(() => {
@@ -128,7 +130,7 @@ export function KeyTable({
   // Reset to first page when filters change.
   useEffect(() => {
     setFirst(0);
-  }, [search, namespace, status, missingLang]);
+  }, [search, namespace, status, missingLang, needsReview]);
 
   const onPage = (e: DataTableStateEvent) => {
     setFirst(e.first ?? 0);

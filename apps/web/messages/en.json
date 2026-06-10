@@ -108,7 +108,8 @@
         "checkLengthsSub": "Runs synchronously",
         "checkGlossary": "Check glossary consistency",
         "checkGlossarySub": "Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "Needs review"
     },
     "notifications": {
       "title": "Notifications",

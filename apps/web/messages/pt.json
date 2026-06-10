@@ -7310,7 +7310,8 @@
         "checkLengthsSub": "[TODO] Runs synchronously",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "Requer revisão"
     },
     "notifications": {
       "title": "[TODO] Notifications",

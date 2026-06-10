@@ -7310,7 +7310,8 @@
         "checkLengthsSub": "Exécution synchrone",
         "checkGlossary": "Vérifier la cohérence du glossaire",
         "checkGlossarySub": "Synchrone — les résultats s'ouvrent dans AI Reports"
-      }
+      },
+      "filterNeedsReview": "À vérifier"
     },
     "notifications": {
       "title": "Notifications",

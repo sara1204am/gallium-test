@@ -7395,7 +7395,8 @@
         "checkLengthsSub": "Se ejecuta sincrónicamente",
         "checkGlossary": "Verificar coherencia del glosario",
         "checkGlossarySub": "Sincrónico — los resultados se abren en AI Reports"
-      }
+      },
+      "filterNeedsReview": "Requiere revisión"
     },
     "notifications": {
       "title": "Notificaciones",

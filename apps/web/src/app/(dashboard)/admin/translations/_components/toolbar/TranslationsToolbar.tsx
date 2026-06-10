@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
@@ -57,21 +57,47 @@ export function TranslationsToolbar({
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
   const publishWrapperRef = useRef<HTMLDivElement | null>(null);
   const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
-  const STATUS_OPTIONS = useMemo(
-    () => [
-      { label: t('statusAll'), value: 'all' },
-      { label: t('statusComplete'), value: 'Complete' },
-      { label: t('statusIncomplete'), value: 'Incomplete' },
-      { label: t('statusDraft'), value: 'Draft' },
-      { label: t('statusOrphaned'), value: 'Orphaned' },
-    ],
-    [t],
-  );
 
   const [search, setSearch] = useState(sp.get('search') ?? '');
   const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
   const [status, setStatus] = useState(sp.get('status') ?? 'all');
   const [missingLang, setMissingLang] = useState(sp.get('missingLang') ?? 'all');
+  const [needsReview, setNeedsReview] = useState(sp.get('needsReview') === '1');
+  const activeStatusChip = needsReview
+    ? 'needsReview'
+    : status === 'Draft'
+      ? 'draft'
+      : status === 'Incomplete'
+        ? 'incomplete'
+        : 'all';
+  const setStatusChip = (v: string) => {
+    const params = new URLSearchParams(sp.toString());
+    params.delete('status');
+    params.delete('needsReview');
+    if (v === 'draft') {
+      params.set('status', 'Draft');
+      setStatus('Draft');
+      setNeedsReview(false);
+    } else if (v === 'incomplete') {
+      params.set('status', 'Incomplete');
+      setStatus('Incomplete');
+      setNeedsReview(false);
+    } else if (v === 'needsReview') {
+      params.set('needsReview', '1');
+      setStatus('all');
+      setNeedsReview(true);
+    } else {
+      setStatus('all');
+      setNeedsReview(false);
+    }
+    router.replace(`?${params.toString()}`, { scroll: false });
+  };
+  const STATUS_CHIPS = [
+    { v: 'all', label: t('statusAll') },
+    { v: 'draft', label: t('statusDraft') },
+    { v: 'incomplete', label: t('statusIncomplete') },
+    { v: 'needsReview', label: t('filterNeedsReview') },
+  ];
 
   const [namespaces, setNamespaces] = useState<NamespaceOption[]>([
     { label: t('namespaceAll'), value: 'all' },
@@ -264,17 +290,39 @@ export function TranslationsToolbar({
           aria-label={t('namespacePlaceholder')}
           style={{ minWidth: 160 }}
         />
-        <Dropdown
-          value={status}
-          options={STATUS_OPTIONS}
-          onChange={(e) => {
-            setStatus(e.value);
-            pushFilter('status', e.value);
-          }}
-          placeholder={t('statusPlaceholder')}
+        <div
+          role="group"
           aria-label={t('statusPlaceholder')}
-          style={{ minWidth: 160 }}
-        />
+          style={{ display: 'flex', gap: 6, alignItems: 'center' }}
+        >
+          {STATUS_CHIPS.map((c) => {
+            const on = activeStatusChip === c.v;
+            return (
+              <button
+                key={c.v}
+                type="button"
+                onClick={() => setStatusChip(c.v)}
+                aria-pressed={on}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '4px 11px',
+                  borderRadius: 7,
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                  fontFamily: 'var(--tm-font)',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  border: `1px solid ${on ? 'transparent' : 'var(--tm-border)'}`,
+                  background: on ? 'var(--tm-accent-light)' : 'var(--tm-surface-2)',
+                  color: on ? 'var(--tm-accent)' : 'var(--tm-text-2)',
+                }}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
         <div ref={missingLangWrapperRef}>
           <Dropdown
             value={missingLang}
