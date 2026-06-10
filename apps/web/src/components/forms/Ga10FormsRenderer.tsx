@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -64,6 +64,12 @@ interface Props {
    * `form=` attribute. Omit to keep the built-in submit button.
    */
   formId?: string;
+  /**
+   * Server-side field errors to surface on the matching fields, keyed by field
+   * name. Applied via RHF `setError`; cleared on the next edit/submit. Keys with
+   * no matching field should be handled by the host (e.g. a toast).
+   */
+  externalErrors?: Record<string, string>;
 }
 
 export function Ga10FormsRenderer({
@@ -81,6 +87,7 @@ export function Ga10FormsRenderer({
   catalogs,
   values,
   formId,
+  externalErrors,
 }: Props) {
   if (mode !== 'form') {
     return (
@@ -107,6 +114,7 @@ export function Ga10FormsRenderer({
       isOffline={isOffline}
       catalogs={catalogs}
       formId={formId}
+      externalErrors={externalErrors}
     />
   );
 }
@@ -124,6 +132,7 @@ interface InternalProps {
   isOffline: boolean;
   catalogs?: Record<string, CatalogOption[]>;
   formId?: string;
+  externalErrors?: Record<string, string>;
 }
 
 function Ga10FormsRendererInternal({
@@ -139,6 +148,7 @@ function Ga10FormsRendererInternal({
   isOffline,
   catalogs,
   formId,
+  externalErrors,
 }: InternalProps) {
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
@@ -171,6 +181,15 @@ function Ga10FormsRendererInternal({
   });
 
   const watchedValues = useWatch({ control }) as Record<string, unknown>;
+
+  // Surface server-side field errors on the matching fields (the host computes
+  // these from an API response; keys with no field are toasted by the host).
+  useEffect(() => {
+    if (!externalErrors) return;
+    for (const [name, message] of Object.entries(externalErrors)) {
+      if (message) setError(name, { type: 'server', message });
+    }
+  }, [externalErrors, setError]);
 
   const { hasDraft, restoreDraft, clearDraft, dismissDraft } = useFormAutosave({
     formKey: formKey ?? '__noop__',

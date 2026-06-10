@@ -41,10 +41,17 @@ function strOrUndef(v: unknown): string | undefined {
   return s.trim() ? s : undefined;
 }
 
+// The field names the form actually renders — a server error keyed by one of
+// these can be shown on the field; anything else goes to a toast.
+const FORM_FIELD_NAMES = new Set(
+  BENEFICIARY_FORM_FIELDS.filter((f) => f.type !== 'section').map((f) => f.name),
+);
+
 export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange, onSavingChange, formId }: BeneficiaryFormEngineProps) {
   const t = useTranslations('beneficiaries.form');
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const [externalErrors, setExternalErrors] = useState<Record<string, string>>({});
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
 
   const { options: catOptions } = useBeneficiaryCatalogs();
@@ -96,14 +103,32 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
 
   function handleError(e: unknown) {
     if (e instanceof ApiError) {
-      if (e.code === 'email_taken') { toast.error(t('errors.emailTaken')); return; }
-      if (e.code === 'username_taken') { toast.error(t('errors.usernameTaken')); return; }
+      // Conflicts map to their field.
+      if (e.code === 'email_taken') { setExternalErrors({ email: t('errors.emailTaken') }); return; }
+      if (e.code === 'username_taken') { setExternalErrors({ username: t('errors.usernameTaken') }); return; }
+      // Structured validation: per-field errors land on the matching fields;
+      // anything not tied to a visible field is summarised in a toast.
+      if (e.code === 'invalid' && e.details && typeof e.details === 'object') {
+        const d = e.details as { formErrors?: string[]; fieldErrors?: Record<string, string[]> };
+        const fieldErrs: Record<string, string> = {};
+        const toastLines = [...(d.formErrors ?? [])];
+        for (const [k, msgs] of Object.entries(d.fieldErrors ?? {})) {
+          const msg = msgs?.[0] ?? t('errors.invalid');
+          if (FORM_FIELD_NAMES.has(k)) fieldErrs[k] = msg;
+          else toastLines.push(`${k}: ${msg}`);
+        }
+        setExternalErrors(fieldErrs);
+        if (toastLines.length > 0) toast.error(t('errors.invalid'), toastLines.join(' · '));
+        else if (Object.keys(fieldErrs).length === 0) toast.error(t('errors.invalid'));
+        return;
+      }
       if (e.code === 'invalid') { toast.error(t('errors.invalid')); return; }
     }
     toast.error(t('errors.generic'));
   }
 
   const onSubmit = async (values: FormValues) => {
+    setExternalErrors({});
     setSaving(true);
     try {
       const photo = values.profilePhoto as { dmsId?: string } | null | undefined;
@@ -161,6 +186,7 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
       submitLabel={mode === 'create' ? t('actions.create') : t('actions.save')}
       enableAiSuggest={false}
       formId={formId}
+      externalErrors={externalErrors}
     />
   );
 }

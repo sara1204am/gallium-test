@@ -21,7 +21,7 @@ const baseFields = {
   birthDate: optionalDate,
   photo: z.string().url().max(2048).optional(),
   objectField: objectFieldSchema,
-  officeId: z.string().uuid().optional(),
+  officeId: z.string().min(1).max(50).optional(),
   tags: tagsField,
   // FK to the dms row holding the profile photo; null clears it.
   profilePhotoDmsId: z.string().max(50).nullable().optional(),
@@ -56,7 +56,7 @@ export const beneficiaryListQuerySchema = z.object({
   sort: z.string().regex(/^[a-zA-Z]+:(asc|desc)$/).optional(),
   search: z.string().max(200).optional(),
   status: z.enum(['active', 'inactive']).optional(),
-  officeId: z.string().uuid().optional(),
+  officeId: z.string().min(1).max(50).optional(),
   genderCt: z.string().max(50).optional(),
 });
 
