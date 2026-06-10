@@ -58,6 +58,12 @@ interface Props {
   catalogs?: Record<string, CatalogOption[]>;
   /** Values to display in non-form modes. */
   values?: FormValues;
+  /**
+   * When set, the `<form>` gets this id and the renderer's own submit button is
+   * hidden — an external host (e.g. a modal static footer) submits via the HTML
+   * `form=` attribute. Omit to keep the built-in submit button.
+   */
+  formId?: string;
 }
 
 export function Ga10FormsRenderer({
@@ -74,6 +80,7 @@ export function Ga10FormsRenderer({
   mode = 'form',
   catalogs,
   values,
+  formId,
 }: Props) {
   if (mode !== 'form') {
     return (
@@ -99,6 +106,7 @@ export function Ga10FormsRenderer({
       formKey={formKey}
       isOffline={isOffline}
       catalogs={catalogs}
+      formId={formId}
     />
   );
 }
@@ -115,6 +123,7 @@ interface InternalProps {
   formKey?: string;
   isOffline: boolean;
   catalogs?: Record<string, CatalogOption[]>;
+  formId?: string;
 }
 
 function Ga10FormsRendererInternal({
@@ -128,6 +137,8 @@ function Ga10FormsRendererInternal({
   dynamicEnabled,
   formKey,
   isOffline,
+  catalogs,
+  formId,
 }: InternalProps) {
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
@@ -236,7 +247,7 @@ function Ga10FormsRendererInternal({
   }
 
   return (
-    <form onSubmit={submit} className="ga10-form" noValidate>
+    <form id={formId} onSubmit={submit} className="ga10-form" noValidate>
       {isOffline && (
         <Message severity="warn" text={tCommon('offlineCached')} className="w-full justify-content-start" />
       )}
@@ -261,18 +272,23 @@ function Ga10FormsRendererInternal({
             setValue={setValue}
             disabled={submitting || disabled.has(f.name)}
             enableAiSuggest={enableAiSuggest}
+            catalogs={catalogs}
           />
         );
       })}
-      <div className="form-actions">
-        <Button
-          type="submit"
-          disabled={submitting}
-          loading={submitting}
-          icon="pi pi-send"
-          label={submitLabel ?? t('submit')}
-        />
-      </div>
+      {/* Built-in submit is hidden when an external host (modal footer) drives
+          the form via the `form=` attribute on its own button. */}
+      {!formId && (
+        <div className="form-actions">
+          <Button
+            type="submit"
+            disabled={submitting}
+            loading={submitting}
+            icon="pi pi-send"
+            label={submitLabel ?? t('submit')}
+          />
+        </div>
+      )}
     </form>
   );
 }

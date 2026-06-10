@@ -86,6 +86,15 @@ export function fieldSchema(field: FormField): ZodTypeAny {
       return field.required ? s : optionalString(s);
     }
 
+    case 'password': {
+      // String + the field's `validators` (e.g. minLength 12 + pattern for the
+      // password policy). Optional fields treat '' as undefined (blank = keep).
+      let s = z.string();
+      if (field.required) s = s.min(1, 'required');
+      s = applyStringValidators(s, validators);
+      return field.required ? s : optionalString(s);
+    }
+
     case 'phone': {
       let s = z.string().regex(/^\+?[\d\s\-(). ]{6,20}$/, 'must be a valid phone number');
       s = applyStringValidators(s, validators);
@@ -147,7 +156,11 @@ export function fieldSchema(field: FormField): ZodTypeAny {
       const fileLike = z.custom<File | string>(
         (v) => {
           if (typeof v === 'string') return v.length > 0;
-          if (typeof v === 'object' && v !== null && 'size' in v && 'name' in v) return true;
+          if (typeof v === 'object' && v !== null) {
+            // A browser File, or a DMS-uploaded reference { dmsId | url | key }.
+            if ('size' in v && 'name' in v) return true;
+            if ('dmsId' in v || 'url' in v || 'key' in v) return true;
+          }
           return false;
         },
         { message: 'file required' },

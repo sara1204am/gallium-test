@@ -809,6 +809,62 @@ const SAMPLE_FORMS: Array<{
       { name: 'contact_back', type: 'checkbox', label: 'Yes, the team can contact me about my feedback.' },
     ],
   },
+  {
+    // The beneficiary create/edit form, rendered by Ga10FormsRenderer. Field
+    // `name`s match the `beneficiary` columns so the wrapper maps values 1:1.
+    // Catalog selects use the seeded beneficiary catalogs; `officeId` options
+    // (OFFICE) and the photo upload are wired at render time.
+    id: 'seed-form-beneficiary-base-00000',
+    slug: 'beneficiary_base',
+    name: 'Beneficiary',
+    description: 'Core beneficiary record — identity, profile and assignment.',
+    fields: [
+      { name: '__identity', type: 'section', label: 'Identity' },
+      { name: 'firstName', type: 'text', label: 'First name', required: true, placeholder: 'e.g. Amara' },
+      { name: 'lastName', type: 'text', label: 'Last name', required: true, placeholder: 'e.g. Okafor' },
+      { name: 'email', type: 'email', label: 'Email', required: true, placeholder: 'name@example.org' },
+      { name: 'username', type: 'text', label: 'Username', required: true, placeholder: 'aokafor' },
+      {
+        name: 'password',
+        type: 'password',
+        label: 'Password',
+        required: false,
+        help: 'Min 12 characters, 1 number and 1 symbol. Leave blank when editing to keep the current one.',
+        validators: [
+          { kind: 'minLength', args: { value: 12 } },
+          { kind: 'pattern', args: { value: '(?=.*\\d)(?=.*[^A-Za-z0-9])', message: 'Min 12 chars, 1 number and 1 symbol.' } },
+        ],
+      },
+      {
+        name: 'status',
+        type: 'select',
+        label: 'Status',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+      },
+      {
+        name: 'profilePhoto',
+        type: 'image',
+        label: 'Profile photo',
+        ui: { upload: 'dms', categoryCt: 'profile_photo' },
+      },
+
+      { name: '__profile', type: 'section', label: 'Profile' },
+      { name: 'genderCt', type: 'select', label: 'Gender', catalog: { catalog: 'GENDER' } },
+      { name: 'gradeLevel', type: 'select', label: 'Grade level', catalog: { catalog: 'GRADE_LEVEL' } },
+      { name: 'cityCt', type: 'select', label: 'City', catalog: { catalog: 'CITY' } },
+      { name: 'maritalStatusCt', type: 'select', label: 'Marital status', catalog: { catalog: 'MARITAL_STATUS' } },
+      { name: 'educationLevelCt', type: 'select', label: 'Education level', catalog: { catalog: 'EDUCATION_LEVEL' } },
+      { name: 'addressCountryCt', type: 'select', label: 'Country', catalog: { catalog: 'COUNTRY' } },
+      { name: 'teacherCt', type: 'text', label: 'Teacher / caseworker', placeholder: 'e.g. Ms. Harper' },
+      { name: 'birthDate', type: 'date', label: 'Birth date' },
+
+      { name: '__assignment', type: 'section', label: 'Assignment' },
+      { name: 'officeId', type: 'select', label: 'Office', required: true, catalog: { catalog: 'OFFICE' } },
+    ],
+  },
 ];
 
 async function seedForms() {

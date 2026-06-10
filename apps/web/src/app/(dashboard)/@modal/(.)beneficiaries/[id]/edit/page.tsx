@@ -6,7 +6,7 @@
 
 import { use } from 'react';
 import { ModalFormShell } from '@/components/modal/ModalFormShell';
-import { BeneficiaryForm } from '@/components/beneficiaries/BeneficiaryForm';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
 
 export default function EditBeneficiaryModal({
   params,
@@ -23,7 +23,7 @@ export default function EditBeneficiaryModal({
       submitLabelKey="beneficiaries.form.actions.save"
     >
       {({ onDone, onDirtyChange, onSavingChange, formId }) => (
-        <BeneficiaryForm
+        <BeneficiaryFormEngine
           mode="edit"
           id={id}
           onDone={onDone}

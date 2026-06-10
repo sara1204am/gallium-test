@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import type { FormField } from '@ga10/shared';
 import { useWatch, type Control, type FieldErrors, type UseFormSetValue } from 'react-hook-form';
-import type { FormValues } from './types';
+import type { CatalogOption, FormValues } from './types';
 import { fieldRegistry } from './registry';
 import { SuggestButton } from './SuggestButton';
 import { hasPiping, resolvePiping } from './piping';
@@ -45,9 +45,10 @@ interface Props {
   setValue: UseFormSetValue<FormValues>;
   disabled?: boolean;
   enableAiSuggest?: boolean;
+  catalogs?: Record<string, CatalogOption[]>;
 }
 
-export function FieldRow({ field, control, errors, setValue, disabled, enableAiSuggest }: Props) {
+export function FieldRow({ field, control, errors, setValue, disabled, enableAiSuggest, catalogs }: Props) {
   // Display-only section heading — no input, no validation.
   if (field.type === 'section') {
     return <h3 className="form-section">{field.label ?? ''}</h3>;
@@ -59,7 +60,7 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
   // `hidden` keeps its value in form state but renders no chrome at all.
   if (field.type === 'hidden') {
     return Component ? (
-      <Component field={field} control={control} errors={errors} disabled={disabled} />
+      <Component field={field} control={control} errors={errors} disabled={disabled} catalogs={catalogs} />
     ) : null;
   }
 
@@ -86,7 +87,7 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
 
   if (isMessage) {
     return Component ? (
-      <Component field={field} control={control} errors={errors} disabled={disabled} />
+      <Component field={field} control={control} errors={errors} disabled={disabled} catalogs={catalogs} />
     ) : null;
   }
 
@@ -120,7 +121,7 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
         )}
       </div>
       {Component ? (
-        <Component field={field} control={control} errors={errors} disabled={disabled} />
+        <Component field={field} control={control} errors={errors} disabled={disabled} catalogs={catalogs} />
       ) : (
         <span className="form-field-unsupported">
           (field type &quot;{field.type}&quot; not supported)
