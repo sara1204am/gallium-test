@@ -34,6 +34,10 @@ const TONE_CACHE_PREFIX = 'tm:tone:';
 const BULK_REVIEW_TTL_SEC = 30 * 60;
 const TONE_CACHE_TTL_SEC = 60 * 60;
 
+// Mirrors apps/web/src/server/services/translations/ai/ai-thresholds.ts —
+// keep in sync. AI values below this confidence are flagged `needsReview`.
+const LOW_CONFIDENCE_THRESHOLD = 0.85;
+
 // ─── Job data union (mirrors producer) ──────────────────────────────────────
 
 interface PostPublishSyncData {
@@ -333,7 +337,7 @@ async function handleApplyBulkReview(data: ApplyBulkReviewData): Promise<void> {
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
         update: {
           value: item.value,
@@ -341,7 +345,7 @@ async function handleApplyBulkReview(data: ApplyBulkReviewData): Promise<void> {
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
       });
       await tx.translation_change.create({

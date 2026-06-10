@@ -16,7 +16,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PrismaClient } from '@prisma/client';
-import { flattenKeys, type NestedMessages } from '@/lib/utils/flatten-keys';
+import { flattenKeys, type NestedMessages } from '@/server/utils/flatten-keys';
 
 // Resolve relative to apps/web/ since the script convention puts messages
 // adjacent to the web app root.

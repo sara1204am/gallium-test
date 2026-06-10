@@ -16,6 +16,7 @@ import 'server-only';
 import type IORedis from 'ioredis';
 import type { RequestContext } from '@/server/http/context';
 import { NotFoundError } from '@/server/http/errors';
+import { LOW_CONFIDENCE_THRESHOLD } from './ai-thresholds';
 
 const BULK_REVIEW_PREFIX = 'tm:bulk-review:';
 const TONE_CACHE_PREFIX = 'tm:tone:';
@@ -106,7 +107,7 @@ export async function applyBatch(
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
         update: {
           value: item.value,
@@ -114,7 +115,7 @@ export async function applyBatch(
           isAiGenerated: true,
           aiConfidence: item.confidence,
           aiModel: item.model,
-          needsReview: item.confidence < 0.85,
+          needsReview: item.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
       });
       await tx.translation_change.create({

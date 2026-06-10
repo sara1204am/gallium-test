@@ -1463,7 +1463,8 @@ enum VersionSyncStatus {
 
 model translation_change {
   id            String     @id @default(uuid()) @db.VarChar(50)
-  keyId         String     @map("key_id") @db.VarChar(50)
+  // Nullable: global events (PUBLISH, RESTORE) are not tied to a single key.
+  keyId         String?    @map("key_id") @db.VarChar(50)
   languageId    String?    @map("language_id") @db.VarChar(50)
   previousValue String?    @map("previous_value") @db.Text
   newValue      String?    @map("new_value") @db.Text
@@ -1473,7 +1474,7 @@ model translation_change {
   metadata      Json?
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamp(0)
 
-  key      translation_key       @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  key      translation_key?      @relation(fields: [keyId], references: [id], onDelete: Cascade)
   language translation_language? @relation(fields: [languageId], references: [id], onDelete: SetNull)
 
   @@index([keyId, createdAt])

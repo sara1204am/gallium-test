@@ -34,11 +34,7 @@ import { PreviewIframeDialog } from './PreviewIframeDialog';
 import { KeyHistoryList } from './KeyHistoryList';
 import { FieldLabel, TextInput } from './EditPanelFields';
 import { ValueEditor } from './ValueEditor';
-
-// NOTE(integration): `KEY_PATH_REGEX` is a local copy. No shared `_helpers.ts`
-// exists yet under the module. When one is introduced and exports it, import
-// from there and delete the local.
-const KEY_PATH_REGEX = /^[a-zA-Z0-9._-]+$/;
+import { KEY_PATH_REGEX } from '../_helpers';
 
 export interface EditPanelProps {
   open: boolean;

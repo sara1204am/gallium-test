@@ -5,6 +5,7 @@
  * types are exported so route handlers and the client API share the contract.
  */
 import { z } from 'zod';
+import { KEY_PATH_REGEX } from '@/server/services/translations/_helpers';
 
 export const ChangeTypeEnum = z.enum([
   'CREATE',
@@ -19,11 +20,7 @@ export const ChangeTypeEnum = z.enum([
 
 export const ValueStatusEnum = z.enum(['DRAFT', 'PUBLISHED']);
 
-const KEY_PATH = z
-  .string()
-  .min(1)
-  .max(500)
-  .regex(/^[a-zA-Z0-9._-]+$/, 'keypath_invalid');
+const KEY_PATH = z.string().min(1).max(500).regex(KEY_PATH_REGEX, 'keypath_invalid');
 const KEY_CODE = z.string().min(1).max(255);
 const LANG_CODE = z.string().min(2).max(5);
 
@@ -70,6 +67,10 @@ export const UpdateKeyBody = z
     code: KEY_CODE.optional(),
     description: z.string().max(2000).nullable().optional(),
     values: z.record(LANG_CODE, KeyValuePayload).optional(),
+    // Optimistic-lock token: the `updatedAt` the client last saw. When present
+    // (here or via the `If-Match` header) the service rejects the write with a
+    // 409 if the row changed since. ISO-8601 datetime.
+    expectedUpdatedAt: z.string().datetime().optional(),
   })
   .strict();
 export type UpdateKeyInput = z.infer<typeof UpdateKeyBody>;

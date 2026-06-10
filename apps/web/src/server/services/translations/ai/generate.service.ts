@@ -14,6 +14,7 @@ import type { RequestContext } from '@/server/http/context';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
 import { callAi, getAppContext } from './ai-client';
 import { translatePrompt } from './prompts';
+import { LOW_CONFIDENCE_THRESHOLD } from './ai-thresholds';
 
 export interface GenerateOneInput {
   keyId: string;
@@ -100,7 +101,7 @@ export class GenerateService {
           isAiGenerated: true,
           aiConfidence: out.confidence,
           aiModel: out.model,
-          needsReview: out.confidence < 0.85,
+          needsReview: out.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
         update: {
           value: out.translation,
@@ -108,7 +109,7 @@ export class GenerateService {
           isAiGenerated: true,
           aiConfidence: out.confidence,
           aiModel: out.model,
-          needsReview: out.confidence < 0.85,
+          needsReview: out.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
       });
       await tx.translation_change.create({

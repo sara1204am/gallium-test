@@ -12,7 +12,8 @@ import { useTranslationsToast } from '../_hooks/useTranslationsToast';
 interface HistoryRow {
   id: string;
   date: string;
-  keyId: string;
+  // Null for global events (PUBLISH, RESTORE) that are not tied to a single key.
+  keyId: string | null;
   keyPath: string | null;
   language: string | null;
   languageCode: string | null;

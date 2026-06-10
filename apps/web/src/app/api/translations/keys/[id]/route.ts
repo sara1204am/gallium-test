@@ -26,7 +26,13 @@ export const PUT = withAuth<Params>(
     const body = (await req.json().catch(() => null)) as unknown;
     const parsed = UpdateKeyBody.safeParse(body);
     if (!parsed.success) return error(400, 'invalid_body', parsed.error.flatten());
-    const updated = await new KeysService(ctx).update(params.id, parsed.data);
+    // Optimistic-lock token: prefer the standard `If-Match` header, fall back
+    // to the body field. Strip it from the payload passed to the service.
+    const { expectedUpdatedAt, ...data } = parsed.data;
+    const ifMatch = req.headers.get('if-match');
+    const updated = await new KeysService(ctx).update(params.id, data, {
+      expectedUpdatedAt: ifMatch ?? expectedUpdatedAt,
+    });
     return json(updated);
   },
   { roles: ['admin', 'developer'] },

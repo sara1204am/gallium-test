@@ -83,17 +83,20 @@ export class HistoryService {
   async revert(historyId: string) {
     const src = await repo.getById(this.ctx.prisma, historyId);
     if (!src) throw new NotFoundError('history_not_found');
-    if (!src.languageId) throw new BadRequestError('history_not_value_change');
+    // Global events (PUBLISH/RESTORE) have no languageId and no keyId — they
+    // are not value-level changes and cannot be reverted per-value.
+    if (!src.languageId || !src.keyId) throw new BadRequestError('history_not_value_change');
+    const keyId = src.keyId;
     const userId = this.ctx.user?.id ?? 'system';
     const restoreTo = src.previousValue ?? '';
     return this.ctx.prisma.$transaction(async (tx) => {
-      const prior = await valuesRepo.getByKeyAndLang(tx, src.keyId, src.languageId as string);
-      await valuesRepo.upsert(tx, src.keyId, src.languageId as string, {
+      const prior = await valuesRepo.getByKeyAndLang(tx, keyId, src.languageId as string);
+      await valuesRepo.upsert(tx, keyId, src.languageId as string, {
         value: restoreTo,
         status: 'DRAFT',
       });
       return repo.create(tx, {
-        keyId: src.keyId,
+        keyId,
         languageId: src.languageId,
         previousValue: prior?.value ?? null,
         newValue: restoreTo,
