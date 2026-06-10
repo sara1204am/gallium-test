@@ -8021,6 +8021,12 @@
       "review": "KI prüfen",
       "empty": "Noch keine übersetzbaren Sprachen. Fügen Sie unter Konfiguration → Sprachen eine Nicht-Basissprache hinzu, um Lernkarten zu nutzen.",
       "chooseLanguage": "Sprache wählen"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Übersetzungen",
+      "title": "Übersetzungsmanager",
+      "subtitle": "Erstelle, prüfe und veröffentliche jeden für Nutzer sichtbaren Text in Gallium-10."
     }
   },
   "offline": {

@@ -8021,6 +8021,12 @@
       "review": "Rivedi IA",
       "empty": "Nessuna lingua traducibile al momento. Aggiungi una lingua non base in Configurazione → Lingue per usare le schede.",
       "chooseLanguage": "Scegli una lingua"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traduzioni",
+      "title": "Gestione traduzioni",
+      "subtitle": "Crea, rivedi e pubblica ogni testo visibile agli utenti in Gallium-10."
     }
   },
   "offline": {

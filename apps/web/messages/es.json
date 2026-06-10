@@ -8106,6 +8106,12 @@
       "review": "Revisar IA",
       "empty": "Aún no hay idiomas traducibles. Añade un idioma no base en Configuración → Idiomas para usar las tarjetas.",
       "chooseLanguage": "Elige un idioma"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traducciones",
+      "title": "Gestor de traducciones",
+      "subtitle": "Crea, revisa y publica cada texto visible para el usuario en Gallium-10."
     }
   },
   "offline": {

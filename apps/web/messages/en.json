@@ -819,6 +819,12 @@
       "review": "Review AI",
       "empty": "No translatable languages yet. Add a non-base language in Config → Languages to start using flashcards.",
       "chooseLanguage": "Choose a language"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Translations",
+      "title": "Translation Manager",
+      "subtitle": "Author, review and publish every user-visible string in Gallium-10."
     }
   },
   "commandPalette": {

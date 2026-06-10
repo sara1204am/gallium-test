@@ -8021,6 +8021,12 @@
       "review": "Rever IA",
       "empty": "Ainda não há idiomas traduzíveis. Adicione um idioma não base em Configuração → Idiomas para usar os cartões.",
       "chooseLanguage": "Escolha um idioma"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traduções",
+      "title": "Gestor de traduções",
+      "subtitle": "Crie, revise e publique cada texto visível ao utilizador no Gallium-10."
     }
   },
   "offline": {

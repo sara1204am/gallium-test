@@ -8021,6 +8021,12 @@
       "review": "Relire IA",
       "empty": "Aucune langue traduisible pour l’instant. Ajoutez une langue non principale dans Configuration → Langues pour utiliser les cartes.",
       "chooseLanguage": "Choisir une langue"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "Traductions",
+      "title": "Gestionnaire de traductions",
+      "subtitle": "Rédigez, révisez et publiez chaque texte visible par lutilisateur dans Gallium-10."
     }
   },
   "offline": {

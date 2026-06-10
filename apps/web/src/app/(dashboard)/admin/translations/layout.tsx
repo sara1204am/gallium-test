@@ -1,5 +1,6 @@
 import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { ModuleHeader } from './_components/ModuleHeader';
 import './translations.css';
 
 /**
@@ -21,16 +22,13 @@ const jetBrainsMono = JetBrains_Mono({
   variable: '--tm-jetbrains-mono',
 });
 
-export default async function TranslationManagerLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default async function TranslationManagerLayout({ children }: { children: ReactNode }) {
   return (
     <div
       className={`tm-root ${dmSans.variable} ${jetBrainsMono.variable}`}
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
+      <ModuleHeader />
       {children}
     </div>
   );
