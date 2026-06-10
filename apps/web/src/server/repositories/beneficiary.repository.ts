@@ -30,6 +30,11 @@ const DEFAULT_SELECT = {
   objectField: true,
   status: true,
   officeId: true,
+  maritalStatusCt: true,
+  educationLevelCt: true,
+  addressCountryCt: true,
+  tags: true,
+  profilePhotoDmsId: true,
   createdAt: true,
   softDelete: true,
   office: { select: { id: true, name: true, code: true } },
@@ -50,6 +55,11 @@ export type BeneficiaryRow = {
   objectField: unknown;
   status: string | null;
   officeId: string | null;
+  maritalStatusCt: string | null;
+  educationLevelCt: string | null;
+  addressCountryCt: string | null;
+  tags: string[];
+  profilePhotoDmsId: string | null;
   createdAt: Date | null;
   softDelete: boolean | null;
   office: { id: string; name: string | null; code: string } | null;
@@ -336,6 +346,11 @@ export async function createBeneficiary(
     photo?: string;
     objectField?: unknown;
     officeId?: string;
+    maritalStatusCt?: string;
+    educationLevelCt?: string;
+    addressCountryCt?: string;
+    tags?: string[];
+    profilePhotoDmsId?: string | null;
   },
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.create({
@@ -353,6 +368,11 @@ export async function createBeneficiary(
       photo: data.photo,
       objectField: data.objectField as never,
       officeId: data.officeId,
+      ...(data.maritalStatusCt !== undefined && { maritalStatusCt: data.maritalStatusCt }),
+      ...(data.educationLevelCt !== undefined && { educationLevelCt: data.educationLevelCt }),
+      ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
+      ...(data.tags !== undefined && { tags: data.tags }),
+      ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
       status: 'active',
       updatedAt: Date.now(),
     },
@@ -378,6 +398,11 @@ export async function updateBeneficiary(
     objectField: unknown;
     officeId: string;
     status: string;
+    maritalStatusCt: string;
+    educationLevelCt: string;
+    addressCountryCt: string;
+    tags: string[];
+    profilePhotoDmsId: string | null;
   }>,
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.update({
@@ -397,6 +422,11 @@ export async function updateBeneficiary(
       ...(data.objectField !== undefined && { objectField: data.objectField as never }),
       ...(data.officeId !== undefined && { officeId: data.officeId }),
       ...(data.status !== undefined && { status: data.status }),
+      ...(data.maritalStatusCt !== undefined && { maritalStatusCt: data.maritalStatusCt }),
+      ...(data.educationLevelCt !== undefined && { educationLevelCt: data.educationLevelCt }),
+      ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
+      ...(data.tags !== undefined && { tags: data.tags }),
+      ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,

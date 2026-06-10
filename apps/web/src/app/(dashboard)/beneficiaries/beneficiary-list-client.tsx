@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DataBrowser } from '@/components/DataBrowser';
@@ -17,7 +17,8 @@ import type {
   BulkAction,
   SummaryConfig,
 } from '@/components/DataBrowser/types';
-import { BENEFICIARY_COLUMNS } from './_browser-schema';
+import { buildBeneficiaryColumns } from './_browser-schema';
+import { useBeneficiaryCatalogs } from '@/components/beneficiaries/useBeneficiaryCatalogs';
 
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
@@ -51,6 +52,8 @@ async function bulkPortalInvite(ids: string[]): Promise<{ sent: number; failed: 
 }
 
 export function BeneficiaryListClient() {
+  const cat = useBeneficiaryCatalogs();
+  const columns = useMemo(() => buildBeneficiaryColumns(cat), [cat]);
   const t = useTranslations('dashboardPages');
   const tPortal = useTranslations('beneficiaries.portalAccount');
   const router = useRouter();
@@ -130,7 +133,7 @@ export function BeneficiaryListClient() {
   return (
     <DataBrowser<BeneficiaryRow>
       moduleId="beneficiaries"
-      columns={BENEFICIARY_COLUMNS}
+      columns={columns}
       fetchData={fetchData}
       onUpdate={onUpdate}
       onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}

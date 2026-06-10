@@ -18,6 +18,9 @@ const AUDITED_MODELS = new Set([
   'consent_agreement', 'consent_translation', 'consent_acceptance',
   // LU-2: library file lifecycle — DESIGN §3.4 / §7.2
   'library', 'library_file_version',
+  // Beneficiaries redesign — note board (N10) + form assignments (CF6) feed
+  // the consolidated detail History timeline.
+  'beneficiary_note', 'beneficiary_form_assignment',
 ]);
 
 const WRITE_OPS = new Set([
@@ -35,12 +38,61 @@ function extractEntityId(args: any, result: unknown): string | null {
   return null;
 }
 
+// Secrets must never be persisted in the audit diff (security.md). Stripped from
+// both `data` (new) and `before` (old) before storage.
+const SECRET_KEYS = new Set(['password', 'passwordHash', 'passwordChangedAt']);
+
+function sanitize(obj: unknown): Record<string, unknown> | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (!SECRET_KEYS.has(k)) out[k] = v;
+  }
+  return out;
+}
+
+// Read the row's prior values BEFORE an update/delete so the audit can store an
+// old→new diff. Best-effort: returns null (no `before`) on any error or when the
+// model delegate / `where` is unavailable. Reads the full row (no dynamic
+// `select`, which could throw on a non-column key) and then picks the fields the
+// write touches — for an update, the keys in `args.data`; for a delete, the
+// whole row. Secrets are excluded.
+async function readBeforeState(
+  operation: string,
+  // biome-ignore lint/suspicious/noExplicitAny: dynamic model delegate
+  delegate: any,
+  // biome-ignore lint/suspicious/noExplicitAny: args shape varies by operation
+  args: any,
+): Promise<Record<string, unknown> | null> {
+  try {
+    if (!delegate?.findUnique || !args?.where) return null;
+    const oldRow = await delegate.findUnique({ where: args.where });
+    if (!oldRow || typeof oldRow !== 'object') return null;
+    const row = oldRow as Record<string, unknown>;
+    const keys =
+      operation === 'update' && args.data && typeof args.data === 'object'
+        ? Object.keys(args.data as Record<string, unknown>)
+        : Object.keys(row);
+    const before: Record<string, unknown> = {};
+    for (const k of keys) {
+      if (SECRET_KEYS.has(k)) continue;
+      if (k in row) before[k] = row[k];
+    }
+    return Object.keys(before).length > 0 ? before : null;
+  } catch {
+    return null;
+  }
+}
+
 // biome-ignore lint/suspicious/noExplicitAny: args shape varies by operation
-function buildDiff(operation: string, args: any): Record<string, unknown> | null {
-  if (operation === 'create' || operation === 'upsert') return { data: args?.data ?? null };
-  if (operation === 'update') return { data: args?.data ?? null, where: args?.where ?? null };
-  if (operation === 'delete') return { where: args?.where ?? null };
-  if (operation === 'updateMany') return { data: args?.data ?? null, where: args?.where ?? null, type: 'batch' };
+function buildDiff(operation: string, args: any, before: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (operation === 'create' || operation === 'upsert') return { data: sanitize(args?.data) };
+  // `before` (prior values) lets the timeline render old→new and drop fields
+  // that didn't actually change. Historical rows written before this change
+  // simply have no `before` key (old = empty).
+  if (operation === 'update') return { data: sanitize(args?.data), where: args?.where ?? null, ...(before ? { before } : {}) };
+  if (operation === 'delete') return { where: args?.where ?? null, ...(before ? { before } : {}) };
+  if (operation === 'updateMany') return { data: sanitize(args?.data), where: args?.where ?? null, type: 'batch' };
   return null;
 }
 
@@ -50,16 +102,26 @@ export function withAuditExtension(prismaClient: PrismaClient): PrismaClient {
       $allModels: {
         // biome-ignore lint/suspicious/noExplicitAny: $allOperations callback types are generic
         async $allOperations({ model, operation, args, query }: any) {
+          const audited = WRITE_OPS.has(operation) && AUDITED_MODELS.has(model ?? '');
+
+          // Capture the prior row BEFORE the write runs (update/delete only) so
+          // the audit can record an old→new diff. Best-effort, never throws.
+          // Reads via the BASE client delegate so it never re-enters this hook.
+          const before =
+            audited && (operation === 'update' || operation === 'delete')
+              ? await readBeforeState(operation, (prismaClient as unknown as Record<string, unknown>)[model ?? ''], args)
+              : null;
+
           const result = await query(args);
 
-          if (!WRITE_OPS.has(operation) || !AUDITED_MODELS.has(model ?? '')) {
+          if (!audited) {
             return result;
           }
 
           const userId = auditContext.getStore()?.userId ?? null;
           const entityId = extractEntityId(args, result) ?? 'batch';
           const auditOp = operation as 'create' | 'update' | 'delete';
-          const diffJson = buildDiff(operation, args);
+          const diffJson = buildDiff(operation, args, before);
 
           // office: write the audit log synchronously within the request
           // (DESIGN §6). entity_audit_log is not audited, so no recursion.

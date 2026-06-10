@@ -36,6 +36,11 @@ export interface BeneficiaryCreateInput {
   photo?: string;
   objectField?: unknown;
   officeId?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
+  tags?: string[];
+  profilePhotoDmsId?: string | null;
 }
 
 export interface BeneficiaryUpdateInput {
@@ -53,6 +58,24 @@ export interface BeneficiaryUpdateInput {
   objectField?: unknown;
   officeId?: string;
   status?: string;
+  maritalStatusCt?: string;
+  educationLevelCt?: string;
+  addressCountryCt?: string;
+  tags?: string[];
+  profilePhotoDmsId?: string | null;
+}
+
+/** Trim + lowercase-dedupe free-form tags (T5: collapse duplicates/whitespace). */
+function normalizeTags(tags?: string[]): string[] | undefined {
+  if (!tags) return undefined;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    const t = raw.trim();
+    const key = t.toLowerCase();
+    if (t && !seen.has(key)) { seen.add(key); out.push(t); }
+  }
+  return out;
 }
 
 export async function listBeneficiariesService(
@@ -136,6 +159,11 @@ export async function createBeneficiaryService(
     photo: input.photo,
     objectField: input.objectField,
     officeId: input.officeId,
+    maritalStatusCt: input.maritalStatusCt,
+    educationLevelCt: input.educationLevelCt,
+    addressCountryCt: input.addressCountryCt,
+    tags: normalizeTags(input.tags),
+    profilePhotoDmsId: input.profilePhotoDmsId,
   });
 
   ctx.logger.info({ id: row.id, email: row.email }, 'beneficiary.create');
@@ -197,6 +225,11 @@ export async function updateBeneficiaryService(
     objectField: input.objectField,
     officeId: input.officeId,
     status: input.status,
+    maritalStatusCt: input.maritalStatusCt,
+    educationLevelCt: input.educationLevelCt,
+    addressCountryCt: input.addressCountryCt,
+    tags: normalizeTags(input.tags),
+    profilePhotoDmsId: input.profilePhotoDmsId,
   });
 
   ctx.logger.info({ id, changes: Object.keys(input) }, 'beneficiary.update');

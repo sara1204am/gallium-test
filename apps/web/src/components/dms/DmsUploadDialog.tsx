@@ -26,6 +26,11 @@ interface DmsUploadDialogProps {
   visible: boolean;
   onHide: () => void;
   onUploaded: () => void;
+  /** Pre-bind the upload to an entity (e.g. a beneficiary). */
+  defaultEntityKind?: DmsEntityKind;
+  defaultEntityId?: string;
+  /** When true, the entity is fixed and the "attach to" picker is hidden. */
+  lockEntity?: boolean;
 }
 
 interface EntityOption {
@@ -52,8 +57,16 @@ function basename(filename: string): string {
   return dot > 0 ? filename.slice(0, dot) : filename;
 }
 
-export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialogProps) {
+export function DmsUploadDialog({
+  visible,
+  onHide,
+  onUploaded,
+  defaultEntityKind,
+  defaultEntityId,
+  lockEntity = false,
+}: DmsUploadDialogProps) {
   const t = useTranslations('dashboardPages.dms');
+  const defaultEntity = { kind: defaultEntityKind ?? 'none', id: defaultEntityId };
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
@@ -75,7 +88,7 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
       description: '',
       categoryCt: '',
       tags: [],
-      entity: { kind: 'none' },
+      entity: defaultEntity,
     },
   });
 
@@ -83,12 +96,18 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
   // doesn't leak into the next session.
   useEffect(() => {
     if (visible) {
-      reset({ name: '', description: '', categoryCt: '', tags: [], entity: { kind: 'none' } });
+      reset({
+        name: '',
+        description: '',
+        categoryCt: '',
+        tags: [],
+        entity: { kind: defaultEntityKind ?? 'none', id: defaultEntityId },
+      });
       setFile(null);
       setProgress(null);
       setError(null);
     }
-  }, [visible, reset]);
+  }, [visible, reset, defaultEntityKind, defaultEntityId]);
 
   const entityKind = watch('entity.kind');
 
@@ -245,8 +264,28 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
       modal
       style={{ width: '92vw', maxWidth: 640 }}
       closable={!isSubmitting}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            label={t('upload.cancel')}
+            severity="secondary"
+            outlined
+            onClick={onHide}
+            disabled={isSubmitting}
+          />
+          <Button
+            type="submit"
+            form="dms-upload-form"
+            label={t('upload.submit')}
+            icon="pi pi-upload"
+            loading={isSubmitting}
+            disabled={!file || isSubmitting}
+          />
+        </div>
+      }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 pt-2">
+      <form id="dms-upload-form" onSubmit={onSubmit} className="flex flex-col gap-4 pt-2">
         {/* Dropzone */}
         <button
           type="button"
@@ -367,7 +406,8 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
           </div>
         </div>
 
-        {/* Entity selector */}
+        {/* Entity selector — hidden when the host pins the binding (lockEntity). */}
+        {!lockEntity && (
         <div className="flex flex-col gap-1">
           <label className="text-sm font-medium">{t('upload.field.entity')}</label>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -420,6 +460,7 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
             <small className="text-[var(--color-danger)]">{errors.entity.id.message}</small>
           )}
         </div>
+        )}
 
         {/* Progress + error */}
         {progress !== null && (
@@ -435,25 +476,6 @@ export function DmsUploadDialog({ visible, onHide, onUploaded }: DmsUploadDialog
             {error}
           </p>
         )}
-
-        {/* Footer */}
-        <div className="flex justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
-          <Button
-            type="button"
-            label={t('upload.cancel')}
-            severity="secondary"
-            outlined
-            onClick={onHide}
-            disabled={isSubmitting}
-          />
-          <Button
-            type="submit"
-            label={t('upload.submit')}
-            icon="pi pi-upload"
-            loading={isSubmitting}
-            disabled={!file || isSubmitting}
-          />
-        </div>
       </form>
     </AppDialog>
   );

@@ -59,7 +59,7 @@ function useIsMobile(): boolean {
  * Shared modal shell wrapping an intercepted add/edit form route.
  *
  */
-export function RouteModal({ titleKey, size = 'md', children, isDirty = false }: RouteModalProps) {
+export function RouteModal({ titleKey, size = 'md', children, isDirty = false, footer }: RouteModalProps) {
   const router = useRouter();
   const t = useTranslations();
   const isMobile = useIsMobile();
@@ -108,6 +108,7 @@ export function RouteModal({ titleKey, size = 'md', children, isDirty = false }:
         dismissableMask
         closeOnEscape
         maximized={fullscreen}
+        footer={footer}
         style={fullscreen ? undefined : { width: SIZE_WIDTHS[size], maxWidth: '95vw' }}
         contentClassName="route-modal__content"
         // a11y: PrimeReact `Dialog` applies a focus trap + `role="dialog"`;

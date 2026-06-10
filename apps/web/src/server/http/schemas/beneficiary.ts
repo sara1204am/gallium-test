@@ -3,15 +3,28 @@ import { objectFieldSchema, passwordSchema } from '@ga10/shared';
 
 const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD').optional();
 
+// Free-form tag labels (T1/T2). Trimmed, slug-safe, deduped at the service.
+const tagsField = z
+  .array(z.string().trim().min(1).max(50).regex(/^[\p{L}\p{N} _-]+$/u, 'tag_invalid_chars'))
+  .max(50)
+  .optional();
+
 const baseFields = {
   genderCt: z.string().max(50).optional(),
   gradeLevel: z.string().max(50).optional(),
   cityCt: z.string().max(100).optional(),
   teacherCt: z.string().max(255).optional(),
+  // Catalog-backed profile fields (codes; rendered as labels in the UI).
+  maritalStatusCt: z.string().max(50).optional(),
+  educationLevelCt: z.string().max(50).optional(),
+  addressCountryCt: z.string().max(50).optional(),
   birthDate: optionalDate,
   photo: z.string().url().max(2048).optional(),
   objectField: objectFieldSchema,
-  officeId: z.string().uuid().optional(),
+  officeId: z.string().min(1).max(50).optional(),
+  tags: tagsField,
+  // FK to the dms row holding the profile photo; null clears it.
+  profilePhotoDmsId: z.string().max(50).nullable().optional(),
 };
 
 export const beneficiaryCreateSchema = z
@@ -43,7 +56,7 @@ export const beneficiaryListQuerySchema = z.object({
   sort: z.string().regex(/^[a-zA-Z]+:(asc|desc)$/).optional(),
   search: z.string().max(200).optional(),
   status: z.enum(['active', 'inactive']).optional(),
-  officeId: z.string().uuid().optional(),
+  officeId: z.string().min(1).max(50).optional(),
   genderCt: z.string().max(50).optional(),
 });
 

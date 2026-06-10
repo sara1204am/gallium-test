@@ -285,6 +285,156 @@ async function seedPortalCatalogs() {
   console.log(`  ✓ portal catalogs (${PORTAL_CATALOGS.length})`);
 }
 
+// ─── Beneficiary catalogs (gender / grade / city / marital / education / country) ──
+// Drive the beneficiary form's dropdown/radio fields. Item codes match the values
+// stored in `beneficiary.*Ct` (so existing rows resolve to labels); CITY/COUNTRY
+// re-align the seed data (see seedBeneficiaries).
+const BENEFICIARY_CATALOGS: Array<{
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  items: Array<{ code: string; en: string; es: string }>;
+}> = [
+  {
+    id: 'seed-cat-gender-00000000000000',
+    code: 'GENDER',
+    name: 'Gender',
+    description: 'Beneficiary gender.',
+    items: [
+      { code: 'male', en: 'Male', es: 'Masculino' },
+      { code: 'female', en: 'Female', es: 'Femenino' },
+      { code: 'non_binary', en: 'Non-binary', es: 'No binario' },
+      { code: 'prefer_not_to_say', en: 'Prefer not to say', es: 'Prefiero no decir' },
+    ],
+  },
+  {
+    id: 'seed-cat-grade-level-0000000000',
+    code: 'GRADE_LEVEL',
+    name: 'Grade level',
+    description: 'Academic grade level.',
+    items: [
+      { code: '1st', en: 'Grade 1', es: '1.º' },
+      { code: '2nd', en: 'Grade 2', es: '2.º' },
+      { code: '3rd', en: 'Grade 3', es: '3.º' },
+      { code: '4th', en: 'Grade 4', es: '4.º' },
+      { code: '5th', en: 'Grade 5', es: '5.º' },
+      { code: '6th', en: 'Grade 6', es: '6.º' },
+      { code: '7th', en: 'Grade 7', es: '7.º' },
+      { code: '8th', en: 'Grade 8', es: '8.º' },
+      { code: '9th', en: 'Grade 9', es: '9.º' },
+      { code: '10th', en: 'Grade 10', es: '10.º' },
+      { code: '11th', en: 'Grade 11', es: '11.º' },
+      { code: '12th', en: 'Grade 12', es: '12.º' },
+      { code: 'University', en: 'University', es: 'Universidad' },
+    ],
+  },
+  {
+    id: 'seed-cat-marital-status-0000000',
+    code: 'MARITAL_STATUS',
+    name: 'Marital status',
+    description: 'Beneficiary marital status.',
+    items: [
+      { code: 'single', en: 'Single', es: 'Soltero/a' },
+      { code: 'married', en: 'Married', es: 'Casado/a' },
+      { code: 'divorced', en: 'Divorced', es: 'Divorciado/a' },
+      { code: 'widowed', en: 'Widowed', es: 'Viudo/a' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-education-level-000000',
+    code: 'EDUCATION_LEVEL',
+    name: 'Education level',
+    description: 'Highest education level reached.',
+    items: [
+      { code: 'primary', en: 'Primary', es: 'Primaria' },
+      { code: 'secondary', en: 'Secondary', es: 'Secundaria' },
+      { code: 'technical', en: 'Technical', es: 'Técnico' },
+      { code: 'university', en: 'University', es: 'Universidad' },
+      { code: 'postgraduate', en: 'Postgraduate', es: 'Posgrado' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-city-000000000000000000',
+    code: 'CITY',
+    name: 'City',
+    description: 'Beneficiary city.',
+    items: [
+      { code: 'madrid', en: 'Madrid', es: 'Madrid' },
+      { code: 'barcelona', en: 'Barcelona', es: 'Barcelona' },
+      { code: 'valencia', en: 'Valencia', es: 'Valencia' },
+      { code: 'seville', en: 'Seville', es: 'Sevilla' },
+      { code: 'malaga', en: 'Malaga', es: 'Málaga' },
+      { code: 'bilbao', en: 'Bilbao', es: 'Bilbao' },
+      { code: 'alicante', en: 'Alicante', es: 'Alicante' },
+      { code: 'zaragoza', en: 'Zaragoza', es: 'Zaragoza' },
+    ],
+  },
+  {
+    id: 'seed-cat-country-0000000000000000',
+    code: 'COUNTRY',
+    name: 'Country',
+    description: 'Country of residence.',
+    items: [
+      { code: 'US', en: 'United States', es: 'Estados Unidos' },
+      { code: 'MX', en: 'Mexico', es: 'México' },
+      { code: 'ES', en: 'Spain', es: 'España' },
+      { code: 'FR', en: 'France', es: 'Francia' },
+      { code: 'DE', en: 'Germany', es: 'Alemania' },
+      { code: 'BR', en: 'Brazil', es: 'Brasil' },
+      { code: 'GB', en: 'United Kingdom', es: 'Reino Unido' },
+      { code: 'NG', en: 'Nigeria', es: 'Nigeria' },
+      { code: 'AR', en: 'Argentina', es: 'Argentina' },
+      { code: 'CO', en: 'Colombia', es: 'Colombia' },
+    ],
+  },
+];
+
+async function seedBeneficiaryCatalogs() {
+  for (const cat of BENEFICIARY_CATALOGS) {
+    await prisma.catalog.upsert({
+      where: { id: cat.id },
+      update: { name: cat.name, description: cat.description, updatedAt: Date.now() },
+      create: {
+        id: cat.id,
+        code: cat.code,
+        name: cat.name,
+        description: cat.description,
+        scope: 'global',
+        feEditable: false,
+        updatedAt: Date.now(),
+      },
+    });
+    for (let i = 0; i < cat.items.length; i++) {
+      const opt = cat.items[i];
+      if (!opt) continue;
+      const labelTranslations: InputJsonValue = { en: opt.en, es: opt.es };
+      await prisma.catalog_item.upsert({
+        where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
+        update: { label: opt.en, labelTranslations, sortOrder: i, active: true, updatedAt: Date.now() },
+        create: {
+          id: `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
+          catalogId: cat.id,
+          code: opt.code,
+          label: opt.en,
+          labelTranslations,
+          sortOrder: i,
+          active: true,
+          updatedAt: Date.now(),
+        },
+      });
+    }
+  }
+  console.log(`  ✓ beneficiary catalogs (${BENEFICIARY_CATALOGS.length})`);
+}
+
+/** Item codes for a beneficiary catalog (used to align seed data to catalog values). */
+function beneCatalogCodes(code: string): string[] {
+  return BENEFICIARY_CATALOGS.find((c) => c.code === code)?.items.map((i) => i.code) ?? [];
+}
+
 async function seedAdminUser() {
   const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
   await prisma.user.upsert({
@@ -657,6 +807,62 @@ const SAMPLE_FORMS: Array<{
       { name: 'started_on', type: 'date', label: 'When did you start using it?' },
       { name: 'comment', type: 'textarea', label: 'Comments', help: 'Optional — anything you want us to know.' },
       { name: 'contact_back', type: 'checkbox', label: 'Yes, the team can contact me about my feedback.' },
+    ],
+  },
+  {
+    // The beneficiary create/edit form, rendered by Ga10FormsRenderer. Field
+    // `name`s match the `beneficiary` columns so the wrapper maps values 1:1.
+    // Catalog selects use the seeded beneficiary catalogs; `officeId` options
+    // (OFFICE) and the photo upload are wired at render time.
+    id: 'seed-form-beneficiary-base-00000',
+    slug: 'beneficiary_base',
+    name: 'Beneficiary',
+    description: 'Core beneficiary record — identity, profile and assignment.',
+    fields: [
+      { name: '__identity', type: 'section', label: 'Identity' },
+      { name: 'firstName', type: 'text', label: 'First name', required: true, placeholder: 'e.g. Amara' },
+      { name: 'lastName', type: 'text', label: 'Last name', required: true, placeholder: 'e.g. Okafor' },
+      { name: 'email', type: 'email', label: 'Email', required: true, placeholder: 'name@example.org' },
+      { name: 'username', type: 'text', label: 'Username', required: true, placeholder: 'aokafor' },
+      {
+        name: 'password',
+        type: 'password',
+        label: 'Password',
+        required: false,
+        help: 'Min 12 characters, 1 number and 1 symbol. Leave blank when editing to keep the current one.',
+        validators: [
+          { kind: 'minLength', args: { value: 12 } },
+          { kind: 'pattern', args: { value: '(?=.*\\d)(?=.*[^A-Za-z0-9])', message: 'Min 12 chars, 1 number and 1 symbol.' } },
+        ],
+      },
+      {
+        name: 'status',
+        type: 'select',
+        label: 'Status',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+      },
+      {
+        name: 'profilePhoto',
+        type: 'image',
+        label: 'Profile photo',
+        ui: { upload: 'dms', categoryCt: 'profile_photo' },
+      },
+
+      { name: '__profile', type: 'section', label: 'Profile' },
+      { name: 'genderCt', type: 'select', label: 'Gender', catalog: { catalog: 'GENDER' } },
+      { name: 'gradeLevel', type: 'select', label: 'Grade level', catalog: { catalog: 'GRADE_LEVEL' } },
+      { name: 'cityCt', type: 'select', label: 'City', catalog: { catalog: 'CITY' } },
+      { name: 'maritalStatusCt', type: 'select', label: 'Marital status', catalog: { catalog: 'MARITAL_STATUS' } },
+      { name: 'educationLevelCt', type: 'select', label: 'Education level', catalog: { catalog: 'EDUCATION_LEVEL' } },
+      { name: 'addressCountryCt', type: 'select', label: 'Country', catalog: { catalog: 'COUNTRY' } },
+      { name: 'teacherCt', type: 'text', label: 'Teacher / caseworker', placeholder: 'e.g. Ms. Harper' },
+      { name: 'birthDate', type: 'date', label: 'Birth date' },
+
+      { name: '__assignment', type: 'section', label: 'Assignment' },
+      { name: 'officeId', type: 'select', label: 'Office', required: true, catalog: { catalog: 'OFFICE' } },
     ],
   },
 ];
@@ -1588,6 +1794,15 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   await prisma.portal_invitation.deleteMany({});
   await prisma.portal_emergency_contact.deleteMany({});
   await prisma.beneficiary_form_assignment.deleteMany({});
+  // Redesign: page-wide sticky notes (cascades on beneficiary delete, but wipe
+  // explicitly so a reseed starts clean).
+  await prisma.beneficiary_note.deleteMany({});
+  // Consolidated History demo rows — seeded sub-entities + their audit trail.
+  // Stable id prefixes keep a reseed idempotent (these tables aren't beneficiary-
+  // cascading wipes). Order: audit first (no FKs), then the sub-entities.
+  await prisma.entity_audit_log.deleteMany({ where: { id: { startsWith: 'seed-baudit-' } } });
+  await prisma.dms.deleteMany({ where: { id: { startsWith: 'seed-bdoc-' } } });
+  await prisma.alert.deleteMany({ where: { id: { startsWith: 'seed-balert-' } } });
   await prisma.beneficiary.deleteMany({});
 
   const SAMPLE_PASSWORD_HASH = await bcrypt.hash('sample', 12);
@@ -1624,12 +1839,40 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     'Student', 'Teacher', 'Engineer', 'Doctor', 'Nurse', 'Farmer', 'Merchant',
     'Driver', 'Cook', 'Artisan', 'Social Worker', 'Unemployed', 'Retired',
   ];
-  const COUNTRIES = [
-    'United States', 'Mexico', 'Spain', 'France', 'Germany',
-    'Brazil', 'United Kingdom', 'Nigeria', 'Argentina', 'Colombia',
+  // Free-form labels for the redesign Tags column / filter (T1/T2).
+  const BENEFICIARY_TAGS = [
+    'priority', 'scholarship', 'needs-follow-up', 'medical', 'new-intake',
+    'mentorship', 'at-risk', 'graduating', 'transport', 'esl', 'volunteer-family',
   ];
 
   const now = new Date();
+
+  // Actor for the seeded audit trail + user-owned sub-entities (dms/alert FK a
+  // user). `--beneficiary-only` skips seedAdminUser, so fall back to any user,
+  // then null (→ "System" in the UI). dms/alert are only seeded when non-null.
+  const adminUser = await prisma.user.findUnique({ where: { id: ADMIN_USER_ID }, select: { id: true } });
+  const AUDIT_ACTOR_ID = adminUser?.id ?? (await prisma.user.findFirst({ select: { id: true } }))?.id ?? null;
+
+  // Consolidated History (created trail). The app writes entity_audit_log async
+  // via the worker; the seed inserts the rows directly so the detail History
+  // timeline has real "created" entries. Ids are prefixed `seed-baudit-` for an
+  // idempotent reseed (wiped above).
+  const auditRows: Prisma.entity_audit_logCreateManyInput[] = [];
+  let auditSeq = 0;
+  const auditId = () => `seed-baudit-${String(++auditSeq).padStart(7, '0')}-00000000`.slice(0, 50);
+  const pushAudit = (
+    model: string,
+    entityId: string,
+    data: Record<string, unknown>,
+    userId: string | null,
+    createdAt: Date,
+  ) => {
+    // Dates → ISO so the Json column matches how the app's async audit stores
+    // them (the worker JSON-serializes diffs before persisting).
+    const serial: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data)) serial[k] = v instanceof Date ? v.toISOString() : v;
+    auditRows.push({ id: auditId(), model, entityId, operation: 'create', userId, diffJson: { data: serial } as InputJsonValue, createdAt });
+  };
 
   for (let i = 1; i <= 100; i++) {
     const num = String(i).padStart(2, '0');
@@ -1644,11 +1887,24 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
     const isActive = faker.datatype.boolean(0.85);
     const onboardingDone = faker.datatype.boolean(0.75);
     const hasAddress = faker.datatype.boolean(0.7);
-    const country = faker.helpers.arrayElement(COUNTRIES);
+    // Catalog-aligned values (codes) so the form dropdowns + table labels resolve.
+    const cityCodes = beneCatalogCodes('CITY');
+    const countryCodes = beneCatalogCodes('COUNTRY');
+    const country = faker.helpers.arrayElement(countryCodes);
+
+    // Captured so the create-audit diff mirrors the row (curated subset below).
+    const beneficiaryId = `seed-beneficiary-${num}-000000000000000`;
+    const genderCt = faker.helpers.arrayElement(GENDERS);
+    const gradeLevel = faker.helpers.arrayElement(GRADE_LEVELS);
+    const cityCt = faker.helpers.arrayElement(cityCodes);
+    const teacherCt = faker.helpers.arrayElement(TEACHERS);
+    const birthDate = faker.date.birthdate({ min: 16, max: 45, mode: 'age' });
+    const status = isActive ? 'active' : 'inactive';
+    const createdAt = faker.date.recent({ days: 730, refDate: now });
 
     await prisma.beneficiary.create({
       data: {
-        id: `seed-beneficiary-${num}-000000000000000`,
+        id: beneficiaryId,
         firstName,
         lastName,
         email,
@@ -1687,11 +1943,11 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
         addressPostalCode: hasAddress ? faker.location.zipCode() : null,
         addressCountryCt: hasAddress ? country : null,
         // Existing core fields
-        genderCt: faker.helpers.arrayElement(GENDERS),
-        gradeLevel: faker.helpers.arrayElement(GRADE_LEVELS),
-        cityCt: faker.location.city(),
-        teacherCt: faker.helpers.arrayElement(TEACHERS),
-        birthDate: faker.date.birthdate({ min: 16, max: 45, mode: 'age' }),
+        genderCt,
+        gradeLevel,
+        cityCt,
+        teacherCt,
+        birthDate,
         photo: `https://i.pravatar.cc/150?u=student${num}`,
         objectField: {
           hobbies: faker.helpers.arrayElements(HOBBIES, { min: 1, max: 4 }),
@@ -1705,19 +1961,152 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
             ? `Case notes for ${firstName} ${lastName}: ${faker.lorem.sentence()}`
             : null,
         },
-        status: isActive ? 'active' : 'inactive',
+        status,
         softDelete: false,
         officeId,
-        createdAt: faker.date.recent({ days: 730, refDate: now }),
+        // Redesign: free-form tags (0–3 each).
+        tags: faker.helpers.arrayElements(BENEFICIARY_TAGS, { min: 0, max: 3 }),
+        createdAt,
         lastSyncedAt: faker.datatype.boolean(0.4)
           ? faker.date.recent({ days: 30, refDate: now })
           : null,
         updatedAt: Date.now(),
       },
     });
+
+    // Created-audit for the History timeline (curated, human-meaningful fields).
+    pushAudit(
+      'beneficiary',
+      beneficiaryId,
+      { firstName, lastName, email, username, status, genderCt, gradeLevel, cityCt, teacherCt, birthDate, officeId },
+      AUDIT_ACTOR_ID,
+      createdAt,
+    );
   }
 
+  // Redesign: page-wide sticky notes for the first 12 students so the Notes
+  // overlay / directory tab has demo content. Authored by Admin Local.
+  const NOTE_COLORS = ['yellow', 'pink', 'blue', 'green', 'purple', 'orange'];
+  const NOTE_BODIES = [
+    'Mentor pairing confirmed. First session booked for next Tuesday after school.',
+    'Guardian prefers contact by SMS, evenings only. Do not call during work hours.',
+    'Scholarship renewal paperwork due end of term — chase the academic transcript.',
+    'Loves science club — flag for the STEM enrichment cohort.',
+    'Needs transport assistance on Fridays. Coordinate with the south route.',
+    'Follow up on the missing medical consent before the next field trip.',
+    'Great progress in reading this term. Share with the family at the next check-in.',
+    'At-risk of disengagement — schedule a wellbeing check-in within two weeks.',
+  ];
+  // Notes authored by the resolved actor (Admin Local under a full seed).
+  const noteAuthor = AUDIT_ACTOR_ID;
+  const noteRows: Array<{
+    id: string; beneficiaryId: string; body: string; color: string;
+    x: number; y: number; w: number; h: number; zIndex: number; createdBy: string | null; createdAt: Date;
+  }> = [];
+  for (let i = 1; i <= 12; i++) {
+    const num = String(i).padStart(2, '0');
+    const beneficiaryId = `seed-beneficiary-${num}-000000000000000`;
+    const count = faker.number.int({ min: 2, max: 4 });
+    for (let j = 0; j < count; j++) {
+      const body = faker.helpers.arrayElement(NOTE_BODIES);
+      const color = faker.helpers.arrayElement(NOTE_COLORS);
+      const noteCreatedAt = faker.date.recent({ days: 120, refDate: now });
+      const noteId = `seed-note-${num}-${j}-0000000000000000`.slice(0, 50);
+      noteRows.push({
+        id: noteId,
+        beneficiaryId,
+        body,
+        color,
+        x: 40 + (j % 3) * 250,
+        y: 130 + Math.floor(j / 3) * 200 + j * 24,
+        w: 230,
+        h: 165,
+        zIndex: j + 1,
+        createdBy: noteAuthor,
+        createdAt: noteCreatedAt,
+      });
+      pushAudit('beneficiary_note', noteId, { body, color }, noteAuthor, noteCreatedAt);
+    }
+  }
+  await prisma.beneficiary_note.createMany({ data: noteRows });
+
+  // ── Sub-entity demo rows so the consolidated History shows uploads / alerts /
+  // form assignments, not just the beneficiary + note creates. Seeded for the
+  // first 12 students. dms/alert need a real user (FK); the form assignment
+  // needs an existing form_definition — all resolved defensively.
+  const formDef = await prisma.form_definition.findFirst({ where: { softDelete: false }, select: { id: true }, orderBy: { createdAt: 'asc' } });
+  const DOC_CATEGORIES = ['academic', 'medical', 'identity', 'financial'];
+  const DOC_NAMES = ['Term 1 report', 'Enrollment form', 'Medical consent', 'ID copy', 'Scholarship letter'];
+  const ALERT_TITLES = ['Wellbeing check-in', 'Missing document', 'Renewal due', 'Attendance follow-up'];
+
+  const docRows: Prisma.dmsCreateManyInput[] = [];
+  const alertRows: Prisma.alertCreateManyInput[] = [];
+  const assignmentRows: Prisma.beneficiary_form_assignmentCreateManyInput[] = [];
+  let subSeq = 0;
+  const subId = (p: string) => `${p}${String(++subSeq).padStart(6, '0')}-00000000`.slice(0, 50);
+
+  for (let i = 1; i <= 12; i++) {
+    const num = String(i).padStart(2, '0');
+    const beneficiaryId = `seed-beneficiary-${num}-000000000000000`;
+    const officeId = i <= 45 ? northOfficeId : southOfficeId;
+
+    // 1–2 documents per student (only when a user exists for the FK).
+    if (AUDIT_ACTOR_ID) {
+      const docCount = faker.number.int({ min: 1, max: 2 });
+      for (let d = 0; d < docCount; d++) {
+        const id = subId('seed-bdoc-');
+        const name = faker.helpers.arrayElement(DOC_NAMES);
+        const categoryCt = faker.helpers.arrayElement(DOC_CATEGORIES);
+        const fileName = `${name.toLowerCase().replace(/\s+/g, '-')}.pdf`;
+        const fileSize = faker.number.int({ min: 80_000, max: 2_400_000 });
+        const createdAt = faker.date.recent({ days: 90, refDate: now });
+        docRows.push({
+          id, userId: AUDIT_ACTOR_ID, model: 'beneficiary', modelId: beneficiaryId,
+          name, fileName, filePath: `seed/beneficiary/${beneficiaryId}/${fileName}`,
+          fileSize, fileMime: 'application/pdf', categoryCt, scanStatus: 'CLEAN', officeId,
+          createdAt, updatedAt: 10,
+        });
+        pushAudit('dms', id, { name, fileName, categoryCt, fileSize, scanStatus: 'CLEAN' }, AUDIT_ACTOR_ID, createdAt);
+      }
+
+      // One per-beneficiary alert.
+      if (i <= 8) {
+        const id = subId('seed-balert-');
+        const title = faker.helpers.arrayElement(ALERT_TITLES);
+        const content = faker.lorem.sentence();
+        const priority = faker.number.int({ min: 1, max: 3 });
+        const createdAt = faker.date.recent({ days: 60, refDate: now });
+        alertRows.push({
+          id, userId: AUDIT_ACTOR_ID, title, content, priority, type: 1,
+          entityModel: 'beneficiary', entityId: beneficiaryId, sent: false, createdAt,
+        });
+        pushAudit('alert', id, { title, content, priority, entityModel: 'beneficiary', entityId: beneficiaryId }, AUDIT_ACTOR_ID, createdAt);
+      }
+    }
+
+    // One form assignment (only when a form definition exists).
+    if (formDef && i <= 8) {
+      const id = subId('seed-bfa-');
+      const dueAt = faker.date.soon({ days: 30, refDate: now });
+      const assignedAt = faker.date.recent({ days: 45, refDate: now });
+      assignmentRows.push({
+        id, beneficiaryId, formDefinitionId: formDef.id, assignedBy: AUDIT_ACTOR_ID,
+        status: 'pending', dueAt, assignedAt,
+      });
+      pushAudit('beneficiary_form_assignment', id, { formDefinitionId: formDef.id, status: 'pending', dueAt }, AUDIT_ACTOR_ID, assignedAt);
+    }
+  }
+
+  if (docRows.length) await prisma.dms.createMany({ data: docRows });
+  if (alertRows.length) await prisma.alert.createMany({ data: alertRows });
+  if (assignmentRows.length) await prisma.beneficiary_form_assignment.createMany({ data: assignmentRows });
+
+  // Finally, the audit trail (created entries) for every row above.
+  await prisma.entity_audit_log.createMany({ data: auditRows });
+
   console.log('  ✓ Seeded 100 portal beneficiaries — student01–student100@example.com / password: "sample"');
+  console.log(`  ✓ Seeded ${noteRows.length} notes, ${docRows.length} documents, ${alertRows.length} alerts, ${assignmentRows.length} form assignments`);
+  console.log(`  ✓ Seeded ${auditRows.length} entity_audit_log "created" entries for the History timeline`);
 }
 
 async function seedDemoData() {
@@ -1758,7 +2147,8 @@ async function seedDemoData() {
     'Garcia', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Gonzalez', 'Perez', 'Sanchez',
     'Ramirez', 'Torres', 'Rivera', 'Cruz', 'Morales', 'Gutierrez', 'Ortiz', 'Jimenez',
   ];
-  const cities = ['Madrid', 'Barcelona', 'Valencia', 'Seville', 'Malaga', 'Bilbao', 'Alicante'];
+  // Catalog-aligned CITY codes (so the form dropdown + table labels resolve).
+  const cities = beneCatalogCodes('CITY');
 
   for (let i = 0; i < 25; i++) {
     const firstName = firstNames[i % firstNames.length]!;
@@ -1777,6 +2167,8 @@ async function seedDemoData() {
         cityCt: city,
         status: 'active',
         officeId,
+        // Redesign: a deterministic handful of tags for the list Tags column.
+        tags: i % 3 === 0 ? ['priority', 'mentorship'] : i % 3 === 1 ? ['scholarship'] : [],
         updatedAt: Date.now(),
       },
     });
@@ -3117,6 +3509,7 @@ async function main() {
         updatedAt: Date.now(),
       },
     });
+    await seedBeneficiaryCatalogs();
     await seedBeneficiaries(north.id, south.id);
     return;
   }
@@ -3140,6 +3533,7 @@ async function main() {
   await seedOffices();
   await seedCasbinPolicies();
   await seedPortalCatalogs();
+  await seedBeneficiaryCatalogs();
   // Canonical role users (super_admin@example.com, admin@…, editor@…, viewer@…,
   // beneficiary@…) — needs HQ office (above) for office membership.
   await seedUsersRoles();

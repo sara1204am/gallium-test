@@ -4,6 +4,7 @@ import { Ga10FormsText } from './fields/Ga10FormsText';
 import { Ga10FormsTextarea } from './fields/Ga10FormsTextarea';
 import { Ga10FormsNumber } from './fields/Ga10FormsNumber';
 import { Ga10FormsEmail } from './fields/Ga10FormsEmail';
+import { Ga10FormsPassword } from './fields/Ga10FormsPassword';
 import { Ga10FormsPhone } from './fields/Ga10FormsPhone';
 import { Ga10FormsDate } from './fields/Ga10FormsDate';
 import { Ga10FormsDatetime } from './fields/Ga10FormsDatetime';
@@ -33,6 +34,7 @@ export const fieldRegistry = new Map<FieldType, FieldDefinition>([
   ['textarea', Ga10FormsTextarea],
   ['number', Ga10FormsNumber],
   ['email', Ga10FormsEmail],
+  ['password', Ga10FormsPassword],
   ['phone', Ga10FormsPhone],
   ['date', Ga10FormsDate],
   ['datetime', Ga10FormsDatetime],
