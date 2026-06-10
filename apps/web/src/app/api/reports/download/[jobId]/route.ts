@@ -1,13 +1,17 @@
+import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { NotFoundError, ForbiddenError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
-import { storage } from '@/server/storage/storage';
+import { storage, streamToBuffer } from '@/server/storage/storage';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const PRESIGN_TTL_SEC = 300; // 5 minutes
+const MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
 
 export const GET = withAuth<{ jobId: string }>(async ({ params, claims }) => {
   const { jobId } = await params;
@@ -33,7 +37,17 @@ export const GET = withAuth<{ jobId: string }>(async ({ params, claims }) => {
     throw new ForbiddenError('not_your_report');
   }
 
-  const downloadUrl = await storage.presign(report.filePath, 'get', PRESIGN_TTL_SEC);
-
-  return json({ downloadUrl, expiresInSeconds: PRESIGN_TTL_SEC });
+  // Stream the file THROUGH the app with an attachment disposition, so a plain
+  // link / window.open downloads it directly (no JSON, no presigned URL). This
+  // also removes the dependency on the object store being reachable from the
+  // user's browser (the presigned URL pointed at the internal MinIO endpoint).
+  const ext = report.output === 'docx' ? 'docx' : 'pdf';
+  const body = await streamToBuffer(await storage.get(report.filePath));
+  return new NextResponse(new Uint8Array(body), {
+    headers: {
+      'Content-Type': MIME[report.output ?? 'pdf'] ?? 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="report-${report.id}.${ext}"`,
+      'Cache-Control': 'private, no-store',
+    },
+  });
 }, { csrf: false });

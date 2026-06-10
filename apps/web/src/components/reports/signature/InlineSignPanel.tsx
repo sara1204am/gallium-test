@@ -3,19 +3,23 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/hooks/useSession';
-import * as pdfjsLib from 'pdfjs-dist';
 import type { SignatureArea } from '@ga10/shared';
 import { SignaturePadCanvas } from './SignaturePadCanvas';
 import { TypedSignature } from './TypedSignature';
+
+// pdf.js is loaded LAZILY (dynamic import inside the render effect) — never at
+// module top. Although this is a Client Component, Next.js still evaluates the
+// module during SSR, and pdfjs-dist's display layer runs `new DOMMatrix()` at
+// import time, which throws on the server ("DOMMatrix is not defined"). The
+// dynamic import runs only in the browser (the effect), avoiding that.
+const RENDER_WIDTH = 600;
 
 // The pdf.js worker is served as a static asset from public/pdf-worker/, copied
 // out of node_modules by scripts/copy-pdf-worker.mjs (predev/prebuild). We can't
 // use `new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)` because
 // pdfjs-dist is a serverExternalPackage, so the client bundle can't resolve the
 // worker subpath (it errors with "ESM packages need to be imported").
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker/pdf.worker.min.mjs';
-
-const RENDER_WIDTH = 600;
+const PDF_WORKER_SRC = '/pdf-worker/pdf.worker.min.mjs';
 // The signature pad/typed canvas is a fixed 360px wide; keep the right pane at
 // least that so it never clips.
 const SIGN_PANE_MIN = 360;
@@ -148,13 +152,16 @@ export function InlineSignPanel({
     void (async () => {
       setPreview('loading');
       try {
-        const dlRes = await fetch(`/api/reports/download/${generatedReportId}`);
-        if (!dlRes.ok) throw new Error(`download ${dlRes.status}`);
-        const { downloadUrl: url } = (await dlRes.json()) as { downloadUrl: string };
-        const pdfRes = await fetch(url);
+        // The download route streams the PDF bytes directly (attachment) — fetch
+        // them straight for pdf.js, no presigned-URL round-trip.
+        const pdfRes = await fetch(`/api/reports/download/${generatedReportId}`);
         if (!pdfRes.ok) throw new Error(`pdf ${pdfRes.status}`);
         const buf = await pdfRes.arrayBuffer();
         if (cancelled) return;
+
+        // Lazy, browser-only import (see note at top — avoids the SSR DOMMatrix crash).
+        const pdfjsLib = await import('pdfjs-dist');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
         const doc = await pdfjsLib.getDocument({ data: buf }).promise;
         const pageNum = Math.min(Math.max(area.page, 1), doc.numPages);

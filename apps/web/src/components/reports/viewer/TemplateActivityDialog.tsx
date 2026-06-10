@@ -1,5 +1,4 @@
 'use client';
-import { useState } from 'react';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { useQuery } from '@tanstack/react-query';
@@ -36,7 +35,6 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
   const t = useTranslations('reports.templates.activity');
   // Signature status labels are shared with the signature-element strings.
   const td = useTranslations('reports.docuseal');
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const { data: rows, isLoading } = useQuery({
     queryKey: ['report-template-activity', templateId],
@@ -53,18 +51,10 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
     expired: { color: '#dc2626', label: td('statusExpired') },
   };
 
-  async function downloadSigned(generatedReportId: string) {
-    setDownloadingId(generatedReportId);
-    try {
-      // Native signing overwrites the stored report file in place, so the signed
-      // PDF is served by the normal report download route.
-      const res = await fetch(`/api/reports/download/${generatedReportId}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as { downloadUrl?: string };
-      if (data.downloadUrl) window.open(data.downloadUrl, '_blank', 'noopener,noreferrer');
-    } finally {
-      setDownloadingId(null);
-    }
+  function downloadSigned(generatedReportId: string) {
+    // Native signing overwrites the stored report file in place; the download
+    // route streams the (signed) PDF directly as an attachment.
+    window.open(`/api/reports/download/${generatedReportId}`, '_blank', 'noopener,noreferrer');
   }
 
   return (
@@ -112,7 +102,6 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
                         icon="pi pi-download"
                         size="small"
                         text
-                        loading={downloadingId === r.generatedReportId}
                         onClick={() => downloadSigned(r.generatedReportId)}
                       />
                     )}
