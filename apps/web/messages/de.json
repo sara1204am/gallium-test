@@ -970,7 +970,8 @@
       "actions": {
         "download": "Herunterladen",
         "delete": "Löschen",
-        "restore": "Wiederherstellen"
+        "restore": "Wiederherstellen",
+        "edit": "[TODO] Edit"
       },
       "errors": {
         "loadFailed": "Laden fehlgeschlagen.",
@@ -981,7 +982,9 @@
         "writeDenied": "Sie haben keine Berechtigung, dieses Dokument zu ändern.",
         "uploadFailed": "Upload während der Übertragung fehlgeschlagen. Erneut versuchen.",
         "uploadNotFound": "Der Server konnte die hochgeladene Datei nicht finden. Erneut versuchen.",
-        "unknown": "Unbekannter Fehler."
+        "unknown": "Unbekannter Fehler.",
+        "updateFailed": "[TODO] Could not save changes.",
+        "versionFailed": "[TODO] Could not upload the new version."
       },
       "detail": {
         "notFound": "Dokument nicht gefunden.",
@@ -1018,6 +1021,10 @@
           "entity": "[TODO] Attached to",
           "created": "[TODO] Uploaded",
           "tags": "[TODO] Tags"
+        },
+        "tabs": {
+          "details": "[TODO] Details",
+          "history": "[TODO] History"
         }
       },
       "upload": {
@@ -1047,6 +1054,18 @@
         "errors": {
           "fileRequired": "[TODO] Please pick a file first."
         }
+      },
+      "history": {
+        "empty": "[TODO] No previous versions.",
+        "version": "[TODO] v{n}",
+        "current": "[TODO] Current",
+        "download": "[TODO] Download this version"
+      },
+      "edit": {
+        "dialogTitle": "[TODO] Edit document",
+        "submit": "[TODO] Save",
+        "replaceFileLabel": "[TODO] Replace file (new version)",
+        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
       }
     },
     "forms": {
@@ -3893,46 +3912,355 @@
   },
   "portal": {
     "login": {
-      "title": "[TODO] Portal access",
-      "lede": "[TODO] Enter your email and we'll send you an access link.",
-      "email": "[TODO] Email",
-      "submit": "[TODO] Send link",
-      "sending": "[TODO] Sending…",
-      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+      "title": "Portalzugang",
+      "lede": "Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen Zugangslink.",
+      "email": "E-Mail-Adresse",
+      "submit": "Link senden",
+      "sending": "Wird gesendet…",
+      "sent": "Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir Ihnen einen Zugangslink gesendet. Bitte prüfen Sie Ihren Posteingang und den Spam-Ordner."
     },
     "verify": {
-      "checking": "[TODO] Checking link…",
-      "ok": "[TODO] Access granted. Redirecting…",
-      "errorTitle": "[TODO] We couldn't verify the link.",
-      "expired": "[TODO] This link has expired or has already been used.",
-      "suspended": "[TODO] Your account is suspended. Contact your office.",
-      "retry": "[TODO] Request a new link"
+      "checking": "Link wird überprüft…",
+      "ok": "Zugang gewährt. Weiterleitung…",
+      "errorTitle": "Der Link konnte nicht verifiziert werden.",
+      "expired": "Dieser Link ist abgelaufen oder wurde bereits verwendet.",
+      "suspended": "Ihr Konto ist gesperrt. Bitte wenden Sie sich an Ihre Geschäftsstelle.",
+      "retry": "Neuen Link anfordern"
     },
     "dashboard": {
-      "hello": "[TODO] Hello",
-      "logout": "[TODO] Sign out",
-      "myData": "[TODO] My details",
-      "email": "[TODO] Email",
-      "birthDate": "[TODO] Date of birth",
-      "status": "[TODO] Status",
-      "myDocuments": "[TODO] My documents",
-      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
-      "sendOtp": "[TODO] Send code by SMS",
-      "otpSent": "[TODO] We've sent a code to {destination}.",
-      "otpPlaceholder": "[TODO] 123456",
-      "verifyOtp": "[TODO] Verify",
-      "verifying": "[TODO] Verifying…",
-      "noDocuments": "[TODO] No documents available.",
-      "open": "[TODO] Open"
+      "title": "Dashboard",
+      "pendingForms": "Ausstehende Formulare",
+      "unreadNotifications": "Ungelesene Benachrichtigungen",
+      "upcomingEvents": "Bevorstehende Termine",
+      "recentDocuments": "Zuletzt geöffnete Dokumente",
+      "viewAll": "Alle anzeigen",
+      "noForms": "Keine ausstehenden Formulare",
+      "noNotifications": "Keine neuen Benachrichtigungen",
+      "noEvents": "Keine bevorstehenden Termine",
+      "noDocuments": "Keine aktuellen Dokumente"
     },
     "errors": {
-      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
-      "invalid": "[TODO] Please check your input.",
-      "otpInvalid": "[TODO] Wrong code. Try again.",
-      "otpLocked": "[TODO] Too many attempts. Request a new code.",
-      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
-      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
-      "network": "[TODO] Could not connect. Try again."
+      "rateLimited": "Zu viele Versuche. Bitte versuchen Sie es in einigen Minuten erneut.",
+      "invalid": "Bitte überprüfen Sie Ihre Eingabe.",
+      "otpInvalid": "Falscher Code. Bitte versuchen Sie es erneut.",
+      "otpLocked": "Zu viele Versuche. Bitte fordern Sie einen neuen Code an.",
+      "noPhone": "Ihrem Konto ist keine Telefonnummer hinterlegt. Wenden Sie sich an Ihre Geschäftsstelle.",
+      "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "network": "Verbindung nicht möglich. Bitte versuchen Sie es erneut."
+    },
+    "auth": {
+      "login": {
+        "heading": "Willkommen zurück",
+        "subheading": "Melden Sie sich in Ihrem Begünstigtenportal an.",
+        "usernameOrEmail": "Benutzername oder E-Mail",
+        "usernameOrEmailPlaceholder": "sie@beispiel.de",
+        "password": "Passwort",
+        "passwordPlaceholder": "Passwort eingeben",
+        "rememberMe": "Angemeldet bleiben",
+        "forgotPassword": "Passwort vergessen?",
+        "signIn": "Anmelden",
+        "signingIn": "Anmeldung läuft…",
+        "noAccount": "Neu hier?",
+        "createAccount": "Konto erstellen",
+        "showPassword": "Passwort anzeigen",
+        "hidePassword": "Passwort verbergen",
+        "errorInvalidCredentials": "Benutzername oder Passwort falsch. Bitte versuchen Sie es erneut.",
+        "errorAccountLocked": "Konto nach mehreren fehlgeschlagenen Versuchen gesperrt. Versuchen Sie es in 30 Minuten erneut oder setzen Sie Ihr Passwort zurück.",
+        "errorEmailNotVerified": "Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Prüfen Sie Ihren Posteingang.",
+        "errorAccountSuspended": "Ihr Konto wurde gesperrt. Bitte wenden Sie sich an das Personal.",
+        "errorRateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten, bevor Sie es erneut versuchen.",
+        "errorNetwork": "Keine Verbindung zum Server möglich. Bitte prüfen Sie Ihre Verbindung.",
+        "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+      },
+      "signup": {
+        "heading": "Konto erstellen",
+        "subheading": "Treten Sie dem Gallium-Begünstigtenportal bei.",
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "email": "E-Mail-Adresse",
+        "username": "Benutzername",
+        "usernameHint": "3–50 Zeichen · Buchstaben, Zahlen, . _ -",
+        "usernamePlaceholder": "Benutzername wählen",
+        "password": "Passwort",
+        "passwordPlaceholder": "Mindestens 10 Zeichen",
+        "confirmPassword": "Passwort bestätigen",
+        "language": "Sprache",
+        "iAgree": "Ich stimme den",
+        "terms": "Nutzungsbedingungen",
+        "and": "und der",
+        "privacy": "Datenschutzrichtlinie",
+        "createAccount": "Konto erstellen",
+        "creating": "Wird erstellt…",
+        "alreadyHaveAccount": "Bereits ein Konto?",
+        "signIn": "Anmelden",
+        "pwWeak": "Schwach",
+        "pwFair": "Ausreichend",
+        "pwGood": "Gut",
+        "pwStrong": "Stark",
+        "errorEmailTaken": "Diese E-Mail-Adresse ist bereits registriert. Versuchen Sie, sich anzumelden.",
+        "errorUsernameTaken": "Dieser Benutzername ist bereits vergeben. Bitte wählen Sie einen anderen.",
+        "errorRateLimited": "Zu viele Anfragen. Bitte versuchen Sie es in einigen Minuten erneut.",
+        "errorNetwork": "Keine Verbindung zum Server möglich. Bitte prüfen Sie Ihre Verbindung.",
+        "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+      },
+      "checkEmail": {
+        "heading": "E-Mail prüfen",
+        "body": "Wir haben einen Bestätigungslink gesendet an",
+        "linkValid": "Klicken Sie darauf, um Ihr Konto zu aktivieren. Der Link ist 24 Stunden gültig.",
+        "goToSignIn": "Zur Anmeldung",
+        "back": "Zurück",
+        "didntGet": "Nicht erhalten?",
+        "resend": "E-Mail erneut senden",
+        "resending": "Wird gesendet…",
+        "resendSent": "Wir haben eine neue Bestätigungs-E-Mail gesendet. Prüfen Sie Ihren Posteingang.",
+        "resendSentShort": "Gesendet!",
+        "resendError": "Erneutes Senden nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut."
+      },
+      "verifyEmail": {
+        "checking": "E-Mail wird bestätigt…",
+        "pleaseWait": "Bitte warten Sie, während wir Ihre E-Mail-Adresse bestätigen.",
+        "successHeading": "E-Mail bestätigt!",
+        "successBody": "Ihr Konto ist jetzt aktiv. Sie können sich anmelden und die Willkommenseinrichtung abschließen.",
+        "goToSignIn": "Zur Anmeldung",
+        "errorHeading": "Bestätigung fehlgeschlagen",
+        "errorExpired": "Dieser Bestätigungslink ist abgelaufen. Bitte fordern Sie einen neuen an.",
+        "errorInvalid": "Dieser Bestätigungslink ist ungültig. Bitte fordern Sie einen neuen an.",
+        "errorAlreadyVerified": "Ihre E-Mail wurde bereits bestätigt. Sie können sich anmelden.",
+        "errorGeneric": "Etwas ist schiefgelaufen. Versuchen Sie es erneut oder fordern Sie einen neuen Link an.",
+        "resendLink": "Bestätigungs-E-Mail erneut senden",
+        "resentLabel": "E-Mail gesendet!",
+        "backToLogin": "Zurück zur Anmeldung"
+      },
+      "invited": {
+        "heading": "Konto vervollständigen",
+        "subheading": "Ihre Einladung ist bereit. Wählen Sie einfach einen Benutzernamen und ein Passwort.",
+        "infoBanner": "Sie verwenden eine Einladung Ihrer Sozialarbeiterin / Ihres Sozialarbeiters. Identitätsdaten werden vom Personal verwaltet.",
+        "invalidCode": "Einladung nicht gefunden",
+        "invalidCodeBody": "Dieser Einladungslink ist ungültig oder abgelaufen. Bitten Sie Ihre Sozialarbeiterin / Ihren Sozialarbeiter, Ihnen einen neuen zu senden.",
+        "continue": "Weiter",
+        "continuing": "Weiterleitung…",
+        "backToLogin": "Zurück zur Anmeldung",
+        "errorUsernameTaken": "Dieser Benutzername ist bereits vergeben. Bitte wählen Sie einen anderen."
+      },
+      "forgotPassword": {
+        "heading": "Passwort vergessen?",
+        "subheading": "Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen Link zum Zurücksetzen Ihres Passworts.",
+        "email": "E-Mail-Adresse",
+        "sendLink": "Reset-Link senden",
+        "sending": "Wird gesendet…",
+        "backToSignIn": "Zurück zur Anmeldung",
+        "sentHeading": "Reset-Link gesendet",
+        "sentBody": "Falls ein Konto mit dieser E-Mail-Adresse existiert, haben wir einen Passwort-Reset-Link gesendet, der 1 Stunde gültig ist."
+      },
+      "resetPassword": {
+        "heading": "Neues Passwort festlegen",
+        "subheading": "Wählen Sie ein sicheres Passwort. Sie werden von allen Geräten abgemeldet.",
+        "newPassword": "Neues Passwort",
+        "confirmPassword": "Passwort bestätigen",
+        "updatePassword": "Passwort aktualisieren",
+        "updating": "Wird aktualisiert…",
+        "successHeading": "Passwort aktualisiert",
+        "successBody": "Ihr Passwort wurde aktualisiert. Bitte melden Sie sich erneut an.",
+        "successToastTitle": "Passwort aktualisiert",
+        "successToastBody": "Bitte melden Sie sich erneut an.",
+        "goToSignIn": "Zur Anmeldung",
+        "errorHeading": "Link ungültig",
+        "errorInvalid": "Dieser Reset-Link fehlt oder ist ungültig. Bitte fordern Sie einen neuen an.",
+        "errorExpired": "Dieser Reset-Link ist abgelaufen. Bitte fordern Sie einen neuen an.",
+        "requestNewLink": "Neuen Link anfordern"
+      }
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "forms": "Formulare",
+      "documents": "Dokumente",
+      "library": "Bibliothek",
+      "calendar": "Kalender",
+      "certificates": "Zertifikate",
+      "help": "Hilfe",
+      "security": "Sicherheit",
+      "settings": "Einstellungen",
+      "logout": "Abmelden"
+    },
+    "onboarding": {
+      "title": "Willkommen! Richten Sie Ihr Konto ein",
+      "step1Title": "Persönliche Angaben",
+      "step2Title": "Ihre Adresse",
+      "step3Title": "Notfallkontakte",
+      "next": "Weiter",
+      "back": "Zurück",
+      "complete": "Einrichtung abschließen",
+      "skip": "Diesen Schritt überspringen",
+      "addContact": "Weiteren Kontakt hinzufügen",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "phone": "Telefonnummer",
+      "occupation": "Beruf",
+      "street": "Straße und Hausnummer",
+      "city": "Stadt",
+      "state": "Bundesland / Region",
+      "postalCode": "Postleitzahl",
+      "country": "Land",
+      "contactName": "Name des Kontakts",
+      "contactPhone": "Telefon des Kontakts",
+      "contactRelationship": "Beziehung"
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "all": "Alle",
+      "unread": "Ungelesen",
+      "markAllRead": "Alle als gelesen markieren",
+      "empty": "Keine Benachrichtigungen",
+      "emptyUnread": "Keine ungelesenen Benachrichtigungen",
+      "justNow": "Gerade eben",
+      "minutesAgo": "Vor {count} Minuten",
+      "hoursAgo": "Vor {count} Stunden",
+      "daysAgo": "Vor {count} Tagen"
+    },
+    "forms": {
+      "title": "Formulare",
+      "pending": "Ausstehend",
+      "submitted": "Eingereicht",
+      "reviewed": "Geprüft",
+      "fillIn": "Ausfüllen",
+      "viewResponses": "Antworten anzeigen",
+      "dueDate": "Fällig am {date}",
+      "noForms": "Keine Formulare vorhanden",
+      "saving": "Speichern...",
+      "saved": "Gespeichert",
+      "submit": "Formular einreichen",
+      "submitConfirm": "Möchten Sie das Formular wirklich einreichen? Nach dem Einreichen können keine Änderungen mehr vorgenommen werden."
+    },
+    "documents": {
+      "title": "Dokumente",
+      "upload": "Dokument hochladen",
+      "grid": "Rasteransicht",
+      "list": "Listenansicht",
+      "name": "Name",
+      "category": "Kategorie",
+      "size": "Größe",
+      "date": "Datum",
+      "delete": "Löschen",
+      "deleteConfirm": "Dieses Dokument löschen?",
+      "empty": "Noch keine Dokumente",
+      "categories": {
+        "identity": "Identität",
+        "housing": "Wohnen",
+        "financial": "Finanzen",
+        "health": "Gesundheit",
+        "other": "Sonstiges"
+      }
+    },
+    "library": {
+      "title": "Bibliothek",
+      "search": "Ressourcen suchen...",
+      "all": "Alle",
+      "pdf": "PDF",
+      "link": "Link",
+      "video": "Video",
+      "image": "Bild",
+      "favorites": "Favoriten",
+      "open": "Öffnen",
+      "favorite": "Als Favorit markieren",
+      "unfavorite": "Aus Favoriten entfernen",
+      "empty": "Keine Ressourcen verfügbar",
+      "emptyFavorites": "Noch keine Favoriten"
+    },
+    "calendar": {
+      "title": "Kalender",
+      "noEvents": "Keine Termine in diesem Monat",
+      "appointment": "Termin",
+      "deadline": "Frist",
+      "event": "Veranstaltung",
+      "allDay": "Ganztägig"
+    },
+    "certificates": {
+      "title": "Zertifikate",
+      "download": "Herunterladen",
+      "issued": "Ausgestellt",
+      "pending": "Ausstehend",
+      "empty": "Noch keine Zertifikate",
+      "emptyMessage": "Ihre Zertifikate erscheinen hier, sobald sie ausgestellt wurden",
+      "types": {
+        "certificate": "Zertifikat",
+        "letter": "Brief",
+        "constancy": "Bescheinigung"
+      }
+    },
+    "help": {
+      "title": "Hilfe",
+      "faq": "Häufige Fragen",
+      "tickets": "Meine Supportanfragen",
+      "newTicket": "Neue Anfrage",
+      "noTickets": "Keine Supportanfragen",
+      "ticketSubject": "Betreff",
+      "ticketCategory": "Kategorie",
+      "ticketBody": "Beschreiben Sie Ihr Anliegen",
+      "ticketSend": "Nachricht senden",
+      "ticketClose": "Anfrage schließen",
+      "ticketReply": "Antworten",
+      "status": {
+        "open": "Offen",
+        "in_progress": "In Bearbeitung",
+        "resolved": "Gelöst",
+        "closed": "Geschlossen"
+      }
+    },
+    "profile": {
+      "title": "Mein Profil",
+      "personalInfo": "Persönliche Angaben",
+      "address": "Adresse",
+      "emergencyContacts": "Notfallkontakte",
+      "edit": "Bearbeiten",
+      "save": "Änderungen speichern",
+      "cancel": "Abbrechen",
+      "noContacts": "Keine Notfallkontakte hinzugefügt"
+    },
+    "security": {
+      "title": "Sicherheit",
+      "password": "Passwort",
+      "changePassword": "Passwort ändern",
+      "currentPassword": "Aktuelles Passwort",
+      "newPassword": "Neues Passwort",
+      "confirmPassword": "Neues Passwort bestätigen",
+      "sessions": "Aktive Sitzungen",
+      "revokeSession": "Widerrufen",
+      "passkeys": "Passkeys",
+      "noPasskeys": "Keine Passkeys registriert",
+      "deletePasskey": "Passkey entfernen"
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "appearance": "Darstellung",
+      "theme": "Design",
+      "themeLight": "Hell",
+      "themeDark": "Dunkel",
+      "themeSystem": "System",
+      "language": "Sprache",
+      "notifications": "Benachrichtigungen",
+      "emailNotifs": "E-Mail-Benachrichtigungen",
+      "notifFormDue": "Formularfristen",
+      "notifMessages": "Neue Nachrichten",
+      "notifDocuments": "Neue Dokumente",
+      "privacy": "Datenschutz & Daten",
+      "requestDeletion": "Kontolöschung beantragen",
+      "deletionWarning": "Ihr Konto und alle Daten werden nach 30 Tagen dauerhaft gelöscht.",
+      "confirmDeletion": "Verstanden, Löschung beantragen",
+      "deletionRequested": "Löschung beantragt. Ihr Konto wird am {date} gelöscht."
+    },
+    "assistant": {
+      "title": "Assistent",
+      "placeholder": "Stellen Sie mir eine beliebige Frage zu Ihren Daten...",
+      "send": "Senden",
+      "suggestions": {
+        "pendingForms": "Welche Formulare sind noch ausstehend?",
+        "recentDocs": "Meine aktuellen Dokumente anzeigen",
+        "upcomingAppointments": "Habe ich bevorstehende Termine?"
+      },
+      "rateLimited": "Sie haben das Nachrichtenlimit erreicht. Versuchen Sie es in einer Stunde erneut.",
+      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "feedback": "War das hilfreich?",
+      "feedbackThanks": "Vielen Dank für Ihr Feedback!"
     }
   },
   "admin": {
@@ -6047,6 +6375,45 @@
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
       }
+    },
+    "portalAccount": {
+      "tab": "Portalkonto",
+      "activityTab": "Portalaktivität",
+      "createAccount": "Portalkonto erstellen",
+      "sendInvitation": "Einladung senden",
+      "lockAccount": "Konto sperren",
+      "unlockAccount": "Konto entsperren",
+      "emailVerified": "E-Mail bestätigt",
+      "lastLogin": "Letzte Anmeldung",
+      "onboardingComplete": "Einrichtung abgeschlossen",
+      "accountLocked": "Konto gesperrt",
+      "invitationHistory": "Einladungsverlauf",
+      "resendInvitation": "Erneut senden",
+      "noInvitations": "Noch keine Einladungen gesendet",
+      "bulkInvite": "Portaleinladungen senden",
+      "bulkConfirm": "Portaleinladungen an {count} Begünstigte senden?",
+      "bulkSuccess": "{sent} Einladungen gesendet",
+      "bulkFailed": "{failed} fehlgeschlagen",
+      "noAccount": "Kein Portalkonto",
+      "accountActive": "Portalkonto aktiv",
+      "creating": "Wird erstellt…",
+      "sending": "Wird gesendet…",
+      "locking": "Wird gesperrt…",
+      "unlocking": "Wird entsperrt…",
+      "createError": "Portalkonto konnte nicht erstellt werden.",
+      "inviteError": "Einladung konnte nicht gesendet werden.",
+      "lockError": "Konto konnte nicht gesperrt werden.",
+      "unlockError": "Konto konnte nicht entsperrt werden.",
+      "username": "Benutzername",
+      "email": "E-Mail-Adresse für die Einladung",
+      "activityPlaceholder": "Aktivitätsprotokoll verfügbar in Phase 7",
+      "invStatusPending": "Ausstehend",
+      "invStatusUsed": "Verwendet",
+      "invStatusExpired": "Abgelaufen",
+      "invStatusRevoked": "Widerrufen",
+      "never": "Nie",
+      "yes": "Ja",
+      "no": "Nein"
     }
   },
   "offices": {
@@ -7367,7 +7734,8 @@
         "restartButton": "Neu starten",
         "restartOnboardingDescription": "Zeigt den Einrichtungsassistenten erneut an.",
         "restartOnboardingTitle": "Onboarding neu starten",
-        "title": "Wartung"
+        "title": "Wartung",
+        "insufficientRole": "[TODO] You need the admin or developer role to run the bootstrap. Switch to an admin account and try again."
       },
       "rerunConfirm": {
         "accept": "Erneut ausführen",
@@ -7635,11 +8003,10 @@
       "dismiss": "Jetzt nicht",
       "iosTitle": "Zum Home-Bildschirm hinzufügen",
       "iosInstructions": "Tippen Sie auf die Teilen-Schaltfläche und wählen Sie dann \"Zum Home-Bildschirm\".",
-      "rememberLabel": "Ausblenden für:",
+      "rememberLabel": "Erinnere mich in:",
       "remember": {
-        "placeholder": "Wählen…",
-        "tomorrow": "Morgen",
-        "nextWeek": "Nächste Woche",
+        "tomorrow": "1 Tag",
+        "nextWeek": "7 Tagen",
         "never": "Nie"
       }
     },

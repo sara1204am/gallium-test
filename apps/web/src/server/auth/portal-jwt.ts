@@ -14,12 +14,22 @@ export const PORTAL_AUD = 'portal' as const;
 export const STAFF_AUD = 'staff' as const;
 
 export interface PortalAccessClaims {
-  sub: string; // person_account.id
+  sub: string; // beneficiary.id (v2) — historically person_account.id (v1)
   beneficiaryId: string;
   email: string;
   role: 'portal';
   aud: typeof PORTAL_AUD;
-  /** OTP verification timestamp (seconds since epoch). 0 = email-only session. */
+  /**
+   * Session watermark mirroring `beneficiary.sessionVersion`. Bumped on
+   * password change/reset/"revoke other sessions"; `requirePortalAuth` rejects
+   * a token whose `sessionVersion` is below the live value (v2). Legacy v1
+   * tokens omit it and default to 0.
+   */
+  sessionVersion: number;
+  /**
+   * OTP verification timestamp (seconds since epoch). 0 = email-only session.
+   * Legacy v1 magic-link/OTP flow only; v2 tokens never gate on this.
+   */
   otpVerifiedAt: number;
   iat: number;
 }
@@ -32,6 +42,7 @@ export async function signPortalAccessToken(claims: SignPortalAccessClaims): Pro
     beneficiaryId: claims.beneficiaryId,
     email: claims.email,
     role: 'portal',
+    sessionVersion: claims.sessionVersion,
     otpVerifiedAt: claims.otpVerifiedAt,
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -62,6 +73,8 @@ export async function verifyPortalAccessToken(token: string): Promise<PortalAcce
       email: payload.email,
       role: 'portal',
       aud: PORTAL_AUD,
+      sessionVersion:
+        typeof payload.sessionVersion === 'number' ? payload.sessionVersion : 0,
       otpVerifiedAt:
         typeof payload.otpVerifiedAt === 'number' ? payload.otpVerifiedAt : 0,
       iat: typeof payload.iat === 'number' ? payload.iat : 0,

@@ -43,6 +43,9 @@ import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
 import { translationAiWorker } from './jobs/translation-ai.job';
 import { generateFaviconSizesWorker } from './jobs/generate-favicon-sizes.job';
 import { pushFanoutWorker } from './jobs/push-fanout.job';
+import { portalDataExportWorker } from './jobs/portal-data-export.job';
+import { portalAccountAnonymizerWorker, portalAnonymizerSchedulerJob } from './scheduler/portal-anonymizer';
+import { portalFormDueNotifyJob } from './scheduler/portal-form-due-notify';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { bullBoardRouter } from './bull-board';
@@ -103,6 +106,8 @@ if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsigh
 if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
 if (env.SCHEDULER_ALERT_SCHEDULED_ENABLED)        scheduler.addSimpleIntervalJob(alertScheduledJob);
 if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
+if (env.SCHEDULER_PORTAL_ANONYMIZER_ENABLED)      scheduler.addSimpleIntervalJob(portalAnonymizerSchedulerJob);
+if (env.SCHEDULER_PORTAL_FORM_DUE_NOTIFY_ENABLED) scheduler.addSimpleIntervalJob(portalFormDueNotifyJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -149,6 +154,8 @@ const shutdown = async (signal: string) => {
     translationAiWorker.close(),
     generateFaviconSizesWorker.close(),
     pushFanoutWorker.close(),
+    portalDataExportWorker.close(),
+    portalAccountAnonymizerWorker.close(),
   ]);
   wss.close();
   httpServer.close();

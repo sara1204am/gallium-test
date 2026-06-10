@@ -17,6 +17,8 @@ import {
 import { listDocuments, getDownload, type DmsListItem } from '@/lib/api/dms';
 import { ApiError } from '@/lib/api/client';
 import { trackRecentItem } from '@/hooks/useRecentItems';
+import { PortalAccountTab } from './PortalAccountTab';
+import { PortalActivityTab } from './PortalActivityTab';
 
 interface EntityAuditEntry {
   id: string;
@@ -59,9 +61,14 @@ async function fetchExplanation(row: BeneficiaryRow): Promise<string> {
   return data.explanation;
 }
 
+type ActiveTab = 'profile' | 'portal-account' | 'portal-activity';
+
 export default function BeneficiaryDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations('dashboardPages');
+  const tPortal = useTranslations('beneficiaries.portalAccount');
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>('profile');
 
   const [row, setRow] = useState<BeneficiaryRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -181,6 +188,44 @@ export default function BeneficiaryDetailPage() {
         </div>
       )}
 
+      {/* Tab navigation */}
+      <nav style={styles.tabNav} aria-label="Beneficiary detail tabs">
+        {(['profile', 'portal-account', 'portal-activity'] as ActiveTab[]).map((tab) => {
+          const labels: Record<ActiveTab, string> = {
+            'profile': 'Profile',
+            'portal-account': tPortal('tab'),
+            'portal-activity': tPortal('activityTab'),
+          };
+          return (
+            <button
+              key={tab}
+              type="button"
+              style={{
+                ...styles.tabBtn,
+                ...(activeTab === tab ? styles.tabBtnActive : {}),
+              }}
+              onClick={() => setActiveTab(tab)}
+              aria-current={activeTab === tab ? 'page' : undefined}
+            >
+              {labels[tab]}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Portal Account tab */}
+      {activeTab === 'portal-account' && (
+        <PortalAccountTab beneficiaryId={id} />
+      )}
+
+      {/* Portal Activity tab */}
+      {activeTab === 'portal-activity' && (
+        <PortalActivityTab beneficiaryId={id} />
+      )}
+
+      {/* Profile tab content (all existing sections) */}
+      {activeTab === 'profile' && <>
+
       <section style={styles.detailSection}>
         <dl style={styles.detailGrid}>
           <DetailRow label={t('beneficiaries.detail.fieldFirstName')} value={row.firstName} />
@@ -288,6 +333,8 @@ export default function BeneficiaryDetailPage() {
         {aiError && <p style={styles.error}>{aiError}</p>}
         {aiExplanation && <p style={styles.aiText}>{aiExplanation}</p>}
       </section>
+
+      </>}
     </main>
   );
 }
@@ -320,6 +367,9 @@ function formatError(e: unknown): string {
 
 const styles: Record<string, React.CSSProperties> = {
   page: { maxWidth: 720, margin: '0 auto', padding: '24px 24px 64px' },
+  tabNav: { display: 'flex', gap: 0, borderBottom: '1px solid var(--color-border)', marginBottom: 24, marginTop: 8 },
+  tabBtn: { background: 'none', border: 'none', borderBottom: '2px solid transparent', padding: '8px 16px', fontSize: 14, fontWeight: 500, cursor: 'pointer', color: 'var(--color-muted)', transition: 'color 0.15s, border-color 0.15s' },
+  tabBtnActive: { color: 'var(--color-primary)', borderBottom: '2px solid var(--color-primary)' },
   header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', gap: 12, marginTop: 4 },

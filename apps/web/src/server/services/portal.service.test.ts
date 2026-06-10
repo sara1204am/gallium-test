@@ -12,6 +12,7 @@ const claims = {
   email: 'jane@example.com',
   role: 'portal' as const,
   aud: 'portal' as const,
+  sessionVersion: 0,
   otpVerifiedAt: 0,
   iat: 0,
 };

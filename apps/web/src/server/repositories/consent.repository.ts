@@ -353,6 +353,26 @@ export async function findStaffConsentAcceptedAt(
   return row?.acceptedAt ?? null;
 }
 
+// Portal login consent gate (spec §3.1.5 / §4.3): a beneficiary must have
+// accepted the currently-active `subject` agreement. Returns true when consent
+// is satisfied (no active agreement → nothing to accept → satisfied). Cheap:
+// no translation load.
+export async function beneficiaryConsentSatisfied(
+  prisma: PrismaClient,
+  beneficiaryId: string,
+): Promise<boolean> {
+  const agreement = await prisma.consent_agreement.findFirst({
+    where: { audience: 'subject', isActive: true },
+    select: { id: true },
+  });
+  if (!agreement) return true;
+  const acceptance = await prisma.consent_acceptance.findFirst({
+    where: { subjectType: 'beneficiary', subjectId: beneficiaryId, agreementId: agreement.id },
+    select: { id: true },
+  });
+  return acceptance !== null;
+}
+
 // Expiry sweep (worker): deactivate active agreements whose expiry has passed.
 export async function deactivateExpired(prisma: PrismaClient, now: Date): Promise<number> {
   const res = await prisma.consent_agreement.updateMany({

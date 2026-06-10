@@ -970,7 +970,8 @@
       "actions": {
         "download": "Scarica",
         "delete": "Elimina",
-        "restore": "Ripristina"
+        "restore": "Ripristina",
+        "edit": "[TODO] Edit"
       },
       "errors": {
         "loadFailed": "Caricamento non riuscito.",
@@ -981,7 +982,9 @@
         "writeDenied": "Non hai i permessi per modificare questo documento.",
         "uploadFailed": "Caricamento non riuscito durante il trasferimento. Riprova.",
         "uploadNotFound": "Il server non ha trovato il file caricato. Riprova.",
-        "unknown": "Errore sconosciuto."
+        "unknown": "Errore sconosciuto.",
+        "updateFailed": "[TODO] Could not save changes.",
+        "versionFailed": "[TODO] Could not upload the new version."
       },
       "detail": {
         "notFound": "Documento non trovato.",
@@ -1018,6 +1021,10 @@
           "entity": "[TODO] Attached to",
           "created": "[TODO] Uploaded",
           "tags": "[TODO] Tags"
+        },
+        "tabs": {
+          "details": "[TODO] Details",
+          "history": "[TODO] History"
         }
       },
       "upload": {
@@ -1047,6 +1054,18 @@
         "errors": {
           "fileRequired": "[TODO] Please pick a file first."
         }
+      },
+      "history": {
+        "empty": "[TODO] No previous versions.",
+        "version": "[TODO] v{n}",
+        "current": "[TODO] Current",
+        "download": "[TODO] Download this version"
+      },
+      "edit": {
+        "dialogTitle": "[TODO] Edit document",
+        "submit": "[TODO] Save",
+        "replaceFileLabel": "[TODO] Replace file (new version)",
+        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
       }
     },
     "forms": {
@@ -3893,46 +3912,355 @@
   },
   "portal": {
     "login": {
-      "title": "[TODO] Portal access",
-      "lede": "[TODO] Enter your email and we'll send you an access link.",
-      "email": "[TODO] Email",
-      "submit": "[TODO] Send link",
-      "sending": "[TODO] Sending…",
-      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+      "title": "Accesso al portale",
+      "lede": "Inserisca la sua e-mail e le invieremo un link di accesso.",
+      "email": "Indirizzo e-mail",
+      "submit": "Invia link",
+      "sending": "Invio in corso…",
+      "sent": "Se esiste un account con quella e-mail, le abbiamo inviato un link di accesso. Controlli la posta in arrivo e la cartella spam."
     },
     "verify": {
-      "checking": "[TODO] Checking link…",
-      "ok": "[TODO] Access granted. Redirecting…",
-      "errorTitle": "[TODO] We couldn't verify the link.",
-      "expired": "[TODO] This link has expired or has already been used.",
-      "suspended": "[TODO] Your account is suspended. Contact your office.",
-      "retry": "[TODO] Request a new link"
+      "checking": "Verifica del link in corso…",
+      "ok": "Accesso concesso. Reindirizzamento…",
+      "errorTitle": "Non è stato possibile verificare il link.",
+      "expired": "Questo link è scaduto o è già stato utilizzato.",
+      "suspended": "Il suo account è sospeso. Contatti il suo ufficio.",
+      "retry": "Richiedi un nuovo link"
     },
     "dashboard": {
-      "hello": "[TODO] Hello",
-      "logout": "[TODO] Sign out",
-      "myData": "[TODO] My details",
-      "email": "[TODO] Email",
-      "birthDate": "[TODO] Date of birth",
-      "status": "[TODO] Status",
-      "myDocuments": "[TODO] My documents",
-      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
-      "sendOtp": "[TODO] Send code by SMS",
-      "otpSent": "[TODO] We've sent a code to {destination}.",
-      "otpPlaceholder": "[TODO] 123456",
-      "verifyOtp": "[TODO] Verify",
-      "verifying": "[TODO] Verifying…",
-      "noDocuments": "[TODO] No documents available.",
-      "open": "[TODO] Open"
+      "title": "Dashboard",
+      "pendingForms": "Moduli in sospeso",
+      "unreadNotifications": "Notifiche non lette",
+      "upcomingEvents": "Prossimi eventi",
+      "recentDocuments": "Documenti recenti",
+      "viewAll": "Visualizza tutti",
+      "noForms": "Nessun modulo in sospeso",
+      "noNotifications": "Nessuna nuova notifica",
+      "noEvents": "Nessun evento in programma",
+      "noDocuments": "Nessun documento recente"
     },
     "errors": {
-      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
-      "invalid": "[TODO] Please check your input.",
-      "otpInvalid": "[TODO] Wrong code. Try again.",
-      "otpLocked": "[TODO] Too many attempts. Request a new code.",
-      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
-      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
-      "network": "[TODO] Could not connect. Try again."
+      "rateLimited": "Troppi tentativi. Riprovi tra qualche minuto.",
+      "invalid": "Si prega di verificare i dati inseriti.",
+      "otpInvalid": "Codice errato. Riprovi.",
+      "otpLocked": "Troppi tentativi. Richieda un nuovo codice.",
+      "noPhone": "Il suo account non ha un numero di telefono associato. Contatti il suo ufficio.",
+      "sessionExpired": "La sua sessione è scaduta. Effettui nuovamente l'accesso.",
+      "network": "Impossibile connettersi. Riprovi."
+    },
+    "auth": {
+      "login": {
+        "heading": "Bentornato/a",
+        "subheading": "Acceda al suo portale beneficiari.",
+        "usernameOrEmail": "Nome utente o e-mail",
+        "usernameOrEmailPlaceholder": "lei@esempio.it",
+        "password": "Password",
+        "passwordPlaceholder": "Inserisca la sua password",
+        "rememberMe": "Ricordami",
+        "forgotPassword": "Password dimenticata?",
+        "signIn": "Accedi",
+        "signingIn": "Accesso in corso…",
+        "noAccount": "Prima volta qui?",
+        "createAccount": "Crea un account",
+        "showPassword": "Mostra password",
+        "hidePassword": "Nascondi password",
+        "errorInvalidCredentials": "Nome utente o password errati. Riprovi.",
+        "errorAccountLocked": "Account bloccato dopo più tentativi falliti. Riprovi tra 30 minuti o reimposti la password.",
+        "errorEmailNotVerified": "Prima di accedere, verifichi il suo indirizzo e-mail. Controlli la posta in arrivo.",
+        "errorAccountSuspended": "Il suo account è stato sospeso. Si rivolga al personale.",
+        "errorRateLimited": "Troppi tentativi. Attenda qualche minuto prima di riprovare.",
+        "errorNetwork": "Impossibile connettersi al server. Verifichi la sua connessione.",
+        "errorGeneric": "Si è verificato un errore. Riprovi."
+      },
+      "signup": {
+        "heading": "Crei il suo account",
+        "subheading": "Si unisca al portale beneficiari di Gallium.",
+        "firstName": "Nome",
+        "lastName": "Cognome",
+        "email": "Indirizzo e-mail",
+        "username": "Nome utente",
+        "usernameHint": "3–50 caratteri · lettere, numeri, . _ -",
+        "usernamePlaceholder": "scelga un nome utente",
+        "password": "Password",
+        "passwordPlaceholder": "Almeno 10 caratteri",
+        "confirmPassword": "Conferma password",
+        "language": "Lingua",
+        "iAgree": "Accetto i",
+        "terms": "Termini",
+        "and": "e la",
+        "privacy": "Informativa sulla privacy",
+        "createAccount": "Crea account",
+        "creating": "Creazione in corso…",
+        "alreadyHaveAccount": "Ha già un account?",
+        "signIn": "Accedi",
+        "pwWeak": "Debole",
+        "pwFair": "Discreta",
+        "pwGood": "Buona",
+        "pwStrong": "Forte",
+        "errorEmailTaken": "Questa e-mail è già registrata. Provi ad accedere.",
+        "errorUsernameTaken": "Questo nome utente è già in uso. Scelga un altro.",
+        "errorRateLimited": "Troppe richieste. Riprovi tra qualche minuto.",
+        "errorNetwork": "Impossibile connettersi al server. Verifichi la sua connessione.",
+        "errorGeneric": "Si è verificato un errore. Riprovi."
+      },
+      "checkEmail": {
+        "heading": "Controlli la sua e-mail",
+        "body": "Abbiamo inviato un link di verifica a",
+        "linkValid": "Clicchi su di esso per attivare il suo account. Il link è valido per 24 ore.",
+        "goToSignIn": "Vai all'accesso",
+        "back": "Indietro",
+        "didntGet": "Non l'ha ricevuta?",
+        "resend": "Reinvia e-mail",
+        "resending": "Invio in corso…",
+        "resendSent": "Abbiamo inviato una nuova e-mail di verifica. Controlli la posta in arrivo.",
+        "resendSentShort": "Inviata!",
+        "resendError": "Impossibile reinviare. Riprovi tra qualche minuto."
+      },
+      "verifyEmail": {
+        "checking": "Verifica dell'e-mail in corso…",
+        "pleaseWait": "Attenda mentre confermiamo il suo indirizzo e-mail.",
+        "successHeading": "E-mail verificata!",
+        "successBody": "Il suo account è ora attivo. Può accedere e completare la configurazione iniziale.",
+        "goToSignIn": "Vai all'accesso",
+        "errorHeading": "Verifica fallita",
+        "errorExpired": "Questo link di verifica è scaduto. Ne richieda uno nuovo.",
+        "errorInvalid": "Questo link di verifica non è valido. Ne richieda uno nuovo.",
+        "errorAlreadyVerified": "La sua e-mail è già stata verificata. Può accedere.",
+        "errorGeneric": "Si è verificato un errore. Riprovi o richieda un nuovo link.",
+        "resendLink": "Reinvia e-mail di verifica",
+        "resentLabel": "E-mail inviata!",
+        "backToLogin": "Torna all'accesso"
+      },
+      "invited": {
+        "heading": "Completi il suo account",
+        "subheading": "Il suo invito è pronto. Scelga solo un nome utente e una password.",
+        "infoBanner": "Sta utilizzando un invito del suo assistente sociale. I campi d'identità sono gestiti dal personale.",
+        "invalidCode": "Invito non trovato",
+        "invalidCodeBody": "Questo link di invito non è valido o è scaduto. Chieda al suo assistente sociale di inviarne uno nuovo.",
+        "continue": "Continua",
+        "continuing": "In corso…",
+        "backToLogin": "Torna all'accesso",
+        "errorUsernameTaken": "Questo nome utente è già in uso. Scelga un altro."
+      },
+      "forgotPassword": {
+        "heading": "Password dimenticata?",
+        "subheading": "Inserisca la sua e-mail e le invieremo un link per reimpostare la password.",
+        "email": "Indirizzo e-mail",
+        "sendLink": "Invia link di reimpostazione",
+        "sending": "Invio in corso…",
+        "backToSignIn": "Torna all'accesso",
+        "sentHeading": "Link di reimpostazione inviato",
+        "sentBody": "Se esiste un account con quella e-mail, abbiamo inviato un link di reimpostazione della password valido per 1 ora."
+      },
+      "resetPassword": {
+        "heading": "Imposti una nuova password",
+        "subheading": "Scelga una password sicura. Verrà disconnesso/a da tutti i dispositivi.",
+        "newPassword": "Nuova password",
+        "confirmPassword": "Conferma password",
+        "updatePassword": "Aggiorna password",
+        "updating": "Aggiornamento in corso…",
+        "successHeading": "Password aggiornata",
+        "successBody": "La sua password è stata aggiornata. Effettui nuovamente l'accesso.",
+        "successToastTitle": "Password aggiornata",
+        "successToastBody": "Effettui nuovamente l'accesso.",
+        "goToSignIn": "Vai all'accesso",
+        "errorHeading": "Link non valido",
+        "errorInvalid": "Questo link di reimpostazione manca o non è valido. Ne richieda uno nuovo.",
+        "errorExpired": "Questo link di reimpostazione è scaduto. Ne richieda uno nuovo.",
+        "requestNewLink": "Richiedi un nuovo link"
+      }
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "forms": "Moduli",
+      "documents": "Documenti",
+      "library": "Biblioteca",
+      "calendar": "Calendario",
+      "certificates": "Certificati",
+      "help": "Assistenza",
+      "security": "Sicurezza",
+      "settings": "Impostazioni",
+      "logout": "Disconnetti"
+    },
+    "onboarding": {
+      "title": "Benvenuto/a! Configuriamo il suo account",
+      "step1Title": "Informazioni personali",
+      "step2Title": "Il suo indirizzo",
+      "step3Title": "Contatti di emergenza",
+      "next": "Avanti",
+      "back": "Indietro",
+      "complete": "Completa la configurazione",
+      "skip": "Salta questo passaggio",
+      "addContact": "Aggiungi un altro contatto",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "phone": "Numero di telefono",
+      "occupation": "Professione",
+      "street": "Indirizzo",
+      "city": "Città",
+      "state": "Regione / Provincia",
+      "postalCode": "Codice postale",
+      "country": "Paese",
+      "contactName": "Nome del contatto",
+      "contactPhone": "Telefono del contatto",
+      "contactRelationship": "Relazione"
+    },
+    "notifications": {
+      "title": "Notifiche",
+      "all": "Tutte",
+      "unread": "Non lette",
+      "markAllRead": "Segna tutte come lette",
+      "empty": "Nessuna notifica",
+      "emptyUnread": "Nessuna notifica non letta",
+      "justNow": "Proprio ora",
+      "minutesAgo": "{count} minuti fa",
+      "hoursAgo": "{count} ore fa",
+      "daysAgo": "{count} giorni fa"
+    },
+    "forms": {
+      "title": "Moduli",
+      "pending": "In sospeso",
+      "submitted": "Inviato",
+      "reviewed": "Esaminato",
+      "fillIn": "Compila",
+      "viewResponses": "Visualizza risposte",
+      "dueDate": "Scadenza: {date}",
+      "noForms": "Nessun modulo qui",
+      "saving": "Salvataggio...",
+      "saved": "Salvato",
+      "submit": "Invia modulo",
+      "submitConfirm": "È sicuro/a di voler inviare? Non potrà modificare dopo l'invio."
+    },
+    "documents": {
+      "title": "Documenti",
+      "upload": "Carica documento",
+      "grid": "Griglia",
+      "list": "Lista",
+      "name": "Nome",
+      "category": "Categoria",
+      "size": "Dimensione",
+      "date": "Data",
+      "delete": "Elimina",
+      "deleteConfirm": "Eliminare questo documento?",
+      "empty": "Nessun documento ancora",
+      "categories": {
+        "identity": "Identità",
+        "housing": "Alloggio",
+        "financial": "Finanziario",
+        "health": "Salute",
+        "other": "Altro"
+      }
+    },
+    "library": {
+      "title": "Biblioteca",
+      "search": "Cerca risorse...",
+      "all": "Tutte",
+      "pdf": "PDF",
+      "link": "Link",
+      "video": "Video",
+      "image": "Immagine",
+      "favorites": "Preferiti",
+      "open": "Apri",
+      "favorite": "Aggiungi ai preferiti",
+      "unfavorite": "Rimuovi dai preferiti",
+      "empty": "Nessuna risorsa disponibile",
+      "emptyFavorites": "Nessun preferito ancora"
+    },
+    "calendar": {
+      "title": "Calendario",
+      "noEvents": "Nessun evento questo mese",
+      "appointment": "Appuntamento",
+      "deadline": "Scadenza",
+      "event": "Evento",
+      "allDay": "Tutto il giorno"
+    },
+    "certificates": {
+      "title": "Certificati",
+      "download": "Scarica",
+      "issued": "Rilasciato",
+      "pending": "In attesa",
+      "empty": "Nessun certificato ancora",
+      "emptyMessage": "I suoi certificati appariranno qui una volta rilasciati",
+      "types": {
+        "certificate": "Certificato",
+        "letter": "Lettera",
+        "constancy": "Attestato"
+      }
+    },
+    "help": {
+      "title": "Assistenza",
+      "faq": "Domande frequenti",
+      "tickets": "Le mie richieste di supporto",
+      "newTicket": "Nuova richiesta",
+      "noTickets": "Nessuna richiesta di supporto",
+      "ticketSubject": "Oggetto",
+      "ticketCategory": "Categoria",
+      "ticketBody": "Descriva il suo problema",
+      "ticketSend": "Invia messaggio",
+      "ticketClose": "Chiudi richiesta",
+      "ticketReply": "Rispondi",
+      "status": {
+        "open": "Aperto",
+        "in_progress": "In corso",
+        "resolved": "Risolto",
+        "closed": "Chiuso"
+      }
+    },
+    "profile": {
+      "title": "Il mio profilo",
+      "personalInfo": "Informazioni personali",
+      "address": "Indirizzo",
+      "emergencyContacts": "Contatti di emergenza",
+      "edit": "Modifica",
+      "save": "Salva modifiche",
+      "cancel": "Annulla",
+      "noContacts": "Nessun contatto di emergenza aggiunto"
+    },
+    "security": {
+      "title": "Sicurezza",
+      "password": "Password",
+      "changePassword": "Cambia password",
+      "currentPassword": "Password attuale",
+      "newPassword": "Nuova password",
+      "confirmPassword": "Conferma nuova password",
+      "sessions": "Sessioni attive",
+      "revokeSession": "Revoca",
+      "passkeys": "Chiavi di accesso",
+      "noPasskeys": "Nessuna chiave di accesso registrata",
+      "deletePasskey": "Rimuovi chiave di accesso"
+    },
+    "settings": {
+      "title": "Impostazioni",
+      "appearance": "Aspetto",
+      "theme": "Tema",
+      "themeLight": "Chiaro",
+      "themeDark": "Scuro",
+      "themeSystem": "Sistema",
+      "language": "Lingua",
+      "notifications": "Notifiche",
+      "emailNotifs": "Notifiche via e-mail",
+      "notifFormDue": "Scadenze moduli",
+      "notifMessages": "Nuovi messaggi",
+      "notifDocuments": "Nuovi documenti",
+      "privacy": "Privacy e dati",
+      "requestDeletion": "Richiedi cancellazione account",
+      "deletionWarning": "Il suo account e tutti i dati saranno eliminati definitivamente dopo 30 giorni.",
+      "confirmDeletion": "Ho capito, richiedi la cancellazione",
+      "deletionRequested": "Cancellazione richiesta. Il suo account sarà eliminato il {date}."
+    },
+    "assistant": {
+      "title": "Assistente",
+      "placeholder": "Mi ponga qualsiasi domanda sui suoi dati...",
+      "send": "Invia",
+      "suggestions": {
+        "pendingForms": "Quali moduli ho in sospeso?",
+        "recentDocs": "Mostra i miei documenti recenti",
+        "upcomingAppointments": "Ho appuntamenti in programma?"
+      },
+      "rateLimited": "Ha raggiunto il limite di messaggi. Riprovi tra un'ora.",
+      "error": "Si è verificato un errore. Riprovi.",
+      "feedback": "È stato utile?",
+      "feedbackThanks": "Grazie per il suo feedback!"
     }
   },
   "admin": {
@@ -6047,6 +6375,45 @@
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
       }
+    },
+    "portalAccount": {
+      "tab": "Account portale",
+      "activityTab": "Attività portale",
+      "createAccount": "Crea account portale",
+      "sendInvitation": "Invia invito",
+      "lockAccount": "Blocca account",
+      "unlockAccount": "Sblocca account",
+      "emailVerified": "E-mail verificata",
+      "lastLogin": "Ultimo accesso",
+      "onboardingComplete": "Configurazione completata",
+      "accountLocked": "Account bloccato",
+      "invitationHistory": "Cronologia inviti",
+      "resendInvitation": "Reinvia",
+      "noInvitations": "Nessun invito inviato ancora",
+      "bulkInvite": "Invia inviti al portale",
+      "bulkConfirm": "Inviare inviti al portale a {count} beneficiari?",
+      "bulkSuccess": "{sent} inviti inviati",
+      "bulkFailed": "{failed} falliti",
+      "noAccount": "Nessun account portale",
+      "accountActive": "Account portale attivo",
+      "creating": "Creazione in corso…",
+      "sending": "Invio in corso…",
+      "locking": "Blocco in corso…",
+      "unlocking": "Sblocco in corso…",
+      "createError": "Impossibile creare l'account portale.",
+      "inviteError": "Impossibile inviare l'invito.",
+      "lockError": "Impossibile bloccare l'account.",
+      "unlockError": "Impossibile sbloccare l'account.",
+      "username": "Nome utente",
+      "email": "Indirizzo e-mail per l'invito",
+      "activityPlaceholder": "Registro attività disponibile nella Fase 7",
+      "invStatusPending": "In attesa",
+      "invStatusUsed": "Utilizzato",
+      "invStatusExpired": "Scaduto",
+      "invStatusRevoked": "Revocato",
+      "never": "Mai",
+      "yes": "Sì",
+      "no": "No"
     }
   },
   "offices": {
@@ -7367,7 +7734,8 @@
         "restartButton": "Riavvia",
         "restartOnboardingDescription": "Mostra di nuovo la procedura guidata di configurazione.",
         "restartOnboardingTitle": "Riavvia onboarding",
-        "title": "Manutenzione"
+        "title": "Manutenzione",
+        "insufficientRole": "[TODO] You need the admin or developer role to run the bootstrap. Switch to an admin account and try again."
       },
       "rerunConfirm": {
         "accept": "Riesegui",
@@ -7635,11 +8003,10 @@
       "dismiss": "Non ora",
       "iosTitle": "Aggiungi alla schermata Home",
       "iosInstructions": "Tocca il pulsante Condividi, quindi scegli \"Aggiungi alla schermata Home\".",
-      "rememberLabel": "Nascondi per:",
+      "rememberLabel": "Ricordamelo tra:",
       "remember": {
-        "placeholder": "Scegli…",
-        "tomorrow": "Domani",
-        "nextWeek": "La prossima settimana",
+        "tomorrow": "1 giorno",
+        "nextWeek": "7 giorni",
         "never": "Mai"
       }
     },

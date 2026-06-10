@@ -18,6 +18,10 @@ import '../styles/prime-datatable-gallium.css';
 // Auth Modules design system — scoped under `.auth-root`; comes last so it
 // outranks PrimeReact for the auth surfaces (login/signup/forgot/reset).
 import '../styles/auth.css';
+// Beneficiary Portal v2 design system — scoped under `.portal-root`; comes
+// after PrimeReact so its tokens/primitives outrank the Lara theme on the
+// portal surface. Isolated from the staff `--g-*` system.
+import '../styles/portal.css';
 
 // Plus Jakarta Sans — the auth-modules typeface (§3.2 of the spec). Exposed as
 // the `--font-auth` CSS variable, consumed only by `.auth-root` in auth.css so
