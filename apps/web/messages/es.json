@@ -6536,7 +6536,14 @@
       "actionFailed": "No se pudo completar la acción.",
       "openFailed": "No se pudo abrir el formulario.",
       "unassignTitle": "¿Desasignar formulario?",
-      "unassignBody": "Esto quita “{form}” de este beneficiario. Las respuestas capturadas quedan en el historial del formulario."
+      "unassignBody": "Esto quita “{form}” de este beneficiario. Las respuestas capturadas quedan en el historial del formulario.",
+      "fill": "Llenar / Editar",
+      "fillTitle": "Llenar formulario",
+      "save": "Guardar",
+      "saved": "Respuesta guardada",
+      "saveFailed": "No se pudo guardar la respuesta.",
+      "loadFailed": "No se pudo cargar el formulario.",
+      "openPublic": "Abrir enlace público"
     },
     "docs": {
       "title": "Documentos",
@@ -6548,7 +6555,11 @@
       "uploaded": "Documento subido",
       "deleted": "Documento eliminado",
       "deleteFailed": "No se pudo eliminar el documento.",
-      "downloadFailed": "No se pudo descargar el documento."
+      "downloadFailed": "No se pudo descargar el documento.",
+      "download": "Descargar",
+      "delete": "Eliminar",
+      "viewList": "Vista lista",
+      "viewCards": "Vista tarjetas"
     },
     "alerts": {
       "title": "Alertas y recordatorios",

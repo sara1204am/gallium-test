@@ -185,6 +185,19 @@ export async function mintAssignmentToken(beneficiaryId: string, assignmentId: s
   );
 }
 
+// Staff fill/edit: persist the answers as the beneficiary's data.
+export async function submitBeneficiaryFormResponse(
+  beneficiaryId: string,
+  assignmentId: string,
+  values: Record<string, unknown>,
+): Promise<{ id: string }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/response`,
+    { method: 'POST', body: JSON.stringify({ values }) },
+    { csrf: true },
+  );
+}
+
 // ─── History (consolidated audit timeline) ───────────────────────────────────
 export interface HistoryEntry {
   id: string;

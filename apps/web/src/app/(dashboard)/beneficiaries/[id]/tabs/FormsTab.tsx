@@ -17,6 +17,7 @@ import {
   mintAssignmentToken,
   unassignAssignment,
 } from '@/lib/api/beneficiary-detail';
+import { FormFillModal } from './FormFillModal';
 
 const STATUS_STYLE: Record<string, string> = {
   completed: 'bg-emerald-100 text-emerald-700',
@@ -36,6 +37,7 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
   const [dueAt, setDueAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmUnassign, setConfirmUnassign] = useState<FormAssignment | null>(null);
+  const [fillTarget, setFillTarget] = useState<FormAssignment | null>(null);
 
   const load = useCallback(() => {
     listBeneficiaryForms(beneficiaryId)
@@ -73,7 +75,8 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
     finally { setConfirmUnassign(null); }
   };
 
-  const doOpen = async (a: FormAssignment) => {
+  // Secondary action: the beneficiary-facing public link (anonymous fill page).
+  const doOpenPublic = async (a: FormAssignment) => {
     try {
       const { url } = await mintAssignmentToken(beneficiaryId, a.id);
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -117,7 +120,8 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
                 {t.has(`status.${f.status}`) ? t(`status.${f.status}`) : f.status}
               </span>
               <div className="flex shrink-0 items-center gap-1">
-                <Button text rounded size="small" icon="pi pi-external-link" title={t('open')} aria-label={t('open')} onClick={() => doOpen(f)} />
+                <Button text rounded size="small" icon="pi pi-pencil" title={t('fill')} aria-label={t('fill')} onClick={() => setFillTarget(f)} />
+                <Button text rounded size="small" icon="pi pi-external-link" title={t('openPublic')} aria-label={t('openPublic')} onClick={() => doOpenPublic(f)} />
                 {f.status !== 'completed' && (
                   <Button text rounded size="small" icon="pi pi-check" title={t('complete')} aria-label={t('complete')} onClick={() => doComplete(f)} />
                 )}
@@ -177,6 +181,17 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
           {confirmUnassign ? t('unassignBody', { form: confirmUnassign.formName }) : ''}
         </p>
       </Dialog>
+
+      {fillTarget && (
+        <FormFillModal
+          beneficiaryId={beneficiaryId}
+          assignmentId={fillTarget.id}
+          formDefinitionId={fillTarget.formDefinitionId}
+          formName={fillTarget.formName}
+          onClose={() => setFillTarget(null)}
+          onSaved={load}
+        />
+      )}
     </div>
   );
 }

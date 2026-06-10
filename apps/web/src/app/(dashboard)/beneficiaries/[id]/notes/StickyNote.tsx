@@ -22,6 +22,9 @@ export function StickyNote({ note, flash, canWrite, boardRef, onChange, onFront,
   const [palette, setPalette] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ mx: number; my: number; x: number; y: number; w: number; h: number } | null>(null);
+  // Holds the latest value produced during a drag/resize so the persist on
+  // pointer-up uses the moved value, not the stale `note` captured at start.
+  const latest = useRef<BeneficiaryNote>(note);
 
   const onPointerDownHeader = (e: React.PointerEvent) => {
     if (!canWrite || (e.target as HTMLElement).closest('.sn-btn')) return;
@@ -29,16 +32,19 @@ export function StickyNote({ note, flash, canWrite, boardRef, onChange, onFront,
     onFront();
     setDragging(true);
     start.current = { mx: e.clientX, my: e.clientY, x: note.x, y: note.y, w: note.w, h: note.h };
+    latest.current = note;
     const move = (ev: PointerEvent) => {
       const board = boardRef.current?.getBoundingClientRect();
       if (!board || !start.current) return;
       const nx = clamp(start.current.x + (ev.clientX - start.current.mx), 0, Math.max(0, board.width - note.w));
       const ny = clamp(start.current.y + (ev.clientY - start.current.my), 0, Math.max(0, board.height - note.h));
-      onChange({ ...note, x: Math.round(nx), y: Math.round(ny) });
+      const next = { ...note, x: Math.round(nx), y: Math.round(ny) };
+      latest.current = next;
+      onChange(next);
     };
     const up = () => {
       setDragging(false);
-      onChange({ ...note, x: note.x, y: note.y }, true);
+      onChange(latest.current, true);
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
     };
@@ -52,14 +58,17 @@ export function StickyNote({ note, flash, canWrite, boardRef, onChange, onFront,
     e.stopPropagation();
     onFront();
     start.current = { mx: e.clientX, my: e.clientY, x: note.x, y: note.y, w: note.w, h: note.h };
+    latest.current = note;
     const move = (ev: PointerEvent) => {
       if (!start.current) return;
       const nw = clamp(start.current.w + (ev.clientX - start.current.mx), 160, 520);
       const nh = clamp(start.current.h + (ev.clientY - start.current.my), 120, 440);
-      onChange({ ...note, w: Math.round(nw), h: Math.round(nh) });
+      const next = { ...note, w: Math.round(nw), h: Math.round(nh) };
+      latest.current = next;
+      onChange(next);
     };
     const up = () => {
-      onChange({ ...note, w: note.w, h: note.h }, true);
+      onChange(latest.current, true);
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
     };

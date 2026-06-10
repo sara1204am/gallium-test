@@ -105,20 +105,20 @@ export default function BeneficiaryDetailPage() {
 
   if (loadError) {
     return (
-      <main className="mx-auto max-w-[1280px] px-8 py-6">
+      <main className="px-8 py-6">
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{loadError}</div>
         <Link href="/beneficiaries" className="mt-3 inline-block text-sm text-[var(--color-primary)]">{t('backLink')}</Link>
       </main>
     );
   }
   if (!row) {
-    return <main className="mx-auto max-w-[1280px] px-8 py-6"><p className="text-sm text-[var(--color-muted)]">{t('loading')}</p></main>;
+    return <main className="px-8 py-6"><p className="text-sm text-[var(--color-muted)]">{t('loading')}</p></main>;
   }
 
   const name = [row.firstName, row.lastName].filter(Boolean).join(' ') || row.username || row.id;
 
   return (
-    <main className="bene-detail bene-scroll-root relative mx-auto max-w-[1280px] px-4 py-6 md:px-8">
+    <main className="bene-detail bene-scroll-root relative px-4 py-6 md:px-8">
       <nav className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-muted)]">
         <Link href="/" className="hover:text-[var(--color-primary)]">Gallium</Link>
         <span className="text-[var(--color-muted-2,#94a3b8)]">/</span>
