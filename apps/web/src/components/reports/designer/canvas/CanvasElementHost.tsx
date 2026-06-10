@@ -245,7 +245,7 @@ function typeIcon(type: string): string {
   const map: Record<string, string> = {
     text: 'pi-align-left', table: 'pi-table', chart: 'pi-chart-bar',
     qr: 'pi-qrcode', signature: 'pi-pen-to-square', 'page-number': 'pi-hashtag',
-    image: 'pi-image', barcode: 'pi-barcode', subreport: 'pi-file',
+    image: 'pi-image', barcode: 'pi-barcode',
     conditional: 'pi-sitemap', shape: 'pi-stop',
   };
   return map[type] ?? 'pi-question';

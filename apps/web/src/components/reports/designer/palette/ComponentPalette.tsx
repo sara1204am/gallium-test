@@ -15,7 +15,6 @@ const ELEMENT_LABEL_KEY: Record<string, string> = {
   signature: 'elementSignature',
   'signature-field': 'elementDocusealSignature',
   'page-number': 'elementPageNumber',
-  subreport: 'elementSubreport',
   shape: 'elementShape',
 };
 
@@ -111,15 +110,6 @@ function ElementPreview({ type }: { type: string }) {
         <svg aria-hidden="true" viewBox="0 0 64 36" style={S}>
           <rect x="20" y="5" width="24" height="26" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".4" />
           <text x="32" y="24" textAnchor="middle" fontSize="14" fontWeight="bold" fill="currentColor" opacity=".65">#</text>
-        </svg>
-      );
-    case 'subreport':
-      return (
-        <svg aria-hidden="true" viewBox="0 0 64 40" style={S}>
-          <rect x="3" y="3" width="36" height="30" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".35" />
-          <rect x="16" y="13" width="36" height="22" rx="2" fill="currentColor" stroke="currentColor" strokeWidth="1.5" opacity=".5" />
-          <rect x="20" y="17" width="18" height="3" rx="1.5" fill="currentColor" opacity=".5" />
-          <rect x="20" y="23" width="12" height="2.5" rx="1.25" fill="currentColor" opacity=".35" />
         </svg>
       );
     case 'shape':

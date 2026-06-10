@@ -11,7 +11,6 @@ import { DocusealSignatureElement } from './DocusealSignatureElement';
 import { PageNumberElement } from './PageNumberElement';
 import { ImageElement } from './ImageElement';
 import { BarcodeElement } from './BarcodeElement';
-import { SubreportElement } from './SubreportElement';
 import { ConditionalElement } from './ConditionalElement';
 
 interface ElementRendererProps {
@@ -44,7 +43,6 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'page-number': return <PageNumberElement element={element} mode={mode} pageIndex={pageIndex} totalPages={totalPages} />;
     case 'image':       return <ImageElement {...commonProps} onUpdate={onUpdate} />;
     case 'barcode':     return <BarcodeElement {...commonProps} />;
-    case 'subreport':   return <SubreportElement {...commonProps} />;
     case 'conditional': return <ConditionalElement element={element} mode={mode} mockData={mockData} pageIndex={pageIndex} totalPages={totalPages} />;
     case 'shape': {
       // Variant carried in props.shape; optional props.rotation (degrees). The

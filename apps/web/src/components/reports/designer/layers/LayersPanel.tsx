@@ -8,7 +8,7 @@ import type { CanvasAction } from '@/hooks/useReportCanvas';
 const TYPE_ICONS: Record<string, string> = {
   text: 'pi-align-left', table: 'pi-table', chart: 'pi-chart-bar',
   qr: 'pi-qrcode', signature: 'pi-pen-to-square', 'page-number': 'pi-hashtag',
-  image: 'pi-image', barcode: 'pi-barcode', subreport: 'pi-file',
+  image: 'pi-image', barcode: 'pi-barcode',
   conditional: 'pi-sitemap', shape: 'pi-stop',
 };
 
@@ -16,7 +16,7 @@ const TYPE_ICONS: Record<string, string> = {
 const TYPE_LABEL_KEY: Record<string, string> = {
   text: 'elementText', table: 'elementTable', chart: 'elementChart',
   qr: 'elementQr', signature: 'elementSignature', 'page-number': 'elementPageNumber',
-  image: 'elementImage', barcode: 'elementBarcode', subreport: 'elementSubreport',
+  image: 'elementImage', barcode: 'elementBarcode',
   conditional: 'elementConditional', shape: 'elementShape',
 };
 

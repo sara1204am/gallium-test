@@ -23,7 +23,6 @@ export type ElementType =
   | 'image'
   | 'shape'
   | 'barcode'
-  | 'subreport'   // backend engine only — recursive template embed
   | 'conditional'; // wraps children[], shown/hidden by conditionalExpr
 
 export interface ElementStyle {

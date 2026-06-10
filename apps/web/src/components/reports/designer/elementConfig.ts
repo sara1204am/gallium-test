@@ -99,14 +99,6 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     defaultProps: { prefix: 'Página ', suffix: '' },
     w: 100, h: 20,
   },
-  {
-    type: 'subreport',
-    label: 'Subreporte',
-    description: 'Incrusta otro template como sección',
-    icon: 'pi pi-file',
-    defaultProps: { templateId: '' },
-    w: 200, h: 100,
-  },
   // A single Shape element. The variant (rectangle | ellipse | line | band) is
   // chosen in the properties panel via props.shape and drawn by ElementRenderer.
   // `conditional` is intentionally omitted from the palette for now (the element

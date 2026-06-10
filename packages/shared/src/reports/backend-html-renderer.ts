@@ -23,8 +23,10 @@ import {
   fitTextFontSize,
   formatNumberValue,
   resolveCellColor,
+  resolveCellDecoration,
+  computeColumnDomain,
 } from './render-utils';
-import type { ColorRule } from './render-utils';
+import type { ColorRule, ConditionalFormat, ColumnDomain } from './render-utils';
 import { cellValueFor } from './calc-eval';
 import { paginateCanvasTables, tableRowSlice } from './table-pagination';
 
@@ -337,7 +339,7 @@ function renderBarcodeSvg(value: string, w: number, h: number): string {
 
 // ─── Table ───────────────────────────────────────────────────────────────────────
 
-type TableColumn = { field: string; header?: string; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[] };
+type TableColumn = { field: string; header?: string; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat };
 
 function formatCell(raw: unknown, format?: string): string {
   if (raw == null) return '';
@@ -393,14 +395,27 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
         .join('')}</tr></thead>`
     : '';
 
+  // Numeric domains for columns using a data-bar / color-scale (computed once over
+  // the WHOLE dataset so the scale is stable across paginated slices).
+  const domains: Record<string, ColumnDomain | null> = {};
+  for (const c of columns) {
+    if (c.conditionalFormat) domains[c.field] = computeColumnDomain(allRows, c.field);
+  }
+
   function rowHtml(row: Record<string, unknown>): string {
     return `<tr>${columns
       .map((c) => {
         const cellVal = cellValueFor(row, c.field, c.expression);
-        // Conditional rule wins, then the static column color (was unwired here).
-        const color = resolveCellColor(c.colorRules, cellVal, row) ?? c.color;
-        const extra = `${color ? `;color:${escapeHtml(color)}` : ''}${c.backgroundColor ? `;background-color:${escapeHtml(c.backgroundColor)}` : ''}`;
-        return `<td style="${cellBase}${extra}">${escapeHtml(formatCell(cellVal, c.format))}</td>`;
+        // Visual conditional formatting: text color + background + data-bar.
+        const dec = resolveCellDecoration(c, cellVal, row, domains[c.field]);
+        const text = escapeHtml(formatCell(cellVal, c.format));
+        const colorStyle = dec.textColor ? `;color:${escapeHtml(dec.textColor)}` : '';
+        if (dec.dataBar) {
+          const bar = `<div style="position:absolute;left:0;top:0;bottom:0;width:${dec.dataBar.widthPct}%;background:${escapeHtml(dec.dataBar.color)};opacity:0.3;z-index:0"></div>`;
+          return `<td style="${cellBase}${colorStyle};position:relative">${bar}<span style="position:relative;z-index:1">${text}</span></td>`;
+        }
+        const bgStyle = dec.background ? `;background-color:${escapeHtml(dec.background)}` : '';
+        return `<td style="${cellBase}${colorStyle}${bgStyle}">${text}</td>`;
       })
       .join('')}</tr>`;
   }
@@ -580,11 +595,6 @@ function elementToHtml(
       const inner = children.map((c) => elementToHtml(c, data, pageIndex, totalPages)).join('\n');
       return `<div style="${css}">${inner}</div>`;
     }
-
-    case 'subreport':
-      // Full recursive subreport rendering is out of scope (it requires resolving
-      // and re-rendering another template). Emit a visible placeholder note.
-      return `<div style="${css};border:1px dashed #9ca3af;padding:4px;font-size:9px;color:#6b7280">${escapeHtml('Subreporte (no incrustado)')}</div>`;
 
     default: {
       // Exhaustiveness guard — a new ElementType must be handled above.

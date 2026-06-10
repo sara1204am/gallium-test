@@ -1,9 +1,9 @@
 'use client';
 import React from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, cellValueFor, resolveCellColor, type CanvasElement, type ColorRule } from '@ga10/shared';
+import { translateLabel, cellValueFor, resolveCellDecoration, computeColumnDomain, type CanvasElement, type ColorRule, type ConditionalFormat, type ColumnDomain } from '@ga10/shared';
 
-interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; colorRules?: ColorRule[]; }
+interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat; }
 
 interface TableElementProps {
   element: CanvasElement;
@@ -74,6 +74,12 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
       })()
     : [{ key: null, rows }];
 
+  // Numeric domains for data-bar / color-scale columns (over all mock rows).
+  const domains: Record<string, ColumnDomain | null> = {};
+  for (const col of columns) {
+    if (col.conditionalFormat) domains[col.field] = computeColumnDomain(allRows, col.field);
+  }
+
   let rowIndex = 0;
   function dataRow(row: Record<string, unknown>) {
     const ri = rowIndex++;
@@ -81,21 +87,32 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
       <tr key={`r${ri}`} style={{ background: striped && ri % 2 === 1 ? altColor : undefined }}>
         {columns.map((col) => {
           const cellVal = cellValueFor(row, col.field, col.expression);
+          // Visual conditional formatting (same shared resolver as the engines).
+          const dec = resolveCellDecoration(col, cellVal, row, domains[col.field]);
           return (
           <td
             key={col.field}
             style={{
+              position: 'relative',
               padding: '3px 6px',
               borderBottom: '1px solid var(--color-border-tertiary, #f3f4f6)',
               overflow: 'hidden',
               whiteSpace: 'nowrap',
               textOverflow: 'ellipsis',
-              // Conditional rule wins, then the static column color, then inherited.
-              color: resolveCellColor(col.colorRules, cellVal, row) ?? col.color ?? s.color ?? 'inherit',
-              backgroundColor: col.backgroundColor ?? undefined,
+              color: dec.textColor ?? s.color ?? 'inherit',
+              backgroundColor: dec.dataBar ? undefined : dec.background,
             }}
           >
-            {formatValue(cellVal, col.format)}
+            {dec.dataBar && (
+              <span
+                aria-hidden
+                style={{
+                  position: 'absolute', left: 0, top: 0, bottom: 0,
+                  width: `${dec.dataBar.widthPct}%`, background: dec.dataBar.color, opacity: 0.3, zIndex: 0,
+                }}
+              />
+            )}
+            <span style={{ position: 'relative', zIndex: 1 }}>{formatValue(cellVal, col.format)}</span>
           </td>
           );
         })}

@@ -9,7 +9,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { Dropdown } from 'primereact/dropdown';
 import { ToggleButton } from 'primereact/togglebutton';
 import { Tooltip } from 'primereact/tooltip';
-import type { CanvasElement, Datasource, ColorRule } from '@ga10/shared';
+import type { CanvasElement, Datasource, ColorRule, ConditionalFormat } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { CalcColumnDialog } from '@/components/reports/wizard/shared/CalcColumnDialog';
 import type { WizardColumn } from '@/components/reports/wizard/wizard.types';
@@ -55,6 +55,10 @@ interface TableColumn {
   expression?: string;
   /** Conditional text color: first matching rule wins (e.g. "{{value}} < 0" → red). */
   colorRules?: ColorRule[];
+  /** Conditional cell background by rule (independent of text color). */
+  backgroundRules?: ColorRule[];
+  /** Visual background mode (data-bar / color-scale); owns the cell background. */
+  conditionalFormat?: ConditionalFormat;
 }
 
 // ─── Shared control sizing ────────────────────────────────────────────────────
@@ -74,7 +78,7 @@ const labelStyle: React.CSSProperties = {
 
 // The Style tab is text styling (font/weight/color/alignment presets), so it is
 // only shown for text-bearing elements. Other types (table, chart, image, qr,
-// barcode, subreport) style themselves through their Element tab; shapes use the
+// barcode) style themselves through their Element tab; shapes use the
 // dedicated shape inspector.
 const STYLE_TAB_TYPES = new Set<CanvasElement['type']>(['text', 'number', 'page-number', 'signature']);
 
@@ -295,9 +299,6 @@ function ColorRulesEditor({
         <i className="pi pi-plus" style={{ marginRight: 4, fontSize: 10 }} />
         {t('addColorRule')}
       </button>
-      {list.length > 0 && (
-        <span style={{ fontSize: 10, color: 'var(--color-text-secondary)', fontStyle: 'italic', lineHeight: 1.3 }}>{t('colorRuleHint')}</span>
-      )}
     </div>
   );
 }
@@ -1964,7 +1965,7 @@ function ElementTab({
 const TYPE_ICONS: Record<string, string> = {
   text: 'pi-align-left', table: 'pi-table', chart: 'pi-chart-bar',
   qr: 'pi-qrcode', signature: 'pi-pen-to-square', 'page-number': 'pi-hashtag',
-  image: 'pi-image', barcode: 'pi-barcode', subreport: 'pi-file',
+  image: 'pi-image', barcode: 'pi-barcode',
   conditional: 'pi-sitemap', shape: 'pi-stop', number: 'pi-sort-numeric-up',
 };
 

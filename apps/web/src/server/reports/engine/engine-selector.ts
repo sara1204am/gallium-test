@@ -5,7 +5,6 @@ export type Engine = 'frontend' | 'backend';
 interface ComplexityFactors {
   pageCount?: number;
   dataRowCount?: number;
-  hasSubreports?: boolean;
   hasComplexCharts?: boolean;
   requiresSignature?: boolean;
   requestedEngine?: ReportEngine;
@@ -19,7 +18,6 @@ export function selectEngine(factors: ComplexityFactors): Engine {
     factors.requiresSignature ||
     (factors.pageCount ?? 0) > 5 ||
     (factors.dataRowCount ?? 0) > 500 ||
-    factors.hasSubreports ||
     factors.hasComplexCharts
   ) {
     return 'backend';

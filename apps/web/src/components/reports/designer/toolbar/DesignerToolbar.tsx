@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation } from '@ga10/shared';
 import { HeaderFooterPresetButton } from './HeaderFooterPresetButton';
+import { LayoutGalleryButton } from './LayoutGalleryButton';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -389,7 +390,7 @@ export function DesignerToolbar({
 
         {/* Grid toggle */}
         <Btn
-          icon="pi pi-th-large"
+          icon="pi pi-table"
           severity="secondary"
           tooltip={tt('toggleGrid')}
           style={gridConfig.visible ? { color: 'var(--color-primary, #6366f1)' } : undefined}
@@ -416,6 +417,13 @@ export function DesignerToolbar({
 
         {/* Header/footer style presets (one-click, no-AI) */}
         <HeaderFooterPresetButton
+          canvasState={canvasState}
+          dispatch={dispatch}
+          templateName={templateName}
+        />
+
+        {/* Professional layout gallery (one-click full-page presets) */}
+        <LayoutGalleryButton
           canvasState={canvasState}
           dispatch={dispatch}
           templateName={templateName}

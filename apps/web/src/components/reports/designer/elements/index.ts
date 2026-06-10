@@ -8,5 +8,4 @@ export { SignatureElement } from './SignatureElement';
 export { PageNumberElement } from './PageNumberElement';
 export { ImageElement } from './ImageElement';
 export { BarcodeElement } from './BarcodeElement';
-export { SubreportElement } from './SubreportElement';
 export { ConditionalElement } from './ConditionalElement';

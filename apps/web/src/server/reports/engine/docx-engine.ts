@@ -1,6 +1,6 @@
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
-import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor } from '@ga10/shared';
-import type { ColorRule } from '@ga10/shared';
+import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor, resolveCellDecoration, computeColumnDomain } from '@ga10/shared';
+import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import {
   AlignmentType,
   BorderStyle,
@@ -125,12 +125,19 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
         ?? (el.props['rows'] as Record<string, unknown>[] | undefined)
         ?? [];
       // Columns can be string[] (legacy) or {field, header, color, colorRules…}[].
-      type TC = { field: string; header?: string; visible?: boolean; format?: string; expression?: string; color?: string; colorRules?: ColorRule[] };
+      type TC = { field: string; header?: string; visible?: boolean; format?: string; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat };
       const rawCols = (el.props['columns'] as (string | TC)[] | undefined) ?? [];
       const columns: TC[] = rawCols
         .map((c) => (typeof c === 'string' ? { field: c } : c))
         .filter((c) => c.visible !== false);
       if (columns.length === 0) return [];
+
+      // Word has no native data-bars, so we apply only text color + background
+      // (rule-based or color-scale solid). Data-bar columns show the value only.
+      const domains: Record<string, ColumnDomain | null> = {};
+      for (const c of columns) {
+        if (c.conditionalFormat) domains[c.field] = computeColumnDomain(rows, c.field);
+      }
 
       const showHeader = el.props['showHeader'] !== false;
       const headerRow = showHeader
@@ -147,11 +154,13 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
           new TableRow({
             children: columns.map((c) => {
               const cellVal = cellValueFor(row, c.field, c.expression);
-              const color = resolveCellColor(c.colorRules, cellVal, row) ?? c.color;
+              const dec = resolveCellDecoration(c, cellVal, row, domains[c.field]);
+              const fill = dec.background ? hexColor(dec.background) : undefined;
               return new TableCell({
+                ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
                 children: [
                   new Paragraph({
-                    children: [new TextRun({ text: String(cellVal ?? ''), color: color ? hexColor(color) : undefined })],
+                    children: [new TextRun({ text: String(cellVal ?? ''), color: dec.textColor ? hexColor(dec.textColor) : undefined })],
                   }),
                 ],
               });
@@ -240,7 +249,6 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
     case 'barcode':
     case 'signature':
     case 'signature-field': // signature fields are PDF-only; DOCX can't carry the field
-    case 'subreport':
       throw new UnsupportedElementError(el.type);
 
     default: {

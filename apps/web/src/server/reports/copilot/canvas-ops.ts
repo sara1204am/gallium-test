@@ -39,7 +39,7 @@ const elementPatchSchema = z.object({
 });
 
 const newElementSchema = z.object({
-  type: z.enum(['text', 'number', 'table', 'chart', 'qr', 'signature', 'page-number', 'image', 'shape', 'barcode', 'subreport', 'conditional']),
+  type: z.enum(['text', 'number', 'table', 'chart', 'qr', 'signature', 'page-number', 'image', 'shape', 'barcode', 'conditional']),
   x: z.number(), y: z.number(), w: z.number(), h: z.number(),
   props: z.record(z.unknown()).default({}),
   style: elementStyleSchema.optional(),

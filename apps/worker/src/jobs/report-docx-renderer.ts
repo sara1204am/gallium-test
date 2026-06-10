@@ -10,12 +10,12 @@
 //
 // Element coverage:
 //   text, table, image, page-number, shape, conditional → full
-//   chart, qr, barcode, signature, subreport           → placeholder note
+//   chart, qr, barcode, signature                      → placeholder note
 //     (these are richly handled by the PDF/HTML path; DOCX parity is deferred)
 
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
-import { formatNumberValue, cellValueFor, resolveCellColor } from '@ga10/shared';
-import type { ColorRule } from '@ga10/shared';
+import { formatNumberValue, cellValueFor, resolveCellColor, resolveCellDecoration, computeColumnDomain } from '@ga10/shared';
+import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import {
   AlignmentType,
   BorderStyle,
@@ -101,7 +101,7 @@ function placeholder(label: string): DocxChild[] {
   ];
 }
 
-type TableColumn = { field: string; header?: string; visible?: boolean; format?: string; expression?: string; color?: string; colorRules?: ColorRule[] };
+type TableColumn = { field: string; header?: string; visible?: boolean; format?: string; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat };
 
 async function renderElement(
   el: CanvasElement,
@@ -191,19 +191,28 @@ async function renderElement(
           ]
         : [];
 
+      // Word has no native data-bars: apply text color + background (rules /
+      // color-scale solid) only; data-bar columns show the value with no fill.
+      const domains: Record<string, ColumnDomain | null> = {};
+      for (const c of columns) {
+        if (c.conditionalFormat) domains[c.field] = computeColumnDomain(rows, c.field);
+      }
+
       const dataRows = rows.map(
         (row) =>
           new TableRow({
             children: columns.map((c) => {
               const cellVal = cellValueFor(row, c.field, c.expression);
-              const color = resolveCellColor(c.colorRules, cellVal, row) ?? c.color;
+              const dec = resolveCellDecoration(c, cellVal, row, domains[c.field]);
+              const fill = dec.background ? hexColor(dec.background) : undefined;
               return new TableCell({
+                ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
                 children: [
                   new Paragraph({
                     children: [
                       new TextRun({
                         text: String(cellVal ?? ''),
-                        color: color ? hexColor(color) : undefined,
+                        color: dec.textColor ? hexColor(dec.textColor) : undefined,
                       }),
                     ],
                   }),
@@ -302,8 +311,6 @@ async function renderElement(
       return placeholder('[Firma digital — disponible en PDF]');
     case 'signature-field':
       return placeholder('[Campo de firma — disponible en PDF]');
-    case 'subreport':
-      return placeholder('[Subreporte — disponible en PDF]');
 
     default: {
       const _exhaustive: never = el.type;

@@ -45,10 +45,27 @@ export {
   fitTextFontSize,
   formatNumberValue,
   resolveCellColor,
+  computeColumnDomain,
+  computeDataBar,
+  computeColorScale,
+  contrastText,
+  resolveCellDecoration,
   translateLabel,
   translateCanvasLabels,
 } from './reports/render-utils';
-export type { BarcodeBar, BarcodeGeometry, NumberFormatOptions, ColorRule } from './reports/render-utils';
+export type {
+  BarcodeBar,
+  BarcodeGeometry,
+  NumberFormatOptions,
+  ColorRule,
+  DataBarFormat,
+  ColorScaleFormat,
+  ColorScaleStop,
+  ConditionalFormat,
+  ColumnFormatConfig,
+  ColumnDomain,
+  CellDecoration,
+} from './reports/render-utils';
 export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
 export { paginateCanvasTables, tableRowSlice } from './reports/table-pagination';
 export type { CalcResult } from './reports/calc-eval';

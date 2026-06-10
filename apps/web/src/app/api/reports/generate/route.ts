@@ -151,7 +151,6 @@ export const POST = withAuth(async ({ req, claims }) => {
   });
 
   const requiresSignature = src.requiresSignature;
-  const hasSubreports = canvas.pages.some((p) => p.elements.some((e) => e.type === 'subreport'));
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
   // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
   // resolveTemplateData (it duplicates the first datasource's rows) to avoid double-counting.
@@ -163,7 +162,6 @@ export const POST = withAuth(async ({ req, claims }) => {
   const selectedEngine = selectEngine({
     requestedEngine,
     requiresSignature,
-    hasSubreports,
     hasComplexCharts,
     pageCount,
     dataRowCount,

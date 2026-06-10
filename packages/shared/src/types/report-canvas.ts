@@ -332,17 +332,6 @@ export interface ShapeElement extends ReportElementBase {
   shape: ShapeKind;
 }
 
-/**
- * A subreport — references another `report_definition` rendered inline at
- * render time. One level deep for MVP; the renderer guards against cycles
- * (SD-5).
- */
-export interface SubreportElement extends ReportElementBase {
-  type: 'subreport';
-  /** The `report_definition.id` of the referenced report. */
-  reportDefinitionId: string;
-}
-
 /** A forced page break in PDF rendering. Carries no data and no styling use. */
 export interface PageBreakElement extends ReportElementBase {
   type: 'pageBreak';
@@ -361,7 +350,6 @@ export type ReportElement =
   | KpiElement
   | ImageElement
   | ShapeElement
-  | SubreportElement
   | PageBreakElement;
 
 /** The discriminant key values of {@link ReportElement}. */

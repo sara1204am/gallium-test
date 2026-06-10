@@ -10,10 +10,12 @@ import {
   formatNumberValue,
   resolvePath,
   resolveCellColor,
+  resolveCellDecoration,
+  computeColumnDomain,
   paginateCanvasTables,
   tableRowSlice,
 } from '@ga10/shared';
-import type { ColorRule } from '@ga10/shared';
+import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import React from 'react';
 import {
   Document,
@@ -148,10 +150,17 @@ async function renderElement(
       // Honour the pagination pass: render this slice's rows; totals once, last slice.
       const { rows, isLastSlice } = tableRowSlice(el, allRows);
 
-      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[] };
+      type TC = { field: string; header: string; width?: number; format?: string; visible?: boolean; expression?: string; color?: string; backgroundColor?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat };
       const rawCols = (el.props['columns'] as TC[] | undefined) ?? [];
       const columns = rawCols.filter((c) => c.visible !== false);
       if (columns.length === 0) return null;
+
+      // Numeric domains for data-bar / color-scale columns (over the WHOLE dataset
+      // so the scale is stable across paginated slices).
+      const domains: Record<string, ColumnDomain | null> = {};
+      for (const c of columns) {
+        if (c.conditionalFormat) domains[c.field] = computeColumnDomain(allRows, c.field);
+      }
 
       // ── Column widths: distribute proportionally so they always sum to el.w ──
       const MIN_COL = 28;
@@ -216,11 +225,23 @@ async function renderElement(
         View, { key: `r${ri}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: striped && ri % 2 === 1 ? '#f9fafb' : '#fff' } as PDFStyle },
         ...columns.map((col, ci) => {
           const cellVal = cellValueFor(row, col.field, col.expression);
-          // Conditional rule wins, then the static column color (was unwired here).
-          const color = resolveCellColor(col.colorRules, cellVal, row) ?? col.color;
+          // Visual conditional formatting: text color + background + data-bar.
+          const dec = resolveCellDecoration(col, cellVal, row, domains[col.field]);
+          const txtStyle = (dec.textColor ? { ...txtCell, color: dec.textColor } : txtCell) as PDFStyle;
+          const children: React.ReactNode[] = [];
+          if (dec.dataBar) {
+            children.push(React.createElement(View, {
+              key: 'bar',
+              style: {
+                position: 'absolute', left: 0, top: 0, bottom: 0,
+                width: `${dec.dataBar.widthPct}%`, backgroundColor: dec.dataBar.color, opacity: 0.3,
+              } as PDFStyle,
+            }));
+          }
+          children.push(React.createElement(PDFText, { key: 'txt', style: txtStyle }, fmt(cellVal, col.format)));
           return React.createElement(
-            View, { key: ci, style: cell(colWidths[ci]!, col.backgroundColor) },
-            React.createElement(PDFText, { style: (color ? { ...txtCell, color } : txtCell) as PDFStyle }, fmt(cellVal, col.format)),
+            View, { key: ci, style: { ...cell(colWidths[ci]!, dec.dataBar ? undefined : dec.background), position: 'relative' } as PDFStyle },
+            ...children,
           );
         }),
       );
@@ -680,10 +701,6 @@ async function renderElement(
         ),
       );
     }
-
-    // subreport requires recursive Puppeteer rendering; backend engine only
-    case 'subreport':
-      throw new UnsupportedElementError('subreport');
 
     default: {
       const _exhaustive: never = el.type;
