@@ -33,6 +33,16 @@ For the canonical stack list, see the root [`AGENTS.md`](../../AGENTS.md). This 
 - **Postgres 16** with **pgvector** for embedding search (`beneficiary`, `search_index`, `library_chunk`, `dms_chunk`, `address_book`).
 - **MinIO / S3** for blob storage (DMS files, library documents, report exports).
 
+### Onboarding
+
+Un nuevo desarrollador puede levantar todo el stack con un solo comando:
+
+```bash
+pnpm setup
+```
+
+Este script (`scripts/bootstrap.mjs`) detecta el OS, valida requisitos (Node 22, pnpm 9, Docker, OpenSSL, puertos), genera `.env` con secretos aleatorios, levanta los servicios de `docker-compose.yml`, espera a que estén healthy, corre las migraciones de Prisma, hace un seed opcional y finalmente `pnpm install`. Es **idempotente** y **cross-platform** (Windows, macOS, Linux nativo y WSL2). Más detalles en `AGENTS.md` raiz -> seccion Commands.
+
 ## Non-obvious decisions
 
 Each block follows the same shape: what was decided, the underlying reason, and where in the repo the constraint is enforced.

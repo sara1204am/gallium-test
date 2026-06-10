@@ -34,6 +34,8 @@ pnpm -w typecheck
 pnpm -w lint
 pnpm -w test
 docker compose up -d        # postgres + redis + minio
+pnpm setup                # bootstrap interactivo del entorno (Windows/Linux/macOS)
+pnpm setup --check        # solo pre-flight: verifica requisitos sin modificar nada
 ```
 
 ## Safety rules
