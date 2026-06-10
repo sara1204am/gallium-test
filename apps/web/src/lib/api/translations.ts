@@ -540,30 +540,51 @@ async function aiCall<T>(path: string, opts: CallOptions = {}): Promise<T> {
   }
 }
 
+/**
+ * All synchronous AI capabilities go through the single `/ai/sync` dispatcher
+ * with `{ capability, payload }`. The async (BullMQ) ones go through `/ai/jobs`
+ * with `{ kind, ...payload }`. These helpers keep their original public
+ * signatures so no component needs to change.
+ */
+function aiSync<T>(capability: string, payload?: unknown, signal?: AbortSignal): Promise<T> {
+  return aiCall<T>('/api/translations/ai/sync', {
+    method: 'POST',
+    body: { capability, payload },
+    signal,
+  });
+}
+
+function aiJob<T>(kind: string, payload?: Record<string, unknown>): Promise<T> {
+  return aiCall<T>('/api/translations/ai/jobs', {
+    method: 'POST',
+    body: { kind, ...(payload ?? {}) },
+  });
+}
+
 export function aiGenerateOne(body: {
   keyId: string;
   targetLang: string;
 }): Promise<AIGenerateOneResponse> {
-  return aiCall('/api/translations/ai/generate-one', { method: 'POST', body });
+  return aiSync('generate-one', body);
 }
 
 export function aiGenerateBatch(body: {
   keyIds: string[];
   targetLangs: string[];
 }): Promise<AIGenerateBatchResponse> {
-  return aiCall('/api/translations/ai/generate', { method: 'POST', body });
+  return aiJob('generate-batch', body);
 }
 
 export function aiSuggest(body: { keyId: string; targetLang: string }): Promise<AISuggestResponse> {
-  return aiCall('/api/translations/ai/suggest', { method: 'POST', body });
+  return aiSync('suggest', body);
 }
 
 export function aiValidate(body: { keyId: string }): Promise<AIValidateResponse> {
-  return aiCall('/api/translations/ai/validate', { method: 'POST', body });
+  return aiSync('validate', body);
 }
 
 export function aiCheckPlaceholders(): Promise<{ batchId: string; jobId: string }> {
-  return aiCall('/api/translations/ai/check-placeholders', { method: 'POST', body: {} });
+  return aiJob('check-placeholders');
 }
 
 export function aiCheckLengths(signal?: AbortSignal): Promise<{
@@ -577,14 +598,11 @@ export function aiCheckLengths(signal?: AbortSignal): Promise<{
   }>;
   totalAnalyzed: number;
 }> {
-  return aiCall('/api/translations/ai/check-lengths', { method: 'POST', body: {}, signal });
+  return aiSync('check-lengths', {}, signal);
 }
 
 export function aiCheckTone(lang: string): Promise<{ batchId: string; jobId: string }> {
-  return aiCall(`/api/translations/ai/check-tone/${encodeURIComponent(lang)}`, {
-    method: 'POST',
-    body: {},
-  });
+  return aiJob('check-tone', { lang });
 }
 
 export interface ToneResult {
@@ -600,28 +618,30 @@ export function getToneResult(lang: string): Promise<{ tone: ToneResult | null }
 }
 
 export function aiRunAllChecks(): Promise<{ batchId: string; jobId: string }> {
-  return aiCall('/api/translations/ai/run-all-checks', { method: 'POST', body: {} });
+  return aiJob('run-all-checks');
 }
 
 export function aiSuggestDescription(body: {
   keyPath: string;
   value: string;
 }): Promise<{ description: string; model: string }> {
-  return aiCall('/api/translations/ai/suggest-description', { method: 'POST', body });
+  return aiSync('suggest-description', body);
 }
 
 export function aiSuggestNamespace(body: {
   keyPath: string;
   value: string;
 }): Promise<{ suggestions: AINamespaceSuggestion[]; model: string }> {
-  return aiCall('/api/translations/ai/suggest-namespace', { method: 'POST', body });
+  return aiSync('suggest-namespace', body);
 }
 
 export function aiExplainKey(keyId: string): Promise<AIExplainKey> {
-  return aiCall(`/api/translations/ai/explain-key/${encodeURIComponent(keyId)}`, {
-    method: 'POST',
-    body: {},
-  });
+  return aiSync('explain-key', { keyId });
+}
+
+/** Whether the AI provider key is configured (powers `useAiConfigured`). */
+export function aiGetConfig(): Promise<{ configured: boolean }> {
+  return call('/api/translations/ai/config');
 }
 
 export function aiGetJob(jobId: string): Promise<AIJobStatus> {
@@ -629,15 +649,18 @@ export function aiGetJob(jobId: string): Promise<AIJobStatus> {
 }
 
 export function aiGetBulkReview(batchId: string): Promise<AIBulkReviewBatch> {
-  return call(`/api/translations/ai/bulk-review/${encodeURIComponent(batchId)}`);
+  return call(`/api/translations/ai/batches/${encodeURIComponent(batchId)}`, {
+    query: { kind: 'bulk-review' },
+  });
 }
 
 export function aiApplyBulkReview(
   batchId: string,
   approvedIds: string[],
 ): Promise<{ applied: number; skipped: number }> {
-  return call(`/api/translations/ai/bulk-review/${encodeURIComponent(batchId)}`, {
+  return call(`/api/translations/ai/batches/${encodeURIComponent(batchId)}`, {
     method: 'POST',
+    query: { kind: 'bulk-review' },
     body: { approvedIds },
   });
 }

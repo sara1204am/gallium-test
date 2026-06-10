@@ -4,9 +4,23 @@
  */
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
+import { z } from 'zod';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
-import { callAi, getAppContext } from './ai-client';
+import { getAppContext } from './ai-client';
+import { callAiJson } from './call-ai-json';
 import { suggestionsPrompt } from './prompts';
+
+const VariantSchema = z.object({
+  translation: z.string(),
+  confidence: z.coerce.number(),
+  notes: z.string().optional(),
+});
+
+const SuggestRawSchema = z.object({
+  formal: VariantSchema,
+  neutral: VariantSchema,
+  colloquial: VariantSchema,
+});
 
 export interface SuggestInput {
   keyId: string;
@@ -24,12 +38,6 @@ export interface SuggestResult {
   neutral: SuggestionVariant;
   colloquial: SuggestionVariant;
   model: string;
-}
-
-interface SuggestRaw {
-  formal: SuggestionVariant;
-  neutral: SuggestionVariant;
-  colloquial: SuggestionVariant;
 }
 
 export class SuggestService {
@@ -63,18 +71,30 @@ export class SuggestService {
       targetLang: targetLang.code,
       appContext,
     });
-    const out = await callAi<SuggestRaw>({
-      prisma: this.ctx.prisma,
-      system,
-      user,
-      temperature: 0.7,
-      maxTokens: 768,
+    const out = await callAiJson(
+      {
+        prisma: this.ctx.prisma,
+        promptName: 'suggestions',
+        system,
+        user,
+        temperature: 0.7,
+        maxTokens: 768,
+      },
+      SuggestRawSchema,
+    );
+    const norm = (v: {
+      translation: string;
+      confidence: number;
+      notes?: string;
+    }): SuggestionVariant => ({
+      translation: v.translation,
+      confidence: v.confidence,
+      notes: v.notes ?? '',
     });
-    if (!out.json) throw new BadRequestError('ai_parse_failed');
     return {
-      formal: out.json.formal,
-      neutral: out.json.neutral,
-      colloquial: out.json.colloquial,
+      formal: norm(out.data.formal),
+      neutral: norm(out.data.neutral),
+      colloquial: norm(out.data.colloquial),
       model: out.model,
     };
   }
