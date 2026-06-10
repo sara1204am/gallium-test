@@ -1,6 +1,7 @@
 import type { BrowserColumn, BrowserFilter } from '@/components/DataBrowser/types';
 import type { BeneficiaryRow } from '@/lib/api/beneficiary';
 import { formatDate } from '@/lib/format/datetime';
+import { TagChip } from '@/components/beneficiaries/TagChip';
 
 function StatusBadge({ status }: { status: string | null }) {
   const active = status === 'active';
@@ -81,6 +82,20 @@ export const BENEFICIARY_COLUMNS: BrowserColumn<BeneficiaryRow>[] = [
     key: 'office',
     header: 'Office',
     render: (_v, row) => row.office?.name ?? '—',
+  },
+  {
+    // Display-only (T4 server-side array-containment filter is a follow-up).
+    key: 'tags',
+    header: 'Tags',
+    render: (_v, row) =>
+      row.tags.length > 0 ? (
+        <span className="inline-flex flex-wrap gap-1">
+          {row.tags.slice(0, 3).map((tag) => <TagChip key={tag} tag={tag} />)}
+          {row.tags.length > 3 && <span className="text-xs text-[var(--color-muted)]">+{row.tags.length - 3}</span>}
+        </span>
+      ) : (
+        '—'
+      ),
   },
   {
     key: 'createdAt',

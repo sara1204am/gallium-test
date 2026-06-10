@@ -1,0 +1,47 @@
+/* Bespoke visuals for the beneficiary detail workspace that Tailwind utilities
+   can't express cleanly: the timeline connector, the note-flash highlight, and
+   the placement-mode tint. Everything else uses Tailwind + the dashboard tokens.
+   Scoped under .bene-detail so nothing leaks. */
+
+.bene-detail .tl-entry { position: relative; }
+.bene-detail .tl-entry::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 38px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--color-border, #e2e8f0);
+}
+.bene-detail .tl-entry:last-child::before { display: none; }
+
+.bene-sticky {
+  position: absolute;
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.13), 0 1px 3px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page-wide notes layer: only the notes themselves capture pointer events. */
+.bene-notes-layer { position: absolute; inset: 0; z-index: 45; pointer-events: none; }
+.bene-notes-layer .bene-sticky { pointer-events: auto; }
+.bene-notes-layer.placing { pointer-events: auto; cursor: crosshair; }
+.bene-notes-layer.placing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: rgba(79, 70, 229, 0.05);
+  border: 2px dashed rgba(79, 70, 229, 0.4);
+}
+.bene-sticky.dragging { box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24); cursor: grabbing; }
+.bene-sticky.flash { animation: beneNoteFlash 1.5s ease; }
+@keyframes beneNoteFlash {
+  0%, 100% { box-shadow: 0 6px 16px rgba(15, 23, 42, 0.13), 0 1px 3px rgba(15, 23, 42, 0.08); }
+  20%, 65% { box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.6), 0 16px 34px rgba(15, 23, 42, 0.24); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bene-sticky.flash { animation: none; }
+}
