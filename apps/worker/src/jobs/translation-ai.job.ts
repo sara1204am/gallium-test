@@ -103,6 +103,37 @@ async function handlePostPublishSync(data: PostPublishSyncData): Promise<void> {
     langs,
     publishedAt: new Date().toISOString(),
   });
+
+  // Also drop a bell notification for every staff user so the change is
+  // discoverable beyond the (dismissable) reload banner. Best-effort — a failure
+  // here must not fail the job (the broadcast already went out).
+  try {
+    const users = await prisma.user.findMany({
+      where: { softDelete: { not: true } },
+      select: { id: true },
+    });
+    if (users.length > 0) {
+      const title = 'Translations updated';
+      const body = `A new translation version (v${version.versionNumber}) was published — reload to see the latest text.`;
+      await prisma.notification.createMany({
+        data: users.map((u) => ({ userId: u.id, title, body, type: 1 })),
+      });
+      const evt = {
+        id: `tm-publish-v${version.versionNumber}`,
+        title,
+        body,
+        level: 'info' as const,
+      };
+      for (const u of users) hub.emit(`user:${u.id}`, 'notification:new', evt);
+      logger.info(
+        { versionId: version.id, users: users.length },
+        'translation-ai: publish notifications sent',
+      );
+    }
+  } catch (err) {
+    logger.warn({ err, versionId: version.id }, 'translation-ai: publish notifications failed');
+  }
+
   logger.info({ versionId: version.id, langs }, 'translation-ai: post-publish broadcast sent');
 }
 
