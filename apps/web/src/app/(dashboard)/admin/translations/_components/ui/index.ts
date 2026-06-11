@@ -1,6 +1,12 @@
 export { Btn } from './Btn';
 export type { BtnProps, BtnVariant, BtnSize } from './Btn';
 
+export { Chip } from './Chip';
+export type { ChipProps } from './Chip';
+
+export { IconBtn } from './IconBtn';
+export type { IconBtnProps } from './IconBtn';
+
 export { Icon, ICONS } from './Icons';
 export type { IconName, IconProps } from './Icons';
 
