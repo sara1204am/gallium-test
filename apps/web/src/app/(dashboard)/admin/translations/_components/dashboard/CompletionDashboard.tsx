@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CoverageRing } from './CoverageRing';
-import { type AttentionType } from './AttentionChip';
 import { CoverageBar, Icon, type IconName } from '../ui';
 import { listKeys, listLanguages, listVersions } from '@/lib/api/translations';
 
@@ -17,15 +16,11 @@ interface LangSummary {
 
 interface DashboardData {
   totalKeys: number;
-  totalLanguages: number;
   globalCoverage: number;
-  lastPublished: string | null;
-  draftDays: number;
   drafts: number;
   aiGenerated: number;
   needsReview: number;
   languages: LangSummary[];
-  attention: Array<{ id: string; label: string; type: AttentionType; filter: string }>;
 }
 
 export interface CompletionDashboardProps {
@@ -33,7 +28,7 @@ export interface CompletionDashboardProps {
 }
 
 /**
- * Coverage dashboard — single surface card mirroring the prototype's
+ * Coverage dashboard — single white card mirroring the prototype's
  * `CompletionDashboard` (translations_editor_v2/app/root.jsx lines 4-48):
  * overall coverage ring (size 76) + per-language CoverageBars with a base
  * chip, a divider, and a 2×2 grid of stat tiles. Reads
@@ -48,16 +43,13 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
     let cancel = false;
     void (async () => {
       try {
-        // Typed client (auto-retries the post-login `token_missing` race, P0-3).
-        const [langsRes, keysRes, draftRes, reviewRes, versionsRes] = await Promise.all([
+        const [langsRes, keysRes, draftRes, reviewRes] = await Promise.all([
           listLanguages(),
           listKeys({ pageSize: 1 }),
           listKeys({ pageSize: 1, status: 'Draft' }),
           listKeys({ pageSize: 1, needsReview: true }),
-          listVersions(),
         ]);
         if (cancel) return;
-        // languages payload: [{ language: {...}, coverage, complete, draft, total }]
         const rawLangs = langsRes.languages;
         const langs: LangSummary[] = rawLangs.map((row) => ({
           code: row.language.code,
@@ -71,40 +63,9 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
           langs.length > 0
             ? Math.round(langs.reduce((acc, l) => acc + l.coverage, 0) / langs.length)
             : 0;
-        const lastPub = (versionsRes.versions ?? []).find(
-          (v: { status: string; publishedAt: string | null }) =>
-            v.status === 'PUBLISHED' && v.publishedAt,
-        );
-        const draftDays = lastPub?.publishedAt
-          ? Math.floor(
-              (Date.now() - new Date(lastPub.publishedAt).getTime()) / (1000 * 60 * 60 * 24),
-            )
-          : 0;
-        const attention: DashboardData['attention'] = [];
-        for (const l of langs) {
-          if (!l.isBase && l.coverage < 100) {
-            attention.push({
-              id: `missing_${l.code}`,
-              label: t('missingPercent', { percent: 100 - l.coverage, lang: l.name }),
-              type: 'warning',
-              filter: `missing_${l.code}`,
-            });
-          }
-        }
-        if (draftDays > 3) {
-          attention.push({
-            id: 'draft_age',
-            label: t('draftUnpublished', { days: draftDays }),
-            type: 'info',
-            filter: 'draft',
-          });
-        }
         setData({
           totalKeys: total,
-          totalLanguages: langs.length,
           globalCoverage: coverage,
-          lastPublished: lastPub?.publishedAt ?? null,
-          draftDays,
           drafts: (draftRes.total ?? 0) as number,
           // INTEGRATION NOTE: the keys API exposes no AI-generated aggregate, so
           // this tile currently reuses the needs-review total. Replace with a
@@ -112,7 +73,6 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
           aiGenerated: (reviewRes.total ?? 0) as number,
           needsReview: (reviewRes.total ?? 0) as number,
           languages: langs,
-          attention,
         });
       } catch {
         // Surface nothing on the dashboard if API is unavailable — the rest of
@@ -186,166 +146,157 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
   return (
     <div
       style={{
-        padding: '14px 20px 16px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 28,
+        padding: '18px 22px',
+        background: 'var(--tm-surface)',
+        border: '1px solid var(--tm-border)',
+        borderRadius: 14,
+        boxShadow: 'var(--tm-sh-sm)',
+        flexWrap: 'wrap',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 28,
-          padding: '18px 22px',
-          background: 'var(--tm-surface)',
-          border: '1px solid var(--tm-border)',
-          borderRadius: 14,
-          boxShadow: 'var(--tm-sh-sm)',
-          flexWrap: 'wrap',
-        }}
-      >
-        {/* Left: overall ring + per-language coverage bars */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <CoverageRing pct={data.globalCoverage} size={76} label={t('overallLabel')} />
-          <div>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: 'var(--tm-text-3)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-              }}
-            >
-              {t('title')}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 8 }}>
-              {data.languages.map((lang) => (
-                <div key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    className="mono"
-                    style={{
-                      fontFamily: 'var(--tm-mono)',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      width: 22,
-                      color: 'var(--tm-text-2)',
-                    }}
-                  >
-                    {lang.code}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => !lang.isBase && onFilterClick?.(`missing_${lang.code}`)}
-                    aria-label={t('missingPercent', {
-                      percent: 100 - lang.coverage,
-                      lang: lang.name,
-                    })}
-                    style={{
-                      display: 'flex',
-                      border: 'none',
-                      background: 'none',
-                      padding: 0,
-                      cursor: lang.isBase ? 'default' : 'pointer',
-                    }}
-                  >
-                    <CoverageBar pct={lang.coverage} width={140} />
-                  </button>
-                  {lang.isBase && (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        padding: '1px 7px',
-                        borderRadius: 7,
-                        fontSize: 10.5,
-                        fontWeight: 500,
-                        color: 'var(--tm-accent)',
-                        background: 'var(--tm-accent-light)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {t('baseBadge')}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
+      {/* Left: overall ring + per-language coverage bars */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <CoverageRing pct={data.globalCoverage} size={76} label={t('overallLabel')} />
+        <div>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--tm-text-3)',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            {t('title')}
           </div>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--tm-border-light)' }} />
-
-        {/* Right: 2×2 stat tiles */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, auto)',
-            gap: '16px 34px',
-          }}
-        >
-          {stats.map((s) => {
-            const interactive = s.filter != null;
-            return (
-              <button
-                key={s.key}
-                type="button"
-                onClick={interactive ? () => onFilterClick?.(s.filter as string) : undefined}
-                disabled={!interactive}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 11,
-                  border: 'none',
-                  background: 'none',
-                  padding: 0,
-                  textAlign: 'left',
-                  cursor: interactive ? 'pointer' : 'default',
-                  fontFamily: 'var(--tm-font)',
-                }}
-              >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 8 }}>
+            {data.languages.map((lang) => (
+              <div key={lang.code} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span
+                  className="mono"
                   style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 10,
-                    background: 'var(--tm-surface-2)',
-                    border: '1px solid var(--tm-border-light)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: s.tone,
-                    flexShrink: 0,
+                    fontFamily: 'var(--tm-mono)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    width: 22,
+                    color: 'var(--tm-text-2)',
                   }}
                 >
-                  <Icon name={s.icon} size={18} color="currentColor" />
+                  {lang.code}
                 </span>
-                <span>
+                <button
+                  type="button"
+                  onClick={() => !lang.isBase && onFilterClick?.(`missing_${lang.code}`)}
+                  disabled={lang.isBase}
+                  style={{
+                    display: 'flex',
+                    border: 'none',
+                    background: 'none',
+                    padding: 0,
+                    cursor: lang.isBase ? 'default' : 'pointer',
+                  }}
+                >
+                  <CoverageBar pct={lang.coverage} width={140} />
+                </button>
+                {lang.isBase && (
                   <span
                     style={{
-                      display: 'block',
-                      fontSize: 22,
-                      fontWeight: 700,
-                      lineHeight: 1,
-                      color: 'var(--tm-text)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '1px 7px',
+                      borderRadius: 7,
+                      fontSize: 10.5,
+                      fontWeight: 500,
+                      color: 'var(--tm-accent)',
+                      background: 'var(--tm-accent-light)',
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    {s.value.toLocaleString()}
+                    {t('baseBadge')}
                   </span>
-                  <span
-                    style={{
-                      display: 'block',
-                      fontSize: 12,
-                      color: 'var(--tm-text-3)',
-                      marginTop: 3,
-                    }}
-                  >
-                    {s.label}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
+                )}
+              </div>
+            ))}
+          </div>
         </div>
+      </div>
+
+      {/* Divider */}
+      <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--tm-border-light)' }} />
+
+      {/* Right: 2×2 stat tiles */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, auto)',
+          gap: '16px 34px',
+        }}
+      >
+        {stats.map((s) => {
+          const interactive = s.filter != null;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={interactive ? () => onFilterClick?.(s.filter as string) : undefined}
+              disabled={!interactive}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 11,
+                border: 'none',
+                background: 'none',
+                padding: 0,
+                textAlign: 'left',
+                cursor: interactive ? 'pointer' : 'default',
+                fontFamily: 'var(--tm-font)',
+              }}
+            >
+              <span
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: 'var(--tm-surface-2)',
+                  border: '1px solid var(--tm-border-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: s.tone,
+                  flexShrink: 0,
+                }}
+              >
+                <Icon name={s.icon} size={18} color="currentColor" />
+              </span>
+              <span>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 22,
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    color: 'var(--tm-text)',
+                  }}
+                >
+                  {s.value.toLocaleString()}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: 12,
+                    color: 'var(--tm-text-3)',
+                    marginTop: 3,
+                  }}
+                >
+                  {s.label}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
