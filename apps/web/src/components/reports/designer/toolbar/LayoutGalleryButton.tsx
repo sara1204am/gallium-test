@@ -4,9 +4,9 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
-import type { CanvasElement, CanvasState } from '@ga10/shared';
+import type { CanvasElement, CanvasState, Datasource } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
-import { LAYOUT_PRESETS, LAYOUT_CATEGORIES, type LayoutPreset } from '../presets/layout-presets';
+import { LAYOUT_PRESETS, LAYOUT_CATEGORIES, type LayoutPreset, type PresetField } from '../presets/layout-presets';
 import { LayoutThumbnail } from '../presets/LayoutThumbnail';
 
 const DEFAULT_PRIMARY = '#2563eb';
@@ -19,27 +19,37 @@ interface Props {
   canvasState: CanvasState;
   dispatch: Dispatch<CanvasAction>;
   templateName: string;
+  datasources?: Datasource[];
 }
 
-export function LayoutGalleryButton({ canvasState, dispatch, templateName }: Props) {
+export function LayoutGalleryButton({ canvasState, dispatch, templateName, datasources }: Props) {
   const t = useTranslations('reports.designer.layoutGallery');
   const [visible, setVisible] = useState(false);
   const primaryColor = canvasState.theme?.primaryColor ?? DEFAULT_PRIMARY;
 
-  // Build each layout's elements once per (color, title) so thumbnails are stable
-  // and a click can reuse them. Rebuilt lazily only while the dialog can be open.
+  // Real columns of the (sole) datasource, so data layouts use them instead of
+  // injecting phantom columns the datasource doesn't have.
+  const fields: PresetField[] = useMemo(() => {
+    const ds = datasources?.[0];
+    return (ds?.columns ?? [])
+      .filter((c) => c.visible !== false)
+      .map((c) => ({ field: c.key, header: c.label || c.key, type: c.type }));
+  }, [datasources]);
+
+  // Build each layout's elements once per (color, title, fields) so thumbnails are
+  // stable and a click can reuse them. Rebuilt lazily only while the dialog can open.
   const built = useMemo(() => {
     const map = new Map<string, CanvasElement[]>();
-    for (const p of LAYOUT_PRESETS) map.set(p.id, p.build({ primaryColor, title: templateName }));
+    for (const p of LAYOUT_PRESETS) map.set(p.id, p.build({ primaryColor, title: templateName, fields }));
     return map;
-  }, [primaryColor, templateName]);
+  }, [primaryColor, templateName, fields]);
 
   function apply(preset: LayoutPreset) {
     const pageId = canvasState.selectedPageId;
     const page = canvasState.pages.find((p) => p.id === pageId) ?? canvasState.pages[0];
     if (!page) return;
     // Fresh build so the applied elements get new ids (independent of the thumbnail).
-    const elements = preset.build({ primaryColor, title: templateName });
+    const elements = preset.build({ primaryColor, title: templateName, fields });
     const run = () => {
       const pages = canvasState.pages.map((p) => (p.id === page.id ? { ...p, elements } : p));
       dispatch({

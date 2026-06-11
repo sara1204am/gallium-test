@@ -344,6 +344,7 @@ export function DesignerWorkspace({
         templateVersion={version}
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
+        datasources={datasources}
       />
 
       {/* AI copilot: natural-language canvas editing (applies validated ops). */}

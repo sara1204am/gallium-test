@@ -21,11 +21,20 @@ const CARD_BG = '#ffffff';
 
 export type LayoutCategory = 'profile' | 'dashboard' | 'inventory';
 
+export interface PresetField {
+  field: string;
+  header: string;
+  type?: string;
+}
+
 export interface LayoutContext {
   /** Report primary color (theme.primaryColor); drives accents. */
   primaryColor: string;
   /** Template name → used as the report title. */
   title: string;
+  /** Real columns of the bound datasource (when one exists). Data layouts use
+   *  these so they never inject phantom columns the datasource doesn't have. */
+  fields?: PresetField[];
 }
 
 let _seq = 0;
@@ -303,30 +312,43 @@ function buildRevenueOverview(ctx: LayoutContext): CanvasElement[] {
   return out;
 }
 
-/** Grouped report (#8) + cross-tab pivot (#11): a table grouped by region with
- *  per-group subtotals and a grand total, followed by a pivot matrix. Fields use
- *  semantic names (region/producto/trimestre/monto) so binding a matching
- *  datasource lights up the grouping/pivot immediately. */
+/** Grouped report (#8) + cross-tab pivot (#11). Uses the bound datasource's REAL
+ *  columns (never phantom ones): the table is grouped by the first dimension with
+ *  subtotals, and the pivot crosses two dimensions over a numeric measure. With no
+ *  datasource it lays out empty table + pivot blocks (the user binds + configures). */
 function buildGroupedReport(ctx: LayoutContext): CanvasElement[] {
   const pc = ctx.primaryColor;
-  const columns = [
-    { id: crypto.randomUUID(), field: 'region', header: 'Región', visible: true },
-    { id: crypto.randomUUID(), field: 'producto', header: 'Producto', visible: true },
-    { id: crypto.randomUUID(), field: 'trimestre', header: 'Trimestre', visible: true },
-    { id: crypto.randomUUID(), field: 'monto', header: 'Monto', format: 'number', visible: true },
-  ];
+  const fields = ctx.fields ?? [];
+  const isNumeric = (f: PresetField) => f.type === 'number' || f.type === 'currency';
+  const columns = fields.map((f) => ({
+    id: crypto.randomUUID(),
+    field: f.field,
+    header: f.header,
+    visible: true,
+    ...(isNumeric(f) ? { format: 'number' } : {}),
+  }));
+  const dims = fields.filter((f) => !isNumeric(f));
+  const measures = fields.filter(isNumeric);
+  const groupBy = dims[0]?.field;
+  const rowField = dims[0]?.field ?? fields[0]?.field;
+  const colField = dims[1]?.field ?? fields.find((f) => f.field !== rowField)?.field;
+  const valueField = measures[0]?.field ?? fields.find((f) => f.field !== rowField && f.field !== colField)?.field;
+
+  const tableProps: Record<string, unknown> = { columns, showTotals: measures.length > 0, striped: true, showHeader: true };
+  if (groupBy) { tableProps.groupBy = groupBy; tableProps.subtotals = true; }
+  const pivotProps: Record<string, unknown> = { agg: 'sum', rowTotals: true, colTotals: true };
+  if (rowField) pivotProps.rowField = rowField;
+  if (colField) pivotProps.colField = colField;
+  if (valueField) pivotProps.valueField = valueField;
+
   return [
     title(ctx.title),
-    subtitle('Ventas por región — con subtotales y total general', 72),
+    subtitle('Detalle agrupado con subtotales y resumen cruzado', 72),
     divider(92, pc),
     sectionLabel('Detalle agrupado', X, 108, W, pc),
-    el('table', X, 126, W, 300,
-      { columns, groupBy: 'region', subtotals: true, showTotals: true, striped: true, showHeader: true },
-      { fontSize: 10 }),
+    el('table', X, 126, W, 300, tableProps, { fontSize: 10 }),
     sectionLabel('Resumen cruzado (tabla pivote)', X, 446, W, pc),
-    el('pivot', X, 464, W, 300,
-      { rowField: 'region', colField: 'trimestre', valueField: 'monto', agg: 'sum', rowTotals: true, colTotals: true },
-      { fontSize: 10 }),
+    el('pivot', X, 464, W, 300, pivotProps, { fontSize: 10 }),
   ];
 }
 

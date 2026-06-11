@@ -8468,7 +8468,7 @@
         "salesAnalysis": "Sales analysis",
         "salesAnalysisDesc": "KPIs and a full-width sales chart with top products.",
         "groupedReport": "Grouped report + pivot",
-        "groupedReportDesc": "Table grouped by region with subtotals and grand total, plus a cross-tab pivot.",
+        "groupedReportDesc": "Grouped table with subtotals and a cross-tab pivot, built from your data source columns.",
         "revenueOverview": "Revenue overview",
         "revenueOverviewDesc": "Two KPIs, line and pie charts, summary table.",
         "inventorySummary": "Inventory summary",

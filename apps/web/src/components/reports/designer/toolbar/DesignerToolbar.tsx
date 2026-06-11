@@ -7,7 +7,7 @@ import { InputNumber } from 'primereact/inputnumber';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import { useTranslations } from 'next-intl';
 import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
-import type { PageSize, PageOrientation } from '@ga10/shared';
+import type { PageSize, PageOrientation, Datasource } from '@ga10/shared';
 import { HeaderFooterPresetButton } from './HeaderFooterPresetButton';
 import { LayoutGalleryButton } from './LayoutGalleryButton';
 
@@ -33,6 +33,9 @@ interface DesignerToolbarProps {
   templateVersion?: string;
   canPublish?: boolean;
   onShowShortcuts: () => void;
+  /** Datasources of the template — forwarded to the layout gallery so data
+   *  presets build with the real columns. */
+  datasources?: Datasource[];
 }
 
 const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
@@ -243,6 +246,7 @@ export function DesignerToolbar({
   templateVersion,
   canPublish,
   onShowShortcuts,
+  datasources,
 }: DesignerToolbarProps) {
   const tt = useTranslations('reports.designer.toolbar');
   const router = useRouter();
@@ -445,6 +449,7 @@ export function DesignerToolbar({
             canvasState={canvasState}
             dispatch={dispatch}
             templateName={templateName}
+            datasources={datasources}
           />
         </Group>
 

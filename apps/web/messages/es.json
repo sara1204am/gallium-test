@@ -9178,7 +9178,7 @@
         "salesAnalysis": "Análisis de ventas",
         "salesAnalysisDesc": "KPIs y una gráfica de ventas a todo el ancho con top productos.",
         "groupedReport": "Reporte agrupado + pivote",
-        "groupedReportDesc": "Tabla agrupada por región con subtotales y total general, más una tabla pivote cruzada.",
+        "groupedReportDesc": "Tabla agrupada con subtotales y una tabla pivote cruzada, a partir de las columnas de tu fuente de datos.",
         "revenueOverview": "Visión de ingresos",
         "revenueOverviewDesc": "Dos KPIs, gráficas de línea y torta, tabla resumen.",
         "inventorySummary": "Resumen de inventario",

@@ -7471,7 +7471,7 @@
         "salesAnalysis": "Verkaufsanalyse",
         "salesAnalysisDesc": "KPIs und ein Verkaufsdiagramm in voller Breite mit Topprodukten.",
         "groupedReport": "Gruppierter Bericht + Pivot",
-        "groupedReportDesc": "Nach Region gruppierte Tabelle mit Zwischensummen und Gesamtsumme, plus eine Kreuztabelle.",
+        "groupedReportDesc": "Gruppierte Tabelle mit Zwischensummen und eine Kreuztabelle, aus den Spalten Ihrer Datenquelle.",
         "revenueOverview": "Umsatzübersicht",
         "revenueOverviewDesc": "Zwei KPIs, Linien- und Tortendiagramm, Übersichtstabelle.",
         "inventorySummary": "Bestandsübersicht",
