@@ -37,6 +37,7 @@
     "knip": "knip",
     "knip:check": "knip --no-progress",
     "kill-ports": "node scripts/kill-ports.mjs",
+    "scaffold:composite": "node scripts/scaffold/clone-composite-module.mjs",
     "doctor": "node scripts/ga10-doctor/index.mjs",
     "doctor:json": "node scripts/ga10-doctor/index.mjs --json",
     "orchestration:generate": "node scripts/orchestration/generate.mjs",
