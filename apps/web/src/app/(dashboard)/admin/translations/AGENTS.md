@@ -34,7 +34,7 @@ API (admin-gated):
   `POST/GET …/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache),
   `…/run-all-checks`, `…/bulk-review/[batchId]`, `…/jobs/[jobId]`
 - `GET /api/translations/sync`
-- `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
+- `GET /api/translations/docs` — internal MDX docs feed (endpoint retained; the former `DocsSidebar` consumer was removed).
 
 Pages (5-tab IA — `_components/TabsBar.tsx`):
 - `/admin/translations` — Translations tab: main dashboard (table + side panel + modals).
@@ -126,11 +126,17 @@ Module entry points:
 - `_components/BootstrapGate.tsx` — full-page spinner while bootstrap runs.
 - `_components/TranslationsClient.tsx` — owns URL state, modals, view-mode.
 - `_components/edit-panel/EditPanel.tsx` — the central editor surface (~1200 LOC).
-- `_components/edit-panel/KeyHistoryList.tsx` — inline per-key history list.
+  Per-key history was extracted out of the panel body: a clock IconBtn in the panel
+  header opens `_components/modals/KeyHistoryModal.tsx` (an `AppDialog` wrapping
+  `KeyHistoryList`).
+- `_components/edit-panel/KeyHistoryList.tsx` — per-key history list (rendered inside
+  `KeyHistoryModal`, no longer inline in `EditPanel`).
+- `_components/VariationsShowcase.tsx` — dev-only artboards (`VarDrawer`/`VarColumns`/
+  `VarSplit`) of the EditPanel layout variations; imported lazily only by the
+  `__design` route (see the `__design` section below). Not part of the production UI.
 - `_components/table/KeyTable.tsx` — the main key table.
 - `_components/tree/NamespaceTreeView.tsx` — alternate hierarchical view.
 - `_components/dashboard/CompletionDashboard.tsx` — coverage rings header.
-- `_components/modals/DocsSidebar.tsx` — reads `/api/translations/docs`.
 - `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
   (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at

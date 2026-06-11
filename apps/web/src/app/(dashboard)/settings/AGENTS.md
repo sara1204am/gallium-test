@@ -23,14 +23,15 @@ removed and now renders a "moved" notice.
   `ProfilePasswordForm` + `PasswordChecklist`, `ProfilePhotoCard`,
   `ProfileEmailReadOnly`.
 - `security/` — `security-client.tsx` + `_components/`: `PasskeyList`,
-  `PasskeyRemoveDialog` (password re-auth + last-method warning),
+  `PasskeyRemoveDialog` (password re-auth + last-method warning; canonical
+  `AppDialog` from `@/components/ui/AppDialog`),
   `RecoveryCodesSection` (copy / download / clipboard fallback).
 - `push-notifications/` — `page.tsx` + `push-optin-card.tsx` (PUSH-005). Browser
   Web Push opt-in via `@/hooks/usePushSubscription` → `POST /api/push/subscribe`
   (key from `GET /api/push/vapid-public-key`). i18n namespace
   `dashboardPages.settings.pushNotifications.*`. Enable is online-only.
 - `bug-reports/` — `user-bug-reports-client.tsx` (DataTable + Load-more(5) +
-  detail Dialog). i18n namespace is `bugReporter.history.*` (kept separate from
+  detail `AppDialog`). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
 - `appearance/page.tsx` — deprecated "moved" notice only.
 
@@ -46,9 +47,13 @@ removed and now renders a "moved" notice.
   CSRF `ga10_csrf` / `x-csrf-token`) → services → repositories. Never Prisma in a
   route; never `fetch('/api/…')` from an RSC.
 - Mutations are online-only; controls disable offline via `@/hooks/useConnectivity` (`isOnline`).
-- Confirm dialogs use PrimeReact `confirmDialog`/`<ConfirmDialog>` with the
-  **`settings-confirm` group** (the app mounts a bare default-group ConfirmDialog
-  that otherwise collides).
+- Imperative yes/no confirmations (remove photo, regenerate recovery codes) use
+  PrimeReact `confirmDialog` with the **`settings-confirm` group** — the host
+  `<ConfirmDialog group="settings-confirm" pt={{ root: { className: "g-confirm" } }} />`
+  is mounted in `profile-client.tsx` / `security-client.tsx` (grouped so it does not
+  collide with the bare default-group ConfirmDialog mounted app-wide). Form-style
+  modals (e.g. `PasskeyRemoveDialog`, the bug-report detail) instead use the
+  canonical `AppDialog`.
 
 ## Backend touchpoints
 

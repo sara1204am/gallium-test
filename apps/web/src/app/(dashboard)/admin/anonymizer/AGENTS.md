@@ -71,6 +71,9 @@ CSRF read helper consolidated in `src/lib/csrf.ts` (shared with retention/import
 
 - All strings via `useTranslations('adminPages.anonymizer')`; add keys to `messages/en.json`
   then `pnpm i18n:sync`. Return type `React.JSX.Element` (bare `JSX` namespace unavailable).
+- Modals use the canonical `AppDialog` (`@/components/ui/AppDialog`): `PresetsModal` and the bulk
+  field dialog (`bulk/bulk-client.tsx`) render inside it. The destructive run/grace confirmations
+  still use the imperative PrimeReact `confirmDialog()` (`anonymizer-client.tsx`, `bulk-client.tsx`).
 - Gate: `pnpm --filter @ga10/web typecheck` must stay 0.
 - E2E `e2e/anonymizer.spec.ts` — worker-free flows always run; the `@worker` happy-path
   needs Redis + the worker (and `E2E_BASE_URL=http://localhost:3650`).
