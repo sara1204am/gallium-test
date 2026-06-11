@@ -15,6 +15,8 @@ import {
   computeColumnDomain,
   paginateCanvasTables,
   tableRowSlice,
+  buildTableRowModel,
+  aggregateRows,
 } from '@ga10/shared';
 import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import React from 'react';
@@ -287,47 +289,58 @@ async function renderElement(
         }),
       );
 
-      // groupBy: insert a group header row per distinct value (C-2 parity).
+      // ── Shared row model (#8): group headers + data + per-group subtotals ──
+      // Built over THIS slice's rows for grouping/subtotals; the grand total sums
+      // the WHOLE dataset and prints once on the last slice (parity).
       const groupBy = el.props['groupBy'] as string | undefined;
-      const groups: Array<{ key: string | null; rows: Record<string, unknown>[] }> =
-        groupBy && columns.some((c) => c.field === groupBy)
-          ? (() => {
-              const map = new Map<string, Record<string, unknown>[]>();
-              for (const r of rows) {
-                const k = String(r[groupBy] ?? '');
-                (map.get(k) ?? map.set(k, []).get(k)!).push(r);
-              }
-              return [...map.entries()].map(([key, rs]) => ({ key, rows: rs }));
-            })()
-          : [{ key: null, rows }];
+      const effectiveGroupBy = groupBy && columns.some((c) => c.field === groupBy) ? groupBy : undefined;
+      const exprByField: Record<string, string | undefined> = {};
+      columns.forEach((c) => { exprByField[c.field] = c.expression; });
+      const aggregations = columns
+        .filter((c) => c.format === 'number' || c.format === 'currency')
+        .map((c) => ({ field: c.field, fn: 'sum' as const }));
+      const getVal = (r: Record<string, unknown>, f: string) => cellValueFor(r, f, exprByField[f]);
+      const model = buildTableRowModel(rows, {
+        groupBy: effectiveGroupBy,
+        aggregations,
+        subtotals: Boolean(el.props['subtotals']) && !!effectiveGroupBy,
+        grandTotal: false,
+        valueGetter: getVal,
+      });
+
+      const aggRowEl = (vals: Record<string, unknown>, kind: 'subtotal' | 'grand-total', key: string) =>
+        React.createElement(
+          View,
+          { key, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderTopWidth: kind === 'grand-total' ? 1 : 0.5, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9' } as PDFStyle },
+          ...columns.map((col, ci) => {
+            const v = vals[col.field];
+            const text = v != null ? fmt(v, col.format) : ci === 0 ? (kind === 'subtotal' ? 'Subtotal' : 'Total') : '';
+            return React.createElement(View, { key: ci, style: cell(colWidths[ci]!) },
+              React.createElement(PDFText, { style: txtHdr }, text));
+          }),
+        );
 
       const bodyRows: React.ReactElement[] = [];
       let ri = 0;
-      for (const g of groups) {
-        if (g.key !== null) {
+      model.forEach((mr, i) => {
+        if (mr.kind === 'group-header') {
           bodyRows.push(React.createElement(
-            View, { key: `g${g.key}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: '#eef2ff' } as PDFStyle },
+            View, { key: `g${i}`, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: '#e5e7eb', backgroundColor: '#eef2ff' } as PDFStyle },
             React.createElement(View, { style: cell(el.w) },
-              React.createElement(PDFText, { style: { ...txtHdr } }, g.key || '—')),
+              React.createElement(PDFText, { style: { ...txtHdr } }, String(mr.groupValue ?? '') || '—')),
           ));
+        } else if (mr.kind === 'subtotal') {
+          bodyRows.push(aggRowEl(mr.row, 'subtotal', `st${i}`));
+        } else {
+          bodyRows.push(dataRow(mr.row, ri++));
         }
-        for (const row of g.rows) bodyRows.push(dataRow(row, ri++));
-      }
+      });
 
-      // showTotals: a totals row summing numeric/currency columns (real sum over the
-      // WHOLE dataset), printed once on the last slice.
+      // showTotals: grand total over the WHOLE dataset, printed once on the last slice.
       const showTotals = Boolean(el.props['showTotals']);
-      const totalsRow = showTotals && isLastSlice && allRows.length > 0 ? React.createElement(
-        View, { key: 'totals', style: { flexDirection: 'row', borderLeftWidth: 0.5, borderTopWidth: 1, borderColor: '#cbd5e1', backgroundColor: '#f1f5f9' } as PDFStyle },
-        ...columns.map((col, ci) => {
-          const isNum = col.format === 'number' || col.format === 'currency';
-          const text = isNum
-            ? fmt(allRows.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0), col.format)
-            : ci === 0 ? 'Total' : '';
-          return React.createElement(View, { key: ci, style: cell(colWidths[ci]!) },
-            React.createElement(PDFText, { style: txtHdr }, text));
-        }),
-      ) : null;
+      const totalsRow = showTotals && isLastSlice && allRows.length > 0
+        ? aggRowEl(aggregateRows(allRows, aggregations, getVal), 'grand-total', 'totals')
+        : null;
 
       return React.createElement(
         View,
