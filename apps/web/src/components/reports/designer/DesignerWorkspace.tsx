@@ -378,7 +378,7 @@ export function DesignerWorkspace({
                 explicitly; otherwise it shrinks to content, leaving a white gap next
                 to Properties, and canvas zoom pushes the layout. */}
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0 }}>
-              <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0 }}>
+              <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
                 <ReportCanvas
                   canvasState={canvasState}
                   dispatch={dispatch}
@@ -400,9 +400,11 @@ export function DesignerWorkspace({
                   datasources={datasources}
                 />
 
-                {/* Preview panel (collapsible right) */}
+                {/* Preview panel — absolute overlay on the canvas's right edge so it
+                    never resizes the canvas/Properties split (was pushing Properties
+                    to half-screen when opened with Properties already open). */}
                 {showPreview && (
-                  <div style={{ width: 320, flexShrink: 0, borderLeft: '1px solid var(--color-border)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 320, maxWidth: '60%', zIndex: 5, flexShrink: 0, borderLeft: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)', overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '-4px 0 16px rgba(0,0,0,0.08)' }}>
                     <div style={{ padding: '4px 8px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)' }}>
                       {t('previewHeader')}
                       <button type="button" onClick={() => setShowPreview(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2 }}>
