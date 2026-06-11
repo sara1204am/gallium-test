@@ -175,6 +175,9 @@
       "aiSuggest": "AI suggest",
       "aiValidate": "AI validate",
       "aiExplain": "Explain this key",
+      "valueAria": "Value for {lang}",
+      "valuePlaceholder": "Type the translation for {lang}",
+      "valueAriaTemplate": "{lang} value",
       "metadata": "Metadata",
       "history": "History",
       "showHistory": "Show history",
@@ -208,6 +211,16 @@
       "previewButton": "Preview",
       "previewButtonAria": "Preview in current language",
       "sharedBadge": "Shared translation"
+    },
+    "valueEditor": {
+      "ratio": "{pct}% of base length",
+      "chars": "chars",
+      "generate": "Generate",
+      "suggestions": "Suggestions",
+      "saveFirst": "Save the key first to generate with AI",
+      "saveFirstSuggestions": "Save the key first to fetch suggestions",
+      "placeholderMismatch": "Placeholders differ from the base. Base has {base}; this value has {current}.",
+      "none": "none"
     },
     "modals": {
       "import": {

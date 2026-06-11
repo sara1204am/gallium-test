@@ -2,14 +2,18 @@
 
 /**
  * Per-language value editor for the Edit panel, extracted from `EditPanel` and
- * restyled to the design prototype (`app/editpanel.jsx` → `ValueEditor`).
+ * restyled to the design prototype (`app/editpanel.jsx` → `ValueEditor`,
+ * lines 262-317).
  *
  * Presentational + thin: all AI calls, value mutation, and validation live in
  * the parent `EditPanel`, which passes handlers down. Behaviour (generate /
  * suggestions gating, placeholder-mismatch warning, length ratio, EN
- * reference) is preserved 1:1 from the original inline block.
+ * reference) is preserved 1:1 from the original inline block — minus the
+ * EN reference card (the v2 ref only surfaces the base value once, in the
+ * 'Translate from English' banner).
  */
 import type { CSSProperties } from 'react';
+import { useTranslations } from 'next-intl';
 import { InputTextarea } from 'primereact/inputtextarea';
 import type { AISuggestResponse, AISuggestVariant } from '@/lib/api/translations';
 import { Btn, AIBadge, StatusTag, Icon } from '../ui';
@@ -53,11 +57,15 @@ export interface ValueEditorProps {
 
 const metaText: CSSProperties = { fontSize: 11.5, color: 'var(--tm-text-3)' };
 
+function placeholdersOf(str: string): string[] {
+  return (str.match(/\{[^}]+\}/g) ?? []).sort();
+}
+
 export function ValueEditor({
   lang,
   value,
   enValue,
-  baseLang,
+  baseLang: _baseLang,
   ratio,
   ratioColor,
   inferredUiType,
@@ -75,6 +83,10 @@ export function ValueEditor({
   onSuggestions,
   onPickSuggestion,
 }: ValueEditorProps) {
+  const t = useTranslations('translationManager.valueEditor');
+  const basePh = placeholdersOf(enValue);
+  const valPh = placeholdersOf(value.value);
+
   return (
     <div style={{ padding: '14px 0 0' }}>
       {/* badge row */}
@@ -83,24 +95,6 @@ export function ValueEditor({
       >
         <StatusTag status={value.status as StatusTagValue} small />
         {value.isAiGenerated && <AIBadge confidence={value.aiConfidence ?? undefined} />}
-        {placeholderMismatch && (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--tm-warning)',
-              background: 'var(--tm-warning-light)',
-              padding: '2px 8px',
-              borderRadius: 99,
-            }}
-          >
-            <Icon name="alertTriangle" size={11} color="var(--tm-warning)" />
-            Placeholder mismatch vs EN
-          </span>
-        )}
       </div>
 
       {/* textarea + generating shimmer */}
@@ -136,13 +130,13 @@ export function ValueEditor({
             }}
           >
             <Icon name="zap" size={12} color={ratioColor} />
-            {ratio.ratio}× EN
+            {t('ratio', { pct: Math.round(parseFloat(ratio.ratio) * 100) })}
             {inferredUiType && (
               <span style={{ color: 'var(--tm-text-3)', fontWeight: 400 }}>· {inferredUiType}</span>
             )}
           </span>
         )}
-        <span style={metaText}>{value.value.length} chars</span>
+        <span style={metaText}>{value.value.length} {t('chars')}</span>
         <div style={{ flex: 1 }} />
         {!lang.isBase && (
           <>
@@ -153,10 +147,10 @@ export function ValueEditor({
               onClick={onGenerate}
               loading={generating}
               disabled={!aiEnabled}
-              title={!aiEnabled ? 'Save the key first to generate with AI' : undefined}
+              title={!aiEnabled ? t('saveFirst') : undefined}
               style={{ color: 'var(--tm-ai)' }}
             >
-              Generate with AI
+              {t('generate')}
             </Btn>
             <Btn
               variant="ghost"
@@ -165,13 +159,44 @@ export function ValueEditor({
               onClick={onSuggestions}
               loading={suggesting}
               disabled={!aiEnabled}
-              title={!aiEnabled ? 'Save the key first to fetch suggestions' : undefined}
+              title={!aiEnabled ? t('saveFirstSuggestions') : undefined}
             >
-              Suggestions
+              {t('suggestions')}
             </Btn>
           </>
         )}
       </div>
+
+      {/* placeholder-mismatch warning panel (v2 ref: editpanel.jsx:309-314) */}
+      {placeholderMismatch && (
+        <div
+          className="tm-anim-fade"
+          style={{
+            marginTop: 8,
+            padding: '9px 11px',
+            background: 'var(--tm-warning-light)',
+            borderRadius: 8,
+            fontSize: 12,
+            color: 'var(--tm-warning)',
+            display: 'flex',
+            gap: 8,
+            alignItems: 'flex-start',
+          }}
+        >
+          <Icon
+            name="alertTriangle"
+            size={14}
+            color="var(--tm-warning)"
+            style={{ marginTop: 1, flexShrink: 0 }}
+          />
+          <span>
+            {t('placeholderMismatch', {
+              base: basePh.length ? basePh.join(', ') : t('none'),
+              current: valPh.length ? valPh.join(', ') : t('none'),
+            })}
+          </span>
+        </div>
+      )}
 
       {/* suggestions panel */}
       {!lang.isBase && suggestions && (
@@ -181,33 +206,6 @@ export function ValueEditor({
           langCode={lang.code}
           onSelect={onPickSuggestion}
         />
-      )}
-
-      {/* EN reference */}
-      {!lang.isBase && enValue && (
-        <div
-          style={{
-            marginTop: 12,
-            padding: '8px 11px',
-            background: 'var(--tm-accent-tint)',
-            borderRadius: 9,
-            border: '1px solid var(--tm-accent-light)',
-          }}
-        >
-          <div
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              color: 'var(--tm-accent)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              marginBottom: 3,
-            }}
-          >
-            {baseLang?.flag ?? ''} {baseLang?.name} (reference)
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--tm-text-2)' }}>{enValue}</div>
-        </div>
       )}
     </div>
   );
