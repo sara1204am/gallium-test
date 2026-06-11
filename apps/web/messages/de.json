@@ -6963,6 +6963,24 @@
     },
     "designer": {
       "title": "Berichtsdesigner",
+      "commands": {
+        "placeholder": "Befehl eingeben…",
+        "empty": "Keine passenden Befehle",
+        "save": "Speichern",
+        "preview": "Vorschau umschalten",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
+        "duplicate": "Auswahl duplizieren",
+        "deleteEl": "Auswahl löschen",
+        "selectAll": "Alles auswählen",
+        "bringToFront": "In den Vordergrund",
+        "sendToBack": "In den Hintergrund",
+        "addPage": "Seite hinzufügen",
+        "openData": "Datenquelle bearbeiten",
+        "toggleLint": "Validierung anzeigen",
+        "shortcuts": "Tastenkürzel",
+        "publish": "Änderungen veröffentlichen"
+      },
       "workspace": {
         "lintBlocked": "Beheben Sie die Validierungsfehler vor dem Veröffentlichen.",
         "lint": {

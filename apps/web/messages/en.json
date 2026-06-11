@@ -8494,6 +8494,24 @@
         "replaceOk": "Replace",
         "replaceCancel": "Cancel"
       },
+      "commands": {
+        "placeholder": "Type a command…",
+        "empty": "No matching commands",
+        "save": "Save",
+        "preview": "Toggle preview",
+        "undo": "Undo",
+        "redo": "Redo",
+        "duplicate": "Duplicate selection",
+        "deleteEl": "Delete selection",
+        "selectAll": "Select all",
+        "bringToFront": "Bring to front",
+        "sendToBack": "Send to back",
+        "addPage": "Add page",
+        "openData": "Edit data source",
+        "toggleLint": "Show validation",
+        "shortcuts": "Keyboard shortcuts",
+        "publish": "Publish changes"
+      },
       "workspace": {
         "lintBlocked": "Fix the validation errors before publishing.",
         "lint": {

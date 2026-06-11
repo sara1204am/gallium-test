@@ -6963,6 +6963,24 @@
     },
     "designer": {
       "title": "Editor di report",
+      "commands": {
+        "placeholder": "Digita un comando…",
+        "empty": "Nessun comando corrispondente",
+        "save": "Salva",
+        "preview": "Mostra/nascondi anteprima",
+        "undo": "Annulla",
+        "redo": "Ripeti",
+        "duplicate": "Duplica selezione",
+        "deleteEl": "Elimina selezione",
+        "selectAll": "Seleziona tutto",
+        "bringToFront": "Porta in primo piano",
+        "sendToBack": "Porta in fondo",
+        "addPage": "Aggiungi pagina",
+        "openData": "Modifica origine dati",
+        "toggleLint": "Mostra validazione",
+        "shortcuts": "Scorciatoie da tastiera",
+        "publish": "Pubblica modifiche"
+      },
       "workspace": {
         "lintBlocked": "Correggi gli errori di validazione prima di pubblicare.",
         "lint": {

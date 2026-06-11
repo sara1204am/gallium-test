@@ -14,6 +14,7 @@ interface UseReportKeyboardOptions {
   onZoomOut: () => void;
   onFitToPage: () => void;
   onShowShortcuts: () => void;
+  onCommandPalette?: () => void;
 }
 
 function isEditingText(): boolean {
@@ -34,12 +35,16 @@ export function useReportKeyboard({
   onZoomOut,
   onFitToPage,
   onShowShortcuts,
+  onCommandPalette,
 }: UseReportKeyboardOptions) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const pageId = currentPageId;
+
+      // Command palette (#5) — open from anywhere, even inside an input.
+      if (ctrl && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); onCommandPalette?.(); return; }
 
       // Always allow Ctrl+S / Ctrl+Z / Ctrl+Y regardless of focus
       if (ctrl && e.key === 's') { e.preventDefault(); onSave(); return; }
@@ -165,5 +170,5 @@ export function useReportKeyboard({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dispatch, canvasState, currentPageId, selectedIds, onSave, onPreview, onZoomIn, onZoomOut, onFitToPage, onShowShortcuts]);
+  }, [dispatch, canvasState, currentPageId, selectedIds, onSave, onPreview, onZoomIn, onZoomOut, onFitToPage, onShowShortcuts, onCommandPalette]);
 }

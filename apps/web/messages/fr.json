@@ -6963,6 +6963,24 @@
     },
     "designer": {
       "title": "Concepteur de rapport",
+      "commands": {
+        "placeholder": "Tapez une commande…",
+        "empty": "Aucune commande correspondante",
+        "save": "Enregistrer",
+        "preview": "Afficher/masquer l'aperçu",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "duplicate": "Dupliquer la sélection",
+        "deleteEl": "Supprimer la sélection",
+        "selectAll": "Tout sélectionner",
+        "bringToFront": "Mettre au premier plan",
+        "sendToBack": "Mettre à l'arrière-plan",
+        "addPage": "Ajouter une page",
+        "openData": "Modifier la source de données",
+        "toggleLint": "Afficher la validation",
+        "shortcuts": "Raccourcis clavier",
+        "publish": "Publier les modifications"
+      },
       "workspace": {
         "lintBlocked": "Corrigez les erreurs de validation avant de publier.",
         "lint": {

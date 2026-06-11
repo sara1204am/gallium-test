@@ -8,6 +8,7 @@ import { DatasourceModal } from '@/components/reports/data-builder/DatasourceMod
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
 import { hasSignatureField, lintCanvas } from '@ga10/shared';
 import { LintPanel } from './lint/LintPanel';
+import { CommandPalette, type PaletteCommand } from './CommandPalette';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
@@ -55,6 +56,7 @@ export function DesignerWorkspace({
   onUnpublish,
 }: DesignerWorkspaceProps) {
   const t = useTranslations('reports.designer.workspace');
+  const tc = useTranslations('reports.designer.commands');
   const canvas = useReportCanvas(initialCanvasState);
   const { canvasState, dispatch, currentPage, selectedElements, gridConfig, rulerConfig, activeZone, clipboard } = canvas;
 
@@ -95,6 +97,7 @@ export function DesignerWorkspace({
   // Pre-publish lint (#3): pure check over the live draft + its datasources.
   const lint = useMemo(() => lintCanvas(canvasState, datasources), [canvasState, datasources]);
   const [showLint, setShowLint] = useState(false);
+  const [showCommands, setShowCommands] = useState(false);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -257,6 +260,40 @@ export function DesignerWorkspace({
     }
   }, [canvasState.selectedElementIds, dispatch]);
 
+  // Command palette (#5): the common designer actions, mapped to dispatch/UI.
+  const pageId = currentPage?.id;
+  const sel = canvasState.selectedElementIds;
+  const commands = useMemo<PaletteCommand[]>(() => {
+    const list: PaletteCommand[] = [
+      { id: 'save', icon: 'pi-save', label: tc('save'), run: handleSave },
+      { id: 'preview', icon: 'pi-eye', label: tc('preview'), run: () => setShowPreview((v) => !v) },
+      { id: 'undo', icon: 'pi-undo', label: tc('undo'), run: () => dispatch({ type: 'UNDO' }) },
+      { id: 'redo', icon: 'pi-refresh', label: tc('redo'), run: () => dispatch({ type: 'REDO' }) },
+      {
+        id: 'selectAll', icon: 'pi-th-large', label: tc('selectAll'),
+        run: () => {
+          if (!pageId) return;
+          const p = canvasState.pages.find((pp) => pp.id === pageId);
+          dispatch({ type: 'SET_SELECTION', elementIds: p?.elements.map((e) => e.id) ?? [] });
+        },
+      },
+      { id: 'addPage', icon: 'pi-plus', label: tc('addPage'), run: () => dispatch({ type: 'ADD_PAGE' }) },
+      { id: 'openData', icon: 'pi-database', label: tc('openData'), run: () => setShowDataSidebar(true) },
+      { id: 'toggleLint', icon: 'pi-check-circle', label: tc('toggleLint'), run: () => setShowLint((v) => !v) },
+      { id: 'shortcuts', icon: 'pi-question-circle', label: tc('shortcuts'), run: () => setShowShortcuts(true) },
+    ];
+    if (pageId && sel.length > 0) {
+      list.push(
+        { id: 'duplicate', icon: 'pi-clone', label: tc('duplicate'), run: () => { if (sel[0]) dispatch({ type: 'DUPLICATE_ELEMENT', pageId, elementId: sel[0] }); } },
+        { id: 'deleteEl', icon: 'pi-trash', label: tc('deleteEl'), run: () => dispatch({ type: 'DELETE_ELEMENT', pageId, elementIds: sel }) },
+        { id: 'bringToFront', icon: 'pi-arrow-up', label: tc('bringToFront'), run: () => { if (sel[0]) dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: sel[0], direction: 'bring-to-front' }); } },
+        { id: 'sendToBack', icon: 'pi-arrow-down', label: tc('sendToBack'), run: () => { if (sel[0]) dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: sel[0], direction: 'send-to-back' }); } },
+      );
+    }
+    if (canPublish) list.push({ id: 'publish', icon: 'pi-cloud-upload', label: tc('publish'), run: () => { void handlePublish(); } });
+    return list;
+  }, [tc, handleSave, handlePublish, dispatch, pageId, sel, canvasState, canPublish]);
+
   // Keyboard shortcuts
   useReportKeyboard({
     dispatch,
@@ -269,6 +306,7 @@ export function DesignerWorkspace({
     onZoomOut: () => setZoom((z) => Math.max(0.25, z - 0.1)),
     onFitToPage: () => setZoom(0.85),
     onShowShortcuts: () => setShowShortcuts(true),
+    onCommandPalette: () => setShowCommands(true),
   });
 
   // Warn before unload with unsaved changes
@@ -451,6 +489,15 @@ export function DesignerWorkspace({
           }}
         />
       )}
+
+      {/* Command palette (Ctrl+K) */}
+      <CommandPalette
+        visible={showCommands}
+        onHide={() => setShowCommands(false)}
+        commands={commands}
+        placeholder={tc('placeholder')}
+        emptyText={tc('empty')}
+      />
 
       {/* Modals */}
       <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />

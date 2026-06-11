@@ -6963,6 +6963,24 @@
     },
     "designer": {
       "title": "مصمّم التقارير",
+      "commands": {
+        "placeholder": "اكتب أمرًا…",
+        "empty": "لا توجد أوامر مطابقة",
+        "save": "حفظ",
+        "preview": "تبديل المعاينة",
+        "undo": "تراجع",
+        "redo": "إعادة",
+        "duplicate": "تكرار التحديد",
+        "deleteEl": "حذف التحديد",
+        "selectAll": "تحديد الكل",
+        "bringToFront": "إحضار إلى الأمام",
+        "sendToBack": "إرسال إلى الخلف",
+        "addPage": "إضافة صفحة",
+        "openData": "تحرير مصدر البيانات",
+        "toggleLint": "إظهار التحقق",
+        "shortcuts": "اختصارات لوحة المفاتيح",
+        "publish": "نشر التغييرات"
+      },
       "workspace": {
         "lintBlocked": "صحّح أخطاء التحقق قبل النشر.",
         "lint": {
