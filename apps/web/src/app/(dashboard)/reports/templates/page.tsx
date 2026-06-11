@@ -6,7 +6,34 @@ import { COOKIE_NAMES } from '@/server/auth/cookies';
 import { enforceForUser } from '@/server/auth/acl';
 import { getSourceUpdates } from '@/server/services/report-marketplace.service';
 import { prisma } from '@/server/prisma';
+import type { CanvasElement, CanvasState } from '@ga10/shared';
 import TemplatesTable from './TemplatesTable';
+
+// Build a slim element list (page 0) for the list thumbnail. We strip `props`
+// down to only the keys the structural preview reads, so heavy fields (image
+// data URLs, full table column configs) never reach the client list payload.
+function thumbElements(canvasJson: unknown): CanvasElement[] {
+  const els = (canvasJson as CanvasState | null)?.pages?.[0]?.elements;
+  if (!Array.isArray(els)) return [];
+  return els
+    .filter((e) => e.visible !== false)
+    .map((e) => ({
+      id: e.id,
+      type: e.type,
+      x: e.x,
+      y: e.y,
+      w: e.w,
+      h: e.h,
+      locked: false,
+      visible: true,
+      style: e.style,
+      props: {
+        chartType: e.props?.['chartType'],
+        baseColor: e.props?.['baseColor'],
+        striped: e.props?.['striped'],
+      },
+    }));
+}
 
 export default async function TemplatesPage() {
   const t = await getTranslations('reports.templates');
@@ -40,13 +67,18 @@ export default async function TemplatesPage() {
       createdAt: true,
       sourceTemplateId: true,
       sourceUpdatedAt: true,
+      canvasJson: true,
       versions: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
     },
   });
 
   // BL-05: flag imported copies whose marketplace source has changed.
   const updates = await getSourceUpdates(templates);
-  const rows = templates.map((tmpl) => ({ ...tmpl, updateAvailable: updates.has(tmpl.id) }));
+  const rows = templates.map(({ canvasJson, ...tmpl }) => ({
+    ...tmpl,
+    updateAvailable: updates.has(tmpl.id),
+    thumbnail: thumbElements(canvasJson),
+  }));
 
   return (
     <main style={styles.page}>

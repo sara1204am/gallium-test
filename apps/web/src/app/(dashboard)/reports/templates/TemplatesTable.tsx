@@ -10,6 +10,8 @@ import { GenerateReportDialog } from '@/components/reports/viewer/GenerateReport
 import { TemplateActivityDialog } from '@/components/reports/viewer/TemplateActivityDialog';
 import { EmptyState } from '@/components/portal/ui/EmptyState';
 import NewTemplateButton from './NewTemplateButton';
+import { LayoutThumbnail } from '@/components/reports/designer/presets/LayoutThumbnail';
+import type { CanvasElement } from '@ga10/shared';
 
 type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
 type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
@@ -26,6 +28,8 @@ interface TemplateRow {
   versions: { id: string }[];
   // BL-05: true when this imported copy's marketplace source has changed.
   updateAvailable?: boolean;
+  // Slim page-0 elements for the list thumbnail (#4 / 1B).
+  thumbnail?: CanvasElement[];
 }
 
 interface Props {
@@ -223,7 +227,17 @@ export default function TemplatesTable({ templates }: Props) {
             const busy = transitioningId === tmpl.id;
             return (
               <tr key={tmpl.id} className="border-b hover:bg-gray-50">
-                <td className="py-2 pr-4 font-medium">{tmpl.name}</td>
+                <td className="py-2 pr-4 font-medium">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="shrink-0 overflow-hidden rounded border border-gray-200"
+                      style={{ width: 30, lineHeight: 0 }}
+                    >
+                      <LayoutThumbnail elements={tmpl.thumbnail ?? []} width={30} />
+                    </span>
+                    <span>{tmpl.name}</span>
+                  </div>
+                </td>
                 <td className="py-2 pr-4 text-xs text-gray-600">
                   <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
                     v{tmpl.version}
