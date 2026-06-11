@@ -249,9 +249,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         languages={languages}
         onClose={closePanel}
         onSaved={() => setRefreshTick((t) => t + 1)}
-        onOpenHistory={() => {
-          if (panelKeyId && panelKeyId !== 'new') setHistoryKeyId(panelKeyId);
-        }}
       />
 
       <ImportWizard
