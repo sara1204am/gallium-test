@@ -30,8 +30,8 @@
 | 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [x] 1A·1B·1C |
 | 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [x] 2A·2B·2C |
 | 3    | #5 Acordeón + command palette | media (refactor designer) | [x] 3A·3B (3C diferido) |
-| 4    | #8 Bandas / subtotales | alta (4 renderers) | [ ] ← SIGUIENTE |
-| 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] |
+| 4    | #8 Bandas / subtotales | alta (4 renderers) | [x] 4A·4B·4C·4D·4E·4F |
+| 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] ← SIGUIENTE |
 
 ---
 
@@ -112,7 +112,11 @@ Refactor del inspector (2042 líneas) + atajo nuevo. No toca renderers ni datos.
 
 Clave: **un modelo de filas compartido** para que los 4 motores no diverjan.
 
-- [ ] **4A — Helper compartido + agregaciones + tests.** En `packages/shared/src/reports/render-utils.ts`:
+- [x] **4A·4B·4C·4D·4E·4F — TODOS ✓.** Helper `table-row-model.ts` (4A, 9 tests) + designer
+  TableElement (4B) + frontend-engine (4C) + backend-html (4D, +test) + DOCX paridad (4E) +
+  UI groupBy/subtotales/total (4F). Commits 215340b7→0455b760.
+  _Helper original abajo:_
+- [~] **4A — Helper compartido + agregaciones + tests.** En `packages/shared/src/reports/render-utils.ts`:
   `buildTableRowModel(rows, columns, { groupBy, subtotals, aggregations })` → lista plana tipada
   `{ kind:'group-header'|'data'|'subtotal'|'grand-total', ... }`; agregaciones SUM/AVG/COUNT/MIN/MAX.
   Unit tests exhaustivos. → commit `rpt-mejoras(4A)`.
