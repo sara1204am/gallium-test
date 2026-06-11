@@ -8,7 +8,6 @@ import { Btn, Icon, IconBtn } from '../ui';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
-import { AIJobsProgress } from './AIJobsProgress';
 import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
 
 export interface TranslationsToolbarProps {
@@ -30,17 +29,17 @@ export interface TranslationsToolbarProps {
   /** Current view mode (table vs tree). */
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
-  /** Whether the Tweaks panel is open. */
-  tweaksOpen: boolean;
-  /** Toggle the Tweaks panel. */
-  onTweaksToggle: () => void;
 }
 
 /**
- * Two-row sticky toolbar matching `tmp/translations_editor_v2/app/root.jsx:68-121`.
+ * Two-row toolbar matching `tmp/translations_editor_v2/app/root.jsx:68-121`.
  * Row 1 = search + primary actions (AI Checks + Export + Import + Publish + New key).
- * Row 2 = status chips + density toggle + view toggle + Tweaks toggle.
- * No namespace dropdown, no missing-lang dropdown (URL state removed per v2 fidelity).
+ * Row 2 = status chips + density toggle + view toggle.
+ * No card-style background, no border, no sticky position — the toolbar scrolls
+ * with the rest of the content. The Tweaks trigger and the AI Jobs progress
+ * indicator were intentionally removed: the ref exposes Tweaks via the global
+ * topbar's settings IconBtn and does not surface an AI-jobs progress strip in
+ * this chrome.
  */
 export function TranslationsToolbar({
   onNewKey,
@@ -55,8 +54,6 @@ export function TranslationsToolbar({
   onDensityChange,
   viewMode,
   onViewModeChange,
-  tweaksOpen,
-  onTweaksToggle,
 }: TranslationsToolbarProps) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -119,15 +116,9 @@ export function TranslationsToolbar({
   return (
     <div
       style={{
-        background: 'var(--tm-surface)',
-        borderBottom: '1px solid var(--tm-border)',
-        padding: '12px 20px',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        position: 'sticky',
-        top: 0,
-        zIndex: 40,
       }}
     >
       {/* Row 1 — search + primary actions (prototype root.jsx:78-98) */}
@@ -186,15 +177,13 @@ export function TranslationsToolbar({
         <Btn variant="outline" icon="upload" onClick={onOpenImport}>
           {t('import')}
         </Btn>
-        <AIJobsProgress />
-        <div style={{ width: 1, height: 22, background: 'var(--tm-border)' }} aria-hidden="true" />
         <PublishButton onOpen={onOpenPublish} />
         <Btn variant="primary" icon="plus" onClick={onNewKey}>
           {t('newKey')}
         </Btn>
       </div>
 
-      {/* Row 2 — status chips + density + view toggle + Tweaks toggle */}
+      {/* Row 2 — status chips + density + view toggle */}
       <div
         style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
       >
@@ -244,15 +233,6 @@ export function TranslationsToolbar({
         />
 
         <ViewModeToggle value={viewMode} onChange={onViewModeChange} />
-
-        {/* Tweaks toggle */}
-        <IconBtn
-          name="settings"
-          size={17}
-          color={tweaksOpen ? 'var(--tm-accent)' : 'var(--tm-text-2)'}
-          onClick={onTweaksToggle}
-          title="Tweaks"
-        />
       </div>
 
       <ExportMenu open={exportOpen} onClose={() => setExportOpen(false)} languages={languages} />

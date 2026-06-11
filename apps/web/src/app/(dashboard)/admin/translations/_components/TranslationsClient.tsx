@@ -17,7 +17,6 @@ import { KeyHistoryModal } from './modals/KeyHistoryModal';
 import { AIChecksModal } from './modals/AIChecksModal';
 import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
 import { NamespaceTreeView } from './tree/NamespaceTreeView';
-import { TweaksHost } from './tweaks/TweaksHost';
 import { useTweaksSet, useTweaks, useTweaksBootstrap } from '../_hooks/useTweaks';
 import { readPersistedViewMode, type ViewMode } from './toolbar/ViewModeToggle';
 import { deleteKey, listKeys, type ApiKey } from '@/lib/api/translations';
@@ -57,8 +56,10 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const [bulkReviewBatchId, setBulkReviewBatchId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('table');
 
-  // Tweaks state (persisted to localStorage["tm-tweaks-v2"])
-  const [tweaksOpen, setTweaksOpen] = useState(false);
+  // Tweaks (density / accent / defaultView) still flow through the store so the
+  // visual settings keep applying globally; the floating panel + trigger button
+  // are intentionally not mounted in this chrome (v2 ref exposes Tweaks via
+  // the global topbar's settings IconBtn, not in the toolbar).
   const density = useTweaks((v) => v.density);
   const defaultView = useTweaks((v) => v.defaultView);
   const setTweaks = useTweaksSet();
@@ -228,8 +229,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onDensityChange={onDensityChange}
         viewMode={viewMode}
         onViewModeChange={onViewModeChange}
-        tweaksOpen={tweaksOpen}
-        onTweaksToggle={() => setTweaksOpen((o) => !o)}
       />
       {viewMode === 'tree' ? (
         <NamespaceTreeView key={`tree-${refreshTick}`} languages={languages} onEdit={openEdit} />
@@ -288,7 +287,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onClose={() => setBulkReviewBatchId(null)}
         onApplied={() => setRefreshTick((t) => t + 1)}
       />
-      <TweaksHost open={tweaksOpen} onClose={() => setTweaksOpen(false)} />
       <AIChecksModal
         open={aiChecksOpen}
         onClose={() => setAIChecksOpen(false)}
