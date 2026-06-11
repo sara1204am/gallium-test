@@ -1,5 +1,5 @@
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
-import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor, resolveConditionalColors, resolveCellDecoration, computeColumnDomain } from '@ga10/shared';
+import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor, resolveConditionalColors, resolveCellDecoration, computeColumnDomain, buildTableRowModel, aggregateRows } from '@ga10/shared';
 import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
 import {
   AlignmentType,
@@ -155,29 +155,77 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
           })]
         : [];
 
-      const dataRows = rows.map(
-        (row) =>
-          new TableRow({
-            children: columns.map((c) => {
-              const cellVal = cellValueFor(row, c.field, c.expression);
-              const dec = resolveCellDecoration(c, cellVal, row, domains[c.field]);
-              const fill = dec.background ? hexColor(dec.background) : undefined;
-              return new TableCell({
-                ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
-                children: [
-                  new Paragraph({
-                    children: [new TextRun({ text: String(cellVal ?? ''), color: dec.textColor ? hexColor(dec.textColor) : undefined })],
-                  }),
-                ],
-              });
-            }),
+      // ── Shared row model (#8): group headers + data + subtotals + grand total ──
+      // DOCX previously had no grouping/totals; this brings it to parity with the
+      // other three renderers (cells stay unformatted strings, as before).
+      const exprByField: Record<string, string | undefined> = {};
+      columns.forEach((c) => { exprByField[c.field] = c.expression; });
+      const aggregations = columns
+        .filter((c) => c.format === 'number' || c.format === 'currency')
+        .map((c) => ({ field: c.field, fn: 'sum' as const }));
+      const getVal = (r: Record<string, unknown>, f: string) => cellValueFor(r, f, exprByField[f]);
+      const groupBy = el.props['groupBy'] as string | undefined;
+      const effectiveGroupBy = groupBy && columns.some((c) => c.field === groupBy) ? groupBy : undefined;
+      const model = buildTableRowModel(rows, {
+        groupBy: effectiveGroupBy,
+        aggregations,
+        subtotals: Boolean(el.props['subtotals']) && !!effectiveGroupBy,
+        grandTotal: Boolean(el.props['showTotals']),
+        valueGetter: getVal,
+      });
+
+      const dataRowOf = (row: Record<string, unknown>) =>
+        new TableRow({
+          children: columns.map((c) => {
+            const cellVal = cellValueFor(row, c.field, c.expression);
+            const dec = resolveCellDecoration(c, cellVal, row, domains[c.field]);
+            const fill = dec.background ? hexColor(dec.background) : undefined;
+            return new TableCell({
+              ...(fill ? { shading: { fill, type: ShadingType.SOLID, color: fill } } : {}),
+              children: [
+                new Paragraph({
+                  children: [new TextRun({ text: String(cellVal ?? ''), color: dec.textColor ? hexColor(dec.textColor) : undefined })],
+                }),
+              ],
+            });
           }),
-      );
+        });
+
+      const aggRowOf = (vals: Record<string, unknown>, kind: 'subtotal' | 'grand-total') =>
+        new TableRow({
+          children: columns.map((c, i) => {
+            const v = vals[c.field];
+            const text = v != null ? String(v) : i === 0 ? (kind === 'subtotal' ? 'Subtotal' : 'Total') : '';
+            return new TableCell({
+              shading: { fill: 'F1F5F9', type: ShadingType.SOLID, color: 'F1F5F9' },
+              children: [new Paragraph({ children: [new TextRun({ text, bold: true })] })],
+            });
+          }),
+        });
+
+      const bodyRows: TableRow[] = [];
+      for (const mr of model) {
+        if (mr.kind === 'group-header') {
+          bodyRows.push(new TableRow({
+            children: [new TableCell({
+              columnSpan: columns.length,
+              shading: { fill: 'EEF2FF', type: ShadingType.SOLID, color: 'EEF2FF' },
+              children: [new Paragraph({ children: [new TextRun({ text: String(mr.groupValue ?? ''), bold: true })] })],
+            })],
+          }));
+        } else if (mr.kind === 'subtotal') {
+          bodyRows.push(aggRowOf(mr.row, 'subtotal'));
+        } else if (mr.kind === 'grand-total') {
+          bodyRows.push(aggRowOf(mr.row, 'grand-total'));
+        } else {
+          bodyRows.push(dataRowOf(mr.row));
+        }
+      }
 
       return [
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: [...headerRow, ...dataRows],
+          rows: [...headerRow, ...bodyRows],
         }),
       ];
     }
