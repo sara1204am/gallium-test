@@ -71,6 +71,15 @@ export class VersionsService {
     }));
   }
 
+  /**
+   * Highest published version number (0 if none). Available to any
+   * authenticated user so the app-wide "new translations" prompt + the
+   * browser catalog cache can detect a new publish.
+   */
+  async latestPublishedVersion(): Promise<number> {
+    return versionsRepo.latestPublishedVersionNumber(this.ctx.prisma);
+  }
+
   async getById(id: string) {
     const row = await versionsRepo.getById(this.ctx.prisma, id);
     if (!row) throw new NotFoundError('version_not_found');
