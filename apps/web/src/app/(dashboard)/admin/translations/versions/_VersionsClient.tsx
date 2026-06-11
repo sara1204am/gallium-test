@@ -250,7 +250,7 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
               color: 'var(--tm-text-3)',
             }}
           >
-            <span>{t('col.version')}</span>
+            <span>{t('col.number')}</span>
             <span>{t('col.label')}</span>
             <span>{t('col.summary')}</span>
             <span>{t('col.sync')}</span>

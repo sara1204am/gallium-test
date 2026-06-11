@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "[TODO] New translations were published.",
+    "action": "[TODO] Refresh",
+    "dismiss": "[TODO] Later"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -7749,6 +7754,7 @@
       "diff": "[TODO] View diff",
       "noVersions": "[TODO] No versions published yet.",
       "col": {
+        "summary": "[TODO] Summary",
         "actions": "Aktionen",
         "by": "Von",
         "keys": "Schlüssel",

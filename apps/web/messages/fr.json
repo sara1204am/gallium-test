@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "De nouvelles traductions ont été publiées.",
+    "action": "Actualiser",
+    "dismiss": "Plus tard"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -7749,6 +7754,7 @@
       "diff": "Voir les différences",
       "noVersions": "Aucune version publiée pour l’instant.",
       "col": {
+        "summary": "Résumé",
         "actions": "Actions",
         "by": "Par",
         "keys": "Clés",

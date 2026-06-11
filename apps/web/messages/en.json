@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "New translations were published.",
+    "action": "Refresh",
+    "dismiss": "Later"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -441,6 +446,7 @@
       "diff": "View diff",
       "noVersions": "No versions published yet.",
       "col": {
+        "summary": "Summary",
         "actions": "Actions",
         "by": "By",
         "keys": "Keys",
