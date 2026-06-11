@@ -1622,17 +1622,6 @@ function ElementTab({
               </label>
             )}
             <label style={labelStyle}>
-              <span>{t('rowsPerPage')}</span>
-              <InputNumber
-                value={(el.props['pageSize'] as number | undefined) ?? 10}
-                onValueChange={(e) => updateProps({ pageSize: e.value ?? 10 })}
-                style={numStyle}
-                inputStyle={numInput}
-                min={1}
-                max={500}
-              />
-            </label>
-            <label style={labelStyle}>
               <span>{t('showHeader')}</span>
               <ToggleButton
                 checked={(el.props['showHeader'] as boolean | undefined) ?? true}
