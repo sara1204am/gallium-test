@@ -24,7 +24,6 @@ export default async function FlashcardsPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <div style={{ flex: 1, background: 'var(--tm-bg)', overflowY: 'auto' }}>
-        <div className="tm-page-outer">
           {languages.length === 0 ? (
             <EmptyState icon="zap" title={t('title')} message={t('empty')} />
           ) : (
@@ -105,7 +104,6 @@ export default async function FlashcardsPage() {
               ))}
             </ul>
           )}
-        </div>
       </div>
     </div>
   );

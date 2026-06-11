@@ -365,7 +365,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   );
 
   const wrap = (children: ReactNode) => (
-    <div className="tm-page-outer">
+    <div>
       {chrome}
       {children}
     </div>
