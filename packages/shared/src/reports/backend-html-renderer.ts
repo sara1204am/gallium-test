@@ -30,6 +30,7 @@ import {
 import type { ColorRule, ConditionalFormat, ColumnDomain } from './render-utils';
 import { cellValueFor } from './calc-eval';
 import { paginateCanvasTables, tableRowSlice } from './table-pagination';
+import { buildTableRowModel, aggregateRows } from './table-row-model';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
 // Single source of truth shared with the signature field-area math.
@@ -421,35 +422,48 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
       .join('')}</tr>`;
   }
 
-  let bodyRows = '';
-  if (groupBy) {
-    const groups = new Map<string, Record<string, unknown>[]>();
-    for (const row of rows) {
-      const key = String(row[groupBy] ?? '');
-      const list = groups.get(key) ?? [];
-      list.push(row);
-      groups.set(key, list);
-    }
-    for (const [key, list] of groups) {
-      bodyRows += `<tr><td colspan="${columns.length}" style="border:0.5px solid #e5e7eb;padding:3px 4px;background:#eef2ff;font-weight:bold">${escapeHtml(key)}</td></tr>`;
-      bodyRows += list.map(rowHtml).join('');
-    }
-  } else {
-    bodyRows = rows.map(rowHtml).join('');
+  // ── Shared row model (#8): group headers + data + per-group subtotals ──
+  const exprByField: Record<string, string | undefined> = {};
+  columns.forEach((c) => { exprByField[c.field] = c.expression; });
+  const aggregations = columns
+    .filter((c) => c.format === 'number' || c.format === 'currency')
+    .map((c) => ({ field: c.field, fn: 'sum' as const }));
+  const getVal = (r: Record<string, unknown>, f: string) => cellValueFor(r, f, exprByField[f]);
+  const effectiveGroupBy = groupBy && columns.some((c) => c.field === groupBy) ? groupBy : undefined;
+  const model = buildTableRowModel(rows, {
+    groupBy: effectiveGroupBy,
+    aggregations,
+    subtotals: Boolean(el.props['subtotals']) && !!effectiveGroupBy,
+    grandTotal: false,
+    valueGetter: getVal,
+  });
+
+  function aggRowHtml(vals: Record<string, unknown>, kind: 'subtotal' | 'grand-total'): string {
+    const label = kind === 'subtotal' ? 'Subtotal' : 'Total';
+    const border = kind === 'grand-total' ? ';border-top:1px solid #cbd5e1' : '';
+    const cells = columns.map((c, i) => {
+      const v = vals[c.field];
+      const text = v != null ? escapeHtml(formatCell(v, c.format)) : i === 0 ? label : '';
+      return `<td style="${cellBase};font-weight:bold;background:#f1f5f9${border}">${text}</td>`;
+    });
+    return `<tr>${cells.join('')}</tr>`;
   }
 
+  let bodyRows = '';
+  for (const mr of model) {
+    if (mr.kind === 'group-header') {
+      bodyRows += `<tr><td colspan="${columns.length}" style="border:0.5px solid #e5e7eb;padding:3px 4px;background:#eef2ff;font-weight:bold">${escapeHtml(String(mr.groupValue ?? ''))}</td></tr>`;
+    } else if (mr.kind === 'subtotal') {
+      bodyRows += aggRowHtml(mr.row, 'subtotal');
+    } else {
+      bodyRows += rowHtml(mr.row);
+    }
+  }
+
+  // Grand total sums the WHOLE dataset (not just this slice) and prints once.
   let totalsHtml = '';
   if (showTotals && isLastSlice && allRows.length > 0) {
-    // Totals sum the WHOLE dataset (not just this page's slice) and print once.
-    const totals = columns.map((c, i) => {
-      if (i === 0) return `<td style="${cellBase};font-weight:bold">Total</td>`;
-      if (c.format === 'number' || c.format === 'currency') {
-        const sum = allRows.reduce((acc, r) => acc + (Number(r[c.field]) || 0), 0);
-        return `<td style="${cellBase};font-weight:bold">${escapeHtml(formatCell(sum, c.format))}</td>`;
-      }
-      return `<td style="${cellBase}"></td>`;
-    });
-    totalsHtml = `<tr>${totals.join('')}</tr>`;
+    totalsHtml = aggRowHtml(aggregateRows(allRows, aggregations, getVal), 'grand-total');
   }
 
   return `<div style="${elementCss(el)}"><table style="border-collapse:collapse;width:100%;font-size:${el.style?.fontSize ?? 9}px">${headerHtml}<tbody>${bodyRows}${totalsHtml}</tbody></table></div>`;

@@ -244,6 +244,41 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('Item 99');
   });
 
+  it('renders per-group subtotals and a grand total (#8)', () => {
+    const c = canvas([
+      page([
+        el({
+          type: 'table',
+          h: 400,
+          props: {
+            datasourceId: 'ds1',
+            showHeader: true,
+            groupBy: 'region',
+            subtotals: true,
+            showTotals: true,
+            columns: [
+              { field: 'region', header: 'Región' },
+              { field: 'amount', header: 'Monto', format: 'number' },
+            ],
+          },
+        }),
+      ]),
+    ]);
+    const html = renderCanvasHtml(c, {
+      ds1: [
+        { region: 'North', amount: 10 },
+        { region: 'North', amount: 20 },
+        { region: 'South', amount: 5 },
+      ],
+    });
+    // Two group subtotals + one grand total label.
+    expect((html.match(/Subtotal/g) ?? []).length).toBe(2);
+    expect(html).toContain('Total');
+    // North subtotal = 30, grand total = 35 (toLocaleString of plain ints here).
+    expect(html).toContain('30');
+    expect(html).toContain('35');
+  });
+
   it('renders header/footer zones (template bands) on the page', () => {
     const c: CanvasState = {
       schemaVersion: 1,
