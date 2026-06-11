@@ -8,10 +8,10 @@ paths:
 # AI Service Layer Rules
 
 - Server-side AI calls go through `src/server/ai/` (LLM proxy). Never expose `OPENAI_API_KEY` to the client.
-- Client-side hooks: `useAIAutoSuggest`, `useAIFormAssistant`, `useAIDataValidation`, `useAIChat`, `useAIPatternDetection`.
+- Client-side hooks: `useAIAutoSuggest` (field auto-complete), `useAICapability(key)` (generic bridge for all other capabilities), `useAIAgent` (tool-use agent). There are no per-use-case hooks like `useAIFormAssistant`.
 - All hooks first query `LocalSuggestionEngine` (Dexie). Only fall back to LLM if local has <3 results.
 - Streaming responses: use Server-Sent Events from `app/api/ai/chat/route.ts` (`Response` with `text/event-stream`).
-- Heavy/agent tasks (`/api/ai/agent`) enqueue a BullMQ job in the worker; result via raw `ws` (see OPEN_DECISIONS §1.5).
+- Heavy/agent tasks (`/api/ai/agent`) enqueue a BullMQ job in the worker; result via raw `ws`.
 
 ## LocalSuggestionEngine Tables (Dexie)
 

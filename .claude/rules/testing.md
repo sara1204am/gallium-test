@@ -32,7 +32,7 @@ paths:
 ## E2E (Playwright)
 
 - Files in `apps/web/e2e/`.
-- Use the auth fixture (`e2e/fixtures.ts`) to log in once per spec file.
+- Use the auth fixture (`apps/web/e2e/portal/fixtures.ts`) to log in once per spec file. (There is no generic top-level `e2e/fixtures.ts`; the portal fixture is the established pattern — clone it for new suites.)
 - Run against a fresh Docker stack (`docker compose up && pnpm db:seed`).
 - Tag flaky tests with `@flaky` and skip in CI until fixed.
 
