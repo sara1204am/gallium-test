@@ -7428,6 +7428,8 @@
         "checkPlaceholdersSub": "[TODO] Background job — notifies on completion",
         "checkLengths": "[TODO] Check translation lengths",
         "checkLengthsSub": "[TODO] Runs synchronously",
+        "checkTone": "[TODO] Check tone & consistency",
+        "checkToneSub": "[TODO] Opens the tone analysis panel",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
       },
@@ -7609,6 +7611,7 @@
         "summary": "[TODO] {added} added · {modified} modified · {removed} removed",
         "publish": "[TODO] Publish",
         "publishing": "[TODO] Publishing…",
+        "publishingSub": "[TODO] Promoting drafts & rewriting message files…",
         "cancel": "[TODO] Cancel",
         "noChanges": "[TODO] No draft changes to publish."
       },

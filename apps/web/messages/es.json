@@ -7424,6 +7424,8 @@
         "checkPlaceholdersSub": "Trabajo en segundo plano — notifica al completar",
         "checkLengths": "Verificar longitudes de traducción",
         "checkLengthsSub": "Se ejecuta sincrónicamente",
+        "checkTone": "Revisar tono y coherencia",
+        "checkToneSub": "Abre el panel de análisis de tono",
         "checkGlossary": "Verificar coherencia del glosario",
         "checkGlossarySub": "Sincrónico — los resultados se abren en AI Reports"
       },
@@ -7605,6 +7607,7 @@
         "summary": "{added} añadidas · {modified} modificadas · {removed} eliminadas",
         "publish": "Publicar",
         "publishing": "Publicando…",
+        "publishingSub": "Promoviendo borradores y reescribiendo los archivos de mensajes…",
         "cancel": "Cancelar",
         "noChanges": "No hay cambios en borrador que publicar."
       },

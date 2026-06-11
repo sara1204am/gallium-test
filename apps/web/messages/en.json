@@ -108,6 +108,8 @@
         "checkPlaceholdersSub": "Background job — notifies on completion",
         "checkLengths": "Check translation lengths",
         "checkLengthsSub": "Runs synchronously",
+        "checkTone": "Check tone & consistency",
+        "checkToneSub": "Opens the tone analysis panel",
         "checkGlossary": "Check glossary consistency",
         "checkGlossarySub": "Runs synchronously — results open in AI Reports"
       },
@@ -301,6 +303,7 @@
         "summary": "{added} added · {modified} modified · {removed} removed",
         "publish": "Publish",
         "publishing": "Publishing…",
+        "publishingSub": "Promoting drafts & rewriting message files…",
         "cancel": "Cancel",
         "noChanges": "No draft changes to publish."
       },

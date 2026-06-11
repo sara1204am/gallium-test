@@ -187,6 +187,8 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 - `.claude/rules/auth-acl.md` — all admin routes use `withAuth(..., { roles: [...] })`.
 - `.claude/rules/react-patterns.md` — client components are `'use client'`
   and live under `_components/`.
+- Flags use `<Flag code height />` from `@/components/Flag`, never emoji — see the
+  `components/AGENTS.md` Conventions note (flag emojis don't render on Windows).
 
 ## Skills
 

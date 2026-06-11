@@ -7428,6 +7428,8 @@
         "checkPlaceholdersSub": "Tâche en arrière-plan — notification à la fin",
         "checkLengths": "Vérifier les longueurs de traduction",
         "checkLengthsSub": "Exécution synchrone",
+        "checkTone": "Vérifier le ton et la cohérence",
+        "checkToneSub": "Ouvre le panneau d’analyse du ton",
         "checkGlossary": "Vérifier la cohérence du glossaire",
         "checkGlossarySub": "Synchrone — les résultats s'ouvrent dans AI Reports"
       },
@@ -7609,6 +7611,7 @@
         "summary": "{added} ajoutées · {modified} modifiées · {removed} supprimées",
         "publish": "Publier",
         "publishing": "Publication…",
+        "publishingSub": "Promotion des brouillons et réécriture des fichiers de messages…",
         "cancel": "Annuler",
         "noChanges": "Aucun changement en brouillon à publier."
       },

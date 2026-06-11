@@ -43,6 +43,12 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
   is mounted once in `Providers.tsx` (position `top-right`, AI Assistant skin
   via `apps/web/src/styles/toast-skin.css`). Lives contract: success/info
   3500 ms, warn 5000 ms, error 6000 ms.
+- **Flags** must render via the shared `<Flag code={code} height={n} />` from
+  `@/components/Flag` (serves SVGs from `/public/flags/4x3/`; language→country map in
+  `@/lib/format/language-flags.ts`). Pass the BCP-47 **language** code (`en`, `ar`…), not a
+  country code. NEVER use emoji flags (the `flag` DB field emoji or a derived 2-letter code):
+  flag emojis don't render on Windows — they fall back to the regional-indicator letters
+  (`🇬🇧`→"GB", `🇸🇦`→"SA").
 - The only sanctioned exceptions: `components/consent/{ui.tsx,AiDialog.tsx}`
   (bespoke `Dialog` wrapper, not PrimeReact) and `form-engine/editor/ProfilesTab.tsx`
   (inline `div[role="dialog"]` inside a drawer, not a true modal).
