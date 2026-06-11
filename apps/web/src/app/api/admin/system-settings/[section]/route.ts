@@ -6,12 +6,14 @@ import {
   brandingUpdateSchema,
   languageUpdateSchema,
   loginUpdateSchema,
+  portalUpdateSchema,
   themesUpdateSchema,
 } from '@/server/http/schemas/system-settings';
 import {
   putBranding,
   putLanguage,
   putLogin,
+  putPortal,
   putThemes,
 } from '@/server/services/system-settings.service';
 
@@ -34,6 +36,8 @@ export const PUT = withAuth<SectionParams>(
         return json({ branding: await putBranding(ctx, claims.roles, claims.sub, brandingUpdateSchema.parse(raw)) });
       case 'login':
         return json({ login: await putLogin(ctx, claims.roles, claims.sub, loginUpdateSchema.parse(raw)) });
+      case 'portal':
+        return json({ portal: await putPortal(ctx, claims.roles, claims.sub, portalUpdateSchema.parse(raw)) });
       default:
         throw new ValidationError('unknown_section');
     }

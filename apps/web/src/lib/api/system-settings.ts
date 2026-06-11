@@ -31,11 +31,21 @@ export interface AdminLogin {
   showRemember: boolean;
   showBeneficiary: boolean;
 }
+export interface AdminPortal {
+  layout: 'split-card' | 'centered-card';
+  gradientFrom: string;
+  gradientTo: string;
+  imageKeys: string[];
+  imageUrls: string[];
+  overlayText: string;
+  showSignup: boolean;
+}
 export interface AdminAllSettings {
   themes: AdminThemes;
   language: AdminLanguage;
   branding: AdminBranding;
   login: AdminLogin;
+  portal: AdminPortal;
 }
 
 export async function fetchAllSettings(): Promise<AdminAllSettings> {
@@ -43,7 +53,7 @@ export async function fetchAllSettings(): Promise<AdminAllSettings> {
 }
 
 export async function putSection<T>(
-  section: 'themes' | 'language' | 'branding' | 'login',
+  section: 'themes' | 'language' | 'branding' | 'login' | 'portal',
   body: unknown,
 ): Promise<T> {
   return call<T>(`/api/admin/system-settings/${section}`, {
