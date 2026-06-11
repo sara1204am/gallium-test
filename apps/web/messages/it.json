@@ -6305,14 +6305,7 @@
       "marketplaceDesc": "Esplora i modelli di report condivisi.",
       "adminSection": "Amministrazione",
       "settings": "Impostazioni",
-      "settingsDesc": "Impostazioni di firma, generazione e conservazione.",
-      "discoverTitle": "Scopri",
-      "featDocImport": "Importa da un documento con l'IA",
-      "featDocImportDesc": "Apri un modello nell'editor e usa la graffetta di allegato per trasformare un'immagine o un PDF in un layout modificabile.",
-      "featAiCron": "Pianifica l'invio automatico",
-      "featAiCronDesc": "Crea abbonamenti cron con un generatore visivo e orari suggeriti dall'IA.",
-      "featCondFormat": "Formattazione condizionale delle tabelle",
-      "featCondFormatDesc": "Aggiungi barre dati, scale di colore e colori delle celle basati su regole dalle proprietà della tabella."
+      "settingsDesc": "Impostazioni di firma, generazione e conservazione."
     },
     "wizard": {
       "title": "Crea report",

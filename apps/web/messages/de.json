@@ -6305,14 +6305,7 @@
       "marketplaceDesc": "Geteilte Berichtsvorlagen durchsuchen.",
       "adminSection": "Verwaltung",
       "settings": "Einstellungen",
-      "settingsDesc": "Einstellungen für Signatur, Generierung und Aufbewahrung.",
-      "discoverTitle": "Entdecken",
-      "featDocImport": "Aus einem Dokument mit KI importieren",
-      "featDocImportDesc": "Öffnen Sie eine Vorlage im Designer und nutzen Sie die Anhang-Büroklammer, um ein Bild oder PDF in ein bearbeitbares Layout umzuwandeln.",
-      "featAiCron": "Automatischen Versand planen",
-      "featAiCronDesc": "Erstellen Sie cron-basierte Abos mit einem visuellen Builder und KI-vorgeschlagenen Zeitplänen.",
-      "featCondFormat": "Bedingte Formatierung für Tabellen",
-      "featCondFormatDesc": "Fügen Sie Datenbalken, Farbskalen und regelbasierte Zellfarben über die Tabelleneigenschaften hinzu."
+      "settingsDesc": "Einstellungen für Signatur, Generierung und Aufbewahrung."
     },
     "wizard": {
       "title": "Bericht erstellen",

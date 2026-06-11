@@ -8012,14 +8012,7 @@
       "marketplaceDesc": "Explorá plantillas de reportes compartidas.",
       "adminSection": "Administración",
       "settings": "Configuración",
-      "settingsDesc": "Ajustes de firma, generación y retención.",
-      "discoverTitle": "Descubre",
-      "featDocImport": "Importa desde un documento con IA",
-      "featDocImportDesc": "Abre una plantilla en el diseñador y usa el clip de adjuntar para convertir una imagen o PDF en un diseño editable.",
-      "featAiCron": "Programa envíos automáticos",
-      "featAiCronDesc": "Crea suscripciones por cron con un generador visual y horarios sugeridos por IA.",
-      "featCondFormat": "Formato condicional en tablas",
-      "featCondFormatDesc": "Añade barras de datos, escalas de color y colores por reglas desde las propiedades de la tabla."
+      "settingsDesc": "Ajustes de firma, generación y retención."
     },
     "wizard": {
       "title": "Crear reporte",
