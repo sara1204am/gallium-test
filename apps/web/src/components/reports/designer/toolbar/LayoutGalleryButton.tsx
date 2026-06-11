@@ -3,13 +3,17 @@ import { type Dispatch, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
-import { confirmDialog } from 'primereact/confirmdialog';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import type { CanvasElement, CanvasState } from '@ga10/shared';
 import type { CanvasAction } from '@/hooks/useReportCanvas';
 import { LAYOUT_PRESETS, LAYOUT_CATEGORIES, type LayoutPreset } from '../presets/layout-presets';
 import { LayoutThumbnail } from '../presets/LayoutThumbnail';
 
 const DEFAULT_PRIMARY = '#2563eb';
+// Own confirm group so this dialog targets ONLY our scoped <ConfirmDialog> below,
+// not the bare app-wide ones (BugReporter, DesignerWorkspace) — otherwise an
+// unscoped confirmDialog() renders in every mounted instance (two dialogs).
+const LAYOUT_CONFIRM_GROUP = 'reports-layout-confirm';
 
 interface Props {
   canvasState: CanvasState;
@@ -46,6 +50,7 @@ export function LayoutGalleryButton({ canvasState, dispatch, templateName }: Pro
     };
     if (page.elements.length > 0) {
       confirmDialog({
+        group: LAYOUT_CONFIRM_GROUP,
         header: t('replaceTitle'),
         message: t('replaceMessage'),
         acceptLabel: t('replaceOk'),
@@ -59,6 +64,7 @@ export function LayoutGalleryButton({ canvasState, dispatch, templateName }: Pro
 
   return (
     <>
+      <ConfirmDialog group={LAYOUT_CONFIRM_GROUP} pt={{ root: { className: 'g-confirm' } }} />
       <Button
         type="button"
         size="small"
