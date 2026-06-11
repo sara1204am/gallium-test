@@ -6,7 +6,8 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
-import { hasSignatureField } from '@ga10/shared';
+import { hasSignatureField, lintCanvas } from '@ga10/shared';
+import { LintPanel } from './lint/LintPanel';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
@@ -91,6 +92,9 @@ export function DesignerWorkspace({
   // The interactive native signature field is unique per template; its presence
   // is the single source of truth for requiresInteractiveSignature (derived at save).
   const signaturePlaced = useMemo(() => hasSignatureField(canvasState), [canvasState]);
+  // Pre-publish lint (#3): pure check over the live draft + its datasources.
+  const lint = useMemo(() => lintCanvas(canvasState, datasources), [canvasState, datasources]);
+  const [showLint, setShowLint] = useState(false);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -176,6 +180,13 @@ export function DesignerWorkspace({
     // Re-entrancy guard: ignore clicks while a publish is already running, so a
     // rapid double/triple click bumps the version only ONCE.
     if (!onPublish || publishingRef.current) return;
+    // Client-side lint gate: block publish on hard errors and surface them. The
+    // server enforces the same check (2C) as the real safety net.
+    if (lint.errorCount > 0) {
+      setShowLint(true);
+      toastRef.current?.show({ severity: 'warn', detail: t('lintBlocked'), life: 4000 });
+      return;
+    }
     publishingRef.current = true;
     setPublishing(true);
     try {
@@ -205,7 +216,7 @@ export function DesignerWorkspace({
       publishingRef.current = false;
       setPublishing(false);
     }
-  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t]);
+  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t, lint]);
 
   const handleUnpublish = useCallback(async () => {
     if (!onUnpublish) return;
@@ -273,7 +284,7 @@ export function DesignerWorkspace({
   }, [saveStatus]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative' }}>
       <Toast ref={toastRef} />
       <ConfirmDialog />
 
@@ -399,6 +410,47 @@ export function DesignerWorkspace({
           </SplitterPanel>
         </Splitter>
       </div>
+
+      {/* Pre-publish lint (#3): floating status pill + issues panel. */}
+      {lint.issues.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowLint((v) => !v)}
+          aria-label={t('lint.pill')}
+          style={{
+            position: 'absolute',
+            bottom: 16,
+            left: 16,
+            zIndex: 30,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 12px',
+            borderRadius: 20,
+            border: `1px solid ${lint.errorCount > 0 ? '#fecaca' : '#fde68a'}`,
+            background: lint.errorCount > 0 ? '#fef2f2' : '#fffbeb',
+            color: lint.errorCount > 0 ? '#b91c1c' : '#b45309',
+            fontSize: 12,
+            fontWeight: 600,
+            cursor: 'pointer',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+          }}
+        >
+          <i className={`pi ${lint.errorCount > 0 ? 'pi-exclamation-triangle' : 'pi-info-circle'}`} style={{ fontSize: 13 }} />
+          <span>{t('lint.title')}</span>
+          <span style={{ fontWeight: 700 }}>{lint.errorCount + lint.warningCount}</span>
+        </button>
+      )}
+      {showLint && lint.issues.length > 0 && (
+        <LintPanel
+          result={lint}
+          onClose={() => setShowLint(false)}
+          onSelectIssue={(issue) => {
+            if (issue.pageId) dispatch({ type: 'SELECT_PAGE', pageId: issue.pageId });
+            if (issue.elementId) dispatch({ type: 'SET_SELECTION', elementIds: [issue.elementId] });
+          }}
+        />
+      )}
 
       {/* Modals */}
       <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />

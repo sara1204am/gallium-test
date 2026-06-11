@@ -6964,6 +6964,22 @@
     "designer": {
       "title": "مصمّم التقارير",
       "workspace": {
+        "lintBlocked": "صحّح أخطاء التحقق قبل النشر.",
+        "lint": {
+          "title": "التحقق",
+          "errors": "أخطاء",
+          "warnings": "تحذيرات",
+          "close": "إغلاق",
+          "pill": "التحقق",
+          "codeOutOfPage": "عنصر خارج الصفحة {page}",
+          "codeOverflow": "العنصر يتجاوز حافة الصفحة {page}",
+          "codeMissingDatasource": "العنصر يحتاج إلى بيانات لكن لا يوجد مصدر بيانات مُعرّف",
+          "codeBrokenDatasource": "العنصر يشير إلى مصدر بيانات لم يعد موجودًا",
+          "codeDatasourceMisconfigured": "مصدر البيانات «{name}» غير مُهيّأ بالكامل",
+          "codeEmptyDatasource": "مصدر البيانات «{name}» لا يحتوي على بيانات",
+          "codeMissingBinding": "لم يتم اختيار مصدر بيانات للعنصر",
+          "codeEmptyTable": "الجدول لا يحتوي على أعمدة مُهيّأة"
+        },
         "saved": "تم حفظ التغييرات",
         "saveError": "فشل الحفظ",
         "published": "تم نشر القالب",

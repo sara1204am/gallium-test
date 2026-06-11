@@ -6964,6 +6964,22 @@
     "designer": {
       "title": "Concepteur de rapport",
       "workspace": {
+        "lintBlocked": "Corrigez les erreurs de validation avant de publier.",
+        "lint": {
+          "title": "Validation",
+          "errors": "Erreurs",
+          "warnings": "Avertissements",
+          "close": "Fermer",
+          "pill": "Validation",
+          "codeOutOfPage": "Élément en dehors de la page {page}",
+          "codeOverflow": "L'élément dépasse le bord de la page {page}",
+          "codeMissingDatasource": "L'élément nécessite des données mais aucune source n'est définie",
+          "codeBrokenDatasource": "L'élément référence une source de données qui n'existe plus",
+          "codeDatasourceMisconfigured": "La source « {name} » n'est pas entièrement configurée",
+          "codeEmptyDatasource": "La source « {name} » ne contient aucune donnée",
+          "codeMissingBinding": "Aucune source de données sélectionnée pour l'élément",
+          "codeEmptyTable": "Le tableau n'a aucune colonne configurée"
+        },
         "saved": "Modifications enregistrées",
         "saveError": "Échec de l'enregistrement",
         "published": "Modèle publié",

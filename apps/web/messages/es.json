@@ -8671,6 +8671,22 @@
     "designer": {
       "title": "Diseñador de reportes",
       "workspace": {
+        "lintBlocked": "Corrige los errores de validación antes de publicar.",
+        "lint": {
+          "title": "Validación",
+          "errors": "Errores",
+          "warnings": "Avisos",
+          "close": "Cerrar",
+          "pill": "Validación",
+          "codeOutOfPage": "Elemento fuera de la página {page}",
+          "codeOverflow": "El elemento se sale del borde de la página {page}",
+          "codeMissingDatasource": "El elemento necesita datos pero no hay fuente definida",
+          "codeBrokenDatasource": "El elemento referencia una fuente de datos que ya no existe",
+          "codeDatasourceMisconfigured": "La fuente «{name}» no está bien configurada",
+          "codeEmptyDatasource": "La fuente «{name}» no tiene datos",
+          "codeMissingBinding": "El elemento no tiene una fuente de datos seleccionada",
+          "codeEmptyTable": "La tabla no tiene columnas configuradas"
+        },
         "saved": "Cambios guardados",
         "saveError": "No se pudo guardar",
         "published": "Plantilla publicada",

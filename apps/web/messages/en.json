@@ -8495,6 +8495,22 @@
         "replaceCancel": "Cancel"
       },
       "workspace": {
+        "lintBlocked": "Fix the validation errors before publishing.",
+        "lint": {
+          "title": "Validation",
+          "errors": "Errors",
+          "warnings": "Warnings",
+          "close": "Close",
+          "pill": "Validation",
+          "codeOutOfPage": "Element is outside page {page}",
+          "codeOverflow": "Element overflows the page {page} edge",
+          "codeMissingDatasource": "Element needs data but no datasource is defined",
+          "codeBrokenDatasource": "Element references a datasource that no longer exists",
+          "codeDatasourceMisconfigured": "Datasource “{name}” is not fully configured",
+          "codeEmptyDatasource": "Datasource “{name}” has no data",
+          "codeMissingBinding": "Element has no datasource selected",
+          "codeEmptyTable": "Table has no columns configured"
+        },
         "saved": "Changes saved",
         "saveError": "Failed to save",
         "datasourceUpdated": "Data source updated — remember to save",

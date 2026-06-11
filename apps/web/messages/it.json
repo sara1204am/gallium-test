@@ -6964,6 +6964,22 @@
     "designer": {
       "title": "Editor di report",
       "workspace": {
+        "lintBlocked": "Correggi gli errori di validazione prima di pubblicare.",
+        "lint": {
+          "title": "Validazione",
+          "errors": "Errori",
+          "warnings": "Avvisi",
+          "close": "Chiudi",
+          "pill": "Validazione",
+          "codeOutOfPage": "Elemento fuori dalla pagina {page}",
+          "codeOverflow": "L'elemento supera il bordo della pagina {page}",
+          "codeMissingDatasource": "L'elemento necessita di dati ma nessuna origine è definita",
+          "codeBrokenDatasource": "L'elemento fa riferimento a un'origine dati che non esiste più",
+          "codeDatasourceMisconfigured": "L'origine «{name}» non è completamente configurata",
+          "codeEmptyDatasource": "L'origine «{name}» non contiene dati",
+          "codeMissingBinding": "Nessuna origine dati selezionata per l'elemento",
+          "codeEmptyTable": "La tabella non ha colonne configurate"
+        },
         "saved": "Modifiche salvate",
         "saveError": "Salvataggio non riuscito",
         "published": "Modello pubblicato",

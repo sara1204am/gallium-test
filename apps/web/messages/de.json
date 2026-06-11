@@ -6964,6 +6964,22 @@
     "designer": {
       "title": "Berichtsdesigner",
       "workspace": {
+        "lintBlocked": "Beheben Sie die Validierungsfehler vor dem Veröffentlichen.",
+        "lint": {
+          "title": "Validierung",
+          "errors": "Fehler",
+          "warnings": "Warnungen",
+          "close": "Schließen",
+          "pill": "Validierung",
+          "codeOutOfPage": "Element außerhalb von Seite {page}",
+          "codeOverflow": "Element ragt über den Rand von Seite {page} hinaus",
+          "codeMissingDatasource": "Das Element benötigt Daten, aber keine Datenquelle ist definiert",
+          "codeBrokenDatasource": "Das Element verweist auf eine nicht mehr vorhandene Datenquelle",
+          "codeDatasourceMisconfigured": "Datenquelle „{name}“ ist nicht vollständig konfiguriert",
+          "codeEmptyDatasource": "Datenquelle „{name}“ enthält keine Daten",
+          "codeMissingBinding": "Für das Element ist keine Datenquelle ausgewählt",
+          "codeEmptyTable": "Die Tabelle hat keine konfigurierten Spalten"
+        },
         "saved": "Änderungen gespeichert",
         "saveError": "Speichern fehlgeschlagen",
         "published": "Vorlage veröffentlicht",
