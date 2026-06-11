@@ -72,7 +72,7 @@ export { lintCanvas } from './reports/lint-template';
 export type { LintIssue, LintResult, LintSeverity, LintCode } from './reports/lint-template';
 export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
 export { paginateCanvasTables, tableRowSlice } from './reports/table-pagination';
-export { buildTableRowModel, aggregateRows } from './reports/table-row-model';
+export { buildTableRowModel, aggregateRows, aggregateNumbers } from './reports/table-row-model';
 export type {
   TableModelRow,
   TableRowKind,
@@ -80,6 +80,8 @@ export type {
   AggFn,
   BuildTableRowModelOptions,
 } from './reports/table-row-model';
+export { buildPivotModel } from './reports/pivot-model';
+export type { PivotModel, BuildPivotModelOptions } from './reports/pivot-model';
 export type { CalcResult } from './reports/calc-eval';
 export type {
   ReportOutput,

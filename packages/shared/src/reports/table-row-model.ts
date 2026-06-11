@@ -39,7 +39,9 @@ export interface BuildTableRowModelOptions {
   valueGetter?: (row: Record<string, unknown>, field: string) => unknown;
 }
 
-function applyAgg(fn: AggFn, nums: number[], count: number): number | null {
+/** Apply an aggregation function to a list of numbers (+ a count for 'count').
+ *  Shared by the table row model (#8) and the pivot model (#11). */
+export function aggregateNumbers(fn: AggFn, nums: number[], count: number): number | null {
   switch (fn) {
     case 'count':
       return count;
@@ -67,7 +69,7 @@ export function aggregateRows(
     const nums = rows
       .map((r) => Number(get(r, a.field)))
       .filter((n) => Number.isFinite(n));
-    out[a.field] = applyAgg(a.fn, nums, rows.length);
+    out[a.field] = aggregateNumbers(a.fn, nums, rows.length);
   }
   return out;
 }
