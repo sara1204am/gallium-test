@@ -18,7 +18,7 @@ Portal-specific component library. All components here are scoped to the Benefic
 Use **`PortalShell`** for authenticated app routes — it provides the header nav and the FAB.
 
 Use **`PortalAuthLayout`** for unauthenticated auth screens. It exports two variants:
-- `SplitCardLayout` — left brand-aside panel + right form column. Use for login, signup, signup-invited.
+- `SplitCardLayout` — left brand-aside panel + right form column. The brand-aside is configurable via `asideProps` (gradient colors, image URLs, overlay text, logo URL). When `asideProps` is undefined the aside is hidden (single-column mode). Used by login, signup, signup-invited.
 - `CenteredCardLayout` — single centered card with an icon tile. Use for simpler status screens: check-email, verify-email, forgot-password, reset-password.
 
 The outer `(portal)/layout.tsx` always wraps both in `PortalRoot` so the `.portal-root` CSS scope is active regardless of which layout is used.

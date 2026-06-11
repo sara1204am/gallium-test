@@ -3428,26 +3428,45 @@
         "saved": "Branding saved"
       },
       "login": {
-        "layoutLabel": "Layout",
-        "layouts": {
-          "split-left": "Image left",
-          "split-right": "Image right",
-          "fullbg-modal": "Full background",
-          "solid-color-modal": "Solid color"
+        "tabs": {
+          "staff": "Personnel",
+          "portal": "Portail"
         },
-        "solidColor": "Background color",
-        "imagesLabel": "Background images (max 6)",
-        "overlayLabel": "Overlay text",
-        "overlayPlaceholder": "E.g. Empowering communities with data",
-        "previewLabel": "Preview",
-        "save": "Save login",
-        "saving": "Saving…",
-        "saved": "Settings saved",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "layoutLabel": "Mise en page",
+        "layouts": {
+          "split-left": "Image à gauche",
+          "split-right": "Image à droite",
+          "fullbg-modal": "Fond complet",
+          "solid-color-modal": "Couleur unie"
+        },
+        "solidColor": "Couleur de fond",
+        "imagesLabel": "Images de fond (max 6)",
+        "overlayLabel": "Texte superposé",
+        "overlayPlaceholder": "Ex. Autonomiser les communautés avec des données",
+        "previewLabel": "Aperçu",
+        "featuresLabel": "Options de connexion",
+        "showPasskey": "Afficher la connexion par passkey",
+        "showForgot": "Afficher le lien \"Mot de passe oublié\"",
+        "showRemember": "Afficher \"Se souvenir de moi\"",
+        "showBeneficiary": "Afficher la connexion bénéficiaire",
+        "save": "Enregistrer la connexion",
+        "saving": "Enregistrement…",
+        "saved": "Paramètres enregistrés",
+        "savePortal": "Enregistrer le portail",
+        "portal": {
+          "layoutLabel": "Mise en page",
+          "layouts": {
+            "split-card": "Carte divisée",
+            "centered-card": "Carte centrée"
+          },
+          "brandImages": "Images de marque (max 6)",
+          "gradientFrom": "Dégradé depuis",
+          "gradientTo": "Dégradé vers",
+          "overlayLabel": "Texte superposé",
+          "overlayPlaceholder": "Ex. Votre support, tout en un seul endroit.",
+          "featuresLabel": "Fonctionnalités",
+          "showSignup": "Afficher le lien d'inscription"
+        }
       },
       "consent": {
         "cardBg": "Card background",
@@ -3883,7 +3902,17 @@
       "stat2Value": "[TODO] SOC 2",
       "stat2Label": "[TODO] Type II",
       "stat3Value": "[TODO] 7",
-      "stat3Label": "[TODO] languages"
+      "stat3Label": "[TODO] languages",
+      "portal": {
+        "headline": "Votre soutien, tout en un seul endroit.",
+        "sub": "Gérez vos documents, formulaires et rendez-vous, et contactez votre équipe — quand vous en avez besoin.",
+        "stat1Value": "Suivez",
+        "stat1Label": "vos formulaires et délais",
+        "stat2Value": "Téléchargez",
+        "stat2Label": "des documents en toute sécurité",
+        "stat3Value": "Discutez",
+        "stat3Label": "avec votre assistant à tout moment"
+      }
     }
   },
   "common": {
@@ -8090,7 +8119,96 @@
       "op": {
         "create": "created the beneficiary",
         "update": "updated the beneficiary",
-        "delete": "deleted the beneficiary"
+        "delete": "deleted the beneficiary",
+        "fallback": "[TODO] made a change",
+        "beneficiary": {
+          "create": "[TODO] created the beneficiary",
+          "update": "[TODO] updated the beneficiary profile",
+          "delete": "[TODO] deleted the beneficiary"
+        },
+        "beneficiary_note": {
+          "create": "[TODO] added a note",
+          "update": "[TODO] edited a note",
+          "delete": "[TODO] removed a note"
+        },
+        "dms": {
+          "create": "[TODO] uploaded a document",
+          "update": "[TODO] updated a document",
+          "delete": "[TODO] removed a document"
+        },
+        "alert": {
+          "create": "[TODO] scheduled an alert",
+          "update": "[TODO] updated an alert",
+          "delete": "[TODO] removed an alert"
+        },
+        "beneficiary_form_assignment": {
+          "create": "[TODO] assigned a form",
+          "update": "[TODO] updated a form assignment",
+          "delete": "[TODO] unassigned a form"
+        }
+      },
+      "loadingMore": "[TODO] Loading…",
+      "today": "[TODO] Today",
+      "yesterday": "[TODO] Yesterday",
+      "viewChanges": "[TODO] View changes {count}",
+      "loadOlder": "[TODO] Load older",
+      "close": "[TODO] Close",
+      "changeDetails": "[TODO] Change details",
+      "field": "[TODO] Field",
+      "oldValue": "[TODO] Old",
+      "newValue": "[TODO] New",
+      "empty": "[TODO] empty",
+      "noFields": "[TODO] No field-level changes were recorded.",
+      "auditRef": "[TODO] entity_audit_log",
+      "model": {
+        "beneficiary": "[TODO] Profile",
+        "beneficiary_note": "[TODO] Note",
+        "dms": "[TODO] Document",
+        "alert": "[TODO] Alert",
+        "beneficiary_form_assignment": "[TODO] Form"
+      },
+      "badge": {
+        "create": "[TODO] CREATED",
+        "update": "[TODO] UPDATED",
+        "delete": "[TODO] DELETED",
+        "upload": "[TODO] UPLOADED",
+        "assign": "[TODO] ASSIGNED",
+        "note": "[TODO] ADDED",
+        "send": "[TODO] SENT"
+      },
+      "fields": {
+        "firstName": "[TODO] First name",
+        "lastName": "[TODO] Last name",
+        "email": "[TODO] Email",
+        "username": "[TODO] Username",
+        "status": "[TODO] Status",
+        "genderCt": "[TODO] Gender",
+        "gradeLevel": "[TODO] Grade level",
+        "cityCt": "[TODO] City",
+        "teacherCt": "[TODO] Teacher",
+        "maritalStatusCt": "[TODO] Marital status",
+        "educationLevelCt": "[TODO] Education level",
+        "addressCountryCt": "[TODO] Country",
+        "birthDate": "[TODO] Birth date",
+        "officeId": "[TODO] Office",
+        "profilePhotoDmsId": "[TODO] Photo",
+        "name": "[TODO] Name",
+        "fileName": "[TODO] File name",
+        "fileSize": "[TODO] Size",
+        "fileMime": "[TODO] Type",
+        "categoryCt": "[TODO] Category",
+        "description": "[TODO] Description",
+        "scanStatus": "[TODO] Scan status",
+        "body": "[TODO] Note",
+        "color": "[TODO] Color",
+        "formDefinitionId": "[TODO] Form",
+        "dueAt": "[TODO] Due",
+        "completedAt": "[TODO] Completed",
+        "title": "[TODO] Title",
+        "content": "[TODO] Message",
+        "priority": "[TODO] Priority",
+        "scheduledAt": "[TODO] Scheduled",
+        "tags": "[TODO] Tags"
       }
     }
   },
@@ -9574,7 +9692,8 @@
         "tomorrow": "1 jour",
         "nextWeek": "7 jours",
         "never": "Jamais"
-      }
+      },
+      "neverShow": "[TODO] Don't show again"
     },
     "modeBanner": {
       "title": "Vous utilisez Gallium en tant qu'application",

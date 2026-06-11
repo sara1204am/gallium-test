@@ -4487,6 +4487,10 @@
         "saved": "Branding saved"
       },
       "login": {
+        "tabs": {
+          "staff": "Staff",
+          "portal": "Portal"
+        },
         "layoutLabel": "Layout",
         "layouts": {
           "split-left": "Image left",
@@ -4506,7 +4510,22 @@
         "showBeneficiary": "Show beneficiary sign-in",
         "save": "Save login",
         "saving": "Saving…",
-        "saved": "Settings saved"
+        "saved": "Settings saved",
+        "savePortal": "Save portal",
+        "portal": {
+          "layoutLabel": "Layout",
+          "layouts": {
+            "split-card": "Split card",
+            "centered-card": "Centered card"
+          },
+          "brandImages": "Brand images (max 6)",
+          "gradientFrom": "Gradient from",
+          "gradientTo": "Gradient to",
+          "overlayLabel": "Overlay text",
+          "overlayPlaceholder": "E.g. Your support, all in one place.",
+          "featuresLabel": "Features",
+          "showSignup": "Show sign-up link"
+        }
       }
     },
     "healthSync": {
@@ -4702,7 +4721,17 @@
       "stat2Value": "SOC 2",
       "stat2Label": "Type II",
       "stat3Value": "7",
-      "stat3Label": "languages"
+      "stat3Label": "languages",
+      "portal": {
+        "headline": "Your support, all in one place.",
+        "sub": "Manage your documents, forms and appointments, and reach your team — whenever you need to.",
+        "stat1Value": "Track",
+        "stat1Label": "your forms and deadlines",
+        "stat2Value": "Upload",
+        "stat2Label": "documents securely",
+        "stat3Value": "Chat",
+        "stat3Label": "with your assistant anytime"
+      }
     },
     "recover": {
       "title": "Recover access",
@@ -9766,6 +9795,7 @@
       "description": "Install the app for faster access and offline use.",
       "installButton": "Install",
       "dismiss": "Not now",
+      "neverShow": "Don't show again",
       "iosTitle": "Add to Home Screen",
       "iosInstructions": "Tap the Share button, then choose \"Add to Home Screen\".",
       "rememberLabel": "Remind me in:",

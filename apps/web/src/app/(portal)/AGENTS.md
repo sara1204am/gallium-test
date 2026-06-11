@@ -11,7 +11,7 @@ Beneficiary Portal v2 route group. All portal pages (auth screens and app module
 
 | Path | Purpose |
 |---|---|
-| `/portal/login` | Username/email + password login |
+| `/portal/login` | Username/email + password login (governed by `/admin/system-settings/login` Portal sub-tab) |
 | `/portal/signup` | Self-registration |
 | `/portal/signup/check-email` | Post-signup "check your email" screen |
 | `/portal/signup-invited` | Accept staff invitation + set password |

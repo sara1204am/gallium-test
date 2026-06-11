@@ -4,50 +4,59 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
-import { Dropdown } from 'primereact/dropdown';
-import { Btn, Icon } from '../ui';
+import { Btn, Icon, IconBtn } from '../ui';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
 import { AIJobsProgress } from './AIJobsProgress';
 import { ViewModeToggle, type ViewMode } from './ViewModeToggle';
-import { listKeys, listLanguages } from '@/lib/api/translations';
 
 export interface TranslationsToolbarProps {
   onNewKey: () => void;
   onOpenImport: () => void;
-  onOpenDocs: () => void;
   onOpenPublish: () => void;
   languages: Array<{ code: string; name: string }>;
-  /** Called when a `generate-translations` batch finishes — opens the bulk-review dialog. */
   onBatchReviewReady: (batchId: string) => void;
-  /** Called when a `check-tone` job finishes — opens ToneConsistencyDialog. */
-  onToneReady: (lang: string) => void;
+  /** Open AIChecksModal at a specific tab (0=Generate, 4=Tone). */
+  onOpenAIChecks: (tab?: 0 | 1 | 2 | 3 | 4 | 5) => void;
+  /** Already-known missing-translations count by lang (for AI Checks batch generation). */
+  missingByLang?: Record<string, number>;
+  /** Keys with at least one missing language (for batch generation). */
+  keyIdsMissingAny?: string[];
+  /** Current density from tweaks store. */
+  density: 'compact' | 'comfortable';
+  /** Called when user clicks the density IconBtn. */
+  onDensityChange: (d: 'compact' | 'comfortable') => void;
   /** Current view mode (table vs tree). */
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
-}
-
-interface NamespaceOption {
-  label: string;
-  value: string;
+  /** Whether the Tweaks panel is open. */
+  tweaksOpen: boolean;
+  /** Toggle the Tweaks panel. */
+  onTweaksToggle: () => void;
 }
 
 /**
- * Two-row sticky toolbar matching `tm-screen1.jsx` TopBar. Row 1 = filters
- * (search + namespace + status + missing-lang). Row 2 = action buttons.
- * Filters are URL-synced so reloads and back/forward preserve state.
+ * Two-row sticky toolbar matching `tmp/translations_editor_v2/app/root.jsx:68-121`.
+ * Row 1 = search + primary actions (AI Checks + Export + Import + Publish + New key).
+ * Row 2 = status chips + density toggle + view toggle + Tweaks toggle.
+ * No namespace dropdown, no missing-lang dropdown (URL state removed per v2 fidelity).
  */
 export function TranslationsToolbar({
   onNewKey,
   onOpenImport,
-  onOpenDocs,
   onOpenPublish,
   languages,
   onBatchReviewReady,
-  onToneReady,
+  onOpenAIChecks,
+  missingByLang,
+  keyIdsMissingAny = [],
+  density,
+  onDensityChange,
   viewMode,
   onViewModeChange,
+  tweaksOpen,
+  onTweaksToggle,
 }: TranslationsToolbarProps) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -55,13 +64,9 @@ export function TranslationsToolbar({
   const tAria = useTranslations('translationManager.shell.aria');
   const [exportOpen, setExportOpen] = useState(false);
   const aiChecksRef = useRef<AIChecksMenuHandle>(null);
-  const publishWrapperRef = useRef<HTMLDivElement | null>(null);
-  const missingLangWrapperRef = useRef<HTMLDivElement | null>(null);
 
   const [search, setSearch] = useState(sp.get('search') ?? '');
-  const [namespace, setNamespace] = useState(sp.get('namespace') ?? 'all');
   const [status, setStatus] = useState(sp.get('status') ?? 'all');
-  const [missingLang, setMissingLang] = useState(sp.get('missingLang') ?? 'all');
   const [needsReview, setNeedsReview] = useState(sp.get('needsReview') === '1');
   const activeStatusChip = needsReview
     ? 'needsReview'
@@ -99,97 +104,17 @@ export function TranslationsToolbar({
     { v: 'needsReview', label: t('filterNeedsReview') },
   ];
 
-  const [namespaces, setNamespaces] = useState<NamespaceOption[]>([
-    { label: t('namespaceAll'), value: 'all' },
-  ]);
-  const [langOptions, setLangOptions] = useState<NamespaceOption[]>([
-    { label: t('missingLangAll'), value: 'all' },
-  ]);
-  const [missingByLang, setMissingByLang] = useState<Record<string, number>>({});
-  const [keyIdsMissingAny, setKeyIdsMissingAny] = useState<string[]>([]);
-
-  // Compute the "missing translations" inventory used by the AI Checks menu
-  // (badge counts + the keyIds passed to batch generation).
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await listKeys({ pageSize: 200 });
-        if (cancelled) return;
-        const byLang: Record<string, number> = {};
-        const missingIds = new Set<string>();
-        for (const k of res.keys) {
-          for (const l of languages) {
-            const v = k.values[l.code];
-            if (!v?.value) {
-              byLang[l.code] = (byLang[l.code] ?? 0) + 1;
-              missingIds.add(k.id);
-            }
-          }
-        }
-        setMissingByLang(byLang);
-        setKeyIdsMissingAny(Array.from(missingIds));
-      } catch {
-        // ignore — menu still works, just without preview counts.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Re-fetch whenever the active language set changes (rare but possible).
-  }, [languages]);
-
   // Debounce search → URL
   useEffect(() => {
-    const t = setTimeout(() => {
+    const tid = setTimeout(() => {
       const params = new URLSearchParams(sp.toString());
       if (search) params.set('search', search);
       else params.delete('search');
       router.replace(`?${params.toString()}`, { scroll: false });
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tid);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, sp.toString, router.replace]);
-
-  const pushFilter = (k: string, v: string) => {
-    const params = new URLSearchParams(sp.toString());
-    if (v && v !== 'all') params.set(k, v);
-    else params.delete(k);
-    router.replace(`?${params.toString()}`, { scroll: false });
-  };
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        // Typed client (auto-retries the post-login `token_missing` race, P0-3).
-        const langsRes = await listLanguages();
-        const langs: NamespaceOption[] = [
-          { label: t('missingLangAll'), value: 'all' },
-          ...langsRes.languages.map((l) => ({ label: l.language.name, value: l.language.code })),
-        ];
-        setLangOptions(langs);
-      } catch {
-        // ignore
-      }
-      try {
-        // Derive namespaces from a sample fetch — first segment of each keyPath.
-        const keysRes = await listKeys({ pageSize: 200 });
-        const set = new Set<string>();
-        for (const k of keysRes.keys) {
-          if (k.namespace) set.add(k.namespace);
-        }
-        setNamespaces([
-          { label: t('namespaceAll'), value: 'all' },
-          ...Array.from(set)
-            .sort()
-            .map((ns) => ({ label: ns, value: ns })),
-        ]);
-      } catch {
-        // ignore
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div
@@ -205,14 +130,11 @@ export function TranslationsToolbar({
         zIndex: 40,
       }}
     >
-      {/* Row 1 — search + primary actions (prototype TranslationsToolbar row 1) */}
+      {/* Row 1 — search + primary actions (prototype root.jsx:78-98) */}
       <div
-        className="tm-toolbar-row1-filters"
         style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
       >
-        {/* Search field — restyled to the prototype's rounded input with an
-            inset leading search glyph. Keeps the PrimeReact InputText so the
-            value/aria wiring is unchanged. */}
+        {/* Search field */}
         <div style={{ position: 'relative', flex: 1, minWidth: 240, maxWidth: 380 }}>
           <Icon
             name="search"
@@ -266,30 +188,17 @@ export function TranslationsToolbar({
         </Btn>
         <AIJobsProgress />
         <div style={{ width: 1, height: 22, background: 'var(--tm-border)' }} aria-hidden="true" />
-        <div ref={publishWrapperRef}>
-          <PublishButton onOpen={onOpenPublish} />
-        </div>
+        <PublishButton onOpen={onOpenPublish} />
         <Btn variant="primary" icon="plus" onClick={onNewKey}>
           {t('newKey')}
         </Btn>
       </div>
 
-      {/* Row 2 — filters + view toggle (prototype TranslationsToolbar row 2) */}
+      {/* Row 2 — status chips + density + view toggle + Tweaks toggle */}
       <div
-        className="tm-action-row"
         style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
       >
-        <Dropdown
-          value={namespace}
-          options={namespaces}
-          onChange={(e) => {
-            setNamespace(e.value);
-            pushFilter('namespace', e.value);
-          }}
-          placeholder={t('namespacePlaceholder')}
-          aria-label={t('namespacePlaceholder')}
-          style={{ minWidth: 160 }}
-        />
+        {/* Status filter chips */}
         <div
           role="group"
           aria-label={t('statusPlaceholder')}
@@ -323,31 +232,29 @@ export function TranslationsToolbar({
             );
           })}
         </div>
-        <div ref={missingLangWrapperRef}>
-          <Dropdown
-            value={missingLang}
-            options={langOptions}
-            onChange={(e) => {
-              setMissingLang(e.value);
-              pushFilter('missingLang', e.value === 'all' ? '' : e.value);
-            }}
-            placeholder={t('missingLangPlaceholder')}
-            aria-label={t('missingLangPlaceholder')}
-            style={{ minWidth: 160 }}
-          />
-        </div>
         <div style={{ flex: 1 }} />
-        <Btn
-          variant="ghost"
-          icon="book"
-          onClick={onOpenDocs}
-          title={tAria('documentation')}
-          aria-label={tAria('documentation')}
-        >
-          {t('docs')}
-        </Btn>
+
+        {/* Density toggle */}
+        <IconBtn
+          name={density === 'compact' ? 'grid' : 'list'}
+          size={17}
+          color="var(--tm-text-2)"
+          onClick={() => onDensityChange(density === 'compact' ? 'comfortable' : 'compact')}
+          title={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
+        />
+
         <ViewModeToggle value={viewMode} onChange={onViewModeChange} />
+
+        {/* Tweaks toggle */}
+        <IconBtn
+          name="settings"
+          size={17}
+          color={tweaksOpen ? 'var(--tm-accent)' : 'var(--tm-text-2)'}
+          onClick={onTweaksToggle}
+          title="Tweaks"
+        />
       </div>
+
       <ExportMenu open={exportOpen} onClose={() => setExportOpen(false)} languages={languages} />
       <AIChecksMenu
         ref={aiChecksRef}
@@ -357,7 +264,7 @@ export function TranslationsToolbar({
         onBatchDone={(batchId) => {
           if (batchId) onBatchReviewReady(batchId);
         }}
-        onToneDone={(lang) => onToneReady(lang)}
+        onOpenAIChecks={onOpenAIChecks}
       />
     </div>
   );

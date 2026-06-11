@@ -48,4 +48,52 @@ test('@pwa in-app install CTA appears after beforeinstallprompt', async ({ page 
   });
 
   await expect(page.getByRole('button', { name: /install/i })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: /don't show again|no volver a mostrar/i })).toBeVisible();
+});
+
+test('@pwa "don\'t show again" persists in localStorage and hides the banner', async ({ page }) => {
+  await page.goto('/');
+
+  // Synthesize the install-eligibility event.
+  await page.evaluate(() => {
+    const evt = new Event('beforeinstallprompt') as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: string }>;
+    };
+    evt.prompt = () => Promise.resolve();
+    evt.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(evt);
+  });
+
+  // Banner should be visible with the "Don't show again" button.
+  const banner = page.locator('section[aria-label]');
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  const neverShowBtn = page.getByRole('button', { name: /don't show again|no volver a mostrar/i });
+  await expect(neverShowBtn).toBeVisible();
+
+  // localStorage should be empty before clicking.
+  const beforeValue = await page.evaluate(() => localStorage.getItem('ga10_pwa_install_snooze'));
+  expect(beforeValue).toBeNull();
+
+  // Click "Don't show again".
+  await neverShowBtn.click();
+
+  // Banner should disappear.
+  await expect(banner).not.toBeVisible();
+
+  // localStorage should hold the 'never' sentinel.
+  const afterValue = await page.evaluate(() => localStorage.getItem('ga10_pwa_install_snooze'));
+  expect(afterValue).toBe('never');
+
+  // Re-dispatching beforeinstallprompt must NOT bring the banner back.
+  await page.evaluate(() => {
+    const evt = new Event('beforeinstallprompt') as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: string }>;
+    };
+    evt.prompt = () => Promise.resolve();
+    evt.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(evt);
+  });
+  await expect(banner).not.toBeVisible();
 });

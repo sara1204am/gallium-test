@@ -186,8 +186,6 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
   return (
     <div
       style={{
-        background: 'var(--tm-bg)',
-        borderBottom: '1px solid var(--tm-border)',
         padding: '14px 20px 16px',
       }}
     >

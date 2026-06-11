@@ -1,0 +1,45 @@
+// Template: Prisma model for a 1-N CHILD entity of a composite module.
+// Used by the `new-composite-module` skill / `clone-composite-module.ts` codegen.
+//
+// Placeholders (the codegen script substitutes these):
+//   {{Child}}        PascalCase singular   e.g. FamilyMember
+//   {{child}}        camelCase singular     e.g. familyMember
+//   {{child_model}}  snake_case model name  e.g. student_family_member   (Prisma model id)
+//   {{Parent}}       PascalCase parent      e.g. Student
+//   {{parent}}       camelCase parent       e.g. student                 (relation field)
+//   {{parent_model}} snake_case parent      e.g. student                 (Prisma model id)
+//   {{parentId}}     camelCase FK field     e.g. studentId
+//   {{parent_id}}    snake_case FK column   e.g. student_id
+//   {{CHILD_FIELDS}} generated column block (firstName String? @map("first_name"), …)
+//
+// Conventions enforced (see .claude/rules/prisma.md):
+//   - uuid string ids, @db.VarChar(50)
+//   - snake_case columns via @map, camelCase in TS
+//   - soft delete + createdAt/updatedAt
+//   - @@index on every FK / filtered column
+//   - onDelete: Cascade so children die with the parent
+//
+// Append the matching relation array to the parent model:
+//   {{children}}  {{child_model}}[]
+//
+model {{child_model}} {
+  id           String    @id @default(uuid()) @db.VarChar(50)
+  {{parentId}} String    @map("{{parent_id}}") @db.VarChar(50)
+
+  // ─── Entity fields ───
+  {{CHILD_FIELDS}}
+
+  // ─── Lifecycle ───
+  objectField  Json?     @map("object_field")
+  softDelete   Boolean   @default(false) @map("soft_delete")
+  createdBy    String?   @map("created_by") @db.VarChar(50)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+
+  // ─── Relations ───
+  {{parent}}   {{parent_model}} @relation(fields: [{{parentId}}], references: [id], onDelete: Cascade)
+  author       user?            @relation(fields: [createdBy], references: [id])
+
+  @@index([{{parentId}}, softDelete])
+  @@index([createdAt(sort: Desc)])
+}

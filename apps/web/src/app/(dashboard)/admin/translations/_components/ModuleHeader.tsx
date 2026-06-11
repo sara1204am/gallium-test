@@ -11,7 +11,7 @@ import { Icon } from './ui';
 export function ModuleHeader() {
   const t = useTranslations('translationManager.header');
   return (
-    <div style={{ background: 'var(--tm-bg)', padding: '22px 20px 14px' }}>
+    <div style={{ background: 'var(--tm-bg)', padding: '22px 0 14px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 6 }}>
         <span style={{ color: 'var(--tm-accent)', fontWeight: 600 }}>{t('breadcrumbRoot')}</span>
         <Icon name="chevronRight" size={13} color="var(--tm-text-3)" />

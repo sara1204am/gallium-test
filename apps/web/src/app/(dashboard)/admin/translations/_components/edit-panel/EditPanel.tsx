@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { TabView, TabPanel } from 'primereact/tabview';
 import {
   AIConfigurationError,
   aiCheckLengths,
@@ -24,14 +23,13 @@ import {
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 
-import { Btn, StatusTag, Icon, KeyPathDisplay } from '../ui';
+import { Btn, StatusTag, Icon, IconBtn, KeyPathDisplay } from '../ui';
 import type { StatusTagValue } from '../ui';
 import { SemanticValidateMessages } from './SemanticValidateMessages';
 import { ExplainKeyOverlay, type ExplainKeyOverlayHandle } from './ExplainKeyOverlay';
 import { DescriptionSuggestion } from './DescriptionSuggestion';
 import { NamespaceSuggestion } from './NamespaceSuggestion';
 import { PreviewIframeDialog } from './PreviewIframeDialog';
-import { KeyHistoryList } from './KeyHistoryList';
 import { FieldLabel, TextInput } from './EditPanelFields';
 import { ValueEditor } from './ValueEditor';
 import { KEY_PATH_REGEX } from '../_helpers';
@@ -44,6 +42,7 @@ export interface EditPanelProps {
   languages: Array<{ code: string; name: string; flag: string | null; isBase: boolean }>;
   onClose: () => void;
   onSaved: () => void;
+  onOpenHistory: () => void;
 }
 
 interface ValueDraft {
@@ -88,7 +87,7 @@ const UI_TYPE_MAX_RATIO: Record<string, number> = {
   body: 1.7,
 };
 
-export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPanelProps) {
+export function EditPanel({ open, keyId, languages, onClose, onSaved, onOpenHistory }: EditPanelProps) {
   const toastRef = useTranslationsToast();
   const push = useRecentlyEdited((s) => s.push);
   const isNew = keyId === 'new';
@@ -108,7 +107,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [codeTaken, setCodeTaken] = useState(false);
   const [keyPathError, setKeyPathError] = useState<string | null>(null);
   const [activeLang, setActiveLang] = useState(languages[0]?.code ?? 'en');
-  const [activeTab, setActiveTab] = useState<'translation' | 'history'>('translation');
 
   // ─── AI-specific state ──────────────────────────────────────────────────
   const [aiByLang, setAiByLang] = useState<Record<string, LangAiState>>({});
@@ -175,7 +173,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       setKeyPathTaken(false);
       setCodeTaken(false);
       setKeyPathError(null);
-      setActiveTab('translation');
       setAiByLang({});
       setValidateMessages(null);
       setInferredUiType(null);
@@ -726,6 +723,16 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                     <ExplainKeyOverlay ref={explainRef} keyId={keyData.id} />
                   </>
                 )}
+                {!isNew && keyData && (
+                  <IconBtn
+                    name="clock"
+                    size={17}
+                    title={t('history')}
+                    aria-label={t('history')}
+                    onClick={onOpenHistory}
+                    style={{ color: 'var(--tm-text-3)' }}
+                  />
+                )}
                 <button
                   type="button"
                   title={t('close')}
@@ -749,14 +756,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                 </button>
               </div>
             </div>
-            <TabView
-              activeIndex={activeTab === 'translation' ? 0 : 1}
-              onTabChange={(e) => setActiveTab(e.index === 0 ? 'translation' : 'history')}
-              style={{ marginTop: 12 }}
-            >
-              <TabPanel header={t('editTitle')} />
-              <TabPanel header={t('history')} />
-            </TabView>
           </div>
 
           {/* ── Body ────────────────────────────────────────────────────── */}
@@ -770,9 +769,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
               gap: 18,
             }}
           >
-            {activeTab === 'translation' && (
-              <>
-                {/* Metadata */}
+            <>
+              {/* Metadata */}
                 <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div>
                     <FieldLabel htmlFor="tm-edit-keypath">{t('keyPathLabel')}</FieldLabel>
@@ -1149,13 +1147,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                   </section>
                 )}
               </>
-            )}
-
-            {activeTab === 'history' && (
-              <div style={{ padding: '0 4px' }}>
-                <KeyHistoryList keyId={!isNew && keyData ? keyData.id : null} />
-              </div>
-            )}
+            )
           </div>
 
           {/* ── Footer ──────────────────────────────────────────────────── */}
