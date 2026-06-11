@@ -118,9 +118,12 @@ jobs:
           cp    apps/worker/tsconfig.json "$DEPLOY_DIR/apps/worker/tsconfig.json"
           cp    apps/worker/package.json  "$DEPLOY_DIR/apps/worker/package.json"
 
-          # Prisma schema (needed by prisma generate inside container)
-          mkdir -p "$DEPLOY_DIR/apps/web"
-          cp -r apps/web/prisma           "$DEPLOY_DIR/apps/web/prisma"
+          # Prisma schema + seed scripts. The Next standalone output already
+          # created $DEPLOY_DIR/apps/web/prisma (schema + migrations), so copy
+          # the CONTENTS into it (prisma/.) rather than the dir — otherwise
+          # cp -r nests it as prisma/prisma/ and seed.ts is unreachable.
+          mkdir -p "$DEPLOY_DIR/apps/web/prisma"
+          cp -r apps/web/prisma/.         "$DEPLOY_DIR/apps/web/prisma/"
           cp    apps/web/package.json     "$DEPLOY_DIR/apps/web/package.json"
           # App source + tsconfig — the full seed (prisma/seed.ts) is run on the
           # container via tsx and imports ../src/server/storage (MinIO) for the
