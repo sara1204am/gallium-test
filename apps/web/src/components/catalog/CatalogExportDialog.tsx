@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
 import { SelectButton } from 'primereact/selectbutton';
@@ -92,7 +92,7 @@ export function CatalogExportDialog({ onClose, preselectedIds }: CatalogExportDi
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible
       onHide={onClose}
       header={
@@ -103,7 +103,6 @@ export function CatalogExportDialog({ onClose, preselectedIds }: CatalogExportDi
       }
       style={{ width: 540, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       {error && (
@@ -211,6 +210,6 @@ export function CatalogExportDialog({ onClose, preselectedIds }: CatalogExportDi
           ))}
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

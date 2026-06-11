@@ -53,11 +53,28 @@ const PUBLIC_PATHS = [
   '/api/reports/internal',
 ];
 
-// Portal-public surface — magic link request and verify must work
-// pre-authentication. Logout is unauthenticated by design.
+// Portal-public surface — all routes reachable without a portal token.
+// Auth pages (login, signup, forgot, reset, verify), their API handlers,
+// and the legacy magic-link paths are all pre-authentication.
 const PORTAL_PUBLIC_PATHS = [
+  // Pages
   '/portal/login',
-  '/portal/verify',
+  '/portal/signup',
+  '/portal/forgot-password',
+  '/portal/reset-password',
+  '/portal/verify-email',
+  '/portal/verify',           // legacy magic-link verify page
+  '/portal/signup-invited',
+  // API — unauthenticated auth handlers (v2)
+  '/api/portal/login',
+  '/api/portal/logout',
+  '/api/portal/signup',
+  '/api/portal/signup-with-invitation',
+  '/api/portal/verify-email',
+  '/api/portal/resend-verification',
+  '/api/portal/forgot-password',
+  '/api/portal/reset-password',
+  // Legacy magic-link API (kept until v1 routes are fully retired)
   '/api/auth/portal/magic-link',
   '/api/auth/portal/verify',
   '/api/auth/portal/logout',
@@ -121,10 +138,25 @@ export async function middleware(req: NextRequest) {
   // Portal surface — distinct token, distinct login redirect, distinct
   // cross-token guard. Public portal paths fall through.
   if (isPortalRoute(pathname)) {
-    if (isPortalPublic(pathname)) return NextResponse.next();
+    if (isPortalPublic(pathname)) {
+      // Mark public portal routes so the portal app layout skips its auth
+      // check. Must inject via request headers (not response headers) —
+      // NextResponse response headers go to the browser, while
+      // NextResponse.next({ request: { headers } }) injects into the server
+      // component request context readable by headers().
+      const reqHeaders = new Headers(req.headers);
+      reqHeaders.set('x-portal-public', '1');
+      return NextResponse.next({ request: { headers: reqHeaders } });
+    }
     const portalToken = req.cookies.get(PORTAL_COOKIE)?.value;
     const ok = portalToken ? await verifyToken(portalToken, 'portal') : false;
-    if (ok) return NextResponse.next();
+    if (ok) {
+      // Inject pathname into the request so server component layouts can
+      // detect the active segment without a client-side router read.
+      const reqHeaders = new Headers(req.headers);
+      reqHeaders.set('x-pathname', pathname);
+      return NextResponse.next({ request: { headers: reqHeaders } });
+    }
     if (pathname.startsWith('/api/')) return apiUnauthorized();
     return loginRedirect(req, '/portal/login');
   }

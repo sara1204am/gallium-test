@@ -10,6 +10,7 @@ import { afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { cleanup, render, type RenderResult } from '@testing-library/react';
+import { ToastProvider } from '@/context/ToastContext';
 import enMessages from '../../../../messages/en.json';
 
 afterEach(() => {
@@ -27,7 +28,7 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="en" messages={enMessages}>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

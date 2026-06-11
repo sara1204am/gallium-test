@@ -43,11 +43,15 @@ import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
 import { translationAiWorker } from './jobs/translation-ai.job';
 import { generateFaviconSizesWorker } from './jobs/generate-favicon-sizes.job';
 import { pushFanoutWorker } from './jobs/push-fanout.job';
+import { portalDataExportWorker } from './jobs/portal-data-export.job';
+import { portalAccountAnonymizerWorker, portalAnonymizerSchedulerJob } from './scheduler/portal-anonymizer';
+import { portalFormDueNotifyJob } from './scheduler/portal-form-due-notify';
 import { redis } from './redis';
 import { prisma } from './prisma';
 import { closeBrowser } from './chromium';
 import { bullBoardRouter } from './bull-board';
 import { libraryExpiryJob } from './scheduler/library-expiry';
+import { consentExpiryJob } from './scheduler/consent-expiry';
 import { libraryOrphanSweepJob } from './scheduler/library-orphan-sweep';
 import { retentionJob } from './scheduler/retention';
 import { refreshViewsJob } from './scheduler/refresh-views';
@@ -95,6 +99,7 @@ initSignatureBroadcast();
 
 export const scheduler = new ToadScheduler();
 if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);
+if (env.SCHEDULER_CONSENT_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(consentExpiryJob);
 if (env.SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED)   scheduler.addSimpleIntervalJob(libraryOrphanSweepJob);
 if (env.SCHEDULER_RETENTION_ENABLED)              scheduler.addSimpleIntervalJob(retentionJob);
 if (env.SCHEDULER_REFRESH_VIEWS_ENABLED)          scheduler.addSimpleIntervalJob(refreshViewsJob);
@@ -106,6 +111,8 @@ if (env.SCHEDULER_BROADCAST_REAPER_ENABLED)       scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
 if (env.SCHEDULER_ALERT_SCHEDULED_ENABLED)        scheduler.addSimpleIntervalJob(alertScheduledJob);
 if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
+if (env.SCHEDULER_PORTAL_ANONYMIZER_ENABLED)      scheduler.addSimpleIntervalJob(portalAnonymizerSchedulerJob);
+if (env.SCHEDULER_PORTAL_FORM_DUE_NOTIFY_ENABLED) scheduler.addSimpleIntervalJob(portalFormDueNotifyJob);
 
 httpServer.listen(env.WORKER_PORT, () => {
   logger.info(`worker listening on :${env.WORKER_PORT}${env.WS_PATH}`);
@@ -152,6 +159,8 @@ const shutdown = async (signal: string) => {
     translationAiWorker.close(),
     generateFaviconSizesWorker.close(),
     pushFanoutWorker.close(),
+    portalDataExportWorker.close(),
+    portalAccountAnonymizerWorker.close(),
   ]);
   // Workers are drained (no job mid-render) — now tear down the shared Chromium.
   await closeBrowser();

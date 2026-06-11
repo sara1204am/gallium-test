@@ -11,11 +11,12 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { TreeTable, type TreeTableExpandedKeysType } from 'primereact/treetable';
 import { Column } from 'primereact/column';
 import type { TreeNode } from 'primereact/treenode';
+import { CoverageBar, Icon } from '../ui';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
-import { Icon } from '../ui';
 
 export interface NamespaceTreeViewProps {
   languages: Array<{ code: string; name: string; flag: string | null; isBase: boolean }>;
@@ -135,13 +136,16 @@ function buildTree(keys: ApiKey[], langs: string[]): TreeNode[] {
 }
 
 function statusDot(state: 'published' | 'draft' | 'missing'): string {
-  if (state === 'published') return '#22c55e';
-  if (state === 'draft') return '#f59e0b';
-  return '#d1d5db';
+  if (state === 'published') return 'var(--tm-success)';
+  if (state === 'draft') return 'var(--tm-warning)';
+  return 'var(--tm-border)';
 }
 
 export function NamespaceTreeView({ languages, onEdit }: NamespaceTreeViewProps) {
   const sp = useSearchParams();
+  const t = useTranslations('translationManager.tree');
+  const tTable = useTranslations('translationManager.table');
+  const tAria = useTranslations('translationManager.shell.aria');
   const [rows, setRows] = useState<ApiKey[] | null>(null);
   const [expandedKeys, setExpandedKeys] = useState<TreeTableExpandedKeysType>({});
 
@@ -198,23 +202,30 @@ export function NamespaceTreeView({ languages, onEdit }: NamespaceTreeViewProps)
   return (
     <div style={{ padding: '14px 20px' }}>
       <div
+        className="tm-scroll"
         style={{
-          background: '#fff',
+          background: 'var(--tm-surface)',
           border: '1px solid var(--tm-border)',
-          borderRadius: 10,
+          borderRadius: 14,
+          boxShadow: 'var(--tm-sh-sm)',
           overflow: 'hidden',
         }}
       >
         <div
           style={{
-            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '11px 16px',
             borderBottom: '1px solid var(--tm-border)',
+            background: 'var(--tm-surface-2)',
             fontSize: 13,
             fontWeight: 600,
             color: 'var(--tm-text)',
           }}
         >
-          Translations (tree view)
+          <Icon name="layers" size={15} color="var(--tm-accent)" />
+          {t('title')}
         </div>
         <TreeTable
           value={nodes}
@@ -225,25 +236,47 @@ export function NamespaceTreeView({ languages, onEdit }: NamespaceTreeViewProps)
         >
           <Column
             field="label"
-            header="Key path"
+            header={tTable('columnKeyPath')}
             expander
             body={(node: TreeNode) => {
               const d = node.data as NodeData;
               if (d.isLeaf) {
                 return (
-                  <span style={{ fontFamily: 'var(--tm-mono)', fontSize: 12, color: 'var(--tm-text)' }}>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 12.5,
+                      color: 'var(--tm-text)',
+                    }}
+                  >
+                    <Icon name="arrowRight" size={11} color="var(--tm-text-3)" />
                     {d.label}
                   </span>
                 );
               }
               const pct = d.totalCount ? Math.round((d.completedCount / d.totalCount) * 100) : 0;
               return (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <strong style={{ fontFamily: 'var(--tm-mono)', fontSize: 12, color: 'var(--tm-text)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                  <strong
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      color: 'var(--tm-text)',
+                    }}
+                  >
+                    <Icon name="layers" size={14} color="var(--tm-accent)" />
                     {d.fullPath}
                   </strong>
-                  <span style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>
-                    — {d.completedCount}/{d.totalCount} keys complete ({pct}%)
+                  <CoverageBar pct={pct} width={90} />
+                  <span className="mono" style={{ fontSize: 11, color: 'var(--tm-text-3)' }}>
+                    {d.completedCount}/{d.totalCount}
                   </span>
                 </span>
               );
@@ -258,18 +291,28 @@ export function NamespaceTreeView({ languages, onEdit }: NamespaceTreeViewProps)
                 const d = node.data as NodeData;
                 if (!d.isLeaf) return null;
                 const s = d.perLang[lang.code] ?? 'missing';
+                const has = s !== 'missing';
                 return (
                   <span
                     role="img"
                     aria-label={`${lang.code}: ${s}`}
                     style={{
-                      display: 'inline-block',
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: statusDot(s),
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 26,
+                      padding: '2px 0',
+                      borderRadius: 5,
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: has ? 'var(--tm-success)' : 'var(--tm-text-3)',
+                      background: has ? 'var(--tm-success-light)' : 'var(--tm-border-light)',
+                      borderLeft: `2px solid ${statusDot(s)}`,
                     }}
-                  />
+                  >
+                    {lang.code.toUpperCase()}
+                  </span>
                 );
               }}
             />
@@ -283,17 +326,23 @@ export function NamespaceTreeView({ languages, onEdit }: NamespaceTreeViewProps)
               return (
                 <button
                   type="button"
+                  className="tm-reset-btn tm-focusable"
                   onClick={() => onEdit(d.keyId)}
-                  title="Edit"
+                  title={tTable('actionEdit')}
+                  aria-label={tAria('edit')}
                   style={{
-                    background: 'none',
-                    border: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 28,
+                    height: 28,
+                    borderRadius: 7,
                     cursor: 'pointer',
-                    color: 'var(--tm-text-3)',
-                    padding: 4,
+                    color: 'var(--tm-text-2)',
+                    padding: 0,
                   }}
                 >
-                  <Icon name="pencil" size={13} color="currentColor" />
+                  <Icon name="pencil" size={14} color="currentColor" />
                 </button>
               );
             }}

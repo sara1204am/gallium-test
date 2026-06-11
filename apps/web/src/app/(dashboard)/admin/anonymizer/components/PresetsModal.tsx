@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import {
   ANONYMIZER_SYSTEM_PRESETS,
   systemPresetI18nId,
@@ -48,7 +48,7 @@ interface DraftPreset {
 }
 
 function emptyDraft(): DraftPreset {
-  return { name: '', description: '', rule: 'random.uuid', icon: 'pi-bookmark' };
+  return { name: '', description: '', rule: 'string.uuid', icon: 'pi-bookmark' };
 }
 
 export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Element {
@@ -94,7 +94,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
   const [editor, setEditor] = useState<{ mode: 'create' | 'edit'; preset?: AnonymizerPreset; seedRule?: string; draft: DraftPreset } | null>(null);
 
   const openCreate = (seedRule?: string) =>
-    setEditor({ mode: 'create', seedRule, draft: { ...emptyDraft(), rule: seedRule ?? 'random.uuid' } });
+    setEditor({ mode: 'create', seedRule, draft: { ...emptyDraft(), rule: seedRule ?? 'string.uuid' } });
   const openEdit = (preset: AnonymizerPreset) =>
     setEditor({ mode: 'edit', preset, draft: { name: preset.name, description: preset.description ?? '', rule: preset.rule, icon: preset.icon ?? 'pi-bookmark' } });
   const cancelEditor = () => setEditor(null);
@@ -146,7 +146,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
   };
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={t('presets.title')}
@@ -235,7 +235,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
           />
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }
 
@@ -255,12 +255,14 @@ function PresetSystemRow({
   const t = useTranslations('adminPages.anonymizer');
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
 
   const onHover = () => {
     setLoading(true);
+    setPreviewError(false);
     previewAnonymizerPresetRule(preset.rule)
       .then((r) => setPreview(r.value))
-      .catch(() => setPreview(null))
+      .catch(() => { setPreview(null); setPreviewError(true); })
       .finally(() => setLoading(false));
   };
 
@@ -272,7 +274,7 @@ function PresetSystemRow({
         <div className="preset-row__desc">{description}</div>
       </div>
       <div className="preset-row__preview" data-testid={`preset-system-preview-${preset.id}`}>
-        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : '—'}
+        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
       </div>
       <div className="preset-row__actions">
         <button type="button" className="btn btn--ghost btn--sm" data-testid={`preset-customize-${preset.id}`} onClick={onCustomize} title={t('presets.customize')}>
@@ -303,12 +305,14 @@ function PresetCustomRow({
   const t = useTranslations('adminPages.anonymizer');
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
 
   const onHover = () => {
     setLoading(true);
+    setPreviewError(false);
     previewAnonymizerPresetRule(preset.rule)
       .then((r) => setPreview(r.value))
-      .catch(() => setPreview(null))
+      .catch(() => { setPreview(null); setPreviewError(true); })
       .finally(() => setLoading(false));
   };
 
@@ -320,7 +324,7 @@ function PresetCustomRow({
         <div className="preset-row__desc">{preset.description ?? t('presets.noDescription')}</div>
       </div>
       <div className="preset-row__preview" data-testid={`preset-custom-preview-${preset.id}`}>
-        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : '—'}
+        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
       </div>
       <div className="preset-row__actions">
         <button type="button" className="btn btn--ghost btn--sm" data-testid={`preset-edit-${preset.id}`} onClick={onEdit} title={t('presets.edit')} aria-label={t('presets.edit')}>
@@ -356,10 +360,11 @@ function EditorPanel({
   const t = useTranslations('adminPages.anonymizer');
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
 
   // Live preview of the current draft rule.
   useEffect(() => {
-    void refreshPreview(draft.rule, setPreview, setLoading);
+    void refreshPreview(draft.rule, setPreview, setLoading, setPreviewError);
   }, [draft.rule]);
 
   return (
@@ -410,9 +415,9 @@ function EditorPanel({
 
         <div className="field">
           <label className="field__label">{t('presets.editor.rule')}</label>
-          <RulePicker value={draft.rule} onChange={(rule) => { setDraft({ ...draft, rule }); refreshPreview(rule, setPreview, setLoading); }} />
+          <RulePicker value={draft.rule} onChange={(rule) => { setDraft({ ...draft, rule }); refreshPreview(rule, setPreview, setLoading, setPreviewError); }} />
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }} data-testid="preset-editor-preview">
-            {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{t('presets.editor.livePreview', { value: preview })}</code> : '—'}
+            {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{t('presets.editor.livePreview', { value: preview })}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
           </div>
         </div>
       </div>
@@ -463,13 +468,15 @@ function RulePicker({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-async function refreshPreview(rule: string, setPreview: (v: string | null) => void, setLoading: (v: boolean) => void): Promise<void> {
+async function refreshPreview(rule: string, setPreview: (v: string | null) => void, setLoading: (v: boolean) => void, setError?: (v: boolean) => void): Promise<void> {
   setLoading(true);
   try {
     const res = await previewAnonymizerPresetRule(rule);
     setPreview(res.value);
+    setError?.(false);
   } catch {
     setPreview(null);
+    setError?.(true);
   } finally {
     setLoading(false);
   }

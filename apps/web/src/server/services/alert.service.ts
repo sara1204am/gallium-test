@@ -104,6 +104,8 @@ export async function createAlertService(ctx: RequestContext, input: AlertCreate
     type: input.type,
     priority: input.priority,
     scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
+    entityModel: input.entityModel ?? null,
+    entityId: input.entityId ?? null,
     recipients: toRecipientRows(input.recipients),
   });
   return mapAlert(row);

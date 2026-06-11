@@ -6,7 +6,7 @@
  *
  * Indexes used (see schema.prisma `model translation_key`):
  *   - unique `keyPath`, unique `code` for the check-unique fast path
- *   - `groupId`, `isOrphaned`, `isShared` for filter performance
+ *   - `isOrphaned` for filter performance
  *
  * The list query is paginated, filtered, and sorted server-side so the
  * `<DataTable lazy>` in the UI never has to fetch more than one page.
@@ -25,7 +25,6 @@ export interface ListKeysParams {
   status?: KeyStatusFilter;
   missingLang?: string;
   orphaned?: boolean;
-  groupId?: string;
   /**
    * When set, restrict to keys with at least one AI-generated value pending
    * review (FR-UX-15). Combine with `missingLang` to scope to one language.
@@ -42,7 +41,6 @@ function buildWhere(params: ListKeysParams): Prisma.translation_keyWhereInput {
     where.keyPath = { startsWith: `${params.namespace}.` };
   }
   if (params.orphaned === true) where.isOrphaned = true;
-  if (params.groupId) where.groupId = params.groupId;
   if (params.search) {
     const s = params.search.trim();
     if (s.length > 0) {
@@ -95,7 +93,6 @@ export async function list(tx: Tx, params: ListKeysParams) {
       where,
       include: {
         values: { include: { language: { select: { code: true } } } },
-        group: { select: { id: true, name: true } },
       },
       orderBy: [{ keyPath: 'asc' }],
       skip,
@@ -111,7 +108,6 @@ export function getById(tx: Tx, id: string) {
     where: { id },
     include: {
       values: { include: { language: true } },
-      group: true,
     },
   });
 }
@@ -150,10 +146,7 @@ export function removeMany(tx: Tx, ids: string[]) {
 }
 
 /** Count keys by `status` aggregate — used by the publish-diff summary. */
-export async function countByValueStatus(
-  tx: Tx,
-  status: TranslationValueStatus,
-): Promise<number> {
+export async function countByValueStatus(tx: Tx, status: TranslationValueStatus): Promise<number> {
   return tx.translation_value.count({ where: { status } });
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
 import { Dropdown } from 'primereact/dropdown';
@@ -277,7 +277,7 @@ export function CatalogImportDialog({ catalogId, catalogCode, onClose, onImporte
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible
       onHide={() => { if (!loading) onClose(); }}
       header={
@@ -289,7 +289,6 @@ export function CatalogImportDialog({ catalogId, catalogCode, onClose, onImporte
       }
       style={{ width: 700, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       {/* Step indicator */}
@@ -520,6 +519,6 @@ export function CatalogImportDialog({ catalogId, catalogCode, onClose, onImporte
           )}
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

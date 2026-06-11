@@ -80,7 +80,7 @@ const schema = z.object({
   // OpenAI — optional in dev. Used by AI-assisted features (import mapping, anonymizer).
   OPENAI_API_KEY: z.string().min(1).optional(),
   // Anthropic — optional. Used by Translation Manager AI features (generate,
-  // suggest, validate, detect-shared, etc.). When unset, AI endpoints return
+  // suggest, validate, check-tone, etc.). When unset, AI endpoints return
   // HTTP 503 + { error: 'ai_not_configured' } so the UI shows a friendly
   // disabled state.
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
@@ -187,8 +187,8 @@ function getEnv(): z.infer<typeof schema> {
     if (!parsed.SMTP_HOST) {
       throw new Error(
         'env: SMTP_HOST is required in production. Mailer swallows send errors ' +
-        '(anti-enumeration), so without SMTP_HOST password-reset and ' +
-        'passkey-recovery flows would appear to succeed without delivering email.',
+          '(anti-enumeration), so without SMTP_HOST password-reset and ' +
+          'passkey-recovery flows would appear to succeed without delivering email.',
       );
     }
     if (!parsed.COOKIE_SECURE) {
@@ -200,8 +200,8 @@ function getEnv(): z.infer<typeof schema> {
       // eslint-disable-next-line no-console
       console.warn(
         'env: TRUST_PROXY is false in production. Per-IP rate limits will ' +
-        'collapse onto a single bucket. Set TRUST_PROXY=true if running behind ' +
-        'NGINX or another reverse proxy that overrides X-Forwarded-For.',
+          'collapse onto a single bucket. Set TRUST_PROXY=true if running behind ' +
+          'NGINX or another reverse proxy that overrides X-Forwarded-For.',
       );
     }
   }
@@ -216,16 +216,16 @@ function getEnv(): z.infer<typeof schema> {
       // eslint-disable-next-line no-console
       console.warn(
         `[env] WARNING: COOKIE_SECURE is false in NODE_ENV="${parsed.NODE_ENV}". ` +
-        'Auth cookies will be sent over plain HTTP — set COOKIE_SECURE=true if this ' +
-        'environment is served over HTTPS.',
+          'Auth cookies will be sent over plain HTTP — set COOKIE_SECURE=true if this ' +
+          'environment is served over HTTPS.',
       );
     }
     if (!parsed.TRUST_PROXY) {
       // eslint-disable-next-line no-console
       console.warn(
         `[env] WARNING: TRUST_PROXY is false in NODE_ENV="${parsed.NODE_ENV}". ` +
-        'Per-IP rate limiting will not work correctly behind a reverse proxy. ' +
-        'Set TRUST_PROXY=true if running behind NGINX or a load balancer.',
+          'Per-IP rate limiting will not work correctly behind a reverse proxy. ' +
+          'Set TRUST_PROXY=true if running behind NGINX or a load balancer.',
       );
     }
   }

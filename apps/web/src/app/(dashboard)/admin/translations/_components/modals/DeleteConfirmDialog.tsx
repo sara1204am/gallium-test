@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Btn } from '../ui';
 
 export interface DeleteConfirmDialogProps {
@@ -14,7 +14,7 @@ export interface DeleteConfirmDialogProps {
 export function DeleteConfirmDialog({ open, label, onConfirm, onClose }: DeleteConfirmDialogProps) {
   const t = useTranslations('translationManager.modals.delete');
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -40,6 +40,6 @@ export function DeleteConfirmDialog({ open, label, onConfirm, onClose }: DeleteC
           {t('confirm')}
         </Btn>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

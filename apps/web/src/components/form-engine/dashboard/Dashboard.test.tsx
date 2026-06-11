@@ -20,6 +20,7 @@ import {
   fireEvent,
   type RenderResult,
 } from '@testing-library/react';
+import { ToastProvider } from '@/context/ToastContext';
 import enMessages from '../../../../messages/en.json';
 
 // ── Hook mocks ─────────────────────────────────────────────────────────────
@@ -64,7 +65,9 @@ function renderRtl(ui: ReactElement): RenderResult {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale="ar" messages={enMessages}>
-          <div dir="rtl">{children}</div>
+          <ToastProvider>
+            <div dir="rtl">{children}</div>
+          </ToastProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>
     );
@@ -134,7 +137,9 @@ describe('Dashboard', () => {
     expect(screen.getByText('Gallium Forms')).toBeInTheDocument();
     expect(screen.getByText('gallium')).toBeInTheDocument();
     expect(screen.getByText('Singleton')).toBeInTheDocument();
-    expect(screen.getByText('EN · ES')).toBeInTheDocument();
+    // Languages are real <img> flag SVGs, not emojis: assert by the alt text.
+    expect(screen.getByAltText('EN')).toBeInTheDocument();
+    expect(screen.getByAltText('ES')).toBeInTheDocument();
     // Active-forms stat = forms in ready/approved status (1 of the 3).
     expect(screen.getByText('Active forms')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();

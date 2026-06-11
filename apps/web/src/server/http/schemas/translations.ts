@@ -5,6 +5,7 @@
  * types are exported so route handlers and the client API share the contract.
  */
 import { z } from 'zod';
+import { KEY_PATH_REGEX } from '@/server/services/translations/_helpers';
 
 export const ChangeTypeEnum = z.enum([
   'CREATE',
@@ -19,11 +20,7 @@ export const ChangeTypeEnum = z.enum([
 
 export const ValueStatusEnum = z.enum(['DRAFT', 'PUBLISHED']);
 
-const KEY_PATH = z
-  .string()
-  .min(1)
-  .max(500)
-  .regex(/^[a-zA-Z0-9._-]+$/, 'keypath_invalid');
+const KEY_PATH = z.string().min(1).max(500).regex(KEY_PATH_REGEX, 'keypath_invalid');
 const KEY_CODE = z.string().min(1).max(255);
 const LANG_CODE = z.string().min(2).max(5);
 
@@ -59,8 +56,6 @@ export const CreateKeyBody = z
     keyPath: KEY_PATH,
     code: KEY_CODE.optional(),
     description: z.string().max(2000).nullable().optional(),
-    isShared: z.boolean().optional(),
-    groupId: z.string().max(50).nullable().optional(),
     values: z.record(LANG_CODE, KeyValuePayload),
   })
   .strict();
@@ -71,9 +66,11 @@ export const UpdateKeyBody = z
     keyPath: KEY_PATH.optional(),
     code: KEY_CODE.optional(),
     description: z.string().max(2000).nullable().optional(),
-    isShared: z.boolean().optional(),
-    groupId: z.string().max(50).nullable().optional(),
     values: z.record(LANG_CODE, KeyValuePayload).optional(),
+    // Optimistic-lock token: the `updatedAt` the client last saw. When present
+    // (here or via the `If-Match` header) the service rejects the write with a
+    // 409 if the row changed since. ISO-8601 datetime.
+    expectedUpdatedAt: z.string().datetime().optional(),
   })
   .strict();
 export type UpdateKeyInput = z.infer<typeof UpdateKeyBody>;
@@ -112,9 +109,7 @@ export const PatchLanguageBody = z
 
 // ─── Versions ────────────────────────────────────────────────────────────────
 
-export const PublishBody = z
-  .object({ label: z.string().max(255).nullable().optional() })
-  .strict();
+export const PublishBody = z.object({ label: z.string().max(255).nullable().optional() }).strict();
 
 // ─── History ─────────────────────────────────────────────────────────────────
 
@@ -162,29 +157,6 @@ export const ExportQuery = z
   })
   .strict();
 
-// ─── Shared groups ───────────────────────────────────────────────────────────
-
-export const CreateGroupBody = z
-  .object({
-    name: z.string().min(1).max(255),
-    description: z.string().max(2000).nullable().optional(),
-  })
-  .strict();
-
-export const PatchGroupBody = z
-  .object({
-    name: z.string().min(1).max(255).optional(),
-    description: z.string().max(2000).nullable().optional(),
-  })
-  .strict();
-
-export const AssignKeysBody = z
-  .object({
-    keyIds: z.array(z.string().min(1).max(50)).min(1).max(500),
-    groupId: z.string().max(50).nullable(),
-  })
-  .strict();
-
 // ─── Settings ────────────────────────────────────────────────────────────────
 
 export const UpdateSettingsBody = z
@@ -216,20 +188,6 @@ export const AiSuggestBody = AiGenerateOneBody;
 
 export const AiValidateBody = z.object({ keyId: KeyIdSchema }).strict();
 
-export const AiMergeSuggestBody = z
-  .object({
-    incoming: z
-      .array(
-        z.object({
-          keyPath: z.string().min(1).max(500),
-          value: z.string().max(4000),
-        }),
-      )
-      .min(1)
-      .max(500),
-  })
-  .strict();
-
 export const AiSuggestDescriptionBody = z
   .object({
     keyPath: z.string().min(1).max(500),
@@ -243,42 +201,4 @@ export const AiCheckToneParams = z.object({ lang: LangCodeSchema }).strict();
 
 export const AiBulkReviewApplyBody = z
   .object({ approvedIds: z.array(z.string().min(1).max(100)).min(1).max(5000) })
-  .strict();
-
-// ─── Glossary (Phase 4) ──────────────────────────────────────────────────────
-
-const GlossaryTermSchema = z.string().min(1).max(255);
-const GlossaryTranslationsSchema = z.record(LangCodeSchema, z.string().max(500));
-
-export const CreateGlossaryEntryBody = z
-  .object({
-    term: GlossaryTermSchema,
-    description: z.string().max(2000).nullable().optional(),
-    isMandatory: z.boolean().optional(),
-    translations: GlossaryTranslationsSchema.optional(),
-  })
-  .strict();
-
-export const UpdateGlossaryEntryBody = z
-  .object({
-    term: GlossaryTermSchema.optional(),
-    description: z.string().max(2000).nullable().optional(),
-    isMandatory: z.boolean().optional(),
-    translations: GlossaryTranslationsSchema.optional(),
-  })
-  .strict();
-
-export const GlossaryEnforcementBody = z
-  .object({
-    value: z.string().max(4000),
-    lang: LangCodeSchema,
-  })
-  .strict();
-
-// ─── AI Reports (Phase 4) ────────────────────────────────────────────────────
-
-export const RunAiReportParams = z
-  .object({
-    checkType: z.string().min(1).max(50).regex(/^[a-z]+(?::[a-z]{2,5})?$/),
-  })
   .strict();

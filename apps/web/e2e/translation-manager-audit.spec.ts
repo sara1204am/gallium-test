@@ -23,35 +23,37 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-/** Static routes owned by the module (audited desktop + mobile). */
+/**
+ * Static routes owned by the module (audited desktop + mobile), post the
+ * 5-tab IA redesign. Languages + Settings merged into /config; glossary,
+ * shared and ai-reports were removed. The legacy /languages, /settings,
+ * /fill/* and /review/* paths now permanent-redirect (still <500, audited
+ * implicitly via the canonical targets below).
+ */
 const STATIC_ROUTES = [
   '/admin/translations',
-  '/admin/translations/languages',
+  '/admin/translations/config',
   '/admin/translations/versions',
   '/admin/translations/history',
-  '/admin/translations/shared',
-  '/admin/translations/glossary',
-  '/admin/translations/ai-reports',
-  '/admin/translations/settings',
+  '/admin/translations/flashcards',
 ] as const;
 
 /** Dynamic routes — `es` must be an active, non-base language in the seed. */
-const DYNAMIC_ROUTES = ['/admin/translations/fill/es', '/admin/translations/review/es'] as const;
+const DYNAMIC_ROUTES = [
+  '/admin/translations/flashcards/es?mode=fill',
+  '/admin/translations/flashcards/es?mode=review',
+] as const;
 
 const ALL_ROUTES = [...STATIC_ROUTES, ...DYNAMIC_ROUTES];
 
 /**
  * Suppress the onboarding wizard + spotlight tips so they never block the
  * module during the audit (the deterministic E2E flag introduced in P1-5).
+ * NOTE: onboarding system was removed in Phase 1 refactor; this function
+ * is kept as a no-op for backward compat but no longer needed.
  */
-async function suppressOnboarding(page: Page) {
-  await page.addInitScript(() => {
-    try {
-      window.localStorage.setItem('ga10_tm_onboarding_suppressed', 'true');
-    } catch {
-      /* storage unavailable — ignore */
-    }
-  });
+async function suppressOnboarding(_page: Page) {
+  // Intentionally empty — onboarding/spotlight system was removed.
 }
 
 interface RouteProbe {
@@ -119,9 +121,8 @@ test.describe('Translation Manager — desktop route matrix', () => {
     await page.goto('/admin/translations');
     if (redirectedToLogin(page)) test.skip(true, 'route not reachable for this role');
     const tabs = page.getByRole('tab');
-    // 8 module tabs: translations, languages, versions, history, shared,
-    // glossary, ai-reports, settings.
-    await expect(tabs).toHaveCount(8);
+    // 5 module tabs: Translations, Config, Versions, History, Flashcards.
+    await expect(tabs).toHaveCount(5);
   });
 });
 
@@ -152,7 +153,7 @@ test.describe('Translation Manager — mobile route matrix (375×812)', () => {
     await page.goto('/admin/translations');
     if (redirectedToLogin(page)) test.skip(true, 'route not reachable for this role');
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveCount(8);
+    await expect(tabs).toHaveCount(5);
     // The last tab must be scrollable into view and clickable despite the
     // narrow viewport (P1-3).
     const last = tabs.last();

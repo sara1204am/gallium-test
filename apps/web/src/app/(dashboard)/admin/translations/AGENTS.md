@@ -11,8 +11,7 @@ End-to-end authoring environment for every user-visible string in Gallium-10.
 Replaces the legacy `/admin/i18n` flat-table editor (whose `translation` DB
 table is now renamed to `form_engine_translation` and reserved for form-engine
 runtime chrome). The module owns the draft → publish → JSON-sync workflow,
-version history, AI generation/validation, glossary, shared translations,
-import/export, and onboarding.
+version history, AI generation/validation, import/export, and onboarding.
 
 ## Routes owned
 
@@ -24,50 +23,52 @@ API (admin-gated):
 - `GET/POST /api/translations/languages`, `PATCH/DELETE …/[id]`
 - `GET /api/translations/versions`, `POST …/publish`, `GET …/diff`,
   `POST …/[id]/restore`, `POST …/[id]/retry-sync`
-- `GET /api/translations/history`
-- `GET/POST /api/translations/notifications`
-- `GET /api/translations/settings`, `PUT …/settings`
-- `GET/POST/PATCH/DELETE /api/translations/glossary[/…]`
-- `POST /api/translations/glossary/ai-build`,
-  `GET /api/translations/glossary/build/[batchId]`,
-  `POST /api/translations/glossary/build/[batchId]/apply`
-- `GET /api/translations/ai-reports`, `GET …/[id]`, `POST …/run/[checkType]`
-- `POST /api/translations/import/analyze`, `POST …/import/apply`
+- `GET /api/translations/history`, `POST …/[id]/revert`
+- `GET/POST /api/translations/notifications`, `PATCH …/read-all`
+- `GET /api/translations/settings`, `PUT …/settings`, `POST …/rerun-bootstrap`
+- `POST /api/translations/import` (analyze), `POST …/confirm` (apply)
 - `GET /api/translations/export`
-- `POST /api/translations/ai/generate`, `…/suggest`, `…/validate`,
-  `…/explain`, `…/describe`, `…/namespace`, `…/detect-shared`,
-  `…/smart-merge`, `…/batch-translate`, `…/job/[id]`
+- `POST /api/translations/ai/generate`, `…/generate-one`, `…/suggest`, `…/validate`,
+  `…/explain-key/[id]`, `…/suggest-description`, `…/suggest-namespace`,
+  `…/check-lengths`, `…/check-placeholders`,
+  `POST/GET …/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache),
+  `…/run-all-checks`, `…/bulk-review/[batchId]`, `…/jobs/[jobId]`
+- `GET /api/translations/sync`
 - `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
 
-Pages:
-- `/admin/translations` — main dashboard (table + side panel + modals).
-- `/admin/translations/languages` — language admin.
-- `/admin/translations/versions` — version history + diff + retry-sync.
-- `/admin/translations/history` — global history of changes.
-- `/admin/translations/shared` — shared translation groups.
-- `/admin/translations/glossary` — domain dictionary.
-- `/admin/translations/ai-reports` — AI check reports list.
-- `/admin/translations/settings` — module-wide settings.
-- `/admin/translations/fill` — flashcard fill-in mode.
-- `/admin/translations/review` — translate & review queue.
+Pages (5-tab IA — `_components/TabsBar.tsx`):
+- `/admin/translations` — Translations tab: main dashboard (table + side panel + modals).
+- `/admin/translations/config` — Config tab: Languages + Settings sub-tabs
+  (`_components/config/ConfigTabs.tsx`, `LanguagesTab.tsx`; Settings reuses
+  `_components/settings/SettingsForm.tsx`).
+- `/admin/translations/versions` — Versions tab: version history + diff + retry-sync.
+- `/admin/translations/history` — History tab: global history of changes.
+- `/admin/translations/flashcards` — Flashcards tab: language picker.
+- `/admin/translations/flashcards/[lang]?mode=fill|review` — flashcard session
+  (default `fill`). 404 unless lang is active and non-base.
+
+Legacy redirect stubs (kept for bookmarks, `permanentRedirect`):
+- `/admin/translations/languages` → `…/config`
+- `/admin/translations/settings` → `…/config`
+- `/admin/translations/fill/[lang]` → `…/flashcards/[lang]?mode=fill`
+- `/admin/translations/review/[lang]` → `…/flashcards/[lang]?mode=review`
 
 ## Data model
 
-Nine Prisma tables (all prefixed `translation_*`):
+Prisma tables (all prefixed `translation_*`):
 
 - `translation_key` — canonical row per keyPath, status, tags, owner.
+  Snapshot data stored as JSON in `translation_version.snapshotData`.
 - `translation_value` — per-(key, lang) draft/published values.
 - `translation_language` — active languages, base flag, plurals metadata.
-- `translation_version` + `translation_version_snapshot` — versioned snapshots.
-- `translation_history` — append-only audit log of every save.
-- `translation_shared_group` + `translation_shared_member` — shared groups.
-- `translation_glossary_entry` + `translation_glossary_change` — domain dict.
-- `translation_ai_batch`, `translation_ai_report`, `translation_ai_finding` — AI jobs and check reports.
+- `translation_version` — versioned snapshots (full JSON), diffSummary, syncStatus.
+- `translation_change` — append-only audit log of every save (was `translation_history` in earlier docs).
+
+AI batches and the latest tone-check result live in Redis (no persistent tables).
 - `translation_notification` — in-app notifications (sync OK / failed, etc.).
 - `translation_module_settings` — singleton row (bootstrap flag, AI context).
 
-See `apps/web/prisma/schema.prisma` + the dedicated migration
-`20260524*_translation_manager_rebuild`.
+See `apps/web/prisma/schema.prisma`.
 
 ## Key services
 
@@ -78,18 +79,15 @@ All under `apps/web/src/server/services/translations/`:
 - `languages.service.ts` — language admin + coverage stats.
 - `versions.service.ts` — publish, restore, retry sync.
 - `history.service.ts` — read-only history listing.
-- `shared.service.ts` — shared groups + member operations.
-- `glossary.service.ts` — entries + AI build.
 - `import.service.ts` / `export.service.ts` — JSON / ZIP I/O.
 - `settings.service.ts` — singleton settings row.
 - `notifications.service.ts` — in-app notification queue.
 - `sync.service.ts` — JSON file writer (called by worker).
 - `docs.service.ts` — reads MDX docs for the sidebar.
-- `ai-reports.service.ts` — AI check reports CRUD.
 - `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
-  per-capability services (`generate`, `suggest`, `validate`, `explain`,
-  `describe`, `namespace`, `detect-shared`, `smart-merge`, `batch-translate`,
-  `tone-check`).
+  per-capability services (`generate`, `suggest`, `validate`, `explain-key`,
+  `suggest-description`, `suggest-namespace`, `check-lengths`,
+  `check-placeholders`, `check-tone`).
 
 ## AI integration
 
@@ -104,7 +102,7 @@ All under `apps/web/src/server/services/translations/`:
   function returning a `{system, user}` pair. Easy to audit and unit-test.
 - Confidence scoring: every response includes `confidence: number (0–1)`.
 - Context priming: global app context from `translation_module_settings.aiContext`
-  plus matching glossary entries are inlined into every prompt.
+  is inlined into every prompt.
 
 ## BullMQ queue
 
@@ -112,11 +110,12 @@ All under `apps/web/src/server/services/translations/`:
 - Worker: `apps/worker/src/jobs/translation-ai.job.ts` (dispatcher pattern).
 - Job kinds:
   - `post-publish-sync` — writes `messages/<lang>.json` after a publish.
-  - `batch-translate` — fills missing values for a target language.
-  - `bulk-review` — runs validate on a key set, persists `ai_batch` rows.
-  - `detect-shared` — clusters candidates, persists for `ReviewCandidatesWizard`.
-  - `tone-check` — full-language tone sweep, produces an `ai_report`.
-  - `ai-report-run` — generic dispatcher for the AI Reports menu.
+  - `generate-translations` — fills missing values for a target language (was `batch-translate`).
+  - `apply-bulk-review` — persists an approved subset of a generate batch.
+  - `check-placeholders` — placeholder-integrity audit (emits an `AI_CHECK_DONE` notification).
+  - `check-tone` — full-language tone sweep; the latest result is cached in
+    Redis (`tm:tone:<lang>`) and read back by `ToneConsistencyDialog`.
+  - `run-all-checks` — fan-out of placeholders + lengths + tone per active lang.
 - Cleanup: `apps/worker/src/scheduler/translation-version-prune.ts` —
   daily, drops snapshots older than `VERSION_RETENTION_DAYS` (default 365).
 
@@ -127,20 +126,16 @@ Module entry points:
 - `_components/BootstrapGate.tsx` — full-page spinner while bootstrap runs.
 - `_components/TranslationsClient.tsx` — owns URL state, modals, view-mode.
 - `_components/edit-panel/EditPanel.tsx` — the central editor surface (~1200 LOC).
+- `_components/edit-panel/KeyHistoryList.tsx` — inline per-key history list.
 - `_components/table/KeyTable.tsx` — the main key table.
 - `_components/tree/NamespaceTreeView.tsx` — alternate hierarchical view.
 - `_components/dashboard/CompletionDashboard.tsx` — coverage rings header.
 - `_components/modals/DocsSidebar.tsx` — reads `/api/translations/docs`.
-- `_components/onboarding/OnboardingWizard.tsx` — first-run walkthrough.
-- `_components/onboarding/storage.ts` — single source of truth for onboarding
-  + spotlight localStorage flags. Master kill switch
-  `ga10_tm_onboarding_suppressed='true'` (set by "Skip setup", honoured by both
-  the gate and the spotlight provider; also used to suppress overlays in E2E).
+- `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
+  (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
   ≤767px in place of the desktop `KeyTable` (`.tm-table-mobile-cards`).
 - `_components/table/CodeCopyCell.tsx` — desktop-only copyable `Code` column.
-- `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
-  (translated strings passed in). Replaces all `window.confirm` in the module.
 - `translations.css` — module-scoped CSS variables (`--tm-*`) plus the shared
   structural classes every route consumes: `.tm-hscroll` (contain wide tables),
   `.tm-tabs` (mobile-scrollable tab bar), `.tm-table-desktop`/`.tm-table-mobile-cards`,
@@ -148,7 +143,7 @@ Module entry points:
   `.tm-modal-panel` (centred Dialog sizing + mobile-fullscreen). All overlays are
   centred **modals** (PrimeReact `Dialog`) — no slide-in side panels.
 
-E2E: `e2e/translation-manager-audit.spec.ts` is the route/responsive/a11y
+E2E: `apps/web/e2e/translation-manager-audit.spec.ts` is the route/responsive/a11y
 regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 
 ## Workflows
@@ -157,21 +152,21 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 1. Editor saves a value via `PUT /api/translations/keys/[id]` (status `DRAFT`).
 2. Optimistic lock via `updatedAt` returns 409 on conflict.
 3. `POST /api/translations/versions/publish` promotes drafts, snapshots them
-   into `translation_version_snapshot`, enqueues `post-publish-sync`.
+   into `translation_version.snapshotData` JSON, enqueues `post-publish-sync`.
 4. Worker writes `messages/<lang>.json` per active language, emits
    `tm:sync` over WS, persists a `translation_notification` row.
 
 ### Import → Diff → Apply
-1. `POST …/import/analyze` parses uploaded JSON, returns a diff (added /
+1. `POST /api/translations/import` parses uploaded JSON, returns a diff (added /
    modified / removed) without persisting.
 2. UI shows the diff in the `ImportWizard`.
-3. `POST …/import/apply` writes the chosen rows as drafts.
+3. `POST /api/translations/import/confirm` writes the chosen rows as drafts.
 
 ### AI batch → Review → Persist
-1. UI calls `POST …/ai/batch-translate` (or another AI endpoint).
+1. UI calls `POST /api/translations/ai/generate` (or another AI endpoint).
 2. Service queues a job and returns `{ batchId, jobId }`.
-3. Worker fills `translation_ai_batch` with proposed values.
-4. UI polls `GET …/ai/job/[id]`; on completion, opens
+3. Worker writes proposed values to Redis under `tm:bulk-review:<batchId>`.
+4. UI polls `GET /api/translations/ai/jobs/[jobId]`; on completion, opens
    `AIBulkReviewDialog` / `ReviewCandidatesWizard`.
 5. Approved rows persist via the regular key endpoints.
 
@@ -205,3 +200,6 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
   sample size configurable per check.
 - Multi-tenant scoping is not applied (module is global-admin); revisit if
   tenant-scoped translation overlays are introduced.
+- The middleware file (`apps/web/middleware.ts`) protects all `/admin/*` routes
+  via JWT verification at the edge; no per-page auth check is needed.
+  In dev mode with Turbopack the middleware may not run — test auth in prod builds.

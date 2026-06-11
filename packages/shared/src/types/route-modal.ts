@@ -26,4 +26,10 @@ export interface RouteModalProps {
    * modal triggers the discard-changes guard. Wired from RHF `formState.isDirty`.
    */
   isDirty?: boolean;
+  /**
+   * Optional static footer (e.g. the form's action buttons). Rendered pinned by
+   * the dialog so only the content scrolls. When omitted, the body supplies its
+   * own actions inline (legacy behaviour).
+   */
+  footer?: ReactNode;
 }

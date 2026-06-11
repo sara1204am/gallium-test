@@ -6,7 +6,7 @@ import { Button } from 'primereact/button';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Dropdown } from 'primereact/dropdown';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { Checkbox } from 'primereact/checkbox';
 import { useTranslations } from 'next-intl';
@@ -125,7 +125,7 @@ export function ImportTemplatesClient() {
         />
       </DataTable>
 
-      <Dialog
+      <AppDialog
         header={t('templates.createTitle')}
         visible={showCreate}
         onHide={() => setShowCreate(false)}
@@ -177,7 +177,7 @@ export function ImportTemplatesClient() {
             />
           </div>
         </div>
-      </Dialog>
+      </AppDialog>
     </div>
   );
 }

@@ -14,11 +14,11 @@
 // goes straight back into the field. `onExprValidity` from the parent panel
 // still drives the field-row issue badge.
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputSwitch } from 'primereact/inputswitch';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import type { AiFieldRef } from '@/lib/api/form-engine';
 import type { LeafField } from '@ga10/shared';
 import { ExpressionBuilder } from '../ExpressionBuilder';
@@ -71,7 +71,7 @@ export function ValidationTab({
   const aiEnabled = useFormEngineAiEnabled();
   const constraintMsgMut = useAiGenerateConstraintMessage();
   const translateMut = useAiTranslateText();
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
   const [msgError, setMsgError] = useState<string | null>(null);
   const [translatingLang, setTranslatingLang] = useState<string | null>(null);
   const [builder, setBuilder] = useState<BuilderState>({ open: false });
@@ -86,11 +86,7 @@ export function ValidationTab({
   );
 
   const onAiDisabled = () => {
-    toast.current?.show({
-      severity: 'info',
-      summary: t('aiDisabledToast'),
-      life: 2400,
-    });
+    toast.info('', t('aiDisabledToast'));
   };
 
   const handleGenerateMessage = (_prompt: string) => {
@@ -101,11 +97,7 @@ export function ValidationTab({
     // it until the route gains a `guidance` field.
     const constraint = validators.constraint;
     if (!constraint) {
-      toast.current?.show({
-        severity: 'warn',
-        summary: tAi('needConstraint'),
-        life: 2400,
-      });
+      toast.warn('', tAi('needConstraint'));
       return;
     }
     setMsgError(null);
@@ -184,8 +176,6 @@ export function ValidationTab({
 
   return (
     <div className="fe-ed-validation">
-      <Toast ref={toast} position="bottom-right" />
-
       <div className="fe-ed-switch-row">
         <span className="fe-ed-switch-text">
           <span className="fe-ed-switch-title">{t('requiredField')}</span>

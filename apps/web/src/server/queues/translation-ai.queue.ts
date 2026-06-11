@@ -2,7 +2,7 @@
  * Translation Manager — BullMQ producer.
  *
  * Phase 2 shipped a single job: `post-publish-sync`. Phase 3 extends the same
- * `translation-ai` queue with AI jobs (`generate-translations`, `detect-shared`,
+ * `translation-ai` queue with AI jobs (`generate-translations`,
  * `apply-bulk-review`, `check-placeholders`, `check-tone`, `run-all-checks`).
  *
  * All jobs ride the same queue per ORCHESTRATION.md §4.5 so the worker only
@@ -25,12 +25,6 @@ export interface GenerateTranslationsJobData {
   batchId: string;
   /** Pairs to generate. */
   pairs: Array<{ keyId: string; targetLang: string }>;
-  userId: string;
-}
-
-export interface DetectSharedJobData {
-  kind: 'detect-shared';
-  batchId: string;
   userId: string;
 }
 
@@ -60,34 +54,23 @@ export interface RunAllChecksJobData {
   userId: string;
 }
 
-export interface GlossaryAiBuildJobData {
-  kind: 'glossary-ai-build';
-  batchId: string;
-  userId: string;
-}
-
 export type TranslationAiJobData =
   | PostPublishSyncJobData
   | GenerateTranslationsJobData
-  | DetectSharedJobData
   | ApplyBulkReviewJobData
   | CheckPlaceholdersJobData
   | CheckToneJobData
-  | RunAllChecksJobData
-  | GlossaryAiBuildJobData;
+  | RunAllChecksJobData;
 
-export const translationAiQueue = new Queue<TranslationAiJobData>(
-  TRANSLATION_AI_QUEUE_NAME,
-  {
-    connection: bullmqConnection.connection,
-    defaultJobOptions: {
-      attempts: 3,
-      backoff: { type: 'exponential', delay: 3_000 },
-      removeOnComplete: { age: 24 * 3600 },
-      removeOnFail: { age: 7 * 24 * 3600 },
-    },
+export const translationAiQueue = new Queue<TranslationAiJobData>(TRANSLATION_AI_QUEUE_NAME, {
+  connection: bullmqConnection.connection,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 3_000 },
+    removeOnComplete: { age: 24 * 3600 },
+    removeOnFail: { age: 7 * 24 * 3600 },
   },
-);
+});
 
 // ─── Producer helpers ───────────────────────────────────────────────────────
 
@@ -107,16 +90,13 @@ export async function enqueueGenerateTranslations(input: {
 }) {
   return translationAiQueue.add(
     'generate-translations',
-    { kind: 'generate-translations', batchId: input.batchId, pairs: input.pairs, userId: input.userId },
+    {
+      kind: 'generate-translations',
+      batchId: input.batchId,
+      pairs: input.pairs,
+      userId: input.userId,
+    },
     { jobId: `generate-translations:${input.batchId}` },
-  );
-}
-
-export async function enqueueDetectShared(input: { batchId: string; userId: string }) {
-  return translationAiQueue.add(
-    'detect-shared',
-    { kind: 'detect-shared', batchId: input.batchId, userId: input.userId },
-    { jobId: `detect-shared:${input.batchId}` },
   );
 }
 
@@ -158,14 +138,6 @@ export async function enqueueRunAllChecks(input: { batchId: string; userId: stri
     'run-all-checks',
     { kind: 'run-all-checks', batchId: input.batchId, userId: input.userId },
     { jobId: `run-all-checks:${input.batchId}` },
-  );
-}
-
-export async function enqueueGlossaryAiBuild(input: { batchId: string; userId: string }) {
-  return translationAiQueue.add(
-    'glossary-ai-build',
-    { kind: 'glossary-ai-build', batchId: input.batchId, userId: input.userId },
-    { jobId: `glossary-ai-build:${input.batchId}` },
   );
 }
 

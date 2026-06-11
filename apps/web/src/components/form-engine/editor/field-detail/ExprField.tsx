@@ -15,11 +15,11 @@
 // `ExpressionInput`; we keep the same `onValidityChange` contract so the
 // field detail panel's issue-badge wiring keeps working without changes.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
-import { Toast } from 'primereact/toast';
+import { useToast } from '@/context/ToastContext';
 import { unknownRefs } from '../../ui/ExpressionInput';
 import {
   useAiGenerateExpression,
@@ -80,7 +80,7 @@ export function ExprField({
   const tExpr = useTranslations('formEngine.expression');
   const aiEnabled = useFormEngineAiEnabled();
   const aiMut = useAiGenerateExpression();
-  const toast = useRef<Toast>(null);
+  const toast = useToast();
   const [aiError, setAiError] = useState<string | null>(null);
 
   const knownSig = useMemo(() => knownKeys.join('\n'), [knownKeys]);
@@ -125,42 +125,28 @@ export function ExprField({
 
   const handleLocalTest = () => {
     if (!value.trim()) {
-      toast.current?.show({
-        severity: 'warn',
-        summary: tExpr('testEmpty'),
-        life: 2400,
-      });
+      toast.warn('', tExpr('testEmpty'));
       return;
     }
     if (invalid) {
-      toast.current?.show({
-        severity: 'error',
-        summary: tExpr('unknownRefs', {
+      toast.error(
+        '',
+        tExpr('unknownRefs', {
           count: bad.length,
           refs: bad.join(', '),
         }),
-        life: 3600,
-      });
+      );
       return;
     }
-    toast.current?.show({
-      severity: 'success',
-      summary: tExpr('testOk'),
-      life: 2200,
-    });
+    toast.success('', tExpr('testOk'));
   };
 
   const onAiDisabled = () => {
-    toast.current?.show({
-      severity: 'info',
-      summary: t('aiDisabledToast'),
-      life: 2600,
-    });
+    toast.info('', t('aiDisabledToast'));
   };
 
   return (
     <div className="fe-ed-field">
-      <Toast ref={toast} position="bottom-right" />
       <div className="fe-ed-field-labelrow">
         <span className="fe-ed-field-label">{label}</span>
         <span className="fe-ed-field-label-actions">

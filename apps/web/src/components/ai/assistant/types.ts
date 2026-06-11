@@ -93,14 +93,6 @@ export interface Conversation {
   date: string;
 }
 
-export type ToastKind = 'success' | 'error' | 'info';
-
-export interface ToastItem {
-  id: string;
-  kind: ToastKind;
-  text: string;
-}
-
 export type MicState = 'idle' | 'recording' | 'transcribing';
 export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
 

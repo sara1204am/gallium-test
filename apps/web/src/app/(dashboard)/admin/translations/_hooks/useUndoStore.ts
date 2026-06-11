@@ -23,6 +23,8 @@ interface UndoStore {
   scheduleDelete: (input: { id: string; label: string; commit: () => Promise<void> | void; durationMs?: number }) => void;
   cancel: () => void;
   expire: () => void;
+  /** Cancels any pending timer without firing commit. Safe to call on unmount. */
+  cleanup: () => void;
 }
 
 export const useUndoStore = create<UndoStore>((set, get) => ({
@@ -56,6 +58,11 @@ export const useUndoStore = create<UndoStore>((set, get) => ({
     if (!cur) return;
     if (cur.timer) clearTimeout(cur.timer);
     void cur.commit();
+    set({ pending: null });
+  },
+  cleanup: () => {
+    const cur = get().pending;
+    if (cur?.timer) clearTimeout(cur.timer);
     set({ pending: null });
   },
 }));

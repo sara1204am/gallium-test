@@ -79,6 +79,10 @@ jobs:
       - name: Build Next.js
         env:
           NODE_ENV: production
+          # tsc's type-check pass during `next build` exceeds Node's default
+          # ~2 GB old-space heap on this codebase and OOMs the build worker.
+          # ubuntu-latest has ~16 GB RAM, so give it generous headroom.
+          NODE_OPTIONS: '--max-old-space-size=6144'
           NEXT_TELEMETRY_DISABLED: '1'
           NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
           NEXT_PUBLIC_WS_URL: ${{ secrets.NEXT_PUBLIC_WS_URL }}
@@ -114,10 +118,19 @@ jobs:
           cp    apps/worker/tsconfig.json "$DEPLOY_DIR/apps/worker/tsconfig.json"
           cp    apps/worker/package.json  "$DEPLOY_DIR/apps/worker/package.json"
 
-          # Prisma schema (needed by prisma generate inside container)
-          mkdir -p "$DEPLOY_DIR/apps/web"
-          cp -r apps/web/prisma           "$DEPLOY_DIR/apps/web/prisma"
+          # Prisma schema + seed scripts. The Next standalone output already
+          # created $DEPLOY_DIR/apps/web/prisma (schema + migrations), so copy
+          # the CONTENTS into it (prisma/.) rather than the dir — otherwise
+          # cp -r nests it as prisma/prisma/ and seed.ts is unreachable.
+          mkdir -p "$DEPLOY_DIR/apps/web/prisma"
+          cp -r apps/web/prisma/.         "$DEPLOY_DIR/apps/web/prisma/"
           cp    apps/web/package.json     "$DEPLOY_DIR/apps/web/package.json"
+          # App source + tsconfig — the full seed (prisma/seed.ts) is run on the
+          # container via tsx and imports ../src/server/storage (MinIO) for the
+          # sample DMS objects, which pulls in src/server/env. Relative imports
+          # only, so tsx resolves them without path-alias config.
+          cp -r apps/web/src              "$DEPLOY_DIR/apps/web/src"
+          cp    apps/web/tsconfig.json    "$DEPLOY_DIR/apps/web/tsconfig.json"
 
           # Shared packages
           mkdir -p "$DEPLOY_DIR/packages/shared" "$DEPLOY_DIR/packages/mcp-runtime" "$DEPLOY_DIR/packages/mcp"
@@ -200,6 +213,19 @@ jobs:
               echo "==> Running migrations"
               docker exec -e DATABASE_URL="${{ secrets.DATABASE_URL }}" "$CONTAINER" \
                 sh -c "cd /repo && pnpm --filter @ga10/web exec prisma migrate deploy --schema=./prisma/schema.prisma"
+
+              echo "==> Seeding database (full seed — idempotent upserts)"
+              # Runs the complete prisma/seed.ts: canonical role users
+              # (super_admin@example.com / sample, admin@, editor@, viewer@, …),
+              # offices, Casbin policies, catalogs, sample DMS/forms/library/alerts.
+              # Sources the runtime env (DB/Redis/MinIO) the same way the PM2 step
+              # does, so storage.put() can reach MinIO for the sample DMS objects.
+              docker exec "$CONTAINER" sh -c "
+                set -a
+                [ -f /run/env/app.env ] && . /run/env/app.env
+                set +a
+                cd /repo && pnpm --filter @ga10/web exec tsx prisma/seed.ts
+              "
 
               echo "==> Restarting PM2"
               docker exec "$CONTAINER" sh -c "

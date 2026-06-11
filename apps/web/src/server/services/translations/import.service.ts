@@ -16,7 +16,7 @@ import { BadRequestError } from '@/server/http/errors';
 import * as historyRepo from '@/server/repositories/translations/history.repo';
 import * as valuesRepo from '@/server/repositories/translations/values.repo';
 import * as notificationsRepo from '@/server/repositories/translations/notifications.repo';
-import { flattenKeys, type NestedMessages } from '@/lib/utils/flatten-keys';
+import { flattenKeys, type NestedMessages } from '@/server/utils/flatten-keys';
 import { KEY_PATH_REGEX, keyPathToCode } from './_helpers';
 
 export interface ImportFilePayload {
@@ -113,7 +113,10 @@ export class ImportService {
     }
 
     return {
-      files: files.map((f) => ({ lang: f.lang, total: Object.keys(incoming[f.lang] ?? {}).length })),
+      files: files.map((f) => ({
+        lang: f.lang,
+        total: Object.keys(incoming[f.lang] ?? {}).length,
+      })),
       newKeys,
       modified,
       unchanged,

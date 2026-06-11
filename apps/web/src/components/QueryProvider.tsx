@@ -3,6 +3,7 @@
 import { QueryCache, QueryClient, QueryClientProvider, MutationCache } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '@/lib/api/client';
+import { isPublicPage } from '@/lib/auth/public-pages';
 
 // Redirect to login preserving the current path as ?next= so the login form
 // can send the user back after a successful sign-in.
@@ -19,6 +20,9 @@ function redirectToLogin(loginPath: '/login' | '/portal/login' = '/login'): void
 // surface — the user IS authenticated, they just lack the required role.
 function onGlobalError(error: unknown): void {
   if (error instanceof ApiError && error.status === 401) {
+    // A background probe (e.g. AI capabilities) 401s by design on public auth
+    // pages while logged out — never bounce the visitor away from them.
+    if (typeof window !== 'undefined' && isPublicPage(window.location.pathname)) return;
     // Detect portal surface by URL prefix so we redirect to the right login.
     const isPortal = typeof window !== 'undefined' && window.location.pathname.startsWith('/portal');
     redirectToLogin(isPortal ? '/portal/login' : '/login');

@@ -4,6 +4,7 @@ dist
 build
 out
 .turbo
+.worktrees/
 .env
 .env.local
 .env.*.local

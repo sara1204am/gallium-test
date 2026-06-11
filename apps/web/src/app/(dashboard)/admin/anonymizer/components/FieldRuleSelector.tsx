@@ -116,63 +116,65 @@ export function FieldRuleSelector({ field, rule, customs, onChange, testId }: Pr
       </button>
 
       {open && coords && typeof document !== 'undefined' && createPortal(
-        <div
-          ref={popRef}
-          className="rule-popover"
-          role="listbox"
-          style={{
-            position: 'fixed',
-            top: coords.flipUp ? 'auto' : coords.top,
-            bottom: coords.flipUp ? `calc(100vh - ${coords.top}px)` : 'auto',
-            left: coords.left,
-            width: coords.width,
-            maxHeight: POP_MAX_HEIGHT,
-            zIndex: 9999,
-          }}
-          data-testid={testId ? `${testId}-popover` : undefined}
-        >
-          <RuleOption
-            kind="none"
-            label={t('step2.defaultRule')}
-            onClick={() => {
-              onChange({ field, kind: 'none' });
-              setOpen(false);
+        <div className="az">
+          <div
+            ref={popRef}
+            className="rule-popover"
+            role="listbox"
+            style={{
+              position: 'fixed',
+              top: coords.flipUp ? 'auto' : coords.top,
+              bottom: coords.flipUp ? `calc(100vh - ${coords.top}px)` : 'auto',
+              left: coords.left,
+              width: coords.width,
+              maxHeight: POP_MAX_HEIGHT,
+              zIndex: 9999,
             }}
-            active={rule.kind === 'none'}
-          />
-          {ANONYMIZER_SYSTEM_PRESETS.map((p) => (
+            data-testid={testId ? `${testId}-popover` : undefined}
+          >
             <RuleOption
-              key={p.id}
-              kind="system"
-              preset={p}
-              label={t(`presets.system.${systemPresetI18nId(p.id)}.name`)}
+              kind="none"
+              label={t('step2.defaultRule')}
               onClick={() => {
-                onChange({ field, kind: 'system', presetId: p.id });
+                onChange({ field, kind: 'none' });
                 setOpen(false);
               }}
-              active={rule.kind === 'system' && rule.presetId === p.id}
+              active={rule.kind === 'none'}
             />
-          ))}
-          {customs.length > 0 && (
-            <>
-              <div className="rule-popover__sep">
-                <span>{t('presets.customHeader')}</span>
-              </div>
-              {customs.map((c) => (
-                <RuleOption
-                  key={c.id}
-                  kind="custom"
-                  preset={c}
-                  label={c.name}
-                  onClick={() => {
-                    onChange({ field, kind: 'custom', presetId: c.id });
-                    setOpen(false);
-                  }}
-                  active={rule.kind === 'custom' && rule.presetId === c.id}
-                />
-              ))}
-            </>
-          )}
+            {ANONYMIZER_SYSTEM_PRESETS.map((p) => (
+              <RuleOption
+                key={p.id}
+                kind="system"
+                preset={p}
+                label={t(`presets.system.${systemPresetI18nId(p.id)}.name`)}
+                onClick={() => {
+                  onChange({ field, kind: 'system', presetId: p.id });
+                  setOpen(false);
+                }}
+                active={rule.kind === 'system' && rule.presetId === p.id}
+              />
+            ))}
+            {customs.length > 0 && (
+              <>
+                <div className="rule-popover__sep">
+                  <span>{t('presets.customHeader')}</span>
+                </div>
+                {customs.map((c) => (
+                  <RuleOption
+                    key={c.id}
+                    kind="custom"
+                    preset={c}
+                    label={c.name}
+                    onClick={() => {
+                      onChange({ field, kind: 'custom', presetId: c.id });
+                      setOpen(false);
+                    }}
+                    active={rule.kind === 'custom' && rule.presetId === c.id}
+                  />
+                ))}
+              </>
+            )}
+          </div>
         </div>,
         document.body,
       )}
@@ -200,13 +202,16 @@ interface OptionProps {
 }
 
 function RuleOption({ kind, label, onClick, active, preset }: OptionProps): React.JSX.Element {
+  const t = useTranslations('adminPages.anonymizer');
   const [preview, setPreview] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onHover = () => {
     if (kind === 'none') return;
     if (timer.current) clearTimeout(timer.current);
+    setPreviewError(false);
     timer.current = setTimeout(async () => {
       setPreviewLoading(true);
       try {
@@ -215,6 +220,7 @@ function RuleOption({ kind, label, onClick, active, preset }: OptionProps): Reac
         setPreview(res.value);
       } catch {
         setPreview(null);
+        setPreviewError(true);
       } finally {
         setPreviewLoading(false);
       }
@@ -225,6 +231,7 @@ function RuleOption({ kind, label, onClick, active, preset }: OptionProps): Reac
     if (timer.current) clearTimeout(timer.current);
     setPreview(null);
     setPreviewLoading(false);
+    setPreviewError(false);
   };
 
   const icon = kind === 'none' ? 'pi-circle' : kind === 'system' ? 'pi-bolt' : 'pi-bookmark';
@@ -243,7 +250,7 @@ function RuleOption({ kind, label, onClick, active, preset }: OptionProps): Reac
       <span className="rule-option__label">{label}</span>
       {kind !== 'none' && (
         <span className="rule-option__preview">
-          {previewLoading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{truncate(preview, 28)}</code> : null}
+          {previewLoading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{truncate(preview, 28)}</code> : previewError ? <i className="pi pi-exclamation-triangle rule-option__preview--error" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : null}
         </span>
       )}
     </button>

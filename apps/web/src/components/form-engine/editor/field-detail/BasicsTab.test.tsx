@@ -82,9 +82,10 @@ describe('BasicsTab', () => {
     const key = screen.getByLabelText('Field key') as HTMLInputElement;
     expect(key.value).toBe('applicant_name');
     expect(screen.getByText('Field type')).toBeInTheDocument();
-    // One label input per project language (rendered as uppercase pills).
-    expect(screen.getByText('EN')).toBeInTheDocument();
-    expect(screen.getByText('ES')).toBeInTheDocument();
+    // One label input per project language (rendered as <img> flag SVGs;
+    // the code is the alt attribute).
+    expect(screen.getByAltText('EN')).toBeInTheDocument();
+    expect(screen.getByAltText('ES')).toBeInTheDocument();
     // Auto-translate toggle is present in the Basics tab.
     expect(screen.getByLabelText('Auto-translate')).toBeInTheDocument();
   });

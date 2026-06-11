@@ -217,7 +217,7 @@ export function AnonymizerClient(): React.JSX.Element {
 
   return (
     <div className="az">
-      <ConfirmDialog group={ANON_CONFIRM_GROUP} />
+      <ConfirmDialog group={ANON_CONFIRM_GROUP} pt={{ root: { className: "g-confirm" } }} />
       <div className="breadcrumb">
         <Link href="/admin">Gallium</Link>
         <i className="pi pi-chevron-right" />

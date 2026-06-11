@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
 import { Providers } from '@/components/Providers';
@@ -14,6 +15,23 @@ import 'primereact/resources/primereact.css';
 import 'primeicons/primeicons.css';
 // DataTable re-skin — must come AFTER the PrimeReact theme so overrides win.
 import '../styles/prime-datatable-gallium.css';
+// Auth Modules design system — scoped under `.auth-root`; comes last so it
+// outranks PrimeReact for the auth surfaces (login/signup/forgot/reset).
+import '../styles/auth.css';
+// Beneficiary Portal v2 design system — scoped under `.portal-root`; comes
+// after PrimeReact so its tokens/primitives outrank the Lara theme on the
+// portal surface. Isolated from the staff `--g-*` system.
+import '../styles/portal.css';
+
+// Plus Jakarta Sans — the auth-modules typeface (§3.2 of the spec). Exposed as
+// the `--font-auth` CSS variable, consumed only by `.auth-root` in auth.css so
+// the rest of the app keeps its system/Inter stack.
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-auth',
+  display: 'swap',
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = buildContext({ ip: 'system' });
@@ -42,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // flash of the wrong theme. Reads localStorage keys `ga10-theme` and
 // `ga10-mode`. Silently migrates legacy 'midnight' → default + dark.
 const THEME_INIT = `(function(){
-  var VALID_T = ['default','ocean','forest','sunset'];
+  var VALID_T = ['default','ocean','forest','sunset','custom'];
   var VALID_M = ['light','dark'];
   try {
     var t = localStorage.getItem('ga10-theme') || 'default';
@@ -67,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // before hydration from localStorage, which the server can't read. The
     // divergence is intentional; suppression applies only to this element's own
     // attributes, so children are still hydration-checked.
-    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={plusJakarta.variable} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />

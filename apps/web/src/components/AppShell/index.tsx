@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { logout, me, type AuthUser } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
 import { isSuperAdmin } from '@ga10/shared';
 import { NotificationBell } from '@/components/NotificationBell/NotificationBell';
 import { WsStatusBanner } from '@/components/WsStatusBanner';
@@ -17,6 +17,10 @@ import { UserAvatar } from '@/components/UserAvatar';
 import { PresetLogoMark, type BrandingPreset } from '@/components/PresetLogoMark';
 import { SessionExpiredModal } from '@/components/SessionExpiredModal';
 import { AssistantFabToggle } from '@/components/ai/assistant/AssistantFabToggle';
+import { AssistantWidget } from '@/components/ai/assistant/AssistantWidget';
+import { PageTrackingMount } from '@/components/tracking/PageTrackingMount';
+import { ConsoleCaptureMount } from '@/components/tracking/ConsoleCaptureMount';
+import BugReporterMount from '@/components/bug-reporter/BugReporterMount';
 import { installForceLogoutHandler } from '@/lib/sync/force-logout';
 
 interface BrandingData {
@@ -287,7 +291,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [user, setUser] = useState<AuthUser | null>(null);
+
+  // Shared `['me']` query — the same key the consent-accept and welcome-complete
+  // flows refetch, so accepting a gate immediately unlocks the shell here.
+  const meQuery = useQuery({ queryKey: ['me'], queryFn: me });
+  const user: AuthUser | null = meQuery.data?.user ?? null;
+
+  // Blocking gate target. Consent takes precedence over first-login. `null`
+  // means the user is fully onboarded (or still loading) → render the shell.
+  const gateTarget: '/consent' | '/welcome' | null = user
+    ? user.staffConsentPending
+      ? '/consent'
+      : !user.firstLoginCompletedAt
+        ? '/welcome'
+        : null
+    : null;
 
   /* Start open on large screens + restore collapsed preference */
   useEffect(() => {
@@ -321,21 +339,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  /* Fetch user once */
-  const fetchUser = useCallback(async () => {
-    try {
-      const r = await me();
-      setUser(r.user);
-    } catch (err) {
-      // 401 is handled by call() in client.ts (triggers login redirect).
-      // For any other error, stay silent — auth is enforced by middleware.
-      if (!(err instanceof ApiError && err.status === 401)) {
-        console.error('AppShell: failed to load user', err);
-      }
+  /* Blocking consent / first-login gate. Any route a pending user lands on
+     bounces straight back to the gate, so there's no way to navigate past it
+     without accepting. The gate page itself renders without the shell chrome
+     (see the render branch below), leaving nothing to click away with. */
+  useEffect(() => {
+    if (gateTarget && pathname !== gateTarget) {
+      router.replace(`${gateTarget}?next=${encodeURIComponent(pathname)}`);
     }
-  }, []);
-
-  useEffect(() => { void fetchUser(); }, [fetchUser]);
+  }, [gateTarget, pathname, router]);
 
   /* AUTH-007 — install the WS force_logout handler (wipe + redirect). */
   useEffect(() => installForceLogoutHandler(), []);
@@ -345,6 +357,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace('/login');
       router.refresh();
     }
+  }
+
+  /* Pending gate → render the gate full-screen with no sidebar/topbar and none
+     of the floating global mounts (bug reporter / AI assistant / help). A fixed
+     full-viewport layer keeps the page itself from scrolling — only the gate's
+     own card scrolls internally. When we're already on the gate route,
+     `children` is the gate page; otherwise the redirect above is in flight, so
+     show a blank canvas (never the protected page underneath). */
+  if (gateTarget) {
+    return (
+      <div className="fixed inset-0 z-40 overflow-y-auto bg-gray-50 dark:bg-gray-950">
+        {pathname === gateTarget ? children : null}
+        <SessionExpiredModal />
+      </div>
+    );
   }
 
   return (
@@ -435,6 +462,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* AUTH-007 — blocking dialog when the session expires (silent refresh failed) */}
       <SessionExpiredModal />
+
+      {/* Global floating mounts — rendered by the shell (not via `children`) so
+          the blocking gate branch above can suppress them. */}
+      <PageTrackingMount />
+      <ConsoleCaptureMount />
+      <BugReporterMount />
+      <AssistantWidget />
     </div>
   );
 }

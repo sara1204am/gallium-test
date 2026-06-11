@@ -11,10 +11,18 @@
  */
 import 'server-only';
 import type { RequestContext } from '@/server/http/context';
+import { z } from 'zod';
 import { BadRequestError, NotFoundError } from '@/server/http/errors';
-import { callAi, getAppContext } from './ai-client';
+import { getAppContext } from './ai-client';
+import { callAiJson } from './call-ai-json';
 import { translatePrompt } from './prompts';
-import { loadGlossaryForLang } from './glossary-prompt-helper';
+import { LOW_CONFIDENCE_THRESHOLD } from './ai-thresholds';
+
+const TranslateRawSchema = z.object({
+  translation: z.string(),
+  confidence: z.coerce.number().optional(),
+  notes: z.string().optional(),
+});
 
 export interface GenerateOneInput {
   keyId: string;
@@ -52,7 +60,6 @@ export class GenerateService {
     if (!sourceValue) throw new BadRequestError('source_value_missing');
 
     const appContext = await getAppContext(this.ctx.prisma);
-    const glossary = await loadGlossaryForLang(this.ctx.prisma, targetLang.code);
     const { system, user } = translatePrompt({
       keyPath: key.keyPath,
       description: key.description ?? null,
@@ -60,22 +67,22 @@ export class GenerateService {
       sourceLang: baseLang.code,
       targetLang: targetLang.code,
       appContext,
-      glossary,
     });
-    const result = await callAi<GeneratedTranslation>({
-      prisma: this.ctx.prisma,
-      system,
-      user,
-      temperature: 0.4,
-      maxTokens: 512,
-    });
-    if (!result.json) {
-      throw new BadRequestError('ai_parse_failed', { raw: result.text.slice(0, 200) });
-    }
+    const result = await callAiJson(
+      {
+        prisma: this.ctx.prisma,
+        promptName: 'translate',
+        system,
+        user,
+        temperature: 0.4,
+        maxTokens: 512,
+      },
+      TranslateRawSchema,
+    );
     return {
-      translation: result.json.translation,
-      confidence: Number(result.json.confidence ?? 0),
-      notes: result.json.notes ?? '',
+      translation: result.data.translation,
+      confidence: Number(result.data.confidence ?? 0),
+      notes: result.data.notes ?? '',
       model: result.model,
     };
   }
@@ -103,7 +110,7 @@ export class GenerateService {
           isAiGenerated: true,
           aiConfidence: out.confidence,
           aiModel: out.model,
-          needsReview: out.confidence < 0.85,
+          needsReview: out.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
         update: {
           value: out.translation,
@@ -111,7 +118,7 @@ export class GenerateService {
           isAiGenerated: true,
           aiConfidence: out.confidence,
           aiModel: out.model,
-          needsReview: out.confidence < 0.85,
+          needsReview: out.confidence < LOW_CONFIDENCE_THRESHOLD,
         },
       });
       await tx.translation_change.create({

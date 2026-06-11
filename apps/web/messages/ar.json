@@ -970,7 +970,8 @@
       "actions": {
         "download": "تنزيل",
         "delete": "حذف",
-        "restore": "استعادة"
+        "restore": "استعادة",
+        "edit": "[TODO] Edit"
       },
       "errors": {
         "loadFailed": "فشل التحميل.",
@@ -981,7 +982,9 @@
         "writeDenied": "ليس لديك صلاحية تعديل هذا المستند.",
         "uploadFailed": "فشل الرفع أثناء النقل. حاول مرة أخرى.",
         "uploadNotFound": "لم يعثر الخادم على الملف المرفوع. حاول مرة أخرى.",
-        "unknown": "خطأ غير معروف."
+        "unknown": "خطأ غير معروف.",
+        "updateFailed": "[TODO] Could not save changes.",
+        "versionFailed": "[TODO] Could not upload the new version."
       },
       "detail": {
         "notFound": "المستند غير موجود.",
@@ -1018,6 +1021,10 @@
           "entity": "[TODO] Attached to",
           "created": "[TODO] Uploaded",
           "tags": "[TODO] Tags"
+        },
+        "tabs": {
+          "details": "[TODO] Details",
+          "history": "[TODO] History"
         }
       },
       "upload": {
@@ -1047,6 +1054,18 @@
         "errors": {
           "fileRequired": "[TODO] Please pick a file first."
         }
+      },
+      "history": {
+        "empty": "[TODO] No previous versions.",
+        "version": "[TODO] v{n}",
+        "current": "[TODO] Current",
+        "download": "[TODO] Download this version"
+      },
+      "edit": {
+        "dialogTitle": "[TODO] Edit document",
+        "submit": "[TODO] Save",
+        "replaceFileLabel": "[TODO] Replace file (new version)",
+        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
       }
     },
     "forms": {
@@ -2034,6 +2053,238 @@
       "uploadAndDetect": "[TODO-AR] Upload & detect columns",
       "uploading": "[TODO-AR] Uploading…",
       "downloadMultiCsv": "[TODO-AR] Multi-level (+ {child})"
+    },
+    "builder": {
+      "title": "[TODO] Dashboard",
+      "subtitle": "[TODO] Your personalized overview — add, arrange, and configure widgets.",
+      "mobileBanner": "[TODO] View-only on mobile. Open on a larger screen to edit your dashboard.",
+      "breadcrumbs": {
+        "root": "[TODO] Gallium",
+        "dashboard": "[TODO] Dashboard"
+      },
+      "mode": {
+        "view": "[TODO] View",
+        "edit": "[TODO] Edit"
+      },
+      "settings": {
+        "tooltip": "[TODO] Dashboard settings"
+      },
+      "autosave": {
+        "idle": "[TODO] All changes saved",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Saved",
+        "failed": "[TODO] Couldn't save"
+      },
+      "common": {
+        "cancel": "[TODO] Cancel",
+        "save": "[TODO] Save"
+      },
+      "tabs": {
+        "default": "[TODO] Default",
+        "createTooltip": "[TODO] Create dashboard",
+        "menu": {
+          "label": "[TODO] Dashboard options",
+          "rename": "[TODO] Rename",
+          "edit": "[TODO] Edit name & icon",
+          "duplicate": "[TODO] Duplicate",
+          "delete": "[TODO] Delete"
+        }
+      },
+      "states": {
+        "loading": "[TODO] Loading your dashboards…",
+        "emptyTitle": "[TODO] No data yet",
+        "emptySub": "[TODO] Data will appear here once it's available.",
+        "errorTitle": "[TODO] Couldn't load data",
+        "errorSub": "[TODO] Something went wrong while loading this widget.",
+        "retry": "[TODO] Retry"
+      },
+      "grid": {
+        "emptyTitle": "[TODO] This dashboard is empty",
+        "emptyViewSub": "[TODO] Switch to Edit mode to start adding widgets.",
+        "emptyEditSub": "[TODO] Add your first widget to get started.",
+        "addFirstWidget": "[TODO] Add a widget"
+      },
+      "frame": {
+        "ai": "[TODO] AI",
+        "aiGenerated": "[TODO] AI-generated widget",
+        "dragToReorder": "[TODO] Drag to reorder",
+        "menu": "[TODO] Widget options"
+      },
+      "menu": {
+        "configure": "[TODO] Configure",
+        "duplicate": "[TODO] Duplicate",
+        "size": "[TODO] Size",
+        "delete": "[TODO] Delete"
+      },
+      "toast": {
+        "retryingTitle": "[TODO] Retrying…",
+        "retryingMsg": "[TODO] Reloading this widget's data."
+      },
+      "kpi": {
+        "noChange": "[TODO] No change",
+        "trendVsLastMonth": "[TODO] {value}% vs last month",
+        "openDrill": "[TODO] Open {target}"
+      },
+      "addWidget": {
+        "button": "[TODO] Add widget",
+        "title": "[TODO] Add a widget",
+        "subtitle": "[TODO] Choose a widget to add to your dashboard.",
+        "searchPlaceholder": "[TODO] Search widgets…",
+        "add": "[TODO] Add",
+        "added": "[TODO] Added",
+        "communityBy": "[TODO] by {author} · {uses} uses",
+        "communityShared": "[TODO] Shared with the community",
+        "communityDivider": "[TODO] From the community",
+        "categories": {
+          "all": "[TODO] All",
+          "kpis": "[TODO] KPIs",
+          "lists": "[TODO] Lists",
+          "charts": "[TODO] Charts",
+          "activity": "[TODO] Activity",
+          "community": "[TODO] Community"
+        },
+        "aiBanner": {
+          "title": "[TODO] Create a widget with AI",
+          "subtitle": "[TODO] Describe what you want and let AI build it.",
+          "cta": "[TODO] Try it"
+        },
+        "empty": {
+          "title": "[TODO] No widgets found",
+          "sub": "[TODO] Try a different search or category.",
+          "communitySub": "[TODO] No community widgets have been shared yet."
+        }
+      },
+      "config": {
+        "title": "[TODO] Dashboard settings",
+        "subtitle": "[TODO] Adjust the layout for this dashboard.",
+        "columns": "[TODO] Columns",
+        "columnsHint": "[TODO] How many widget columns the grid uses on desktop.",
+        "densityLabel": "[TODO] Density",
+        "density": {
+          "comfortable": "[TODO] Comfortable",
+          "compact": "[TODO] Compact"
+        },
+        "defaultSize": "[TODO] Default widget size",
+        "apply": "[TODO] Apply"
+      },
+      "widgetConfig": {
+        "title": "[TODO] Configure widget",
+        "livePreview": "[TODO] Live preview",
+        "titleField": "[TODO] Title",
+        "size": "[TODO] Size",
+        "rowsToShow": "[TODO] Rows to show",
+        "rowsSuffix": "[TODO] rows",
+        "items": "[TODO] Items",
+        "itemsSuffix": "[TODO] items",
+        "period": "[TODO] Period",
+        "period7": "[TODO] 7 days",
+        "period30": "[TODO] 30 days",
+        "period90": "[TODO] 90 days",
+        "moreOptions": "[TODO] More options",
+        "fewerOptions": "[TODO] Fewer options",
+        "showTrend": "[TODO] Show trend",
+        "showSpark": "[TODO] Show sparkline",
+        "drillDown": "[TODO] Drill-down",
+        "drillDownLabel": "[TODO] Make this widget clickable"
+      },
+      "form": {
+        "createTitle": "[TODO] Create dashboard",
+        "createSubtitle": "[TODO] Give your new dashboard a name and pick a starter.",
+        "editTitle": "[TODO] Edit dashboard",
+        "editSubtitle": "[TODO] Update this dashboard's name and icon.",
+        "name": "[TODO] Name",
+        "namePlaceholder": "[TODO] e.g. My overview",
+        "icon": "[TODO] Icon",
+        "iconOptional": "[TODO] (optional)",
+        "starterTemplate": "[TODO] Starter template",
+        "createButton": "[TODO] Create dashboard",
+        "saveChanges": "[TODO] Save changes",
+        "errors": {
+          "required": "[TODO] Name is required",
+          "maxLength": "[TODO] Max {max} characters"
+        },
+        "templates": {
+          "blank": {
+            "name": "[TODO] Blank",
+            "desc": "[TODO] Start empty and add your own widgets."
+          },
+          "summary": {
+            "name": "[TODO] Summary",
+            "desc": "[TODO] KPIs at a glance plus a trend chart."
+          },
+          "operations": {
+            "name": "[TODO] Operations",
+            "desc": "[TODO] Recent lists and form workload."
+          }
+        }
+      },
+      "iconPicker": {
+        "searchPlaceholder": "[TODO] Search icons…",
+        "noIcon": "[TODO] No icon"
+      },
+      "delete": {
+        "title": "[TODO] Delete",
+        "confirm": "[TODO] Delete",
+        "gotIt": "[TODO] Got it"
+      },
+      "deleteWidget": {
+        "title": "[TODO] Remove widget",
+        "message": "[TODO] This widget will be removed from the dashboard.",
+        "confirm": "[TODO] Remove"
+      },
+      "deleteDashboard": {
+        "title": "[TODO] Delete dashboard",
+        "message": "[TODO] \"{name}\" and its layout will be permanently removed.",
+        "blockedMessage": "[TODO] The default dashboard can't be deleted.",
+        "confirm": "[TODO] Delete"
+      },
+      "ai": {
+        "title": "[TODO] Create a widget with AI",
+        "subtitle": "[TODO] Describe what you want to see — AI builds the widget and data.",
+        "promptLabel": "[TODO] What should this widget show?",
+        "promptPlaceholder": "[TODO] e.g. Overdue forms grouped by office, as a bar chart",
+        "tryLabel": "[TODO] Try:",
+        "widgetType": "[TODO] Widget type",
+        "vizHintAuto": "[TODO] AI picks the best fit",
+        "vizHintForced": "[TODO] AI will use this visualization",
+        "viz": {
+          "auto": "[TODO] Auto",
+          "metric": "[TODO] Metric",
+          "bar": "[TODO] Bar",
+          "line": "[TODO] Line",
+          "pie": "[TODO] Pie",
+          "list": "[TODO] Table"
+        },
+        "generatingTitle": "[TODO] Generating your widget…",
+        "generatingSub": "[TODO] Choosing a visualization and assembling data",
+        "previewLabel": "[TODO] Generated preview",
+        "regenerate": "[TODO] Regenerate",
+        "sizeLabel": "[TODO] Size on dashboard",
+        "shareTitle": "[TODO] Share with your team",
+        "shareSub": "[TODO] Publishes it to the Community catalog for everyone to reuse.",
+        "shareAuthor": "[TODO] You",
+        "cancel": "[TODO] Cancel",
+        "generate": "[TODO] Generate",
+        "generating": "[TODO] Generating…",
+        "add": "[TODO] Add widget",
+        "addAndShare": "[TODO] Add & share widget"
+      },
+      "toasts": {
+        "widgetAdded": "[TODO] Widget added",
+        "widgetCreated": "[TODO] Widget created",
+        "widgetCreatedShared": "[TODO] Widget created & shared",
+        "widgetSaved": "[TODO] Widget updated",
+        "widgetRemoved": "[TODO] Widget removed",
+        "layoutUpdated": "[TODO] Dashboard updated",
+        "layoutApplied": "[TODO] Settings applied",
+        "dashboardSaved": "[TODO] Dashboard saved",
+        "dashboardCreated": "[TODO] Dashboard created",
+        "dashboardCreateFailed": "[TODO] Couldn't create dashboard",
+        "dashboardDuplicated": "[TODO] Dashboard duplicated",
+        "dashboardDuplicateFailed": "[TODO] Couldn't duplicate dashboard",
+        "dashboardDeleted": "[TODO] Dashboard deleted",
+        "dashboardDeleteFailed": "[TODO] Couldn't delete dashboard"
+      }
     }
   },
   "adminPages": {
@@ -2380,17 +2631,17 @@
           "date": "[TODO] Date"
         },
         "system": {
-          "random_numeric": {
+          "number_int": {
             "name": "[TODO] Random number",
-            "description": "[TODO] Random integer 0–99999."
+            "description": "[TODO] Random integer."
           },
-          "random_uuid": {
+          "string_uuid": {
             "name": "[TODO] Random UUID",
             "description": "[TODO] Random RFC 4122 v4 identifier."
           },
-          "random_word": {
+          "lorem_word": {
             "name": "[TODO] Random word",
-            "description": "[TODO] Single random English word."
+            "description": "[TODO] Single random Latin word."
           },
           "person_firstName": {
             "name": "[TODO] First name",
@@ -3191,7 +3442,12 @@
         "previewLabel": "Preview",
         "save": "Save login",
         "saving": "Saving…",
-        "saved": "Settings saved"
+        "saved": "Settings saved",
+        "featuresLabel": "[TODO] Sign-in options",
+        "showPasskey": "[TODO] Show passkey sign-in",
+        "showForgot": "[TODO] Show \"Forgot password\" link",
+        "showRemember": "[TODO] Show \"Remember me\"",
+        "showBeneficiary": "[TODO] Show beneficiary sign-in"
       },
       "consent": {
         "cardBg": "Card background",
@@ -3295,6 +3551,42 @@
         "challenge_expired": "انتهت مهلة جلسة تسجيل الدخول. حاول مرة أخرى.",
         "passkeyCancelled": "تم إلغاء تسجيل الدخول بمفتاح المرور.",
         "generic": "فشل تسجيل الدخول ({code})."
+      },
+      "title": "[TODO] Sign in",
+      "emailPlaceholder": "[TODO] you@organization.org",
+      "forgotShort": "[TODO] Forgot?",
+      "rememberMe": "[TODO] Remember me",
+      "showPassword": "[TODO] Show password",
+      "hidePassword": "[TODO] Hide password",
+      "signInFailed": "[TODO] Sign-in failed",
+      "beneficiaryQuestion": "[TODO] Are you a beneficiary?",
+      "beneficiarySignIn": "[TODO] Sign in here",
+      "successTitle": "[TODO] Welcome back",
+      "successBody": "[TODO] You're signed in. Taking you to your workspace…",
+      "redirecting": "[TODO] Redirecting in {seconds}s…",
+      "banner": {
+        "invalidCredentials": "[TODO] Wrong email or password.",
+        "accountDisabledTitle": "[TODO] Account disabled",
+        "accountDisabledBody": "[TODO] Your account is disabled. Contact your administrator.",
+        "networkErrorTitle": "[TODO] Sign-in failed (network error)",
+        "networkErrorBody": "[TODO] Couldn't reach the server. Your details were kept — try again.",
+        "rateLimitedTitle": "[TODO] Too many attempts",
+        "rateLimitedTry": "[TODO] Try again in <b>{time}</b>.",
+        "rateLimitedNow": "[TODO] You can try again now.",
+        "resetInstead": "[TODO] Reset your password instead?"
+      },
+      "passkey": {
+        "cancelled": "[TODO] Passkey sign-in was cancelled.",
+        "unknownTitle": "[TODO] Passkey not recognized",
+        "unknownBody": "[TODO] We couldn't match that passkey to an account.",
+        "setupCta": "[TODO] Don't have a passkey? Set one up now"
+      },
+      "already": {
+        "message": "[TODO] You're already signed in as <b>{email}</b>.",
+        "dashboard": "[TODO] Go to dashboard",
+        "signOut": "[TODO] Sign out",
+        "signedOutTitle": "[TODO] Signed out",
+        "signedOutBody": "[TODO] Session cleared."
       }
     },
     "signup": {
@@ -3313,6 +3605,22 @@
         "rate_limited": "محاولات تسجيل كثيرة جداً. حاول مرة أخرى بعد ساعة.",
         "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
         "generic": "فشل التسجيل ({code})."
+      },
+      "subtitle": "[TODO] Join your organization's Gallium workspace.",
+      "firstNamePlaceholder": "[TODO] Ada",
+      "lastNamePlaceholder": "[TODO] Lovelace",
+      "passwordPlaceholder": "[TODO] Create a strong password",
+      "backToSignIn": "[TODO] Back to sign in",
+      "signupFailed": "[TODO] Couldn't create account",
+      "successTitle": "[TODO] Account created",
+      "successBody": "[TODO] We're setting up your workspace. Next, review your consent preferences.",
+      "continueConsent": "[TODO] Continue to consent",
+      "banner": {
+        "emailTakenTitle": "[TODO] Email already registered",
+        "emailTakenBody": "[TODO] An account with that email already exists.",
+        "signInInstead": "[TODO] Sign in instead",
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many sign-up attempts. Try again in an hour."
       }
     },
     "forgotPassword": {
@@ -3325,6 +3633,13 @@
       "sentMessage": "إذا كان هناك حساب بهذا البريد الإلكتروني، ستتلقى رابط إعادة تعيين كلمة المرور قريباً. تحقق من صندوق الوارد (والرسائل غير المرغوب بها).",
       "errors": {
         "rateLimited": "طلبات كثيرة جداً. حاول مرة أخرى بعد ساعة."
+      },
+      "sentTitle": "[TODO] Check your inbox",
+      "sentBody": "[TODO] If an account exists for <b>{email}</b>, we've sent a link to reset your password. It expires in 60 minutes.",
+      "useDifferentEmail": "[TODO] Use a different email",
+      "banner": {
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many requests. Try again in an hour."
       }
     },
     "resetPassword": {
@@ -3340,6 +3655,25 @@
         "token_invalid": "رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.",
         "invalid": "يرجى مراجعة النموذج والمحاولة مجدداً.",
         "generic": "فشلت إعادة التعيين ({code})."
+      },
+      "subtitle": "[TODO] Choose something you haven't used before.",
+      "passwordPlaceholder": "[TODO] Create a strong password",
+      "confirmPlaceholder": "[TODO] Re-enter your password",
+      "updatePassword": "[TODO] Update password",
+      "invalid": {
+        "title": "[TODO] This link is no longer valid",
+        "body": "[TODO] Reset links expire after 60 minutes and can only be used once.",
+        "requestNew": "[TODO] Request a new one",
+        "backToSignIn": "[TODO] Back to sign in"
+      },
+      "success": {
+        "title": "[TODO] Your password was updated",
+        "body": "[TODO] You can now sign in with your new password.",
+        "goDashboard": "[TODO] Go to dashboard"
+      },
+      "banner": {
+        "rateLimitedTitle": "[TODO] Too many requests",
+        "rateLimitedBody": "[TODO] Too many requests. Try again in an hour."
       }
     },
     "recover": {
@@ -3528,6 +3862,28 @@
         "portal_account_suspended": "حسابك موقوف. تواصل مع مكتبك.",
         "generic": "حاول مرة أخرى أو اطلب رابطاً جديداً."
       }
+    },
+    "passwordRules": {
+      "length": "[TODO] At least 12 characters",
+      "number": "[TODO] Contains a number",
+      "symbol": "[TODO] Contains a symbol"
+    },
+    "steps": {
+      "email": "[TODO] Email",
+      "newPassword": "[TODO] New password",
+      "ariaLabel": "[TODO] Step {current} of {total}"
+    },
+    "brandPanel": {
+      "staffWorkspace": "[TODO] Staff workspace",
+      "pill": "[TODO] Field operations platform",
+      "headline": "[TODO] One workspace for every field operation.",
+      "sub": "[TODO] Beneficiaries, documents, reports and consents — unified for NGO teams, secured end to end.",
+      "stat1Value": "[TODO] 40+",
+      "stat1Label": "[TODO] field offices",
+      "stat2Value": "[TODO] SOC 2",
+      "stat2Label": "[TODO] Type II",
+      "stat3Value": "[TODO] 7",
+      "stat3Label": "[TODO] languages"
     }
   },
   "common": {
@@ -3556,46 +3912,355 @@
   },
   "portal": {
     "login": {
-      "title": "[TODO] Portal access",
-      "lede": "[TODO] Enter your email and we'll send you an access link.",
-      "email": "[TODO] Email",
-      "submit": "[TODO] Send link",
-      "sending": "[TODO] Sending…",
-      "sent": "[TODO] If an account exists for that email, we've sent you an access link. Check your inbox and spam folder."
+      "title": "الدخول إلى البوابة",
+      "lede": "أدخل بريدك الإلكتروني وسنرسل لك رابط الدخول.",
+      "email": "البريد الإلكتروني",
+      "submit": "إرسال الرابط",
+      "sending": "جارٍ الإرسال…",
+      "sent": "إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد أرسلنا لك رابط الدخول. تحقق من صندوق الوارد ومجلد البريد المزعج."
     },
     "verify": {
-      "checking": "[TODO] Checking link…",
-      "ok": "[TODO] Access granted. Redirecting…",
-      "errorTitle": "[TODO] We couldn't verify the link.",
-      "expired": "[TODO] This link has expired or has already been used.",
-      "suspended": "[TODO] Your account is suspended. Contact your office.",
-      "retry": "[TODO] Request a new link"
+      "checking": "جارٍ التحقق من الرابط…",
+      "ok": "تم منح الدخول. جارٍ التحويل…",
+      "errorTitle": "تعذّر التحقق من الرابط.",
+      "expired": "انتهت صلاحية هذا الرابط أو تم استخدامه مسبقًا.",
+      "suspended": "حسابك موقوف. تواصل مع مكتبك.",
+      "retry": "طلب رابط جديد"
     },
     "dashboard": {
-      "hello": "[TODO] Hello",
-      "logout": "[TODO] Sign out",
-      "myData": "[TODO] My details",
-      "email": "[TODO] Email",
-      "birthDate": "[TODO] Date of birth",
-      "status": "[TODO] Status",
-      "myDocuments": "[TODO] My documents",
-      "otpRequired": "[TODO] To view your documents we need to verify your identity with an SMS code.",
-      "sendOtp": "[TODO] Send code by SMS",
-      "otpSent": "[TODO] We've sent a code to {destination}.",
-      "otpPlaceholder": "[TODO] 123456",
-      "verifyOtp": "[TODO] Verify",
-      "verifying": "[TODO] Verifying…",
-      "noDocuments": "[TODO] No documents available.",
-      "open": "[TODO] Open"
+      "title": "لوحة التحكم",
+      "pendingForms": "النماذج المعلّقة",
+      "unreadNotifications": "الإشعارات غير المقروءة",
+      "upcomingEvents": "المواعيد القادمة",
+      "recentDocuments": "المستندات الأخيرة",
+      "viewAll": "عرض الكل",
+      "noForms": "لا توجد نماذج معلّقة",
+      "noNotifications": "لا توجد إشعارات جديدة",
+      "noEvents": "لا توجد مواعيد قادمة",
+      "noDocuments": "لا توجد مستندات حديثة"
     },
     "errors": {
-      "rateLimited": "[TODO] Too many attempts. Try again in a few minutes.",
-      "invalid": "[TODO] Please check your input.",
-      "otpInvalid": "[TODO] Wrong code. Try again.",
-      "otpLocked": "[TODO] Too many attempts. Request a new code.",
-      "noPhone": "[TODO] Your account has no phone on file. Contact your office.",
-      "sessionExpired": "[TODO] Your session has expired. Sign in again.",
-      "network": "[TODO] Could not connect. Try again."
+      "rateLimited": "محاولات كثيرة جدًا. حاول مجددًا بعد بضع دقائق.",
+      "invalid": "يرجى التحقق من المعلومات المدخلة.",
+      "otpInvalid": "الرمز غير صحيح. حاول مجددًا.",
+      "otpLocked": "محاولات كثيرة جدًا. اطلب رمزًا جديدًا.",
+      "noPhone": "لا يوجد رقم هاتف مرتبط بحسابك. تواصل مع مكتبك.",
+      "sessionExpired": "انتهت جلستك. سجّل الدخول مجددًا.",
+      "network": "تعذّر الاتصال. حاول مجددًا."
+    },
+    "auth": {
+      "login": {
+        "heading": "أهلًا بعودتك",
+        "subheading": "سجّل الدخول إلى بوابة المستفيدين.",
+        "usernameOrEmail": "اسم المستخدم أو البريد الإلكتروني",
+        "usernameOrEmailPlaceholder": "you@example.com",
+        "password": "كلمة المرور",
+        "passwordPlaceholder": "أدخل كلمة المرور",
+        "rememberMe": "تذكّرني",
+        "forgotPassword": "نسيت كلمة المرور؟",
+        "signIn": "تسجيل الدخول",
+        "signingIn": "جارٍ تسجيل الدخول…",
+        "noAccount": "هنا للمرة الأولى؟",
+        "createAccount": "إنشاء حساب",
+        "showPassword": "إظهار كلمة المرور",
+        "hidePassword": "إخفاء كلمة المرور",
+        "errorInvalidCredentials": "اسم المستخدم أو كلمة المرور غير صحيحة. حاول مجددًا.",
+        "errorAccountLocked": "تم قفل الحساب بعد محاولات فاشلة متعددة. حاول مجددًا بعد 30 دقيقة أو أعد تعيين كلمة المرور.",
+        "errorEmailNotVerified": "يرجى التحقق من بريدك الإلكتروني قبل تسجيل الدخول. تحقق من صندوق الوارد.",
+        "errorAccountSuspended": "تم تعليق حسابك. يرجى التواصل مع الفريق.",
+        "errorRateLimited": "محاولات كثيرة جدًا. انتظر بضع دقائق قبل المحاولة مجددًا.",
+        "errorNetwork": "تعذّر الاتصال بالخادم. تحقق من اتصالك.",
+        "errorGeneric": "حدث خطأ ما. حاول مجددًا."
+      },
+      "signup": {
+        "heading": "إنشاء حسابك",
+        "subheading": "انضم إلى بوابة مستفيدي Gallium.",
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "email": "البريد الإلكتروني",
+        "username": "اسم المستخدم",
+        "usernameHint": "٣–٥٠ حرفًا · حروف وأرقام و . _ -",
+        "usernamePlaceholder": "اختر اسم مستخدم",
+        "password": "كلمة المرور",
+        "passwordPlaceholder": "١٠ أحرف على الأقل",
+        "confirmPassword": "تأكيد كلمة المرور",
+        "language": "اللغة",
+        "iAgree": "أوافق على",
+        "terms": "الشروط والأحكام",
+        "and": "و",
+        "privacy": "سياسة الخصوصية",
+        "createAccount": "إنشاء حساب",
+        "creating": "جارٍ الإنشاء…",
+        "alreadyHaveAccount": "لديك حساب بالفعل؟",
+        "signIn": "تسجيل الدخول",
+        "pwWeak": "ضعيفة",
+        "pwFair": "مقبولة",
+        "pwGood": "جيدة",
+        "pwStrong": "قوية",
+        "errorEmailTaken": "هذا البريد الإلكتروني مسجّل بالفعل. جرّب تسجيل الدخول.",
+        "errorUsernameTaken": "اسم المستخدم هذا مأخوذ بالفعل. اختر اسمًا آخر.",
+        "errorRateLimited": "طلبات كثيرة جدًا. حاول مجددًا بعد بضع دقائق.",
+        "errorNetwork": "تعذّر الاتصال بالخادم. تحقق من اتصالك.",
+        "errorGeneric": "حدث خطأ ما. حاول مجددًا."
+      },
+      "checkEmail": {
+        "heading": "تحقق من بريدك الإلكتروني",
+        "body": "لقد أرسلنا رابط التحقق إلى",
+        "linkValid": "انقر عليه لتفعيل حسابك. الرابط صالح لمدة ٢٤ ساعة.",
+        "goToSignIn": "الذهاب إلى تسجيل الدخول",
+        "back": "رجوع",
+        "didntGet": "لم تستلمه؟",
+        "resend": "إعادة إرسال البريد الإلكتروني",
+        "resending": "جارٍ الإرسال…",
+        "resendSent": "لقد أرسلنا بريد تحقق جديدًا. تحقق من صندوق الوارد.",
+        "resendSentShort": "تم الإرسال!",
+        "resendError": "تعذّر إعادة الإرسال. حاول مجددًا بعد بضع دقائق."
+      },
+      "verifyEmail": {
+        "checking": "جارٍ التحقق من بريدك الإلكتروني…",
+        "pleaseWait": "يرجى الانتظار بينما نتحقق من عنوان بريدك الإلكتروني.",
+        "successHeading": "تم التحقق من البريد الإلكتروني!",
+        "successBody": "حسابك نشط الآن. يمكنك تسجيل الدخول وإكمال إعداد الترحيب.",
+        "goToSignIn": "الذهاب إلى تسجيل الدخول",
+        "errorHeading": "فشل التحقق",
+        "errorExpired": "انتهت صلاحية رابط التحقق هذا. يرجى طلب رابط جديد.",
+        "errorInvalid": "رابط التحقق هذا غير صالح. يرجى طلب رابط جديد.",
+        "errorAlreadyVerified": "تم التحقق من بريدك الإلكتروني مسبقًا. يمكنك تسجيل الدخول.",
+        "errorGeneric": "حدث خطأ ما. حاول مجددًا أو اطلب رابطًا جديدًا.",
+        "resendLink": "إعادة إرسال بريد التحقق",
+        "resentLabel": "تم إرسال البريد الإلكتروني!",
+        "backToLogin": "العودة إلى تسجيل الدخول"
+      },
+      "invited": {
+        "heading": "أكمل حسابك",
+        "subheading": "دعوتك جاهزة. فقط اختر اسم مستخدم وكلمة مرور.",
+        "infoBanner": "أنت تستخدم دعوة من أخصائيك الاجتماعي. حقول الهوية تُدار من قِبل الفريق.",
+        "invalidCode": "الدعوة غير موجودة",
+        "invalidCodeBody": "رابط الدعوة هذا غير صالح أو منتهي الصلاحية. اطلب من أخصائيك الاجتماعي إرسال رابط جديد.",
+        "continue": "متابعة",
+        "continuing": "جارٍ المتابعة…",
+        "backToLogin": "العودة إلى تسجيل الدخول",
+        "errorUsernameTaken": "اسم المستخدم هذا مأخوذ بالفعل. اختر اسمًا آخر."
+      },
+      "forgotPassword": {
+        "heading": "نسيت كلمة المرور؟",
+        "subheading": "أدخل بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور.",
+        "email": "البريد الإلكتروني",
+        "sendLink": "إرسال رابط إعادة التعيين",
+        "sending": "جارٍ الإرسال…",
+        "backToSignIn": "العودة إلى تسجيل الدخول",
+        "sentHeading": "تم إرسال رابط إعادة التعيين",
+        "sentBody": "إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد أرسلنا رابط إعادة تعيين كلمة المرور الصالح لمدة ساعة واحدة."
+      },
+      "resetPassword": {
+        "heading": "تعيين كلمة مرور جديدة",
+        "subheading": "اختر كلمة مرور قوية. ستُسجَّل خروجك من جميع الأجهزة.",
+        "newPassword": "كلمة المرور الجديدة",
+        "confirmPassword": "تأكيد كلمة المرور",
+        "updatePassword": "تحديث كلمة المرور",
+        "updating": "جارٍ التحديث…",
+        "successHeading": "تم تحديث كلمة المرور",
+        "successBody": "تم تحديث كلمة مرورك. يرجى تسجيل الدخول مجددًا.",
+        "successToastTitle": "تم تحديث كلمة المرور",
+        "successToastBody": "يرجى تسجيل الدخول مجددًا.",
+        "goToSignIn": "الذهاب إلى تسجيل الدخول",
+        "errorHeading": "الرابط غير صالح",
+        "errorInvalid": "رابط إعادة التعيين هذا مفقود أو غير صالح. يرجى طلب رابط جديد.",
+        "errorExpired": "انتهت صلاحية رابط إعادة التعيين هذا. يرجى طلب رابط جديد.",
+        "requestNewLink": "طلب رابط جديد"
+      }
+    },
+    "nav": {
+      "dashboard": "لوحة التحكم",
+      "forms": "النماذج",
+      "documents": "المستندات",
+      "library": "المكتبة",
+      "calendar": "التقويم",
+      "certificates": "الشهادات",
+      "help": "المساعدة",
+      "security": "الأمان",
+      "settings": "الإعدادات",
+      "logout": "تسجيل الخروج"
+    },
+    "onboarding": {
+      "title": "أهلًا بك! لنقم بإعداد حسابك",
+      "step1Title": "المعلومات الشخصية",
+      "step2Title": "عنوانك",
+      "step3Title": "جهات الاتصال للطوارئ",
+      "next": "التالي",
+      "back": "رجوع",
+      "complete": "إكمال الإعداد",
+      "skip": "تخطي هذه الخطوة",
+      "addContact": "إضافة جهة اتصال أخرى",
+      "firstName": "الاسم الأول",
+      "lastName": "اسم العائلة",
+      "phone": "رقم الهاتف",
+      "occupation": "المهنة",
+      "street": "العنوان",
+      "city": "المدينة",
+      "state": "الولاية / المنطقة",
+      "postalCode": "الرمز البريدي",
+      "country": "الدولة",
+      "contactName": "اسم جهة الاتصال",
+      "contactPhone": "هاتف جهة الاتصال",
+      "contactRelationship": "صلة القرابة"
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "all": "الكل",
+      "unread": "غير مقروءة",
+      "markAllRead": "تحديد الكل كمقروء",
+      "empty": "لا توجد إشعارات",
+      "emptyUnread": "لا توجد إشعارات غير مقروءة",
+      "justNow": "الآن",
+      "minutesAgo": "منذ {count} دقائق",
+      "hoursAgo": "منذ {count} ساعات",
+      "daysAgo": "منذ {count} أيام"
+    },
+    "forms": {
+      "title": "النماذج",
+      "pending": "معلّق",
+      "submitted": "مُرسَل",
+      "reviewed": "مُراجَع",
+      "fillIn": "تعبئة",
+      "viewResponses": "عرض الإجابات",
+      "dueDate": "الموعد النهائي: {date}",
+      "noForms": "لا توجد نماذج هنا",
+      "saving": "جارٍ الحفظ...",
+      "saved": "تم الحفظ",
+      "submit": "إرسال النموذج",
+      "submitConfirm": "هل أنت متأكد من الإرسال؟ لن تتمكن من التعديل بعد الإرسال."
+    },
+    "documents": {
+      "title": "المستندات",
+      "upload": "رفع مستند",
+      "grid": "شبكة",
+      "list": "قائمة",
+      "name": "الاسم",
+      "category": "الفئة",
+      "size": "الحجم",
+      "date": "التاريخ",
+      "delete": "حذف",
+      "deleteConfirm": "هل تريد حذف هذا المستند؟",
+      "empty": "لا توجد مستندات بعد",
+      "categories": {
+        "identity": "الهوية",
+        "housing": "السكن",
+        "financial": "المالية",
+        "health": "الصحة",
+        "other": "أخرى"
+      }
+    },
+    "library": {
+      "title": "المكتبة",
+      "search": "البحث عن موارد...",
+      "all": "الكل",
+      "pdf": "PDF",
+      "link": "رابط",
+      "video": "فيديو",
+      "image": "صورة",
+      "favorites": "المفضلة",
+      "open": "فتح",
+      "favorite": "إضافة إلى المفضلة",
+      "unfavorite": "إزالة من المفضلة",
+      "empty": "لا توجد موارد متاحة",
+      "emptyFavorites": "لا توجد مفضلات بعد"
+    },
+    "calendar": {
+      "title": "التقويم",
+      "noEvents": "لا توجد أحداث هذا الشهر",
+      "appointment": "موعد",
+      "deadline": "الموعد النهائي",
+      "event": "حدث",
+      "allDay": "طوال اليوم"
+    },
+    "certificates": {
+      "title": "الشهادات",
+      "download": "تنزيل",
+      "issued": "صادرة",
+      "pending": "معلّقة",
+      "empty": "لا توجد شهادات بعد",
+      "emptyMessage": "ستظهر شهاداتك هنا بعد إصدارها",
+      "types": {
+        "certificate": "شهادة",
+        "letter": "رسالة",
+        "constancy": "وثيقة إثبات"
+      }
+    },
+    "help": {
+      "title": "المساعدة",
+      "faq": "الأسئلة الشائعة",
+      "tickets": "طلبات الدعم الخاصة بي",
+      "newTicket": "طلب جديد",
+      "noTickets": "لا توجد طلبات دعم",
+      "ticketSubject": "الموضوع",
+      "ticketCategory": "الفئة",
+      "ticketBody": "صف مشكلتك",
+      "ticketSend": "إرسال الرسالة",
+      "ticketClose": "إغلاق الطلب",
+      "ticketReply": "رد",
+      "status": {
+        "open": "مفتوح",
+        "in_progress": "قيد المعالجة",
+        "resolved": "تم الحل",
+        "closed": "مغلق"
+      }
+    },
+    "profile": {
+      "title": "ملفي الشخصي",
+      "personalInfo": "المعلومات الشخصية",
+      "address": "العنوان",
+      "emergencyContacts": "جهات اتصال الطوارئ",
+      "edit": "تعديل",
+      "save": "حفظ التغييرات",
+      "cancel": "إلغاء",
+      "noContacts": "لم تتم إضافة جهات اتصال للطوارئ"
+    },
+    "security": {
+      "title": "الأمان",
+      "password": "كلمة المرور",
+      "changePassword": "تغيير كلمة المرور",
+      "currentPassword": "كلمة المرور الحالية",
+      "newPassword": "كلمة المرور الجديدة",
+      "confirmPassword": "تأكيد كلمة المرور الجديدة",
+      "sessions": "الجلسات النشطة",
+      "revokeSession": "إلغاء",
+      "passkeys": "مفاتيح المرور",
+      "noPasskeys": "لا توجد مفاتيح مرور مسجّلة",
+      "deletePasskey": "إزالة مفتاح المرور"
+    },
+    "settings": {
+      "title": "الإعدادات",
+      "appearance": "المظهر",
+      "theme": "السمة",
+      "themeLight": "فاتح",
+      "themeDark": "داكن",
+      "themeSystem": "تلقائي",
+      "language": "اللغة",
+      "notifications": "الإشعارات",
+      "emailNotifs": "إشعارات البريد الإلكتروني",
+      "notifFormDue": "مواعيد النماذج النهائية",
+      "notifMessages": "الرسائل الجديدة",
+      "notifDocuments": "المستندات الجديدة",
+      "privacy": "الخصوصية والبيانات",
+      "requestDeletion": "طلب حذف الحساب",
+      "deletionWarning": "سيتم حذف حسابك وجميع بياناتك نهائيًا بعد ٣٠ يومًا.",
+      "confirmDeletion": "أفهم ذلك، اطلب الحذف",
+      "deletionRequested": "تم طلب الحذف. سيتم حذف حسابك في {date}."
+    },
+    "assistant": {
+      "title": "المساعد",
+      "placeholder": "اسألني أي شيء عن بياناتك...",
+      "send": "إرسال",
+      "suggestions": {
+        "pendingForms": "ما النماذج المعلّقة لديّ؟",
+        "recentDocs": "عرض مستنداتي الأخيرة",
+        "upcomingAppointments": "هل لديّ مواعيد قادمة؟"
+      },
+      "rateLimited": "لقد وصلت إلى حد الرسائل. حاول مجددًا بعد ساعة.",
+      "error": "حدث خطأ ما. حاول مجددًا.",
+      "feedback": "هل كان ذلك مفيدًا؟",
+      "feedbackThanks": "شكرًا على ملاحظاتك!"
     }
   },
   "admin": {
@@ -7158,7 +7823,11 @@
         "birthDate": "[TODO] Birth date",
         "officeId": "[TODO] Office ID",
         "officeIdPlaceholder": "[TODO] UUID",
-        "photo": "[TODO] Photo URL"
+        "photo": "[TODO] Photo URL",
+        "maritalStatus": "Marital status",
+        "educationLevel": "Education level",
+        "country": "Country",
+        "selectPlaceholder": "Select…"
       },
       "status": {
         "active": "[TODO] Active",
@@ -7180,6 +7849,241 @@
         "usernameTaken": "[TODO] This username is already taken.",
         "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
         "generic": "[TODO] Something went wrong. Try again."
+      },
+      "createdToast": "Beneficiary created",
+      "updatedToast": "Changes saved"
+    },
+    "portalAccount": {
+      "tab": "حساب البوابة",
+      "activityTab": "نشاط البوابة",
+      "createAccount": "إنشاء حساب في البوابة",
+      "sendInvitation": "إرسال دعوة",
+      "lockAccount": "قفل الحساب",
+      "unlockAccount": "فتح الحساب",
+      "emailVerified": "البريد الإلكتروني موثّق",
+      "lastLogin": "آخر تسجيل دخول",
+      "onboardingComplete": "اكتمل الإعداد",
+      "accountLocked": "الحساب مقفول",
+      "invitationHistory": "سجل الدعوات",
+      "resendInvitation": "إعادة إرسال",
+      "noInvitations": "لم يتم إرسال دعوات بعد",
+      "bulkInvite": "إرسال دعوات البوابة",
+      "bulkConfirm": "إرسال دعوات البوابة إلى {count} مستفيدين؟",
+      "bulkSuccess": "تم إرسال {sent} دعوة",
+      "bulkFailed": "{failed} فشلت",
+      "noAccount": "لا يوجد حساب في البوابة",
+      "accountActive": "حساب البوابة نشط",
+      "creating": "جارٍ الإنشاء…",
+      "sending": "جارٍ الإرسال…",
+      "locking": "جارٍ القفل…",
+      "unlocking": "جارٍ فتح القفل…",
+      "createError": "فشل إنشاء حساب البوابة.",
+      "inviteError": "فشل إرسال الدعوة.",
+      "lockError": "فشل قفل الحساب.",
+      "unlockError": "فشل فتح الحساب.",
+      "username": "اسم المستخدم",
+      "email": "البريد الإلكتروني للدعوة",
+      "activityPlaceholder": "سجل النشاط متاح في المرحلة السابعة",
+      "invStatusPending": "معلّقة",
+      "invStatusUsed": "مستخدمة",
+      "invStatusExpired": "منتهية الصلاحية",
+      "invStatusRevoked": "مُلغاة",
+      "never": "لم يسبق",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "detail": {
+      "crumb": "Beneficiaries",
+      "errorNotFound": "Beneficiary not found.",
+      "errorApi": "Could not load the beneficiary: {detail}",
+      "loading": "Loading…",
+      "backLink": "← Back to beneficiaries",
+      "deletedBanner": "This beneficiary has been deleted.",
+      "restore": "Restore",
+      "restoring": "Restoring…",
+      "restored": "Beneficiary restored.",
+      "restoreFailed": "Could not restore the beneficiary.",
+      "noteAdded": "Note added — find it on the page.",
+      "years": "{age} yrs",
+      "live": "Live",
+      "liveTitle": "Another staff member is viewing",
+      "addNote": "Add note",
+      "notes": "Notes",
+      "edit": "Edit"
+    },
+    "tabs": {
+      "summary": "Summary",
+      "notes": "Notes",
+      "forms": "Forms",
+      "documents": "Documents",
+      "alerts": "Alerts",
+      "reports": "Reports",
+      "history": "History"
+    },
+    "summary": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "username": "Username",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "gender": "Gender",
+      "grade": "Grade level",
+      "city": "City",
+      "teacher": "Teacher / caseworker",
+      "birthDate": "Birth date",
+      "office": "Office",
+      "notProvided": "Not provided",
+      "feBanner": "Read-only view · rendered by the Form Engine",
+      "completeness": "Profile completeness",
+      "completenessSub": "{filled} of {total} fields completed",
+      "maritalStatus": "Marital status",
+      "educationLevel": "Education level",
+      "country": "Country"
+    },
+    "notes": {
+      "addTitle": "Add note",
+      "editTitle": "Edit note",
+      "cancel": "Cancel",
+      "create": "Create note",
+      "saveChanges": "Save changes",
+      "shareHint": "Shared with everyone who can manage this beneficiary (their office team).",
+      "noteLabel": "Note",
+      "placeholder": "Write a quick note…",
+      "colourLabel": "Colour",
+      "title": "Notes",
+      "desc": "Sticky notes pinned to this beneficiary and shared with their whole office team.",
+      "addNote": "Add a note",
+      "addFirst": "Add your first note",
+      "emptyTitle": "No notes yet",
+      "emptyBody": "Pin a colourful note to keep context handy for the whole team.",
+      "emptyNote": "Empty note",
+      "locate": "Locate on page",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete note?",
+      "deleteBody": "The note will be removed from the page. An admin can restore it within 30 days.",
+      "deleted": "Note deleted",
+      "added": "Note added",
+      "addedMsg": "Find it on the page — drag it anywhere.",
+      "updated": "Note updated",
+      "showingOnPage": "Notes are showing on the page",
+      "showOnPage": "Show notes on the page",
+      "showOnPageBtn": "Show on page",
+      "launcherSub": "Float all notes over the beneficiary and drop new ones wherever you like.",
+      "hide": "Hide",
+      "dropped": "Note dropped",
+      "droppedMsg": "Type to edit, drag to reposition.",
+      "placeHint": "Click anywhere to drop your note · Esc to cancel",
+      "placeDockHint": "Click anywhere on the page to place it.",
+      "dockHint": "Notes float over the whole page — drag to move, drag the corner to resize.",
+      "cancelPlacement": "Cancel placement",
+      "sharedWith": "Shared with the <b>{office}</b> team",
+      "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
+      "yourOffice": "your office"
+    },
+    "forms": {
+      "title": "Custom forms",
+      "desc": "Ad-hoc forms assigned to this beneficiary via the Form Engine.",
+      "manage": "Manage forms",
+      "loading": "Loading…",
+      "emptyTitle": "No forms assigned",
+      "emptyBody": "Design and publish a form in the Form Engine, then assign it here.",
+      "assign": "Assign form",
+      "assignedOn": "assigned {date}",
+      "due": "due {date}",
+      "status": {
+        "completed": "Completed",
+        "in_progress": "In progress",
+        "pending": "Assigned",
+        "assigned": "Assigned"
+      },
+      "assignTitle": "Assign form",
+      "assignHint": "Pick a published form and an optional due date.",
+      "selectForm": "Published form",
+      "selectFormPlaceholder": "Select a form…",
+      "noPublished": "No published forms available.",
+      "dueDate": "Due date",
+      "cancel": "Cancel",
+      "open": "Open",
+      "complete": "Mark complete",
+      "unassign": "Unassign",
+      "assigned": "Form assigned",
+      "assignFailed": "Could not assign the form.",
+      "completed": "Marked complete",
+      "unassigned": "Form unassigned",
+      "actionFailed": "The action could not be completed.",
+      "openFailed": "Could not open the form.",
+      "unassignTitle": "Unassign form?",
+      "unassignBody": "This removes “{form}” from this beneficiary. Captured answers stay in the form’s history.",
+      "fill": "Fill / Edit",
+      "fillTitle": "Fill form",
+      "save": "Save",
+      "saved": "Response saved",
+      "saveFailed": "Could not save the response.",
+      "loadFailed": "Could not load the form.",
+      "openPublic": "Open public link"
+    },
+    "docs": {
+      "title": "Documents",
+      "countDesc": "{count} files · stored in DMS.",
+      "upload": "Upload document",
+      "loading": "Loading…",
+      "emptyTitle": "No documents yet",
+      "emptyBody": "Upload the first document for this beneficiary.",
+      "uploaded": "Document uploaded",
+      "deleted": "Document deleted",
+      "deleteFailed": "Could not delete the document.",
+      "downloadFailed": "Could not download the document.",
+      "download": "Download",
+      "delete": "Delete",
+      "viewList": "List view",
+      "viewCards": "Card view"
+    },
+    "alerts": {
+      "title": "Alerts & reminders",
+      "desc": "Scheduled notifications bound to this beneficiary.",
+      "new": "New alert",
+      "newTitle": "New alert",
+      "loading": "Loading…",
+      "emptyTitle": "No reminders",
+      "emptyBody": "Schedule an alert to notify the team about this beneficiary.",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "sent": "Sent",
+      "recipients": "{count, plural, one {# recipient} other {# recipients}}",
+      "scheduled": "Alert scheduled",
+      "createFailed": "Could not schedule the alert.",
+      "cancel": "Cancel",
+      "schedule": "Schedule alert",
+      "recipientsHint": "Recipients are pre-filled with users of the {office} office.",
+      "thisOffice": "this",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Follow-up call",
+      "messageLabel": "Message",
+      "messagePlaceholder": "Details…",
+      "priorityLabel": "Priority"
+    },
+    "reports": {
+      "title": "Reports",
+      "desc": "Per-beneficiary reports generated from templates.",
+      "banner": "The report engine ships with the feat/reports-development branch. This tab shows the design.",
+      "emptyTitle": "No reports yet",
+      "emptyBody": "Run a report to see it listed here."
+    },
+    "history": {
+      "title": "History",
+      "desc": "Consolidated audit trail for this beneficiary.",
+      "loading": "Loading…",
+      "emptyTitle": "No history yet",
+      "emptyBody": "Changes to this beneficiary will appear here.",
+      "system": "System",
+      "op": {
+        "create": "created the beneficiary",
+        "update": "updated the beneficiary",
+        "delete": "deleted the beneficiary"
       }
     }
   },
@@ -7777,9 +8681,11 @@
     "shell": {
       "tabs": {
         "translations": "[TODO] Translations",
-        "languages": "[TODO] Languages",
+        "config": "الإعدادات",
         "versions": "[TODO] Versions",
         "history": "[TODO] History",
+        "flashcards": "البطاقات",
+        "languages": "[TODO] Languages",
         "shared": "[TODO] Shared",
         "glossary": "[TODO] Glossary",
         "aiReports": "[TODO] AI Reports",
@@ -7824,7 +8730,12 @@
       "loading": "[TODO] Loading coverage…",
       "baseBadge": "[TODO] BASE",
       "missingPercent": "[TODO] {percent}% missing {lang}",
-      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}"
+      "draftUnpublished": "[TODO] {days, plural, one {Draft unpublished for # day} other {Draft unpublished for # days}}",
+      "statTotalKeys": "إجمالي المفاتيح",
+      "statDraftsPending": "مسودات معلقة",
+      "statAiGenerated": "منشأ بالذكاء الاصطناعي",
+      "statNeedsReview": "يحتاج مراجعة",
+      "overallLabel": "إجمالي"
     },
     "recentlyEdited": {
       "title": "[TODO] Recently edited",
@@ -7838,10 +8749,10 @@
       "namespacePlaceholder": "[TODO] Namespace",
       "namespaceAll": "[TODO] All namespaces",
       "statusPlaceholder": "[TODO] Status",
-      "statusAll": "[TODO] All statuses",
+      "statusAll": "الكل",
       "statusComplete": "[TODO] Complete",
       "statusIncomplete": "[TODO] Incomplete",
-      "statusDraft": "[TODO] Draft",
+      "statusDraft": "المسودات",
       "statusOrphaned": "[TODO] Orphaned",
       "missingLangPlaceholder": "[TODO] Missing language",
       "missingLangAll": "[TODO] All languages",
@@ -7870,7 +8781,8 @@
         "checkLengthsSub": "[TODO] Runs synchronously",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
-      }
+      },
+      "filterNeedsReview": "بحاجة إلى مراجعة"
     },
     "notifications": {
       "title": "[TODO] Notifications",
@@ -7894,7 +8806,8 @@
       "codeCopied": "تم النسخ",
       "columnCode": "الرمز",
       "copyCode": "نسخ {code}",
-      "present": "موجود"
+      "present": "موجود",
+      "needsReview": "مراجعة"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -8096,8 +9009,8 @@
       }
     },
     "languages": {
-      "title": "[TODO] Languages",
-      "subtitle": "[TODO] Manage the languages available to translators.",
+      "title": "اللغات النشطة",
+      "subtitle": "إدارة اللغات التي تُكتب بها الترجمات.",
       "addLanguage": "[TODO] Add language",
       "columnCode": "[TODO] Code",
       "columnName": "[TODO] Name",
@@ -8130,7 +9043,9 @@
         "actions": "الإجراءات",
         "active": "نشط",
         "coverage": "التغطية",
-        "language": "اللغة"
+        "language": "اللغة",
+        "keys": "المفاتيح",
+        "base": "أساسي"
       },
       "coverageDetail": "{complete} منشورة · {draft} مسودة · {total} الإجمالي",
       "deleteDialog": {
@@ -8161,7 +9076,7 @@
     },
     "versions": {
       "title": "[TODO] Published versions",
-      "subtitle": "[TODO] Restore, compare, or audit historical snapshots.",
+      "subtitle": "كل نشر ينشئ نسخة غير قابلة للتغيير. استعِد أو أعد المزامنة من هنا.",
       "currentDraftTitle": "[TODO] Current draft",
       "currentDraftBody": "[TODO] {added} added · {modified} modified · {removed} removed since last publish.",
       "publishNow": "[TODO] Publish now",
@@ -8213,11 +9128,18 @@
         "syncQueued": "تمت جدولة المزامنة",
         "syncQueuedDetail": "إعادة محاولة مزامنة JSON.",
         "unknown": "خطأ غير معروف"
+      },
+      "current": "الحالية",
+      "publish": "نشر",
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
     },
     "history": {
       "title": "[TODO] Change history",
-      "subtitle": "[TODO] Every draft, publish, restore, and revert.",
+      "subtitle": "سجل تدقيق للإضافة فقط لكل تغيير.",
       "filterAction": "[TODO] Action",
       "filterAll": "[TODO] All",
       "filterCreate": "[TODO] Create",
@@ -8279,176 +9201,12 @@
         "reverted": "تم التراجع عن التغيير",
         "revertedDetail": "تمت استعادة القيمة.",
         "unknown": "خطأ غير معروف"
+      },
+      "timeAgo": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {days} يوم"
       }
-    },
-    "shared": {
-      "title": "[TODO] Shared key groups",
-      "subtitle": "[TODO] Keys reused across modules with a single canonical value.",
-      "columnPath": "[TODO] Canonical path",
-      "columnMembers": "[TODO] Members",
-      "columnLastEdited": "[TODO] Last edited",
-      "promote": "[TODO] Promote a key",
-      "unshare": "[TODO] Unshare",
-      "empty": {
-        "message": "أنشئ مجموعة أو شغّل تحليل الذكاء الاصطناعي للعثور على مرشحين.",
-        "title": "لا توجد مجموعات مشتركة"
-      },
-      "aiBanner": {
-        "dismiss": "تجاهل",
-        "subtitle": "راجع مجموعات المفاتيح التي تشترك في القيمة نفسها.",
-        "title": "عثر الذكاء الاصطناعي على مرشحين مشتركين"
-      },
-      "analyzeHint": "ابحث عن المفاتيح ذات القيم المتطابقة التي يمكن مشاركتها.",
-      "analyzeWithAi": "التحليل بالذكاء الاصطناعي",
-      "aria": {
-        "deleteGroup": "حذف المجموعة {name}"
-      },
-      "deleteDialog": {
-        "body": "حذف المجموعة {name}؟ تحتفظ المفاتيح بقيمها.",
-        "cancel": "إلغاء",
-        "confirm": "حذف",
-        "title": "حذف المجموعة"
-      },
-      "emptyGroup": {
-        "message": "أضف مفاتيح لمشاركة قيمة واحدة.",
-        "title": "لا توجد مفاتيح في هذه المجموعة"
-      },
-      "keyCount": "{count} مفتاح",
-      "newGroup": "مجموعة جديدة",
-      "newGroupDialog": {
-        "cancel": "إلغاء",
-        "create": "إنشاء",
-        "description": "الوصف",
-        "name": "الاسم",
-        "title": "مجموعة مشتركة جديدة"
-      },
-      "sharedTag": "مشترك",
-      "toast": {
-        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
-        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
-        "analysisEnqueued": "تمت جدولة التحليل",
-        "analysisEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
-        "analyzeFailed": "فشل التحليل",
-        "createFailed": "فشل الإنشاء",
-        "deleteFailed": "فشل الحذف",
-        "deleted": "تم حذف المجموعة",
-        "groupCreated": "تم إنشاء المجموعة",
-        "unknown": "خطأ غير معروف"
-      }
-    },
-    "glossary": {
-      "title": "[TODO] Glossary",
-      "subtitle": "[TODO] Terms whose translation must stay consistent.",
-      "addEntry": "[TODO] Add entry",
-      "columnTerm": "[TODO] Term",
-      "columnDefinition": "[TODO] Definition",
-      "columnTranslations": "[TODO] Translations",
-      "columnActions": "[TODO] Actions",
-      "entryDialogTitle": "[TODO] Glossary entry",
-      "termLabel": "[TODO] Term",
-      "definitionLabel": "[TODO] Definition",
-      "translationsLabel": "[TODO] Translations",
-      "save": "[TODO] Save",
-      "cancel": "[TODO] Cancel",
-      "delete": "[TODO] Delete",
-      "deleteConfirm": "[TODO] Remove the entry for '{term}'?",
-      "empty": {
-        "message": "أضف مصطلحات للحفاظ على اتساق الترجمات.",
-        "title": "لا توجد مدخلات في المسرد"
-      },
-      "ai": {
-        "button": "[TODO] Build with AI",
-        "dialog": {
-          "title": "[TODO] Build glossary with AI",
-          "run": "[TODO] Run",
-          "cancel": "[TODO] Cancel"
-        }
-      },
-      "mandatory": "[TODO] Mandatory",
-      "optional": "[TODO] Optional",
-      "aria": {
-        "delete": "حذف {term}",
-        "edit": "تحرير {term}"
-      },
-      "buildWithAi": "البناء بالذكاء الاصطناعي",
-      "col": {
-        "actions": "الإجراءات",
-        "description": "الوصف",
-        "mandatory": "إلزامي",
-        "term": "المصطلح",
-        "translations": "الترجمات"
-      },
-      "deleteDialog": {
-        "body": "حذف مدخل المسرد {term}؟",
-        "cancel": "إلغاء",
-        "confirm": "حذف",
-        "title": "حذف المدخل"
-      },
-      "emptyTable": "لا توجد مدخلات.",
-      "newEntry": "مدخل جديد",
-      "toast": {
-        "deleteFailed": "فشل الحذف",
-        "deleted": "تم حذف المدخل",
-        "loadFailed": "فشل تحميل المسرد",
-        "unknown": "خطأ غير معروف"
-      }
-    },
-    "aiReports": {
-      "title": "[TODO] AI reports",
-      "subtitle": "[TODO] Quality scores and tone checks run by AI.",
-      "columnType": "[TODO] Check type",
-      "columnLang": "[TODO] Language",
-      "columnScore": "[TODO] Score",
-      "columnIssues": "[TODO] Issues",
-      "columnGenerated": "[TODO] Generated",
-      "columnActions": "[TODO] Actions",
-      "open": "[TODO] Open",
-      "rerun": "[TODO] Re-run",
-      "empty": {
-        "message": "شغّل فحصًا لإنشاء تقرير.",
-        "title": "لا توجد تقارير بعد"
-      },
-      "check": {
-        "glossary": {
-          "description": "يضمن ترجمة مصطلحات المسرد بشكل متسق.",
-          "title": "فحص المسرد"
-        },
-        "lengths": {
-          "description": "يحدد الترجمات الطويلة أو القصيرة بشكل غير معتاد.",
-          "title": "فحص الطول"
-        },
-        "placeholders": {
-          "description": "يتحقق من تطابق العناصر النائبة مع اللغة الأساسية.",
-          "title": "فحص العناصر النائبة"
-        },
-        "tone": {
-          "description": "يتحقق من اتساق النبرة لـ {name}.",
-          "title": "فحص النبرة — {name}"
-        }
-      },
-      "findings": "{count} نتيجة",
-      "issues": "المشكلات",
-      "lastRun": "آخر تشغيل {at}",
-      "loading": "جارٍ التحميل…",
-      "neverRun": "لم يُشغّل قط",
-      "noFindings": "لم يُعثر على مشكلات.",
-      "noStructuredFindings": "لا توجد نتائج منظمة.",
-      "ranAt": "شُغّل {at}",
-      "reportFallback": "تقرير",
-      "runAll": "تشغيل كل الفحوصات",
-      "stale": "قديم",
-      "summary": "ملخص",
-      "toast": {
-        "aiNotConfigured": "الذكاء الاصطناعي غير مُهيأ",
-        "aiNotConfiguredDetail": "عيّن AI_KEY لاستخدام ميزات الذكاء الاصطناعي.",
-        "checkEnqueued": "تمت جدولة الفحص",
-        "checkEnqueuedDetail": "تظهر النتائج عند انتهاء الذكاء الاصطناعي.",
-        "checkFinished": "اكتمل الفحص",
-        "runFailed": "فشل التشغيل",
-        "unknown": "خطأ غير معروف"
-      },
-      "tone": "النبرة",
-      "viewDetails": "عرض التفاصيل"
     },
     "settings": {
       "title": "[TODO] Translation manager settings",
@@ -8477,7 +9235,8 @@
         "modelHelper": "النموذج المستخدم لميزات الترجمة بالذكاء الاصطناعي.",
         "modelLabel": "النموذج",
         "subtitle": "اضبط سلوك الترجمة بالذكاء الاصطناعي.",
-        "title": "الذكاء الاصطناعي"
+        "title": "الذكاء الاصطناعي",
+        "modelConfigured": "مُهيأ"
       },
       "files": {
         "localesPathHelper": "المكان الذي تُكتب فيه ملفات JSON للغات.",
@@ -8501,7 +9260,8 @@
         "restartButton": "إعادة التشغيل",
         "restartOnboardingDescription": "يعرض معالج الإعداد مرة أخرى.",
         "restartOnboardingTitle": "إعادة بدء الإعداد التعريفي",
-        "title": "الصيانة"
+        "title": "الصيانة",
+        "insufficientRole": "[TODO] You need the admin or developer role to run the bootstrap. Switch to an admin account and try again."
       },
       "rerunConfirm": {
         "accept": "إعادة التشغيل",
@@ -8582,7 +9342,15 @@
       "reviewEyebrow": "الترجمة والمراجعة",
       "saveFailed": "فشل الحفظ",
       "targetLabelReview": "{lang} (مسودة الذكاء الاصطناعي)",
-      "unknownError": "غير معروف"
+      "unknownError": "غير معروف",
+      "flashcardsTitle": "البطاقات",
+      "subtitleFill": "تعبئة سريعة للترجمات الناقصة واحدة تلو الأخرى.",
+      "subtitleReview": "مراجعة سريعة للترجمات الحالية واحدة تلو الأخرى.",
+      "modeFill": "تعبئة",
+      "modeReview": "مراجعة",
+      "modeToggleAria": "وضع البطاقات",
+      "railMissing": "ناقص في {lang}",
+      "railReview": "قائمة المراجعة"
     },
     "review": {
       "title": "[TODO] Translate & review",
@@ -8716,6 +9484,31 @@
       "valueTooLong": "[TODO] Value exceeds the recommended length.",
       "icuPlaceholdersMismatch": "[TODO] ICU placeholders do not match the base language.",
       "tagsMaxExceeded": "[TODO] Maximum {max} tags allowed."
+    },
+    "config": {
+      "title": "الإعدادات",
+      "subtitle": "اللغات وإعدادات الوحدة.",
+      "subtabs": {
+        "languages": "اللغات",
+        "settings": "الإعدادات"
+      },
+      "aria": {
+        "subtabList": "الإعدادات"
+      }
+    },
+    "flashcardsPicker": {
+      "title": "البطاقات",
+      "subtitle": "اختر لغة لملء الترجمات الناقصة أو مراجعة مسودات الذكاء الاصطناعي كبطاقات.",
+      "fill": "ملء الناقص",
+      "review": "مراجعة الذكاء",
+      "empty": "لا توجد لغات قابلة للترجمة بعد. أضف لغة غير أساسية من الإعدادات ← اللغات لاستخدام البطاقات.",
+      "chooseLanguage": "اختر لغة"
+    },
+    "header": {
+      "breadcrumbRoot": "Gallium",
+      "breadcrumbCurrent": "الترجمات",
+      "title": "مدير الترجمة",
+      "subtitle": "أنشئ وراجع وانشر كل نص يظهر للمستخدم في Gallium-10."
     }
   },
   "offline": {
@@ -8768,7 +9561,13 @@
       "installButton": "تثبيت",
       "dismiss": "ليس الآن",
       "iosTitle": "إضافة إلى الشاشة الرئيسية",
-      "iosInstructions": "اضغط على زر المشاركة ثم اختر \"إضافة إلى الشاشة الرئيسية\"."
+      "iosInstructions": "اضغط على زر المشاركة ثم اختر \"إضافة إلى الشاشة الرئيسية\".",
+      "rememberLabel": "تذكيري خلال:",
+      "remember": {
+        "tomorrow": "يوم واحد",
+        "nextWeek": "7 أيام",
+        "never": "أبدًا"
+      }
     },
     "modeBanner": {
       "title": "أنت تستخدم Gallium كتطبيق",
@@ -8963,6 +9762,272 @@
         "clearCancel": "[TODO] Cancel",
         "clearYes": "[TODO] Yes, delete everything"
       }
+    }
+  },
+  "consent": {
+    "metaTitle": "[TODO] Consents",
+    "breadcrumb": "[TODO] Consents",
+    "title": "[TODO] Consents",
+    "subtitle": "[TODO] Manage versioned, multi-language consent agreements for staff and subjects. One agreement is active per audience at a time.",
+    "never": "[TODO] Never",
+    "default": "[TODO] Default",
+    "audience": {
+      "staff": "[TODO] Staff",
+      "subjects": "[TODO] Subjects"
+    },
+    "status": {
+      "active": "[TODO] Active",
+      "expired": "[TODO] Expired",
+      "draft": "[TODO] Draft",
+      "inactive": "[TODO] Inactive",
+      "pending": "[TODO] Pending"
+    },
+    "chain": {
+      "current": "[TODO] current",
+      "superseded": "[TODO] superseded"
+    },
+    "columns": {
+      "version": "[TODO] Version",
+      "languages": "[TODO] Languages",
+      "acceptances": "[TODO] Acceptances",
+      "status": "[TODO] Status",
+      "expires": "[TODO] Expires",
+      "created": "[TODO] Created",
+      "actions": "[TODO] Actions"
+    },
+    "actions": {
+      "new": "[TODO] New",
+      "newAgreement": "[TODO] New agreement",
+      "manage": "[TODO] Manage",
+      "activate": "[TODO] Activate",
+      "deactivate": "[TODO] Deactivate",
+      "bumpVersion": "[TODO] Bump version",
+      "exportAcceptances": "[TODO] Export acceptances",
+      "exportCSV": "[TODO] Export CSV",
+      "previewSubject": "[TODO] Preview as subject",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "confirm": "[TODO] Confirm",
+      "done": "[TODO] Done",
+      "back": "[TODO] Back",
+      "continue": "[TODO] Continue",
+      "clear": "[TODO] Clear",
+      "clearSearch": "[TODO] Clear search",
+      "clearFilters": "[TODO] Clear filters",
+      "remove": "[TODO] Remove"
+    },
+    "stats": {
+      "activeAgreement": "[TODO] Active agreement",
+      "totalVersions": "[TODO] Total versions",
+      "recordedAcceptances": "[TODO] Recorded acceptances",
+      "expires": "[TODO] Expires {date}",
+      "neverExpires": "[TODO] Never expires",
+      "noneActive": "[TODO] None active",
+      "acrossChain": "[TODO] Across the version chain",
+      "allVersions": "[TODO] All versions, this audience"
+    },
+    "list": {
+      "searchPlaceholder": "[TODO] Search by version…",
+      "noLangs": "[TODO] — none —",
+      "langCount": "[TODO] {count} langs",
+      "emptyTitle": "[TODO] No {audience} agreements yet",
+      "emptySub": "[TODO] Create your first {audience} consent agreement. You'll add a version, write the content, translate it, then activate.",
+      "emptySearchTitle": "[TODO] No matching agreements",
+      "emptySearchSub": "[TODO] No {audience} agreement matches “{query}”.",
+      "agreementCount": "[TODO] {count} agreements",
+      "sortNote": "[TODO] Rows are sorted with the active version first."
+    },
+    "detail": {
+      "createdBy": "[TODO] Created {date} by {name}",
+      "versionChain": "[TODO] Version chain",
+      "tabTranslations": "[TODO] Translations",
+      "tabAcceptances": "[TODO] Acceptances",
+      "tabPending": "[TODO] Pending",
+      "translationsToolbar": "[TODO] {count} languages · subjects choose their language when accepting",
+      "addTranslation": "[TODO] Add translation",
+      "editTranslation": "[TODO] Edit translation",
+      "saveTranslation": "[TODO] Save translation",
+      "deleteTranslation": "[TODO] Delete translation",
+      "backToList": "[TODO] Back to list",
+      "makeDefault": "[TODO] Make default",
+      "noTranslationsTitle": "[TODO] No translations yet",
+      "noTranslationsSub": "[TODO] Add at least one translation before this agreement can be activated. You can write it yourself or generate a draft with AI.",
+      "previewTitle": "[TODO] Preview",
+      "previewMsg": "[TODO] Opens the subject-facing acceptance view."
+    },
+    "acceptances": {
+      "searchPlaceholder": "[TODO] Search subject or ID…",
+      "allSubjects": "[TODO] All subjects",
+      "staffUser": "[TODO] Staff (user)",
+      "beneficiary": "[TODO] Beneficiary",
+      "from": "[TODO] From",
+      "to": "[TODO] To",
+      "subject": "[TODO] Subject",
+      "type": "[TODO] Type",
+      "accepted": "[TODO] Accepted",
+      "ip": "[TODO] IP address",
+      "count": "[TODO] {count} acceptances",
+      "filtered": "[TODO] (filtered)",
+      "emptyTitle": "[TODO] No acceptances yet",
+      "emptySub": "[TODO] When subjects accept this agreement, their records appear here with timestamp and IP for audit.",
+      "emptyFilteredTitle": "[TODO] No matching acceptances",
+      "emptyFilteredSub": "[TODO] Try widening your filters or clearing the search."
+    },
+    "pending": {
+      "inactiveInfo": "[TODO] Pending tracking applies to the active agreement. Activate this version to see who still needs to accept it.",
+      "upToDateTitle": "[TODO] Everyone is up to date",
+      "upToDateSub": "[TODO] All {audience} have accepted the current agreement.",
+      "toolbar": "[TODO] {count} {audience} haven't accepted {version} yet",
+      "note": "[TODO] They're prompted on their next sign-in or interaction — no emails are sent.",
+      "staffMember": "[TODO] Staff member",
+      "beneficiary": "[TODO] Beneficiary",
+      "role": "[TODO] Role",
+      "office": "[TODO] Office",
+      "email": "[TODO] Email",
+      "id": "[TODO] ID"
+    },
+    "editor": {
+      "language": "[TODO] Language",
+      "defaultLanguage": "[TODO] Default language",
+      "title": "[TODO] Title",
+      "titlePlaceholder": "[TODO] e.g. Consent to Process Personal Data",
+      "placeholder": "[TODO] Start writing the consent text, or use AI Draft to generate it…",
+      "wordCount": "[TODO] {count} words · rendered as HTML",
+      "subjectsSee": "[TODO] Subjects see this when accepting",
+      "bold": "[TODO] Bold",
+      "italic": "[TODO] Italic",
+      "paragraph": "[TODO] Paragraph",
+      "bulletList": "[TODO] Bulleted list",
+      "numberList": "[TODO] Numbered list",
+      "link": "[TODO] Insert link",
+      "clear": "[TODO] Clear formatting"
+    },
+    "wizard": {
+      "metaTitle": "[TODO] New consent agreement",
+      "newAgreement": "[TODO] New agreement",
+      "subtitle": "[TODO] Create a versioned agreement, write and translate its content, then activate it.",
+      "step": "[TODO] Step {n}",
+      "stepDetails": "[TODO] Details",
+      "stepTranslation": "[TODO] Translation",
+      "stepReview": "[TODO] Review & Activate",
+      "audience": "[TODO] Audience",
+      "audienceHint": "[TODO] Staff agreements gate dashboard access; subject agreements are accepted by beneficiaries.",
+      "versionId": "[TODO] Version identifier",
+      "versionHint": "[TODO] A human-readable label, e.g. “subject-3.1”.",
+      "expiry": "[TODO] Expiry",
+      "expiryDate": "[TODO] Expiry date",
+      "neverExpires": "[TODO] Never expires",
+      "autoDeactivates": "[TODO] Auto-deactivates on:",
+      "createInfo": "[TODO] The agreement is created as inactive with no translations. You'll add content in the next step, and it can only be activated once it has at least one translation.",
+      "defaultTranslation": "[TODO] Default translation",
+      "defaultTranslationHint": "[TODO] Write the primary version, then use AI Translate to generate the other languages — the source stays as-is.",
+      "defaultLangTag": "[TODO] Default · {lang}",
+      "aiTranslations": "[TODO] AI-generated translations",
+      "includedOnCreate": "[TODO] Included when you create the agreement",
+      "reviewActivate": "[TODO] Review & activate",
+      "contentPreview": "[TODO] Content preview",
+      "activateImmediately": "[TODO] Activate immediately",
+      "activateOn": "[TODO] This will become the active {audience} agreement and deactivate any other active {audience} version.",
+      "activateOff": "[TODO] The agreement will be saved as inactive. You can activate it later from its detail page.",
+      "createActivate": "[TODO] Create & activate",
+      "createAgreement": "[TODO] Create agreement",
+      "errVersionRequired": "[TODO] A version identifier is required.",
+      "errVersionPattern": "[TODO] Use letters, numbers, dots or dashes only.",
+      "errExpiryRequired": "[TODO] Pick an expiry date or turn off expiry.",
+      "errTitleRequired": "[TODO] A title is required.",
+      "errContentRequired": "[TODO] Add the consent content (at least a short paragraph)."
+    },
+    "ai": {
+      "assist": "[TODO] AI assist",
+      "draft": "[TODO] Draft",
+      "improve": "[TODO] Improve",
+      "audit": "[TODO] Audit GDPR",
+      "translate": "[TODO] Translate",
+      "poweredBy": "[TODO] Powered by Gallium AI · GDPR-tuned",
+      "working": "[TODO] Working…",
+      "generate": "[TODO] Generate draft",
+      "discard": "[TODO] Discard",
+      "keepOriginal": "[TODO] Keep original",
+      "applyToEditor": "[TODO] Apply to editor",
+      "applyImprovements": "[TODO] Apply improvements",
+      "draftApplied": "[TODO] Draft applied",
+      "improveApplied": "[TODO] Improvements applied",
+      "rerun": "[TODO] Re-run audit",
+      "draftTitle": "[TODO] AI Draft",
+      "draftSub": "[TODO] Generate a first draft from a short brief",
+      "draftThinking": "[TODO] Drafting your consent agreement…",
+      "draftPromptLabel": "[TODO] Describe the agreement you need",
+      "draftPromptPlaceholder": "[TODO] e.g. Consent for beneficiaries to receive SMS appointment reminders and to store contact details for 24 months…",
+      "outputLanguage": "[TODO] Output language: {lang}",
+      "improveTitle": "[TODO] AI Improve",
+      "improveSub": "[TODO] Suggested wording improvements",
+      "improveThinking": "[TODO] Reviewing wording for clarity & precision…",
+      "original": "[TODO] Original",
+      "improved": "[TODO] Improved",
+      "whatChanged": "[TODO] What changed",
+      "generatedDraft": "[TODO] Generated draft",
+      "auditTitle": "[TODO] GDPR Compliance Audit",
+      "auditSub": "[TODO] Checklist against core GDPR requirements",
+      "auditThinking": "[TODO] Auditing against the GDPR checklist…",
+      "compliant": "[TODO] Largely compliant",
+      "needsAttention": "[TODO] Needs attention",
+      "auditSummary": "[TODO] {issues} issue(s) found. Review the items below before activating.",
+      "issue": "[TODO] Issue",
+      "suggestion": "[TODO] Suggestion",
+      "allGood": "[TODO] No issues found.",
+      "guidanceOnly": "[TODO] This automated check is guidance only and does not constitute legal advice.",
+      "translateTitle": "[TODO] AI Translate",
+      "translateSub": "[TODO] Translate while preserving legal meaning",
+      "translateThinking": "[TODO] Translating and preserving legal meaning…",
+      "translateInfo": "[TODO] Source: {lang} is kept untouched. Pick the languages to generate — each becomes its own translation. Legal meaning is preserved.",
+      "translatePick": "[TODO] Select one or more target languages",
+      "selectAll": "[TODO] Select all",
+      "clearAll": "[TODO] Clear all",
+      "translateTo": "[TODO] Translate to {count} language(s)",
+      "addTranslations": "[TODO] Add {count} translation(s)",
+      "translationsAdded": "[TODO] Added {count} translation(s).",
+      "translationsGenerated": "[TODO] {count} translation(s) generated",
+      "meaningPreserved": "[TODO] Legal meaning preserved · source kept",
+      "failedTitle": "[TODO] AI request failed",
+      "failedMsg": "[TODO] Something went wrong. Please try again."
+    },
+    "gate": {
+      "kicker": "[TODO] Before you continue",
+      "required": "[TODO] Required to continue",
+      "accept": "[TODO] I accept the terms",
+      "decline": "[TODO] Decline & sign out",
+      "acceptFailed": "[TODO] Could not record your acceptance. Please try again.",
+      "recordedTitle": "[TODO] Consent recorded",
+      "recordedSub": "[TODO] Thanks — you accepted {version}. You now have access to the dashboard.",
+      "continue": "[TODO] Continue to dashboard",
+      "lockNote": "[TODO] Your acceptance is logged with date & IP for compliance."
+    },
+    "confirm": {
+      "activateTitle": "[TODO] Activate {version}?",
+      "activateMsg": "[TODO] This becomes the active {audience} agreement and deactivates any other active {audience} version.",
+      "deactivateTitle": "[TODO] Deactivate {version}?",
+      "deactivateMsg": "[TODO] No agreement will be active for {audience} until you activate another version. New acceptances will be blocked.",
+      "deleteTranslationTitle": "[TODO] Delete the {lang} translation?",
+      "deleteTranslationMsg": "[TODO] Subjects who accepted in this language keep their records. New acceptances in this language will no longer be possible."
+    },
+    "toast": {
+      "activated": "[TODO] Activated",
+      "deactivated": "[TODO] Deactivated",
+      "actionFailed": "[TODO] Action failed",
+      "cannotActivate": "[TODO] Cannot activate",
+      "cannotActivateMsg": "[TODO] Add at least one translation before activating this agreement.",
+      "versionCreated": "[TODO] New version created",
+      "created": "[TODO] Agreement created",
+      "createdActivated": "[TODO] Agreement created & activated",
+      "createFailed": "[TODO] Could not create the agreement",
+      "translationAdded": "[TODO] Translation added",
+      "translationSaved": "[TODO] Translation saved",
+      "translationDeleted": "[TODO] Translation deleted",
+      "defaultUpdated": "[TODO] Default updated",
+      "duplicateLang": "[TODO] Duplicate language",
+      "duplicateLangMsg": "[TODO] This language already exists.",
+      "exportReady": "[TODO] Export ready"
     }
   }
 }

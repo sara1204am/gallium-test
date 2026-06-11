@@ -88,7 +88,7 @@ export async function completeWelcome(): Promise<{ ok: boolean }> {
 }
 
 export async function acceptStaffConsent(): Promise<{ ok: boolean }> {
-  return authedCall('/api/user/consent/staff', { method: 'POST' });
+  return authedCall('/api/user/consent/accept', { method: 'POST' });
 }
 
 export async function uploadProfilePhoto(file: File): Promise<{ profileImage: string }> {

@@ -35,13 +35,13 @@ const MESSAGES_DIR = join(__dirname, '../messages');
 // Pretty-name + flag emoji lookup for known locale codes. Unknown codes fall
 // back to `{ name: code.toUpperCase(), flag: null }`.
 const LANG_META: Record<string, { name: string; flag: string }> = {
-  en: { name: 'English',    flag: '🇬🇧' },
-  es: { name: 'Spanish',    flag: '🇪🇸' },
-  fr: { name: 'French',     flag: '🇫🇷' },
-  de: { name: 'German',     flag: '🇩🇪' },
-  it: { name: 'Italian',    flag: '🇮🇹' },
+  en: { name: 'English', flag: '🇬🇧' },
+  es: { name: 'Spanish', flag: '🇪🇸' },
+  fr: { name: 'French', flag: '🇫🇷' },
+  de: { name: 'German', flag: '🇩🇪' },
+  it: { name: 'Italian', flag: '🇮🇹' },
   pt: { name: 'Portuguese', flag: '🇵🇹' },
-  ar: { name: 'Arabic',     flag: '🇸🇦' },
+  ar: { name: 'Arabic', flag: '🇸🇦' },
 };
 
 function keyPathToCode(keyPath: string): string {
@@ -87,9 +87,7 @@ async function main(): Promise<void> {
   }
 
   const langCodes = Object.keys(perLang);
-  console.log(
-    `→ ${langCodes.length} locale(s), ${allKeyPaths.size} unique key(s) total`,
-  );
+  console.log(`→ ${langCodes.length} locale(s), ${allKeyPaths.size} unique key(s) total`);
 
   await prisma.$transaction(
     async (tx) => {
@@ -121,7 +119,6 @@ async function main(): Promise<void> {
             id: randomUUID(),
             keyPath,
             code: keyPathToCode(keyPath),
-            isShared: false,
             isOrphaned: false,
           },
           select: { id: true },

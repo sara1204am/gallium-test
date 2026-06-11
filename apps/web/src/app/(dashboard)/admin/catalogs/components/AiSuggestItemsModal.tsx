@@ -3,7 +3,7 @@
 import type React from 'react';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import { InputNumber } from 'primereact/inputnumber';
@@ -171,7 +171,7 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={() => { if (!busy) onClose(); }}
       header={
@@ -182,7 +182,6 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
       }
       style={{ width: 640, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={footer}
     >
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', marginBottom: 14 }}>
@@ -306,6 +305,6 @@ export function AiSuggestItemsModal(props: AiSuggestItemsModalProps): React.Reac
           {error}
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

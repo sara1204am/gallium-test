@@ -10,7 +10,7 @@ import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { FormPageShell } from '@/components/modal/FormPageShell';
-import { BeneficiaryForm } from '@/components/beneficiaries/BeneficiaryForm';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
 
 function NewBeneficiaryContent() {
   const t = useTranslations('beneficiaries');
@@ -30,7 +30,7 @@ function NewBeneficiaryContent() {
       title={t('form.createTitle')}
     >
       {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="create" prefill={prefill} onDone={onDone} onDirtyChange={onDirtyChange} />
+        <BeneficiaryFormEngine mode="create" prefill={prefill} onDone={onDone} onDirtyChange={onDirtyChange} />
       )}
     </FormPageShell>
   );

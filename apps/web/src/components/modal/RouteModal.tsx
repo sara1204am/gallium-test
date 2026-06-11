@@ -22,9 +22,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
 import { ConfirmDialog } from 'primereact/confirmdialog';
 import { Button } from 'primereact/button';
+import { AppDialog } from '@/components/ui/AppDialog';
 import type { RouteModalProps, RouteModalSize } from '@ga10/shared';
 
 /** Pixel width per size preset. `fullscreen` is handled via `maximized`. */
@@ -59,7 +59,7 @@ function useIsMobile(): boolean {
  * Shared modal shell wrapping an intercepted add/edit form route.
  *
  */
-export function RouteModal({ titleKey, size = 'md', children, isDirty = false }: RouteModalProps) {
+export function RouteModal({ titleKey, size = 'md', children, isDirty = false, footer }: RouteModalProps) {
   const router = useRouter();
   const t = useTranslations();
   const isMobile = useIsMobile();
@@ -101,18 +101,14 @@ export function RouteModal({ titleKey, size = 'md', children, isDirty = false }:
 
   return (
     <>
-      <Dialog
+      <AppDialog
         visible
         onHide={requestClose}
         header={t(titleKey)}
-        modal
-        draggable={false}
-        resizable={false}
-        // Scrim click and ESC route through `onHide` → `requestClose`, so the
-        // dirty-guard applies to every close path.
         dismissableMask
         closeOnEscape
         maximized={fullscreen}
+        footer={footer}
         style={fullscreen ? undefined : { width: SIZE_WIDTHS[size], maxWidth: '95vw' }}
         contentClassName="route-modal__content"
         // a11y: PrimeReact `Dialog` applies a focus trap + `role="dialog"`;
@@ -126,7 +122,7 @@ export function RouteModal({ titleKey, size = 'md', children, isDirty = false }:
         }}
       >
         {children}
-      </Dialog>
+      </AppDialog>
 
       {/* Dirty-guard — discard-changes confirm, reusing the DeleteConfirmDialog
           pattern (PrimeReact ConfirmDialog with an explicit footer). */}
@@ -136,6 +132,7 @@ export function RouteModal({ titleKey, size = 'md', children, isDirty = false }:
         icon="pi pi-exclamation-triangle"
         header={t('modal.discard.title')}
         message={t('modal.discard.message')}
+        pt={{ root: { className: 'g-confirm' } }}
         footer={
           <div className="flex justify-end gap-2">
             <Button

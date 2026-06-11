@@ -28,14 +28,15 @@
 // back to the project's active component); `?service=<id>` pre-selects a service
 // in the combobox. Both are honored on mount.
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { Dropdown } from 'primereact/dropdown';
 import type { WorkbenchForm } from '@ga10/shared';
+import { Flag } from '@/components/Flag';
+import { useToast } from '@/context/ToastContext';
 import {
   useWorkbenchForms,
   useServices,
@@ -58,7 +59,7 @@ const SERVICE_UNASSIGNED = '__unassigned__';
 
 export function Workbench() {
   const t = useTranslations('formEngine.workbench');
-  const toastRef = useRef<Toast>(null);
+  const toast = useToast();
   const searchParams = useSearchParams();
 
   const componentParam = searchParams.get('component');
@@ -80,31 +81,15 @@ export function Workbench() {
   // the workbench-forms query so detected metadata / status reconcile.
   const { progressById } = useWorkbenchIngestProgress({
     onAnalyzeDone: (e) =>
-      toastRef.current?.show({
-        severity: 'success',
-        detail: t('analyzeDone', { fieldCount: e.fieldCount }),
-        life: 4000,
-      }),
+      toast.success('', t('analyzeDone', { fieldCount: e.fieldCount })),
     onAnalyzeError: (e) =>
-      toastRef.current?.show({
-        severity: 'error',
-        detail: t('analyzeFailed', { error: e.error }),
-        life: 5000,
-      }),
+      toast.error('', t('analyzeFailed', { error: e.error })),
     onTranslateDone: (e) =>
-      toastRef.current?.show({
-        severity: 'success',
-        detail: t('translateDone', {
-          languages: e.translatedLanguages.join(', ').toUpperCase(),
-        }),
-        life: 4000,
-      }),
+      toast.success('', t('translateDone', {
+        languages: e.translatedLanguages.map((c) => c.toUpperCase()).join(', '),
+      })),
     onTranslateError: (e) =>
-      toastRef.current?.show({
-        severity: 'error',
-        detail: t('translateFailed', { error: e.error }),
-        life: 5000,
-      }),
+      toast.error('', t('translateFailed', { error: e.error })),
   });
 
   // Combobox selection — defaults to the `?service` param, else "All forms".
@@ -160,18 +145,13 @@ export function Workbench() {
         deleteForm.mutate(form.id, {
           onSuccess: () => {
             if (selectedId === form.id) setSelectedId(null);
-            toastRef.current?.show({
-              severity: 'success',
-              detail: t('deleteSuccess'),
-              life: 3000,
-            });
+            toast.success('', t('deleteSuccess'));
           },
           onError: (err) => {
-            toastRef.current?.show({
-              severity: 'error',
-              detail: err instanceof Error ? err.message : t('deleteError'),
-              life: 4000,
-            });
+            toast.error(
+              '',
+              err instanceof Error ? err.message : t('deleteError'),
+            );
           },
         });
       },
@@ -212,8 +192,9 @@ export function Workbench() {
 
   return (
     <div className="fe-wb">
-      <Toast ref={toastRef} position="top-right" />
-      <ConfirmDialog />
+      {/* Local Toast ref removed: useToast() drives the global PrimeReact
+          toast container mounted in apps/web/src/components/Providers.tsx. */}
+      <ConfirmDialog pt={{ root: { className: "g-confirm" } }} />
 
       <div className="fe-wb-toolbar">
         <div className="fe-wb-toolbar-service">
@@ -264,13 +245,7 @@ export function Workbench() {
       {showUpload && (
         <UploadDropzone
           onUploaded={handleUploaded}
-          onError={(message) =>
-            toastRef.current?.show({
-              severity: 'error',
-              detail: message,
-              life: 4000,
-            })
-          }
+          onError={(message) => toast.error('', message)}
         />
       )}
 
@@ -310,13 +285,11 @@ export function Workbench() {
         visible={showBlankDialog}
         onHide={() => setShowBlankDialog(false)}
         componentId={componentId ?? null}
-        toastRef={toastRef}
       />
       <WorkbenchTemplateModal
         visible={showTemplateModal}
         onHide={() => setShowTemplateModal(false)}
         componentId={componentId ?? null}
-        toastRef={toastRef}
       />
     </div>
   );

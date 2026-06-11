@@ -332,8 +332,8 @@ describe('AlertListClient — bulk selection', () => {
     await user.click(within(bulkBar).getByRole('button', { name: /^delete$/i }));
 
     // Exactly one confirm dialog renders (single shared ConfirmDialog).
-    const confirmDialog = await screen.findByRole('alertdialog');
-    expect(container.querySelectorAll('.g-confirm')).toHaveLength(1);
+    const confirmDialog = await screen.findByRole('dialog');
+    expect(document.querySelectorAll('.g-confirm')).toHaveLength(1);
 
     // The mutation only fires once the confirm's Delete button is clicked.
     expect(api.bulkDeleteAlerts).not.toHaveBeenCalled();

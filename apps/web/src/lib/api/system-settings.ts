@@ -26,22 +26,16 @@ export interface AdminLogin {
   solidColor: string;
   overlayText: string;
   imageUrls: string[];
-}
-export interface AdminConsent {
-  cardBg: string;
-  cardFg: string;
-  accentColor: string;
-  borderColor: string;
-  fontFamily: string;
-  showLogo: boolean;
-  bannerUrl: string | null;
+  showPasskey: boolean;
+  showForgot: boolean;
+  showRemember: boolean;
+  showBeneficiary: boolean;
 }
 export interface AdminAllSettings {
   themes: AdminThemes;
   language: AdminLanguage;
   branding: AdminBranding;
   login: AdminLogin;
-  consent: AdminConsent;
 }
 
 export async function fetchAllSettings(): Promise<AdminAllSettings> {
@@ -49,7 +43,7 @@ export async function fetchAllSettings(): Promise<AdminAllSettings> {
 }
 
 export async function putSection<T>(
-  section: 'themes' | 'language' | 'branding' | 'login' | 'consent',
+  section: 'themes' | 'language' | 'branding' | 'login',
   body: unknown,
 ): Promise<T> {
   return call<T>(`/api/admin/system-settings/${section}`, {

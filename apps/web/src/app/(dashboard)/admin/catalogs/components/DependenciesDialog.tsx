@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import type { CatalogRow } from './types';
@@ -48,7 +48,7 @@ export function DependenciesDialog(props: DependenciesDialogProps): ReactElement
   }
 
   return (
-    <Dialog
+    <AppDialog
       visible={open}
       onHide={onClose}
       header={
@@ -59,7 +59,6 @@ export function DependenciesDialog(props: DependenciesDialogProps): ReactElement
       }
       style={{ width: 520, maxWidth: '95vw' }}
       modal
-      draggable={false}
       footer={
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button
@@ -115,6 +114,6 @@ export function DependenciesDialog(props: DependenciesDialogProps): ReactElement
           />
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }

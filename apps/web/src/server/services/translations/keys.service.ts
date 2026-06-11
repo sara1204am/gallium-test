@@ -41,9 +41,17 @@ export interface UpsertKeyInput {
   keyPath: string;
   code?: string;
   description?: string | null;
-  isShared?: boolean;
-  groupId?: string | null;
   values: Record<string /* lang code */, KeyValuePayload>;
+}
+
+export interface UpdateKeyOptions {
+  /**
+   * Optimistic-lock token: the `updatedAt` the client last observed (ISO-8601
+   * string or Date). When provided, the update aborts with a 409 if the row's
+   * current `updatedAt` differs (concurrent edit). Omit for backward-compatible
+   * last-write-wins behavior.
+   */
+  expectedUpdatedAt?: string | Date | null;
 }
 
 export interface ApiKeyValue {
@@ -61,9 +69,7 @@ export interface ApiKey {
   namespace: string;
   description: string | null;
   status: KeyStatusLabel;
-  isShared: boolean;
   isOrphaned: boolean;
-  sharedGroup: string | null;
   values: Record<string, ApiKeyValue>;
 }
 
@@ -106,21 +112,7 @@ export class KeysService {
     const langCodes = (await languagesRepo.list(this.ctx.prisma))
       .filter((l) => l.isActive)
       .map((l) => l.code);
-    const mapped = rows.map((row) =>
-      toApiKey(
-        row,
-        row.values.map((v) => ({
-          value: v.value,
-          status: v.status,
-          isAiGenerated: v.isAiGenerated,
-          aiConfidence: v.aiConfidence,
-          needsReview: v.needsReview,
-          languageCode: v.language.code,
-        })),
-        row.group?.name ?? null,
-        langCodes,
-      ),
-    );
+    const mapped = rows.map((row) => toApiKey(row, mapRowValues(row.values), langCodes));
     // Client-side `status` filter applies after we computed the label.
     const filtered =
       params.status && params.status !== 'all'
@@ -135,19 +127,7 @@ export class KeysService {
     const langCodes = (await languagesRepo.list(this.ctx.prisma))
       .filter((l) => l.isActive)
       .map((l) => l.code);
-    return toApiKey(
-      row,
-      row.values.map((v) => ({
-        value: v.value,
-        status: v.status,
-        isAiGenerated: v.isAiGenerated,
-        aiConfidence: v.aiConfidence,
-        needsReview: v.needsReview,
-        languageCode: v.language.code,
-      })),
-      row.group?.name ?? null,
-      langCodes,
-    );
+    return toApiKey(row, mapRowValues(row.values), langCodes);
   }
 
   async checkUnique(params: { keyPath?: string; code?: string; excludeId?: string }) {
@@ -178,8 +158,6 @@ export class KeysService {
         keyPath: input.keyPath,
         code,
         description: input.description ?? null,
-        isShared: input.isShared ?? false,
-        groupId: input.groupId ?? null,
         isOrphaned: false,
       });
       for (const [code, payload] of Object.entries(input.values)) {
@@ -217,7 +195,11 @@ export class KeysService {
     });
   }
 
-  async update(id: string, input: Partial<UpsertKeyInput>): Promise<ApiKey> {
+  async update(
+    id: string,
+    input: Partial<UpsertKeyInput>,
+    options: UpdateKeyOptions = {},
+  ): Promise<ApiKey> {
     const existing = await keysRepo.getById(this.ctx.prisma, id);
     if (!existing) throw new NotFoundError('translation_key_not_found');
 
@@ -238,12 +220,23 @@ export class KeysService {
     if (input.values) await this.assertBaseValuePresent(input.values);
 
     return this.ctx.prisma.$transaction(async (tx) => {
+      // Optimistic lock: re-read inside the transaction and compare the
+      // `updatedAt` the client last saw. Rejects concurrent edits with a 409.
+      if (options.expectedUpdatedAt != null) {
+        const current = await tx.translation_key.findUnique({
+          where: { id },
+          select: { updatedAt: true },
+        });
+        if (!current) throw new NotFoundError('translation_key_not_found');
+        const expected = new Date(options.expectedUpdatedAt).getTime();
+        if (Number.isNaN(expected) || current.updatedAt.getTime() !== expected) {
+          throw new ConflictError('stale_update');
+        }
+      }
       const updateData: Parameters<typeof keysRepo.update>[2] = {};
       if (input.keyPath !== undefined) updateData.keyPath = input.keyPath;
       if (input.code !== undefined) updateData.code = input.code;
       if (input.description !== undefined) updateData.description = input.description;
-      if (input.isShared !== undefined) updateData.isShared = input.isShared;
-      if (input.groupId !== undefined) updateData.groupId = input.groupId;
       if (Object.keys(updateData).length > 0) {
         await keysRepo.update(tx, id, updateData);
       }
@@ -314,7 +307,10 @@ export class KeysService {
           metadata: { code: k.code },
         });
       }
-      await keysRepo.removeMany(tx, found.map((k) => k.id));
+      await keysRepo.removeMany(
+        tx,
+        found.map((k) => k.id),
+      );
     });
     return { deleted: found.length };
   }
@@ -336,9 +332,7 @@ export class KeysService {
     if (byCode) throw new ConflictError('code_taken');
   }
 
-  private async assertBaseValuePresent(
-    values: Record<string, KeyValuePayload>,
-  ): Promise<void> {
+  private async assertBaseValuePresent(values: Record<string, KeyValuePayload>): Promise<void> {
     const baseLang = await this.ctx.prisma.translation_language.findFirst({
       where: { isBase: true },
     });
@@ -358,18 +352,45 @@ export class KeysService {
     if (!row) throw new NotFoundError('translation_key_not_found');
     return toApiKey(
       row,
-      row.values.map((v) => ({
-        value: v.value,
-        status: v.status,
-        isAiGenerated: v.isAiGenerated,
-        aiConfidence: v.aiConfidence,
-        needsReview: v.needsReview,
-        languageCode: v.language.code,
-      })),
-      row.group?.name ?? null,
+      mapRowValues(row.values),
       langs.filter((l) => l.isActive).map((l) => l.code),
     );
   }
+}
+
+/** Internal shape `toApiKey` consumes for each value. */
+interface MappedValue {
+  value: string;
+  status: 'DRAFT' | 'PUBLISHED';
+  isAiGenerated: boolean;
+  aiConfidence: number | null;
+  needsReview: boolean;
+  languageCode: string;
+}
+
+/**
+ * Flatten a Prisma `translation_value[]` row (with its `language` relation)
+ * into the value shape `toApiKey` expects. Single source for `list`,
+ * `getById`, and `getByIdTx`.
+ */
+function mapRowValues(
+  values: Array<{
+    value: string;
+    status: 'DRAFT' | 'PUBLISHED';
+    isAiGenerated: boolean;
+    aiConfidence: number | null;
+    needsReview: boolean;
+    language: { code: string };
+  }>,
+): MappedValue[] {
+  return values.map((v) => ({
+    value: v.value,
+    status: v.status,
+    isAiGenerated: v.isAiGenerated,
+    aiConfidence: v.aiConfidence,
+    needsReview: v.needsReview,
+    languageCode: v.language.code,
+  }));
 }
 
 function toApiKey(
@@ -378,7 +399,6 @@ function toApiKey(
     keyPath: string;
     code: string;
     description: string | null;
-    isShared: boolean;
     isOrphaned: boolean;
   },
   values: Array<{
@@ -389,7 +409,6 @@ function toApiKey(
     needsReview: boolean;
     languageCode: string;
   }>,
-  sharedGroup: string | null,
   activeLangCodes: string[],
 ): ApiKey {
   const valuesMap: Record<string, ApiKeyValue> = {};
@@ -409,9 +428,7 @@ function toApiKey(
     namespace: namespaceOf(row.keyPath),
     description: row.description,
     status: computeKeyStatus(values, activeLangCodes, row.isOrphaned),
-    isShared: row.isShared,
     isOrphaned: row.isOrphaned,
-    sharedGroup,
     values: valuesMap,
   };
 }

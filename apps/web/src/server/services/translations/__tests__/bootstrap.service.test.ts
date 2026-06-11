@@ -26,7 +26,6 @@ function makePrismaMock(opts: { bootstrapCompleted: boolean }) {
   // Track every tx call so we can assert ordering.
   const txCalls: string[] = [];
   const txMock = {
-    glossary_translation: { deleteMany: vi.fn(async () => txCalls.push('glossary_translation.deleteMany')) },
     translation_change: {
       deleteMany: vi.fn(async () => txCalls.push('translation_change.deleteMany')),
       createMany: vi.fn(async () => txCalls.push('translation_change.createMany')),
@@ -56,8 +55,12 @@ function makePrismaMock(opts: { bootstrapCompleted: boolean }) {
         return { id: data.id };
       }),
     },
-    translation_notification: { create: vi.fn(async () => txCalls.push('translation_notification.create')) },
-    translation_module_settings: { update: vi.fn(async () => txCalls.push('translation_module_settings.update')) },
+    translation_notification: {
+      create: vi.fn(async () => txCalls.push('translation_notification.create')),
+    },
+    translation_module_settings: {
+      update: vi.fn(async () => txCalls.push('translation_module_settings.update')),
+    },
   };
 
   const prisma = {
@@ -125,7 +128,9 @@ describe('runBootstrap — idempotency', () => {
     const { prisma } = makePrismaMock({ bootstrapCompleted: false });
     vi.mocked(prisma.translation_module_settings.findUnique).mockResolvedValueOnce(null);
     const dir = makeMessagesDir();
-    await expect(runBootstrap(prisma, { messagesDir: dir })).rejects.toThrow(/settings_singleton_missing/);
+    await expect(runBootstrap(prisma, { messagesDir: dir })).rejects.toThrow(
+      /settings_singleton_missing/,
+    );
   });
 });
 
@@ -146,9 +151,10 @@ describe('runBootstrap — reset path', () => {
     expect(res.keys).toBe(1);
 
     // Every delete must happen before the first create.
-    const firstCreate = txCalls.findIndex((c) => c.endsWith('.create') || c.endsWith('.createMany'));
+    const firstCreate = txCalls.findIndex(
+      (c) => c.endsWith('.create') || c.endsWith('.createMany'),
+    );
     const deletes = [
-      'glossary_translation.deleteMany',
       'translation_change.deleteMany',
       'translation_value.deleteMany',
       'translation_version.deleteMany',

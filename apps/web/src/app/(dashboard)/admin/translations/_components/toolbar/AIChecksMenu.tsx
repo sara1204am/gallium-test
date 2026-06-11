@@ -2,27 +2,21 @@
 
 /**
  * AI Checks dropdown menu — replaces the disabled "AI Checks ▾" placeholder.
- * Each entry enqueues a worker job (or runs sync for lengths/glossary), then
- * registers it in the AI Jobs Zustand store so the toolbar shows a progress
- * bar. Last-run timestamps come from `translation_ai_report`.
+ * Each entry enqueues a worker job (or runs sync for lengths), then registers
+ * it in the AI Jobs Zustand store so the toolbar shows a progress bar.
  *
- * Phase 4 — glossary + tone entries are now enabled. Glossary runs
- * synchronously then redirects to /admin/translations/ai-reports. Tone is a
- * per-lang sub-menu enqueueing one job each (`check-tone:<lang>`); the
- * `onToneDone` callback is fired by `useAIJobsTracker` when the worker
+ * Tone is a per-lang sub-menu enqueueing one job each (`check-tone:<lang>`);
+ * the `onToneDone` callback is fired by `useAIJobsTracker` when the worker
  * finishes — `TranslationsClient` uses that to open `ToneConsistencyDialog`.
  */
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { OverlayPanel } from 'primereact/overlaypanel';
 import {
   AIConfigurationError,
-  aiCheckGlossary,
   aiCheckLengths,
   aiCheckPlaceholders,
   aiCheckTone,
-  aiDetectShared,
   aiGenerateBatch,
   aiRunAllChecks,
 } from '@/lib/api/translations';
@@ -37,8 +31,6 @@ export interface AIChecksMenuHandle {
 export interface AIChecksMenuProps {
   languages: Array<{ code: string; name: string }>;
   onBatchDone: (batchId: string | null) => void;
-  /** Fired when a `detect-shared` job finishes — opens the candidates wizard. */
-  onSharedDone?: (batchId: string | null) => void;
   /** Fired when a `check-tone` job finishes — opens ToneConsistencyDialog. */
   onToneDone?: (lang: string) => void;
   /** Already-known missing-translations count by lang. */
@@ -53,13 +45,12 @@ interface ActionState {
 }
 
 export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(function AIChecksMenu(
-  { languages, onBatchDone, onSharedDone, onToneDone, missingByLang, keyIdsMissingAny = [] },
+  { languages, onBatchDone, onToneDone, missingByLang, keyIdsMissingAny = [] },
   ref,
 ) {
   const overlayRef = useRef<OverlayPanel>(null);
   const toastRef = useTranslationsToast();
   const startJob = useAIJobsStore((s) => s.start);
-  const router = useRouter();
   const t = useTranslations('translationManager.toolbar.aiChecksMenu');
   const [states, setStates] = useState<Record<string, ActionState>>({});
   const [toneOpen, setToneOpen] = useState(false);
@@ -69,7 +60,10 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   }));
 
   const setState = (id: string, patch: Partial<ActionState>) =>
-    setStates((s) => ({ ...s, [id]: { ...(s[id] ?? { running: false, doneAt: null }), ...patch } }));
+    setStates((s) => ({
+      ...s,
+      [id]: { ...(s[id] ?? { running: false, doneAt: null }), ...patch },
+    }));
 
   const showAiError = (e: unknown) => {
     if (e instanceof AIConfigurationError) {
@@ -152,27 +146,6 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
     }
   };
 
-  const runDetectShared = async () => {
-    const id = 'detect-shared';
-    setState(id, { running: true });
-    try {
-      const res = await aiDetectShared();
-      startJob({
-        jobId: res.jobId,
-        kind: 'detect-shared',
-        label: 'Detecting shared candidates',
-        progress: 0,
-        state: 'waiting',
-        batchId: res.batchId,
-        onDone: (batchId) => onSharedDone?.(batchId ?? res.batchId),
-      });
-      setState(id, { running: false, doneAt: new Date().toISOString() });
-    } catch (e) {
-      showAiError(e);
-      setState(id, { running: false });
-    }
-  };
-
   const runPlaceholders = async () => {
     const id = 'check-placeholders';
     setState(id, { running: true });
@@ -205,25 +178,6 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
         life: 3500,
       });
       setState(id, { running: false, doneAt: new Date().toISOString() });
-    } catch (e) {
-      showAiError(e);
-      setState(id, { running: false });
-    }
-  };
-
-  const runGlossary = async () => {
-    const id = 'check-glossary';
-    setState(id, { running: true });
-    try {
-      const res = await aiCheckGlossary();
-      toastRef.current?.show({
-        severity: 'success',
-        summary: 'Glossary checked',
-        detail: `${res.deviations.length} deviation${res.deviations.length === 1 ? '' : 's'} across ${res.totalEntries} entries.`,
-        life: 3500,
-      });
-      setState(id, { running: false, doneAt: new Date().toISOString() });
-      router.push('/admin/translations/ai-reports');
     } catch (e) {
       showAiError(e);
       setState(id, { running: false });
@@ -273,7 +227,22 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
   };
 
   return (
-    <OverlayPanel ref={overlayRef} style={{ width: 360 }} dismissable>
+    <OverlayPanel
+      ref={overlayRef}
+      style={{ width: 360 }}
+      dismissable
+      pt={{
+        root: {
+          style: {
+            background: 'var(--tm-surface)',
+            border: '1px solid var(--tm-border)',
+            borderRadius: 'var(--tm-r-lg)',
+            boxShadow: 'var(--tm-sh-lg)',
+          },
+        },
+        content: { style: { padding: 6 } },
+      }}
+    >
       <div style={{ fontFamily: 'var(--tm-font)', padding: 4 }}>
         <SectionLabel>{t('sectionGenerate')}</SectionLabel>
         {languages.map((l) => (
@@ -297,22 +266,6 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
         />
         <SectionLabel>{t('sectionAnalysis')}</SectionLabel>
         <ActionRow
-          id="detect-shared"
-          icon="layers"
-          label={t('detectShared')}
-          sub={t('detectSharedSub')}
-          state={states['detect-shared']}
-          onRun={() => void runDetectShared()}
-        />
-        <ActionRow
-          id="detect-semantic"
-          icon="layers"
-          label={t('detectSemantic')}
-          sub={t('detectSemanticSub')}
-          state={states['detect-shared']}
-          onRun={() => void runDetectShared()}
-        />
-        <ActionRow
           id="check-placeholders"
           icon="check"
           label={t('checkPlaceholders')}
@@ -327,14 +280,6 @@ export const AIChecksMenu = forwardRef<AIChecksMenuHandle, AIChecksMenuProps>(fu
           sub={t('checkLengthsSub')}
           state={states['check-lengths']}
           onRun={() => void runLengths()}
-        />
-        <ActionRow
-          id="check-glossary"
-          icon="book"
-          label={t('checkGlossary')}
-          sub={t('checkGlossarySub')}
-          state={states['check-glossary']}
-          onRun={() => void runGlossary()}
         />
         <div style={{ borderTop: '1px solid var(--tm-border-light)' }} />
         <div style={{ padding: '6px 8px 2px' }}>

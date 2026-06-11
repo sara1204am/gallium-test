@@ -19,7 +19,7 @@ import * as valuesRepo from '@/server/repositories/translations/values.repo';
 import * as historyRepo from '@/server/repositories/translations/history.repo';
 import * as notificationsRepo from '@/server/repositories/translations/notifications.repo';
 import * as versionsRepo from '@/server/repositories/translations/versions.repo';
-import { flattenKeys, type NestedMessages } from '@/lib/utils/flatten-keys';
+import { flattenKeys, type NestedMessages } from '@/server/utils/flatten-keys';
 import { KEY_PATH_REGEX, keyPathToCode } from './_helpers';
 
 // `import.meta.url` resolves to apps/web/src/server/services/translations/sync.service.ts.
@@ -63,10 +63,19 @@ export class SyncService {
     const langs = await this.ctx.prisma.translation_language.findMany();
     const langByCode = new Map(langs.map((l) => [l.code, l]));
     const currentPublished = await versionsRepo.getCurrentPublished(this.ctx.prisma);
-    const lastPublishedSnap = (currentPublished?.snapshotData ?? {}) as Record<string, Record<string, string>>;
+    const lastPublishedSnap = (currentPublished?.snapshotData ?? {}) as Record<
+      string,
+      Record<string, string>
+    >;
 
     const userId = this.ctx.user?.id ?? 'system';
-    const summary: SyncSummary = { newKeys: 0, draftedValues: 0, orphaned: 0, unorphaned: 0, skipped: 0 };
+    const summary: SyncSummary = {
+      newKeys: 0,
+      draftedValues: 0,
+      orphaned: 0,
+      unorphaned: 0,
+      skipped: 0,
+    };
 
     await this.ctx.prisma.$transaction(async (tx) => {
       for (const keyPath of allKeyPaths) {

@@ -7,32 +7,41 @@ import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/client';
 import { acceptStaffConsent } from '@/lib/api/user';
 import { logout } from '@/lib/api/auth';
+import { langInfo, langOptions } from '@/components/consent/lib';
+import { Dropdown, EmptyState, Icon, Prose, Tag } from '@/components/consent/ui';
 
-interface ConsentStyle {
-  cardBg: string;
-  cardFg: string;
-  accentColor: string;
-  borderColor: string;
-  fontFamily: string;
-  showLogo: boolean;
-  bannerUrl: string | null;
+interface GateTranslation {
+  lang: string;
+  title: string;
+  content: string;
+  defaultLang: boolean;
+}
+interface GateAgreement {
+  versionId: string;
+  translations: GateTranslation[];
 }
 
-interface ConsentClientProps {
+export function ConsentClient({
+  next,
+  agreement,
+  brandingLogoV,
+}: {
   next: string;
-  style?: ConsentStyle | null;
+  agreement: GateAgreement;
   brandingLogoV?: string | null;
-}
-
-export function ConsentClient({ next, style, brandingLogoV }: ConsentClientProps) {
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const t = useTranslations('dashboardPages');
+  const t = useTranslations('consent');
+  const defaultTr = agreement.translations.find((x) => x.defaultLang) ?? agreement.translations[0];
+  const [lang, setLang] = useState(defaultTr?.lang ?? 'en');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Synchronous guard: catches same-tick double-clicks before React can
-  // re-render and apply the disabled={busy} attribute.
   const acceptingRef = useRef(false);
+
+  const tr = agreement.translations.find((x) => x.lang === lang) ?? defaultTr;
+  const langOpts = langOptions().filter((o) => agreement.translations.some((x) => x.lang === o.value));
 
   async function onAccept() {
     if (acceptingRef.current) return;
@@ -41,14 +50,11 @@ export function ConsentClient({ next, style, brandingLogoV }: ConsentClientProps
     setError(null);
     try {
       await acceptStaffConsent();
-      // refetchQueries waits for fresh ['me'] data (with staffConsentAcceptedAt
-      // set) to land in cache before navigating. Without this, home-client.tsx
-      // could mount with stale null and bounce back to /consent.
       await queryClient.refetchQueries({ queryKey: ['me'] });
-      router.replace(next);
+      setDone(true);
     } catch (e) {
-      setError(e instanceof ApiError ? e.code : t('consent.acceptFailed'));
-      acceptingRef.current = false; // allow retry after error
+      setError(e instanceof ApiError ? e.code : t('gate.acceptFailed'));
+      acceptingRef.current = false;
       setBusy(false);
     }
   }
@@ -58,73 +64,80 @@ export function ConsentClient({ next, style, brandingLogoV }: ConsentClientProps
     router.replace('/login?reason=consent');
   }
 
-  const cardStyle: React.CSSProperties = {
-    ...styles.card,
-    ...(style ? {
-      background: style.cardBg,
-      color: style.cardFg,
-      borderColor: style.borderColor,
-      fontFamily: style.fontFamily,
-    } : {}),
-  };
-
-  const acceptStyle: React.CSSProperties = {
-    ...styles.accept,
-    ...(style ? { background: style.accentColor } : {}),
-  };
+  if (!tr) return null;
 
   return (
-    <div style={cardStyle}>
-      {/* Optional banner image */}
-      {style?.bannerUrl && (
-        <img
-          src={style.bannerUrl}
-          alt=""
-          style={{ width: '100%', borderRadius: 'var(--radius)', objectFit: 'cover', maxHeight: 120, marginBottom: -8 }}
-        />
-      )}
-      {/* Optional branding logo */}
-      {style?.showLogo && brandingLogoV && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
-          <img src={brandingLogoV} alt="" style={{ maxHeight: 48, objectFit: 'contain' }} />
+    <div className="cx-gate-bg cx">
+      <div className="cx-gate-card">
+        <div className="cx-gate-banner">
+          <div className="cx-gate-logo">
+            {brandingLogoV ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brandingLogoV} alt="" style={{ maxHeight: 40, maxWidth: 40, objectFit: 'contain' }} />
+            ) : (
+              <div className="g">G</div>
+            )}
+          </div>
         </div>
-      )}
-      <h1 style={styles.title}>{t('consent.title')}</h1>
-      <p style={styles.version}>{t('consent.version')}</p>
-
-      <div style={styles.terms}>
-        <p>{t('consent.intro')}</p>
-        <ol style={styles.list}>
-          <li>{t('consent.term1')}</li>
-          <li>{t('consent.term2')}</li>
-          <li>{t('consent.term3')}</li>
-          <li>{t('consent.term4')}</li>
-          <li>{t('consent.term5')}</li>
-        </ol>
-      </div>
-
-      {error && <p style={styles.error}>{error}</p>}
-
-      <div style={styles.actions}>
-        <button type="button" onClick={onDecline} style={styles.decline} disabled={busy}>
-          {t('consent.decline')}
-        </button>
-        <button type="button" onClick={onAccept} style={acceptStyle} disabled={busy}>
-          {busy ? t('consent.saving') : t('consent.accept')}
-        </button>
+        <div className="cx-gate-body">
+          {done ? (
+            <EmptyState
+              icon="check-circle"
+              title={t('gate.recordedTitle')}
+              sub={t('gate.recordedSub', { version: agreement.versionId })}
+              action={
+                <button type="button" className="g-btn g-btn-primary" onClick={() => router.replace(next)}>
+                  <Icon name="arrow-right" />
+                  {t('gate.continue')}
+                </button>
+              }
+            />
+          ) : (
+            <>
+              <div className="cx-row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 6 }}>
+                <div>
+                  <div className="cx-gate-kicker">{t('gate.kicker')}</div>
+                  <h2 className="cx-gate-title">{tr.title}</h2>
+                </div>
+                {langOpts.length > 1 && (
+                  <div style={{ width: 150, flexShrink: 0 }}>
+                    <Dropdown value={lang} onChange={setLang} options={langOpts} withFlags />
+                  </div>
+                )}
+              </div>
+              <div className="cx-row" style={{ gap: 8, margin: '14px 0' }}>
+                <Tag tone="draft" icon="tag">{agreement.versionId}</Tag>
+                <Tag tone="message" icon="shield">{t('gate.required')}</Tag>
+              </div>
+              <Prose
+                html={tr.content}
+                style={{
+                  maxHeight: 300,
+                  overflowY: 'auto',
+                  borderTop: '1px solid var(--g-border-2)',
+                  borderBottom: '1px solid var(--g-border-2)',
+                  padding: '16px 8px 16px 0',
+                }}
+              />
+              {error && <p className="g-error-text" style={{ marginTop: 12 }}><Icon name="exclamation-circle" />{error}</p>}
+              <div className="cx-row cx-wrap" style={{ justifyContent: 'space-between', gap: 12, padding: '18px 0 6px' }}>
+                <button type="button" className="g-btn g-btn-danger-soft" onClick={onDecline} disabled={busy}>
+                  <Icon name="times" />
+                  {t('gate.decline')}
+                </button>
+                <button type="button" className="g-btn g-btn-primary" onClick={onAccept} disabled={busy} data-testid="gate-accept">
+                  {busy ? <Icon name="spinner" style={{ animation: 'spin 0.7s linear infinite' }} /> : <Icon name="check" />}
+                  {t('gate.accept')}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="cx-gate-foot">
+          <span><Icon name="lock" style={{ marginRight: 5 }} />{t('gate.lockNote')}</span>
+          <span>Gallium</span>
+        </div>
       </div>
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  card: { maxWidth: 540, margin: '0 auto', background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)', padding: 32, display: 'flex', flexDirection: 'column', gap: 20 },
-  title: { margin: 0, fontSize: 22, fontWeight: 600 },
-  version: { margin: 0, fontSize: 12, color: 'var(--color-muted)' },
-  terms: { background: '#f9fafb', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '16px 20px', fontSize: 14, lineHeight: 1.6 },
-  list: { margin: '8px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 },
-  error: { margin: 0, color: 'var(--color-danger)', fontSize: 13 },
-  actions: { display: 'flex', gap: 12, justifyContent: 'flex-end' },
-  decline: { background: 'transparent', color: 'var(--color-muted)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '10px 16px', fontSize: 14, cursor: 'pointer' },
-  accept: { background: 'var(--color-primary)', color: 'var(--color-primary-fg)', border: 'none', borderRadius: 'var(--radius)', padding: '10px 20px', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
-};

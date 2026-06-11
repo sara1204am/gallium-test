@@ -92,7 +92,9 @@ export async function resetPassword(
       roles,
       officeIds,
       firstLoginCompletedAt: refreshed.firstLoginCompletedAt?.toISOString() ?? null,
-      staffConsentAcceptedAt: refreshed.staffConsentAgreements[0]?.acceptedAt.toISOString() ?? null,
+      staffConsentAcceptedAt: refreshed.staffConsentAcceptedAt?.toISOString() ?? null,
+      // Not a gating path; the client re-fetches `me()` (authoritative) after auth.
+      staffConsentPending: false,
     },
     tokens: { access, refresh, csrf },
   };

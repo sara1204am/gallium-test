@@ -4,7 +4,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { ConfirmDialog } from 'primereact/confirmdialog';
 
 export interface ContactFormModalBodyArgs {
@@ -59,21 +59,19 @@ export function ContactFormModal({ title, children }: Props) {
 
   return (
     <>
-      <Dialog
+      <AppDialog
         visible
         onHide={requestClose}
         header={title}
         style={{ width: '640px', maxWidth: '95vw' }}
         modal
-        draggable={false}
-        resizable={false}
         // Scrim click and ESC route through `onHide` → `requestClose`, so the
         // dirty-guard applies to every close path.
         dismissableMask
         closeOnEscape
       >
         {children({ onDirtyChange })}
-      </Dialog>
+      </AppDialog>
 
       {/* Dirty-guard — discard-changes confirm, mirroring `<RouteModal>`. */}
       <ConfirmDialog
@@ -82,6 +80,7 @@ export function ContactFormModal({ title, children }: Props) {
         icon="pi pi-exclamation-triangle"
         header={t('modal.discard.title')}
         message={t('modal.discard.message')}
+        pt={{ root: { className: 'g-confirm' } }}
         footer={
           <div className="flex justify-end gap-2">
             <Button

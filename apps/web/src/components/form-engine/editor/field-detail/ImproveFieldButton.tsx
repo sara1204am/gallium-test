@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { Message } from 'primereact/message';
 import type { LeafField } from '@ga10/shared';
@@ -104,7 +104,7 @@ export function ImproveFieldButton({
         disabled={disabled}
         onClick={() => setOpen(true)}
       />
-      <Dialog
+      <AppDialog
         visible={open}
         onHide={close}
         header={tAi('improveTitle')}
@@ -152,7 +152,7 @@ export function ImproveFieldButton({
             </div>
           )}
         </div>
-      </Dialog>
+      </AppDialog>
     </>
   );
 }

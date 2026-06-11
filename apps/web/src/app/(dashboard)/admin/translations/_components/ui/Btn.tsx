@@ -3,7 +3,7 @@
 import { forwardRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icons';
 
-export type BtnVariant = 'ghost' | 'outline' | 'primary' | 'publish' | 'danger';
+export type BtnVariant = 'ghost' | 'outline' | 'primary' | 'publish' | 'danger' | 'ai' | 'subtle';
 export type BtnSize = 'sm' | 'md';
 
 export interface BtnProps {
@@ -66,29 +66,41 @@ export const Btn = forwardRef<HTMLButtonElement, BtnProps>(function Btn(
     opacity: isDisabled ? 0.55 : 1,
   };
 
+  // Variant palettes aligned to the prototype `Btn` (ui.jsx lines 14–24),
+  // consuming --tm-* tokens. `ai` (violet) and `subtle` are added because the
+  // redesign uses them widely for AI affordances; `danger` is solid per the
+  // prototype (ghost-red destructive actions use `ghost` + a colour override).
   const variants: Record<BtnVariant, CSSProperties> = {
     ghost: {
-      background: hover && !isDisabled ? '#f0f3fa' : 'transparent',
+      background: hover && !isDisabled ? 'var(--tm-accent-light)' : 'transparent',
       color: 'var(--tm-text-2)',
     },
     outline: {
-      background: hover && !isDisabled ? '#f0f3fa' : '#fff',
+      background: hover && !isDisabled ? 'var(--tm-surface-2)' : 'var(--tm-surface)',
       color: 'var(--tm-text)',
       border: '1px solid var(--tm-border)',
     },
     primary: {
-      background: hover && !isDisabled ? '#4a4de0' : '#5b5ef4',
+      background: hover && !isDisabled ? 'var(--tm-accent-2)' : 'var(--tm-accent)',
       color: '#fff',
     },
     publish: {
-      background: hover && !isDisabled ? '#c44618' : '#d95220',
+      background: hover && !isDisabled ? 'var(--tm-publish-2)' : 'var(--tm-publish)',
       color: '#fff',
       fontWeight: 600,
       padding: '7px 14px',
     },
+    ai: {
+      background: hover && !isDisabled ? 'var(--tm-ai-2)' : 'var(--tm-ai)',
+      color: '#fff',
+    },
+    subtle: {
+      background: hover && !isDisabled ? 'var(--tm-accent-light)' : 'var(--tm-accent-tint)',
+      color: 'var(--tm-accent)',
+    },
     danger: {
-      background: hover && !isDisabled ? '#fee2e2' : 'transparent',
-      color: '#b91c1c',
+      background: hover && !isDisabled ? '#bb332e' : 'var(--tm-danger)',
+      color: '#fff',
     },
   };
 

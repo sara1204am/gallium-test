@@ -177,6 +177,53 @@ async function enrichListRows(
   }));
 }
 
+// ─── Dashboard widget-data helpers ────────────────────────────────────────────
+// Lean, office-scoped aggregations for the Dashboard Builder library widgets.
+// Unlike the DataBrowser service (single `officeId`), these filter by the full
+// office-scope allowlist (`officeId IN officeIds`); `undefined` (admin) skips
+// the office filter. All exclude soft-deleted rows.
+
+/** Count library items, scoped by office allowlist, optional type/status. */
+export async function countLibrary(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; type?: string; status?: string } = {},
+): Promise<number> {
+  return prisma.library.count({
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+      ...(opts.type ? { type: opts.type } : {}),
+      ...(opts.status ? { status: opts.status } : {}),
+    },
+  });
+}
+
+/**
+ * Top library items by `viewCount` or `downloadCount` (desc) for the
+ * top-viewed / top-downloaded list widgets. Scoped by office allowlist.
+ */
+export async function findTop(
+  prisma: PrismaClient,
+  opts: {
+    officeIds?: string[];
+    orderBy: 'viewCount' | 'downloadCount';
+    limit?: number;
+  },
+): Promise<LibraryListRow[]> {
+  const limit = Math.min(opts.limit ?? 5, 50);
+  const rows = await prisma.library.findMany({
+    where: {
+      softDelete: false,
+      status: 'published',
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    select: LIST_SELECT,
+    orderBy: [{ [opts.orderBy]: 'desc' }, { id: 'asc' }],
+    take: limit,
+  });
+  return rows as LibraryListRow[];
+}
+
 export async function findItemById(
   prisma: PrismaClient,
   id: string,

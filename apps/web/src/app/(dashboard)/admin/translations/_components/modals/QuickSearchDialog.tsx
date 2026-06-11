@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
-import { KeyPathDisplay } from '../ui';
+import { Icon, KeyPathDisplay } from '../ui';
 
 export interface QuickSearchDialogProps {
   open: boolean;
@@ -40,7 +40,7 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
   }, [q, open]);
 
   return (
-    <Dialog
+    <AppDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
@@ -49,26 +49,65 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
       dismissableMask
       aria-modal="true"
     >
-      <InputText
-        autoFocus
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder={t('placeholder')}
-        aria-label={t('title')}
-        style={{ width: '100%' }}
-      />
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 11,
+          padding: '4px 2px 14px',
+          borderBottom: '1px solid var(--tm-border)',
+        }}
+      >
+        <Icon name="search" size={19} color="var(--tm-text-3)" />
+        <InputText
+          autoFocus
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('placeholder')}
+          aria-label={t('title')}
+          style={{
+            flex: 1,
+            border: 'none',
+            outline: 'none',
+            background: 'transparent',
+            fontSize: 15.5,
+            color: 'var(--tm-text)',
+            fontFamily: 'var(--tm-font)',
+            padding: 0,
+          }}
+        />
+      </div>
       <div
         role="listbox"
         aria-live="polite"
-        style={{ marginTop: 12, maxHeight: 400, overflowY: 'auto' }}
+        style={{
+          marginTop: 8,
+          maxHeight: 400,
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+        }}
       >
         {loading && (
-          <div role="status" style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
+          <div
+            role="status"
+            style={{ fontSize: 13, color: 'var(--tm-text-3)', padding: '8px 12px' }}
+          >
             {tAria('loading')}…
           </div>
         )}
         {!loading && items.length === 0 && (
-          <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{t('empty')}</div>
+          <div
+            style={{
+              fontSize: 13.5,
+              color: 'var(--tm-text-3)',
+              padding: '24px 12px',
+              textAlign: 'center',
+            }}
+          >
+            {t('empty')}
+          </div>
         )}
         {items.map((k) => (
           <button
@@ -78,24 +117,38 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
               onSelect(k.id);
               onClose();
             }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'var(--tm-accent-light)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent';
+            }}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
+              gap: 12,
               width: '100%',
-              padding: '8px 10px',
+              padding: '10px 12px',
               border: 'none',
-              background: 'none',
+              background: 'transparent',
+              borderRadius: 9,
               cursor: 'pointer',
-              borderBottom: '1px solid var(--tm-border-light)',
               textAlign: 'left',
+              transition: 'background 0.12s',
             }}
           >
-            <KeyPathDisplay keyPath={k.keyPath} />
-            <span style={{ color: 'var(--tm-text-3)', fontSize: 12, marginLeft: 'auto' }}>{k.namespace}</span>
+            <Icon name="globe" size={16} color="var(--tm-text-3)" />
+            <span
+              style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+            >
+              <KeyPathDisplay keyPath={k.keyPath} />
+            </span>
+            <span style={{ color: 'var(--tm-text-3)', fontSize: 12, flexShrink: 0 }}>
+              {k.namespace}
+            </span>
           </button>
         ))}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

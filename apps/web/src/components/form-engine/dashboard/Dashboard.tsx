@@ -15,11 +15,9 @@
 //   • useTemplates()       → the template gallery
 //   • useWorkbenchForms()  → per-component form counts + the "Active forms" stat
 //                            (forms in ready/approved status)
-// The single PrimeReact Toast container lives here and is shared by child cards.
 
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Toast } from 'primereact/toast';
 import {
   useProjectOverview,
   useTemplates,
@@ -36,14 +34,11 @@ const ACTIVE_STATUSES = new Set(['ready', 'approved']);
 
 export function Dashboard() {
   const t = useTranslations('formEngine.dashboard');
-  const toastRef = useRef<Toast>(null);
 
   const overview = useProjectOverview();
   const templates = useTemplates();
   const forms = useWorkbenchForms();
 
-  // Per-component data-collection form counts (master "common-fields" rows
-  // excluded) + the project-wide "Active forms" count, derived from the list.
   const { formCounts, activeFormsCount } = useMemo(() => {
     const counts: Record<string, number> = {};
     let active = 0;
@@ -77,7 +72,6 @@ export function Dashboard() {
 
   return (
     <div className="fe-dashboard">
-      <Toast ref={toastRef} position="top-right" />
       <ProjectCard
         project={overview.data.project}
         componentsCount={overview.data.components.length}
@@ -86,13 +80,9 @@ export function Dashboard() {
       <ComponentsSection
         components={overview.data.components}
         formCounts={formCounts}
-        toastRef={toastRef}
       />
-      <TemplatesSection
-        templates={templates.data ?? []}
-        toastRef={toastRef}
-      />
-      <PublishCard toastRef={toastRef} />
+      <TemplatesSection templates={templates.data ?? []} />
+      <PublishCard />
     </div>
   );
 }

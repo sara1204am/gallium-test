@@ -277,6 +277,7 @@
 .az .rule-option__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .az .rule-option__preview { font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); flex-shrink: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .az .rule-option__preview code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+.az .rule-option__preview--error { color: var(--danger); font-size: 11px; }
 
 /* ─── Presets modal (system + custom) ────────────────────────────────────── */
 .az .preset-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }

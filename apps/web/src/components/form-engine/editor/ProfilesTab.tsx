@@ -209,7 +209,10 @@ export function ProfilesTab({ formDefinitionId, formFields }: ProfilesTabProps) 
         onSaved={handleSaved}
       />
 
-      {/* Delete confirmation — plain div[role="dialog"] avoids PrimeReact overlay/animation issues */}
+      {/* Delete confirmation — inline overlay inside the drawer (not a true
+          modal). Rendered as a plain div[role="dialog"] to keep it scoped to
+          the drawer and avoid PrimeReact's Dialog portal/animation stack.
+          See `form-engine.css` `.fe-delete-confirm`. */}
       {deleteTarget && (
         <div
           role="dialog"

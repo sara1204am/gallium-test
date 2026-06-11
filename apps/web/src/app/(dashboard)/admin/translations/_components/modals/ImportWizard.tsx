@@ -2,17 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { FileUpload } from 'primereact/fileupload';
 import { Checkbox } from 'primereact/checkbox';
 import {
   AIConfigurationError,
   aiGenerateBatch,
-  aiMergeSuggest,
   importAnalyze,
   importConfirm,
   listKeys,
-  type AIMergePair,
   type ImportAnalysis,
 } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
@@ -29,7 +27,13 @@ export interface ImportWizardProps {
   onBatchReady?: (batchId: string) => void;
 }
 
-export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }: ImportWizardProps) {
+export function ImportWizard({
+  open,
+  onClose,
+  onDone,
+  languages,
+  onBatchReady,
+}: ImportWizardProps) {
   const toastRef = useTranslationsToast();
   const startJob = useAIJobsStore((s) => s.start);
   const tImport = useTranslations('translationManager.modals.import');
@@ -39,12 +43,6 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
   const [applyNew, setApplyNew] = useState(true);
   const [applyModified, setApplyModified] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [mergePairs, setMergePairs] = useState<AIMergePair[]>([]);
-  const [mergeLoading, setMergeLoading] = useState(false);
-  const [ignoredPairs, setIgnoredPairs] = useState<Set<string>>(new Set());
-  /** Tracks which incoming keyPaths the user merged into existing keys
-   *  (so the importer skips creating new rows for them). */
-  const [mergedIncoming, setMergedIncoming] = useState<Set<string>>(new Set());
   /** Step 3 — auto-fill selection. */
   const [autofillLangs, setAutofillLangs] = useState<Record<string, boolean>>({});
   const [reviewBeforeSaving, setReviewBeforeSaving] = useState(true);
@@ -60,9 +58,6 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
     setApplyNew(true);
     setApplyModified(true);
     setBusy(false);
-    setMergePairs([]);
-    setIgnoredPairs(new Set());
-    setMergedIncoming(new Set());
     setAutofillLangs({});
     setReviewBeforeSaving(true);
     setMissingPerLang({});
@@ -76,30 +71,6 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       const res = await importAnalyze(files);
       setAnalysis(res);
       setStep(2);
-      // Fire-and-forget AI merge-suggest with EN samples from the new keys
-      // (we use the first lang's incoming values as the comparable string).
-      setMergeLoading(true);
-      const incoming = res.newKeys
-        .map((n) => ({ keyPath: n.keyPath, value: n.incoming }))
-        .slice(0, 100);
-      if (incoming.length > 0) {
-        try {
-          const mergeRes = await aiMergeSuggest({ incoming });
-          setMergePairs(mergeRes.pairs);
-        } catch (e) {
-          // 503 ai_not_configured → silent; banner shown in section.
-          if (e instanceof AIConfigurationError) {
-            setMergePairs([]);
-          } else {
-            toastRef.current?.show({
-              severity: 'warn',
-              summary: tImport('toastMergeSkipped'),
-              detail: e instanceof Error ? e.message : tImport('unknown'),
-              life: 3500,
-            });
-          }
-        }
-      }
     } catch (e) {
       toastRef.current?.show({
         severity: 'error',
@@ -109,7 +80,6 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       });
     } finally {
       setBusy(false);
-      setMergeLoading(false);
     }
   };
 
@@ -130,15 +100,16 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       toastRef.current?.show({
         severity: 'success',
         summary: tImport('toastImported'),
-        detail: tImport('toastImportedDetail', { keys: res.keysCreated, values: res.valuesWritten }),
+        detail: tImport('toastImportedDetail', {
+          keys: res.keysCreated,
+          values: res.valuesWritten,
+        }),
         life: 3500,
       });
       onDone();
       // Auto-fill assessment — fetch the imported keyPaths back as DB rows,
       // compute which active langs are still missing translations.
-      const importedKeyPaths = analysis.newKeys
-        .map((n) => n.keyPath)
-        .filter((p) => !mergedIncoming.has(p));
+      const importedKeyPaths = analysis.newKeys.map((n) => n.keyPath);
       const importedSet = new Set(importedKeyPaths);
       let needAutofill = false;
       if (importedKeyPaths.length > 0 && languages.length > 0) {
@@ -243,7 +214,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
   };
 
   return (
-    <Dialog
+    <AppDialog
       header={tImport('title')}
       visible={open}
       onHide={() => {
@@ -257,10 +228,18 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
       className="tm-root tm-modal-panel"
       aria-modal="true"
     >
-      <StepDots total={3} current={step - 1} />
+      <div style={{ padding: '4px 0 6px' }}>
+        <StepDots
+          total={3}
+          current={step - 1}
+          labels={[tImport('step1'), tImport('step2'), tImport('step3')]}
+        />
+      </div>
       {step === 1 && (
-        <div style={{ marginTop: 16 }}>
-          <p style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>{tImport('uploadHint')}</p>
+        <div style={{ marginTop: 18 }}>
+          <p style={{ fontSize: 13, color: 'var(--tm-text-2)', marginTop: 0 }}>
+            {tImport('uploadHint')}
+          </p>
           <FileUpload
             multiple
             accept="application/json"
@@ -271,11 +250,27 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
             mode="advanced"
             maxFileSize={5_000_000}
           />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              marginTop: 20,
+              paddingTop: 14,
+              borderTop: '1px solid var(--tm-border)',
+            }}
+          >
             <Btn variant="ghost" onClick={onClose}>
               {tImport('cancel')}
             </Btn>
-            <Btn variant="primary" onClick={() => void handleAnalyze()} disabled={files.length === 0} loading={busy}>
+            <div style={{ flex: 1 }} />
+            <Btn
+              variant="primary"
+              icon="search"
+              onClick={() => void handleAnalyze()}
+              disabled={files.length === 0}
+              loading={busy}
+            >
               {tImport('analyze')}
             </Btn>
           </div>
@@ -285,8 +280,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Section
             title={tImport('sectionNewKeys', { count: analysis.newKeys.length })}
-            color="#16a34a"
-            bg="#f0fdf4"
+            color="var(--tm-success)"
+            bg="var(--tm-success-light)"
             checked={applyNew}
             onCheck={(v) => setApplyNew(v)}
             rows={analysis.newKeys}
@@ -294,8 +289,8 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           />
           <Section
             title={tImport('sectionModified', { count: analysis.modified.length })}
-            color="#b45309"
-            bg="#fffbeb"
+            color="var(--tm-warning)"
+            bg="var(--tm-warning-light)"
             checked={applyModified}
             onCheck={(v) => setApplyModified(v)}
             rows={analysis.modified}
@@ -303,45 +298,33 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           />
           <Section
             title={tImport('sectionUnchanged', { count: analysis.unchanged })}
-            color="#6b7280"
-            bg="#f9fafb"
+            color="var(--tm-text-3)"
+            bg="var(--tm-surface-2)"
             checked
             rows={[]}
             disabled
             moreLabel={(n) => tImport('moreRows', { count: n })}
           />
-          <MergeSection
-            loading={mergeLoading}
-            pairs={mergePairs}
-            ignored={ignoredPairs}
-            mergedIncoming={mergedIncoming}
-            onMerge={(p) => {
-              setMergedIncoming((s) => {
-                const n = new Set(s);
-                n.add(p.incoming);
-                return n;
-              });
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              marginTop: 8,
+              paddingTop: 14,
+              borderTop: '1px solid var(--tm-border)',
             }}
-            onIgnore={(p) => {
-              setIgnoredPairs((s) => {
-                const n = new Set(s);
-                n.add(`${p.incoming}|${p.existing}`);
-                return n;
-              });
-            }}
-          />
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
+          >
             <Btn variant="ghost" onClick={() => setStep(1)}>
               {tImport('back')}
             </Btn>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Btn variant="ghost" onClick={onClose}>
-                {tImport('cancel')}
-              </Btn>
-              <Btn variant="primary" onClick={() => void handleApply()} loading={busy}>
-                {tImport('apply')}
-              </Btn>
-            </div>
+            <div style={{ flex: 1 }} />
+            <Btn variant="ghost" onClick={onClose}>
+              {tImport('cancel')}
+            </Btn>
+            <Btn variant="primary" icon="check" onClick={() => void handleApply()} loading={busy}>
+              {tImport('apply')}
+            </Btn>
           </div>
         </div>
       )}
@@ -349,50 +332,60 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
         <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div
             style={{
-              padding: '10px 12px',
-              background: 'var(--tm-ai-light)',
-              border: '1px solid rgba(124,58,237,0.2)',
-              borderRadius: 8,
+              padding: '13px 15px',
+              background: 'var(--tm-ai-tint)',
+              borderRadius: 11,
               fontSize: 13,
               color: 'var(--tm-text-2)',
               display: 'flex',
-              gap: 8,
+              gap: 11,
               alignItems: 'flex-start',
+              lineHeight: 1.5,
             }}
           >
-            <Icon name="sparkles" size={14} color="var(--tm-ai)" />
+            <Icon
+              name="sparkles"
+              size={18}
+              color="var(--tm-ai)"
+              style={{ flexShrink: 0, marginTop: 1 }}
+            />
             <div>
-              <div style={{ fontWeight: 600, color: 'var(--tm-text)' }}>{tImport('autofillTitle')}</div>
+              <div style={{ fontWeight: 600, color: 'var(--tm-text)' }}>
+                {tImport('autofillTitle')}
+              </div>
               <div style={{ fontSize: 12, marginTop: 3 }}>{tImport('autofillDescription')}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {languages
               .filter((l) => !l.isBase)
               .map((l) => {
                 const count = missingPerLang[l.code] ?? 0;
                 if (count === 0) return null;
+                const on = Boolean(autofillLangs[l.code]);
                 return (
                   <label
                     key={l.code}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 8,
-                      padding: '6px 10px',
-                      border: '1px solid var(--tm-border)',
-                      borderRadius: 6,
+                      gap: 11,
+                      padding: '11px 13px',
+                      border: `1px solid ${on ? 'var(--tm-accent)' : 'var(--tm-border)'}`,
+                      borderRadius: 9,
                       cursor: 'pointer',
-                      fontSize: 13,
+                      fontSize: 13.5,
+                      background: on ? 'var(--tm-accent-tint)' : 'var(--tm-surface)',
+                      transition: 'border-color 0.12s, background 0.12s',
                     }}
                   >
                     <Checkbox
-                      checked={Boolean(autofillLangs[l.code])}
+                      checked={on}
                       onChange={(e) =>
                         setAutofillLangs((s) => ({ ...s, [l.code]: Boolean(e.checked) }))
                       }
                     />
-                    <span style={{ flex: 1 }}>{l.name}</span>
+                    <span style={{ flex: 1, fontWeight: 600 }}>{l.name}</span>
                     <span style={{ color: 'var(--tm-text-3)', fontSize: 12 }}>
                       {tImport('missingCount', { count })}
                     </span>
@@ -416,7 +409,17 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
             />
             {tImport('reviewBeforeSaving')}
           </label>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              marginTop: 8,
+              paddingTop: 14,
+              borderTop: '1px solid var(--tm-border)',
+            }}
+          >
+            <div style={{ flex: 1 }} />
             <Btn
               variant="ghost"
               onClick={() => {
@@ -427,7 +430,7 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
               {tImport('skipStep')}
             </Btn>
             <Btn
-              variant="primary"
+              variant="ai"
               icon="sparkles"
               loading={busy}
               onClick={() => void handleAutofillGenerate()}
@@ -437,142 +440,11 @@ export function ImportWizard({ open, onClose, onDone, languages, onBatchReady }:
           </div>
         </div>
       )}
-    </Dialog>
+    </AppDialog>
   );
 }
 
 // ─── Possible duplicates section (FR-12 smart merge) ────────────────────────
-
-interface MergeSectionProps {
-  loading: boolean;
-  pairs: AIMergePair[];
-  ignored: Set<string>;
-  mergedIncoming: Set<string>;
-  onMerge: (p: AIMergePair) => void;
-  onIgnore: (p: AIMergePair) => void;
-}
-
-function MergeSection({ loading, pairs, ignored, mergedIncoming, onMerge, onIgnore }: MergeSectionProps) {
-  const [open, setOpen] = useState(true);
-  const tImport = useTranslations('translationManager.modals.import');
-  const visible = pairs.filter((p) => !ignored.has(`${p.incoming}|${p.existing}`));
-  return (
-    <div style={{ border: '1px solid var(--tm-border)', borderRadius: 8, overflow: 'hidden' }}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        style={{
-          width: '100%',
-          padding: '10px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: '#faf5ff',
-          border: 'none',
-          cursor: 'pointer',
-          fontFamily: 'var(--tm-font)',
-        }}
-      >
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#7c3aed', fontWeight: 600, fontSize: 13 }}>
-          <Icon name="sparkles" size={13} color="#7c3aed" />
-          {tImport('duplicatesHeader')}
-          {!loading && <span style={{ color: 'var(--tm-text-3)', fontWeight: 500 }}>({visible.length})</span>}
-        </span>
-        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={12} color="var(--tm-text-3)" />
-      </button>
-      {open && (
-        <div style={{ padding: 10 }}>
-          {loading && (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{tImport('thinking')}</div>
-          )}
-          {!loading && visible.length === 0 && (
-            <div style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>{tImport('noDuplicates')}</div>
-          )}
-          {!loading && visible.length > 0 && (
-            <div style={{ maxHeight: 200, overflowY: 'auto' }}>
-              {visible.map((p) => {
-                const merged = mergedIncoming.has(p.incoming);
-                return (
-                  <div
-                    key={`${p.incoming}|${p.existing}`}
-                    style={{
-                      padding: '8px 0',
-                      borderBottom: '1px solid var(--tm-border-light)',
-                      display: 'flex',
-                      gap: 8,
-                      alignItems: 'center',
-                    }}
-                  >
-                    <div style={{ flex: 1, minWidth: 0, fontSize: 12 }}>
-                      <div style={{ fontFamily: 'var(--tm-mono)', color: 'var(--tm-text)' }}>
-                        <span style={{ color: '#16a34a' }}>{p.incoming}</span>
-                        <span style={{ color: 'var(--tm-text-3)', margin: '0 6px' }}>→</span>
-                        <span style={{ color: 'var(--tm-text-2)' }}>{p.existing}</span>
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--tm-text-3)', marginTop: 2 }}>
-                        {p.rationale} ({Math.round(p.confidence * 100)}%)
-                      </div>
-                    </div>
-                    {!merged && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onMerge(p)}
-                          style={{
-                            fontSize: 11,
-                            padding: '3px 10px',
-                            border: 'none',
-                            background: 'var(--tm-ai)',
-                            color: '#fff',
-                            borderRadius: 4,
-                            cursor: 'pointer',
-                            fontFamily: 'var(--tm-font)',
-                          }}
-                        >
-                          {tImport('merge')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onIgnore(p)}
-                          style={{
-                            fontSize: 11,
-                            padding: '3px 10px',
-                            border: '1px solid var(--tm-border)',
-                            background: '#fff',
-                            color: 'var(--tm-text-2)',
-                            borderRadius: 4,
-                            cursor: 'pointer',
-                            fontFamily: 'var(--tm-font)',
-                          }}
-                        >
-                          {tImport('ignore')}
-                        </button>
-                      </>
-                    )}
-                    {merged && (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: 'var(--tm-success)',
-                          fontWeight: 600,
-                          background: 'var(--tm-success-light)',
-                          padding: '3px 8px',
-                          borderRadius: 4,
-                        }}
-                      >
-                        {tImport('merged')}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
 
 interface SectionProps {
   title: string;
@@ -618,17 +490,93 @@ function Section({ title, color, bg, checked, onCheck, rows, disabled, moreLabel
         </span>
       </button>
       {open && rows.length > 0 && (
-        <div style={{ maxHeight: 200, overflowY: 'auto', padding: '8px 14px', fontSize: 12 }}>
-          {rows.slice(0, 20).map((r) => (
-            <div key={`${r.keyPath}|${r.lang}`} style={{ padding: '4px 0', borderBottom: '1px solid var(--tm-border-light)' }}>
-              <code style={{ fontFamily: 'var(--tm-mono)', color: 'var(--tm-text-2)' }}>{r.keyPath}</code>
-              <span style={{ color: 'var(--tm-text-3)', marginLeft: 6 }}>[{r.lang}]</span>
-              {r.current !== null && <span style={{ textDecoration: 'line-through', color: '#dc2626', marginLeft: 6 }}>{r.current}</span>}
-              <span style={{ color: '#16a34a', marginLeft: 6 }}>→ {r.incoming}</span>
+        <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+          {rows.slice(0, 20).map((r, i, arr) => (
+            <div
+              key={`${r.keyPath}|${r.lang}`}
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 11,
+                padding: '11px 14px',
+                borderBottom: i < arr.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
+              }}
+            >
+              <span
+                style={{
+                  marginTop: 5,
+                  width: 8,
+                  height: 8,
+                  borderRadius: 99,
+                  flexShrink: 0,
+                  background: color,
+                }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <code
+                    style={{
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 11.5,
+                      color: 'var(--tm-text-2)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {r.keyPath}
+                  </code>
+                  <span
+                    style={{
+                      fontFamily: 'var(--tm-mono)',
+                      fontSize: 10,
+                      padding: '1px 5px',
+                      borderRadius: 4,
+                      background: 'var(--tm-border-light)',
+                      color: 'var(--tm-text-2)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {r.lang}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 12.5,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {r.current !== null && (
+                    <span
+                      style={{
+                        color: 'var(--tm-danger)',
+                        textDecoration: 'line-through',
+                        opacity: 0.7,
+                      }}
+                    >
+                      {r.current}
+                    </span>
+                  )}
+                  <Icon name="arrowRight" size={12} color="var(--tm-text-3)" />
+                  <span style={{ color: 'var(--tm-success)' }}>{r.incoming}</span>
+                </div>
+              </div>
             </div>
           ))}
           {rows.length > 20 && (
-            <div style={{ color: 'var(--tm-text-3)', padding: '4px 0' }}>{moreLabel(rows.length - 20)}</div>
+            <div
+              style={{
+                color: 'var(--tm-text-3)',
+                fontSize: 11.5,
+                fontStyle: 'italic',
+                padding: '9px 14px',
+              }}
+            >
+              {moreLabel(rows.length - 20)}
+            </div>
           )}
         </div>
       )}

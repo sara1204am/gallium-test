@@ -1,10 +1,13 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { consentCreateSchema } from '@/server/http/schemas/consent';
+import { consentCreateSchema, consentListQuerySchema } from '@/server/http/schemas/consent';
 import { listAgreementsService, createAgreementService } from '@/server/services/consent.service';
 
-export const GET = withAuth(async ({ ctx }) => {
-  return json(await listAgreementsService(ctx));
+export const GET = withAuth(async ({ req, ctx }) => {
+  const { searchParams } = new URL(req.url);
+  const query = consentListQuerySchema.safeParse(Object.fromEntries(searchParams));
+  if (!query.success) return error(400, 'invalid', query.error.flatten());
+  return json(await listAgreementsService(ctx, query.data.audience));
 });
 
 export const POST = withAuth(async ({ req, ctx }) => {

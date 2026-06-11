@@ -56,7 +56,7 @@ export function SecurityClient() {
 
   return (
     <>
-      <ConfirmDialog group="settings-confirm" />
+      <ConfirmDialog group="settings-confirm" pt={{ root: { className: "g-confirm" } }} />
       <Tooltip target=".passkey-add" />
       <div className="flex flex-col gap-6">
         <PasskeyList

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Password } from 'primereact/password';
 import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
@@ -53,7 +53,7 @@ export function PasskeyRemoveDialog({
   }
 
   return (
-    <Dialog
+    <AppDialog
       header={t('removeTitle')}
       visible={!!target}
       onHide={onClose}
@@ -109,6 +109,6 @@ export function PasskeyRemoveDialog({
           </span>
         )}
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

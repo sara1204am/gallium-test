@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { Dropdown } from 'primereact/dropdown';
@@ -117,13 +117,11 @@ export function QuickAddDialog({
   );
 
   return (
-    <Dialog
+    <AppDialog
       visible={visible}
       onHide={onHide}
       header={header}
       style={{ width: 400 }}
-      draggable={false}
-      resizable={false}
       modal
       footer={footer}
     >
@@ -185,6 +183,6 @@ export function QuickAddDialog({
         </div>
 
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

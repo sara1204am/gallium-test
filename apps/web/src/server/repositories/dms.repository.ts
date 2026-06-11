@@ -22,6 +22,7 @@ const SELECT_LIST = {
   userId: true,
   officeId: true,
   tags: true,
+  version: true,
 } as const;
 
 export interface ListOpts {
@@ -133,6 +134,27 @@ export async function listAll(prisma: PrismaClient, opts: ListOpts) {
     prisma.dms.count({ where: baseWhere }),
   ]);
   return { items, total, nextCursor: undefined as string | undefined };
+}
+
+// ─── Dashboard widget-data helper ─────────────────────────────────────────────
+/**
+ * Count documents for the Dashboard Builder `kpi.documents` widget. The service
+ * layer injects the office-scope allowlist (`officeIds`); `undefined` (admin)
+ * skips the office filter. Excludes soft-deleted and still-pending uploads so
+ * the count matches what the DMS listing shows.
+ */
+export async function countDms(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; categoryCt?: string } = {},
+): Promise<number> {
+  return prisma.dms.count({
+    where: {
+      softDelete: false,
+      scanStatus: { not: 'PENDING' },
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+      ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
+    },
+  });
 }
 
 export async function findById(
@@ -273,5 +295,126 @@ export async function findOwnedById(prisma: PrismaClient, id: string, ownerId: s
   return prisma.dms.findFirst({
     where: { id, userId: ownerId, softDelete: false },
     select: { id: true, filePath: true, fileMime: true, fileSize: true, scanStatus: true, fileName: true, model: true, modelId: true },
+  });
+}
+
+// ─── Metadata edit + file versioning ─────────────────────────────────────────
+
+export interface UpdateMetadataInput {
+  name?: string;
+  description?: string | null;
+  categoryCt?: string | null;
+  tags?: string[];
+}
+
+export async function updateMetadata(prisma: PrismaClient, id: string, input: UpdateMetadataInput) {
+  return prisma.dms.update({
+    where: { id },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.categoryCt !== undefined ? { categoryCt: input.categoryCt } : {}),
+      ...(input.tags !== undefined ? { tags: input.tags } : {}),
+      updatedAt: Date.now(),
+    },
+    select: { ...SELECT_LIST, filePath: true, softDelete: true },
+  });
+}
+
+export interface CreatePendingVersionInput {
+  documentId: string;
+  version: number;
+  userId: string;
+  fileName: string;
+  filePath: string; // storage key
+  fileMime: string;
+  fileSize: number;
+}
+
+export async function createPendingVersion(prisma: PrismaClient, input: CreatePendingVersionInput) {
+  return prisma.dms_version.create({
+    data: {
+      documentId: input.documentId,
+      version: input.version,
+      userId: input.userId,
+      fileName: input.fileName,
+      filePath: input.filePath,
+      fileMime: input.fileMime,
+      fileSize: input.fileSize,
+      scanStatus: 'PENDING',
+    },
+    select: { id: true, version: true, filePath: true },
+  });
+}
+
+export async function findVersionById(prisma: PrismaClient, documentId: string, versionId: string) {
+  return prisma.dms_version.findFirst({
+    where: { id: versionId, documentId },
+    select: {
+      id: true,
+      version: true,
+      fileName: true,
+      filePath: true,
+      fileMime: true,
+      fileSize: true,
+      scanStatus: true,
+      userId: true,
+    },
+  });
+}
+
+/**
+ * Promote a confirmed pending version to the document's current revision.
+ * Atomically flags the version's scan result and mirrors its file columns onto
+ * the parent `dms` row so list + download keep pointing at the latest file.
+ */
+export async function promoteVersion(
+  prisma: PrismaClient,
+  args: {
+    documentId: string;
+    versionId: string;
+    scanStatus: 'CLEAN' | 'INFECTED';
+    version: number;
+    fileName: string;
+    filePath: string;
+    fileMime: string | null;
+    fileSize: number | null;
+  },
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.dms_version.update({
+      where: { id: args.versionId },
+      data: { scanStatus: args.scanStatus },
+    });
+    await tx.dms.update({
+      where: { id: args.documentId },
+      data: {
+        fileName: args.fileName,
+        filePath: args.filePath,
+        fileMime: args.fileMime,
+        fileSize: args.fileSize,
+        scanStatus: args.scanStatus,
+        version: args.version,
+        updatedAt: Date.now(),
+      },
+    });
+  });
+}
+
+export async function listVersions(prisma: PrismaClient, documentId: string) {
+  return prisma.dms_version.findMany({
+    where: { documentId },
+    orderBy: [{ version: 'desc' }],
+    select: {
+      id: true,
+      version: true,
+      fileName: true,
+      filePath: true,
+      fileMime: true,
+      fileSize: true,
+      scanStatus: true,
+      userId: true,
+      createdAt: true,
+    },
   });
 }

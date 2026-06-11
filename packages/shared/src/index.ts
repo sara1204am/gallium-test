@@ -22,6 +22,7 @@ export * from './types/report-canvas';
 export * from './types/route-modal';
 export * from './types/library-upload';
 export * from './schemas/library';
+export * from './schemas/portal';
 export * from './sync';
 export * from './dsl/index';
 // Reports (ours)
@@ -90,3 +91,7 @@ export * from './types/anonymizer';
 export * from './types/alert';
 export * from './anonymizer-faker';
 export * from './roles';
+export * from './types/dashboard';
+export * from './schemas/dashboard';
+export * from './constants/dashboard-catalog';
+export * from './dashboard/ai-heuristic';

@@ -2,181 +2,312 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button } from 'primereact/button';
-import { InputText } from 'primereact/inputtext';
-import { Password } from 'primereact/password';
-import { Message } from 'primereact/message';
-import { loginSchema, type LoginFormValues } from '@ga10/shared';
-import { login } from '@/lib/api/auth';
-import { ApiError } from '@/lib/api/client';
-import { loginWithPasskey } from '@/lib/api/passkey';
-import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { loginSchema, type LoginFormValues } from '@ga10/shared';
+import { ApiError, login, logout, me, type AuthUser } from '@/lib/api/auth';
+import { loginWithPasskey } from '@/lib/api/passkey';
+import { useToast } from '@/context/ToastContext';
+import {
+  AuthField,
+  AuthAlreadyLoggedInBanner,
+  AuthSuccess,
+  Banner,
+  Icon,
+  OrDivider,
+  PasskeyButton,
+  PasswordField,
+  ProgressBar,
+  RememberMe,
+  SubmitButton,
+  useLoginConfig,
+  useRateCountdown,
+} from '@/components/auth';
+
+type ServerKind = 'invalid_credentials' | 'account_disabled' | 'rate_limited' | 'network_error';
+type PasskeyMsg = { kind: 'info' } | { kind: 'credential_unknown' };
 
 export function LoginForm() {
   const t = useTranslations('accessPages');
+  const toast = useToast();
   const router = useRouter();
   const search = useSearchParams();
   const next = sanitizeNext(search.get('next'));
+  const { showPasskey, showForgot, showRemember, showBeneficiary } = useLoginConfig();
 
-  const [mounted, setMounted] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [passkeyBusy, setPasskeyBusy] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const [remember, setRemember] = useState(false);
+  const [server, setServer] = useState<{ kind: ServerKind } | null>(null);
+  const [passkeyMsg, setPasskeyMsg] = useState<PasskeyMsg | null>(null);
+  const [pkBusy, setPkBusy] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [already, setAlready] = useState<AuthUser | null>(null);
+  const [pulse, setPulse] = useState(true);
 
   const {
     register,
     handleSubmit,
-    watch,
+    trigger,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: 'admin@ga10.local', password: '' },
+    // Dev convenience: prefill the seeded super_admin so /admin/system-settings
+    // is one click away. Never prefilled in production builds.
+    defaultValues: {
+      email: process.env.NODE_ENV === 'production' ? '' : 'super_admin@example.com',
+      password: '',
+    },
   });
 
-  const emailValue = watch('email');
+  // One-shot CTA pulse for the first 1.7s after mount.
+  useEffect(() => {
+    const id = setTimeout(() => setPulse(false), 1700);
+    return () => clearTimeout(id);
+  }, []);
 
-  // PrimeReact <Password> is a composite component: its forwarded `ref` is an
-  // imperative handle, not the <input>. Spreading `register('password')` —
-  // which includes `ref` — routes RHF's ref to that handle, so RHF never sees
-  // the field's value and reports "Password is required" even when filled.
-  // Route the ref to the real input via `inputRef`; pass the rest explicitly.
-  const passwordField = register('password');
+  // Detect an existing session so we can offer the "already signed in" banner.
+  useEffect(() => {
+    let active = true;
+    me()
+      .then((r) => {
+        if (active) setAlready(r.user);
+      })
+      .catch(() => {
+        /* unauthenticated — no banner */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  if (!mounted) {
-    return (
-      <div className="flex flex-col gap-4 items-center justify-center py-10">
-        <i className="pi pi-spin pi-spinner text-3xl text-[var(--color-primary)]" />
-        <p className="text-sm text-[var(--color-muted)]">{t('login.loading')}</p>
-      </div>
-    );
+  const rate = useRateCountdown(server?.kind === 'rate_limited', 45);
+
+  function fireError(kind: ServerKind) {
+    setServer({ kind });
+    setShake(true);
+    setTimeout(() => setShake(false), 260);
   }
 
   async function onSubmit(data: LoginFormValues) {
-    setServerError(null);
+    setServer(null);
+    setPasskeyMsg(null);
     try {
       await login(data);
-      router.push(next as never);
-      router.refresh();
+      setSignedIn(true);
     } catch (e) {
-      setServerError(formatError(e, t));
+      if (e instanceof ApiError) {
+        if (e.code === 'invalid_credentials') {
+          fireError('invalid_credentials');
+          toast.error(t('login.signInFailed'), t('login.banner.invalidCredentials'));
+        } else if (e.code === 'account_disabled') {
+          fireError('account_disabled');
+          toast.error(t('login.banner.accountDisabledTitle'), t('login.banner.accountDisabledBody'));
+        } else if (e.code === 'rate_limited') {
+          fireError('rate_limited');
+        } else {
+          fireError('network_error');
+          toast.error(t('login.signInFailed'), t('login.errors.generic', { code: e.code }));
+        }
+      } else {
+        fireError('network_error');
+        toast.error(t('login.signInFailed'), t('login.banner.networkErrorTitle'));
+      }
     }
   }
 
   async function onPasskey() {
-    if (!emailValue) {
-      setServerError(t('login.errors.emailFirst'));
-      return;
-    }
-    setPasskeyBusy(true);
-    setServerError(null);
+    const ok = await trigger('email');
+    if (!ok) return;
+    setServer(null);
+    setPasskeyMsg(null);
+    setPkBusy(true);
     try {
-      await loginWithPasskey(emailValue);
-      router.push(next as never);
-      router.refresh();
+      await loginWithPasskey(getValues('email'));
+      setSignedIn(true);
     } catch (e) {
-      setServerError(formatPasskeyError(e, t));
-      setPasskeyBusy(false);
+      if (e instanceof DOMException && e.name === 'NotAllowedError') {
+        setPasskeyMsg({ kind: 'info' });
+      } else if (e instanceof ApiError && (e.code === 'credential_unknown' || e.code === 'invalid')) {
+        setPasskeyMsg({ kind: 'credential_unknown' });
+      } else {
+        fireError('network_error');
+        toast.error(t('login.signInFailed'), t('login.banner.networkErrorTitle'));
+      }
+    } finally {
+      setPkBusy(false);
     }
   }
 
-  const busy = isSubmitting || passkeyBusy;
+  if (signedIn) {
+    return (
+      <AuthSuccess
+        title={t('login.successTitle')}
+        body={t('login.successBody')}
+        autoRedirect={3}
+        onRedirect={() => {
+          router.push(next as never);
+          router.refresh();
+        }}
+        redirectingText={(s) => t('login.redirecting', { seconds: s })}
+      />
+    );
+  }
+
+  const emailField = register('email');
+  const pwField = register('password');
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-          {t('login.emailLabel')}
-        </label>
-        {/* Relative wrapper so we can absolutely-position the icon inside the input */}
-        <div className="relative">
-          <i className="pi pi-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm pointer-events-none z-10" />
-          <InputText
-            id="email"
-            type="email"
-            autoComplete="username webauthn"
-            className={`w-full h-11 pl-10 pr-3 ${errors.email ? 'p-invalid' : ''}`}
-            {...register('email')}
-          />
-        </div>
-        {errors.email && <small className="text-[var(--color-danger)] text-xs font-medium mt-1">{errors.email.message}</small>}
-      </div>
+    <>
+      <ProgressBar active={isSubmitting} label={t('login.loading')} />
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex justify-between items-center">
-          <label htmlFor="password" className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-            {t('login.passwordLabel')}
-          </label>
-        </div>
-        {/* Relative wrapper for lock icon on the left */}
-        <div className="relative">
-          <i className="pi pi-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] text-sm pointer-events-none z-10" />
-          <Password
-            inputId="password"
-            autoComplete="current-password"
-            feedback={false}
-            toggleMask
-            className="w-full"
-            inputClassName="w-full h-11 pl-10 pr-10"
-            pt={{ 
-              root: { className: 'w-full', style: { display: 'block' } },
-              showIcon: { 'aria-label': 'Show', className: 'text-[var(--color-muted)] cursor-pointer' },
-              hideIcon: { 'aria-label': 'Hide', className: 'text-[var(--color-muted)] cursor-pointer' }
-            }}
-            name={passwordField.name}
-            onChange={passwordField.onChange}
-            onBlur={passwordField.onBlur}
-            inputRef={passwordField.ref}
-          />
-        </div>
-        {errors.password && <small className="text-[var(--color-danger)] text-xs font-medium mt-1">{errors.password.message}</small>}
-      </div>
-
-      {serverError && (
-        <div role="alert" className="w-full mt-1">
-          <Message severity="error" text={serverError} className="w-full justify-start rounded-lg border border-[var(--color-danger)]/10" />
-        </div>
+      {already && (
+        <AuthAlreadyLoggedInBanner
+          email={already.email}
+          message={t.rich('login.already.message', {
+            email: already.email,
+            b: (chunks) => <b>{chunks}</b>,
+          })}
+          dashboardLabel={t('login.already.dashboard')}
+          signOutLabel={t('login.already.signOut')}
+          onDashboard={() => {
+            router.push('/');
+            router.refresh();
+          }}
+          onSignOut={async () => {
+            try {
+              await logout();
+              setAlready(null);
+              toast.success(t('login.already.signedOutTitle'), t('login.already.signedOutBody'));
+            } catch {
+              /* ignore */
+            }
+          }}
+        />
       )}
 
-      <Button
-        type="submit"
-        label={isSubmitting ? t('login.signingIn') : t('login.signIn')}
-        icon={isSubmitting ? 'pi pi-spin pi-spinner' : 'pi pi-arrow-right'}
-        loading={isSubmitting}
-        disabled={busy}
-        className="w-full h-11 bg-[var(--color-primary)] text-[var(--color-primary-fg)] font-bold rounded-xl shadow-md hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2 mt-1"
-      />
-
-      {/* OR divider — pill chip style matching the reference image */}
-      <div className="relative flex items-center py-1">
-        <div className="flex-grow border-t border-[var(--color-border)]" />
-        <span className="mx-3 px-3 py-0.5 rounded-full border border-[var(--color-border)] text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted)] bg-white dark:bg-[var(--color-surface)] select-none">
-          {t('login.or')}
-        </span>
-        <div className="flex-grow border-t border-[var(--color-border)]" />
+      <div className="auth-heading">
+        <h1 className="auth-title hero">{t('login.title')}</h1>
+        <p className="auth-subtitle">{t('login.subtitle')}</p>
       </div>
 
-      <Button
-        type="button"
-        label={passkeyBusy ? t('login.waitingDevice') : t('login.signInPasskey')}
-        icon={passkeyBusy ? 'pi pi-spin pi-spinner' : 'pi pi-key'}
-        loading={passkeyBusy}
-        disabled={busy}
-        className="w-full h-11 font-semibold rounded-xl border border-[var(--color-border)] text-[var(--color-fg)] bg-transparent hover:bg-[var(--color-surface-raised)] active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none transition-all duration-200 flex items-center justify-center gap-2"
-        onClick={onPasskey}
-      />
+      <form
+        className={`auth-form${shake ? ' shake' : ''}`}
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        style={{ marginTop: 26 }}
+      >
+        {server?.kind === 'invalid_credentials' && (
+          <Banner kind="error">{t('login.banner.invalidCredentials')}</Banner>
+        )}
+        {server?.kind === 'account_disabled' && (
+          <Banner kind="error" title={t('login.banner.accountDisabledTitle')}>
+            {t('login.banner.accountDisabledBody')}
+          </Banner>
+        )}
+        {server?.kind === 'network_error' && (
+          <Banner kind="error" title={t('login.banner.networkErrorTitle')}>
+            {t('login.banner.networkErrorBody')}
+          </Banner>
+        )}
+        {server?.kind === 'rate_limited' && (
+          <Banner
+            kind="warning"
+            title={t('login.banner.rateLimitedTitle')}
+            cta={
+              <Link className="link" href="/forgot-password">
+                {t('login.banner.resetInstead')}
+              </Link>
+            }
+          >
+            {rate.disabled
+              ? t.rich('login.banner.rateLimitedTry', { time: rate.label, b: (c) => <b>{c}</b> })
+              : t('login.banner.rateLimitedNow')}
+          </Banner>
+        )}
+        {passkeyMsg?.kind === 'info' && <Banner kind="info">{t('login.passkey.cancelled')}</Banner>}
+        {passkeyMsg?.kind === 'credential_unknown' && (
+          <Banner
+            kind="error"
+            title={t('login.passkey.unknownTitle')}
+            cta={
+              <Link className="link" href="/auth/recover">
+                {t('login.passkey.setupCta')}
+              </Link>
+            }
+          >
+            {t('login.passkey.unknownBody')}
+          </Banner>
+        )}
 
-      <p className="text-center text-xs text-[var(--color-muted)] mt-2 flex items-center justify-center gap-2">
-        <Link href="/forgot-password" className="text-[var(--color-primary)] hover:underline transition-colors duration-200">{t('login.forgotPassword')}</Link>
-        <span className="text-[var(--color-border)] select-none">·</span>
-        <Link href="/auth/recover" className="text-[var(--color-primary)] hover:underline transition-colors duration-200">{t('login.lostPasskey')}</Link>
-      </p>
-    </form>
+        <AuthField
+          id="login-email"
+          label={t('login.emailLabel')}
+          icon="envelope"
+          type="email"
+          inputMode="email"
+          autoComplete="username webauthn"
+          placeholder={t('login.emailPlaceholder')}
+          autoFocus
+          error={errors.email?.message}
+          {...emailField}
+        />
+
+        <PasswordField
+          id="login-pw"
+          label={t('login.passwordLabel')}
+          labelAside={
+            showForgot ? (
+              <Link className="link" href="/forgot-password">
+                {t('login.forgotShort')}
+              </Link>
+            ) : undefined
+          }
+          autoComplete="current-password"
+          placeholder="••••••••••••"
+          showLabel={t('login.showPassword')}
+          hideLabel={t('login.hidePassword')}
+          error={errors.password?.message}
+          {...pwField}
+        />
+
+        {showRemember && (
+          <div className="field-aside-row">
+            <RememberMe checked={remember} onChange={setRemember} label={t('login.rememberMe')} />
+          </div>
+        )}
+
+        <SubmitButton loading={isSubmitting} loadingLabel={t('login.signingIn')} disabled={rate.disabled} pulse={pulse}>
+          {t('login.signIn')}
+        </SubmitButton>
+
+        {showPasskey && (
+          <>
+            <OrDivider label={t('login.or')} />
+            <PasskeyButton loading={pkBusy} loadingLabel={t('login.waitingDevice')} disabled={isSubmitting} onClick={onPasskey}>
+              {t('login.signInPasskey')}
+            </PasskeyButton>
+
+            <p className="auth-footrow" style={{ marginTop: 2 }}>
+              <Link className="muted-link" href="/auth/recover">
+                {t('login.lostPasskey')}
+              </Link>
+            </p>
+          </>
+        )}
+      </form>
+
+      {showBeneficiary && (
+        <div className="beneficiary-link">
+          {t('login.beneficiaryQuestion')}
+          <Link className="link" href="/portal/login">
+            {t('login.beneficiarySignIn')} <Icon name="arrowRight" size={13} />
+          </Link>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -186,22 +317,4 @@ function sanitizeNext(raw: string | null): string {
   if (raw.startsWith('//')) return '/';
   if (raw.startsWith('/\\')) return '/';
   return raw;
-}
-
-type TFn = ReturnType<typeof useTranslations<'accessPages'>>;
-
-function formatError(e: unknown, t: TFn): string {
-  const code = e instanceof ApiError ? e.code : 'unknown';
-  const knownCodes = ['invalid_credentials', 'account_disabled', 'rate_limited', 'invalid', 'credential_unknown', 'challenge_expired'] as const;
-  if (knownCodes.includes(code as typeof knownCodes[number])) {
-    return t(`login.errors.${code as typeof knownCodes[number]}`);
-  }
-  return t('login.errors.generic', { code });
-}
-
-function formatPasskeyError(e: unknown, t: TFn): string {
-  if (e instanceof DOMException && e.name === 'NotAllowedError') {
-    return t('login.errors.passkeyCancelled');
-  }
-  return formatError(e, t);
 }

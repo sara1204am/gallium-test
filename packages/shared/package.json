@@ -11,7 +11,8 @@
     "./schemas/*": "./src/schemas/*.ts",
     "./crypto/*": "./src/crypto/*.ts",
     "./report-canvas/*": "./src/report-canvas/*.ts",
-    "./reports/*": "./src/reports/*.ts"
+    "./reports/*": "./src/reports/*.ts",
+    "./anonymizer-faker": "./src/anonymizer-faker.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

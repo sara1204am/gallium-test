@@ -9,7 +9,7 @@
 import { use } from 'react';
 import { useTranslations } from 'next-intl';
 import { FormPageShell } from '@/components/modal/FormPageShell';
-import { BeneficiaryForm } from '@/components/beneficiaries/BeneficiaryForm';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
 
 export default function EditBeneficiaryPage({
   params,
@@ -27,7 +27,7 @@ export default function EditBeneficiaryPage({
       title={t('form.editTitle')}
     >
       {({ onDone, onDirtyChange }) => (
-        <BeneficiaryForm mode="edit" id={id} onDone={onDone} onDirtyChange={onDirtyChange} />
+        <BeneficiaryFormEngine mode="edit" id={id} onDone={onDone} onDirtyChange={onDirtyChange} />
       )}
     </FormPageShell>
   );
