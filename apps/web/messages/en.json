@@ -4487,6 +4487,10 @@
         "saved": "Branding saved"
       },
       "login": {
+        "tabs": {
+          "staff": "Staff",
+          "portal": "Portal"
+        },
         "layoutLabel": "Layout",
         "layouts": {
           "split-left": "Image left",
@@ -4506,7 +4510,21 @@
         "showBeneficiary": "Show beneficiary sign-in",
         "save": "Save login",
         "saving": "Saving…",
-        "saved": "Settings saved"
+        "saved": "Settings saved",
+        "portal": {
+          "layoutLabel": "Layout",
+          "layouts": {
+            "split-card": "Split card",
+            "centered-card": "Centered card"
+          },
+          "brandImages": "Brand images (max 6)",
+          "gradientFrom": "Gradient from",
+          "gradientTo": "Gradient to",
+          "overlayLabel": "Overlay text",
+          "overlayPlaceholder": "E.g. Your support, all in one place.",
+          "featuresLabel": "Features",
+          "showSignup": "Show sign-up link"
+        }
       }
     },
     "healthSync": {

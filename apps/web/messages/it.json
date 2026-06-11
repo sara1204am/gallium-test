@@ -3428,26 +3428,44 @@
         "saved": "Branding saved"
       },
       "login": {
+        "tabs": {
+          "staff": "Staff",
+          "portal": "Portale"
+        },
         "layoutLabel": "Layout",
         "layouts": {
-          "split-left": "Image left",
-          "split-right": "Image right",
-          "fullbg-modal": "Full background",
-          "solid-color-modal": "Solid color"
+          "split-left": "Immagine a sinistra",
+          "split-right": "Immagine a destra",
+          "fullbg-modal": "Sfondo completo",
+          "solid-color-modal": "Colore solido"
         },
-        "solidColor": "Background color",
-        "imagesLabel": "Background images (max 6)",
-        "overlayLabel": "Overlay text",
-        "overlayPlaceholder": "E.g. Empowering communities with data",
-        "previewLabel": "Preview",
-        "save": "Save login",
-        "saving": "Saving…",
-        "saved": "Settings saved",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "solidColor": "Colore di sfondo",
+        "imagesLabel": "Immagini di sfondo (max 6)",
+        "overlayLabel": "Testo sovrapposto",
+        "overlayPlaceholder": "Es. Empowering communities with data",
+        "previewLabel": "Anteprima",
+        "featuresLabel": "Opzioni di accesso",
+        "showPasskey": "Mostra accesso con passkey",
+        "showForgot": "Mostra \"Password dimenticata\"",
+        "showRemember": "Mostra \"Ricordami\"",
+        "showBeneficiary": "Mostra accesso beneficiario",
+        "save": "Salva accesso",
+        "saving": "Salvataggio…",
+        "saved": "Impostazioni salvate",
+        "portal": {
+          "layoutLabel": "Layout",
+          "layouts": {
+            "split-card": "Scheda divisa",
+            "centered-card": "Scheda centrata"
+          },
+          "brandImages": "Immagini brand (max 6)",
+          "gradientFrom": "Gradiente da",
+          "gradientTo": "Gradiente a",
+          "overlayLabel": "Testo sovrapposto",
+          "overlayPlaceholder": "Es. Il tuo supporto, tutto in un posto.",
+          "featuresLabel": "Funzionalità",
+          "showSignup": "Mostra link registrazione"
+        }
       },
       "consent": {
         "cardBg": "Card background",

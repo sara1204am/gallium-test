@@ -3428,6 +3428,10 @@
         "saved": "Branding saved"
       },
       "login": {
+        "tabs": {
+          "staff": "Staff",
+          "portal": "Portal"
+        },
         "layoutLabel": "Layout",
         "layouts": {
           "split-left": "Image left",
@@ -3440,14 +3444,28 @@
         "overlayLabel": "Overlay text",
         "overlayPlaceholder": "E.g. Empowering communities with data",
         "previewLabel": "Preview",
+        "featuresLabel": "Sign-in options",
+        "showPasskey": "Show passkey sign-in",
+        "showForgot": "Show \"Forgot password\" link",
+        "showRemember": "Show \"Remember me\"",
+        "showBeneficiary": "Show beneficiary sign-in",
         "save": "Save login",
         "saving": "Saving…",
         "saved": "Settings saved",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "portal": {
+          "layoutLabel": "Layout",
+          "layouts": {
+            "split-card": "Split card",
+            "centered-card": "Centered card"
+          },
+          "brandImages": "Brand images (max 6)",
+          "gradientFrom": "Gradient from",
+          "gradientTo": "Gradient to",
+          "overlayLabel": "Overlay text",
+          "overlayPlaceholder": "E.g. Your support, all in one place.",
+          "featuresLabel": "Features",
+          "showSignup": "Show sign-up link"
+        }
       },
       "consent": {
         "cardBg": "Card background",

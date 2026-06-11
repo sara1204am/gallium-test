@@ -3428,26 +3428,44 @@
         "saved": "Branding saved"
       },
       "login": {
-        "layoutLabel": "Layout",
-        "layouts": {
-          "split-left": "Image left",
-          "split-right": "Image right",
-          "fullbg-modal": "Full background",
-          "solid-color-modal": "Solid color"
+        "tabs": {
+          "staff": "الموظفون",
+          "portal": "البوابة"
         },
-        "solidColor": "Background color",
-        "imagesLabel": "Background images (max 6)",
-        "overlayLabel": "Overlay text",
-        "overlayPlaceholder": "E.g. Empowering communities with data",
-        "previewLabel": "Preview",
-        "save": "Save login",
-        "saving": "Saving…",
-        "saved": "Settings saved",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "layoutLabel": "التخطيط",
+        "layouts": {
+          "split-left": "صورة على اليسار",
+          "split-right": "صورة على اليمين",
+          "fullbg-modal": "خلفية كاملة",
+          "solid-color-modal": "لون صلب"
+        },
+        "solidColor": "لون الخلفية",
+        "imagesLabel": "صور الخلفية (الحد الأقصى 6)",
+        "overlayLabel": "نص التراكب",
+        "overlayPlaceholder": "مثال: تمكين المجتمعات بالبيانات",
+        "previewLabel": "معاينة",
+        "featuresLabel": "خيارات تسجيل الدخول",
+        "showPasskey": "إظهار تسجيل الدخول بمفتاح المرور",
+        "showForgot": "إظهار رابط \"نسيت كلمة المرور\"",
+        "showRemember": "إظهار \"تذكرني\"",
+        "showBeneficiary": "إظهار تسجيل الدخول للمستفيد",
+        "save": "حفظ تسجيل الدخول",
+        "saving": "جارٍ الحفظ…",
+        "saved": "تم حفظ الإعدادات",
+        "portal": {
+          "layoutLabel": "التخطيط",
+          "layouts": {
+            "split-card": "بطاقة مقسمة",
+            "centered-card": "بطاقة مركزية"
+          },
+          "brandImages": "صور العلامة (الحد الأقصى 6)",
+          "gradientFrom": "التدرج من",
+          "gradientTo": "التدرج إلى",
+          "overlayLabel": "نص التراكب",
+          "overlayPlaceholder": "مثال: دعمك، كل شيء في مكان واحد.",
+          "featuresLabel": "الميزات",
+          "showSignup": "إظهار رابط التسجيل"
+        }
       },
       "consent": {
         "cardBg": "Card background",

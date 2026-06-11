@@ -3428,26 +3428,44 @@
         "saved": "Branding saved"
       },
       "login": {
+        "tabs": {
+          "staff": "Personal",
+          "portal": "Portal"
+        },
         "layoutLabel": "Layout",
         "layouts": {
-          "split-left": "Image left",
-          "split-right": "Image right",
-          "fullbg-modal": "Full background",
-          "solid-color-modal": "Solid color"
+          "split-left": "Bild links",
+          "split-right": "Bild rechts",
+          "fullbg-modal": "Vollständiger Hintergrund",
+          "solid-color-modal": "Volltonfarbe"
         },
-        "solidColor": "Background color",
-        "imagesLabel": "Background images (max 6)",
-        "overlayLabel": "Overlay text",
-        "overlayPlaceholder": "E.g. Empowering communities with data",
-        "previewLabel": "Preview",
-        "save": "Save login",
-        "saving": "Saving…",
-        "saved": "Settings saved",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "solidColor": "Hintergrundfarbe",
+        "imagesLabel": "Hintergrundbilder (max 6)",
+        "overlayLabel": "Overlay-Text",
+        "overlayPlaceholder": "z.B. Gemeinschaften mit Daten stärken",
+        "previewLabel": "Vorschau",
+        "featuresLabel": "Anmeldeoptionen",
+        "showPasskey": "Passkey-Anmeldung anzeigen",
+        "showForgot": "\"Passwort vergessen\" anzeigen",
+        "showRemember": "\"Angemeldet bleiben\" anzeigen",
+        "showBeneficiary": "Begünstigten-Anmeldung anzeigen",
+        "save": "Anmeldung speichern",
+        "saving": "Speichern…",
+        "saved": "Einstellungen gespeichert",
+        "portal": {
+          "layoutLabel": "Layout",
+          "layouts": {
+            "split-card": "Geteilte Karte",
+            "centered-card": "Zentrierte Karte"
+          },
+          "brandImages": "Markenbilder (max 6)",
+          "gradientFrom": "Verlauf von",
+          "gradientTo": "Verlauf bis",
+          "overlayLabel": "Overlay-Text",
+          "overlayPlaceholder": "z.B. Ihre Unterstützung, alles an einem Ort.",
+          "featuresLabel": "Funktionen",
+          "showSignup": "Registrierungslink anzeigen"
+        }
       },
       "consent": {
         "cardBg": "Card background",

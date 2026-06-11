@@ -3428,6 +3428,10 @@
         "saved": "Marca guardada"
       },
       "login": {
+        "tabs": {
+          "staff": "Personal",
+          "portal": "Portal"
+        },
         "layoutLabel": "Diseño",
         "layouts": {
           "split-left": "Imagen izquierda",
@@ -3440,14 +3444,28 @@
         "overlayLabel": "Texto superpuesto",
         "overlayPlaceholder": "Ej. Empoderando comunidades con datos",
         "previewLabel": "Vista previa",
+        "featuresLabel": "Opciones de inicio de sesión",
+        "showPasskey": "Mostrar inicio con passkey",
+        "showForgot": "Mostrar enlace \"Olvidé mi contraseña\"",
+        "showRemember": "Mostrar \"Recordarme\"",
+        "showBeneficiary": "Mostrar inicio como beneficiario",
         "save": "Guardar inicio de sesión",
         "saving": "Guardando…",
         "saved": "Configuración guardada",
-        "featuresLabel": "[TODO] Sign-in options",
-        "showPasskey": "[TODO] Show passkey sign-in",
-        "showForgot": "[TODO] Show \"Forgot password\" link",
-        "showRemember": "[TODO] Show \"Remember me\"",
-        "showBeneficiary": "[TODO] Show beneficiary sign-in"
+        "portal": {
+          "layoutLabel": "Diseño",
+          "layouts": {
+            "split-card": "Tarjeta dividida",
+            "centered-card": "Tarjeta centrada"
+          },
+          "brandImages": "Imágenes de marca (máx 6)",
+          "gradientFrom": "Degradado desde",
+          "gradientTo": "Degradado hasta",
+          "overlayLabel": "Texto superpuesto",
+          "overlayPlaceholder": "Ej. Tu soporte, todo en un solo lugar.",
+          "featuresLabel": "Características",
+          "showSignup": "Mostrar enlace de registro"
+        }
       },
       "consent": {
         "cardBg": "Fondo de tarjeta",
