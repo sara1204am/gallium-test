@@ -8845,6 +8845,8 @@
       "properties": {
         "panelTitle": "PROPIEDADES",
         "selectElement": "Seleccioná un elemento",
+        "collapse": "Contraer panel",
+        "expand": "Expandir panel",
         "tabPosition": "Posición",
         "tabStyle": "Estilo",
         "tabData": "Datos",

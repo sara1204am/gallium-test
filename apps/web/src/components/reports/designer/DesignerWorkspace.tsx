@@ -1,7 +1,6 @@
 'use client';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Splitter, SplitterPanel } from 'primereact/splitter';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
@@ -370,13 +369,10 @@ export function DesignerWorkspace({
           onSelectElement={handleSelectElement}
           onHoverElement={setHoveredElementId}
         />
-        <Splitter style={{ flex: 1, height: '100%', border: 'none' }}>
-          {/* Center: Canvas */}
-          <SplitterPanel size={75} style={{ overflow: 'hidden' }}>
-            {/* width:100% + minWidth:0 — the SplitterPanel renders as display:flex
-                (p-splitter-panel-nested), so this wrapper must fill the panel width
-                explicitly; otherwise it shrinks to content, leaving a white gap next
-                to Properties, and canvas zoom pushes the layout. */}
+        <div style={{ flex: 1, height: '100%', display: 'flex', minWidth: 0 }}>
+          {/* Center: Canvas — flex:1. Properties is a fixed, collapsible panel
+              beside it (like Components/Layers), so it can be made thinner. */}
+          <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex' }}>
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0 }}>
               <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
                 <ReportCanvas
@@ -436,20 +432,18 @@ export function DesignerWorkspace({
                 </div>
               )}
             </div>
-          </SplitterPanel>
+          </div>
 
-          {/* Right: Properties */}
-          <SplitterPanel size={25} minSize={14} style={{ overflow: 'hidden', minWidth: 180 }}>
-            <PropertiesPanel
-              selectedElements={selectedElements}
-              pageId={effectivePageId}
-              dispatch={dispatch}
-              firstRender={propertiesFirstRender}
-              datasources={datasources}
-              onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
-            />
-          </SplitterPanel>
-        </Splitter>
+          {/* Right: Properties — fixed-width collapsible panel (manages its own width) */}
+          <PropertiesPanel
+            selectedElements={selectedElements}
+            pageId={effectivePageId}
+            dispatch={dispatch}
+            firstRender={propertiesFirstRender}
+            datasources={datasources}
+            onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
+          />
+        </div>
       </div>
 
       {/* Pre-publish lint (#3): floating status pill + issues panel. */}

@@ -7138,6 +7138,8 @@
       "properties": {
         "panelTitle": "PROPRIETÀ",
         "selectElement": "Seleziona un elemento",
+        "collapse": "Comprimi pannello",
+        "expand": "Espandi pannello",
         "tabPosition": "Posizione",
         "tabStyle": "Stile",
         "tabData": "Dati",

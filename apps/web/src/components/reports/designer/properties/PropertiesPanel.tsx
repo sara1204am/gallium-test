@@ -2072,6 +2072,8 @@ const TYPE_ICONS: Record<string, string> = {
 // change (different visible sections) doesn't scramble the open state.
 const PROPS_OPEN_LS_KEY = 'ga10:reportProps:openSections';
 const PROPS_ORDER_LS_KEY = 'ga10:reportProps:order';
+const PROPS_COLLAPSED_LS_KEY = 'rpt-properties-collapsed';
+const PROPS_PANEL_WIDTH = 300;
 const ALL_SECTION_KEYS = ['position', 'style', 'data', 'element'] as const;
 
 // A draggable, collapsible inspector section (#5 / 3C). The drag handle is
@@ -2173,11 +2175,42 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
     useSensor(TouchSensor),
   );
 
+  // Collapsible fixed panel (#5), matching the Components/Layers panels: a chevron
+  // collapses it to a thin strip so the canvas gets the width back.
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try { return window.localStorage.getItem(PROPS_COLLAPSED_LS_KEY) === 'true'; } catch { return false; }
+  });
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      const next = !c;
+      try { window.localStorage.setItem(PROPS_COLLAPSED_LS_KEY, String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+  const chevronBtn: React.CSSProperties = { border: 'none', background: 'none', cursor: 'pointer', padding: 4, borderRadius: 4, color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', lineHeight: 1, flexShrink: 0 };
+  const rootStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', height: '100%', width: PROPS_PANEL_WIDTH, flexShrink: 0, borderLeft: '1px solid var(--color-border)', minWidth: 0, overflow: 'hidden' };
+
+  if (collapsed) {
+    return (
+      <div style={{ width: 34, flexShrink: 0, display: 'flex', flexDirection: 'column', background: 'var(--color-surface, #fff)', borderLeft: '1px solid var(--color-border)', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '7px 0', borderBottom: '1px solid var(--color-border)', minHeight: 34, flexShrink: 0 }}>
+          <button type="button" onClick={toggleCollapsed} title={t('expand')} style={chevronBtn}>
+            <i className="pi pi-chevron-left" style={{ fontSize: 10 }} />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!el) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-          {t('panelTitle')}
+      <div style={rootStyle}>
+        <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <span>{t('panelTitle')}</span>
+          <button type="button" onClick={toggleCollapsed} title={t('collapse')} style={chevronBtn}>
+            <i className="pi pi-chevron-right" style={{ fontSize: 10 }} />
+          </button>
         </div>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
           {t('selectElement')}
@@ -2189,11 +2222,16 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
   return (
     <div
       className={firstRender ? 'properties-panel--slide-in' : undefined}
-      style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0, overflow: 'hidden' }}
+      style={rootStyle}
     >
-      <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0 }}>
-        <i className={`pi ${(TYPE_ICONS[el.type] ?? 'pi-question')}`} style={{ marginRight: 4 }} />
-        {el.type.toUpperCase()} {selectedElements.length > 1 && `(${selectedElements.length})`}
+      <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--color-border)', fontSize: 11, fontWeight: 600, color: 'var(--color-text-secondary)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <i className={`pi ${(TYPE_ICONS[el.type] ?? 'pi-question')}`} style={{ marginRight: 4 }} />
+          {el.type.toUpperCase()} {selectedElements.length > 1 && `(${selectedElements.length})`}
+        </span>
+        <button type="button" onClick={toggleCollapsed} title={t('collapse')} style={chevronBtn}>
+          <i className="pi pi-chevron-right" style={{ fontSize: 10 }} />
+        </button>
       </div>
 
       <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>

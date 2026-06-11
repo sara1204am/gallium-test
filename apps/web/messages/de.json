@@ -7138,6 +7138,8 @@
       "properties": {
         "panelTitle": "EIGENSCHAFTEN",
         "selectElement": "Wählen Sie ein Element aus",
+        "collapse": "Bereich einklappen",
+        "expand": "Bereich ausklappen",
         "tabPosition": "Position",
         "tabStyle": "Stil",
         "tabData": "Daten",

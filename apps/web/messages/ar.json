@@ -7138,6 +7138,8 @@
       "properties": {
         "panelTitle": "الخصائص",
         "selectElement": "اختر عنصرًا",
+        "collapse": "طي اللوحة",
+        "expand": "توسيع اللوحة",
         "tabPosition": "الموضع",
         "tabStyle": "النمط",
         "tabData": "البيانات",
