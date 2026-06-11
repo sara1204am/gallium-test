@@ -1588,6 +1588,37 @@ function ElementTab({
                 style={{ alignSelf: 'flex-start' }}
               />
             </label>
+            {/* #8 — grouping + subtotals + grand total */}
+            <label style={labelStyle}>
+              <span>{t('groupBy')}</span>
+              <Dropdown
+                value={(el.props['groupBy'] as string | undefined) ?? ''}
+                options={[{ label: t('groupByNone'), value: '' }, ...columns.map((c) => ({ label: c.header || c.field, value: c.field }))]}
+                onChange={(e) => updateProps({ groupBy: e.value || undefined })}
+                style={{ width: 140, fontSize: 11 }}
+              />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('subtotals')}</span>
+              <ToggleButton
+                disabled={!el.props['groupBy']}
+                checked={(el.props['subtotals'] as boolean | undefined) ?? false}
+                onChange={(e) => updateProps({ subtotals: e.value })}
+                onLabel={t('yes')} offLabel={t('no')}
+                pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('showTotals')}</span>
+              <ToggleButton
+                checked={(el.props['showTotals'] as boolean | undefined) ?? false}
+                onChange={(e) => updateProps({ showTotals: e.value })}
+                onLabel={t('yes')} offLabel={t('no')}
+                pt={{ box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </label>
             <div style={labelStyle}>
               <span>{t('columns')}</span>
               <TableColumnEditor
