@@ -1650,7 +1650,7 @@ function ElementTab({
                 value={(el.props['groupBy'] as string | undefined) ?? ''}
                 options={[{ label: t('groupByNone'), value: '' }, ...columns.map((c) => ({ label: c.header || c.field, value: c.field }))]}
                 onChange={(e) => updateProps({ groupBy: e.value || undefined })}
-                style={{ width: 140, fontSize: 11 }}
+                style={dropStyle} pt={dropPt}
               />
             </label>
             <label style={labelStyle}>
