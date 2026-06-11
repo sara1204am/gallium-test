@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
+import { Flag } from '@/components/Flag';
 import { InputTextarea } from 'primereact/inputtextarea';
 import {
   AIConfigurationError,
@@ -977,7 +978,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {lang.flag && <span>{lang.flag}</span>}
+                          <Flag code={lang.code} height={13} title={lang.name} />
                           <span>{lang.name}</span>
                           {lang.isBase && (
                             <span
@@ -1112,7 +1113,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                   </section>
                 )}
               </>
-            )
           </div>
 
           {/* ── Footer ──────────────────────────────────────────────────── */}

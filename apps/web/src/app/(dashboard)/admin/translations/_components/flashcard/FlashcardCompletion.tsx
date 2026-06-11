@@ -33,7 +33,10 @@ export function FlashcardCompletion({
 }: FlashcardCompletionProps) {
   const t = useTranslations('translationManager.flashcard.completion');
   const skippedCount = skipped.length;
-  const langLabel = `${targetLang.flag ?? ''} ${targetLang.name}`.trim();
+  // Plain language name — the flag emoji rendered inconsistently across OSes
+  // (Windows shows the regional-indicator letters), and this label is
+  // interpolated into a translated string where an <img> flag can't slot in.
+  const langLabel = targetLang.name;
   return (
     <div
       style={{

@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/server/prisma';
 import { Icon } from '../_components/ui';
 import { EmptyState } from '../_components/empty-states/EmptyState';
+import { Flag } from '@/components/Flag';
 
 export const metadata = { title: 'Flashcards — Translation Manager' };
 export const dynamic = 'force-dynamic';
@@ -53,7 +54,6 @@ export default async function FlashcardsPage() {
                   }}
                 >
                   <span
-                    aria-hidden
                     style={{
                       width: 34,
                       height: 26,
@@ -63,13 +63,11 @@ export default async function FlashcardsPage() {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: 'var(--tm-text-2)',
+                      overflow: 'hidden',
                       flexShrink: 0,
                     }}
                   >
-                    {l.flag ?? l.code.slice(0, 2).toUpperCase()}
+                    <Flag code={l.code} height={20} title={l.name} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>
