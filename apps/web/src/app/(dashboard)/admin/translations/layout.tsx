@@ -1,6 +1,7 @@
 import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ModuleHeader } from './_components/ModuleHeader';
+import { TabsBar } from './_components/TabsBar';
 import './translations.css';
 
 /**
@@ -29,8 +30,13 @@ export default async function TranslationManagerLayout({ children }: { children:
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <div className="tm-page-outer">
-        <ModuleHeader />
-        {children}
+        <div className="tm-page-chrome">
+          <ModuleHeader />
+          <TabsBar />
+        </div>
+        <div className="tm-page-body">
+          {children}
+        </div>
       </div>
     </div>
   );

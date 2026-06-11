@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { prisma } from '@/server/prisma';
-import { TabsBar } from '../_components/TabsBar';
 import { Icon } from '../_components/ui';
 import { EmptyState } from '../_components/empty-states/EmptyState';
 
@@ -24,7 +23,6 @@ export default async function FlashcardsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <TabsBar />
       <div style={{ flex: 1, background: 'var(--tm-bg)', overflowY: 'auto' }}>
         <div className="tm-page-outer">
           {languages.length === 0 ? (

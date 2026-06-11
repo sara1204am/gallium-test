@@ -48,9 +48,6 @@ export function TabsBar() {
         display: 'flex',
         gap: 2,
         padding: 0,
-        position: 'sticky',
-        top: 0,
-        zIndex: 30,
       }}
       role="tablist"
       aria-label={tAria('tabList')}

@@ -165,32 +165,35 @@ export function HistoryClient({
   return (
     <div
       style={{
-        padding: 24,
         display: 'flex',
         flexDirection: 'column',
         gap: 16,
+        flex: 1,
+        minHeight: 0,
+        width: '100%',
       }}
     >
-      <div>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
-          {t('title')}
-        </h3>
-        <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
-          {t('subtitle')}
-        </p>
-      </div>
+      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
+            {t('title')}
+          </h3>
+          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
+            {t('subtitle')}
+          </p>
+        </div>
 
-      {/* Type filter chips (prototype) + range/language dropdowns (real data flow) */}
-      <div
-        className="tm-action-row"
-        style={{
-          display: 'flex',
-          gap: 12,
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          opacity: isPending ? 0.6 : 1,
-        }}
-      >
+        {/* Type filter chips (prototype) + range/language dropdowns (real data flow) */}
+        <div
+          className="tm-action-row"
+          style={{
+            display: 'flex',
+            gap: 12,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            opacity: isPending ? 0.6 : 1,
+          }}
+        >
         <div
           className="tm-scroll"
           style={{
@@ -261,6 +264,7 @@ export function HistoryClient({
             {t('filter.clear')}
           </button>
         )}
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -284,8 +288,32 @@ export function HistoryClient({
             borderRadius: 14,
             boxShadow: 'var(--tm-sh-sm)',
             overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
           }}
         >
+          <div
+            className="tm-list-head"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '110px minmax(160px, 1fr) 140px 90px 32px',
+              gap: 14,
+              padding: '11px 18px',
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: 'var(--tm-text-3)',
+            }}
+          >
+            <span>{t('col.type')}</span>
+            <span>{t('col.change')}</span>
+            <span>{t('col.by')}</span>
+            <span>{t('col.date')}</span>
+            <span />
+          </div>
           <div
             style={{
               padding: '10px 18px',
@@ -296,22 +324,24 @@ export function HistoryClient({
           >
             {t('entries', { count: initialTotal })}
           </div>
-          {rows.map((h, i) => {
-            const isGlobal = !h.keyPath;
-            return (
-              <div
-                key={h.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 14,
-                  padding: '14px 18px',
-                  borderBottom: i < rows.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
-                  flexWrap: 'wrap',
-                }}
-              >
+          <div className="tm-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
+            {rows.map((h, i) => {
+              const isGlobal = !h.keyPath;
+              return (
+                <div
+                  key={h.id}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '110px minmax(160px, 1fr) 140px 90px 32px',
+                    gap: 14,
+                    alignItems: 'center',
+                    padding: '14px 18px',
+                    borderBottom: i < rows.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
+                    flexWrap: 'wrap',
+                  }}
+                >
                 <ChangeTypeBadge type={h.changeType} label={t(`changeType.${h.changeType}`)} />
-                <div style={{ flex: 1, minWidth: 160 }}>
+                <div style={{ minWidth: 0 }}>
                   {isGlobal ? (
                     <div
                       style={{
@@ -420,39 +450,39 @@ export function HistoryClient({
                     </>
                   )}
                 </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: 'var(--tm-text-2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      justifyContent: 'flex-end',
-                    }}
-                  >
-                    {h.changeType === 'AI_GENERATED' && (
-                      <Icon name="sparkles" size={12} color="var(--tm-ai)" />
-                    )}
-                    {h.changedBy}
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--tm-text-3)', marginTop: 2 }}>
-                    {timeAgo(h.date)}
-                  </div>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--tm-text-2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                >
+                  {h.changeType === 'AI_GENERATED' && (
+                    <Icon name="sparkles" size={12} color="var(--tm-ai)" />
+                  )}
+                  {h.changedBy}
                 </div>
-                {canRevert(h) && (
-                  <Btn
-                    variant="ghost"
-                    size="sm"
-                    icon="undo"
-                    onClick={() => void onRevert(h.id)}
-                    title={t('revert')}
-                    aria-label={t('revert')}
-                  />
-                )}
+                <div style={{ fontSize: 11.5, color: 'var(--tm-text-3)' }}>
+                  {timeAgo(h.date)}
+                </div>
+                <div>
+                  {canRevert(h) && (
+                    <Btn
+                      variant="ghost"
+                      size="sm"
+                      icon="undo"
+                      onClick={() => void onRevert(h.id)}
+                      title={t('revert')}
+                      aria-label={t('revert')}
+                    />
+                  )}
+                </div>
               </div>
             );
           })}
+          </div>
         </div>
       )}
     </div>

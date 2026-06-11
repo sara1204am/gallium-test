@@ -35,7 +35,7 @@ export function ConfigTabs({ languages, settings }: ConfigTabsProps) {
   const [tab, setTab] = useState<ConfigSubTab>('languages');
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 1320, margin: '0 auto', width: '100%' }}>
+    <div style={{ width: '100%' }}>
       <div
         style={{
           background: 'var(--tm-surface)',

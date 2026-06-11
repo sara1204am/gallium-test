@@ -20,6 +20,8 @@ export interface FlashcardCardProps {
   draft: string;
   aiGenerating: boolean;
   saving: boolean;
+  index: number;
+  total: number;
   onDraftChange: (v: string) => void;
   onSkip: () => void;
   onGenerateAi: () => void;
@@ -28,7 +30,21 @@ export interface FlashcardCardProps {
 
 export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>(
   function FlashcardCard(
-    { mode, item, baseLang, targetLang, draft, aiGenerating, saving, onDraftChange, onSkip, onGenerateAi, onSaveAndNext },
+    {
+      mode,
+      item,
+      baseLang,
+      targetLang,
+      draft,
+      aiGenerating,
+      saving,
+      index,
+      total,
+      onDraftChange,
+      onSkip,
+      onGenerateAi,
+      onSaveAndNext,
+    },
     ref,
   ) {
     const t = useTranslations('translationManager.flashcard');
@@ -44,6 +60,34 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
         }}
       >
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              marginBottom: 16,
+            }}
+          >
+            <span
+              className="mono"
+              style={{
+                fontSize: 12.5,
+                color: 'var(--tm-text-3)',
+                fontFamily: 'var(--tm-mono)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {item.keyPath}
+            </span>
+            <span
+              style={{ fontSize: 12.5, color: 'var(--tm-text-3)', fontWeight: 600, flexShrink: 0 }}
+            >
+              {index + 1} / {total}
+            </span>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
             <section>
               <div
@@ -73,6 +117,18 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
               >
                 {item.baseValue}
               </div>
+              {item.description && (
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--tm-text-3)',
+                    marginTop: 10,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {item.description}
+                </div>
+              )}
             </section>
             <section>
               <div

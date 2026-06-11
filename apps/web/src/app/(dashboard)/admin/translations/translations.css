@@ -673,14 +673,36 @@
   border-color: transparent;
 }
 
-/* ─── Page outer wrapper (centralized 1320 max-width) ─────────────────────── */
+/* ─── Page outer: 1320 centered, splits chrome (no-scroll) from body (scroll) ── */
 .tm-root .tm-page-outer {
   max-width: 1320px;
   margin: 0 auto;
   width: 100%;
   padding: 20px 28px 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
-
+.tm-root .tm-page-outer > .tm-page-chrome {
+  flex-shrink: 0;
+}
+.tm-root .tm-page-outer > .tm-page-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+/* ─── Inner list header: sticky inside any scrollable container ────────────── */
+.tm-root .tm-list-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--tm-surface-2);
+  border-bottom: 1px solid var(--tm-border);
+}
+/* ─── Narrow variant: same as outer but capped at 760px (Settings form) ────── */
 .tm-root .tm-page-outer--narrow {
   max-width: 760px;
   margin: 0 auto;

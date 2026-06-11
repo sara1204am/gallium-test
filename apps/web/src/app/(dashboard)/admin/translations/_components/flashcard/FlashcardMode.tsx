@@ -441,10 +441,11 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   if (!cur) return null;
 
   return wrap(
-    <div
-      className="tm-flashcard-grid"
-      style={{ display: 'grid', gridTemplateColumns: '262px 1fr', gap: 18, alignItems: 'start' }}
-    >
+    <div style={{ maxWidth: 980, margin: '0 auto', width: '100%' }}>
+      <div
+        className="tm-flashcard-grid"
+        style={{ display: 'grid', gridTemplateColumns: '262px 1fr', gap: 18, alignItems: 'start' }}
+      >
       {/* jumpable queue rail */}
       <div
         style={{
@@ -599,6 +600,8 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         draft={draft}
         aiGenerating={aiGenerating}
         saving={saving}
+        index={index}
+        total={queue.length}
         onDraftChange={(v) => {
           setDraft(v);
           setDirty(true);
@@ -608,6 +611,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         onGenerateAi={() => void onGenerateAi()}
         onSaveAndNext={() => void onSaveAndNext()}
       />
+      </div>
 
       <ConfirmDialog
         open={confirmExitOpen}
