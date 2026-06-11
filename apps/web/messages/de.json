@@ -7399,6 +7399,7 @@
         "tableNoColumns": "Tabelle ohne Spalten",
         "tableNoData": "Keine Daten",
         "tableTotal": "Summe",
+        "tableSubtotal": "Zwischensumme",
         "tableMoreRows": "+{count} weitere Zeilen",
         "signerNamePlaceholder": "Name des Unterzeichners",
         "signaturePending": "Unterschrift ausstehend",

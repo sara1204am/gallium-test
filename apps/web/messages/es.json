@@ -9106,6 +9106,7 @@
         "tableNoColumns": "Tabla sin columnas",
         "tableNoData": "Sin datos",
         "tableTotal": "Total",
+        "tableSubtotal": "Subtotal",
         "tableMoreRows": "+{count} filas más",
         "signerNamePlaceholder": "Nombre del firmante",
         "signaturePending": "Firma pendiente",

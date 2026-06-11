@@ -45,4 +45,19 @@ describe('TableElement (C-2)', () => {
     // "Norte" has two data rows + one header = 3 occurrences.
     expect(screen.getAllByText('Norte').length).toBe(3);
   });
+
+  it('renders per-group subtotals (#8) with the summed value per group', () => {
+    renderIntl(<TableElement element={tableEl({ datasourceId: 'ds1', columns, groupBy: 'region', subtotals: true })}
+      mode="preview" mockData={{ ds1: rows }} />);
+    // One "Subtotal" label per group (Norte, Sur).
+    expect(screen.getAllByText('Subtotal').length).toBe(2);
+    // Norte subtotal = 100 + 50 = 150.
+    expect(screen.getByText((150).toLocaleString())).toBeInTheDocument();
+  });
+
+  it('does not render subtotals without groupBy (parity)', () => {
+    renderIntl(<TableElement element={tableEl({ datasourceId: 'ds1', columns, subtotals: true })}
+      mode="preview" mockData={{ ds1: rows }} />);
+    expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+  });
 });

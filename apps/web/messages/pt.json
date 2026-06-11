@@ -7399,6 +7399,7 @@
         "tableNoColumns": "Tabela sem colunas",
         "tableNoData": "Sem dados",
         "tableTotal": "Total",
+        "tableSubtotal": "Subtotal",
         "tableMoreRows": "+{count} linhas adicionais",
         "signerNamePlaceholder": "Nome do Signatário",
         "signaturePending": "Assinatura pendente",

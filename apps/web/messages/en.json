@@ -8931,6 +8931,7 @@
         "tableNoColumns": "Table with no columns",
         "tableNoData": "No data",
         "tableTotal": "Total",
+        "tableSubtotal": "Subtotal",
         "tableMoreRows": "+{count} more rows",
         "signerNamePlaceholder": "Signer Name",
         "signaturePending": "Signature pending",

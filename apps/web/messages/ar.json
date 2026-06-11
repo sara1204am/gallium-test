@@ -7399,6 +7399,7 @@
         "tableNoColumns": "جدول بلا أعمدة",
         "tableNoData": "لا توجد بيانات",
         "tableTotal": "الإجمالي",
+        "tableSubtotal": "الإجمالي الفرعي",
         "tableMoreRows": "+{count} صفوف إضافية",
         "signerNamePlaceholder": "اسم الموقِّع",
         "signaturePending": "التوقيع قيد الانتظار",

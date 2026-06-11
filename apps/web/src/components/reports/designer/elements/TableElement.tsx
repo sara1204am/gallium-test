@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, cellValueFor, resolveCellDecoration, computeColumnDomain, type CanvasElement, type ColorRule, type ConditionalFormat, type ColumnDomain } from '@ga10/shared';
+import { translateLabel, cellValueFor, resolveCellDecoration, computeColumnDomain, buildTableRowModel, type CanvasElement, type ColorRule, type ConditionalFormat, type ColumnDomain, type TableModelRow } from '@ga10/shared';
 
 interface TableColumn { field: string; header: string; width?: number; format?: string; visible?: boolean; color?: string; backgroundColor?: string; expression?: string; colorRules?: ColorRule[]; backgroundRules?: ColorRule[]; conditionalFormat?: ConditionalFormat; }
 
@@ -31,6 +31,7 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
     striped?: boolean;
     showHeader?: boolean;
     showTotals?: boolean;
+    subtotals?: boolean;
     groupBy?: string;
     pageSize?: number;
   };
@@ -55,24 +56,20 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
   const s = element.style ?? {};
   const altColor = 'var(--color-surface-secondary, #f9fafb)';
 
-  // Sum a numeric/currency column across the given rows (real total, not a stub).
-  function columnTotal(col: TableColumn, list: Record<string, unknown>[]): string | null {
-    if (col.format !== 'number' && col.format !== 'currency') return null;
-    const sum = list.reduce((acc, r) => acc + (Number(r[col.field]) || 0), 0);
-    return formatValue(sum, col.format);
-  }
-
-  // Group rows by the groupBy field (preserving first-seen order).
-  const groups: Array<{ key: string | null; rows: Record<string, unknown>[] }> = groupBy
-    ? (() => {
-        const map = new Map<string, Record<string, unknown>[]>();
-        for (const r of rows) {
-          const k = String(r[groupBy] ?? '');
-          (map.get(k) ?? map.set(k, []).get(k)!).push(r);
-        }
-        return [...map.entries()].map(([key, rs]) => ({ key, rows: rs }));
-      })()
-    : [{ key: null, rows }];
+  // Shared row model (#8): group headers + data + per-group subtotals + grand total.
+  // Numeric/currency columns are summed (parity with the previous totals row).
+  const exprByField: Record<string, string | undefined> = {};
+  columns.forEach((c) => { exprByField[c.field] = c.expression; });
+  const aggregations = columns
+    .filter((c) => c.format === 'number' || c.format === 'currency')
+    .map((c) => ({ field: c.field, fn: 'sum' as const }));
+  const model = buildTableRowModel(rows, {
+    groupBy,
+    aggregations,
+    subtotals: props.subtotals === true && !!groupBy,
+    grandTotal: showTotals,
+    valueGetter: (r, f) => cellValueFor(r, f, exprByField[f]),
+  });
 
   // Numeric domains for data-bar / color-scale columns (over all mock rows).
   const domains: Record<string, ColumnDomain | null> = {};
@@ -120,6 +117,25 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
     );
   }
 
+  // Subtotal / grand-total row: aggregated value per column, else a label in col 0.
+  function aggRow(mr: TableModelRow, kind: 'subtotal' | 'grand-total', key: string) {
+    const label = kind === 'subtotal' ? t('tableSubtotal') : t('tableTotal');
+    const borderTop = kind === 'grand-total' ? '2px solid var(--color-border)' : '1px solid var(--color-border)';
+    return (
+      <tr key={key} style={{ fontWeight: 600, background: 'var(--color-surface-secondary)' }}>
+        {columns.map((col, ci) => {
+          const aggVal = mr.row[col.field];
+          const text = aggVal != null ? formatValue(aggVal, col.format) : ci === 0 ? label : '';
+          return (
+            <td key={col.field} style={{ padding: '4px 6px', borderTop }}>
+              {text}
+            </td>
+          );
+        })}
+      </tr>
+    );
+  }
+
   if (columns.length === 0) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed var(--color-border, #d1d5db)', borderRadius: 4, color: 'var(--color-text-secondary, #9ca3af)', fontSize: 11, fontStyle: 'italic', boxSizing: 'border-box' }}>
@@ -155,35 +171,25 @@ export const TableElement = React.memo(function TableElement({ element, mode, mo
           </tr>
         </thead>}
         <tbody>
-          {groups.map((g) => (
-            <React.Fragment key={g.key ?? '__all__'}>
-              {g.key !== null && (
-                <tr style={{ background: 'var(--color-surface-secondary, #eef2ff)', fontWeight: 600 }}>
+          {model.map((mr, i) => {
+            if (mr.kind === 'group-header') {
+              return (
+                <tr key={`gh${i}`} style={{ background: 'var(--color-surface-secondary, #eef2ff)', fontWeight: 600 }}>
                   <td colSpan={columns.length} style={{ padding: '3px 6px', borderBottom: '1px solid var(--color-border)' }}>
-                    {g.key || '—'}
+                    {String(mr.groupValue ?? '') || '—'}
                   </td>
                 </tr>
-              )}
-              {g.rows.map((row) => dataRow(row))}
-            </React.Fragment>
-          ))}
+              );
+            }
+            if (mr.kind === 'subtotal') return aggRow(mr, 'subtotal', `st${i}`);
+            if (mr.kind === 'grand-total') return aggRow(mr, 'grand-total', `gt${i}`);
+            return dataRow(mr.row);
+          })}
           {rows.length === 0 && (
             <tr>
               <td colSpan={columns.length} style={{ padding: '8px 6px', textAlign: 'center', color: 'var(--color-text-secondary, #9ca3af)', fontStyle: 'italic' }}>
                 {t('tableNoData')}
               </td>
-            </tr>
-          )}
-          {showTotals && rows.length > 0 && (
-            <tr style={{ fontWeight: 600, background: 'var(--color-surface-secondary)' }}>
-              {columns.map((col, ci) => {
-                const total = columnTotal(col, rows);
-                return (
-                  <td key={col.field} style={{ padding: '4px 6px', borderTop: '2px solid var(--color-border)' }}>
-                    {ci === 0 && total === null ? t('tableTotal') : (total ?? '')}
-                  </td>
-                );
-              })}
             </tr>
           )}
         </tbody>
