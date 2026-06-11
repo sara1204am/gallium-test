@@ -29,7 +29,7 @@
 | 0    | Baseline       | — | [x] verde |
 | 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [x] 1A·1B·1C |
 | 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [x] 2A·2B·2C |
-| 3    | #5 Acordeón + command palette | media (refactor designer) | [x] 3A·3B (3C diferido) |
+| 3    | #5 Acordeón + command palette | media (refactor designer) | [x] 3A·3B·3C (TODO) |
 | 4    | #8 Bandas / subtotales | alta (4 renderers) | [x] 4A·4B·4C·4D·4E·4F |
 | 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [x] 5A·5B-5G — TODO COMPLETO 🎉 |
 
@@ -101,8 +101,9 @@ Refactor del inspector (2042 líneas) + atajo nuevo. No toca renderers ni datos.
   `DesignerWorkspace.tsx`; binding `Ctrl+K` (libre) en `hooks/useReportKeyboard.ts`.
   Catálogo mapeado al `CanvasAction` union (alinear, z-order, duplicar, insertar, cambiar
   página, undo/redo, abrir galería…). i18n ×7. RTL: abre/filtra/ejecuta. → commit `rpt-mejoras(3B)`.
-- [~] **3C — (opcional) DnD de secciones del acordeón.** DIFERIDO (bajo valor / PrimeReact
-  Accordion no reordena nativo). Reactivar si se pide: reusar el patrón dnd-kit de `TableColumnEditor`.
+- [x] **3C — DnD de secciones del acordeón.** ✓ commit `3988e092`. Acordeón propio sortable
+  (dnd-kit) con drag-handle aislado + orden persistido en localStorage. Reemplazó el
+  PrimeReact Accordion (que no permite envolver sus AccordionTab para arrastrar).
 
 **DoD fase 3:** inspector en acordeón funcional; Ctrl+K abre el palette y ejecuta acciones reales; cero regresión en edición de propiedades.
 
