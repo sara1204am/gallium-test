@@ -14,6 +14,7 @@ import { DeleteConfirmDialog } from './modals/DeleteConfirmDialog';
 import { QuickSearchDialog } from './modals/QuickSearchDialog';
 import { PublishDialog } from './modals/PublishDialog';
 import { KeyHistoryModal } from './modals/KeyHistoryModal';
+import { AIChecksModal } from './modals/AIChecksModal';
 import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
 import { NamespaceTreeView } from './tree/NamespaceTreeView';
 import { TweaksHost } from './tweaks/TweaksHost';
@@ -249,6 +250,9 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         languages={languages}
         onClose={closePanel}
         onSaved={() => setRefreshTick((t) => t + 1)}
+        onOpenHistory={() => {
+          if (panelKeyId && panelKeyId !== 'new') setHistoryKeyId(panelKeyId);
+        }}
       />
 
       <ImportWizard
@@ -285,6 +289,12 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onApplied={() => setRefreshTick((t) => t + 1)}
       />
       <TweaksHost open={tweaksOpen} onClose={() => setTweaksOpen(false)} />
+      <AIChecksModal
+        open={aiChecksOpen}
+        onClose={() => setAIChecksOpen(false)}
+        languages={languages}
+        initialTab={aiChecksInitialTab}
+      />
       <UndoDeleteToast />
     </div>
   );

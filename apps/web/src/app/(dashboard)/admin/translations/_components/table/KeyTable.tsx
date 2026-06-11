@@ -92,9 +92,7 @@ export function KeyTable({
 
   // Re-read query params each render so the toolbar drives this table.
   const search = sp.get('search') ?? undefined;
-  const namespace = sp.get('namespace') ?? undefined;
   const status = sp.get('status') ?? undefined;
-  const missingLang = sp.get('missingLang') ?? undefined;
   const needsReview = sp.get('needsReview') === '1' ? true : undefined;
 
   const fetchPage = useCallback(
@@ -106,12 +104,10 @@ export function KeyTable({
           page,
           pageSize: size,
           search: search || undefined,
-          namespace: namespace && namespace !== 'all' ? namespace : undefined,
           status:
             status && status !== 'all'
               ? (status as 'Complete' | 'Incomplete' | 'Draft' | 'Orphaned')
               : undefined,
-          missingLang: missingLang && missingLang !== 'all' ? missingLang : undefined,
           needsReview,
         });
         setRows(res.keys);
@@ -120,7 +116,7 @@ export function KeyTable({
         setLoading(false);
       }
     },
-    [search, namespace, status, missingLang, needsReview],
+    [search, status, needsReview],
   );
 
   useEffect(() => {
@@ -130,7 +126,7 @@ export function KeyTable({
   // Reset to first page when filters change.
   useEffect(() => {
     setFirst(0);
-  }, [search, namespace, status, missingLang, needsReview]);
+  }, [search, status, needsReview]);
 
   const onPage = (e: DataTableStateEvent) => {
     setFirst(e.first ?? 0);
