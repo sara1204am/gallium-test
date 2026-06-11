@@ -1,7 +1,7 @@
 'use client';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { TabView, TabPanel } from 'primereact/tabview';
+import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Button } from 'primereact/button';
 import { InputNumber } from 'primereact/inputnumber';
 import { InputText } from 'primereact/inputtext';
@@ -1983,9 +1983,45 @@ const TYPE_ICONS: Record<string, string> = {
   conditional: 'pi-sitemap', shape: 'pi-stop', number: 'pi-sort-numeric-up',
 };
 
+// Inspector sections shown as an accordion (#5). Persist which ones the user
+// leaves open across selections/reloads. Keys are stable per section so a type
+// change (different visible sections) doesn't scramble the open state.
+const PROPS_OPEN_LS_KEY = 'ga10:reportProps:openSections';
+const ALL_SECTION_KEYS = ['position', 'style', 'data', 'element'] as const;
+
 export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRender, datasources, onUpdateDatasource }: PropertiesPanelProps) {
   const t = useTranslations('reports.designer.properties');
   const el = selectedElements[0];
+
+  // Which sections exist for the current element (order matters for indices).
+  const sectionKeys = useMemo<string[]>(() => {
+    const type = el?.type;
+    if (!type) return [];
+    const keys: string[] = ['position'];
+    if (STYLE_TAB_TYPES.has(type)) keys.push('style');
+    if (type !== 'table' && type !== 'chart' && type !== 'image' && type !== 'signature-field') keys.push('data');
+    keys.push('element');
+    return keys;
+  }, [el?.type]);
+
+  const [openKeys, setOpenKeys] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [...ALL_SECTION_KEYS];
+    try {
+      const raw = window.localStorage.getItem(PROPS_OPEN_LS_KEY);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+      return Array.isArray(parsed) ? (parsed as string[]) : [...ALL_SECTION_KEYS];
+    } catch {
+      return [...ALL_SECTION_KEYS];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROPS_OPEN_LS_KEY, JSON.stringify(openKeys));
+    } catch {
+      /* ignore quota / privacy-mode errors */
+    }
+  }, [openKeys]);
 
   if (!el) {
     return (
@@ -2015,24 +2051,38 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
           {el.type === 'shape' ? (
             <ShapeInspector el={el} pageId={pageId} dispatch={dispatch} t={t} />
           ) : (
-          <TabView style={{ fontSize: FS }}>
-            <TabPanel header={t('tabPosition')}>
+          <div style={{ fontSize: FS }}>
+          <Accordion
+            multiple
+            activeIndex={sectionKeys.map((k, i) => (openKeys.includes(k) ? i : -1)).filter((i) => i >= 0)}
+            onTabChange={(e) => {
+              const idxs = Array.isArray(e.index) ? e.index : e.index == null ? [] : [e.index];
+              const nowOpen = idxs
+                .filter((i): i is number => typeof i === 'number' && i >= 0)
+                .map((i) => sectionKeys[i])
+                .filter((k): k is string => k != null);
+              // Preserve open state of sections not visible for this element type.
+              setOpenKeys((prev) => [...prev.filter((k) => !sectionKeys.includes(k)), ...nowOpen]);
+            }}
+          >
+            <AccordionTab header={t('tabPosition')}>
               <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
-            </TabPanel>
+            </AccordionTab>
             {STYLE_TAB_TYPES.has(el.type) && (
-              <TabPanel header={t('tabStyle')}>
+              <AccordionTab header={t('tabStyle')}>
                 <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
-              </TabPanel>
+              </AccordionTab>
             )}
             {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && (
-              <TabPanel header={t('tabData')}>
+              <AccordionTab header={t('tabData')}>
                 <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
-              </TabPanel>
+              </AccordionTab>
             )}
-            <TabPanel header={t('tabElement')}>
+            <AccordionTab header={t('tabElement')}>
               <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} />
-            </TabPanel>
-          </TabView>
+            </AccordionTab>
+          </Accordion>
+          </div>
           )}
         </div>
       </div>
