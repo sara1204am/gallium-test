@@ -65,6 +65,7 @@ export function LayoutGalleryButton({ canvasState, dispatch, templateName }: Pro
         text
         severity="secondary"
         icon="pi pi-th-large"
+        style={{ width: 30, height: 30, padding: 0, flexShrink: 0 }}
         aria-label={t('button')}
         tooltip={t('button')}
         tooltipOptions={{ position: 'bottom' }}

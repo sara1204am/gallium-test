@@ -49,16 +49,42 @@ const STATUS_DOT: Record<string, { color: string; labelKey: string }> = {
   saving:  { color: '#6b7280', labelKey: 'statusSaving' },
 };
 
-// Simple inline vertical separator — avoids PrimeReact Divider quirks in flex
-function Sep() {
+// A visually-grouped cluster of related tools — a subtle "pill" that reads as one
+// unit, so the toolbar scans as a few labelled segments instead of one long row
+// of buttons. Uses the surface-raised token (dark-mode + theme aware). The
+// `aria-label` names the group for screen readers (the icons stay label-less to
+// keep the bar compact; tooltips cover discoverability).
+function Group({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 1,
+        flexShrink: 0,
+        height: 34,
+        padding: '0 3px',
+        borderRadius: 8,
+        background: 'var(--color-surface-raised, #f3f4f6)',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Thin vertical hairline — separates the document-identity cluster from the tools.
+function Rule() {
   return (
     <span style={{
       display: 'inline-block',
       width: 1,
-      height: 22,
+      height: 24,
       background: 'var(--color-border, #e5e7eb)',
       flexShrink: 0,
-      margin: '0 4px',
+      margin: '0 2px',
       alignSelf: 'center',
     }} />
   );
@@ -218,7 +244,6 @@ export function DesignerToolbar({
   canPublish,
   onShowShortcuts,
 }: DesignerToolbarProps) {
-  const t = useTranslations('reports.designer');
   const tt = useTranslations('reports.designer.toolbar');
   const router = useRouter();
 
@@ -241,6 +266,18 @@ export function DesignerToolbar({
 
   const statusInfo = STATUS_DOT[saveStatus]!;
 
+  // A tiny count badge reused by ungroup / undo / redo.
+  const CountBadge = ({ value }: { value: number | string }) => (
+    <span style={{
+      position: 'absolute', top: 3, right: 3,
+      fontSize: 8, background: 'var(--color-primary, #6366f1)', color: '#fff',
+      borderRadius: 6, padding: '0 3px', lineHeight: '12px',
+      pointerEvents: 'none', zIndex: 1,
+    }}>
+      {value}
+    </span>
+  );
+
   return (
     <div style={{
       height: 48,
@@ -255,7 +292,7 @@ export function DesignerToolbar({
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 2,
+        gap: 6,
         overflowX: 'auto',
         overflowY: 'hidden',
         flex: '1 1 0',
@@ -265,352 +302,321 @@ export function DesignerToolbar({
         scrollbarColor: 'var(--color-border, #d1d5db) transparent',
       }}>
 
-        {/* Back button */}
-        <button
-          type="button"
-          onClick={() => router.push('/reports/templates')}
-          title="Volver a plantillas"
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            width: 28, height: 28, flexShrink: 0,
-            border: 'none', borderRadius: 6, cursor: 'pointer',
-            background: 'transparent', color: 'var(--color-text-secondary)',
-            transition: 'background 0.13s, color 0.13s',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-secondary, #f3f4f6)'; e.currentTarget.style.color = 'var(--color-text-primary)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
-        >
-          <i className="pi pi-arrow-left" style={{ fontSize: 13 }} />
-        </button>
-
-        {/* Breadcrumb + status */}
-        <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--color-text-primary)', flexShrink: 0, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {templateName}
-        </span>
-        {templateVersion && (
-          <span
+        {/* Document identity: back + name + version + save status (no pill) */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => router.push('/reports/templates')}
+            title="Volver a plantillas"
             style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: 'var(--color-text-secondary)',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              marginLeft: 8,
-              padding: '1px 8px',
-              borderRadius: 99,
-              background: 'var(--color-surface-secondary, #f3f4f6)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 28, height: 28, flexShrink: 0,
+              border: 'none', borderRadius: 6, cursor: 'pointer',
+              background: 'transparent', color: 'var(--color-text-secondary)',
+              transition: 'background 0.13s, color 0.13s',
             }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-secondary, #f3f4f6)'; e.currentTarget.style.color = 'var(--color-text-primary)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
           >
-            {tt('version')}: {templateVersion}
+            <i className="pi pi-arrow-left" style={{ fontSize: 13 }} />
+          </button>
+
+          <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--color-text-primary)', flexShrink: 0, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {templateName}
           </span>
-        )}
-        <span style={{ flexShrink: 0, marginLeft: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-          {saveStatus === 'saving'
-            ? <i className="pi pi-spin pi-spinner" style={{ fontSize: 10, color: statusInfo.color }} />
-            : <span style={{ width: 8, height: 8, borderRadius: '50%', background: statusInfo.color, display: 'inline-block' }} />}
-          <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{tt(statusInfo.labelKey)}</span>
-        </span>
+          {templateVersion && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: 'var(--color-text-secondary)',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                padding: '1px 8px',
+                borderRadius: 99,
+                background: 'var(--color-surface-secondary, #f3f4f6)',
+              }}
+            >
+              {tt('version')}: {templateVersion}
+            </span>
+          )}
+          <span style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+            {saveStatus === 'saving'
+              ? <i className="pi pi-spin pi-spinner" style={{ fontSize: 10, color: statusInfo.color }} />
+              : <span style={{ width: 8, height: 8, borderRadius: '50%', background: statusInfo.color, display: 'inline-block' }} />}
+            <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>{tt(statusInfo.labelKey)}</span>
+          </span>
+        </div>
 
-        <Sep />
+        <Rule />
 
-        <Btn icon="pi pi-trash" severity="danger" tooltip="Eliminar (Delete)"
-          disabled={!hasSelection}
-          onClick={() => { if (!pageId) return; dispatch({ type: 'DELETE_ELEMENT', pageId, elementIds: selectedIds }); }}
-        />
-
-        <Sep />
-
-        {/* Group / Ungroup */}
-        <Btn
-          icon="pi pi-objects-column"
-          severity="secondary"
-          tooltip="Agrupar (Ctrl+G)"
-          disabled={!canGroup}
-          onClick={() => { if (!pageId) return; dispatch({ type: 'GROUP_ELEMENTS', pageId, elementIds: selectedIds }); }}
-        />
-        <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+        {/* ── Editar: delete · group · ungroup ── */}
+        <Group label={tt('groupEdit')}>
+          <Btn icon="pi pi-trash" severity="danger" tooltip="Eliminar (Delete)"
+            disabled={!hasSelection}
+            onClick={() => { if (!pageId) return; dispatch({ type: 'DELETE_ELEMENT', pageId, elementIds: selectedIds }); }}
+          />
           <Btn
-            icon="pi pi-sitemap"
+            icon="pi pi-objects-column"
             severity="secondary"
-            tooltip="Desagrupar (Ctrl+Shift+G)"
-            disabled={!canUngroup}
+            tooltip="Agrupar (Ctrl+G)"
+            disabled={!canGroup}
+            onClick={() => { if (!pageId) return; dispatch({ type: 'GROUP_ELEMENTS', pageId, elementIds: selectedIds }); }}
+          />
+          <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+            <Btn
+              icon="pi pi-sitemap"
+              severity="secondary"
+              tooltip="Desagrupar (Ctrl+Shift+G)"
+              disabled={!canUngroup}
+              onClick={() => {
+                if (!pageId || !singleSelected) return;
+                dispatch({ type: 'UNGROUP_ELEMENTS', pageId, groupId: singleSelected.id });
+              }}
+            />
+            {canUngroup && groupChildCount > 0 && <CountBadge value={groupChildCount} />}
+          </span>
+        </Group>
+
+        {/* ── Organizar: align · distribute · layers ── */}
+        <Group label={tt('groupArrange')}>
+          <ToolMenu
+            triggerIcon="pi pi-align-center"
+            tooltip="Alineación horizontal"
+            disabled={!hasSelection}
+            options={[
+              { icon: 'pi pi-align-left', label: 'Alinear izquierda', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'left' }) },
+              { icon: 'pi pi-align-center', label: 'Centrar horizontal', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-h' }) },
+              { icon: 'pi pi-align-right', label: 'Alinear derecha', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'right' }) },
+            ]}
+          />
+          <ToolMenu
+            triggerIcon="pi pi-arrows-v"
+            tooltip="Alineación vertical"
+            disabled={!hasSelection}
+            options={[
+              { icon: 'pi pi-arrow-up', label: 'Alinear arriba', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'top' }) },
+              { icon: 'pi pi-minus', label: 'Centrar vertical', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-v' }) },
+              { icon: 'pi pi-arrow-down', label: 'Alinear abajo', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'bottom' }) },
+            ]}
+          />
+          <ToolMenu
+            triggerIcon="pi pi-images"
+            tooltip="Capas"
+            disabled={!hasSelection}
+            options={[
+              { icon: 'pi pi-angle-double-up', label: 'Traer al frente', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-to-front' }) },
+              { icon: 'pi pi-angle-up', label: 'Subir capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-forward' }) },
+              { icon: 'pi pi-angle-down', label: 'Bajar capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-backward' }) },
+              { icon: 'pi pi-angle-double-down', label: 'Enviar al fondo', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-to-back' }) },
+            ]}
+          />
+        </Group>
+
+        {/* ── Diseño: grid · header · footer · presets · gallery ── */}
+        <Group label={tt('groupLayout')}>
+          <Btn
+            icon="pi pi-table"
+            severity="secondary"
+            tooltip={tt('toggleGrid')}
+            style={gridConfig.visible ? { color: 'var(--color-primary, #6366f1)' } : undefined}
+            onClick={() => dispatch({ type: 'SET_GRID_CONFIG', config: { visible: !gridConfig.visible } })}
+          />
+          <Btn
+            icon="pi pi-window-maximize"
+            severity="secondary"
+            tooltip="Encabezado compartido"
+            style={canvasState.header?.enabled ? { color: '#6366f1' } : undefined}
+            onClick={() => dispatch({ type: 'SET_ZONE', zone: 'header', enabled: !canvasState.header?.enabled })}
+          />
+          <Btn
+            icon="pi pi-window-minimize"
+            severity="secondary"
+            tooltip={tt('sharedFooter')}
+            style={canvasState.footer?.enabled ? { color: '#10b981' } : undefined}
+            onClick={() => dispatch({ type: 'SET_ZONE', zone: 'footer', enabled: !canvasState.footer?.enabled })}
+          />
+          <HeaderFooterPresetButton
+            canvasState={canvasState}
+            dispatch={dispatch}
+            templateName={templateName}
+          />
+          <LayoutGalleryButton
+            canvasState={canvasState}
+            dispatch={dispatch}
+            templateName={templateName}
+          />
+        </Group>
+
+        {/* ── Página: size · orientation · margins ── */}
+        <Group label={tt('groupPage')}>
+          <Dropdown
+            value={currentPage?.size ?? 'A4'}
+            options={PAGE_SIZE_OPTIONS}
+            onChange={(e) => { if (pageId) dispatch({ type: 'SET_PAGE_SIZE', pageId, size: e.value as PageSize }); }}
+            style={{ width: 84, flexShrink: 0, fontSize: 12, height: 30 }}
+            panelStyle={{ fontSize: 12 }}
+            pt={{ input: { style: { padding: '0 8px', fontSize: 12, display: 'flex', alignItems: 'center', height: 28 } } }}
+          />
+          <Btn
+            icon="pi pi-tablet"
+            severity="secondary" tooltip={tt('changeOrientation')}
+            style={currentPage?.orientation === 'landscape' ? { transform: 'rotate(90deg)' } : undefined}
             onClick={() => {
-              if (!pageId || !singleSelected) return;
-              dispatch({ type: 'UNGROUP_ELEMENTS', pageId, groupId: singleSelected.id });
+              if (!pageId || !currentPage) return;
+              dispatch({ type: 'SET_ORIENTATION', pageId, orientation: (currentPage.orientation === 'landscape' ? 'portrait' : 'landscape') as PageOrientation });
             }}
           />
-          {canUngroup && groupChildCount > 0 && (
-            <span style={{
-              position: 'absolute', top: 3, right: 3,
-              fontSize: 8, background: 'var(--color-primary, #6366f1)', color: '#fff',
-              borderRadius: 6, padding: '0 3px', lineHeight: '12px',
-              pointerEvents: 'none', zIndex: 1,
-            }}>
-              {groupChildCount}
-            </span>
-          )}
-        </span>
-
-        <Sep />
-
-        {/* Alignment + layers, grouped into compact dropdown menus */}
-        <ToolMenu
-          triggerIcon="pi pi-align-center"
-          tooltip="Alineación horizontal"
-          disabled={!hasSelection}
-          options={[
-            { icon: 'pi pi-align-left', label: 'Alinear izquierda', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'left' }) },
-            { icon: 'pi pi-align-center', label: 'Centrar horizontal', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-h' }) },
-            { icon: 'pi pi-align-right', label: 'Alinear derecha', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'right' }) },
-          ]}
-        />
-        <ToolMenu
-          triggerIcon="pi pi-arrows-v"
-          tooltip="Alineación vertical"
-          disabled={!hasSelection}
-          options={[
-            { icon: 'pi pi-arrow-up', label: 'Alinear arriba', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'top' }) },
-            { icon: 'pi pi-minus', label: 'Centrar vertical', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-v' }) },
-            { icon: 'pi pi-arrow-down', label: 'Alinear abajo', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'bottom' }) },
-          ]}
-        />
-        <ToolMenu
-          triggerIcon="pi pi-images"
-          tooltip="Capas"
-          disabled={!hasSelection}
-          options={[
-            { icon: 'pi pi-angle-double-up', label: 'Traer al frente', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-to-front' }) },
-            { icon: 'pi pi-angle-up', label: 'Subir capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-forward' }) },
-            { icon: 'pi pi-angle-down', label: 'Bajar capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-backward' }) },
-            { icon: 'pi pi-angle-double-down', label: 'Enviar al fondo', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-to-back' }) },
-          ]}
-        />
-
-        <Sep />
-
-        {/* Grid toggle */}
-        <Btn
-          icon="pi pi-table"
-          severity="secondary"
-          tooltip={tt('toggleGrid')}
-          style={gridConfig.visible ? { color: 'var(--color-primary, #6366f1)' } : undefined}
-          onClick={() => dispatch({ type: 'SET_GRID_CONFIG', config: { visible: !gridConfig.visible } })}
-        />
-
-        <Sep />
-
-        {/* Header / Footer */}
-        <Btn
-          icon="pi pi-window-maximize"
-          severity="secondary"
-          tooltip="Encabezado compartido"
-          style={canvasState.header?.enabled ? { color: '#6366f1' } : undefined}
-          onClick={() => dispatch({ type: 'SET_ZONE', zone: 'header', enabled: !canvasState.header?.enabled })}
-        />
-        <Btn
-          icon="pi pi-window-minimize"
-          severity="secondary"
-          tooltip={tt('sharedFooter')}
-          style={canvasState.footer?.enabled ? { color: '#10b981' } : undefined}
-          onClick={() => dispatch({ type: 'SET_ZONE', zone: 'footer', enabled: !canvasState.footer?.enabled })}
-        />
-
-        {/* Header/footer style presets (one-click, no-AI) */}
-        <HeaderFooterPresetButton
-          canvasState={canvasState}
-          dispatch={dispatch}
-          templateName={templateName}
-        />
-
-        {/* Professional layout gallery (one-click full-page presets) */}
-        <LayoutGalleryButton
-          canvasState={canvasState}
-          dispatch={dispatch}
-          templateName={templateName}
-        />
-
-        <Sep />
-
-        {/* Page size + orientation */}
-        <Dropdown
-          value={currentPage?.size ?? 'A4'}
-          options={PAGE_SIZE_OPTIONS}
-          onChange={(e) => { if (pageId) dispatch({ type: 'SET_PAGE_SIZE', pageId, size: e.value as PageSize }); }}
-          style={{ width: 88, flexShrink: 0, fontSize: 12, alignSelf: 'center' }}
-          panelStyle={{ fontSize: 12 }}
-          pt={{ input: { style: { padding: '4px 8px', fontSize: 12 } } }}
-        />
-        <Btn
-          icon="pi pi-tablet"
-          severity="secondary" tooltip={tt('changeOrientation')}
-          style={currentPage?.orientation === 'landscape' ? { transform: 'rotate(90deg)' } : undefined}
-          onClick={() => {
-            if (!pageId || !currentPage) return;
-            dispatch({ type: 'SET_ORIENTATION', pageId, orientation: (currentPage.orientation === 'landscape' ? 'portrait' : 'landscape') as PageOrientation });
-          }}
-        />
-
-        {/* Page margins */}
-        <MarginsControl
-          margins={currentPage?.margins ?? { top: 36, right: 36, bottom: 36, left: 36 }}
-          onChange={(patch) => { if (pageId) dispatch({ type: 'SET_PAGE_MARGINS', pageId, margins: patch }); }}
-          tt={tt}
-        />
-
-        <Sep />
-
-        {/* Zoom */}
-        <Btn icon="pi pi-search-minus" severity="secondary" tooltip="Zoom out (Ctrl+-)"
-          onClick={() => onZoomChange(Math.max(MIN_ZOOM, zoom - 0.1))}
-        />
-        <span style={{ display: 'inline-flex', flexShrink: 0, width: 68, alignItems: 'center' }}>
-          <InputNumber
-            value={Math.round(zoom * 100)}
-            onValueChange={(e) => onZoomChange(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (e.value ?? 100) / 100)))}
-            suffix="%" min={25} max={400} step={10}
-            style={{ width: '100%' }}
-            inputStyle={{ textAlign: 'center', fontSize: 12, padding: '2px 0', height: 28, width: '100%' }}
+          <MarginsControl
+            margins={currentPage?.margins ?? { top: 36, right: 36, bottom: 36, left: 36 }}
+            onChange={(patch) => { if (pageId) dispatch({ type: 'SET_PAGE_MARGINS', pageId, margins: patch }); }}
+            tt={tt}
           />
-        </span>
-        <Btn icon="pi pi-search-plus" severity="secondary" tooltip="Zoom in (Ctrl++)"
-          onClick={() => onZoomChange(Math.min(MAX_ZOOM, zoom + 0.1))}
-        />
-        <Btn icon="pi pi-expand" severity="secondary" tooltip={tt('fitToPage')}
-          onClick={() => onZoomChange(0.85)}
-        />
+        </Group>
 
-        <Sep />
+        {/* ── Zoom: out · level · in · fit ── */}
+        <Group label={tt('groupZoom')}>
+          <Btn icon="pi pi-search-minus" severity="secondary" tooltip="Zoom out (Ctrl+-)"
+            onClick={() => onZoomChange(Math.max(MIN_ZOOM, zoom - 0.1))}
+          />
+          <span style={{ display: 'inline-flex', flexShrink: 0, width: 64, alignItems: 'center' }}>
+            <InputNumber
+              value={Math.round(zoom * 100)}
+              onValueChange={(e) => onZoomChange(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (e.value ?? 100) / 100)))}
+              suffix="%" min={25} max={400} step={10}
+              style={{ width: '100%' }}
+              inputStyle={{ textAlign: 'center', fontSize: 12, padding: '2px 0', height: 28, width: '100%', background: 'transparent' }}
+            />
+          </span>
+          <Btn icon="pi pi-search-plus" severity="secondary" tooltip="Zoom in (Ctrl++)"
+            onClick={() => onZoomChange(Math.min(MAX_ZOOM, zoom + 0.1))}
+          />
+          <Btn icon="pi pi-expand" severity="secondary" tooltip={tt('fitToPage')}
+            onClick={() => onZoomChange(0.85)}
+          />
+        </Group>
 
-        {/* Undo / Redo */}
-        <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
-          <Btn icon="pi pi-undo" severity="secondary" tooltip="Deshacer (Ctrl+Z)"
-            disabled={!canUndo} onClick={() => dispatch({ type: 'UNDO' })}
-          />
-          {undoCount > 0 && (
-            <span style={{ position: 'absolute', top: 3, right: 3, fontSize: 8, background: '#6366f1', color: '#fff', borderRadius: 6, padding: '0 3px', lineHeight: '12px', pointerEvents: 'none', zIndex: 1 }}>
-              {undoCount > 9 ? '9+' : undoCount}
-            </span>
-          )}
-        </span>
-        <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
-          <Btn icon="pi pi-replay" severity="secondary" tooltip="Rehacer (Ctrl+Y)"
-            disabled={!canRedo} onClick={() => dispatch({ type: 'REDO' })}
-          />
-          {redoCount > 0 && (
-            <span style={{ position: 'absolute', top: 3, right: 3, fontSize: 8, background: '#6366f1', color: '#fff', borderRadius: 6, padding: '0 3px', lineHeight: '12px', pointerEvents: 'none', zIndex: 1 }}>
-              {redoCount > 9 ? '9+' : redoCount}
-            </span>
-          )}
-        </span>
+        {/* ── Historial: undo · redo ── */}
+        <Group label={tt('groupHistory')}>
+          <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+            <Btn icon="pi pi-undo" severity="secondary" tooltip="Deshacer (Ctrl+Z)"
+              disabled={!canUndo} onClick={() => dispatch({ type: 'UNDO' })}
+            />
+            {undoCount > 0 && <CountBadge value={undoCount > 9 ? '9+' : undoCount} />}
+          </span>
+          <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
+            <Btn icon="pi pi-replay" severity="secondary" tooltip="Rehacer (Ctrl+Y)"
+              disabled={!canRedo} onClick={() => dispatch({ type: 'REDO' })}
+            />
+            {redoCount > 0 && <CountBadge value={redoCount > 9 ? '9+' : redoCount} />}
+          </span>
+        </Group>
 
       </div>
 
-      {/* ── Fixed right zone ─────────────────────────────────────────────── */}
+      {/* ── Fixed right zone: tools (pill) + primary actions ─────────────── */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 4,
+        gap: 8,
         padding: '0 8px',
         flexShrink: 0,
         borderLeft: '1px solid var(--color-border, #e5e7eb)',
       }}>
-        <Btn icon="pi pi-question" severity="secondary" tooltip="Atajos de teclado (?)"
-          tooltipOptions={{ position: 'left' }}
-          onClick={onShowShortcuts}
-        />
-        <Button
-          icon="pi pi-database"
-          size="small"
-          outlined
-          style={{ height: 30, width: 30, padding: 0, flexShrink: 0 }}
-          tooltip="Datasources"
-          tooltipOptions={{ position: 'left' }}
-          onClick={onOpenData}
-        />
-        <Button
-          icon="pi pi-eye"
-          size="small"
-          outlined
-          style={{ height: 30, width: 30, padding: 0, flexShrink: 0 }}
-          tooltip="Vista previa (Ctrl+P)"
-          tooltipOptions={{ position: 'left' }}
-          onClick={onPreview}
-        />
-        {canPublish && (
-          !isPublished ? (
-            /* Draft state: never published → publish */
-            <Button
-              label={tt('publish')}
-              icon="pi pi-send"
-              size="small"
-              severity="success"
-              loading={publishing}
-              disabled={publishing}
-              style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
-              tooltip={tt('publishTooltip')}
-              tooltipOptions={{ position: 'left' }}
-              onClick={onPublish}
-            />
-          ) : hasUnpublishedChanges ? (
-            /* Published, but the draft diverged → publish updates */
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+        {/* View / data tools */}
+        <Group label={tt('groupView')}>
+          <Btn icon="pi pi-question" severity="secondary" tooltip="Atajos de teclado (?)"
+            tooltipOptions={{ position: 'bottom' }}
+            onClick={onShowShortcuts}
+          />
+          <Btn icon="pi pi-database" severity="secondary" tooltip="Datasources"
+            tooltipOptions={{ position: 'bottom' }}
+            onClick={onOpenData}
+          />
+          <Btn icon="pi pi-eye" severity="secondary" tooltip="Vista previa (Ctrl+P)"
+            tooltipOptions={{ position: 'bottom' }}
+            onClick={onPreview}
+          />
+        </Group>
+
+        {/* Primary actions: publish state machine + save */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {canPublish && (
+            !isPublished ? (
+              /* Draft state: never published → publish */
               <Button
-                label={tt('publishChanges')}
-                icon="pi pi-cloud-upload"
+                label={tt('publish')}
+                icon="pi pi-send"
                 size="small"
-                severity="warning"
+                severity="success"
                 loading={publishing}
                 disabled={publishing}
-                style={{ height: 30, padding: '0 10px', flexShrink: 0, fontSize: 12 }}
-                tooltip={tt('publishChangesTooltip')}
-                tooltipOptions={{ position: 'left' }}
+                style={{ height: 30, padding: '0 12px', flexShrink: 0, fontSize: 12, fontWeight: 600 }}
+                tooltip={tt('publishTooltip')}
+                tooltipOptions={{ position: 'bottom' }}
                 onClick={onPublish}
               />
-              <Button
-                icon="pi pi-times-circle"
-                size="small"
-                severity="secondary"
-                text
-                style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
-                tooltip={tt('unpublishTooltip')}
-                tooltipOptions={{ position: 'left' }}
-                onClick={onUnpublish}
-              />
-            </div>
-          ) : (
-            /* Published & in sync with the served snapshot: badge + unpublish */
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-              <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                height: 26, padding: '0 8px', borderRadius: 6,
-                background: '#dcfce7', color: '#16a34a',
-                fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
-              }}>
-                <i className="pi pi-check-circle" style={{ fontSize: 10 }} />
-                {tt('published')}
-              </span>
-              <Button
-                icon="pi pi-times-circle"
-                size="small"
-                severity="secondary"
-                text
-                style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
-                tooltip={tt('unpublishTooltip')}
-                tooltipOptions={{ position: 'left' }}
-                onClick={onUnpublish}
-              />
-            </div>
-          )
-        )}
-        <Button
-          icon="pi pi-save"
-          size="small"
-          style={{ height: 30, width: 30, padding: 0, flexShrink: 0 }}
-          loading={saveStatus === 'saving'}
-          tooltip="Guardar (Ctrl+S)"
-          tooltipOptions={{ position: 'left' }}
-          onClick={onSave}
-        />
+            ) : hasUnpublishedChanges ? (
+              /* Published, but the draft diverged → publish updates */
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                <Button
+                  label={tt('publishChanges')}
+                  icon="pi pi-cloud-upload"
+                  size="small"
+                  severity="warning"
+                  loading={publishing}
+                  disabled={publishing}
+                  style={{ height: 30, padding: '0 12px', flexShrink: 0, fontSize: 12, fontWeight: 600 }}
+                  tooltip={tt('publishChangesTooltip')}
+                  tooltipOptions={{ position: 'bottom' }}
+                  onClick={onPublish}
+                />
+                <Button
+                  icon="pi pi-times-circle"
+                  size="small"
+                  severity="secondary"
+                  text
+                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                  tooltip={tt('unpublishTooltip')}
+                  tooltipOptions={{ position: 'bottom' }}
+                  onClick={onUnpublish}
+                />
+              </div>
+            ) : (
+              /* Published & in sync with the served snapshot: badge + unpublish */
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  height: 26, padding: '0 10px', borderRadius: 99,
+                  background: '#dcfce7', color: '#16a34a',
+                  fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
+                }}>
+                  <i className="pi pi-check-circle" style={{ fontSize: 10 }} />
+                  {tt('published')}
+                </span>
+                <Button
+                  icon="pi pi-times-circle"
+                  size="small"
+                  severity="secondary"
+                  text
+                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                  tooltip={tt('unpublishTooltip')}
+                  tooltipOptions={{ position: 'bottom' }}
+                  onClick={onUnpublish}
+                />
+              </div>
+            )
+          )}
+          <Button
+            icon="pi pi-save"
+            size="small"
+            style={{ height: 30, width: 34, padding: 0, flexShrink: 0 }}
+            loading={saveStatus === 'saving'}
+            tooltip="Guardar (Ctrl+S)"
+            tooltipOptions={{ position: 'bottom' }}
+            onClick={onSave}
+          />
+        </div>
       </div>
     </div>
   );

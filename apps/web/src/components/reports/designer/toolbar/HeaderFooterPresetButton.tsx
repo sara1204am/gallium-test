@@ -153,6 +153,7 @@ export function HeaderFooterPresetButton({ canvasState, dispatch, templateName }
         text
         severity="secondary"
         icon="pi pi-window-maximize"
+        style={{ width: 30, height: 30, padding: 0, flexShrink: 0 }}
         aria-label={t('button')}
         tooltip={t('button')}
         tooltipOptions={{ position: 'bottom' }}
