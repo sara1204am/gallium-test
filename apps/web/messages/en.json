@@ -30,7 +30,9 @@
         "documentation": "Documentation",
         "aiChecks": "AI Checks menu",
         "publish": "Publish changes",
-        "openOverflow": "Show more actions"
+        "openOverflow": "Show more actions",
+        "previous": "Previous page",
+        "next": "Next page"
       }
     },
     "dashboard": {
@@ -124,9 +126,14 @@
       "columnStatus": "Status",
       "columnActions": "Actions",
       "emptyMessage": "No keys match your filters.",
+      "emptyMessageBody": "Try adjusting your search or filter, or create a new key.",
       "actionEdit": "Edit",
       "actionHistory": "History",
       "actionDelete": "Delete",
+      "actionActions": "Row actions",
+      "showing": "Showing",
+      "of": "of",
+      "keys": "keys",
       "selected": "{count, plural, one {# row selected} other {# rows selected}}",
       "clearSelection": "Clear selection",
       "emptyValue": "Empty",

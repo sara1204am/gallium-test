@@ -3,74 +3,38 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { DataTable, type DataTableStateEvent } from 'primereact/datatable';
-import { Column } from 'primereact/column';
 import { listKeys, type ApiKey } from '@/lib/api/translations';
-import { KeyPathDisplay, StatusTag, Icon } from '../ui';
+import { KeyPathDisplay, StatusTag, Icon, IconBtn } from '../ui';
+import type { StatusTagValue } from '../ui';
 import { ValueCell } from './ValueCell';
 import { MultiSelectToolbar } from './MultiSelectToolbar';
 import { MobileKeyCards } from './MobileKeyCards';
-import { CodeCopyCell } from './CodeCopyCell';
-import type { IconName, StatusTagValue } from '../ui';
+import { RowActionsMenu } from './RowActionsMenu';
+import { EmptyState } from '../empty-states/EmptyState';
 
+const COLS = `34px minmax(220px, 1.4fr) 110px repeat(3, minmax(150px, 1fr)) 96px 40px`;
+
+/**
+ * Pixel-perfect key table matching the v2 ref
+ * (`tmp/translations_editor_v2/app/root.jsx` lines 142-198 + KeyRow 200-222).
+ * Custom CSS grid (not PrimeReact DataTable) so the row layout, sticky
+ * header, and pinned footer match the prototype exactly. Server-side
+ * `listKeys` fetch still drives the page (lazy paging preserved for the
+ * "Showing 1–N of {total}" footer + chevron pager).
+ *
+ * The actions column is a single kebab (`RowActionsMenu`) at 40px, not the
+ * previous 3-button row (96px). The code column is a plain mono span
+ * (no copy button) at 110px, matching `root.jsx:212`.
+ */
 export interface KeyTableProps {
   onEdit: (id: string) => void;
   onDelete: (key: ApiKey) => void;
   onHistory: (id: string) => void;
   onSelectionChange?: (selected: ApiKey[]) => void;
-  /** Languages to render as columns (active langs only). */
   languages: Array<{ code: string; name: string; flag: string | null }>;
-  /** Forwarded to MultiSelectToolbar — opens the bulk-review dialog. */
   onBatchReady?: (batchId: string) => void;
 }
 
-/**
- * Compact icon button for the per-row actions column. Mirrors the prototype
- * `IconBtn` (ui.jsx lines 57–83): transparent by default, `--tm-border-light`
- * hover wash, `--tm-text-2` foreground, rounded, keyboard-focusable.
- */
-function RowActionButton({
-  icon,
-  title,
-  ariaLabel,
-  onClick,
-}: {
-  icon: IconName;
-  title: string;
-  ariaLabel: string;
-  onClick: () => void;
-}) {
-  const [hover, setHover] = useState(false);
-  return (
-    <button
-      type="button"
-      className="tm-reset-btn tm-focusable"
-      title={title}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 28,
-        height: 28,
-        borderRadius: 7,
-        color: 'var(--tm-text-2)',
-        background: hover ? 'var(--tm-border-light)' : 'transparent',
-        transition: 'background .12s, color .12s',
-      }}
-    >
-      <Icon name={icon} size={14} color="currentColor" />
-    </button>
-  );
-}
-
-/**
- * PrimeReact DataTable with lazy server-side paging. URL-synced filters
- * (read from `useSearchParams`), debounced search via `TranslationsToolbar`.
- */
 export function KeyTable({
   onEdit,
   onDelete,
@@ -86,22 +50,21 @@ export function KeyTable({
   const [rows, setRows] = useState<ApiKey[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [first, setFirst] = useState(0);
-  const [pageSize, setPageSize] = useState(25);
+  const [page, setPage] = useState(0);
+  const [pageSize] = useState(100);
   const [selected, setSelected] = useState<ApiKey[]>([]);
 
-  // Re-read query params each render so the toolbar drives this table.
+  // URL params drive the table filter.
   const search = sp.get('search') ?? undefined;
   const status = sp.get('status') ?? undefined;
   const needsReview = sp.get('needsReview') === '1' ? true : undefined;
 
   const fetchPage = useCallback(
-    async (firstIdx: number, size: number) => {
+    async (pageIdx: number, size: number) => {
       setLoading(true);
       try {
-        const page = Math.floor(firstIdx / size) + 1;
         const res = await listKeys({
-          page,
+          page: pageIdx + 1,
           pageSize: size,
           search: search || undefined,
           status:
@@ -120,23 +83,36 @@ export function KeyTable({
   );
 
   useEffect(() => {
-    void fetchPage(first, pageSize);
-  }, [fetchPage, first, pageSize]);
+    void fetchPage(page, pageSize);
+  }, [fetchPage, page, pageSize]);
 
   // Reset to first page when filters change.
   useEffect(() => {
-    setFirst(0);
+    setPage(0);
   }, [search, status, needsReview]);
 
-  const onPage = (e: DataTableStateEvent) => {
-    setFirst(e.first ?? 0);
-    setPageSize(e.rows ?? 25);
-  };
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const allSel = rows.length > 0 && rows.every((r) => selected.some((x) => x.id === r.id));
 
-  const onSelChange = (e: { value: ApiKey[] }) => {
-    setSelected(e.value);
-    onSelectionChange?.(e.value);
-  };
+  const toggleAll = useCallback(() => {
+    if (allSel) setSelected([]);
+    else setSelected([...rows]);
+  }, [allSel, rows]);
+
+  const toggleSel = useCallback(
+    (id: string) => {
+      setSelected((cur) => {
+        if (cur.some((x) => x.id === id)) return cur.filter((x) => x.id !== id);
+        const found = rows.find((r) => r.id === id);
+        return found ? [...cur, found] : cur;
+      });
+    },
+    [rows],
+  );
+
+  useEffect(() => {
+    onSelectionChange?.(selected);
+  }, [selected, onSelectionChange]);
 
   return (
     <div
@@ -148,9 +124,7 @@ export function KeyTable({
         overflow: 'hidden',
       }}
     >
-      {/* Mobile (≤767px): compact card list instead of the wide table (P1-2).
-          `tm-mobile-only` supplies the desktop `display:none` base that the
-          `tm-table-mobile-cards` media rule flips on at ≤767px. */}
+      {/* Mobile (≤767px): compact card list */}
       <div
         className="tm-table-mobile-cards tm-mobile-only"
         style={{ flexDirection: 'column', width: '100%' }}
@@ -166,111 +140,268 @@ export function KeyTable({
         />
       </div>
 
-      {/* Desktop/tablet: scrollable DataTable — PrimeReact scrollable mode handles
-          both horizontal scroll (thead+tbody in sync) and vertical scroll (tbody only),
-          with the thead rendered sticky. tm-hscroll is intentionally omitted here
-          because it would create a nested scroll context that breaks sticky. */}
-      <div className="tm-table-desktop" style={{ flex: 1, minHeight: 0 }}>
-        <DataTable
-          value={rows}
-          lazy
-          paginator
-          first={first}
-          rows={pageSize}
-          totalRecords={total}
-          onPage={onPage}
-          loading={loading}
-          rowsPerPageOptions={[25, 50, 100]}
-          selectionMode={null}
-          selection={selected}
-          onSelectionChange={onSelChange}
-          dataKey="id"
-          emptyMessage={t('emptyMessage')}
-          scrollable
-          scrollHeight="flex"
-          style={{ fontFamily: 'var(--tm-font)' }}
-          rowClassName={() => 'tm-keyrow'}
+      {/* Desktop: CSS grid + sticky header + pinned footer */}
+      <div
+        className="tm-table-desktop"
+        style={{
+          flex: 1,
+          minHeight: 0,
+          width: '100%',
+          background: 'var(--tm-surface)',
+          border: '1px solid var(--tm-border)',
+          borderRadius: 14,
+          boxShadow: 'var(--tm-sh-sm)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <div className="tm-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+          <div style={{ minWidth: 900 }}>
+            {/* Header — sticky top:0 z:3 (root.jsx:173) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: COLS,
+                alignItems: 'center',
+                gap: 14,
+                padding: '11px 18px',
+                borderBottom: '1px solid var(--tm-border)',
+                background: 'var(--tm-surface-2)',
+                position: 'sticky',
+                top: 0,
+                zIndex: 3,
+              }}
+            >
+              <Checkbox checked={allSel} onChange={toggleAll} />
+              {(['Key path', 'Code', 'English (base)', 'Español', 'Français', 'Status', ''] as const).map((h, i) => (
+                <span
+                  key={i}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                    color: 'var(--tm-text-3)',
+                  }}
+                >
+                  {h}
+                </span>
+              ))}
+            </div>
+
+            {/* Loading skeleton */}
+            {loading && rows.length === 0 ? (
+              <div>
+                {Array.from({ length: 8 }).map((_, i) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      gap: 18,
+                      padding: '15px 18px',
+                      borderBottom: '1px solid var(--tm-border-light)',
+                    }}
+                  >
+                    <div className="tm-skeleton" style={{ width: 18, height: 18 }} />
+                    <div className="tm-skeleton" style={{ width: 220, height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: 80, height: 14 }} />
+                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
+                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
+                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
+                  </div>
+                ))}
+              </div>
+            ) : rows.length === 0 ? (
+              <div style={{ padding: '40px 20px' }}>
+                <EmptyState
+                  icon="search"
+                  title={t('emptyMessage')}
+                  message={t('emptyMessageBody')}
+                />
+              </div>
+            ) : (
+              rows.map((k) => (
+                <KeyRow
+                  key={k.id}
+                  k={k}
+                  sel={selected.some((x) => x.id === k.id)}
+                  onSelect={() => toggleSel(k.id)}
+                  onOpen={() => onEdit(k.id)}
+                  onDelete={() => onDelete(k)}
+                  onHistory={() => onHistory(k.id)}
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Footer — pinned below the scroll area (root.jsx:186-195) */}
+        <div
+          style={{
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '11px 18px',
+            borderTop: '1px solid var(--tm-border)',
+            background: 'var(--tm-surface)',
+            fontSize: 12.5,
+            color: 'var(--tm-text-3)',
+          }}
         >
-          <Column selectionMode="multiple" headerStyle={{ width: 34 }} />
-          <Column
-            header={t('columnKeyPath')}
-            body={(row: ApiKey) => (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  cursor: 'pointer',
-                  minWidth: 0,
-                }}
-                onClick={() => onEdit(row.id)}
-              >
-                <KeyPathDisplay keyPath={row.keyPath} />
-                {row.description && (
-                  <span title={row.description} style={{ cursor: 'help', display: 'inline-flex' }}>
-                    <Icon name="info" size={12} color="var(--tm-text-3)" />
-                  </span>
-                )}
-              </div>
-            )}
-            style={{ minWidth: 220 }}
-          />
-          <Column
-            header={t('columnCode')}
-            body={(row: ApiKey) => <CodeCopyCell code={row.code} />}
-            headerClassName="tm-col-code"
-            bodyClassName="tm-col-code"
-            style={{ width: 180 }}
-          />
-          {languages.map((lang) => (
-            <Column
-              key={lang.code}
-              header={`${lang.flag ?? ''} ${lang.name}`}
-              body={(row: ApiKey) => <ValueCell val={row.values[lang.code]} />}
-              style={{ width: 200 }}
+          <span>
+            {t('showing')}{' '}
+            <b style={{ color: 'var(--tm-text-2)' }}>
+              {total === 0 ? '0' : `${page * pageSize + 1}–${Math.min(total, (page + 1) * pageSize)}`}
+            </b>{' '}
+            {t('of')} <b style={{ color: 'var(--tm-text-2)' }}>{total}</b> {t('keys')}
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <IconBtn
+              name="chevronLeft"
+              size={16}
+              color="var(--tm-text-2)"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              title="Previous"
+              aria-label={tAria('previous')}
             />
-          ))}
-          <Column
-            header={t('columnStatus')}
-            body={(row: ApiKey) => <StatusTag status={row.status as StatusTagValue} />}
-            style={{ width: 110 }}
-          />
-          <Column
-            header={t('columnActions')}
-            body={(row: ApiKey) => (
-              <div style={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-                <RowActionButton
-                  icon="pencil"
-                  title={t('actionEdit')}
-                  ariaLabel={tAria('edit')}
-                  onClick={() => onEdit(row.id)}
-                />
-                <RowActionButton
-                  icon="clock"
-                  title={t('actionHistory')}
-                  ariaLabel={tAria('history')}
-                  onClick={() => onHistory(row.id)}
-                />
-                <RowActionButton
-                  icon="trash"
-                  title={t('actionDelete')}
-                  ariaLabel={tAria('delete')}
-                  onClick={() => onDelete(row)}
-                />
-              </div>
-            )}
-            headerStyle={{ width: 96, textAlign: 'right' }}
-          />
-        </DataTable>
+            <span style={{ padding: '0 8px', fontWeight: 600, color: 'var(--tm-text-2)' }}>
+              {page + 1}
+            </span>
+            <span style={{ color: 'var(--tm-text-3)' }}>/ {totalPages}</span>
+            <IconBtn
+              name="chevronRight"
+              size={16}
+              color="var(--tm-text-2)"
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page >= totalPages - 1}
+              title="Next"
+              aria-label={tAria('next')}
+            />
+          </div>
+        </div>
       </div>
 
       <MultiSelectToolbar
         selected={selected}
         onClear={() => setSelected([])}
-        onRefresh={() => void fetchPage(first, pageSize)}
+        onRefresh={() => void fetchPage(page, pageSize)}
         languages={languages}
         onBatchReady={onBatchReady}
       />
     </div>
+  );
+}
+
+function KeyRow({
+  k,
+  sel,
+  onSelect,
+  onOpen,
+  onDelete,
+  onHistory,
+}: {
+  k: ApiKey;
+  sel: boolean;
+  onSelect: () => void;
+  onOpen: () => void;
+  onDelete: () => void;
+  onHistory: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+  const t = useTranslations('translationManager.table');
+  return (
+    <div
+      data-testid={`tm-key-row-${k.id}`}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onClick={onOpen}
+      style={{
+        display: 'grid',
+        gridTemplateColumns: COLS,
+        alignItems: 'center',
+        gap: 14,
+        padding: 'var(--tm-row-py, 13px) 18px',
+        borderBottom: '1px solid var(--tm-border-light)',
+        background: sel
+          ? 'var(--tm-accent-tint)'
+          : hover
+            ? 'var(--tm-surface-2)'
+            : 'transparent',
+        cursor: 'pointer',
+        transition: 'background .1s',
+      }}
+    >
+      <div onClick={(e) => e.stopPropagation()}>
+        <Checkbox checked={sel} onChange={onSelect} />
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <KeyPathDisplay keyPath={k.keyPath} />
+      </div>
+      <span
+        className="mono"
+        title={k.code}
+        style={{
+          fontSize: 11,
+          color: 'var(--tm-text-3)',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {k.code}
+      </span>
+      <ValueCell val={k.values.en} />
+      <ValueCell val={k.values.es} />
+      <ValueCell val={k.values.fr} />
+      <StatusTag status={k.status as StatusTagValue} small />
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{ opacity: hover ? 1 : 0.35, transition: 'opacity .12s' }}
+        title={t('actionActions')}
+      >
+        <RowActionsMenu row={k} onEdit={onOpen} onHistory={onHistory} onDelete={onDelete} />
+      </div>
+    </div>
+  );
+}
+
+function Checkbox({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="tm-reset-btn tm-focusable"
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange();
+      }}
+      aria-checked={checked}
+      role="checkbox"
+      style={{
+        width: 18,
+        height: 18,
+        borderRadius: 5,
+        border: `1.6px solid ${checked ? 'var(--tm-accent)' : 'var(--tm-border)'}`,
+        background: checked ? 'var(--tm-accent)' : 'var(--tm-surface)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#fff',
+        transition: 'all .12s',
+        padding: 0,
+        cursor: 'pointer',
+      }}
+    >
+      {checked && <Icon name="check" size={13} strokeWidth={3} color="#fff" />}
+    </button>
   );
 }
