@@ -29,8 +29,8 @@
 | 0    | Baseline       | — | [x] verde |
 | 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [x] 1A·1B·1C |
 | 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [x] 2A·2B·2C |
-| 3    | #5 Acordeón + command palette | media (refactor designer) | [ ] ← EN CURSO |
-| 4    | #8 Bandas / subtotales | alta (4 renderers) | [ ] |
+| 3    | #5 Acordeón + command palette | media (refactor designer) | [x] 3A·3B (3C diferido) |
+| 4    | #8 Bandas / subtotales | alta (4 renderers) | [ ] ← SIGUIENTE |
 | 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] |
 
 ---
@@ -92,17 +92,17 @@ Núcleo puro nuevo + badge UI + gate de servidor (warnings no bloquean, errors s
 
 Refactor del inspector (2042 líneas) + atajo nuevo. No toca renderers ni datos.
 
-- [ ] **3A — TabView → Accordion.** En `properties/PropertiesPanel.tsx:2018-2035`
+- [x] **3A — TabView → Accordion.** ✓ commit `8d770458`. En `properties/PropertiesPanel.tsx:2018-2035`
   cambiar SOLO el contenedor `<TabView>` por `<Accordion multiple>` de PrimeReact,
   **reutilizando** `PositionTab`/`StyleTab`/`DataTab`/`ElementTab` sin tocar su lógica de dispatch.
   Persistir secciones abiertas en `localStorage`. Test: el acordeón sigue despachando los
   mismos `UPDATE_ELEMENT`. → commit `rpt-mejoras(3A)`.
-- [ ] **3B — Command palette (Ctrl+K).** Nuevo `designer/CommandPalette.tsx` montado en
+- [x] **3B — Command palette (Ctrl+K).** ✓ commit `cfeacfba`. Nuevo `designer/CommandPalette.tsx` montado en
   `DesignerWorkspace.tsx`; binding `Ctrl+K` (libre) en `hooks/useReportKeyboard.ts`.
   Catálogo mapeado al `CanvasAction` union (alinear, z-order, duplicar, insertar, cambiar
   página, undo/redo, abrir galería…). i18n ×7. RTL: abre/filtra/ejecuta. → commit `rpt-mejoras(3B)`.
-- [ ] **3C — (opcional) DnD de secciones del acordeón.** Reusar el patrón dnd-kit ya presente
-  en `TableColumnEditor`. Si aprieta el tiempo, se difiere sin bloquear la fase. → commit `rpt-mejoras(3C)`.
+- [~] **3C — (opcional) DnD de secciones del acordeón.** DIFERIDO (bajo valor / PrimeReact
+  Accordion no reordena nativo). Reactivar si se pide: reusar el patrón dnd-kit de `TableColumnEditor`.
 
 **DoD fase 3:** inspector en acordeón funcional; Ctrl+K abre el palette y ejecuta acciones reales; cero regresión en edición de propiedades.
 
