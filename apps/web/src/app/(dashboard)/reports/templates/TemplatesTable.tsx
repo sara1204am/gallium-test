@@ -8,6 +8,8 @@ import { Button } from 'primereact/button';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { GenerateReportDialog } from '@/components/reports/viewer/GenerateReportDialog';
 import { TemplateActivityDialog } from '@/components/reports/viewer/TemplateActivityDialog';
+import { EmptyState } from '@/components/portal/ui/EmptyState';
+import NewTemplateButton from './NewTemplateButton';
 
 type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
 type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
@@ -189,6 +191,21 @@ export default function TemplatesTable({ templates }: Props) {
           onHide={() => setActivityFor(null)}
         />
       )}
+      {templates.length === 0 ? (
+        <EmptyState
+          icon="file"
+          title={t('emptyTitle')}
+          desc={t('emptyDesc')}
+          action={
+            <div className="flex items-center justify-center gap-2">
+              <NewTemplateButton />
+              <Link href="/reports">
+                <Button label={t('emptyWizard')} icon="pi pi-compass" outlined />
+              </Link>
+            </div>
+          }
+        />
+      ) : (
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b text-left text-xs text-gray-500">
@@ -382,15 +399,9 @@ export default function TemplatesTable({ templates }: Props) {
               </tr>
             );
           })}
-          {templates.length === 0 && (
-            <tr>
-              <td colSpan={6} className="text-muted-foreground py-8 text-center text-sm">
-                {t('empty')}
-              </td>
-            </tr>
-          )}
         </tbody>
       </table>
+      )}
     </>
   );
 }
