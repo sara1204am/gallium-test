@@ -166,8 +166,6 @@ export function HistoryClient({
     <div
       style={{
         padding: 24,
-        maxWidth: 1000,
-        margin: '0 auto',
         display: 'flex',
         flexDirection: 'column',
         gap: 16,

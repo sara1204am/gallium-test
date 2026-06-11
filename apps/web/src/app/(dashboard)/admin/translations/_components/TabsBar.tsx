@@ -47,7 +47,7 @@ export function TabsBar() {
         borderBottom: '1px solid var(--tm-border)',
         display: 'flex',
         gap: 2,
-        padding: '0 20px',
+        padding: 0,
         position: 'sticky',
         top: 0,
         zIndex: 30,
