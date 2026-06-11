@@ -79,7 +79,11 @@ export async function enqueuePostPublishSync(input: { versionId: string }) {
   return translationAiQueue.add(
     'post-publish-sync',
     { kind: 'post-publish-sync', versionId: input.versionId },
-    { jobId: `post-publish-sync:${input.versionId}` }, // idempotent retries
+    // Idempotent retries. NOTE: BullMQ (>=5.x) rejects a custom jobId that
+    // contains ':' ("Custom Id cannot contain :") — it's the Redis key
+    // separator. Use '_' here; a ':' makes `.add()` throw and (since publish's
+    // enqueue is fire-and-forget) the sync job is silently never created.
+    { jobId: `post-publish-sync_${input.versionId}` },
   );
 }
 
@@ -96,7 +100,7 @@ export async function enqueueGenerateTranslations(input: {
       pairs: input.pairs,
       userId: input.userId,
     },
-    { jobId: `generate-translations:${input.batchId}` },
+    { jobId: `generate-translations_${input.batchId}` },
   );
 }
 
@@ -113,7 +117,7 @@ export async function enqueueApplyBulkReview(input: {
       approvedIds: input.approvedIds,
       userId: input.userId,
     },
-    { jobId: `apply-bulk-review:${input.batchId}` },
+    { jobId: `apply-bulk-review_${input.batchId}` },
   );
 }
 
@@ -121,7 +125,7 @@ export async function enqueueCheckPlaceholders(input: { batchId: string; userId:
   return translationAiQueue.add(
     'check-placeholders',
     { kind: 'check-placeholders', batchId: input.batchId, userId: input.userId },
-    { jobId: `check-placeholders:${input.batchId}` },
+    { jobId: `check-placeholders_${input.batchId}` },
   );
 }
 
@@ -129,7 +133,7 @@ export async function enqueueCheckTone(input: { batchId: string; lang: string; u
   return translationAiQueue.add(
     'check-tone',
     { kind: 'check-tone', batchId: input.batchId, lang: input.lang, userId: input.userId },
-    { jobId: `check-tone:${input.batchId}` },
+    { jobId: `check-tone_${input.batchId}` },
   );
 }
 
@@ -137,7 +141,7 @@ export async function enqueueRunAllChecks(input: { batchId: string; userId: stri
   return translationAiQueue.add(
     'run-all-checks',
     { kind: 'run-all-checks', batchId: input.batchId, userId: input.userId },
-    { jobId: `run-all-checks:${input.batchId}` },
+    { jobId: `run-all-checks_${input.batchId}` },
   );
 }
 
