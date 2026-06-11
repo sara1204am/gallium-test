@@ -15,9 +15,10 @@ describe('normalizedDatasourceId', () => {
     expect(normalizedDatasourceId(el('table', { datasourceId: FIRST_DS_ALIAS }), two)).toBe('real-1');
   });
 
-  it('binds an unbound table to the sole datasource (the bug: badge shown but never persisted)', () => {
+  it('binds an unbound table/chart/pivot to the sole datasource (the bug: badge shown but never persisted)', () => {
     expect(normalizedDatasourceId(el('table'), one)).toBe('real-1');
     expect(normalizedDatasourceId(el('chart'), one)).toBe('real-1');
+    expect(normalizedDatasourceId(el('pivot'), one)).toBe('real-1');
   });
 
   it('binds an unbound element that has a field binding to the sole datasource', () => {

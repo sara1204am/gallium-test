@@ -7,7 +7,7 @@ export const FIRST_DS_ALIAS = '__ds__';
  * through save/publish (the renderers require an explicit `props.datasourceId`),
  * or `null` when the element is already fine / should not be touched:
  *   1. The AI layout placeholder `__ds__` → the first real datasource id.
- *   2. An unbound data element (table/chart, or anything with a field `binding`)
+ *   2. An unbound data element (table/pivot/chart, or anything with a field `binding`)
  *      → the sole datasource when there is exactly one. The PropertiesPanel shows
  *      that single datasource as a read-only badge but never wrote it to props,
  *      so save/publish dropped the binding and the element rendered empty.
@@ -17,7 +17,7 @@ export function normalizedDatasourceId(el: CanvasElement, datasources: Datasourc
   if (!first) return null;
   const dsId = el.props?.['datasourceId'] as string | undefined;
   if (dsId === FIRST_DS_ALIAS) return first.id;
-  const needsDatasource = el.type === 'table' || el.type === 'chart' || !!el.binding;
+  const needsDatasource = el.type === 'table' || el.type === 'pivot' || el.type === 'chart' || !!el.binding;
   if (!dsId && datasources.length === 1 && needsDatasource) return first.id;
   return null;
 }
