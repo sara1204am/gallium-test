@@ -43,7 +43,6 @@ export function TabsBar() {
     <div
       className="tm-tabs"
       style={{
-        background: '#fff',
         borderBottom: '1px solid var(--tm-border)',
         display: 'flex',
         gap: 2,

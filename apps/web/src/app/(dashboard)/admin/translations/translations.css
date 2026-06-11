@@ -290,20 +290,26 @@
   background: var(--tm-surface);
 }
 
-/* ─── Tab bar: horizontal scroll, no clipping on mobile (P1-3) ───────────── */
+/* ─── Tab bar: wraps on desktop, scrolls on mobile (P1-3) ───────────── */
 .tm-root .tm-tabs {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  overflow: visible;
 }
-.tm-root .tm-tabs::-webkit-scrollbar {
-  display: none;
-}
-.tm-root .tm-tabs > * {
-  flex: 0 0 auto;
-  white-space: nowrap;
+@media (max-width: 767px) {
+  .tm-root .tm-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tm-root .tm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tm-root .tm-tabs > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }
 
 /* ─── Mobile key/entry cards (P1-2, P1-4) ────────────────────────────────── */
@@ -678,7 +684,7 @@
   max-width: 1320px;
   margin: 0 auto;
   width: 100%;
-  padding: 20px 28px 0;
+  padding: 22px 28px 0;
   display: flex;
   flex-direction: column;
   flex: 1;
