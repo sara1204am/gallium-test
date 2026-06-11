@@ -93,6 +93,41 @@ function resolveText(el: CanvasElement, data: Record<string, unknown[]>): string
   return interpolateTokens(String(el.props['text'] ?? el.props['content'] ?? ''), source);
 }
 
+// react-pdf renders an SVG `<Image>` source through its own SVG engine, which
+// lays out any embedded `<text>` and THROWS on an unregistered font family
+// ("Font family not registered: Arial") — react-pdf only ships Helvetica,
+// Times-Roman and Courier. Logos/templates routinely use web fonts (e.g. the
+// seeded org logo declares font-family="Arial"), which the backend (Puppeteer)
+// engine resolves via system fonts but react-pdf cannot. Rewrite font-family in
+// an SVG data URI to a built-in so the logo renders instead of failing the whole
+// report. PNG/JPEG/remote sources pass through untouched.
+function sanitizeSvgFontFamily(url: string): string {
+  if (!url.startsWith('data:image/svg+xml')) return url;
+  const swap = (svg: string): string =>
+    svg
+      .replace(/font-family\s*=\s*("|')[^"']*\1/gi, 'font-family="Helvetica"')
+      .replace(/font-family\s*:\s*[^;"'}]+/gi, 'font-family:Helvetica');
+  try {
+    const comma = url.indexOf(',');
+    if (comma === -1) return url;
+    const header = url.slice(0, comma);
+    const body = url.slice(comma + 1);
+    if (header.includes(';base64')) {
+      const svg = Buffer.from(body, 'base64').toString('utf8');
+      if (!/font-family/i.test(svg)) return url;
+      return `${header},${Buffer.from(swap(svg), 'utf8').toString('base64')}`;
+    }
+    // Raw or URL-encoded form (data:image/svg+xml,<...> / ;utf8,<...>).
+    const encoded = /%3[Cc]|%20/.test(body);
+    const svg = encoded ? decodeURIComponent(body) : body;
+    if (!/font-family/i.test(svg)) return url;
+    const swapped = swap(svg);
+    return `${header},${encoded ? encodeURIComponent(swapped) : swapped}`;
+  } catch {
+    return url;
+  }
+}
+
 function elementStyle(el: CanvasElement): PDFStyle {
   const s = el.style ?? {};
   return {
@@ -307,7 +342,7 @@ async function renderElement(
       // Resolve {{token}} placeholders in the URL against the datasource row (C-1).
       const url = interpolateTokens(String(el.props['url'] ?? el.props['src'] ?? ''), sourceRow(el, data));
       if (!url) return null;
-      return React.createElement(Image, { key: el.id, src: url, style: s });
+      return React.createElement(Image, { key: el.id, src: sanitizeSvgFontFamily(url), style: s });
     }
 
     case 'page-number': {

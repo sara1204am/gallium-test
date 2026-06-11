@@ -3241,7 +3241,9 @@ async function seedReportTemplates() {
   // Individual fact sheet: header strip, 2-column field layout, footer with page number.
   // Self-contained SVG logo as a data URI so the ficha's `image` element always
   // renders without an external asset (C-12/§27 — ficha must use a real image).
-  const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#ffffff"/><text x="20" y="26" font-size="15" text-anchor="middle" fill="#6d28d9" font-family="Arial" font-weight="bold">G10</text></svg>';
+  // font-family Helvetica (not Arial): the frontend react-pdf engine only ships
+  // built-in fonts, so an SVG logo with a non-built-in family fails generation.
+  const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#ffffff"/><text x="20" y="26" font-size="15" text-anchor="middle" fill="#6d28d9" font-family="Helvetica" font-weight="bold">G10</text></svg>';
   const LOGO_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString('base64')}`;
 
   const fichaCanvas = {
