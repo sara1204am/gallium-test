@@ -28,8 +28,10 @@ export default async function TranslationManagerLayout({ children }: { children:
       className={`tm-root ${dmSans.variable} ${jetBrainsMono.variable}`}
       style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
     >
-      <ModuleHeader />
-      {children}
+      <div className="tm-page-outer">
+        <ModuleHeader />
+        {children}
+      </div>
     </div>
   );
 }

@@ -139,8 +139,6 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
     <div
       style={{
         padding: 24,
-        maxWidth: 980,
-        margin: '0 auto',
         display: 'flex',
         flexDirection: 'column',
         gap: 16,

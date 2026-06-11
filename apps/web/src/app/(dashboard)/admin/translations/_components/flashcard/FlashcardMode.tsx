@@ -365,7 +365,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   );
 
   const wrap = (children: ReactNode) => (
-    <div style={{ background: 'var(--tm-bg)', minHeight: '100%', padding: '0 20px 24px' }}>
+    <div className="tm-page-outer">
       {chrome}
       {children}
     </div>
@@ -493,7 +493,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             />
           </div>
         </div>
-        <div className="tm-scroll" style={{ maxHeight: 420, overflowY: 'auto', padding: 6 }}>
+        <div className="tm-scroll" style={{ maxHeight: 360, overflowY: 'auto', padding: 6 }}>
           {queue.map((q, i) => {
             const st = resolved[q.keyId];
             const isCur = i === index;
@@ -589,54 +589,25 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         </div>
       </div>
 
-      {/* card + actions */}
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <FlashcardCard
-          ref={textareaRef}
-          mode={mode}
-          item={cur}
-          baseLang={baseLang}
-          targetLang={targetLang}
-          draft={draft}
-          aiGenerating={aiGenerating}
-          onDraftChange={(v) => {
-            setDraft(v);
-            setDirty(true);
-            setIsAiFromInline(false);
-          }}
-        />
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            marginTop: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <Btn variant="ghost" icon="skip" onClick={onSkip}>
-            {t('skip')}
-          </Btn>
-          <div style={{ flex: 1 }} />
-          <Btn
-            variant="ghost"
-            icon="sparkles"
-            onClick={() => void onGenerateAi()}
-            loading={aiGenerating}
-            style={{ color: 'var(--tm-ai)' }}
-          >
-            {mode === 'fill' ? t('generateWithAi') : t('regenerate')}
-          </Btn>
-          <Btn
-            variant="primary"
-            icon={mode === 'fill' ? 'cornerDownLeft' : 'check'}
-            onClick={() => void onSaveAndNext()}
-            loading={saving}
-          >
-            {mode === 'fill' ? t('saveAndNext') : t('acceptAsIs')}
-          </Btn>
-        </div>
-      </div>
+      {/* card (actions live inside FlashcardCard footer) */}
+      <FlashcardCard
+        ref={textareaRef}
+        mode={mode}
+        item={cur}
+        baseLang={baseLang}
+        targetLang={targetLang}
+        draft={draft}
+        aiGenerating={aiGenerating}
+        saving={saving}
+        onDraftChange={(v) => {
+          setDraft(v);
+          setDirty(true);
+          setIsAiFromInline(false);
+        }}
+        onSkip={onSkip}
+        onGenerateAi={() => void onGenerateAi()}
+        onSaveAndNext={() => void onSaveAndNext()}
+      />
 
       <ConfirmDialog
         open={confirmExitOpen}

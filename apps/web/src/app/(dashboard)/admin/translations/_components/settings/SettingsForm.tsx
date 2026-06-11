@@ -134,28 +134,6 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
   return (
     <div style={{ flex: 1, background: 'var(--tm-bg)', padding: '24px 32px', overflowY: 'auto' }}>
       <div style={{ maxWidth: 760, margin: '0 auto' }}>
-        <h1
-          style={{
-            fontFamily: 'var(--tm-font)',
-            fontSize: 22,
-            fontWeight: 700,
-            color: 'var(--tm-text)',
-            margin: '0 0 4px',
-          }}
-        >
-          {t('title')}
-        </h1>
-        <p
-          style={{
-            fontFamily: 'var(--tm-font)',
-            fontSize: 13,
-            color: 'var(--tm-text-3)',
-            margin: '0 0 8px',
-          }}
-        >
-          {t('subtitle')}
-        </p>
-
         <SectionTitle icon="sparkles" tone="var(--tm-ai)">
           {t('ai.title')}
         </SectionTitle>
