@@ -30,12 +30,16 @@ interface ReportJobData {
   // the canvas actually rendered — not a since-edited draft.
   requiresSignature?: boolean;
   signatureReason?: string | null;
+  // Output-cache key (C-9) from the web generate route. When present we write the
+  // result to the shared Redis cache on completion so an identical backend report
+  // returns instantly within the TTL (mirrors the web frontend-path cache write).
+  cacheKey?: string | null;
 }
 
 export const reportGenerateWorker = new Worker<ReportJobData>(
   'report-generate',
   async (job) => {
-    const { generatedReportId, templateId, resolvedData, output, userId, canvas: prerenderedCanvas } = job.data;
+    const { generatedReportId, templateId, resolvedData, output, userId, canvas: prerenderedCanvas, cacheKey } = job.data;
     const channel = `user:${userId}`;
 
     try {
@@ -174,6 +178,17 @@ export const reportGenerateWorker = new Worker<ReportJobData>(
           signerUserId,
         },
       });
+
+      // Output cache (C-9): mirror the web frontend-path cache write so an
+      // identical backend report (signed / charts / large data) returns instantly
+      // within the TTL instead of re-rendering. The web route computed and passed
+      // the key; we store the same { generatedReportId, hash } shape it reads.
+      // Best-effort — a Redis hiccup must never fail a successfully-rendered job.
+      if (cacheKey && settings.cacheTtlSeconds > 0) {
+        await redis
+          .set(cacheKey, JSON.stringify({ generatedReportId, hash }), 'EX', settings.cacheTtlSeconds)
+          .catch((err) => logger.warn({ err, cacheKey }, 'report-generate: cache write failed'));
+      }
 
       await job.updateProgress(100);
       logger.info({ jobId: job.id, generatedReportId, hash }, 'report-generate: done');

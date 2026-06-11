@@ -18,6 +18,11 @@ export interface ReportJobData {
   // since-edited draft. Omitted by non-route producers (worker falls back).
   requiresSignature?: boolean;
   signatureReason?: string | null;
+  // Output-cache key (C-9) computed by the generate route. When present the
+  // worker writes the cache on completion so an identical backend report (signed
+  // / charts / large data) returns instantly within the TTL instead of
+  // re-rendering. Mirrors the frontend engine's inline cache write.
+  cacheKey?: string | null;
 }
 
 export const reportGenerateQueue = new Queue<ReportJobData>('report-generate', {

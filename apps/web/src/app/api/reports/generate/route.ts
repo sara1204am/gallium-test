@@ -121,6 +121,27 @@ export const POST = withAuth(async ({ req, claims }) => {
       )
     : coerceParams(paramDefs, body.params);
 
+  // Output cache (C-9) — FAST PATH. An identical (template-version, params,
+  // output, user) request that was rendered + stored within the TTL returns the
+  // existing report with ZERO datasource resolution, canvas work or re-render.
+  // Checked here — after param validation (cheap) but BEFORE resolving
+  // datasources (the expensive step) — so a repeat generation short-circuits the
+  // whole pipeline. Scoped to the resolved version (or 'draft') so a republish /
+  // owner draft toggle never serves a stale snapshot. Local/preview are
+  // ephemeral (inline bytes / not a stored object) and never served from cache.
+  const requiresSignature = src.requiresSignature;
+  const localMode = body.local && !requiresSignature;
+  const cacheable = !localMode && output !== 'preview';
+  const cacheKey = cacheable
+    ? reportCacheKey({ templateId: `${templateId}@${src.templateVersionId ?? 'draft'}`, output, userId: claims.sub, params: body.params })
+    : null;
+  if (cacheKey) {
+    const cached = await readReportCache(redis, cacheKey);
+    if (cached) {
+      return json({ generatedReportId: cached.generatedReportId, hash: cached.hash, engine: 'frontend', cached: true });
+    }
+  }
+
   // Canvas comes from the resolved source (published snapshot for end users, draft
   // for an owner test) — see loadGenerationSource.
   const rawCanvas = src.canvasJson;
@@ -150,7 +171,6 @@ export const POST = withAuth(async ({ req, claims }) => {
     currentDate: new Date(),
   });
 
-  const requiresSignature = src.requiresSignature;
   const hasComplexCharts = canvas.pages.some((p) => p.elements.some((e) => e.type === 'chart'));
   // Total resolved rows across all datasets. Exclude the `__ds__` alias added by
   // resolveTemplateData (it duplicates the first datasource's rows) to avoid double-counting.
@@ -166,28 +186,6 @@ export const POST = withAuth(async ({ req, claims }) => {
     pageCount,
     dataRowCount,
   });
-
-  // Local mode renders synchronously with the frontend engine but never persists
-  // to storage. Signed reports must go through the backend signer, so `local` is
-  // ignored for them (P1-7).
-  const localMode = body.local && !requiresSignature;
-
-  // Output cache (C-9): a synchronous frontend render with identical
-  // (template, output, params, user) within REPORT_CACHE_TTL returns the existing
-  // report instead of re-rendering. Checked BEFORE creating a row so a hit leaves
-  // no orphan. Local/preview are never cached (ephemeral / not a stored object).
-  const cacheable = selectedEngine === 'frontend' && !localMode && output !== 'preview';
-  const cacheKey = cacheable
-    // Scope the cache to the resolved version (or 'draft') so republishing a new
-    // snapshot — or an owner toggling draft preview — never serves a stale render.
-    ? reportCacheKey({ templateId: `${templateId}@${src.templateVersionId ?? 'draft'}`, output, userId: claims.sub, params: body.params })
-    : null;
-  if (cacheKey) {
-    const cached = await readReportCache(redis, cacheKey);
-    if (cached) {
-      return json({ generatedReportId: cached.generatedReportId, hash: cached.hash, engine: 'frontend', cached: true });
-    }
-  }
 
   const generatedReport = await prisma.generatedReport.create({
     data: {
@@ -295,6 +293,10 @@ export const POST = withAuth(async ({ req, claims }) => {
       // Sign to match the rendered version (snapshot or owner draft), not a since-edited draft.
       requiresSignature: src.requiresSignature,
       signatureReason: src.signatureReason,
+      // Let the worker populate the output cache on completion (backend dedup):
+      // an identical signed/chart/large report then returns instantly within the
+      // TTL via the fast-path check above.
+      cacheKey,
     },
     { attempts: maxJobRetries },
   );

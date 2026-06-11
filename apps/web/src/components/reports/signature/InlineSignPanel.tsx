@@ -152,15 +152,21 @@ export function InlineSignPanel({
     void (async () => {
       setPreview('loading');
       try {
-        // The download route streams the PDF bytes directly (attachment) — fetch
-        // them straight for pdf.js, no presigned-URL round-trip.
-        const pdfRes = await fetch(`/api/reports/download/${generatedReportId}`);
-        if (!pdfRes.ok) throw new Error(`pdf ${pdfRes.status}`);
-        const buf = await pdfRes.arrayBuffer();
+        // Fetch the PDF bytes AND load pdf.js in PARALLEL — they're independent,
+        // so the (sizeable) library + worker bundle downloads while the PDF
+        // streams, instead of starting only after the PDF has fully arrived
+        // (removes a fetch→import waterfall, ~100-500ms). The download route
+        // streams the bytes directly (attachment), no presigned-URL round-trip.
+        // pdf.js is imported lazily/browser-only (see note at top — avoids the
+        // SSR DOMMatrix crash).
+        const [buf, pdfjsLib] = await Promise.all([
+          fetch(`/api/reports/download/${generatedReportId}`).then((r) => {
+            if (!r.ok) throw new Error(`pdf ${r.status}`);
+            return r.arrayBuffer();
+          }),
+          import('pdfjs-dist'),
+        ]);
         if (cancelled) return;
-
-        // Lazy, browser-only import (see note at top — avoids the SSR DOMMatrix crash).
-        const pdfjsLib = await import('pdfjs-dist');
         pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_SRC;
 
         const doc = await pdfjsLib.getDocument({ data: buf }).promise;
