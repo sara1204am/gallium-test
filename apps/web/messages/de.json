@@ -3917,6 +3917,8 @@
   },
   "common": {
     "appName": "Gallium",
+    "fabsHide": "Werkzeuge ausblenden",
+    "fabsShow": "Werkzeuge anzeigen",
     "loading": "Laden...",
     "save": "Speichern",
     "cancel": "Abbrechen",

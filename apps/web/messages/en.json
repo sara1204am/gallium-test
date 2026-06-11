@@ -4923,6 +4923,8 @@
   },
   "common": {
     "appName": "Gallium",
+    "fabsHide": "Hide tools",
+    "fabsShow": "Show tools",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
