@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { InputText } from 'primereact/inputtext';
-import { Btn, Icon, IconBtn } from '../ui';
+import { Btn, Icon } from '../ui';
 import { PublishButton } from './PublishButton';
 import { ExportMenu } from '../modals/ExportMenu';
 import { AIChecksMenu, type AIChecksMenuHandle } from './AIChecksMenu';
@@ -22,10 +22,6 @@ export interface TranslationsToolbarProps {
   missingByLang?: Record<string, number>;
   /** Keys with at least one missing language (for batch generation). */
   keyIdsMissingAny?: string[];
-  /** Current density from tweaks store. */
-  density: 'compact' | 'comfortable';
-  /** Called when user clicks the density IconBtn. */
-  onDensityChange: (d: 'compact' | 'comfortable') => void;
   /** Current view mode (table vs tree). */
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
@@ -50,8 +46,6 @@ export function TranslationsToolbar({
   onOpenAIChecks,
   missingByLang,
   keyIdsMissingAny = [],
-  density,
-  onDensityChange,
   viewMode,
   onViewModeChange,
 }: TranslationsToolbarProps) {
@@ -183,7 +177,7 @@ export function TranslationsToolbar({
         </Btn>
       </div>
 
-      {/* Row 2 — status chips + density + view toggle */}
+      {/* Row 2 — status chips + view toggle */}
       <div
         style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
       >
@@ -222,15 +216,6 @@ export function TranslationsToolbar({
           })}
         </div>
         <div style={{ flex: 1 }} />
-
-        {/* Density toggle */}
-        <IconBtn
-          name={density === 'compact' ? 'grid' : 'list'}
-          size={17}
-          color="var(--tm-text-2)"
-          onClick={() => onDensityChange(density === 'compact' ? 'comfortable' : 'compact')}
-          title={density === 'compact' ? 'Switch to comfortable rows' : 'Switch to compact rows'}
-        />
 
         <ViewModeToggle value={viewMode} onChange={onViewModeChange} />
       </div>

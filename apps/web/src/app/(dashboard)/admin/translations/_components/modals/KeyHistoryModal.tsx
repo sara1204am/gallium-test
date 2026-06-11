@@ -11,7 +11,7 @@ export interface KeyHistoryModalProps {
 
 export function KeyHistoryModal({ open, keyId, onClose }: KeyHistoryModalProps) {
   return (
-    <AppDialog header="Key history" visible={open} onHide={onClose} style={{ width: 580, maxWidth: '95vw' }} modal dismissableMask>
+    <AppDialog header="Key history" visible={open} onHide={onClose} className="tm-root" style={{ width: 580, maxWidth: '95vw' }} modal dismissableMask>
       <div style={{ padding: '4px 0' }}>
         <KeyHistoryList keyId={keyId} />
       </div>

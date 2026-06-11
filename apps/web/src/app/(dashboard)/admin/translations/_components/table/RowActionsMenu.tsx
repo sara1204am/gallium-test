@@ -135,7 +135,7 @@ export function RowActionsMenu({ row, onEdit, onHistory, onDelete }: RowActionsM
       >
         <Icon name="kebab" size={15} color="currentColor" />
       </button>
-      <OverlayPanel ref={ref} dismissable style={{ padding: 4, minWidth: 180 }} appendTo={typeof document !== 'undefined' ? document.body : undefined}>
+      <OverlayPanel ref={ref} dismissable className="tm-root" style={{ padding: 4, minWidth: 180 }} appendTo={typeof document !== 'undefined' ? document.body : undefined}>
         <div role="menu" style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {items.map((it) => (
             <MenuItem

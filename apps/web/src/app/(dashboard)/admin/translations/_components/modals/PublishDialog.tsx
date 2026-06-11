@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { InputText } from 'primereact/inputtext';
-import { BlockUI } from 'primereact/blockui';
 import { getVersionDiff, publishVersion, type DiffSummary } from '@/lib/api/translations';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { Btn, Icon, type IconName } from '../ui';
@@ -65,12 +64,90 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
       header={t('title')}
       visible={open}
       onHide={onClose}
+      className="tm-root"
       style={{ width: 640, maxWidth: '95vw' }}
       modal
       dismissableMask
       aria-modal="true"
     >
-      <BlockUI blocked={publishing} fullScreen></BlockUI>
+      <div style={{ position: 'relative' }}>
+        {publishing && (
+          <div
+            role="status"
+            aria-live="polite"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'absolute',
+              inset: -2,
+              zIndex: 30,
+              borderRadius: 12,
+              cursor: 'wait',
+              background: 'color-mix(in srgb, var(--tm-surface) 72%, transparent)',
+              backdropFilter: 'blur(3px)',
+              WebkitBackdropFilter: 'blur(3px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 16,
+                padding: '30px 36px',
+                maxWidth: 320,
+                textAlign: 'center',
+                background: 'var(--tm-surface)',
+                border: '1px solid var(--tm-border)',
+                borderRadius: 16,
+                boxShadow: 'var(--tm-sh-lg)',
+              }}
+            >
+              <span
+                className="tm-publish-pulse"
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: '50%',
+                  background: 'var(--tm-publish-light)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="publish" size={24} color="var(--tm-publish)" />
+              </span>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--tm-text)' }}>
+                  {t('publishing')}
+                </div>
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    color: 'var(--tm-text-3)',
+                    marginTop: 4,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {t('publishingSub')}
+                </div>
+              </div>
+              <div
+                style={{
+                  width: 210,
+                  height: 6,
+                  borderRadius: 99,
+                  overflow: 'hidden',
+                  background: 'var(--tm-publish-light)',
+                }}
+              >
+                <div className="tm-publish-bar" style={{ width: '100%', height: '100%' }} />
+              </div>
+            </div>
+          </div>
+        )}
       {loading && (
         <div role="status" aria-live="polite" style={{ color: 'var(--tm-text-3)', fontSize: 13 }}>
           {tAria('loading')}…
@@ -299,6 +376,7 @@ export function PublishDialog({ open, onClose, onPublished }: PublishDialogProps
           </div>
         </div>
       )}
+      </div>
     </AppDialog>
   );
 }

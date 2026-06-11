@@ -18,6 +18,7 @@ export function DeleteConfirmDialog({ open, label, onConfirm, onClose }: DeleteC
       header={t('title')}
       visible={open}
       onHide={onClose}
+      className="tm-root"
       style={{ width: 420, maxWidth: '95vw' }}
       modal
       dismissableMask

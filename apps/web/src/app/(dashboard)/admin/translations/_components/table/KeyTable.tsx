@@ -49,7 +49,9 @@ export function KeyTable({
 
   const [rows, setRows] = useState<ApiKey[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  // Start in the loading state so the skeleton shows on first paint instead of
+  // briefly flashing the empty state before the initial fetch resolves.
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [pageSize] = useState(100);
   const [selected, setSelected] = useState<ApiKey[]>([]);
@@ -190,26 +192,31 @@ export function KeyTable({
               ))}
             </div>
 
-            {/* Loading skeleton */}
+            {/* Loading skeleton — grid-aligned to the header columns (COLS) so
+                the placeholder rows line up under each heading. */}
             {loading && rows.length === 0 ? (
-              <div>
+              <div aria-busy="true" aria-live="polite">
                 {Array.from({ length: 8 }).map((_, i) => (
                   // eslint-disable-next-line react/no-array-index-key
                   <div
                     key={i}
                     style={{
-                      display: 'flex',
-                      gap: 18,
+                      display: 'grid',
+                      gridTemplateColumns: COLS,
+                      alignItems: 'center',
+                      gap: 14,
                       padding: '15px 18px',
                       borderBottom: '1px solid var(--tm-border-light)',
                     }}
                   >
-                    <div className="tm-skeleton" style={{ width: 18, height: 18 }} />
-                    <div className="tm-skeleton" style={{ width: 220, height: 14 }} />
-                    <div className="tm-skeleton" style={{ width: 80, height: 14 }} />
-                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
-                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
-                    <div className="tm-skeleton" style={{ flex: 1, height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: 18, height: 18, borderRadius: 5 }} />
+                    <div className="tm-skeleton" style={{ width: `${68 - (i % 3) * 12}%`, height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: '70%', height: 12 }} />
+                    <div className="tm-skeleton" style={{ width: '85%', height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: '80%', height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: '85%', height: 14 }} />
+                    <div className="tm-skeleton" style={{ width: 64, height: 18, borderRadius: 9 }} />
+                    <div />
                   </div>
                 ))}
               </div>

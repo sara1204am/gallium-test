@@ -17,7 +17,7 @@ import { KeyHistoryModal } from './modals/KeyHistoryModal';
 import { AIChecksModal } from './modals/AIChecksModal';
 import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
 import { NamespaceTreeView } from './tree/NamespaceTreeView';
-import { useTweaksSet, useTweaks, useTweaksBootstrap } from '../_hooks/useTweaks';
+import { useTweaksBootstrap } from '../_hooks/useTweaks';
 import { readPersistedViewMode, type ViewMode } from './toolbar/ViewModeToggle';
 import { deleteKey, listKeys, type ApiKey } from '@/lib/api/translations';
 import { useUndoStore } from '../_hooks/useUndoStore';
@@ -56,12 +56,10 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const [bulkReviewBatchId, setBulkReviewBatchId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('table');
 
-  // Tweaks (density / accent / defaultView) still flow through the store so the
-  // visual settings keep applying globally; the floating panel + trigger button
-  // are intentionally not mounted in this chrome (v2 ref exposes Tweaks via
-  // the global topbar's settings IconBtn, not in the toolbar).
-  const density = useTweaks((v) => v.density);
-  const setTweaks = useTweaksSet();
+  // Tweaks (accent / defaultView) still apply globally via the store; the
+  // floating panel + trigger are intentionally not mounted in this chrome
+  // (v2 ref exposes Tweaks via the global topbar's settings IconBtn). The
+  // per-row density toggle was removed from the toolbar.
   useTweaksBootstrap();
 
   // AI Checks modal state
@@ -178,13 +176,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
     setAIChecksOpen(true);
   }, []);
 
-  const onDensityChange = useCallback(
-    (d: 'compact' | 'comfortable') => {
-      setTweaks({ density: d });
-    },
-    [setTweaks],
-  );
-
   const onViewModeChange = useCallback(
     (mode: ViewMode) => {
       setViewMode(mode);
@@ -203,17 +194,21 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <CompletionDashboard
-        onFilterClick={(filter) => {
-          const params = new URLSearchParams(sp.toString());
-          if (filter.startsWith('missing_')) {
-            params.set('missingLang', filter.replace('missing_', ''));
-          } else if (filter === 'orphaned') {
-            params.set('status', 'Orphaned');
-          }
-          router.replace(`?${params.toString()}`, { scroll: false });
-        }}
-      />
+      {/* Coverage panel — own bottom margin so the toolbar below never sits
+          flush against it (collapsed bar or expanded card alike). */}
+      <div style={{ marginBottom: 16 }}>
+        <CompletionDashboard
+          onFilterClick={(filter) => {
+            const params = new URLSearchParams(sp.toString());
+            if (filter.startsWith('missing_')) {
+              params.set('missingLang', filter.replace('missing_', ''));
+            } else if (filter === 'orphaned') {
+              params.set('status', 'Orphaned');
+            }
+            router.replace(`?${params.toString()}`, { scroll: false });
+          }}
+        />
+      </div>
       <RecentlyEdited onEdit={openEdit} />
       <TranslationsToolbar
         onNewKey={openNew}
@@ -224,8 +219,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onOpenAIChecks={onOpenAIChecks}
         missingByLang={missingByLang}
         keyIdsMissingAny={keyIdsMissingAny}
-        density={density}
-        onDensityChange={onDensityChange}
         viewMode={viewMode}
         onViewModeChange={onViewModeChange}
       />

@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CoverageRing } from './CoverageRing';
-import { CoverageBar, Icon, type IconName } from '../ui';
+import { CoverageBar, getCoverageColor, Icon, IconBtn, type IconName } from '../ui';
 import { listKeys, listLanguages, listVersions } from '@/lib/api/translations';
+
+const COLLAPSE_KEY = 'ga10_tm_coverage_collapsed';
 
 interface LangSummary {
   code: string;
@@ -37,7 +39,29 @@ export interface CompletionDashboardProps {
  */
 export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps) {
   const [data, setData] = useState<DashboardData | null>(null);
+  // Collapsed by default — the panel only expands if the user previously
+  // opened it (persisted as '0'). SSR + first client render both start
+  // collapsed, so there's no expand-then-collapse flash for the default case.
+  const [collapsed, setCollapsed] = useState(true);
   const t = useTranslations('translationManager.dashboard');
+
+  // Hydrate the collapsed preference after mount, then persist on every toggle
+  // — same pattern as the view-mode toggle.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.localStorage.getItem(COLLAPSE_KEY) === '0') {
+      setCollapsed(false);
+    }
+  }, []);
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     let cancel = false;
@@ -85,20 +109,104 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Collapsed: a slim one-line bar showing the headline coverage % plus an
+  // expand affordance. Rendered regardless of load state so a hidden panel
+  // never expands into the full skeleton.
+  if (collapsed) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          padding: '10px 14px 10px 18px',
+          background: 'var(--tm-surface)',
+          border: '1px solid var(--tm-border)',
+          borderRadius: 14,
+          boxShadow: 'var(--tm-sh-sm)',
+        }}
+      >
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: 'var(--tm-text-3)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em',
+          }}
+        >
+          {t('title')}
+        </span>
+        {data && (
+          <>
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: getCoverageColor(data.globalCoverage),
+              }}
+            >
+              {data.globalCoverage}%
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--tm-text-3)' }}>
+              {data.totalKeys.toLocaleString()} {t('totalKeysLabel')}
+            </span>
+          </>
+        )}
+        <div style={{ flex: 1 }} />
+        <IconBtn
+          name="chevronDown"
+          size={16}
+          color="var(--tm-text-2)"
+          onClick={toggleCollapsed}
+          title={t('show')}
+          aria-label={t('show')}
+        />
+      </div>
+    );
+  }
+
   if (!data) {
     return (
       <div
         role="status"
-        aria-live="polite"
+        aria-busy="true"
+        aria-label={t('loading')}
         style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 28,
+          padding: '18px 22px',
           background: 'var(--tm-surface)',
-          borderBottom: '1px solid var(--tm-border)',
-          padding: '14px 20px',
-          fontSize: 12,
-          color: 'var(--tm-text-3)',
+          border: '1px solid var(--tm-border)',
+          borderRadius: 14,
+          boxShadow: 'var(--tm-sh-sm)',
         }}
       >
-        {t('loading')}
+        <div className="tm-skeleton" style={{ width: 76, height: 76, borderRadius: '50%' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="tm-skeleton" style={{ width: 88, height: 10 }} />
+          {Array.from({ length: 4 }).map((_, i) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className="tm-skeleton" style={{ width: 22, height: 11 }} />
+              <div className="tm-skeleton" style={{ width: 140, height: 6, borderRadius: 3 }} />
+            </div>
+          ))}
+        </div>
+        <div style={{ width: 1, alignSelf: 'stretch', background: 'var(--tm-border-light)' }} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: '16px 34px' }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <div className="tm-skeleton" style={{ width: 38, height: 38, borderRadius: 10 }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="tm-skeleton" style={{ width: 48, height: 18 }} />
+                <div className="tm-skeleton" style={{ width: 70, height: 10 }} />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -297,6 +405,19 @@ export function CompletionDashboard({ onFilterClick }: CompletionDashboardProps)
             </button>
           );
         })}
+      </div>
+
+      {/* Collapse toggle — pushed to the top-right so it never overlaps the
+          stat tiles. Hides the whole panel down to the slim bar above. */}
+      <div style={{ marginLeft: 'auto', alignSelf: 'flex-start', flexShrink: 0 }}>
+        <IconBtn
+          name="chevronUp"
+          size={16}
+          color="var(--tm-text-2)"
+          onClick={toggleCollapsed}
+          title={t('hide')}
+          aria-label={t('hide')}
+        />
       </div>
     </div>
   );
