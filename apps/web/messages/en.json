@@ -4511,6 +4511,7 @@
         "save": "Save login",
         "saving": "Saving…",
         "saved": "Settings saved",
+        "savePortal": "Save portal",
         "portal": {
           "layoutLabel": "Layout",
           "layouts": {

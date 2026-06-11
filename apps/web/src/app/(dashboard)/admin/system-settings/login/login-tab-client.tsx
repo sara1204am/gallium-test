@@ -336,7 +336,11 @@ export function LoginTabClient() {
             disabled={currentMutation.isPending}
             onClick={onSave}
           >
-            {currentMutation.isPending ? t('saving') : t('save')}
+            {currentMutation.isPending
+              ? t('saving')
+              : activeTab === 0
+                ? t('save')
+                : t('savePortal')}
           </button>
         }
       />

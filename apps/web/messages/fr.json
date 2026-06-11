@@ -3452,6 +3452,7 @@
         "save": "Enregistrer la connexion",
         "saving": "Enregistrement…",
         "saved": "Paramètres enregistrés",
+        "savePortal": "Enregistrer le portail",
         "portal": {
           "layoutLabel": "Mise en page",
           "layouts": {

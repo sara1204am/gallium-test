@@ -3452,6 +3452,7 @@
         "save": "Guardar inicio de sesión",
         "saving": "Guardando…",
         "saved": "Configuración guardada",
+        "savePortal": "Guardar portal",
         "portal": {
           "layoutLabel": "Diseño",
           "layouts": {
