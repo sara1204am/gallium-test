@@ -101,7 +101,9 @@ function tableCard(
   opts: { striped?: boolean; showTotals?: boolean } = {},
 ): CanvasElement[] {
   const headH = heading ? 22 : 0;
-  const columns = headers.map((header, i) => ({ field: `col${i + 1}`, header, visible: true }));
+  // Each column needs a unique `id` — the table column editor matches/edits/reorders
+  // by it; without it every column shares `id: undefined` and editing one edits all.
+  const columns = headers.map((header, i) => ({ id: crypto.randomUUID(), field: `col${i + 1}`, header, visible: true }));
   const out: CanvasElement[] = [];
   if (heading) out.push(sectionLabel(heading, x, y, w, pc));
   out.push(
@@ -308,10 +310,10 @@ function buildRevenueOverview(ctx: LayoutContext): CanvasElement[] {
 function buildGroupedReport(ctx: LayoutContext): CanvasElement[] {
   const pc = ctx.primaryColor;
   const columns = [
-    { field: 'region', header: 'Región', visible: true },
-    { field: 'producto', header: 'Producto', visible: true },
-    { field: 'trimestre', header: 'Trimestre', visible: true },
-    { field: 'monto', header: 'Monto', format: 'number', visible: true },
+    { id: crypto.randomUUID(), field: 'region', header: 'Región', visible: true },
+    { id: crypto.randomUUID(), field: 'producto', header: 'Producto', visible: true },
+    { id: crypto.randomUUID(), field: 'trimestre', header: 'Trimestre', visible: true },
+    { id: crypto.randomUUID(), field: 'monto', header: 'Monto', format: 'number', visible: true },
   ];
   return [
     title(ctx.title),
