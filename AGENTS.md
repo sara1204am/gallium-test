@@ -51,7 +51,21 @@ Regardless of context:
 
 - `AGENTS.md` per important directory — what is here + local rules.
 - `.claude/rules/*.md` — globbed rules (auto-applied to matching files).
-- `.claude/skills/*/SKILL.md` — repeatable workflows (e.g. `add-api-endpoint`).
+- `.claude/skills/*/SKILL.md` — repeatable workflows. Available skills:
+  - `add-ai-capability` — add an AI-powered capability (suggest, validate, chat, agent task).
+  - `add-api-endpoint` — add a single REST API endpoint (Route Handler).
+  - `add-background-job` — add a background job (BullMQ producer + worker consumer).
+  - `add-prisma-migration` — add a Prisma migration safely (schema change, rename, drop).
+  - `add-translation-key` — add a translation key (or set) and propagate to all languages.
+  - `add-websocket-event` — add a typed WebSocket event (server emit + client consume) over raw `ws`.
+  - `convert-form-to-modal` — convert a standalone add/edit form page into the Modal Forms pattern (`@modal` slot).
+  - `new-agents-md` — create an `AGENTS.md` for a directory that lacks one.
+  - `new-composite-module` — scaffold a parent + 1-N child module end-to-end (DB → API → pages → nav → i18n → ACL), cloning `beneficiaries`.
+  - `new-field-type` — add a new field type to the Ga10Forms engine.
+  - `new-module` — add a new feature module (entity domain) end-to-end across the stack.
+  - `new-module-agents-md` — create the per-module `AGENTS.md` right after `new-module` scaffolds it.
+  - `new-page` — add a new page (route) to the Next.js App Router.
+  - `rebrand-platform` — re-brand the platform (colors, logo, favicon, name, theme presets).
 - `_templates/*` — code skeletons with `{{placeholders}}`.
 - `orchestration-config.md` + `scripts/orchestration/` — module-to-subagent map (model tier per module). Regenerate with `pnpm orchestration:generate` after adding a module; the scanner classifies new code via heuristics and respects `orchestration:` frontmatter overrides in any `AGENTS.md`.
 
