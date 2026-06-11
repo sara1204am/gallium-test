@@ -26,9 +26,9 @@
 
 | Fase | Punto | Invasividad | Estado |
 |------|-------|-------------|--------|
-| 0    | Baseline       | — | [ ] |
-| 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [ ] |
-| 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [ ] |
+| 0    | Baseline       | — | [x] verde |
+| 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [x] 1A·1B·1C |
+| 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [ ] ← EN CURSO |
 | 3    | #5 Acordeón + command palette | media (refactor designer) | [ ] |
 | 4    | #8 Bandas / subtotales | alta (4 renderers) | [ ] |
 | 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] |
@@ -50,16 +50,16 @@
 
 Solo UI de la sección reports; sin tocar tipos compartidos, servidor ni renderers.
 
-- [ ] **1A — Empty state con acciones.** Reemplazar el `<tr>` de texto en
+- [x] **1A — Empty state con acciones.** ✓ commit `234da1f0`. Reemplazar el `<tr>` de texto en
   `apps/web/src/app/(dashboard)/reports/templates/TemplatesTable.tsx:385-391`
   por `components/portal/ui/EmptyState.tsx` (icono + título + desc + CTAs:
   wizard / plantilla en blanco / galería). i18n en los 7 locales (`reports.templates.*`).
   RTL test: CTAs presentes. → commit `rpt-mejoras(1A)`.
-- [ ] **1B — Miniaturas reales en la lista.** Reusar `designer/presets/LayoutThumbnail.tsx`
+- [x] **1B — Miniaturas reales en la lista.** ✓ commit `a27a27fc`. Reusar `designer/presets/LayoutThumbnail.tsx`
   (ya renderiza `CanvasElement[]` sin assets). Pasar los elementos de la página 0 del
   `canvasJson` desde `templates/page.tsx` a la tabla. Fallback: placeholder si no hay canvas.
   Test: render con elementos mock. → commit `rpt-mejoras(1B)`.
-- [ ] **1C — Anuncio de features ocultas.** Tarjetas en el hub `reports/page.tsx`
+- [x] **1C — Anuncio de features ocultas.** ✓ commit `2417abaa`. Tarjetas en el hub `reports/page.tsx`
   para wizard, AI-cron (`subscription/CronBuilder`), doc-import (paperclip del copilot)
   y formato condicional. i18n ×7. → commit `rpt-mejoras(1C)`.
 

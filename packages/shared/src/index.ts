@@ -68,6 +68,8 @@ export type {
   ColumnDomain,
   CellDecoration,
 } from './reports/render-utils';
+export { lintCanvas } from './reports/lint-template';
+export type { LintIssue, LintResult, LintSeverity, LintCode } from './reports/lint-template';
 export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
 export { paginateCanvasTables, tableRowSlice } from './reports/table-pagination';
 export type { CalcResult } from './reports/calc-eval';
