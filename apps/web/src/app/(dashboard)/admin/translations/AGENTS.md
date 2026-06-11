@@ -203,3 +203,72 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 - The middleware file (`apps/web/middleware.ts`) protects all `/admin/*` routes
   via JWT verification at the edge; no per-page auth check is needed.
   In dev mode with Turbopack the middleware may not run — test auth in prod builds.
+
+## v2 Fidelity Contract (Translation Manager redesign)
+
+All UI changes originate from `tmp/translations_editor_v2/translations/app/*.jsx` + `tokens.css`.
+When the HTML prototype and `translation-manager-spec.md` disagree, the HTML wins.
+
+### Chrome layout (in-order stacking)
+
+```
+CompletionDashboard  ← single white card (no gray page wrapper)
+RecentlyEdited       ← inline chip strip, always visible, max 7 chips (no collapse toggle)
+TranslationsToolbar  ← 2-row sticky strip (see below)
+KeyTable            ← PrimeReact DataTable (not CSS grid — Q1 decision kept)
+EditPanel           ← URL-driven centred Dialog (not side drawer)
+MultiSelectToolbar  ← fixed-bottom dark pill (#1f2738, bottom:26px, fade-in)
+```
+
+### TranslationsToolbar rows
+
+**Row 1:** search input + spacer + AI Checks ghost-btn + Export outline-btn + Import outline-btn +
+AI Jobs progress + divider + Publish warm-orange-btn + New key primary-btn.
+**Row 2:** status chips (All / Drafts / Incomplete / Needs review) + spacer + density IconBtn +
+view toggle + Tweaks IconBtn.
+**No namespace dropdown, no missing-lang dropdown** — those filters were driven by URL state
+(`?namespace=`, `?missingLang=`) which is now ignored at the chrome level. `KeyTable`
+reads `?search`, `?status`, `?needsReview` only.
+
+### CompletionDashboard
+
+Single white card. Left: overall CoverageRing (size 76) + per-language CoverageBars with base-chip.
+Right: 2×2 stat tiles (Total keys / Drafts / AI-generated / Needs review), each tile is an
+interactive `<button>` that applies the corresponding filter via `onFilterClick`. No outer gray
+wrapper — the module page background (`--tm-bg`) is the page fill.
+
+### RecentlyEdited
+
+Always-visible inline chip strip between the dashboard and the toolbar. Max 7 chips, each chip
+is the leaf segment of the keyPath (e.g. `auth.login.submit` → chip text `submit`). Click
+navigates to `?edit=<id>`. Collapsible toggle removed.
+
+### EditPanel language UI
+
+Horizontal underline strip (not PrimeReact TabView). Each language tab has a status dot
+(green = has value, gray = empty). Active tab: `--tm-accent` underline. History list removed
+from the panel body; a clock IconBtn in the panel header opens `KeyHistoryModal`.
+
+### Tweaks
+
+Floating `TweaksHost` mounted from `TranslationsClient`. Values persist to
+`localStorage["tm-tweaks-v2"]` via `useTweaksStore` (Zustand). `useTweaks` writes
+`--tm-accent` to `:root` and `data-density` to `.tm-root`. Controls: accent color,
+row density (comfortable/compact), default view (table/tree), collapse sidebar.
+
+### Tone unification
+
+`ToneConsistencyDialog` deleted. Tone is category #6 inside `AIChecksModal` (tab index 4).
+`AIChecksModal` owns the per-language tone sub-menu and the Redis tone-cache polling.
+`AIChecksMenu` (toolbar) opens `AIChecksModal` at the tone tab via `onOpenAIChecks(4)`.
+
+### Docs removal
+
+`DocsSidebar` and its mount in `TranslationsClient` deleted. `/api/translations/docs`
+endpoint stays (used by other consumers if any).
+
+### `__design` route
+
+`apps/web/src/app/(dashboard)/admin/translations/__design/page.tsx` is the only authorized
+location to render the prototype's `VarDrawer`/`VarColumns`/`VarSplit` artboards. Dev-only:
+`notFound()` when `NODE_ENV === 'production'`. Not part of the production spec.
