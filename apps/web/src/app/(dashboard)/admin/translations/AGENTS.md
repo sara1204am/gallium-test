@@ -10,8 +10,18 @@
 End-to-end authoring environment for every user-visible string in Gallium-10.
 Replaces the legacy `/admin/i18n` flat-table editor (whose `translation` DB
 table is now renamed to `form_engine_translation` and reserved for form-engine
-runtime chrome). The module owns the draft → publish → JSON-sync workflow,
-version history, AI generation/validation, import/export, and onboarding.
+runtime chrome). The module owns the draft → publish workflow, version history,
+AI generation/validation, import/export, and onboarding.
+
+**Runtime model (DB-first).** The app renders translations from the DB at
+request time: `apps/web/src/i18n/request.ts` → `@/server/i18n/published-messages`
+merges the latest PUBLISHED `snapshotData` **over** the committed
+`messages/<locale>.json` **fallback** (Redis-cached `tm:published:db:<lang>`,
+cleared on publish). **Publishing no longer rewrites `messages/*.json`** — they
+are a build fallback only. On publish the worker broadcasts
+`translations:published`; open tabs prompt a reload (`TranslationsRefreshBanner`)
+and the browser mirrors the catalog into Dexie (`I18nCatalogCache` +
+`GET /api/i18n/catalog`). Add new strings DB-first (New key → Publish).
 
 ## Routes owned
 
@@ -82,7 +92,9 @@ All under `apps/web/src/server/services/translations/`:
 - `import.service.ts` / `export.service.ts` — JSON / ZIP I/O.
 - `settings.service.ts` — singleton settings row.
 - `notifications.service.ts` — in-app notification queue.
-- `sync.service.ts` — JSON file writer (called by worker).
+- `sync.service.ts` — `reloadFromSource()` (JSON → DB non-destructive merge; manual).
+  NOTE: the worker's `post-publish-sync` no longer writes `messages/*.json`; the
+  app reads from the DB at request time (see Runtime model above).
 - `docs.service.ts` — reads MDX docs for the sidebar.
 - `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
   per-capability services (`generate`, `suggest`, `validate`, `explain-key`,
