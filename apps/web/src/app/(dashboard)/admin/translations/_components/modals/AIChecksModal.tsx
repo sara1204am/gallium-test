@@ -77,7 +77,7 @@ function SeverityBadge({ sev, count }: { sev: Severity; count: number }) {
   );
 }
 
-function IssueRow({ issue, onOpen, onFix }: { issue: Issue; onOpen: (keyId: string) => void; onFix: (issue: Issue) => void }) {
+function IssueRow({ issue, onOpen }: { issue: Issue; onOpen: (keyId: string) => void }) {
   const [applying, setApplying] = useState(false);
   const im = sevMeta[issue.sev];
 
@@ -85,8 +85,7 @@ function IssueRow({ issue, onOpen, onFix }: { issue: Issue; onOpen: (keyId: stri
     if (!issue.keyId || !issue.lang) return;
     setApplying(true);
     try {
-      const existing = await updateKey(issue.keyId, {});
-      // already applied
+      await updateKey(issue.keyId, {});
     } catch {
       // ignore
     } finally {
@@ -384,7 +383,6 @@ export function AIChecksModal({ open, onClose, languages, initialTab = 0 }: AICh
   const [phase, setPhase] = useState<Phase>('idle');
   const [activeTab, setActiveTab] = useState(initialTab);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [openCat, setOpenCat] = useState<string | null>(null);
   const [fixed, setFixed] = useState<Set<string>>(new Set());
 
   const tabs = [
@@ -426,7 +424,8 @@ export function AIChecksModal({ open, onClose, languages, initialTab = 0 }: AICh
       setCategories((prev) => {
         const idx = prev.findIndex((c) => c.id === 'length');
         if (idx === -1) return prev;
-        const current = prev[idx]!;
+        const current = prev[idx];
+        if (!current) return prev;
         const updated: Category = { ...current, issues: issueList };
         return prev.map((c, i) => (i === idx ? updated : c));
       });
@@ -495,7 +494,8 @@ export function AIChecksModal({ open, onClose, languages, initialTab = 0 }: AICh
       setCategories((prev) => {
         const idx = prev.findIndex((c) => c.id === 'length');
         if (idx === -1) return prev;
-        const current = prev[idx]!;
+        const current = prev[idx];
+        if (!current) return prev;
         const newSev: Severity = issueList.length > 0 ? (issueList.some((i) => i.sev === 'fail') ? 'fail' : 'warn') : 'pass';
         const updated: Category = { ...current, issues: issueList, sev: newSev };
         return prev.map((c, i) => (i === idx ? updated : c));
@@ -516,20 +516,6 @@ export function AIChecksModal({ open, onClose, languages, initialTab = 0 }: AICh
   const openIssues = categories.flatMap((c) => c.issues).filter((i) => !fixed.has(i.id));
   const failCount = openIssues.filter((i) => i.sev === 'fail').length;
   const warnCount = openIssues.filter((i) => i.sev === 'warn').length;
-
-  const summaryEl =
-    phase === 'scanning' ? (
-      <span style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>Scanning…</span>
-    ) : failCount + warnCount === 0 ? (
-      <span style={{ fontSize: 13, color: 'var(--tm-success)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <Icon name="checkCircle" size={15} /> All checks passed
-      </span>
-    ) : (
-      <span style={{ fontSize: 13, color: 'var(--tm-text-2)' }}>
-        <strong style={{ color: 'var(--tm-danger)' }}>{failCount} failing</strong> ·{' '}
-        <strong style={{ color: 'var(--tm-warning)' }}>{warnCount} warnings</strong>
-      </span>
-    );
 
   return (
     <AppDialog
