@@ -19,7 +19,7 @@ function AuthAside({
   overlayText = null,
   logoUrl = null,
 }: AuthAsideProps) {
-  const t = useTranslations('accessPages.brandPanel');
+  const t = useTranslations('accessPages.brandPanel.portal');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {

@@ -3714,7 +3714,17 @@
       "stat2Value": "SOC 2",
       "stat2Label": "Tipo II",
       "stat3Value": "7",
-      "stat3Label": "idiomas"
+      "stat3Label": "idiomas",
+      "portal": {
+        "headline": "Tu apoyo, todo en un solo lugar.",
+        "sub": "Gestiona tus documentos, formularios y citas, y contacta con tu equipo — cuando lo necesites.",
+        "stat1Value": "Sigue",
+        "stat1Label": "tus formularios y plazos",
+        "stat2Value": "Sube",
+        "stat2Label": "documentos de forma segura",
+        "stat3Value": "Chatea",
+        "stat3Label": "con tu asistente en cualquier momento"
+      }
     },
     "recover": {
       "title": "Recuperar acceso",
@@ -8192,6 +8202,7 @@
       "description": "Instala la aplicación para un acceso más rápido y uso sin conexión.",
       "installButton": "Instalar",
       "dismiss": "Ahora no",
+      "neverShow": "No volver a mostrar",
       "iosTitle": "Añadir a la pantalla de inicio",
       "iosInstructions": "Toca el botón Compartir y luego elige \"Añadir a la pantalla de inicio\".",
       "rememberLabel": "Recordarme en:",
