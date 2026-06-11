@@ -1,5 +1,4 @@
 import { prisma } from '@/server/prisma';
-import { TabsBar } from './_components/TabsBar';
 import { BootstrapGate } from './_components/BootstrapGate';
 import { TranslationsClient } from './_components/TranslationsClient';
 
@@ -32,7 +31,6 @@ export default async function TranslationsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <TabsBar />
       <TranslationsClient languages={langs} />
     </div>
   );
