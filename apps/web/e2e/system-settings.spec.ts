@@ -68,6 +68,14 @@ const MOCK_SETTINGS = {
     overlayText: '',
     imageUrls: [],
   },
+  portal: {
+    layout: 'split-card',
+    gradientFrom: '#2563eb',
+    gradientTo: '#172554',
+    imageUrls: [],
+    overlayText: '',
+    showSignup: false,
+  },
   consent: {
     cardBg: '#ffffff',
     cardFg: '#0f172a',
@@ -501,4 +509,122 @@ test.describe('System Settings — Login + Consent', () => {
 
     await page.close();
   });
+
+  test('Login tab — switch to Portal sub-tab, layout cards visible', async ({ context }) => {
+    const page = await loginAsSuperadmin(context);
+    if (!page) {
+      test.skip(true, 'Could not log in as superadmin');
+      return;
+    }
+    await mockSystemSettingsApi(page);
+    await page.goto('/admin/system-settings/login');
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    if (!page.url().includes('system-settings')) {
+      test.skip(true, 'system-settings route not reachable');
+      return;
+    }
+
+    const portalTab = page.getByRole('tab', { name: /portal/i }).first();
+    await portalTab.click();
+    await page.waitForTimeout(500);
+
+    await expect(page.getByText(/layout|diseño/i).first()).toBeVisible({ timeout: 8_000 });
+
+    const splitCardBtn = page.getByRole('button', { name: /split.*card|tarjeta.*dividida/i }).first();
+    const centeredCardBtn = page.getByRole('button', { name: /centered.*card|tarjeta.*centrada/i }).first();
+    await expect(splitCardBtn).toBeVisible({ timeout: 8_000 });
+    await expect(centeredCardBtn).toBeVisible();
+
+    await page.close();
+  });
+
+  test('Login tab — Portal sub-tab: select centered-card layout + save PUT', async ({ context }) => {
+    const page = await loginAsSuperadmin(context);
+    if (!page) {
+      test.skip(true, 'Could not log in as superadmin');
+      return;
+    }
+    await mockSystemSettingsApi(page);
+
+    let portalPutCalled = false;
+    await page.route('**/api/admin/system-settings/portal', (route) => {
+      if (route.request().method() === 'PUT') {
+        portalPutCalled = true;
+        void route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      }
+    });
+
+    await page.goto('/admin/system-settings/login');
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    if (!page.url().includes('system-settings')) {
+      test.skip(true, 'system-settings route not reachable');
+      return;
+    }
+
+    const portalTab = page.getByRole('tab', { name: /portal/i }).first();
+    await portalTab.click();
+    await page.waitForTimeout(500);
+
+    const centeredCardBtn = page.getByRole('button', { name: /centered.*card|tarjeta.*centrada/i }).first();
+    if (await centeredCardBtn.isVisible()) {
+      await centeredCardBtn.click();
+    }
+
+    const saveBtn = page.getByRole('button', { name: /save|guardar/i }).first();
+    await expect(saveBtn).toBeVisible({ timeout: 10_000 });
+    await saveBtn.click();
+    await page.waitForTimeout(1_000);
+
+    expect(portalPutCalled).toBe(true);
+    await page.close();
+  });
+
+  test('Login tab — Portal sub-tab: overlay text input and showSignup toggle visible', async ({ context }) => {
+    const page = await loginAsSuperadmin(context);
+    if (!page) {
+      test.skip(true, 'Could not log in as superadmin');
+      return;
+    }
+    await mockSystemSettingsApi(page);
+    await page.goto('/admin/system-settings/login');
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    if (!page.url().includes('system-settings')) {
+      test.skip(true, 'system-settings route not reachable');
+      return;
+    }
+
+    const portalTab = page.getByRole('tab', { name: /portal/i }).first();
+    await portalTab.click();
+    await page.waitForTimeout(500);
+
+    const overlayInput = page.locator('input[type="text"]').first();
+    await expect(overlayInput).toBeVisible({ timeout: 8_000 });
+
+    const signupToggle = page.getByRole('button', { name: /signup|registro/i }).first();
+    await expect(signupToggle).toBeVisible({ timeout: 8_000 });
+
+    await page.close();
+  });
+
+  test('Login tab — Portal sub-tab: /portal/login renders without crash', async ({ context }) => {
+    const page = await loginAsSuperadmin(context);
+    if (!page) {
+      test.skip(true, 'Could not log in as superadmin');
+      return;
+    }
+    await mockSystemSettingsApi(page);
+
+    await page.context().clearCookies();
+    await page.goto('/portal/login');
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const heading = page.getByRole('heading', { name: /sign in|iniciar sesión/i }).first();
+    await expect(heading).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/application error|unhandled runtime error/i)).not.toBeVisible();
+    await expect(page.getByLabel(/username|email|usuario/i).first()).toBeVisible();
+    await expect(page.getByLabel(/password|contraseña/i).first()).toBeVisible();
+
+    await page.close();
+  });
+});
 });
