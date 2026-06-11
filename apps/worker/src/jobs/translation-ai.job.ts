@@ -16,17 +16,13 @@
  * possible — jobIds are derived from `batchId` / `versionId`.
  */
 import { Worker, type Job } from 'bullmq';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';
+import { hub } from '../ws/hub';
 import { callAi, getAppContext } from '../ai/ai-translations';
 
-const __filename = fileURLToPath(import.meta.url);
-// apps/worker/src/jobs/translation-ai.job.ts → 4 levels up → apps/ → web/messages.
-const MESSAGES_DIR = join(dirname(__filename), '..', '..', '..', 'web', 'messages');
 
 // Redis keys mirror apps/web/src/server/services/translations/ai/bulk-review-store.ts
 const BULK_REVIEW_PREFIX = 'tm:bulk-review:';
@@ -81,45 +77,7 @@ type TranslationAiJobData =
   | CheckToneData
   | RunAllChecksData;
 
-// ─── unflatten (mirrors apps/web/src/lib/utils/unflatten-keys.ts) ───────────
-type NestedMessages = { [key: string]: string | NestedMessages | string[] };
-
-function maybeParseArray(value: string): string | string[] {
-  if (value.length === 0 || value[0] !== '[') return value;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
-      return parsed as string[];
-    }
-    return value;
-  } catch {
-    return value;
-  }
-}
-
-function unflattenKeys(flat: Record<string, string>): NestedMessages {
-  const out: NestedMessages = {};
-  for (const [keyPath, value] of Object.entries(flat)) {
-    const parts = keyPath.split('.');
-    let cursor: NestedMessages = out;
-    for (let i = 0; i < parts.length - 1; i += 1) {
-      const segment = parts[i] as string;
-      const next = cursor[segment];
-      if (!next || typeof next === 'string' || Array.isArray(next)) {
-        const created: NestedMessages = {};
-        cursor[segment] = created;
-        cursor = created;
-      } else {
-        cursor = next;
-      }
-    }
-    const leaf = parts[parts.length - 1] as string;
-    cursor[leaf] = maybeParseArray(value);
-  }
-  return out;
-}
-
-// ─── post-publish-sync handler ──────────────────────────────────────────────
+// ─── post-publish handler ───────────────────────────────────────────────────
 
 async function handlePostPublishSync(data: PostPublishSyncData): Promise<void> {
   const version = await prisma.translation_version.findUnique({
@@ -129,42 +87,23 @@ async function handlePostPublishSync(data: PostPublishSyncData): Promise<void> {
     logger.warn({ versionId: data.versionId }, 'translation-ai: version not found');
     return;
   }
+  // The app reads translations from the DB at request time, so we no longer
+  // rewrite messages/*.json (they're a committed fallback). This job just marks
+  // the publish processed and broadcasts to every connected client so they can
+  // prompt the user to reload. hub.broadcast filters open sockets + swallows
+  // send errors, so it never breaks the job.
+  const snapshot = version.snapshotData as Record<string, Record<string, string>> | null;
+  const langs = snapshot && typeof snapshot === 'object' ? Object.keys(snapshot) : [];
   await prisma.translation_version.update({
     where: { id: version.id },
-    data: { syncStatus: 'IN_PROGRESS', syncError: null },
+    data: { syncStatus: 'COMPLETED', syncError: null },
   });
-  try {
-    const snapshot = version.snapshotData as Record<string, Record<string, string>>;
-    await mkdir(MESSAGES_DIR, { recursive: true });
-    for (const [lang, flat] of Object.entries(snapshot)) {
-      const nested = unflattenKeys(flat);
-      const path = join(MESSAGES_DIR, `${lang}.json`);
-      await writeFile(path, JSON.stringify(nested, null, 2), 'utf-8');
-    }
-    await prisma.translation_version.update({
-      where: { id: version.id },
-      data: { syncStatus: 'COMPLETED', syncError: null },
-    });
-    logger.info(
-      { versionId: version.id, langs: Object.keys(snapshot) },
-      'translation-ai: post-publish-sync completed',
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    await prisma.translation_version.update({
-      where: { id: version.id },
-      data: { syncStatus: 'FAILED', syncError: message },
-    });
-    await prisma.translation_notification.create({
-      data: {
-        type: 'SYNC_FAILED',
-        message: `Post-publish sync failed for v${version.versionNumber}: ${message}`,
-        isRead: false,
-        metadata: { versionId: version.id },
-      },
-    });
-    throw err;
-  }
+  hub.broadcast('translations:published', {
+    versionNumber: version.versionNumber,
+    langs,
+    publishedAt: new Date().toISOString(),
+  });
+  logger.info({ versionId: version.id, langs }, 'translation-ai: post-publish broadcast sent');
 }
 
 // ─── generate-translations handler ──────────────────────────────────────────
