@@ -105,12 +105,11 @@ export function useReport({
         return;
       }
 
-      // Frontend engine: synchronously done
+      // Frontend engine: synchronously done. The download route streams the
+      // file bytes directly (attachment disposition) — no JSON wrapper /
+      // presigned URL — so point straight at it.
       if (genData.engine === 'frontend' && genData.generatedReportId) {
-        const dlRes = await fetch(`/api/reports/download/${genData.generatedReportId}`);
-        if (!dlRes.ok) throw new Error('Failed to get download URL');
-        const dlData = await dlRes.json() as { downloadUrl: string };
-        setDownloadUrl(dlData.downloadUrl);
+        setDownloadUrl(`/api/reports/download/${genData.generatedReportId}`);
         setStatus('done');
         return;
       }
@@ -138,10 +137,9 @@ export function useReport({
         }
 
         if (statusData.status === 'done') {
-          const dlRes = await fetch(`/api/reports/download/${jobId}`);
-          if (!dlRes.ok) throw new Error('Failed to get download URL');
-          const dlData = await dlRes.json() as { downloadUrl: string };
-          setDownloadUrl(dlData.downloadUrl);
+          // The download route streams the file bytes directly (attachment),
+          // so point straight at it — no JSON wrapper / presigned URL.
+          setDownloadUrl(`/api/reports/download/${jobId}`);
           setStatus('done');
           return;
         }
