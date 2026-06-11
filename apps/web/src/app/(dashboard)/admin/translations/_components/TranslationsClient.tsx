@@ -61,7 +61,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   // are intentionally not mounted in this chrome (v2 ref exposes Tweaks via
   // the global topbar's settings IconBtn, not in the toolbar).
   const density = useTweaks((v) => v.density);
-  const defaultView = useTweaks((v) => v.defaultView);
   const setTweaks = useTweaksSet();
   useTweaksBootstrap();
 
