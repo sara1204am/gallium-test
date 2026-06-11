@@ -552,6 +552,15 @@ function TableColumnEditor({
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
   );
 
+  // Self-heal: older templates / gallery presets could carry columns without a
+  // unique `id`. The editor keys/edits/reorders by `id`, so a missing one makes
+  // editing one column affect all. Backfill ids once when detected.
+  useEffect(() => {
+    if (columns.some((c) => !c.id)) {
+      onChange(columns.map((c) => (c.id ? c : { ...c, id: crypto.randomUUID() })));
+    }
+  }, [columns, onChange]);
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
