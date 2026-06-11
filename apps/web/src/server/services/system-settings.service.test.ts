@@ -41,6 +41,7 @@ import {
   putThemes,
   putLanguage,
   putBranding,
+  putPortal,
 } from './system-settings.service';
 import { redis } from '../redis';
 
@@ -140,6 +141,59 @@ describe('putBranding', () => {
       where: { key: 'platform_name' },
       create: { key: 'platform_name', value: 'Custom Name', updatedBy: 'u1' },
       update: { value: 'Custom Name', updatedBy: 'u1' },
+    });
+  });
+});
+
+describe('putPortal', () => {
+  it('upserts all 6 portal keys and invalidates cache', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    await putPortal(ctx, [ROLES.SUPER_ADMIN], 'u1', {
+      layout: 'split-card',
+      gradientFrom: '#ff0000',
+      gradientTo: '#0000ff',
+      imageKeys: ['key1', 'key2'],
+      overlayText: 'Hello portal',
+      showSignup: true,
+    });
+    expect(upsertMock).toHaveBeenCalledTimes(6);
+    expect(redis.del).toHaveBeenCalledWith('system:settings:v1');
+    expect(redis.publish).toHaveBeenCalledWith('system_settings:updated', '{}');
+  });
+
+  it('throws when not superadmin', async () => {
+    findManyMock.mockResolvedValue([]);
+    await expect(
+      putPortal(ctx, ['admin'], 'u1', {
+        layout: 'centered-card',
+        gradientFrom: '#ff0000',
+        gradientTo: '#0000ff',
+        imageKeys: [],
+        overlayText: '',
+        showSignup: false,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('upserts with showSignup false', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    await putPortal(ctx, [ROLES.SUPER_ADMIN], 'u1', {
+      layout: 'centered-card',
+      gradientFrom: '#2563eb',
+      gradientTo: '#172554',
+      imageKeys: [],
+      overlayText: '',
+      showSignup: false,
+    });
+    const signupCall = upsertMock.mock.calls.find(
+      (c) => c[0].where.key === 'portal_show_signup',
+    );
+    expect(signupCall).toBeDefined();
+    expect(signupCall![0]).toMatchObject({
+      where: { key: 'portal_show_signup' },
+      update: { value: false, updatedBy: 'u1' },
     });
   });
 });
