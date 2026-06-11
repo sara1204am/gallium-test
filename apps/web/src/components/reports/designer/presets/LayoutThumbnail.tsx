@@ -104,6 +104,9 @@ function ElementMock({ el, scale }: { el: CanvasElement; scale: number }) {
     case 'table':
       return <TableMock striped={el.props.striped !== false} />;
 
+    case 'pivot':
+      return <TableMock striped={false} />;
+
     case 'qr':
     case 'barcode':
       return <div style={{ width: '100%', height: '100%', background: '#e5e7eb', borderRadius: 2 }} />;

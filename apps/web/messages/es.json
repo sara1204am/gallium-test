@@ -9177,6 +9177,8 @@
         "execDashboardDesc": "KPIs, gráfica de tendencia y tabla resumen.",
         "salesAnalysis": "Análisis de ventas",
         "salesAnalysisDesc": "KPIs y una gráfica de ventas a todo el ancho con top productos.",
+        "groupedReport": "Reporte agrupado + pivote",
+        "groupedReportDesc": "Tabla agrupada por región con subtotales y total general, más una tabla pivote cruzada.",
         "revenueOverview": "Visión de ingresos",
         "revenueOverviewDesc": "Dos KPIs, gráficas de línea y torta, tabla resumen.",
         "inventorySummary": "Resumen de inventario",

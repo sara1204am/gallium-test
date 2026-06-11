@@ -301,6 +301,33 @@ function buildRevenueOverview(ctx: LayoutContext): CanvasElement[] {
   return out;
 }
 
+/** Grouped report (#8) + cross-tab pivot (#11): a table grouped by region with
+ *  per-group subtotals and a grand total, followed by a pivot matrix. Fields use
+ *  semantic names (region/producto/trimestre/monto) so binding a matching
+ *  datasource lights up the grouping/pivot immediately. */
+function buildGroupedReport(ctx: LayoutContext): CanvasElement[] {
+  const pc = ctx.primaryColor;
+  const columns = [
+    { field: 'region', header: 'Región', visible: true },
+    { field: 'producto', header: 'Producto', visible: true },
+    { field: 'trimestre', header: 'Trimestre', visible: true },
+    { field: 'monto', header: 'Monto', format: 'number', visible: true },
+  ];
+  return [
+    title(ctx.title),
+    subtitle('Ventas por región — con subtotales y total general', 72),
+    divider(92, pc),
+    sectionLabel('Detalle agrupado', X, 108, W, pc),
+    el('table', X, 126, W, 300,
+      { columns, groupBy: 'region', subtotals: true, showTotals: true, striped: true, showHeader: true },
+      { fontSize: 10 }),
+    sectionLabel('Resumen cruzado (tabla pivote)', X, 446, W, pc),
+    el('pivot', X, 464, W, 300,
+      { rowField: 'region', colField: 'trimestre', valueField: 'monto', agg: 'sum', rowTotals: true, colTotals: true },
+      { fontSize: 10 }),
+  ];
+}
+
 // ── Inventory / Catalog layouts ───────────────────────────────────────────────────
 
 function buildInventorySummary(ctx: LayoutContext): CanvasElement[] {
@@ -366,6 +393,7 @@ export const LAYOUT_PRESETS: ReadonlyArray<LayoutPreset> = [
   { id: 'executive-dashboard', category: 'dashboard', labelKey: 'execDashboard', descKey: 'execDashboardDesc', build: buildExecutiveDashboard },
   { id: 'sales-analysis', category: 'dashboard', labelKey: 'salesAnalysis', descKey: 'salesAnalysisDesc', build: buildSalesAnalysis },
   { id: 'revenue-overview', category: 'dashboard', labelKey: 'revenueOverview', descKey: 'revenueOverviewDesc', build: buildRevenueOverview },
+  { id: 'grouped-report', category: 'dashboard', labelKey: 'groupedReport', descKey: 'groupedReportDesc', build: buildGroupedReport },
   { id: 'inventory-summary', category: 'inventory', labelKey: 'inventorySummary', descKey: 'inventorySummaryDesc', build: buildInventorySummary },
   { id: 'asset-register', category: 'inventory', labelKey: 'assetRegister', descKey: 'assetRegisterDesc', build: buildAssetRegister },
   { id: 'product-catalog', category: 'inventory', labelKey: 'productCatalog', descKey: 'productCatalogDesc', build: buildProductCatalog },

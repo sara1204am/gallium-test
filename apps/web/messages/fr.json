@@ -7470,6 +7470,8 @@
         "execDashboardDesc": "KPI, graphique de tendance et tableau récapitulatif.",
         "salesAnalysis": "Analyse des ventes",
         "salesAnalysisDesc": "KPI et un graphique des ventes pleine largeur avec les meilleurs produits.",
+        "groupedReport": "Rapport groupé + tableau croisé",
+        "groupedReportDesc": "Tableau groupé par région avec sous-totaux et total général, plus un tableau croisé dynamique.",
         "revenueOverview": "Vue des revenus",
         "revenueOverviewDesc": "Deux KPI, graphiques en ligne et circulaire, tableau récapitulatif.",
         "inventorySummary": "Résumé d'inventaire",

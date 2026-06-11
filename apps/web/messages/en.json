@@ -8467,6 +8467,8 @@
         "execDashboardDesc": "KPIs, trend chart and summary table.",
         "salesAnalysis": "Sales analysis",
         "salesAnalysisDesc": "KPIs and a full-width sales chart with top products.",
+        "groupedReport": "Grouped report + pivot",
+        "groupedReportDesc": "Table grouped by region with subtotals and grand total, plus a cross-tab pivot.",
         "revenueOverview": "Revenue overview",
         "revenueOverviewDesc": "Two KPIs, line and pie charts, summary table.",
         "inventorySummary": "Inventory summary",

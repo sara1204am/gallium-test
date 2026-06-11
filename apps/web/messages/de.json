@@ -7470,6 +7470,8 @@
         "execDashboardDesc": "KPIs, Trenddiagramm und Übersichtstabelle.",
         "salesAnalysis": "Verkaufsanalyse",
         "salesAnalysisDesc": "KPIs und ein Verkaufsdiagramm in voller Breite mit Topprodukten.",
+        "groupedReport": "Gruppierter Bericht + Pivot",
+        "groupedReportDesc": "Nach Region gruppierte Tabelle mit Zwischensummen und Gesamtsumme, plus eine Kreuztabelle.",
         "revenueOverview": "Umsatzübersicht",
         "revenueOverviewDesc": "Zwei KPIs, Linien- und Tortendiagramm, Übersichtstabelle.",
         "inventorySummary": "Bestandsübersicht",

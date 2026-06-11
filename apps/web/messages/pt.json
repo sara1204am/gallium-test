@@ -7470,6 +7470,8 @@
         "execDashboardDesc": "KPIs, gráfico de tendência e tabela resumo.",
         "salesAnalysis": "Análise de vendas",
         "salesAnalysisDesc": "KPIs e um gráfico de vendas em largura total com top produtos.",
+        "groupedReport": "Relatório agrupado + pivô",
+        "groupedReportDesc": "Tabela agrupada por região com subtotais e total geral, mais uma tabela dinâmica cruzada.",
         "revenueOverview": "Visão de receitas",
         "revenueOverviewDesc": "Dois KPIs, gráficos de linha e pizza, tabela resumo.",
         "inventorySummary": "Resumo de inventário",
