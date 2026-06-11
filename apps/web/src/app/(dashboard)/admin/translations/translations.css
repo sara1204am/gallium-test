@@ -748,10 +748,9 @@
   border-color: transparent;
 }
 
-/* ─── Page outer: 1320 centered, splits chrome (no-scroll) from body (scroll) ── */
+/* ─── Page outer: full width, splits chrome (no-scroll) from body (scroll) ──── */
 .tm-root .tm-page-outer {
-  max-width: 1320px;
-  margin: 0 auto;
+  max-width: none;
   width: 100%;
   padding: 22px 28px 0;
   display: flex;
@@ -762,12 +761,15 @@
 .tm-root .tm-page-outer > .tm-page-chrome {
   flex-shrink: 0;
 }
+/* Tab-panel content (what's inside each tab) — its own breathing room, inset
+   from the module gutter so the panel isn't flush against the chrome edges. */
 .tm-root .tm-page-outer > .tm-page-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  padding: 16px 14px 24px;
 }
 /* ─── Inner list header: sticky inside any scrollable container ────────────── */
 .tm-root .tm-list-head {
