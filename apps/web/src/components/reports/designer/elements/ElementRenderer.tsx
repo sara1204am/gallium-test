@@ -4,6 +4,7 @@ import type { CanvasElement } from '@ga10/shared';
 import { TextElement } from './TextElement';
 import { NumberElement } from './NumberElement';
 import { TableElement } from './TableElement';
+import { PivotElement } from './PivotElement';
 import { ChartElement } from './ChartElement';
 import { QrElement } from './QrElement';
 import { SignatureElement } from './SignatureElement';
@@ -36,6 +37,7 @@ export const ElementRenderer = React.memo(function ElementRenderer({
     case 'text':        return <TextElement {...commonProps} onUpdate={onUpdate} />;
     case 'number':      return <NumberElement {...commonProps} />;
     case 'table':       return <TableElement {...commonProps} />;
+    case 'pivot':       return <PivotElement {...commonProps} />;
     case 'chart':       return <ChartElement {...commonProps} />;
     case 'qr':          return <QrElement {...commonProps} />;
     case 'signature':   return <SignatureElement {...commonProps} />;

@@ -31,6 +31,8 @@ import type { ColorRule, ConditionalFormat, ColumnDomain } from './render-utils'
 import { cellValueFor } from './calc-eval';
 import { paginateCanvasTables, tableRowSlice } from './table-pagination';
 import { buildTableRowModel, aggregateRows } from './table-row-model';
+import type { AggFn } from './table-row-model';
+import { buildPivotModel } from './pivot-model';
 
 // Point sizes (pt) per page format — matches the frontend engine's page sizes.
 // Single source of truth shared with the signature field-area math.
@@ -469,6 +471,51 @@ function renderTable(el: CanvasElement, data: Record<string, unknown[]>): string
   return `<div style="${elementCss(el)}"><table style="border-collapse:collapse;width:100%;font-size:${el.style?.fontSize ?? 9}px">${headerHtml}<tbody>${bodyRows}${totalsHtml}</tbody></table></div>`;
 }
 
+// Cross-tab matrix (#11): rowField × colField, aggregated valueField, optional
+// row/col totals. Shares buildPivotModel with the designer + other engines.
+function renderPivot(el: CanvasElement, data: Record<string, unknown[]>): string {
+  const dsId = el.props['datasourceId'] as string | undefined;
+  const rows =
+    ((dsId ? data[dsId] : undefined) as Record<string, unknown>[] | undefined) ??
+    (el.props['rows'] as Record<string, unknown>[] | undefined) ??
+    [];
+  const rowField = String(el.props['rowField'] ?? '');
+  const colField = String(el.props['colField'] ?? '');
+  const valueField = String(el.props['valueField'] ?? '');
+  if (!rowField || !colField || !valueField) return `<div style="${elementCss(el)}"></div>`;
+
+  const agg = (el.props['agg'] as AggFn | undefined) ?? 'sum';
+  const showRowTotals = el.props['rowTotals'] !== false;
+  const showColTotals = el.props['colTotals'] !== false;
+  const model = buildPivotModel(rows, { rowField, colField, valueField, agg, rowTotals: showRowTotals, colTotals: showColTotals });
+
+  const fmt = (v: number | null) => (v == null ? '' : escapeHtml(formatCell(v, 'number')));
+  const cellBase = 'border:0.5px solid #e5e7eb;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right';
+  const headBase = `${cellBase};background:#f1f5f9;font-weight:bold`;
+  const totalTop = ';border-top:1px solid #cbd5e1';
+
+  const header = `<thead><tr><th style="${headBase};text-align:left">${escapeHtml(rowField)}</th>${model.colKeys
+    .map((ck) => `<th style="${headBase}">${escapeHtml(ck)}</th>`)
+    .join('')}${showRowTotals ? `<th style="${headBase}">Total</th>` : ''}</tr></thead>`;
+
+  const bodyRows = model.rowKeys
+    .map((rk, ri) => {
+      const cells = model.cells[ri]!.map((v) => `<td style="${cellBase}">${fmt(v)}</td>`).join('');
+      const rt = showRowTotals && model.rowTotals ? `<td style="${cellBase};font-weight:bold">${fmt(model.rowTotals[ri]!)}</td>` : '';
+      return `<tr><td style="${cellBase};text-align:left;font-weight:bold;background:#f9fafb">${escapeHtml(rk)}</td>${cells}${rt}</tr>`;
+    })
+    .join('');
+
+  let totalsRow = '';
+  if (showColTotals && model.colTotals && model.rowKeys.length > 0) {
+    const cells = model.colTotals.map((v) => `<td style="${cellBase};font-weight:bold${totalTop}">${fmt(v)}</td>`).join('');
+    const gt = showRowTotals ? `<td style="${cellBase};font-weight:bold${totalTop}">${fmt(model.grandTotal)}</td>` : '';
+    totalsRow = `<tr><td style="${cellBase};text-align:left;font-weight:bold${totalTop}">Total</td>${cells}${gt}</tr>`;
+  }
+
+  return `<div style="${elementCss(el)}"><table style="border-collapse:collapse;width:100%;font-size:${el.style?.fontSize ?? 9}px">${header}<tbody>${bodyRows}${totalsRow}</tbody></table></div>`;
+}
+
 // Shapes render by their geometric kind (props.shape), mirroring the designer's
 // ElementRenderer so the exported PDF matches the canvas.
 function renderShape(el: CanvasElement): string {
@@ -562,6 +609,9 @@ function elementToHtml(
 
     case 'table':
       return renderTable(el, data);
+
+    case 'pivot':
+      return renderPivot(el, data);
 
     case 'chart':
       return `<div style="${css}">${renderChartSvg(el, data)}</div>`;

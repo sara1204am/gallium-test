@@ -41,6 +41,14 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     w: 300, h: 150,
   },
   {
+    type: 'pivot',
+    label: 'Tabla pivote',
+    description: 'Matriz cruzada: filas × columnas con un valor agregado',
+    icon: 'pi pi-th-large',
+    defaultProps: { rowField: '', colField: '', valueField: '', agg: 'sum', rowTotals: true, colTotals: true },
+    w: 320, h: 160,
+  },
+  {
     type: 'chart',
     label: 'Gráfico',
     description: 'Visualización de datos: barras, línea, torta…',

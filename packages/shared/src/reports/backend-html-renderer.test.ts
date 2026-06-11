@@ -279,6 +279,32 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('35');
   });
 
+  it('renders a pivot / cross-tab matrix (#11)', () => {
+    const c = canvas([
+      page([
+        el({
+          type: 'pivot',
+          h: 300,
+          props: { datasourceId: 'ds1', rowField: 'region', colField: 'quarter', valueField: 'amount' },
+        }),
+      ]),
+    ]);
+    const html = renderCanvasHtml(c, {
+      ds1: [
+        { region: 'North', quarter: 'Q1', amount: 10 },
+        { region: 'North', quarter: 'Q2', amount: 20 },
+        { region: 'South', quarter: 'Q1', amount: 5 },
+        { region: 'North', quarter: 'Q1', amount: 7 },
+      ],
+    });
+    expect(html).toContain('Q1');
+    expect(html).toContain('Q2');
+    expect(html).toContain('North');
+    expect(html).toContain('South');
+    expect(html).toContain('17'); // North/Q1 = 10 + 7
+    expect(html).toContain('42'); // grand total
+  });
+
   it('renders header/footer zones (template bands) on the page', () => {
     const c: CanvasState = {
       schemaVersion: 1,

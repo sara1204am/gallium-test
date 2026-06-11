@@ -1503,6 +1503,62 @@ function ElementTab({
         </div>
       );
 
+    case 'pivot': {
+      const dsMeta = selectedDs ? getFieldMeta(selectedDs) : liveFields.map((f) => ({ key: f, label: f }));
+      const fieldOpts = dsMeta.map((m) => ({ label: m.label, value: m.key }));
+      const pivotNeedsDs = !selectedDs && !singleDs;
+      const aggOpts = (['sum', 'avg', 'count', 'min', 'max'] as const).map((a) => ({ label: t(`agg_${a}`), value: a }));
+      const toggleBox = { box: { style: { height: 22, fontSize: 11, padding: '0 10px', minWidth: 0 } } } as const;
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
+          {singleDs ? (
+            <label style={labelStyle}><span>{t('datasource')}</span><DsBadge ds={singleDs} t={t} /></label>
+          ) : hasDatasources ? (
+            <label style={labelStyle}>
+              <span>{t('datasource')}</span>
+              <Dropdown
+                value={(el.props['datasourceId'] as string | undefined) ?? null}
+                options={opts}
+                onChange={(e) => updateProps({ datasourceId: e.value as string })}
+                style={dropStyle} pt={dropPt} placeholder={t('noneOption')}
+              />
+            </label>
+          ) : null}
+          {pivotNeedsDs && (
+            <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', fontStyle: 'italic', padding: '2px 0' }}>
+              {t('noDatasourceConfigured')}
+            </div>
+          )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, opacity: pivotNeedsDs ? 0.35 : 1, pointerEvents: pivotNeedsDs ? 'none' : 'auto' }}>
+            <label style={labelStyle}>
+              <span>{t('pivotRowField')}</span>
+              <Dropdown value={(el.props['rowField'] as string | undefined) ?? null} options={fieldOpts} onChange={(e) => updateProps({ rowField: e.value })} style={dropStyle} pt={dropPt} placeholder={t('noneOption')} />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('pivotColField')}</span>
+              <Dropdown value={(el.props['colField'] as string | undefined) ?? null} options={fieldOpts} onChange={(e) => updateProps({ colField: e.value })} style={dropStyle} pt={dropPt} placeholder={t('noneOption')} />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('pivotValueField')}</span>
+              <Dropdown value={(el.props['valueField'] as string | undefined) ?? null} options={fieldOpts} onChange={(e) => updateProps({ valueField: e.value })} style={dropStyle} pt={dropPt} placeholder={t('noneOption')} />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('pivotAgg')}</span>
+              <Dropdown value={(el.props['agg'] as string | undefined) ?? 'sum'} options={aggOpts} onChange={(e) => updateProps({ agg: e.value })} style={dropStyle} pt={dropPt} />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('pivotRowTotals')}</span>
+              <ToggleButton checked={(el.props['rowTotals'] as boolean | undefined) ?? true} onChange={(e) => updateProps({ rowTotals: e.value })} onLabel={t('yes')} offLabel={t('no')} pt={toggleBox} style={{ alignSelf: 'flex-start' }} />
+            </label>
+            <label style={labelStyle}>
+              <span>{t('pivotColTotals')}</span>
+              <ToggleButton checked={(el.props['colTotals'] as boolean | undefined) ?? true} onChange={(e) => updateProps({ colTotals: e.value })} onLabel={t('yes')} offLabel={t('no')} pt={toggleBox} style={{ alignSelf: 'flex-start' }} />
+            </label>
+          </div>
+        </div>
+      );
+    }
+
     case 'table': {
       const columns: TableColumn[] = Array.isArray(el.props['columns'])
         ? (el.props['columns'] as TableColumn[])
@@ -2030,7 +2086,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
     if (!type) return [];
     const keys: string[] = ['position'];
     if (STYLE_TAB_TYPES.has(type)) keys.push('style');
-    if (type !== 'table' && type !== 'chart' && type !== 'image' && type !== 'signature-field') keys.push('data');
+    if (type !== 'table' && type !== 'pivot' && type !== 'chart' && type !== 'image' && type !== 'signature-field') keys.push('data');
     keys.push('element');
     return keys;
   }, [el?.type]);
@@ -2104,7 +2160,7 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
                 <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </AccordionTab>
             )}
-            {el.type !== 'table' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && (
+            {el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && (
               <AccordionTab header={t('tabData')}>
                 <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
               </AccordionTab>

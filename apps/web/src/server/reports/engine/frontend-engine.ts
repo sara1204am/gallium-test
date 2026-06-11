@@ -17,8 +17,9 @@ import {
   tableRowSlice,
   buildTableRowModel,
   aggregateRows,
+  buildPivotModel,
 } from '@ga10/shared';
-import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
+import type { ColorRule, ConditionalFormat, ColumnDomain, AggFn } from '@ga10/shared';
 import React from 'react';
 import {
   Document,
@@ -760,6 +761,70 @@ async function renderElement(
           ),
           React.createElement(SvgText, { x: el.w / 2, y: el.h - 3, fontSize: 9, fill: '#000000', textAnchor: 'middle' as string, fontFamily: 'Courier' }, text),
         ),
+      );
+    }
+
+    case 'pivot': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const rows = ((dsId ? data[dsId] : undefined) ?? []) as Record<string, unknown>[];
+      const rowField = String(el.props['rowField'] ?? '');
+      const colField = String(el.props['colField'] ?? '');
+      const valueField = String(el.props['valueField'] ?? '');
+      if (!rowField || !colField || !valueField) return React.createElement(View, { key: el.id, style: s as PDFStyle });
+
+      const agg = (el.props['agg'] as AggFn | undefined) ?? 'sum';
+      const showRowTotals = el.props['rowTotals'] !== false;
+      const showColTotals = el.props['colTotals'] !== false;
+      const model = buildPivotModel(rows, { rowField, colField, valueField, agg, rowTotals: showRowTotals, colTotals: showColTotals });
+
+      const nCols = 1 + model.colKeys.length + (showRowTotals ? 1 : 0);
+      const colW = el.w / Math.max(1, nCols);
+      const fs = el.style?.fontSize ?? 9;
+      const pcell = (bg?: string): PDFStyle => ({ width: colW, borderRightWidth: 0.5, borderBottomWidth: 0.5, borderColor: '#e5e7eb', padding: '3 4', overflow: 'hidden', backgroundColor: bg } as PDFStyle);
+      // biome-ignore lint/suspicious/noExplicitAny: maxLines is a valid react-pdf prop missing from typedefs
+      const ph: any = { fontSize: fs, fontWeight: 'bold', color: '#374151', maxLines: 1 };
+      // biome-ignore lint/suspicious/noExplicitAny: idem
+      const pc: any = { fontSize: fs, color: '#374151', maxLines: 1, textAlign: 'right' };
+      const fmtN = (v: number | null) => (v == null ? '' : Number(v).toLocaleString('es-AR'));
+
+      const rowEl = (cells: React.ReactNode[], key: string, topBorder = false) =>
+        React.createElement(
+          View,
+          { key, style: { flexDirection: 'row', borderLeftWidth: 0.5, borderColor: topBorder ? '#cbd5e1' : '#e5e7eb', ...(topBorder ? { borderTopWidth: 1 } : {}) } as PDFStyle },
+          ...cells,
+        );
+
+      const headerCells = [
+        React.createElement(View, { key: 'h0', style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, rowField)),
+        ...model.colKeys.map((ck, i) => React.createElement(View, { key: `h${i}`, style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, ck || '-'))),
+        ...(showRowTotals ? [React.createElement(View, { key: 'ht', style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, 'Total'))] : []),
+      ];
+
+      const bodyEls = model.rowKeys.map((rk, ri) => {
+        const cells = [
+          React.createElement(View, { key: 'c0', style: pcell('#f9fafb') }, React.createElement(PDFText, { style: ph }, rk || '-')),
+          ...model.cells[ri]!.map((v, ci) => React.createElement(View, { key: `c${ci}`, style: pcell() }, React.createElement(PDFText, { style: pc }, fmtN(v)))),
+          ...(showRowTotals && model.rowTotals ? [React.createElement(View, { key: 'ct', style: pcell() }, React.createElement(PDFText, { style: ph }, fmtN(model.rowTotals[ri]!)))] : []),
+        ];
+        return rowEl(cells, `r${ri}`);
+      });
+
+      const totalEls: React.ReactElement[] = [];
+      if (showColTotals && model.colTotals && model.rowKeys.length > 0) {
+        const cells = [
+          React.createElement(View, { key: 't0', style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, 'Total')),
+          ...model.colTotals.map((v, ci) => React.createElement(View, { key: `t${ci}`, style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, fmtN(v)))),
+          ...(showRowTotals ? [React.createElement(View, { key: 'tg', style: pcell('#f1f5f9') }, React.createElement(PDFText, { style: ph }, fmtN(model.grandTotal)))] : []),
+        ];
+        totalEls.push(rowEl(cells, 'totals', true));
+      }
+
+      return React.createElement(
+        View,
+        { key: el.id, style: { ...s, flexDirection: 'column' } as PDFStyle },
+        rowEl(headerCells, 'hdr'),
+        ...bodyEls,
+        ...totalEls,
       );
     }
 

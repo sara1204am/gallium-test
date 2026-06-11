@@ -1,6 +1,6 @@
 import type { CanvasElement, CanvasPage, CanvasState } from '@ga10/shared';
-import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor, resolveConditionalColors, resolveCellDecoration, computeColumnDomain, buildTableRowModel, aggregateRows } from '@ga10/shared';
-import type { ColorRule, ConditionalFormat, ColumnDomain } from '@ga10/shared';
+import { formatNumberValue, resolvePath, cellValueFor, resolveCellColor, resolveConditionalColors, resolveCellDecoration, computeColumnDomain, buildTableRowModel, aggregateRows, buildPivotModel } from '@ga10/shared';
+import type { ColorRule, ConditionalFormat, ColumnDomain, AggFn } from '@ga10/shared';
 import {
   AlignmentType,
   BorderStyle,
@@ -296,6 +296,61 @@ async function renderElement(el: CanvasElement, data: Record<string, unknown[]>)
       const children = (el.props['children'] as CanvasElement[] | undefined) ?? [];
       const rendered = await Promise.all(children.map((c) => renderElement(c, data)));
       return rendered.flat();
+    }
+
+    case 'pivot': {
+      const dsId = el.props['datasourceId'] as string | undefined;
+      const rows = (dsId ? data[dsId] : undefined) as Record<string, unknown>[] | undefined
+        ?? (el.props['rows'] as Record<string, unknown>[] | undefined)
+        ?? [];
+      const rowField = String(el.props['rowField'] ?? '');
+      const colField = String(el.props['colField'] ?? '');
+      const valueField = String(el.props['valueField'] ?? '');
+      if (!rowField || !colField || !valueField) return [];
+
+      const agg = (el.props['agg'] as AggFn | undefined) ?? 'sum';
+      const showRowTotals = el.props['rowTotals'] !== false;
+      const showColTotals = el.props['colTotals'] !== false;
+      const model = buildPivotModel(rows, { rowField, colField, valueField, agg, rowTotals: showRowTotals, colTotals: showColTotals });
+
+      const txt = (v: number | null) => (v == null ? '' : String(v));
+      const pcell = (text: string, opts: { bold?: boolean; fill?: string } = {}) =>
+        new TableCell({
+          ...(opts.fill ? { shading: { fill: opts.fill, type: ShadingType.SOLID, color: opts.fill } } : {}),
+          children: [new Paragraph({ children: [new TextRun({ text, bold: opts.bold })] })],
+        });
+
+      const headerCells = [
+        pcell(rowField, { bold: true, fill: 'F1F5F9' }),
+        ...model.colKeys.map((ck) => pcell(ck, { bold: true, fill: 'F1F5F9' })),
+        ...(showRowTotals ? [pcell('Total', { bold: true, fill: 'F1F5F9' })] : []),
+      ];
+      const bodyRows = model.rowKeys.map((rk, ri) =>
+        new TableRow({
+          children: [
+            pcell(rk, { bold: true, fill: 'F9FAFB' }),
+            ...model.cells[ri]!.map((v) => pcell(txt(v))),
+            ...(showRowTotals && model.rowTotals ? [pcell(txt(model.rowTotals[ri]!), { bold: true })] : []),
+          ],
+        }),
+      );
+      const totalRows: TableRow[] = [];
+      if (showColTotals && model.colTotals && model.rowKeys.length > 0) {
+        totalRows.push(new TableRow({
+          children: [
+            pcell('Total', { bold: true, fill: 'F1F5F9' }),
+            ...model.colTotals.map((v) => pcell(txt(v), { bold: true, fill: 'F1F5F9' })),
+            ...(showRowTotals ? [pcell(txt(model.grandTotal), { bold: true, fill: 'F1F5F9' })] : []),
+          ],
+        }));
+      }
+
+      return [
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [new TableRow({ children: headerCells }), ...bodyRows, ...totalRows],
+        }),
+      ];
     }
 
     case 'chart':

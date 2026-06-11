@@ -14,6 +14,7 @@ export type ElementType =
   | 'text'
   | 'number'   // numeric value (static or bound) with decimals/separator/prefix/suffix/sign formatting
   | 'table'
+  | 'pivot'    // cross-tab matrix: rowField x colField, aggregated valueField (#11)
   | 'chart'
   | 'qr'
   | 'signature'
