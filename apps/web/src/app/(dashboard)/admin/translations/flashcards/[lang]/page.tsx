@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@/server/prisma';
 import { FlashcardMode } from '../../_components/flashcard/FlashcardMode';
-import { TabsBar } from '../../_components/TabsBar';
 
 export const metadata = { title: 'Flashcards — Translation Manager' };
 export const dynamic = 'force-dynamic';
@@ -31,7 +30,6 @@ export default async function FlashcardsLangPage({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <TabsBar />
       <FlashcardMode
         mode={mode}
         targetLang={{ code: language.code, name: language.name, flag: language.flag }}
