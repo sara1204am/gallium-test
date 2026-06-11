@@ -31,7 +31,7 @@
 | 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [x] 2A·2B·2C |
 | 3    | #5 Acordeón + command palette | media (refactor designer) | [x] 3A·3B (3C diferido) |
 | 4    | #8 Bandas / subtotales | alta (4 renderers) | [x] 4A·4B·4C·4D·4E·4F |
-| 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] ← SIGUIENTE |
+| 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [x] 5A·5B-5G — TODO COMPLETO 🎉 |
 
 ---
 
@@ -132,6 +132,12 @@ Clave: **un modelo de filas compartido** para que los 4 motores no diverjan.
 
 ---
 
+## FASE 5 — #11 Tabla pivote / cross-tab  · ✅ COMPLETA (5A f97af145 · 5B-5G 9c581b78)
+
+> buildPivotModel (5A, 7 tests) + tipo 'pivot' + PivotElement designer + 4 renderers
+> (frontend/backend/docx) + properties + i18n×7. Verificado: shared 98/98, web 25/25.
+
+### _Detalle original:_
 ## FASE 5 — #11 Tabla pivote / cross-tab  · *más fuerte (tipo nuevo end-to-end)*
 
 Sigue el patrón de referencia del elemento `number`. Reusa las agregaciones de la fase 4.
