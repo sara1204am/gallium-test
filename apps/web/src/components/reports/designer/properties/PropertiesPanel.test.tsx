@@ -38,4 +38,10 @@ describe('PropertiesPanel accordion (#5 / phase 3A)', () => {
     renderPanel([]);
     expect(screen.queryByText('Position')).not.toBeInTheDocument();
   });
+
+  it('renders a drag handle per section for reordering (#5 / 3C)', () => {
+    renderPanel([textEl()]);
+    // One reorder handle per visible section (Position/Style/Data/Element).
+    expect(screen.getAllByLabelText('reorder').length).toBe(4);
+  });
 });

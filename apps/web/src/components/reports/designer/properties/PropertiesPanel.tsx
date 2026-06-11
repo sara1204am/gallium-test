@@ -1,7 +1,6 @@
 'use client';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Accordion, AccordionTab } from 'primereact/accordion';
 import { Button } from 'primereact/button';
 import { InputNumber } from 'primereact/inputnumber';
 import { InputText } from 'primereact/inputtext';
@@ -2074,22 +2073,58 @@ const TYPE_ICONS: Record<string, string> = {
 // leaves open across selections/reloads. Keys are stable per section so a type
 // change (different visible sections) doesn't scramble the open state.
 const PROPS_OPEN_LS_KEY = 'ga10:reportProps:openSections';
+const PROPS_ORDER_LS_KEY = 'ga10:reportProps:order';
 const ALL_SECTION_KEYS = ['position', 'style', 'data', 'element'] as const;
+
+// A draggable, collapsible inspector section (#5 / 3C). The drag handle is
+// isolated (stopPropagation) so the header click still toggles expand/collapse.
+function PropertySection({ id, header, open, onToggle, children }: {
+  id: string;
+  header: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : 1,
+        border: '1px solid var(--color-border, #e5e7eb)',
+        borderRadius: 6,
+        marginBottom: 6,
+        background: 'var(--color-surface, #fff)',
+      }}
+    >
+      <div
+        onClick={onToggle}
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px', cursor: 'pointer', userSelect: 'none', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary, #374151)' }}
+      >
+        <span
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+          aria-label="reorder"
+          style={{ cursor: 'grab', display: 'flex', color: 'var(--color-text-secondary, #9ca3af)' }}
+        >
+          <i className="pi pi-bars" style={{ fontSize: 11 }} />
+        </span>
+        <i className={`pi ${open ? 'pi-chevron-down' : 'pi-chevron-right'}`} style={{ fontSize: 10 }} />
+        <span>{header}</span>
+      </div>
+      <div style={{ display: open ? 'block' : 'none', borderTop: '1px solid var(--color-border-tertiary, #f3f4f6)', padding: '4px 2px 6px' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRender, datasources, onUpdateDatasource }: PropertiesPanelProps) {
   const t = useTranslations('reports.designer.properties');
   const el = selectedElements[0];
-
-  // Which sections exist for the current element (order matters for indices).
-  const sectionKeys = useMemo<string[]>(() => {
-    const type = el?.type;
-    if (!type) return [];
-    const keys: string[] = ['position'];
-    if (STYLE_TAB_TYPES.has(type)) keys.push('style');
-    if (type !== 'table' && type !== 'pivot' && type !== 'chart' && type !== 'image' && type !== 'signature-field') keys.push('data');
-    keys.push('element');
-    return keys;
-  }, [el?.type]);
 
   const [openKeys, setOpenKeys] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [...ALL_SECTION_KEYS];
@@ -2109,6 +2144,36 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
       /* ignore quota / privacy-mode errors */
     }
   }, [openKeys]);
+
+  // Persisted section ORDER (#5 / 3C). A superset of all known keys so reordering
+  // one element type's sections is remembered across element types.
+  const [orderKeys, setOrderKeys] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [...ALL_SECTION_KEYS];
+    try {
+      const raw = window.localStorage.getItem(PROPS_ORDER_LS_KEY);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+      if (Array.isArray(parsed)) {
+        const known = (parsed as string[]).filter((k): k is string => (ALL_SECTION_KEYS as readonly string[]).includes(k));
+        return [...known, ...ALL_SECTION_KEYS.filter((k) => !known.includes(k))];
+      }
+      return [...ALL_SECTION_KEYS];
+    } catch {
+      return [...ALL_SECTION_KEYS];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PROPS_ORDER_LS_KEY, JSON.stringify(orderKeys));
+    } catch {
+      /* ignore */
+    }
+  }, [orderKeys]);
+
+  const sectionSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor),
+  );
 
   if (!el) {
     return (
@@ -2137,40 +2202,53 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
         <div style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', paddingBottom: 72 }}>
           {el.type === 'shape' ? (
             <ShapeInspector el={el} pageId={pageId} dispatch={dispatch} t={t} />
-          ) : (
-          <div style={{ fontSize: FS }}>
-          <Accordion
-            multiple
-            activeIndex={sectionKeys.map((k, i) => (openKeys.includes(k) ? i : -1)).filter((i) => i >= 0)}
-            onTabChange={(e) => {
-              const idxs = Array.isArray(e.index) ? e.index : e.index == null ? [] : [e.index];
-              const nowOpen = idxs
-                .filter((i): i is number => typeof i === 'number' && i >= 0)
-                .map((i) => sectionKeys[i])
-                .filter((k): k is string => k != null);
-              // Preserve open state of sections not visible for this element type.
-              setOpenKeys((prev) => [...prev.filter((k) => !sectionKeys.includes(k)), ...nowOpen]);
-            }}
-          >
-            <AccordionTab header={t('tabPosition')}>
-              <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} />
-            </AccordionTab>
-            {STYLE_TAB_TYPES.has(el.type) && (
-              <AccordionTab header={t('tabStyle')}>
-                <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
-              </AccordionTab>
-            )}
-            {el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && (
-              <AccordionTab header={t('tabData')}>
-                <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} />
-              </AccordionTab>
-            )}
-            <AccordionTab header={t('tabElement')}>
-              <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} />
-            </AccordionTab>
-          </Accordion>
-          </div>
-          )}
+          ) : (() => {
+            // Build each available section, then render them in the persisted,
+            // user-reorderable order (#5 / 3C). Content stays mounted (hidden when
+            // collapsed) so per-tab local state survives collapse.
+            const sectionNodes: Record<string, { header: string; node: React.ReactNode }> = {
+              position: { header: t('tabPosition'), node: <PositionTab el={el} pageId={pageId} dispatch={dispatch} t={t} /> },
+              ...(STYLE_TAB_TYPES.has(el.type)
+                ? { style: { header: t('tabStyle'), node: <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} /> } }
+                : {}),
+              ...(el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field'
+                ? { data: { header: t('tabData'), node: <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} /> } }
+                : {}),
+              element: { header: t('tabElement'), node: <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} /> },
+            };
+            const orderedKeys = orderKeys.filter((k) => k in sectionNodes);
+            return (
+              <div style={{ fontSize: FS, padding: 6 }}>
+                <DndContext
+                  sensors={sectionSensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={(e: DragEndEvent) => {
+                    const { active, over } = e;
+                    if (!over || active.id === over.id) return;
+                    setOrderKeys((prev) => {
+                      const oldI = prev.indexOf(String(active.id));
+                      const newI = prev.indexOf(String(over.id));
+                      return oldI < 0 || newI < 0 ? prev : arrayMove(prev, oldI, newI);
+                    });
+                  }}
+                >
+                  <SortableContext items={orderedKeys} strategy={verticalListSortingStrategy}>
+                    {orderedKeys.map((k) => (
+                      <PropertySection
+                        key={k}
+                        id={k}
+                        header={sectionNodes[k]!.header}
+                        open={openKeys.includes(k)}
+                        onToggle={() => setOpenKeys((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]))}
+                      >
+                        {sectionNodes[k]!.node}
+                      </PropertySection>
+                    ))}
+                  </SortableContext>
+                </DndContext>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
