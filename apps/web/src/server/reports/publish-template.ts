@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
+import { lintCanvas } from '@ga10/shared';
+import type { CanvasState, Datasource } from '@ga10/shared';
+import { HttpError } from '@/server/http/errors';
+
+const EMPTY_CANVAS: CanvasState = { schemaVersion: 1, pages: [], selectedPageId: null, selectedElementIds: [] };
 
 /**
  * Draft → publish versioning (integer scheme: v1, v2, v3 …).
@@ -43,6 +48,19 @@ export async function publishTemplateVersion(
       versions: { select: { version: true } },
     },
   });
+
+  // Pre-publish lint gate (#3): the server is the real safety net — block a
+  // publish that carries hard errors (off-page elements, broken/missing
+  // datasource bindings) even if the client guard was bypassed. Warnings pass.
+  const canvasJson = t.canvasJson as unknown as CanvasState | null;
+  const safeCanvas = canvasJson && Array.isArray(canvasJson.pages) ? canvasJson : EMPTY_CANVAS;
+  const dsList = Array.isArray(t.datasources) ? (t.datasources as unknown as Datasource[]) : [];
+  const lint = lintCanvas(safeCanvas, dsList);
+  if (lint.errorCount > 0) {
+    throw new HttpError(422, 'template_lint_failed', {
+      issues: lint.issues.filter((i) => i.severity === 'error'),
+    });
+  }
 
   const version = nextIntegerVersion(t.versions.map((v) => v.version));
   const versionId = crypto.randomUUID();

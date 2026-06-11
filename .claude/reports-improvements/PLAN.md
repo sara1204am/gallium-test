@@ -28,8 +28,8 @@
 |------|-------|-------------|--------|
 | 0    | Baseline       | — | [x] verde |
 | 1    | #4 Empty states + miniaturas | muy baja (UI aislada) | [x] 1A·1B·1C |
-| 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [ ] ← EN CURSO |
-| 3    | #5 Acordeón + command palette | media (refactor designer) | [ ] |
+| 2    | #3 Lint pre-publicación | baja (aditivo + gate) | [x] 2A·2B·2C |
+| 3    | #5 Acordeón + command palette | media (refactor designer) | [ ] ← EN CURSO |
 | 4    | #8 Bandas / subtotales | alta (4 renderers) | [ ] |
 | 5    | #11 Pivote / cross-tab | muy alta (tipo nuevo + 4 renderers) | [ ] |
 
@@ -77,10 +77,10 @@ Núcleo puro nuevo + badge UI + gate de servidor (warnings no bloquean, errors s
   Reglas: elemento fuera del área imprimible (size+margins), binding/datasourceId inexistente,
   datasource sin `model`/`url`/`queryKey` (reusar lógica de `describeDatasource` del
   `DataLineagePanel`), tabla/chart sin columnas. Unit tests por regla. → commit `rpt-mejoras(2A)`.
-- [ ] **2B — Badge + panel en el designer.** Contador de issues junto al botón
+- [x] **2B — Badge + panel en el designer.** ✓ commit `2fa29183`. Contador de issues junto al botón
   "Publicar cambios" (`DesignerToolbar.tsx:559`); panel con la lista; click → `SET_SELECTION`
   del elemento. i18n ×7. RTL test. → commit `rpt-mejoras(2B)`.
-- [ ] **2C — Gate en publicación.** `publishTemplateVersion` (`server/reports/publish-template.ts`)
+- [x] **2C — Gate en publicación.** ✓ (3 tests). `publishTemplateVersion` (`server/reports/publish-template.ts`)
   corre `lintCanvas`; si hay `error` → 422 con issues. Warnings no bloquean. Test de servidor.
   → commit `rpt-mejoras(2C)`.
 
