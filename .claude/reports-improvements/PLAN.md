@@ -71,7 +71,7 @@ Solo UI de la sección reports; sin tocar tipos compartidos, servidor ni rendere
 
 Núcleo puro nuevo + badge UI + gate de servidor (warnings no bloquean, errors sí).
 
-- [ ] **2A — Núcleo puro + tests.** Nuevo `packages/shared/src/reports/lint-template.ts`:
+- [x] **2A — Núcleo puro + tests.** ✓ commit `b25e8478` (13 tests). Nuevo `packages/shared/src/reports/lint-template.ts`:
   `lintCanvas(canvas, datasources): LintIssue[]`
   (`{ severity:'error'|'warning', code, elementId?, pageId?, message }`).
   Reglas: elemento fuera del área imprimible (size+margins), binding/datasourceId inexistente,
