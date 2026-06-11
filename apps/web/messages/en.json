@@ -7788,7 +7788,14 @@
       "marketplaceDesc": "Browse shared report templates.",
       "adminSection": "Administration",
       "settings": "Settings",
-      "settingsDesc": "Signing, generation, and retention settings."
+      "settingsDesc": "Signing, generation, and retention settings.",
+      "discoverTitle": "Discover",
+      "featDocImport": "Import from a document with AI",
+      "featDocImportDesc": "Open a template in the designer and use the attach clip to turn an image, PDF or DOCX into an editable layout.",
+      "featAiCron": "Schedule automatic delivery",
+      "featAiCronDesc": "Set up cron-based subscriptions with a visual builder and AI-suggested schedules.",
+      "featCondFormat": "Conditional formatting for tables",
+      "featCondFormatDesc": "Add data bars, color scales and rule-based cell colors from the table properties."
     },
     "wizard": {
       "title": "Create report",

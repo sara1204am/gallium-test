@@ -6303,7 +6303,14 @@
       "marketplaceDesc": "Explore modelos de relatório compartilhados.",
       "adminSection": "Administração",
       "settings": "Configurações",
-      "settingsDesc": "Configurações de assinatura, geração e retenção."
+      "settingsDesc": "Configurações de assinatura, geração e retenção.",
+      "discoverTitle": "Descubra",
+      "featDocImport": "Importe de um documento com IA",
+      "featDocImportDesc": "Abra um modelo no editor e use o clipe de anexo para transformar uma imagem, PDF ou DOCX em um layout editável.",
+      "featAiCron": "Agende o envio automático",
+      "featAiCronDesc": "Crie assinaturas por cron com um construtor visual e horários sugeridos por IA.",
+      "featCondFormat": "Formatação condicional em tabelas",
+      "featCondFormatDesc": "Adicione barras de dados, escalas de cor e cores de célula por regras nas propriedades da tabela."
     },
     "wizard": {
       "title": "Criar relatório",

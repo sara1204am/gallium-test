@@ -27,6 +27,15 @@ export default function ReportsHubPage() {
     { href: '/reports/admin/settings', icon: 'pi-cog', label: t('settings'), desc: t('settingsDesc') },
   ];
 
+  // Discoverability of powerful-but-hidden features (#4 / 1B): doc-import AI,
+  // cron+AI subscriptions, conditional formatting. Each points at the gateway
+  // where the feature is reached.
+  const highlights = [
+    { href: '/reports/templates',     icon: 'pi-cloud-upload', label: t('featDocImport'),  desc: t('featDocImportDesc') },
+    { href: '/reports/subscriptions', icon: 'pi-calendar',     label: t('featAiCron'),     desc: t('featAiCronDesc') },
+    { href: '/reports/templates',     icon: 'pi-palette',      label: t('featCondFormat'), desc: t('featCondFormatDesc') },
+  ];
+
   return (
     <main style={styles.page}>
       <header style={styles.header}>
@@ -80,6 +89,22 @@ export default function ReportsHubPage() {
             </div>
             <div className="reports-hub-card__arrow">
               <span className="pi pi-arrow-right" />
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* ── Discover hidden features ──────────────────────────────────────── */}
+      <h2 style={styles.sectionTitle}>{t('discoverTitle')}</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {highlights.map((h, i) => (
+          <Link key={`${h.href}-${i}`} href={h.href} className="reports-hub-tip group">
+            <div className="reports-hub-tip__icon">
+              <span className={`pi ${h.icon}`} />
+            </div>
+            <div className="reports-hub-card__content">
+              <p className="reports-hub-card__title">{h.label}</p>
+              <p className="reports-hub-tip__desc">{h.desc}</p>
             </div>
           </Link>
         ))}
@@ -266,6 +291,49 @@ export default function ReportsHubPage() {
         .reports-hub-card:hover .reports-hub-card__arrow .pi {
           color: #3b82f6;
           transform: translateX(2px);
+        }
+
+        /* ── Discover / tip cards ── */
+        .reports-hub-tip {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          padding: 18px 20px;
+          background: #faf5ff;
+          border: 1px solid #ede9fe;
+          border-radius: 14px;
+          cursor: pointer;
+          text-decoration: none !important;
+          transition: box-shadow 200ms ease, transform 200ms ease, background 200ms ease;
+          outline: none;
+        }
+        .reports-hub-tip:hover {
+          background: #f3e8ff;
+          box-shadow: 0 6px 18px rgba(124, 58, 237, 0.10);
+          transform: translateY(-2px);
+        }
+        .reports-hub-tip:focus-visible {
+          box-shadow: 0 0 0 3px #c4b5fd;
+        }
+        .reports-hub-tip__icon {
+          flex-shrink: 0;
+          width: 44px;
+          height: 44px;
+          background: #ede9fe;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .reports-hub-tip__icon .pi {
+          font-size: 18px;
+          color: #7c3aed;
+        }
+        .reports-hub-tip__desc {
+          font-size: 13px;
+          color: #6b7280;
+          margin-top: 4px;
+          line-height: 1.45;
         }
       `}</style>
     </main>
