@@ -17,7 +17,7 @@ import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Btn, Icon, type IconName } from '../ui';
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
-import { rerunBootstrap, reloadFromSource, updateSettings } from '@/lib/api/translations';
+import { rerunBootstrap, updateSettings } from '@/lib/api/translations';
 
 export interface SettingsFormProps {
   /** Active model id from the `AI_MODEL` env var (read-only, shared app-wide). */
@@ -35,11 +35,11 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
   const toastRef = useTranslationsToast();
   const [appContext, setAppContext] = useState(initial.appContext ?? '');
   const [localesPath, setLocalesPath] = useState('./messages');
-  const [appPreviewUrl, setAppPreviewUrl] = useState(initial.appPreviewUrl ?? '');
-  const [previewQueryParam, setPreviewQueryParam] = useState(initial.previewQueryParam);
+  // Preview URL + query param are informational (read-only) — shown, not edited.
+  const appPreviewUrl = initial.appPreviewUrl ?? '';
+  const previewQueryParam = initial.previewQueryParam;
   const [saving, setSaving] = useState(false);
   const [rerunning, setRerunning] = useState(false);
-  const [reloading, setReloading] = useState(false);
   const [confirmRerun, setConfirmRerun] = useState(false);
 
   const initialKey = JSON.stringify({
@@ -100,32 +100,6 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
       });
     } finally {
       setRerunning(false);
-    }
-  };
-
-  const onReloadFromJson = async () => {
-    setReloading(true);
-    try {
-      const res = await reloadFromSource();
-      toastRef.current?.show({
-        severity: 'success',
-        summary: t('toast.reloadComplete'),
-        detail: t('toast.reloadCompleteDetail', {
-          newKeys: res.newKeys,
-          drafted: res.draftedValues,
-          orphaned: res.orphaned,
-        }),
-        life: 4500,
-      });
-    } catch (e) {
-      toastRef.current?.show({
-        severity: 'error',
-        summary: t('toast.reloadFailed'),
-        detail: e instanceof Error ? e.message : t('toast.unknown'),
-        life: 4500,
-      });
-    } finally {
-      setReloading(false);
     }
   };
 
@@ -196,19 +170,19 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
         </SettingField>
         <SettingField label={t('files.previewUrlLabel')} hint={t('files.previewUrlHelper')}>
           <InputText
-            value={appPreviewUrl}
-            onChange={(e) => setAppPreviewUrl(e.target.value)}
+            value={appPreviewUrl || '—'}
+            readOnly
+            disabled
             style={monoInputStyle}
-            placeholder="https://app.example.com"
             aria-label={t('files.previewUrlLabel')}
           />
         </SettingField>
         <SettingField label={t('files.queryParamLabel')} hint={t('files.queryParamHelper')}>
           <InputText
-            value={previewQueryParam}
-            onChange={(e) => setPreviewQueryParam(e.target.value)}
+            value={previewQueryParam || '—'}
+            readOnly
+            disabled
             style={monoInputStyle}
-            placeholder="?locale="
             aria-label={t('files.queryParamLabel')}
           />
         </SettingField>
@@ -244,19 +218,6 @@ export function SettingsForm({ initial, activeModel }: SettingsFormProps) {
               </Btn>
             </div>
           )}
-        </SettingField>
-        <SettingField
-          label={t('maintenance.reloadTitle')}
-          hint={t('maintenance.reloadDescription')}
-        >
-          <Btn
-            variant="outline"
-            icon="refresh"
-            onClick={() => void onReloadFromJson()}
-            loading={reloading}
-          >
-            {t('maintenance.reloadButton')}
-          </Btn>
         </SettingField>
 
         <div style={{ marginTop: 22, display: 'flex', gap: 10 }}>
