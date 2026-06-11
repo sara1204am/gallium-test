@@ -9,6 +9,8 @@ import { logout, me, type AuthUser } from '@/lib/api/auth';
 import { isSuperAdmin } from '@ga10/shared';
 import { NotificationBell } from '@/components/NotificationBell/NotificationBell';
 import { WsStatusBanner } from '@/components/WsStatusBanner';
+import { TranslationsRefreshBanner } from '@/components/TranslationsRefreshBanner';
+import { I18nCatalogCache } from '@/components/I18nCatalogCache';
 import { ThemeSelector } from '@/components/ThemeSelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { OfflineBadge } from '@/components/OfflineBadge';
@@ -454,6 +456,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* WS connectivity banner */}
         <WsStatusBanner />
+
+        {/* "New translations published — reload" prompt (broadcast + reconnect) */}
+        <TranslationsRefreshBanner />
+
+        {/* Mirror the published catalog into the browser (Dexie) for offline/speed */}
+        <I18nCatalogCache />
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
