@@ -6,8 +6,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
-import { buildResponseSchema, evaluate, parse, toBool, type FormField } from '@ga10/shared';
-import { FieldRow } from './FieldRow';
+import {
+  buildResponseSchema,
+  evaluate,
+  parse,
+  toBool,
+  walkLeafFields,
+  type FormField,
+  type FormNode,
+} from '@ga10/shared';
+import { FormNodes } from './FormNodeRenderer';
 import { useFormBlocks } from './useFormBlocks';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import { fieldRegistry } from './registry';
@@ -40,7 +48,8 @@ const NON_INPUT_TYPES = new Set<FormField['type']>([
 ]);
 
 interface Props {
-  fields: FormField[];
+  /** The form tree — flat leaves and/or recursive container/wizard nodes. */
+  fields: FormNode[];
   initialValues?: FormValues;
   onSubmit: (values: FormValues) => Promise<void> | void;
   submitting?: boolean;
@@ -120,7 +129,7 @@ export function Ga10FormsRenderer({
   if (mode !== 'form') {
     return (
       <Ga10FormsView
-        fields={fields}
+        fields={walkLeafFields(fields)}
         values={values ?? initialValues ?? {}}
         mode={mode}
         catalogs={catalogs}
@@ -151,7 +160,7 @@ export function Ga10FormsRenderer({
 }
 
 interface InternalProps {
-  fields: FormField[];
+  fields: FormNode[];
   initialValues?: FormValues;
   onSubmit: (values: FormValues) => Promise<void> | void;
   submitting?: boolean;
@@ -190,10 +199,11 @@ function Ga10FormsRendererInternal({
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
 
-  // Display-only fields (section/message) never enter the schema, defaults,
-  // visibility, or submit payload.
+  // Flatten the node tree to its value-bearing leaves (descends row/column/
+  // accordion/tabs/wizard). Display-only fields (section/message) never enter
+  // the schema, defaults, visibility, or submit payload.
   const inputFields = useMemo(
-    () => fields.filter((f) => !NON_INPUT_TYPES.has(f.type)),
+    () => walkLeafFields(fields).filter((f) => !NON_INPUT_TYPES.has(f.type)),
     [fields],
   );
   const schema = useMemo(() => buildResponseSchema(inputFields), [inputFields]);
@@ -345,22 +355,21 @@ function Ga10FormsRendererInternal({
           <Button type="button" onClick={dismissDraft} size="small" text label={t('dismiss')} />
         </div>
       )}
-      {fields.map((f) => {
-        if (isHidden(f.name)) return null;
-        const effectiveField = dynamicRequired.has(f.name) ? { ...f, required: true } : f;
-        return (
-          <FieldRow
-            key={f.name}
-            field={effectiveField}
-            control={control}
-            errors={errors}
-            setValue={setValue}
-            disabled={submitting || disabled.has(f.name)}
-            enableAiSuggest={enableAiSuggest}
-            catalogs={catalogs}
-          />
-        );
-      })}
+      <FormNodes
+        nodes={fields}
+        ctx={{
+          control,
+          errors,
+          setValue,
+          trigger,
+          catalogs,
+          enableAiSuggest,
+          submitting,
+          isHidden,
+          isDisabled: (name) => disabled.has(name),
+          dynamicRequired,
+        }}
+      />
       {/* Built-in submit is hidden when an external host (modal footer) drives
           the form via the `form=` attribute on its own button. */}
       {!formId && (

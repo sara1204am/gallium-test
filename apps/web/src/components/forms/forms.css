@@ -346,3 +346,23 @@
 .ga10-form-scope {
   font-family: var(--ga10-form-font, inherit);
 }
+
+/* Recursive container layout (REQUIREMENTS R9). Lightweight, theme-friendly. */
+.ga10-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.ga10-row > * { flex: 1 1 0; min-width: 12rem; }
+.ga10-columns { display: flex; flex-wrap: wrap; gap: 1rem; }
+.ga10-col { flex: 1 1 0; min-width: 12rem; }
+.ga10-accordion-item { border: 1px solid var(--surface-border, #e5e7eb); border-radius: var(--ga10-form-radius, 6px); margin-block: 0.5rem; }
+.ga10-accordion-header { cursor: pointer; padding: 0.6rem 0.9rem; font-weight: 600; }
+.ga10-accordion-body { padding: 0.25rem 0.9rem 0.75rem; }
+.ga10-tabs-bar { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--surface-border, #e5e7eb); margin-bottom: 0.75rem; }
+.ga10-tab { padding: 0.45rem 0.9rem; border: none; background: transparent; cursor: pointer; border-bottom: 2px solid transparent; }
+.ga10-tab--active { border-bottom-color: var(--ga10-form-accent, var(--primary-color, #6366f1)); font-weight: 600; }
+.ga10-node-title { margin: 1rem 0 0.5rem; }
+.ga10-node-message { padding: 0.6rem 0.9rem; border-radius: var(--ga10-form-radius, 6px); background: var(--surface-100, #f3f4f6); margin-block: 0.5rem; }
+.ga10-wizard-stepper { display: flex; gap: 1rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.ga10-wizard-step-marker--active { font-weight: 700; color: var(--ga10-form-accent, var(--primary-color, #6366f1)); }
+.ga10-wizard-step-marker--done { opacity: 0.7; }
+.ga10-wizard--vertical .ga10-wizard-stepper { flex-direction: column; }
+.ga10-wizard-nav { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; }
+.ga10-repeatable--unsupported { padding: 0.75rem; border: 1px dashed var(--surface-border, #e5e7eb); border-radius: 6px; }
