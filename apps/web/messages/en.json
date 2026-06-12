@@ -182,8 +182,8 @@
       "aiSuggest": "AI suggest",
       "aiValidate": "AI validate",
       "aiExplain": "Explain this key",
-      "valueAria": "Value for {lang}",
-      "valuePlaceholder": "Type the translation for {lang}",
+      "valueAria": "{lang} translation",
+      "valuePlaceholder": "Enter {lang} translation…",
       "valueAriaTemplate": "{lang} value",
       "metadata": "Metadata",
       "history": "History",
@@ -213,8 +213,6 @@
       "codeLabel": "Code (optional)",
       "codeTaken": "This code is already in use.",
       "keyPathTaken": "This key path is already in use.",
-      "valueAria": "{lang} translation",
-      "valuePlaceholder": "Enter {lang} translation…",
       "previewButton": "Preview",
       "previewButtonAria": "Preview in current language",
       "sharedBadge": "Shared translation"
@@ -7390,7 +7388,10 @@
       "status": "Status",
       "respondent": "Respondent",
       "loading": "Loading responses…",
-      "loadError": "Could not load responses. Please try again."
+      "loadError": "Could not load responses. Please try again.",
+      "view": "View",
+      "detailTitle": "Response detail",
+      "detailError": "Could not load the form to display this response."
     },
     "export": {
       "button": "Export",

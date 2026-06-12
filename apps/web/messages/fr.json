@@ -5133,7 +5133,9 @@
         "dataKey": "[TODO] Key",
         "dataValue": "[TODO] Value",
         "dataType": "[TODO] Type",
-        "seedLabel": "[TODO] seed"
+        "seedLabel": "[TODO] seed",
+        "boolYes": "[TODO] Yes",
+        "boolNo": "[TODO] No"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5683,6 +5685,17 @@
         "duplicate": "[TODO] Duplicate selected",
         "delete": "[TODO] Delete selected",
         "clear": "[TODO] Clear selection"
+      },
+      "collapse": "[TODO] Collapse",
+      "expand": "[TODO] Expand",
+      "profiles": {
+        "scopeUser": "[TODO] User",
+        "scopeRole": "[TODO] Role",
+        "scopeOffice": "[TODO] Office",
+        "scopeIdRequired": "[TODO] Scope is required.",
+        "unknownError": "[TODO] Something went wrong.",
+        "confirmYes": "[TODO] Yes",
+        "confirmNo": "[TODO] No"
       }
     },
     "sample": {
@@ -5884,7 +5897,10 @@
       "status": "[TODO] Status",
       "respondent": "[TODO] Respondent",
       "loading": "[TODO] Loading responses…",
-      "loadError": "[TODO] Could not load responses. Please try again."
+      "loadError": "[TODO] Could not load responses. Please try again.",
+      "view": "[TODO] View",
+      "detailTitle": "[TODO] Response detail",
+      "detailError": "[TODO] Could not load the form to display this response."
     },
     "export": {
       "button": "[TODO] Export",

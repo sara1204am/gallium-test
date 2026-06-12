@@ -17,6 +17,7 @@ import { useSession } from '@/hooks/useSession';
 import { ExportButton } from './ExportButton';
 import { AmendButton } from './AmendButton';
 import { AmendmentTimeline } from './AmendmentTimeline';
+import { ResponseDetailButton } from './ResponseDetail';
 import type { FormFieldMeta } from './AmendButton';
 
 export interface ResponsesBrowserProps {
@@ -79,7 +80,8 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
                   <td className="fe-mono">{row.id}</td>
                   <td>{new Date(row.submittedAt).toLocaleString()}</td>
                   <td>{row.status}</td>
-                  <td>
+                  <td className="fe-responses-row-actions">
+                    <ResponseDetailButton formId={formId} values={row.values} />
                     <AmendButton
                       responseId={row.id}
                       formFields={fieldsFromValues(row.values)}
