@@ -50,6 +50,14 @@ export interface Ga10FormProps {
   /** Entity link used to prefill values on the `formId` path. */
   recordId?: string | null;
   recordModel?: string | null;
+  /** Server-side field errors to surface on the matching fields (keyed by name). */
+  externalErrors?: Record<string, string>;
+  /**
+   * Sets the inner `<form>` element id and hides the built-in submit button, so
+   * an external host (e.g. a modal static footer) can submit via the HTML
+   * `form=` attribute. Distinct from `formId` (which resolves a published form).
+   */
+  domId?: string;
 }
 
 /** TanStack suspense resolver for the `formId` path. */
@@ -63,7 +71,12 @@ function useResolvedForm(
   });
 }
 
-type RendererPassthrough = Omit<Ga10FormProps, 'schema' | 'formId' | 'recordId' | 'recordModel'>;
+// `domId` maps to the renderer's `formId` (the HTML id), so it is omitted here
+// and threaded explicitly.
+type RendererPassthrough = Omit<
+  Ga10FormProps,
+  'schema' | 'formId' | 'recordId' | 'recordModel' | 'domId'
+>;
 
 function ResolvedForm({
   formId,
@@ -72,12 +85,14 @@ function ResolvedForm({
   initialValues,
   catalogs,
   imperativeRef,
+  domId,
   ...rest
 }: {
   formId: string;
   recordId?: string | null;
   recordModel?: string | null;
   imperativeRef: React.Ref<Ga10FormHandle>;
+  domId?: string;
 } & RendererPassthrough) {
   const { data } = useResolvedForm(formId, { recordId, recordModel });
   const merged: FormValues = {
@@ -90,13 +105,14 @@ function ResolvedForm({
       catalogs={catalogs ?? (data.catalogs as Record<string, CatalogOption[]>)}
       initialValues={merged}
       imperativeRef={imperativeRef}
+      formId={domId}
       {...rest}
     />
   );
 }
 
 export const Ga10Form = forwardRef<Ga10FormHandle, Ga10FormProps>(function Ga10Form(
-  { schema, formId, recordId, recordModel, ...rest },
+  { schema, formId, recordId, recordModel, domId, ...rest },
   ref,
 ) {
   const hasSchema = Array.isArray(schema);
@@ -110,7 +126,14 @@ export const Ga10Form = forwardRef<Ga10FormHandle, Ga10FormProps>(function Ga10F
   }
 
   if (hasSchema) {
-    return <Ga10FormsRenderer fields={schema as FormField[]} imperativeRef={ref} {...rest} />;
+    return (
+      <Ga10FormsRenderer
+        fields={schema as FormField[]}
+        imperativeRef={ref}
+        formId={domId}
+        {...rest}
+      />
+    );
   }
 
   return (
@@ -119,6 +142,7 @@ export const Ga10Form = forwardRef<Ga10FormHandle, Ga10FormProps>(function Ga10F
       recordId={recordId}
       recordModel={recordModel}
       imperativeRef={ref}
+      domId={domId}
       {...rest}
     />
   );

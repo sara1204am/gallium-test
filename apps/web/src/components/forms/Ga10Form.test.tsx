@@ -99,6 +99,26 @@ describe('<Ga10Form> — manual (schema) path', () => {
   });
 });
 
+describe('<Ga10Form> — domId external-submit + externalErrors', () => {
+  it('domId sets the form id and hides the built-in submit (host submits via form=)', () => {
+    const { container } = wrap(<Ga10Form schema={schema} onSubmit={vi.fn()} domId="bene-form" />);
+    const form = container.querySelector('form#bene-form');
+    expect(form).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /submit/i })).not.toBeInTheDocument();
+  });
+
+  it('surfaces externalErrors on the matching field', async () => {
+    wrap(
+      <Ga10Form
+        schema={[{ name: 'email', type: 'email', label: 'Email' }]}
+        onSubmit={vi.fn()}
+        externalErrors={{ email: 'Already taken' }}
+      />,
+    );
+    await waitFor(() => expect(screen.getByText('Already taken')).toBeInTheDocument());
+  });
+});
+
 describe('<Ga10Form> — formId|schema XOR guard', () => {
   it('throws when neither schema nor formId is provided', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
