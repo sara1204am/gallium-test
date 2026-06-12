@@ -1,0 +1,152 @@
+# DECISIONS.md — Form Engine Rework
+
+Every choice made **without asking the user** gets an entry: **decision · reason · how to reverse.**
+Seeded below with the choices already locked during the 2026-06-12 brainstorming/spec, plus the
+defaults this kit assumes. Append new entries as you go (don't ask — decide and log).
+
+Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code comments can link it.
+
+---
+
+### D-01 — North star is zn45's *model*, reimplemented in React
+- **Decision:** The contract targets parity with `zn45-forms` (Angular). Reuse only its data model /
+  interface map; **do not import `@tutator/zn45-common`**. Components are reimplemented in React.
+- **Reason:** zn45 is the mature reference; its Angular components don't fit Next.js/React.
+- **Reverse:** If a future React forms lib supersedes this, the contract in `@ga10/shared` is the only
+  thing other code binds to — swap the renderer behind `<Ga10Form>`.
+
+### D-02 — Greenfield: no back-compat, no backfill
+- **Decision:** Treat the module as unreleased. Free to change data shapes, key rules, UID scheme. No
+  migration shims for old `form_definition`/response data. `db:reset` is allowed during Phase 0.
+- **Reason:** Confirmed no production rows/responses/expressions exist.
+- **Reverse:** If prod data appears before this lands, add a one-time forward migration and stop using
+  `db:reset`.
+
+### D-03 — Single recursive `FormField` union as the one boundary contract
+- **Decision:** `FormField` is one `type`-keyed recursive discriminated union in `@ga10/shared`,
+  declaring all ~35 zn45 types up front; container nodes nest via `fields: FormField[]`.
+- **Reason:** Getting the contract right once means later parity is *adding renderers*, not reshaping
+  data. SPEC §1.1/§4.
+- **Reverse:** Expensive by design. Changing it means re-running `lowerSchema` + recursive-Zod tests +
+  convergence e2e.
+
+### D-04 — One `lowerSchema()` in `@ga10/shared`, shared client+server
+- **Decision:** A single pure `lowerSchema(elements, opts) → FormField[]` is the only authoring→runtime
+  translator, used by editor preview (client) and publish (server). Replaces client-only
+  `leafToFormField`.
+- **Reason:** The convergence defect is exactly the missing server-side lowering. SPEC §1.2.
+- **Reverse:** N/A — this is the core fix.
+
+### D-05 — Structured JSON `showOn`, allowlisted evaluator, no `eval`
+- **Decision:** Replace the string visibility DSL with a structured JSON model (operators + recursive
+  AND/OR), reused for `required`/`disabled`, evaluated by an allowlisted evaluator.
+- **Reason:** Safer, serializable, matches zn45; avoids `eval` injection. SPEC §1.2/§4.
+- **Reverse:** The old string DSL is dropped (greenfield); re-introducing it would need a compiler to
+  the JSON model.
+
+### D-06 — `<Ga10Form>` is the single public render door
+- **Decision:** Public API is `<Ga10Form formId|schema initialValues onChange onSubmit appearance ref>`;
+  `Ga10FormsRenderer` stays internal. Existing consumers migrate incrementally.
+- **Reason:** One door = identical behavior for admin-authored and hand-written forms. SPEC §1.4.
+- **Reverse:** Consumers can still reach the internal renderer during migration; keep the wrapper thin.
+
+### D-07 — Per-form theming via `form_definition.appearance` + `.ga10-form-scope`
+- **Decision:** `appearance = { accent, surface, radius, fontFamily }` as CSS vars on a
+  `.ga10-form-scope` wrapper; new nullable `form_definition.appearance` JSON column; edited in `StyleTab`.
+- **Reason:** Base appearance per form without per-field theming complexity. SPEC §1.5.
+- **Reverse:** Drop the column (greenfield) and the wrapper; advanced theming is roadmap.
+
+### D-08 — UID scheme: 32-bit random hex, no checksum (Phase 4)
+- **Decision:** Move to full 8-hex (32-bit) random UID with transactional uniqueness; drop the 28-bit
+  checksum scheme and the full-table `collectUsedUids` scan.
+- **Reason:** Greenfield lets us fix it once; checksum added complexity without value. SPEC §4 (Phase 4).
+- **Reverse:** Greenfield — no migration needed; bump width again if collisions ever matter.
+
+### D-09 — Scope: implement convergence + ~22 existing types + containers + wizard + array/table + structured showOn
+- **Decision:** This project builds the listed set. **Roadmap (modeled now, built later):** exotic
+  renderers (`map`, `treeSelect`, `scanner`, `slider`, `autocomplete`, `masked-text`/`select-input`,
+  `file-picker`, `selector`, `multiple-upload`, `editor`); async/cross-field validator *execution*;
+  dependent/cascade catalogs; visual logic builder; advanced theming; funnel analytics.
+- **Reason:** Contract models everything; renderers/execution land incrementally. SPEC §2/§8.
+- **Reverse:** Pull any roadmap item forward by adding its renderer — the contract already declares it.
+
+### D-10 — Explicitly declined (out of scope)
+- **Decision:** No accessibility pass, no submit webhooks/email/notifications, no PII/GDPR+anonymizer,
+  no embedding SDK/iframe beyond the public token, no observability/metrics, no anti-spam beyond
+  turnstile.
+- **Reason:** Scope control; recorded decision trail. SPEC §8.
+- **Reverse:** Revisit individually if priorities change.
+
+---
+
+## Kit defaults (assumed by this kit; change in Phase 0 only)
+
+### D-11 — Kit lives in `docs/form-engine-rework/`, not repo root
+- **Decision:** AGENT/PHASES/PROGRESS/DECISIONS/REQUIREMENTS/README + `verify.sh` +
+  `env.formengine.example` live in `docs/form-engine-rework/`.
+- **Reason:** The repo already has a repo-wide `AGENTS.md` (the source of truth) and no root README;
+  a subfolder avoids clobbering them and keeps the rework kit cohesive.
+- **Reverse:** Move the files to root if you prefer; update the resume phrase paths.
+
+### D-12 — AI runs in mock mode by default (`AI_MODE=mock`)
+- **Decision:** The only paid/external dependency (the LLM behind `ai.service`/`SuggestButton`) defaults
+  to a mock returning canned output. Real provider = config-only switch (`AI_MODE=live` + `AI_KEY`).
+- **Reason:** Zero-cost, no-account, fully verifiable build per the kit mandate.
+- **Reverse:** Set `AI_MODE=live` and provide `AI_KEY`/`AI_BASE_URL` in `.env`. No code change.
+
+### D-13 — Turnstile off in dev (`TURNSTILE_MODE=off`), fail-closed only in prod
+- **Decision:** Captcha disabled locally; Phase 3 makes it fail-closed when `NODE_ENV=production`.
+- **Reason:** No Cloudflare account needed to build/verify; security posture correct in prod.
+- **Reverse:** `TURNSTILE_MODE=test` (Cloudflare always-pass test keys) or `live` + real keys.
+
+### D-14 — Local docker infra (postgres/redis/minio/mailpit/clamav) is the default backing
+- **Decision:** Phase 0 brings up `docker compose`; all infra deps are free and local.
+- **Reason:** Zero-cost, reproducible, no external accounts.
+- **Reverse:** Point `DATABASE_URL`/`REDIS_URL`/`MINIO_*` at remote infra in `.env`.
+
+### D-15 — Feature branch `feat/form-engine-rework` off `dev`, commit per shippable step
+- **Decision:** Work on `feat/form-engine-rework`; commit each independently-shippable step; PR into
+  `dev` (repo's working branch) at the end, per the repo's finishing-a-branch flow.
+- **Reason:** Matches the repo's observed branch-per-feature pattern (e.g. `feat/dashboard-builder`).
+- **Reverse:** Rename the branch or change cadence in Phase 0.
+
+---
+
+## Build-time decisions (appended during execution)
+
+### D-16 — Phase 0 inputs confirmed by user (2026-06-12)
+- **Decision:** AI = **mock** (`AI_MODE=mock`); infra = **existing local docker** (postgres/redis/minio
+  already up & healthy on this machine); branch = **`feat/form-engine-rework`** (off `dev`); commit
+  cadence = **per shippable step**. Locales = **follow existing repo set** (no override given → default).
+- **Reason:** Direct answers to the Phase 0 question block (the only allowed interrogation).
+- **Reverse:** Re-run with different env/branch; locales widen by adding keys to all message catalogs.
+
+### D-17 — Phase 0 destructive `db:reset` SKIPPED (not bypassed)
+- **Decision:** Did **not** run `prisma migrate reset`. The local dev DB already has **all 93
+  migrations applied** (`prisma migrate status` → "Database schema is up to date"), so a reset is
+  unnecessary for baseline/build. Later schema changes use **additive** `prisma migrate dev`.
+- **Reason:** Prisma ships a hard AI-safety guard that forbids `migrate reset` without an explicit
+  user-consent env var, and the repo's `.claude/rules/prompts-confirmation.md` lists `prisma migrate
+  reset` as a must-ask destructive op. Greenfield (D-02) makes a reset *optional*, not required, when
+  the schema is already current. Honoring the safety gate > unattended convenience.
+- **Reverse:** If a clean DB is ever needed (e.g. deterministic e2e seeding), obtain explicit user
+  consent and run `pnpm --filter @ga10/web run db:reset` with
+  `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION="<exact consent text>"`.
+
+### D-18 — Baseline has 2 pre-existing red tests (not caused by this rework)
+- **Decision:** Baseline recorded as **web forms/form-engine: 132 passed / 2 failed**. Both failures
+  are in `apps/web/src/components/form-engine/editor/PreviewDrawer.test.tsx`
+  (`DatabaseClosedError: IndexedDB API missing` — Dexie needs a fake-indexeddb shim absent in jsdom).
+  Unrelated to the convergence work.
+- **Reason:** Phase 0 says record the baseline even if pre-existing tests are red; the rework must not
+  regress *further*. (`@ga10/shared`: 107 passed; `pnpm -r typecheck`: clean.)
+- **Reverse:** A one-line `fake-indexeddb/auto` import in the test setup would green these; out of
+  Phase-0 scope. Revisit opportunistically in Phase 4 (perf/i18n/test hygiene) if cheap.
+
+### D-19 — mailpit/clamav containers not started in Phase 0
+- **Decision:** Only postgres/redis/minio (+adminer) are up; mailpit (email) and clamav (AV) are not.
+- **Reason:** No phase verification in mock mode needs email or AV scanning. Phase 3 upload validation
+  uses magic-byte sniffing (`file-type`), not clamav.
+- **Reverse:** `docker compose up -d mailpit clamav` if a later step needs them.
+
+<!-- Append further D-NN below as you make autonomous choices during the build. -->

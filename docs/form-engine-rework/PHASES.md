@@ -1,0 +1,250 @@
+# PHASES.md — Form Engine Rework
+
+Numbered, ordered plan. **Do them in order.** Tick a box only after the work is done **and** that
+phase's **Verification** has actually run green (record the result in `PROGRESS.md`). Banned: ticking on
+"should pass". Each phase ends in a runnable verification.
+
+Risk flags: **Phase 1** and **Phase 2** are highest-risk (recursive contract correctness + recursive
+render/authoring). **Phase 3** is security-sensitive. Each has a documented fallback below.
+
+---
+
+## Phase 0 — Inputs & Environment (the ONLY phase where you may ask the user)
+
+**Goal:** Capture all open inputs in one question block, stand up local zero-cost infra, and establish a
+green baseline.
+
+Ask the user **exactly once**, as a single batched block. For any item the user does not answer, use
+the bracketed **default** and log it in `DECISIONS.md` — then proceed. Do **not** re-ask.
+
+- [x] Ask, in ONE block:  *(answered: AI=mock, infra=existing local docker, branch=feat/form-engine-rework, commits=per-step; locales=default; see DECISIONS D-16)*
+  1. **AI provider** — run in **mock** (zero-cost, no key) or wire a real key? [default: **mock**] → **mock**
+  2. **Infra** — use local `docker compose` services or point at existing remote infra? [default: **local docker compose**] → **existing local docker**
+  3. **Git branch** — confirm feature branch name. [default: **`feat/form-engine-rework`** off `dev`] → **feat/form-engine-rework**
+  4. **Locales** — which next-intl locales must new UI strings cover? [default: **follow existing locale set in the repo**] → **default**
+  5. **zn45 reference reachable?** — confirm `/home/abel/tutator-dev/zn45-libraries/.../zn45-forms-field.interface.ts` is readable; if not, the contract is built from the SPEC's §1.2/§9 model map alone. [default: **read it if present, else use SPEC**] → **readable ✓**
+  6. **Commit cadence** — commit per shippable step (recommended) or one commit per phase? [default: **per shippable step**] → **per shippable step**
+- [x] Create/checkout the feature branch.  *(feat/form-engine-rework off dev)*
+- [x] Copy the env: ensure root `.env` exists; merge in the keys from
+  `docs/form-engine-rework/env.formengine.example` (set `AI_MODE=mock`, `TURNSTILE_MODE=off`).  *(both keys added to root .env)*
+- [x] `docker compose up -d` (postgres, redis, minio, mailpit, clamav). Wait for healthy.  *(postgres/redis/minio healthy; mailpit/clamav deferred — D-19)*
+- [x] `pnpm install`.  *(lockfile up to date)*
+- [x] `pnpm --filter @ga10/web prisma generate` then `pnpm --filter @ga10/web run db:reset` (greenfield — destructive reset is allowed and expected here) and `pnpm --filter @ga10/web run db:seed`.  *(prisma:generate OK; db already migrated 93/93 → destructive reset SKIPPED, D-17)*
+- [x] Capture the **baseline**: run the current form-engine tests and typecheck and record pass/fail counts in `PROGRESS.md` (this is the "before" line the rework is measured against).  *(typecheck clean; shared 107✓; web 132✓/2 pre-existing fail)*
+
+**Verification (Phase 0):**
+```bash
+docker compose ps                      # all required services Up/healthy
+pnpm -r typecheck                       # baseline types
+pnpm --filter @ga10/shared test         # baseline shared tests
+pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine
+```
+Phase 0 passes when infra is up, install/db succeed, and the baseline test run completes (record the
+baseline numbers even if some pre-existing tests are red — the rework must not regress them further).
+
+---
+
+## Phase 1 — Contract & Convergence  ⚠️ HIGHEST RISK
+
+**Goal:** One recursive zn45-aligned `FormField` contract + one `lowerSchema`; publish writes runtime
+shape, resolver validates; one `<Ga10Form>` door; structured `showOn`; existing types remapped; e2e
+proves author→publish→resolve→render is identical to the manual path.
+
+- [ ] **Contract** — In `@ga10/shared`, define `FormField` as a recursive discriminated union keyed on
+  `type`: input fields extend `FieldBase` (`name`/`key`, `label`, `defaultValue`, `disabled`, `hidden`,
+  `showOn`, `validators`, layout class); structural nodes (`title`, `message`, `row`, `column`,
+  `accordion`, `tabs`, `wizard`) carry no value and nest via `fields: FormField[]`
+  (`columns[].fields` / `items[].fields` / `tabs[].fields` / `steps[].fields`). **Declare every ~35
+  zn45 type now** (renderers come later; undeclared-renderer types fall back to an
+  "unsupported (coming soon)" placeholder).
+- [ ] **Structured `showOn`** — JSON model: operator set (`eq/neq/gt/gte/lt/lte/empty/present/
+  startsWith/endsWith/contains`) + recursive AND/OR groups; reused for conditional `required`/`disabled`.
+  Replace the string DSL. Implement an **allowlisted evaluator (no `eval`)**.
+- [ ] **Validators & catalogs in the contract** — `BaseValidators` + per-field subset; model
+  async/cross-field shapes (execution deferred). Catalogs: inline / `catalogCode` / `customCatalog`;
+  model dependent/cascade fields.
+- [ ] **Recursive runtime Zod** — a Zod schema mirroring the union for resolver validation.
+- [ ] **`lowerSchema(elements, opts) → FormField[]`** in `@ga10/shared` — the single authoring→runtime
+  translator: `key`→`name`, hoist `required`, `catalogCode`→catalog ref, resolve default-language
+  labels (keep i18n payload), recurse into containers, lower expressions into structured `showOn`.
+  Pure, deterministic. Replace the client-only `leafToFormField`.
+- [ ] **Wire publish/resolve** — `package-builder` emits the recursive runtime `FormField[]`;
+  `publish.applyForm` stores it verbatim; `resolver.parseFields` validates against the runtime Zod and
+  **throws on mismatch** (fail at publish/resolve, never silently at render).
+- [ ] **`<Ga10Form>`** — single public component: `formId | schema` (XOR; dev-time error if both/neither),
+  `initialValues`, `onChange(values,{isValid,isDirty})` (live, undebounced, via `useWatch`),
+  `onSubmit(values)`, `appearance`, and imperative `ref` (`submit/reset/validate/getValues` via
+  `useImperativeHandle`). `formId` resolves via `useResolvedForm(id)` (TanStack Query, Suspense +
+  states). Keep `Ga10FormsRenderer` as the internal engine. Add prefill helpers (URL query + record).
+- [ ] **Per-form base theming** — `appearance = { accent, surface, radius, fontFamily }` as CSS vars on
+  a `.ga10-form-scope` wrapper; new nullable `form_definition.appearance` JSON column (Prisma
+  migration); edit in the editor `StyleTab`; manual path passes `appearance` directly.
+- [ ] **Remap existing ~22 input types** to `FieldBase`; add missing validation cases (e.g. required
+  `consent`/`rating`). Provide typed schema-authoring helpers + a short example/doc for the manual path.
+- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` as the proof; leave the renderer swap a
+  thin wrapper so others follow incrementally.
+
+**Verification (Phase 1):**
+```bash
+pnpm --filter @ga10/shared test       # lowerSchema (every type + container recursion + expr lowering) + showOn evaluator
+pnpm -r typecheck
+pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine
+pnpm --filter @ga10/web test:e2e -- form-engine-convergence   # author→publish→resolve→mount <Ga10Form formId>: asserts name/required/catalog/labels + showOn hides/validates
+```
+**Done when:** the recursive contract validates; publish→render is identical to the manual path for all
+existing types; `<Ga10Form>` has id/schema/onChange/onSubmit/appearance/ref + prefill; structured
+`showOn` enforces; the convergence e2e is green.
+
+**Fallback (risk):** If the full ~35-type union or the recursive Zod proves too large to land at once,
+ship the **input-field subset + the container node shells** first (every container *declared*, renderer
+may placeholder), get the convergence e2e green on that subset, then add remaining type variants. The
+**contract shape is the thing that must be right**; renderers are additive (log the staging in
+`DECISIONS.md`). If the recursive Zod blows the 5-attempt cap, validate one level eagerly + recurse
+lazily and document the limit.
+
+---
+
+## Phase 2 — Containers, Wizard & Repeatables  ⚠️ HIGH RISK
+
+**Goal:** Recursive rendering of the structural model + a real tree authoring UX.
+
+- [ ] **Layout containers (render):** `row`, `column`, `accordion` (collapsible, `multiple`/progress),
+  `tabs`, `title`, `message` — rendered recursively, honoring layout class strings. Value fields
+  register by `name` regardless of nesting depth.
+- [ ] **Wizard + steps:** stepper (orientation/style), gated navigation, per-step validation
+  (`validateOnNext`), back/jump navigation, optional summary step; `<Ga10Form>` exposes step state.
+- [ ] **Repeatables (`array` + `table`):** instantiate the inline `fields[]` row schema N times;
+  add/remove/sort rows, min/max, confirm-delete, numeration. Value shape = array of row objects;
+  validation recurses per row (recursive `buildResponseSchema`).
+- [ ] **Authoring UX:** `StructureTree` becomes a real tree (nest under containers/steps, collapse
+  groups); **DnD** reorder + drag-into-container; **multi-select bulk** delete/move/duplicate;
+  per-field duplicate/copy-config.
+- [ ] **Reference-aware key rename:** renaming a `name` rewrites every reference in other fields'
+  `showOn`/`constraint`/`calculate` and clears the unknown-ref badge.
+
+**Verification (Phase 2):**
+```bash
+pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine
+pnpm --filter @ga10/web test:e2e -- form-engine-structural   # nested containers + a wizard + an array all render & emit correct value shapes via <Ga10Form>
+pnpm -r typecheck
+```
+**Done when:** forms nest containers arbitrarily, can be multi-step, and contain repeatable
+array/table groups — authored in a tree editor with DnD/bulk and safe renames — rendering identically
+via `<Ga10Form>`.
+
+**Fallback (risk):** Authoring UX is the most fragile. If DnD/bulk/rename overrun the cap, ship
+**render** for containers/wizard/array first (the runtime is what convergence depends on) and land a
+**minimal** authoring path (add/remove/indent via buttons, no DnD) — log the deferral of DnD/bulk to a
+follow-up in `DECISIONS.md`. Wizard and repeatables may each ship in separate commits.
+
+---
+
+## Phase 3 — Security  ⚠️ SECURITY-SENSITIVE
+
+**Goal:** Close the exploitable gaps from the 2026-06-12 audit. Each fix ships with a test.
+
+- [ ] **pivot-view SQL injection:** enforce a field-key whitelist `^[a-z][a-z0-9_]*$` at the Zod layer;
+  quote identifiers; parameterize values with `Prisma.sql`. Add an adversarial-key test.
+- [ ] **`GET /amendments` authz:** add `enforce` (form scope) and move the query into `amend.service`.
+- [ ] **AI route rate-limiting:** per-user Redis limit mirroring `submit` + per-user daily token budget
+  in `ai.service` (works in `AI_MODE=mock` too — the limiter wraps the service, not the provider).
+- [ ] **Upload validation:** magic-byte check (`file-type`) before `storage.put`; constrain
+  `files/[fileId]` GET/DELETE to the `form-engine/uploads/` prefix + ownership.
+- [ ] **Turnstile fail-closed in prod** (`TURNSTILE_MODE`); **profile-configs** bounded shape (replace
+  `z.record(z.any())`).
+
+**Verification (Phase 3):**
+```bash
+pnpm --filter @ga10/web test -- src/server          # adversarial pivot keys, amendments authz, ai budget, upload magic-byte, profile-configs bound
+semgrep --config semgrep.yml apps/web/src/server     # no raw-key interpolation / executeRawUnsafe regressions
+pnpm -r typecheck
+```
+**Done when:** no raw key interpolation; amendments authorized; AI throttled + budgeted; uploads
+magic-byte + ownership scoped; turnstile fails closed in prod; profile-configs bounded — each with a
+passing test and a clean semgrep run on the touched server code.
+
+**Fallback (risk):** Never weaken a security fix to hit the cap. If a single fix is blocked, ship the
+others, leave the blocked route **denied-by-default** (fail closed) rather than partially fixed, and log
+the precise gap in `DECISIONS.md`.
+
+---
+
+## Phase 4 — Cleanup & Correctness
+
+**Goal:** Remove structural debt; make multi-writes transactional; UID to 32-bit.
+
+- [ ] **Delete dead code:** `scoring.service`(+test), `classify-operation`, `ui/MasterDetail`, client
+  `generateUid`, the no-op `dedup`/`promote` chains, duplicate Zod schemas + inline twins, one of the
+  two i18n label-editors. Verify with `knip`.
+- [ ] **Split god-files:** `CatalogPicker` (~945), `DocsModal` (~911); extract the CatalogPicker IIFE
+  from `FormEngineEditor`.
+- [ ] **Rebuild `responses/`** on TanStack Query (kill raw `fetch`, `refreshTick`, swallowed errors);
+  loading/error/empty states; types from `@ga10/shared`; fix the keyless `<>`.
+- [ ] **Perf/i18n:** `React.memo(FieldListRow)` + stable callbacks; route remaining hardcoded strings
+  through `useTranslations()`.
+- [ ] **Correctness:** transactions on multi-writes (`snapshotForm`, `restoreVersion`, `deleteCatalog`,
+  common-field propagation); invalidate redo stack on fresh edit; re-run cross-field in `amendResponse`;
+  migrate `form_field_value` on key rename; fix office-scoped overrides.
+- [ ] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum; transactional uniqueness for
+  in-JSON field/option uids; remove the `collectUsedUids` full-table scan.
+
+**Verification (Phase 4):**
+```bash
+pnpm knip                                            # dead code gone (no new unused exports)
+pnpm -r typecheck
+pnpm --filter @ga10/web test                          # incl. transaction + UID-uniqueness + responses tests
+biome check apps/web/src/components/form-engine apps/web/src/components/forms
+```
+**Done when:** dead code gone; touched files focused; `responses/` on the data layer; memoized rows;
+multi-writes transactional; correctness bugs fixed; UID 32-bit with enforced uniqueness.
+
+**Fallback (risk):** Low risk. If a god-file split is mechanically risky, prioritize the
+transaction/UID correctness items (they affect data integrity) and defer the cosmetic split with a log
+entry.
+
+---
+
+## Phase 5 — Data lifecycle & analytics
+
+**Goal:** Safe schema evolution, idempotent publish, analytics-lite, read-only response detail.
+
+- [ ] **Schema evolution:** handle add/remove/type-change vs existing responses via pinned
+  `form_response.schemaVersion` + forward-migration / read-time reconciliation (Prisma migration adds
+  the column).
+- [ ] **Idempotent publish:** bump `version`/snapshot only when package content actually changed
+  (content hash) — stop unbounded `form_definition_version` growth.
+- [ ] **Analytics-lite:** completion/abandonment rate + a simple trend on top of the (now-safe) pivot
+  views.
+- [ ] **Response detail (read-only):** per-response detail view folded into the Phase 4 `responses/`
+  rebuild; editing stays via the existing amendment flow.
+
+**Verification (Phase 5):**
+```bash
+pnpm --filter @ga10/web test -- src/server            # schema-evolution reconciliation + idempotent-publish (content-hash) + analytics
+pnpm --filter @ga10/web test -- src/components/form-engine   # response detail view
+pnpm -r typecheck
+```
+**Done when:** editing a published form is safe against old responses; re-publishing is idempotent;
+analytics shows completion/abandonment + trend; responses have a read-only detail view.
+
+**Fallback (risk):** If full forward-migration is too large, ship **read-time reconciliation only**
+(pin `schemaVersion`, reconcile on read) and defer write-migration; analytics may ship as counts-only
+without the trend. Log either deferral.
+
+---
+
+## Phase 6 — Final Verification (the gate)
+
+**Goal:** Prove every acceptance criterion in `REQUIREMENTS.md`.
+
+- [ ] Run `bash docs/form-engine-rework/verify.sh` and confirm it exits `0`.
+- [ ] Walk the manual checklist printed by the script (the few criteria not fully automatable) and
+  confirm each.
+- [ ] Record the final result and the criteria-by-criteria pass map in `PROGRESS.md`.
+
+**Verification (Phase 6):**
+```bash
+bash docs/form-engine-rework/verify.sh
+```
+**Done when:** the script exits `0`, every automated criterion passes, and the manual checklist is
+confirmed. This is the project's final gate (see AGENT.md §4 Definition of Done).
