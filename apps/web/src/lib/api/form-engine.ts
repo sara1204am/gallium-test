@@ -1152,6 +1152,113 @@ export async function getAICapabilities(): Promise<{
   return call('/api/ai/capabilities');
 }
 
+// ─── Responses (admin response browser) ──────────────────────────────────────────
+// The response/amendment/export result shapes live in `src/server/services/*`
+// (`ResponseRow`, the amendment row, `AmendResult`, the export result union). A
+// client module may not import from `src/server`, so they are mirrored here.
+// Keep in lockstep with the services.
+
+/** One row in the admin response browser — mirrors server `ResponseRow`. */
+export interface FormResponseRow {
+  id: string;
+  userEmail: string | null;
+  userName: string | null;
+  submittedAt: string;
+  status: string;
+  values: Record<string, unknown>;
+}
+
+/** GET /api/form-engine/workbench-forms/:formId/responses — paged response list. */
+export async function listFormResponses(
+  formId: string,
+  opts: { limit?: number; offset?: number } = {},
+): Promise<{ items: FormResponseRow[]; total: number }> {
+  const params = new URLSearchParams();
+  if (opts.limit != null) params.set('limit', String(opts.limit));
+  if (opts.offset != null) params.set('offset', String(opts.offset));
+  const qs = params.toString();
+  return call<{ items: FormResponseRow[]; total: number }>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/responses${qs ? `?${qs}` : ''}`,
+  );
+}
+
+/** A single amendment audit row — mirrors the server `form_response_amendment`. */
+export interface ResponseAmendment {
+  id: string;
+  version: number;
+  previousValues: Record<string, unknown>;
+  newValues: Record<string, unknown>;
+  changedFields: string[];
+  amendedBy: string;
+  reason: string | null;
+  amendedAt: string;
+}
+
+/** GET /api/form-engine/responses/:responseId/amendments — version-ordered (ASC). */
+export async function listResponseAmendments(
+  responseId: string,
+): Promise<{ amendments: ResponseAmendment[] }> {
+  return call<{ amendments: ResponseAmendment[] }>(
+    `/api/form-engine/responses/${encodeURIComponent(responseId)}/amendments`,
+  );
+}
+
+/** Result of a successful amendment — mirrors server `AmendResult`. */
+export interface AmendResult {
+  amendmentId: string;
+  version: number;
+  changedFields: string[];
+}
+
+/** POST /api/form-engine/responses/:responseId/amendments — create an amendment. */
+export async function createResponseAmendment(
+  responseId: string,
+  input: { newValues: Record<string, unknown>; reason?: string },
+): Promise<AmendResult> {
+  return call<AmendResult>(
+    `/api/form-engine/responses/${encodeURIComponent(responseId)}/amendments`,
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/** Result of `exportFormResponses` — sync (immediate count) or async (job id). */
+export type ExportResponsesResult =
+  | { sync: true; rowCount: number }
+  | { sync: false; jobId: string };
+
+/** Filters accepted by the response export. */
+export interface ExportResponsesFilters {
+  from?: string;
+  to?: string;
+  status?: 'submitted' | 'draft';
+}
+
+/** POST /api/form-engine/workbench-forms/:formId/responses/export — CSV/XLSX export. */
+export async function exportFormResponses(
+  formId: string,
+  input: { format: 'csv' | 'xlsx'; filters?: ExportResponsesFilters },
+): Promise<ExportResponsesResult> {
+  return call<ExportResponsesResult>(
+    `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/responses/export`,
+    { method: 'POST', body: JSON.stringify(input) },
+    { csrf: true },
+  );
+}
+
+/**
+ * GET /api/form-engine/export-jobs/:jobId/download — poll a queued export. While
+ * the job is still running the route does not yield a `downloadUrl`; the caller
+ * retries until one appears.
+ */
+export async function getExportJobDownload(
+  jobId: string,
+): Promise<{ downloadUrl: string | null }> {
+  return call<{ downloadUrl: string | null }>(
+    `/api/form-engine/export-jobs/${encodeURIComponent(jobId)}/download`,
+  );
+}
+
 // ─── Developer Kit export ───────────────────────────────────────────────────────
 
 /**

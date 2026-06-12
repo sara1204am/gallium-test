@@ -1,20 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+// Form Engine — ResponsesBrowser.
+//
+// Admin browser for a workbench form's submitted responses. Data is loaded via
+// TanStack Query (no raw `fetch`, no `refreshTick` re-render hack): amending a
+// response invalidates the amendment-timeline query so it refetches on its own.
+
+import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { ProgressSpinner } from 'primereact/progressspinner';
+import { Message } from 'primereact/message';
 import { ROLES, isSuperAdmin } from '@ga10/shared';
+import { listFormResponses } from '@/lib/api/form-engine';
+import { useSession } from '@/hooks/useSession';
 import { ExportButton } from './ExportButton';
 import { AmendButton } from './AmendButton';
 import { AmendmentTimeline } from './AmendmentTimeline';
-
-interface FormResponse {
-  id: string;
-  formDefinitionId?: string;
-  submittedAt: string;
-  status: string;
-  values?: Record<string, unknown>;
-  fields?: Array<{ name: string; type: string; label?: string }>;
-}
+import type { FormFieldMeta } from './AmendButton';
 
 export interface ResponsesBrowserProps {
   formId: string;
@@ -22,25 +25,20 @@ export interface ResponsesBrowserProps {
 
 export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
   const t = useTranslations('formEngine.responses');
-  const [responses, setResponses] = useState<FormResponse[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [refreshTick, setRefreshTick] = useState(0);
+  const { user } = useSession();
+  const roles = user?.roles ?? [];
+  const isAdmin = roles.includes(ROLES.ADMIN) || isSuperAdmin(roles);
 
-  useEffect(() => {
-    void fetch(`/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/responses`)
-      .then(r => r.ok ? r.json() as Promise<FormResponse[]> : [])
-      .then(data => setResponses(Array.isArray(data) ? data : []))
-      .catch(() => {/* silently ignore */});
+  const responsesQuery = useQuery({
+    queryKey: ['form-engine', 'responses', formId],
+    queryFn: () => listFormResponses(formId),
+  });
 
-    void fetch('/api/auth/me')
-      .then(r => r.ok ? r.json() as Promise<{ user: { roles: string[] } }> : null)
-      .then(data => {
-        if (!data?.user) return;
-        const roles: string[] = data.user.roles ?? [];
-        setIsAdmin(roles.includes(ROLES.ADMIN) || isSuperAdmin(roles));
-      })
-      .catch(() => {/* silently ignore */});
-  }, [formId]);
+  const rows = responsesQuery.data?.items ?? [];
+  // The list endpoint decorates rows with values only; field metadata is not
+  // surfaced here, so the amend dialog derives its inputs from the value keys.
+  const fieldsFromValues = (values: Record<string, unknown>): FormFieldMeta[] =>
+    Object.keys(values).map((name) => ({ name, type: 'text' }));
 
   return (
     <div className="fe-responses-browser">
@@ -48,7 +46,18 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
         <ExportButton formId={formId} />
       </div>
 
-      {responses.length === 0 ? (
+      {responsesQuery.isPending ? (
+        <div className="fe-responses-loading">
+          <ProgressSpinner style={{ width: 32, height: 32 }} />
+          <span className="ml-2 text-color-secondary">{t('loading')}</span>
+        </div>
+      ) : responsesQuery.isError ? (
+        <Message
+          severity="error"
+          text={t('loadError')}
+          className="w-full fe-responses-error"
+        />
+      ) : rows.length === 0 ? (
         <div className="fe-responses-empty">
           <p className="fe-responses-empty-title">{t('emptyTitle')}</p>
           <p className="fe-responses-empty-desc">{t('emptyDesc')}</p>
@@ -64,28 +73,27 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
             </tr>
           </thead>
           <tbody>
-            {responses.map((row) => (
-              <>
-                <tr key={row.id}>
+            {rows.map((row) => (
+              <Fragment key={row.id}>
+                <tr>
                   <td className="fe-mono">{row.id}</td>
                   <td>{new Date(row.submittedAt).toLocaleString()}</td>
                   <td>{row.status}</td>
                   <td>
                     <AmendButton
                       responseId={row.id}
-                      formFields={row.fields ?? []}
-                      currentValues={row.values ?? {}}
+                      formFields={fieldsFromValues(row.values)}
+                      currentValues={row.values}
                       isAdmin={isAdmin}
-                      onAmended={() => setRefreshTick(n => n + 1)}
                     />
                   </td>
                 </tr>
-                <tr key={`${row.id}-timeline`}>
+                <tr>
                   <td colSpan={4}>
-                    <AmendmentTimeline responseId={row.id} key={`${row.id}-${refreshTick}`} />
+                    <AmendmentTimeline responseId={row.id} />
                   </td>
                 </tr>
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>

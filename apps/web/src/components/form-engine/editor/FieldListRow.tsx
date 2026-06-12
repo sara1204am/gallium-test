@@ -8,6 +8,7 @@
 // this field is invalid, and the per-row actions Move up / Move down /
 // Duplicate / Delete. Selecting the row syncs the structure tree + detail pane.
 
+import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
@@ -45,7 +46,7 @@ export interface FieldListRowProps {
   onMove: (cid: string, direction: -1 | 1) => void;
 }
 
-export function FieldListRow({
+function FieldListRowComponent({
   row,
   index,
   total,
@@ -225,3 +226,8 @@ export function FieldListRow({
     </li>
   );
 }
+
+// Memoized so rows don't re-render on every parent (FieldList) render — only
+// when their own props change. Relies on FieldList passing stable callbacks
+// (props are forwarded as-is; `onToggleBulk` is a `useCallback`).
+export const FieldListRow = memo(FieldListRowComponent);

@@ -23,7 +23,6 @@ export interface AmendButtonProps {
   formFields: FormFieldMeta[];
   currentValues: Record<string, unknown>;
   isAdmin: boolean;
-  onAmended?: () => void;
 }
 
 export function AmendButton({
@@ -31,7 +30,6 @@ export function AmendButton({
   formFields,
   currentValues,
   isAdmin,
-  onAmended,
 }: AmendButtonProps) {
   const t = useTranslations('formEngine.amendments');
   const [dialogVisible, setDialogVisible] = useState(false);
@@ -65,10 +63,7 @@ export function AmendButton({
         responseId={responseId}
         formFields={formFields}
         currentValues={currentValues}
-        onSuccess={() => {
-          setDialogVisible(false);
-          onAmended?.();
-        }}
+        onSuccess={() => setDialogVisible(false)}
       />
     </>
   );

@@ -6755,6 +6755,8 @@
       "addSection": "Add section break",
       "sectionBreak": "Section break",
       "selectAField": "Select a field to edit its details.",
+      "collapse": "Collapse",
+      "expand": "Expand",
       "untitledField": "Untitled field",
       "untitledSection": "Untitled section",
       "topLevel": "Top level",
@@ -6811,7 +6813,9 @@
         "dataKey": "Key",
         "dataValue": "Value",
         "dataType": "Type",
-        "seedLabel": "seed"
+        "seedLabel": "seed",
+        "boolYes": "Yes",
+        "boolNo": "No"
       },
       "restore": "Restore",
       "backToLatest": "Back to latest",
@@ -7317,6 +7321,15 @@
       "catalogChange": "Change",
       "catalogOptionsCount": "{count, plural, =0 {No options} one {# option} other {# options}}",
       "catalogChip": "Catalog binding",
+      "profiles": {
+        "scopeUser": "User",
+        "scopeRole": "Role",
+        "scopeOffice": "Office",
+        "scopeIdRequired": "Scope is required.",
+        "unknownError": "Something went wrong.",
+        "confirmYes": "Yes",
+        "confirmNo": "No"
+      },
       "catalogPicker": {
         "title": "Field options source",
         "subtitle": "Choose where this field's options come from — a saved catalog or a new one created on the spot.",
@@ -7375,7 +7388,9 @@
       "id": "Response ID",
       "submittedAt": "Submitted",
       "status": "Status",
-      "respondent": "Respondent"
+      "respondent": "Respondent",
+      "loading": "Loading responses…",
+      "loadError": "Could not load responses. Please try again."
     },
     "export": {
       "button": "Export",
@@ -7411,7 +7426,12 @@
       "amendedAt": "on {date}",
       "offline": "Amendments require an internet connection",
       "noChanges": "No changes detected",
-      "success": "Amendment saved"
+      "success": "Amendment saved",
+      "loadError": "Could not load amendment history.",
+      "confirmYes": "Yes",
+      "fieldColumn": "Field",
+      "beforeColumn": "Before",
+      "afterColumn": "After"
     },
     "profiles": {
       "tab": "Profiles",

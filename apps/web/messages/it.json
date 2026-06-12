@@ -5676,6 +5676,13 @@
         "switchToVisual": "[TODO] Back to builder",
         "rawLabel": "[TODO] Raw expression",
         "rawHint": "[TODO] Use ${ref} variables and formula.js functions."
+      },
+      "bulk": {
+        "selectRow": "[TODO] Select {name}",
+        "selectedCount": "[TODO] {count, plural, one {# field selected} other {# fields selected}}",
+        "duplicate": "[TODO] Duplicate selected",
+        "delete": "[TODO] Delete selected",
+        "clear": "[TODO] Clear selection"
       }
     },
     "sample": {
@@ -5875,7 +5882,9 @@
       "id": "[TODO] Response ID",
       "submittedAt": "[TODO] Submitted",
       "status": "[TODO] Status",
-      "respondent": "[TODO] Respondent"
+      "respondent": "[TODO] Respondent",
+      "loading": "[TODO] Loading responses…",
+      "loadError": "[TODO] Could not load responses. Please try again."
     },
     "export": {
       "button": "[TODO] Export",
@@ -5911,7 +5920,12 @@
       "amendedAt": "il {date}",
       "offline": "Le modifiche richiedono una connessione a internet",
       "noChanges": "Nessuna modifica rilevata",
-      "success": "Modifica salvata"
+      "success": "Modifica salvata",
+      "loadError": "[TODO] Could not load amendment history.",
+      "confirmYes": "[TODO] Yes",
+      "fieldColumn": "[TODO] Field",
+      "beforeColumn": "[TODO] Before",
+      "afterColumn": "[TODO] After"
     },
     "profiles": {
       "tab": "Profili",

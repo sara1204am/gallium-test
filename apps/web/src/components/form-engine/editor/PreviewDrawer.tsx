@@ -345,7 +345,7 @@ function DataModeTable({
         )
         .map((f) => ({
           key: f.label || f.name,
-          value: formatValue(f, values[f.name], catalogs),
+          value: formatValue(f, values[f.name], catalogs, t),
           type: f.type,
         })),
     [fields, values, catalogs],
@@ -371,9 +371,10 @@ function formatValue(
   field: FormField,
   value: unknown,
   catalogs: PreviewCatalogs,
+  t: ReturnType<typeof useTranslations>,
 ): string {
   if (value == null || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('boolYes') : t('boolNo');
 
   const catalogCode = field.catalog?.catalog;
   const options =
