@@ -7761,6 +7761,11 @@
       "viewDocument": "Dokument anzeigen"
     },
     "copilot": {
+      "exampleTable": "Füge eine Tabelle ein",
+      "exampleLogo": "Verschiebe das Logo in die obere rechte Ecke",
+      "exampleChart": "Füge ein Diagramm unter der Tabelle hinzu",
+      "exampleTitles": "Zentriere die Titel und vergrößere sie",
+      "recentLabel": "Zuletzt",
       "placeholder": "Bitten Sie die KI, den Bericht zu bearbeiten… (z. B. den Titel größer machen)",
       "send": "Anwenden",
       "applied": "{count} Änderung(en) angewendet",

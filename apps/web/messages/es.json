@@ -9490,6 +9490,11 @@
       "viewDocument": "Ver documento"
     },
     "copilot": {
+      "exampleTable": "Inserta una tabla",
+      "exampleLogo": "Mueve el logo a la esquina superior derecha",
+      "exampleChart": "Agrega un gráfico debajo de la tabla",
+      "exampleTitles": "Centra los títulos y aumenta su tamaño",
+      "recentLabel": "Recientes",
       "placeholder": "Pedile a la IA que edite el reporte… (p. ej. agrandá el título)",
       "send": "Aplicar",
       "applied": "{count} cambio(s) aplicado(s)",

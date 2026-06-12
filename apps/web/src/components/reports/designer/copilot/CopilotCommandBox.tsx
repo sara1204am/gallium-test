@@ -1,5 +1,5 @@
 'use client';
-import { type ChangeEvent, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
@@ -21,6 +21,29 @@ interface CopilotResponse {
   skipped: Array<{ op: string; id?: string; reason: string }>;
 }
 
+// Recent copilot prompts are remembered PER-BROWSER (localStorage) — nothing is
+// persisted server-side. Most-recent first, deduped, capped.
+const HISTORY_KEY = 'ga10:reports:copilot:history';
+const HISTORY_MAX = 6;
+function loadHistory(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(HISTORY_KEY) ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function saveHistory(cmd: string): string[] {
+  const next = [cmd, ...loadHistory().filter((c) => c !== cmd)].slice(0, HISTORY_MAX);
+  try {
+    window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* quota exceeded / private mode — recents are best-effort */
+  }
+  return next;
+}
+
 // Natural-language canvas copilot: the user types a command, the endpoint returns
 // edit operations applied over the CURRENT canvas (untouched elements preserved),
 // and we swap the result in via REPLACE_CANVAS (which is undoable).
@@ -31,6 +54,10 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
   const [command, setCommand] = useState('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'none' | 'error'; text: string } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [history, setHistory] = useState<string[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  useEffect(() => { setHistory(loadHistory()); }, []);
 
   const di = useDocumentImport();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -67,6 +94,7 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
   async function run() {
     const cmd = command.trim();
     if (!cmd || loading) return;
+    setHistory(saveHistory(cmd));
     setLoading(true);
     setFeedback(null);
     try {
@@ -107,7 +135,26 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)', flexShrink: 0 }}>
         <i className="pi pi-sparkles" style={{ color: 'var(--color-primary)', fontSize: 14 }} />
+        {/* History toggle — next to the copilot icon. Click shows recents, click
+            again hides. Disabled until there's at least one recent prompt. */}
+        <button
+          type="button"
+          onClick={() => setShowHistory((v) => !v)}
+          disabled={history.length === 0}
+          title={t('recentLabel')}
+          aria-label={t('recentLabel')}
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 26, height: 26, flexShrink: 0, border: 'none', borderRadius: 6,
+            cursor: history.length ? 'pointer' : 'default',
+            background: showHistory ? 'var(--color-surface-2, #f9fafb)' : 'transparent',
+            color: history.length ? (showHistory ? 'var(--color-primary)' : 'var(--color-muted)') : 'var(--color-faint)',
+          }}
+        >
+          <i className="pi pi-history" style={{ fontSize: 14 }} />
+        </button>
         <input
+          ref={inputRef}
           type="text"
           value={command}
           onChange={(e) => setCommand(e.target.value)}
@@ -136,6 +183,29 @@ export function CopilotCommandBox({ canvasState, onApply }: Props) {
           onClick={() => void run()}
         />
       </div>
+      {/* Recent commands (localStorage) — toggled by the history icon. One click
+          drops a recent prompt back into the input and closes the list. */}
+      {showHistory && history.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, padding: '6px 10px', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)' }}>
+          {history.map((s) => (
+            <button
+              key={s}
+              type="button"
+              title={s}
+              onClick={() => { setCommand(s); setShowHistory(false); inputRef.current?.focus(); }}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                fontSize: 11, padding: '3px 9px', borderRadius: 99, cursor: 'pointer',
+                border: '1px solid var(--color-border)', background: 'var(--color-surface-2, #f9fafb)',
+                color: 'var(--color-fg)', whiteSpace: 'nowrap', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis',
+              }}
+            >
+              <i className="pi pi-history" style={{ fontSize: 10, color: 'var(--color-muted)' }} />
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
       {attached && di.status !== 'idle' && di.status !== 'error' && (
         <AttachmentChip
           fileName={attached.name}

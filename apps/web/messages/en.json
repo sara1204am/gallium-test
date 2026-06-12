@@ -9270,6 +9270,11 @@
       "viewDocument": "View document"
     },
     "copilot": {
+      "exampleTable": "Insert a table",
+      "exampleLogo": "Move the logo to the top-right corner",
+      "exampleChart": "Add a chart below the table",
+      "exampleTitles": "Center the titles and make them bigger",
+      "recentLabel": "Recent",
       "placeholder": "Ask the AI to edit the report… (e.g. make the title bigger)",
       "send": "Apply",
       "applied": "{count} change(s) applied",

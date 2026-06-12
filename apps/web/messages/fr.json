@@ -7761,6 +7761,11 @@
       "viewDocument": "Voir le document"
     },
     "copilot": {
+      "exampleTable": "Insère un tableau",
+      "exampleLogo": "Déplace le logo dans le coin supérieur droit",
+      "exampleChart": "Ajoute un graphique sous le tableau",
+      "exampleTitles": "Centre les titres et agrandis-les",
+      "recentLabel": "Récents",
       "placeholder": "Demandez à l'IA de modifier le rapport… (p. ex. agrandir le titre)",
       "send": "Appliquer",
       "applied": "{count} modification(s) appliquée(s)",

@@ -38,15 +38,11 @@ export function MarketplaceCard({ item, onImport }: Props) {
   const handleImport = async () => {
     setImporting(true);
     try {
-      const result = await onImport(item.id);
-      // BL-06: templates with internal/SQL/relative datasources need
-      // reconfiguration — drop the user into the designer to set them up
-      // instead of the templates list.
-      if (result?.requiresDatasourceSetup) {
-        router.push(`/reports/designer/${result.id}?setup=datasources`);
-      } else {
-        router.push('/reports/templates');
-      }
+      await onImport(item.id);
+      // After import, always land on the templates list (the imported copy is the
+      // user's now). Templates that still need datasource reconfiguration (BL-06,
+      // e.g. internal/SQL sources) are opened from the list in the designer.
+      router.push('/reports/templates');
       // Invalidate the Router Cache so the freshly imported "<name> (copy)" draft
       // is actually listed — without this the destination shows a stale render and
       // the import looks like it "disappeared".

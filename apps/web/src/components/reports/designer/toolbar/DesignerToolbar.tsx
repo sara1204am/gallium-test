@@ -1,6 +1,6 @@
 'use client';
 import React from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
@@ -250,7 +250,6 @@ export function DesignerToolbar({
   datasources,
 }: DesignerToolbarProps) {
   const tt = useTranslations('reports.designer.toolbar');
-  const router = useRouter();
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
@@ -309,14 +308,14 @@ export function DesignerToolbar({
 
         {/* Document identity: back + name + version + save status (no pill) */}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          <button
-            type="button"
-            onClick={() => router.push('/reports/templates')}
+          <Link
+            href="/reports/templates"
+            prefetch
             title="Volver a plantillas"
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               width: 28, height: 28, flexShrink: 0,
-              border: 'none', borderRadius: 6, cursor: 'pointer',
+              border: 'none', borderRadius: 6, cursor: 'pointer', textDecoration: 'none',
               background: 'transparent', color: 'var(--color-text-secondary)',
               transition: 'background 0.13s, color 0.13s',
             }}
@@ -324,7 +323,7 @@ export function DesignerToolbar({
             onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--color-text-secondary)'; }}
           >
             <i className="pi pi-arrow-left" style={{ fontSize: 13 }} />
-          </button>
+          </Link>
 
           <span style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--color-text-primary)', flexShrink: 0, maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {templateName}

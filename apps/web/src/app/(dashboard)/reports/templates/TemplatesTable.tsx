@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { DataTable, type DataTableFilterMeta } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Tag } from 'primereact/tag';
@@ -15,10 +16,10 @@ import { GenerateReportDialog } from '@/components/reports/viewer/GenerateReport
 import { TemplateActivityDialog } from '@/components/reports/viewer/TemplateActivityDialog';
 import { ReportsTableShell } from '@/components/reports/ReportsTableShell';
 import { EmptyState } from '@/components/portal/ui/EmptyState';
-import NewTemplateButton from './NewTemplateButton';
-import { LayoutThumbnail } from '@/components/reports/designer/presets/LayoutThumbnail';
+import { LazyTemplateThumbnail } from '@/components/reports/LazyTemplateThumbnail';
 import { formatTemplateVersion } from '@/components/reports/format-version';
-import type { CanvasElement } from '@ga10/shared';
+
+const WizardModal = dynamic(() => import('@/components/reports/wizard/WizardModal'), { ssr: false });
 
 type LifecycleStatus = 'draft' | 'in_review' | 'published' | 'deprecated';
 type LifecycleAction = 'submit_review' | 'approve' | 'reject' | 'deprecate' | 'restore';
@@ -35,8 +36,6 @@ interface TemplateRow {
   versions: { id: string }[];
   // BL-05: true when this imported copy's marketplace source has changed.
   updateAvailable?: boolean;
-  // Slim page-0 elements for the list thumbnail (#4 / 1B).
-  thumbnail?: CanvasElement[];
 }
 
 interface Props {
@@ -50,6 +49,11 @@ const STATUS_META: Record<LifecycleStatus, { severity: 'warning' | 'info' | 'suc
   published: { severity: 'success', key: 'published', icon: 'pi pi-check-circle' },
   deprecated: { severity: 'danger', key: 'deprecated', icon: 'pi pi-ban' },
 };
+
+// Own confirm group so confirmDialog() targets ONLY this scoped <ConfirmDialog>,
+// not the bare app-wide ones (e.g. the BugReporter panel) — otherwise the
+// unscoped call renders in every mounted instance and shows two dialogs.
+const TEMPLATES_CONFIRM_GROUP = 'reports-templates-confirm';
 
 function readCsrf(): string | undefined {
   return document.cookie
@@ -70,6 +74,8 @@ export default function TemplatesTable({ templates }: Props) {
   const [genFor, setGenFor] = useState<TemplateRow | null>(null);
   // Template whose generation/signature activity log is open.
   const [activityFor, setActivityFor] = useState<TemplateRow | null>(null);
+  // Create-report wizard (same modal as the hub's "Create report").
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -159,6 +165,7 @@ export default function TemplatesTable({ templates }: Props) {
     }
     // Sync is destructive to local edits → confirm first (D6).
     confirmDialog({
+      group: TEMPLATES_CONFIRM_GROUP,
       message: t('syncConfirm'),
       header: t('sync'),
       icon: 'pi pi-exclamation-triangle',
@@ -170,6 +177,7 @@ export default function TemplatesTable({ templates }: Props) {
 
   function handleDelete(tmpl: TemplateRow) {
     confirmDialog({
+      group: TEMPLATES_CONFIRM_GROUP,
       message: t('deleteConfirm', { name: tmpl.name }),
       header: t('deleteHeader'),
       icon: 'pi pi-exclamation-triangle',
@@ -204,7 +212,7 @@ export default function TemplatesTable({ templates }: Props) {
         className="shrink-0 overflow-hidden rounded border border-[var(--color-border)]"
         style={{ width: 30, lineHeight: 0 }}
       >
-        <LayoutThumbnail elements={tmpl.thumbnail ?? []} width={30} />
+        <LazyTemplateThumbnail templateId={tmpl.id} width={30} />
       </span>
       <span>{tmpl.name}</span>
     </div>
@@ -420,7 +428,8 @@ export default function TemplatesTable({ templates }: Props) {
 
   return (
     <>
-      <ConfirmDialog />
+      <ConfirmDialog group={TEMPLATES_CONFIRM_GROUP} pt={{ root: { className: 'g-confirm' } }} />
+      <WizardModal open={wizardOpen} onClose={() => setWizardOpen(false)} />
       {genFor && (
         <GenerateReportDialog
           templateId={genFor.id}
@@ -443,12 +452,7 @@ export default function TemplatesTable({ templates }: Props) {
           title={t('emptyTitle')}
           desc={t('emptyDesc')}
           action={
-            <div className="flex items-center justify-center gap-2">
-              <NewTemplateButton />
-              <Link href="/reports">
-                <Button label={t('emptyWizard')} icon="pi pi-compass" outlined />
-              </Link>
-            </div>
+            <Button label={t('emptyWizard')} icon="pi pi-compass" onClick={() => setWizardOpen(true)} />
           }
         />
       ) : (
