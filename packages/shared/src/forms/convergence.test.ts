@@ -81,7 +81,12 @@ describe('convergence: admin-authored lowers to the manual runtime shape', () =>
   });
 
   it('carries the stable uid through lowering (rename-diff still works post-convergence)', () => {
-    expect(lowered.map((f) => f.uid)).toEqual([undefined, 'aaaa0001', 'aaaa0002', 'aaaa0003']);
+    expect(lowered.map((f) => (f as { uid?: string }).uid)).toEqual([
+      undefined,
+      'aaaa0001',
+      'aaaa0002',
+      'aaaa0003',
+    ]);
   });
 });
 
@@ -100,7 +105,9 @@ describe('convergence: structured showOn survives lowering and the runtime Zod',
 
     const lowered = lowerSchema(elements);
     expect(() => formNodeArraySchema.parse(lowered)).not.toThrow();
-    const petName = lowered.find((f) => f.name === 'petName');
+    const petName = lowered.find((f) => (f as { name?: string }).name === 'petName') as
+      | { showOn?: unknown }
+      | undefined;
     expect(petName?.showOn).toEqual({
       condition: { field: 'hasPet', operator: 'eq', value: true },
     });

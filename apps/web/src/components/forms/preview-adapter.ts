@@ -13,8 +13,8 @@
 
 import {
   lowerSchema,
-  type FieldElement,
-  type FormField,
+  type FormElement,
+  type FormNode,
   type LowerSchemaOptions,
 } from '@ga10/shared';
 import type { CatalogOption } from './types';
@@ -23,17 +23,18 @@ import type { CatalogOption } from './types';
 export type PreviewCatalogs = Record<string, CatalogOption[]>;
 
 /**
- * Convert the editor's working elements to renderer `FormField[]` for preview.
- * Accepts either raw `FieldElement[]` or the editor's `{ element }` row wrappers.
- * Section sentinels become display-only `section` heading fields.
+ * Convert the editor's working elements to the renderer `FormNode[]` for preview.
+ * Accepts raw `FormElement[]` (leaves, sections, recursive containers) or the
+ * editor's `{ element }` row wrappers. Section sentinels become display-only
+ * `section` heading fields; containers recurse.
  *
  * Thin wrapper over `@ga10/shared`'s `lowerSchema` so the client preview and the
  * server publish share one lowering implementation.
  */
 export function toRenderFields(
-  elements: ReadonlyArray<FieldElement | { element: FieldElement }>,
+  elements: ReadonlyArray<FormElement | { element: FormElement }>,
   catalogs: PreviewCatalogs = {},
-): FormField[] {
+): FormNode[] {
   const opts: LowerSchemaOptions = { catalogs };
   return lowerSchema(elements, opts);
 }

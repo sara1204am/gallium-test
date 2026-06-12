@@ -15,11 +15,15 @@
 // Imports nothing from the client (`src/lib`) or server (`src/server`) side.
 
 import {
+  isAuthoringContainer,
   isLeafField,
+  type AuthoringContainer,
   type FieldElement,
+  type FormElement,
   type LeafField,
 } from '../types/form-engine';
 import type { FieldType, FormField, FormFieldOption } from '../types/forms';
+import type { FormNode } from './nodes';
 
 /** Authoring field type → runtime renderer field type. All 14 authoring types map. */
 const TYPE_MAP: Record<string, FieldType> = {
@@ -54,11 +58,11 @@ export interface LowerSchemaOptions {
   defaultLocale?: string;
 }
 
-/** An editor row wrapper `{ element }` OR a raw `FieldElement`. */
-type LowerInput = FieldElement | { element: FieldElement };
+/** An editor row wrapper `{ element }` OR a raw `FormElement`. */
+type LowerInput = FormElement | { element: FormElement };
 
-function unwrap(entry: LowerInput): FieldElement {
-  return 'element' in entry ? entry.element : entry;
+function unwrap(entry: LowerInput): FormElement {
+  return 'element' in entry ? (entry.element as FormElement) : entry;
 }
 
 /** Resolve the best literal label for a field (default-locale translation wins). */
@@ -132,23 +136,62 @@ export function lowerLeaf(field: LeafField, opts: LowerSchemaOptions = {}): Form
   return out;
 }
 
+/** Lower an authoring layout container to its runtime container node (recursive). */
+function lowerContainer(node: AuthoringContainer, opts: LowerSchemaOptions): FormNode {
+  switch (node.type) {
+    case 'row':
+      return {
+        type: 'row',
+        fields: lowerSchema(node.fields, opts),
+        ...(node.className ? { className: node.className } : {}),
+      };
+    case 'column':
+      return {
+        type: 'column',
+        columns: node.columns.map((c) => ({
+          fields: lowerSchema(c.fields, opts),
+          ...(c.className ? { className: c.className } : {}),
+        })),
+        ...(node.className ? { className: node.className } : {}),
+      };
+    case 'accordion':
+      return {
+        type: 'accordion',
+        items: node.items.map((i) => ({ header: i.header, fields: lowerSchema(i.fields, opts) })),
+        ...(node.multiple ? { multiple: true } : {}),
+      };
+    case 'tabs':
+      return {
+        type: 'tabs',
+        tabs: node.tabs.map((t) => ({ key: t.key, header: t.header, fields: lowerSchema(t.fields, opts) })),
+      };
+    case 'wizard':
+      return {
+        type: 'wizard',
+        steps: node.steps.map((s) => ({ key: s.key, label: s.label, fields: lowerSchema(s.fields, opts) })),
+        ...(node.validateOnNext ? { validateOnNext: true } : {}),
+      };
+  }
+}
+
 /**
- * Lower a whole authoring `schema[]` (leaves + section sentinels, optionally
- * wrapped in editor `{ element }` rows) to the runtime `FormField[]`.
- *
- * Section sentinels become display-only `section` heading fields. The function
- * is structured to recurse into authoring container nodes when they exist
- * (Phase 2 adds container authoring); today's authoring is flat so the recursion
- * branch is a forward seam.
+ * Lower a whole authoring `schema[]` (leaves, section sentinels, and recursive
+ * layout containers, optionally wrapped in editor `{ element }` rows) to the
+ * runtime `FormNode[]`. Section sentinels become display-only `section` heading
+ * fields; containers recurse into their child slots. Pure & deterministic.
  */
 export function lowerSchema(
   elements: ReadonlyArray<LowerInput>,
   opts: LowerSchemaOptions = {},
-): FormField[] {
-  const out: FormField[] = [];
+): FormNode[] {
+  const out: FormNode[] = [];
   let sectionIdx = 0;
   for (const entry of elements) {
     const el = unwrap(entry);
+    if (isAuthoringContainer(el)) {
+      out.push(lowerContainer(el, opts));
+      continue;
+    }
     if (!isLeafField(el)) {
       out.push({ name: `__section_${sectionIdx++}`, type: 'section', label: el.text });
       continue;

@@ -67,7 +67,7 @@ describe('preview-adapter — toRenderFields', () => {
         ],
       },
     ]);
-    expect(out[0]?.options).toEqual([{ value: 'r', label: 'Red' }]);
+    expect((out[0] as { options?: unknown }).options).toEqual([{ value: 'r', label: 'Red' }]);
   });
 
   it('resolves catalog-backed options from the provided catalog map', () => {
@@ -75,8 +75,8 @@ describe('preview-adapter — toRenderFields', () => {
       [{ type: 'select', key: 'city', catalogCode: 'cities' }],
       { cities: [{ code: 'NYC', label: 'New York' }] },
     );
-    expect(out[0]?.options).toEqual([{ value: 'NYC', label: 'New York' }]);
-    expect(out[0]?.catalog).toEqual({ catalog: 'cities' });
+    expect((out[0] as { options?: unknown }).options).toEqual([{ value: 'NYC', label: 'New York' }]);
+    expect((out[0] as { catalog?: unknown }).catalog).toEqual({ catalog: 'cities' });
   });
 
   it('accepts editor row wrappers ({ element })', () => {

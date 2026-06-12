@@ -95,18 +95,64 @@ describe('lowerSchema — whole schema', () => {
     expect(out).toHaveLength(3);
     const [section, name, age] = out;
     expect(section).toMatchObject({ type: 'section', label: 'Personal' });
-    expect(section?.name).toMatch(/^__section_/);
+    expect((section as { name?: string })?.name).toMatch(/^__section_/);
     expect(name).toMatchObject({ name: 'name', type: 'text', label: 'Name' });
     expect(age).toMatchObject({ name: 'age', type: 'number' });
   });
 
   it('accepts editor { element } row wrappers', () => {
     const out = lowerSchema([{ element: leaf({ key: 'x' }) }]);
-    expect(out[0]?.name).toBe('x');
+    expect((out[0] as { name?: string })?.name).toBe('x');
   });
 
   it('is deterministic — same input, same output', () => {
     const elements: FieldElement[] = [leaf({ key: 'a' }), leaf({ key: 'b' })];
     expect(lowerSchema(elements)).toEqual(lowerSchema(elements));
+  });
+});
+
+describe('lowerSchema — authoring containers recurse (R11)', () => {
+  it('lowers a row container with nested leaves', () => {
+    const out = lowerSchema([
+      { type: 'row', fields: [leaf({ key: 'a' }), leaf({ key: 'b' })] },
+    ] as never);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      type: 'row',
+      fields: [{ name: 'a', type: 'text' }, { name: 'b', type: 'text' }],
+    });
+  });
+
+  it('lowers a wizard with steps of nested leaves', () => {
+    const out = lowerSchema([
+      {
+        type: 'wizard',
+        validateOnNext: true,
+        steps: [
+          { key: 's1', label: 'One', fields: [leaf({ key: 'a' })] },
+          { key: 's2', label: 'Two', fields: [leaf({ key: 'b', type: 'number' })] },
+        ],
+      },
+    ] as never);
+    const wiz = out[0] as { type: string; validateOnNext?: boolean; steps: Array<{ fields: unknown[] }> };
+    expect(wiz.type).toBe('wizard');
+    expect(wiz.validateOnNext).toBe(true);
+    expect(wiz.steps[0]?.fields[0]).toMatchObject({ name: 'a', type: 'text' });
+    expect(wiz.steps[1]?.fields[0]).toMatchObject({ name: 'b', type: 'number' });
+  });
+
+  it('lowers nested containers (tabs > row > leaf)', () => {
+    const out = lowerSchema([
+      {
+        type: 'tabs',
+        tabs: [
+          { key: 't1', header: 'T1', fields: [{ type: 'row', fields: [leaf({ key: 'deep' })] }] },
+        ],
+      },
+    ] as never);
+    const tabs = out[0] as { type: string; tabs: Array<{ fields: Array<{ type: string; fields: unknown[] }> }> };
+    expect(tabs.type).toBe('tabs');
+    expect(tabs.tabs[0]?.fields[0]?.type).toBe('row');
+    expect(tabs.tabs[0]?.fields[0]?.fields[0]).toMatchObject({ name: 'deep' });
   });
 });

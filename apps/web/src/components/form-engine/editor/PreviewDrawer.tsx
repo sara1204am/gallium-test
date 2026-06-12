@@ -32,7 +32,7 @@ import {
   toRenderFields,
   type PreviewCatalogs,
 } from '@/components/forms';
-import type { FieldElement, FormField } from '@ga10/shared';
+import { walkLeafFields, type FieldElement, type FormField, type FormNode } from '@ga10/shared';
 import { generateSampleValues, type SampleValues } from './preview-samples';
 
 export interface PreviewDrawerProps {
@@ -71,7 +71,8 @@ export function PreviewDrawer({
   );
 
   const sampleValues = useMemo(
-    () => generateSampleValues(fields, seed),
+    // Sample values key by leaf-field name; containers carry no value.
+    () => generateSampleValues(walkLeafFields(fields), seed),
     [fields, seed],
   );
 
@@ -148,9 +149,10 @@ export function PreviewDrawer({
 // header + mode switcher + content are identical in both shells.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// (PreviewBody) fields is the runtime node tree; leaves are derived where needed.
 interface PreviewBodyProps {
   schema: FieldElement[];
-  fields: FormField[];
+  fields: FormNode[];
   values: SampleValues;
   catalogs: PreviewCatalogs;
   mode: PreviewMode;
@@ -286,7 +288,7 @@ function PreviewBody({
             <code>{JSON.stringify({ schema, values }, null, 2)}</code>
           </pre>
         ) : mode === 'data' ? (
-          <DataModeTable fields={fields} values={values} catalogs={catalogs} />
+          <DataModeTable fields={walkLeafFields(fields)} values={values} catalogs={catalogs} />
         ) : (
           <div
             className="fe-ed-preview-viewport"
