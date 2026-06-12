@@ -26,6 +26,13 @@ export interface AnalyticsPayload {
     max: number | null;
     median: number | null;
   }>;
+  // REQ-19 Phase 5: completion vs abandonment ratios (rounded to 4 decimals).
+  rates: {
+    completionRate: number;
+    abandonmentRate: number;
+  };
+  // REQ-19 Phase 5: submissions per day over the last 30 days, ascending.
+  trend: Array<{ date: string; submitted: number }>;
 }
 
 export async function getFormAnalytics(
@@ -109,5 +116,45 @@ export async function getFormAnalytics(
     median: row.median !== null ? Number(row.median) : null,
   }));
 
-  return { formId, totals, perField, numerics };
+  // REQ-19 Phase 5: completion / abandonment ratios. Guard against div-by-zero
+  // and round to 4 decimals to keep the payload stable across re-aggregations.
+  const rates = {
+    completionRate: totals.all === 0 ? 0 : round4(totals.submitted / totals.all),
+    abandonmentRate: totals.all === 0 ? 0 : round4(totals.drafts / totals.all),
+  };
+
+  // REQ-19 Phase 5: submitted responses per day for the trailing 30 days,
+  // ascending by date. Parameterised tagged template — never string-concat.
+  const trendRows = await ctx.prisma.$queryRaw<
+    Array<{ day: Date; submitted: bigint }>
+  >`
+    SELECT
+      date_trunc('day', submitted_at) AS day,
+      COUNT(*) AS submitted
+    FROM form_response
+    WHERE form_definition_id = ${formId}
+      AND status = 'submitted'
+      AND submitted_at >= NOW() - INTERVAL '30 days'
+    GROUP BY date_trunc('day', submitted_at)
+    ORDER BY day ASC
+  `;
+
+  const trend = trendRows.map(row => ({
+    date: toIsoDate(row.day),
+    submitted: Number(row.submitted),
+  }));
+
+  return { formId, totals, perField, numerics, rates, trend };
+}
+
+// Round to 4 decimal places, avoiding float drift (e.g. 0.33335 → 0.3334).
+function round4(n: number): number {
+  return Math.round(n * 1e4) / 1e4;
+}
+
+// Render a UTC date as YYYY-MM-DD. `date_trunc('day', …)` returns midnight, so
+// the date portion of the ISO string is the grouping key.
+function toIsoDate(value: Date | string): string {
+  const d = value instanceof Date ? value : new Date(value);
+  return d.toISOString().slice(0, 10);
 }
