@@ -168,9 +168,9 @@ the precise gap in `DECISIONS.md`.
 
 - [~] **Delete dead code:** DONE for `scoring.service`(+test), `classify-operation`, `ui/MasterDetail` (verified unused, barrels + AGENTS scrubbed — D-30). Remaining DEFERRED: client `generateUid`, no-op `dedup`/`promote`, duplicate Zod twins, second i18n label-editor. (`knip` not installed in this env.)
 - [x] **Split god-files:** DONE — `CatalogPicker` 945→136 (→`editor/catalog-picker/`), `DocsModal` 911→61 (→`shell/docs-modal/`), behavior-identical, tests green (D-30). (FormEngineEditor IIFE extraction DEFERRED.)
-- [ ] **Rebuild `responses/`** on TanStack Query — DEFERRED (D-27).
-- [ ] **Perf/i18n:** `React.memo(FieldListRow)` + translate remaining strings — DEFERRED (D-27).
-- [~] **Correctness:** transactions on multi-writes — DONE for `snapshotForm`/`restoreVersion`/`deleteCatalog` (wrapped callers in `$transaction`, R13). Remaining DEFERRED (D-27): redo-stack invalidation, cross-field re-run in `amendResponse`, `form_field_value` key-rename migration, office-scoped overrides.
+- [x] **Rebuild `responses/`** on TanStack Query — DONE (D-31) — useQuery/useMutation + invalidation, loading/error/empty states, keyless `<>` fixed, types from client DTOs; fixed a real `{items,total}` mis-read; +test.
+- [x] **Perf/i18n:** `React.memo(FieldListRow)` + translate remaining strings — DONE (D-31) — memoized (parent callbacks already stable); 11 strings → `useTranslations`, locales synced.
+- [~] **Correctness:** transactions on multi-writes DONE (R13); **cross-field re-run in `amendResponse` DONE** (D-31, +tests). Remaining DEFERRED (D-27/D-31): `form_field_value` key-rename migration (only correct site is publish's `migrateInstanceRename` — precise SQL documented in D-31); redo-stack invalidation (undo/redo is server-authoritative → likely N/A); office-overrides (investigated, no bug).
 - [x] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum  *(DONE — `uid.ts`, 20 tests)*; transactional uniqueness for
   in-JSON field/option uids + `collectUsedUids` scan removal DEFERRED (D-27).
 

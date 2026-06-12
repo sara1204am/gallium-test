@@ -286,4 +286,21 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
 - **Reverse:** `git revert` the cleanup commit; the split is mechanical and the deleted modules had no
   consumers.
 
+### D-31 — Phase 4 round 2: responses rebuild + cross-field + perf/i18n (3 subagents, orchestrator-verified)
+- **Decision:** (A) `responses/` migrated to TanStack Query (useQuery/useMutation + invalidation,
+  loading/error/empty, keyless `<>` fixed; fixed a real bug where the `{items,total}` list response was
+  read as a bare array; added client DTOs + a ResponsesBrowser test). (B) `amendResponse` now re-runs
+  cross-field validation (reads `__crossField`, `evaluateCrossField`, throws `ValidationError`) +2
+  tests. (C) `React.memo(FieldListRow)` (parent callbacks already stable) + 11 hardcoded strings →
+  `useTranslations` (locales synced via `i18n:sync`).
+- **form_field_value key-rename migration — DEFERRED with exact fix:** the only correct site is
+  `publish.service.migrateInstanceRename`; after the two existing `form_response` JSONB statements add a
+  parameterized `UPDATE form_field_value SET field_key = ${newKey} WHERE form_id = ${formDefinitionId}
+  AND field_key = ${oldKey}` (delete-stale-newKey rows first for incoming-wins parity). + a
+  publish.service.test case.
+- **Reason:** Three disjoint trees (responses/ · server/services · editor/) → parallelizable.
+  Re-verified by orchestrator: responses 4 + server 118 + editor 83 tests pass; en.json + all 6 locales
+  valid (no lost write from the concurrent en.json edit + i18n:sync); typecheck + biome clean; gate 9/0.
+- **Reverse:** revert the two round-2 commits; each piece is independent.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->
