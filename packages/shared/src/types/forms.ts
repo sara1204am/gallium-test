@@ -13,6 +13,8 @@
 // Zod mirrors live in `../schemas/forms.ts`; the response-schema BUILDER lives
 // in `./forms-zod.ts`. Keep all three in lockstep.
 
+import type { ShowOn } from '../forms/show-on';
+
 /** Field types the runtime renderer + validator understand. */
 export type FieldType =
   | 'text'
@@ -83,8 +85,29 @@ export interface FormField {
    * Conditional visibility — a formula.js-subset expression over other fields'
    * values. When it evaluates falsy the field is hidden (not unmounted) and
    * omitted from the submit payload.
+   *
+   * @deprecated Legacy string DSL. The canonical conditional model is the
+   * structured `showOn` below; `lowerSchema` emits `showOn`. `visibleIf` is
+   * retained so hand-written manual forms and existing tests keep working while
+   * the renderer supports both. New code should use `showOn`.
    */
   visibleIf?: string;
+  /**
+   * Structured conditional visibility (zn45-aligned JSON, no `eval`). When the
+   * condition evaluates falsy the field is hidden and omitted from submit.
+   * Replaces `visibleIf`. See `../forms/show-on.ts`.
+   */
+  showOn?: ShowOn;
+  /** Structured conditional `required` — field is required when this is truthy. */
+  requiredIf?: ShowOn;
+  /** Structured conditional `disabled` — field is disabled when this is truthy. */
+  disabledIf?: ShowOn;
+  /** Statically disabled (non-conditional). */
+  disabled?: boolean;
+  /** Statically hidden (kept in state, no chrome). */
+  hidden?: boolean;
+  /** Layout/utility class string applied to the field wrapper (zn45 `tailwindcss`). */
+  className?: string;
   /**
    * Per-field label cosmetics — additive sub-object authored via the Style tab
    * in the Form Engine editor. The renderer (FieldRow) applies these to the

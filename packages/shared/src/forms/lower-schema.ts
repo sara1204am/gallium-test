@@ -1,0 +1,156 @@
+// lowerSchema — the SINGLE authoring→runtime translator.
+//
+// This is THE convergence fix. The editor live-preview (client) AND the publish
+// pipeline (server) both call this one function, so an admin-authored form and a
+// hand-written manual form lower to the identical runtime shape. It replaces the
+// old client-only `leafToFormField` in
+// apps/web/src/components/forms/preview-adapter.ts.
+//
+// Authoring world (`FieldElement` = `LeafField | SectionSentinel`, keyed by
+// `key`, nested `validators`, `catalogCode`, i18n-key labels, XLSForm `relevant`)
+//   → runtime world (`FormField`, keyed by `name`, top-level `required`, inline
+//   `options[{value,label}]`, legacy `visibleIf`, structured `showOn`).
+//
+// Pure & deterministic — no I/O, no Date.now(), no randomness. Unit-tested.
+// Imports nothing from the client (`src/lib`) or server (`src/server`) side.
+
+import {
+  isLeafField,
+  type FieldElement,
+  type LeafField,
+} from '../types/form-engine';
+import type { FieldType, FormField, FormFieldOption } from '../types/forms';
+
+/** Authoring field type → runtime renderer field type. All 14 authoring types map. */
+const TYPE_MAP: Record<string, FieldType> = {
+  text: 'text',
+  textarea: 'textarea',
+  number: 'number',
+  select: 'select',
+  multiselect: 'multiselect',
+  radio: 'radio',
+  checkbox: 'checkbox',
+  datetime: 'datetime',
+  rating: 'rating',
+  upload: 'file',
+  editor: 'rich-text',
+  message: 'message',
+  calculate: 'calculate',
+  hidden: 'hidden',
+};
+
+/** A catalog option as supplied to the lowering (renderer/preview/package shapes overlap). */
+export interface LoweringCatalogOption {
+  value?: string;
+  code?: string;
+  uid?: string;
+  label: string;
+}
+
+export interface LowerSchemaOptions {
+  /** Resolved catalog options keyed by catalog `code`. */
+  catalogs?: Record<string, LoweringCatalogOption[]>;
+  /** Default language used to resolve i18n-keyed labels/help to literals. */
+  defaultLocale?: string;
+}
+
+/** An editor row wrapper `{ element }` OR a raw `FieldElement`. */
+type LowerInput = FieldElement | { element: FieldElement };
+
+function unwrap(entry: LowerInput): FieldElement {
+  return 'element' in entry ? entry.element : entry;
+}
+
+/** Resolve the best literal label for a field (default-locale translation wins). */
+function resolveLabel(field: LeafField, opts: LowerSchemaOptions): string {
+  const loc = opts.defaultLocale;
+  const t = loc ? field.translations?.[loc]?.label : undefined;
+  return t || field.label || field.key;
+}
+
+function resolveHelp(field: LeafField, opts: LowerSchemaOptions): string | undefined {
+  const loc = opts.defaultLocale;
+  const t = loc ? field.translations?.[loc]?.helpText : undefined;
+  return t || (field.settings?.helpText as string | undefined) || undefined;
+}
+
+function resolveOptions(
+  field: LeafField,
+  opts: LowerSchemaOptions,
+): FormFieldOption[] | undefined {
+  const catalogOptions = field.catalogCode ? opts.catalogs?.[field.catalogCode] : undefined;
+  if (catalogOptions) {
+    return catalogOptions.map((o) => ({
+      value: o.value ?? o.code ?? o.uid ?? o.label,
+      label: o.label,
+    }));
+  }
+  if (field.options?.length) {
+    return field.options
+      .filter((o) => !o.deprecated)
+      .map((o) => ({ value: o.value, label: o.label }));
+  }
+  return undefined;
+}
+
+/** Lower one authoring leaf field to a runtime `FormField`. */
+export function lowerLeaf(field: LeafField, opts: LowerSchemaOptions = {}): FormField {
+  const type = TYPE_MAP[field.type] ?? 'text';
+  const options = resolveOptions(field, opts);
+  const help = resolveHelp(field, opts);
+  const placeholder = (field.settings?.placeholder as string | undefined) ?? undefined;
+
+  const out: FormField = {
+    name: field.key,
+    type,
+    label: resolveLabel(field, opts),
+  };
+
+  if (help) out.help = help;
+  if (placeholder) out.placeholder = placeholder;
+  if (field.validators?.required) out.required = true;
+  if (field.default !== undefined && field.default !== null) out.defaultValue = field.default;
+  if (options) out.options = options;
+  if (field.catalogCode) {
+    out.catalog = field.dependsOn?.field
+      ? { catalog: field.catalogCode, dependsOn: [field.dependsOn.field] }
+      : { catalog: field.catalogCode };
+  }
+  if (field.hidden) out.hidden = true;
+  if (field.style) out.style = field.style;
+  // Carry the XLSForm skip-logic as the legacy `visibleIf` string so existing
+  // renderer evaluation keeps working. Structured `showOn` lowering from XLSForm
+  // expressions is deferred (see DECISIONS) — when authoring carries a structured
+  // `showOn` directly it is passed through here.
+  if (field.validators?.relevant) out.visibleIf = field.validators.relevant;
+  const authoredShowOn = (field as { showOn?: FormField['showOn'] }).showOn;
+  if (authoredShowOn) out.showOn = authoredShowOn;
+
+  return out;
+}
+
+/**
+ * Lower a whole authoring `schema[]` (leaves + section sentinels, optionally
+ * wrapped in editor `{ element }` rows) to the runtime `FormField[]`.
+ *
+ * Section sentinels become display-only `section` heading fields. The function
+ * is structured to recurse into authoring container nodes when they exist
+ * (Phase 2 adds container authoring); today's authoring is flat so the recursion
+ * branch is a forward seam.
+ */
+export function lowerSchema(
+  elements: ReadonlyArray<LowerInput>,
+  opts: LowerSchemaOptions = {},
+): FormField[] {
+  const out: FormField[] = [];
+  let sectionIdx = 0;
+  for (const entry of elements) {
+    const el = unwrap(entry);
+    if (!isLeafField(el)) {
+      out.push({ name: `__section_${sectionIdx++}`, type: 'section', label: el.text });
+      continue;
+    }
+    out.push(lowerLeaf(el, opts));
+  }
+  return out;
+}
