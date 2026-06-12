@@ -250,4 +250,27 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   recursive walk in `Ga10FormsRenderer` over `FormNode` (containers render children; array/table
   instantiate `fields[]` rows; wizard renders a stepper) — the contract + recursive Zod are ready.
 
+### D-28 — Phase 5 analytics + schema-evolution (made by subagent, reviewed by orchestrator)
+- **Decision:** `analytics.service` extended ADDITIVELY with `rates` (completion/abandonment, 4dp) +
+  `trend` (30-day daily submissions via parameterized `$queryRaw`, DB column names matching the file's
+  existing raw query, UTC `YYYY-MM-DD`). `schema-evolution.ts` is a PURE `reconcileResponseValues`
+  (added→null, removed→dropped, typeChanged recorded; never throws). schemaVersion pinning on submit
+  already existed.
+- **Reason:** Bounded, server-side, fully unit-testable (mocked Prisma) — parallelizable with the
+  editor work. Re-verified by orchestrator: 17 tests, typecheck, biome clean, no untagged `any`.
+- **Reverse:** Drop the added payload fields / delete schema-evolution.ts. The reconcile fn is ready to
+  wire into a response-detail read path when that UI lands (still deferred).
+
+### D-29 — Editor reference-aware rename + bulk select (made by subagent, reviewed by orchestrator)
+- **Decision:** `renameKeyInElements` (editor, authoring-level) rewrites `{oldKey}` refs across
+  `validators.constraint`/`relevant`/`calculation`, wired into `useFormSchema.updateElement` (atomic,
+  cid-stable). Multi-select bulk delete/duplicate added to `FieldList`/`FieldListRow` reusing the
+  existing per-row mutators (duplicate → fresh uid + unique key). New i18n keys under
+  `formEngine.editor.bulk.*` in `en.json` only. Orchestrator added the `editor.css` bulk styling.
+- **Reason:** Achievable R11 slice within the editor's FLAT `FieldElement[]` model. Full container/
+  wizard NESTING authoring stays deferred — it requires migrating the editor's flat model to the
+  recursive node tree (large, separate). Re-verified: editor suite 83 tests, typecheck, biome clean.
+- **Reverse:** Revert the editor files; the shared `renameField` (D-? / forms/rename.ts) is the
+  runtime-tree analogue used elsewhere.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

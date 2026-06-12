@@ -77,16 +77,16 @@ Format per entry:
   amend cross-field, key-rename `form_field_value` migration, office overrides); `collectUsedUids` scan.
 - Verification: uid 20 tests; server form-engine + repositories 141 tests pass; typecheck + biome clean.
 
-## Phase 5 — Data lifecycle & analytics — ⚠️ PARTIAL (idempotent publish done; rest DEFERRED)
+## Phase 5 — Data lifecycle & analytics — ✅ MOSTLY COMPLETE (only response-detail UI deferred)
 - Date: 2026-06-12
-- Done: **idempotent publish via content hash (R14)** — `applyForm` bumps version + snapshots only when
-  the lowered field content changed (deterministic JSON compare); identical re-publish keeps the
-  version. publish.service.test 6/6 (idempotency test asserts version stays 1).
-- Deferred (D-27): schema evolution (read-time reconciliation vs old responses), analytics-lite
-  (completion/abandonment + trend), read-only response detail (folds into the deferred `responses/`
-  rebuild).
-- Verification: `pnpm --filter @ga10/web test -- src/server/services/form-engine/publish.service.test.ts`
-  → 6 pass.
+- Done: **idempotent publish** (content hash, R14); **schemaVersion pinning** (already on submit);
+  **schema-evolution reconciliation** (`schema-evolution.ts` `reconcileResponseValues`, pure, 9 tests,
+  D-28); **analytics-lite** (`analytics.service` `rates` + 30-day `trend`, 8 tests, D-28). Last two
+  parallelized via a subagent, re-verified by orchestrator.
+- Deferred (D-27): read-only response-detail UI (folds into the deferred `responses/` rebuild;
+  `reconcileResponseValues` is ready to power it).
+- Verification: publish.service.test 6/6; analytics + schema-evolution 17/17; full
+  forms+form-engine+server form-engine sweep **279 pass / 0 fail** (39 files); typecheck + biome clean.
 
 ## Phase 6 — Final Verification — ✅ GATE PASSES (automated PASS=9 / FAIL=0)
 - Date: 2026-06-12

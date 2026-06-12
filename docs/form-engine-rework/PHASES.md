@@ -112,8 +112,8 @@ lazily and document the limit.
 - [x] **Layout containers (render):** `row`, `column`, `accordion`, `tabs`, `title`, `message` — DONE (`FormNodeRenderer`, recursive; value fields register by `name` at any depth; +tests).
 - [x] **Wizard + steps:** stepper, gated navigation, per-step validation (`validateOnNext`), back/jump nav — DONE (`WizardView`; optional summary step deferred).
 - [x] **Repeatables (`array` + `table`):** DONE — `RepeatableView` via RHF `useFieldArray`; add/remove/sort, min/max, numeration, confirm-delete; values nest as array-of-rows (name-prefixing) + recursive `buildResponseSchema`; +tests.
-- [ ] **Authoring UX:** `StructureTree` tree + DnD + bulk — DEFERRED (D-27, authoring-side UX; render side complete).
-- [x] **Reference-aware key rename:** DONE (core) — `@ga10/shared/forms/rename.ts` `renameField()` rewrites the field + every `showOn`/`requiredIf`/`disabledIf` + `visibleIf`/`constraint`/`calculate` ref across containers + repeatables; 7 tests. (Wiring into the editor UI + unknown-ref badge deferred with the tree UI.)
+- [~] **Authoring UX:** `StructureTree` tree + DnD + bulk — PARTIAL: **multi-select bulk delete/duplicate DONE** (D-29) + dnd-kit reorder already existed; **container/wizard NESTING authoring DEFERRED** (D-27 — needs the editor's flat `FieldElement[]` model migrated to the recursive node tree).
+- [x] **Reference-aware key rename:** DONE — runtime tree: `@ga10/shared/forms/rename.ts` `renameField()` (7 tests); **editor: `renameKeyInElements` wired into `useFormSchema.updateElement`** so an authoring key rename rewrites refs across constraint/relevant/calculation atomically (D-29, 12 tests). (Unknown-ref badge deferred with the nesting UI.)
 
 **Verification (Phase 2):**
 ```bash
@@ -199,15 +199,15 @@ entry.
 
 **Goal:** Safe schema evolution, idempotent publish, analytics-lite, read-only response detail.
 
-- [ ] **Schema evolution:** handle add/remove/type-change vs existing responses via pinned
-  `form_response.schemaVersion` + forward-migration / read-time reconciliation (Prisma migration adds
-  the column).
-- [ ] **Idempotent publish:** bump `version`/snapshot only when package content actually changed
-  (content hash) — stop unbounded `form_definition_version` growth.
-- [ ] **Analytics-lite:** completion/abandonment rate + a simple trend on top of the (now-safe) pivot
-  views.
-- [ ] **Response detail (read-only):** per-response detail view folded into the Phase 4 `responses/`
-  rebuild; editing stays via the existing amendment flow.
+- [x] **Schema evolution:** DONE — `schemaVersion` already pinned on submit; `schema-evolution.ts`
+  `reconcileResponseValues` reconciles add/remove/type-change at read time (pure, 9 tests, D-28).
+  (Wiring into a response-detail read path lands with that UI.)
+- [x] **Idempotent publish:** DONE — content-hash (deterministic JSON compare); identical re-publish
+  keeps the version (R14, publish.service.test).
+- [x] **Analytics-lite:** DONE — `analytics.service` now returns `rates` (completion/abandonment) +
+  30-day `trend` (D-28, 8 tests).
+- [ ] **Response detail (read-only):** DEFERRED (D-27) — folds into the deferred `responses/` rebuild;
+  `reconcileResponseValues` is ready to power it.
 
 **Verification (Phase 5):**
 ```bash
