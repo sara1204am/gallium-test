@@ -273,4 +273,17 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
 - **Reverse:** Revert the editor files; the shared `renameField` (D-? / forms/rename.ts) is the
   runtime-tree analogue used elsewhere.
 
+### D-30 — Phase 4 cleanup: god-file splits + dead-code (made by 3 subagents, reviewed by orchestrator)
+- **Decision:** `CatalogPicker.tsx` (945→136) and `DocsModal.tsx` (911→61) split into focused sibling
+  folders (`editor/catalog-picker/`, `shell/docs-modal/`) — pure structural refactor, public API + DOM
+  identical, tests unchanged & green. Deleted confirmed-dead `scoring.service`(+test),
+  `classify-operation`, `ui/MasterDetail` (each proven unused: only barrel/AGENTS/test refs); scrubbed
+  barrel re-exports + AGENTS lines. Orchestrator rewrote one carried-over `forEach`→`for-of` to clear a
+  pre-existing biome error in the moved DocsModal code.
+- **Reason:** Three disjoint, bounded, test-anchored tasks → parallelizable. Re-verified by orchestrator:
+  typecheck clean, 234 form-engine tests pass, new dirs biome error-free, gate 9/0. Carried-over
+  `noArrayIndexKey` warnings were preserved verbatim (warnings, not errors) to guarantee behavior parity.
+- **Reverse:** `git revert` the cleanup commit; the split is mechanical and the deleted modules had no
+  consumers.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

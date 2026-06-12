@@ -166,15 +166,10 @@ the precise gap in `DECISIONS.md`.
 
 **Goal:** Remove structural debt; make multi-writes transactional; UID to 32-bit.
 
-- [ ] **Delete dead code:** `scoring.service`(+test), `classify-operation`, `ui/MasterDetail`, client
-  `generateUid`, the no-op `dedup`/`promote` chains, duplicate Zod schemas + inline twins, one of the
-  two i18n label-editors. Verify with `knip`.
-- [ ] **Split god-files:** `CatalogPicker` (~945), `DocsModal` (~911); extract the CatalogPicker IIFE
-  from `FormEngineEditor`.
-- [ ] **Rebuild `responses/`** on TanStack Query (kill raw `fetch`, `refreshTick`, swallowed errors);
-  loading/error/empty states; types from `@ga10/shared`; fix the keyless `<>`.
-- [ ] **Perf/i18n:** `React.memo(FieldListRow)` + stable callbacks; route remaining hardcoded strings
-  through `useTranslations()`.
+- [~] **Delete dead code:** DONE for `scoring.service`(+test), `classify-operation`, `ui/MasterDetail` (verified unused, barrels + AGENTS scrubbed — D-30). Remaining DEFERRED: client `generateUid`, no-op `dedup`/`promote`, duplicate Zod twins, second i18n label-editor. (`knip` not installed in this env.)
+- [x] **Split god-files:** DONE — `CatalogPicker` 945→136 (→`editor/catalog-picker/`), `DocsModal` 911→61 (→`shell/docs-modal/`), behavior-identical, tests green (D-30). (FormEngineEditor IIFE extraction DEFERRED.)
+- [ ] **Rebuild `responses/`** on TanStack Query — DEFERRED (D-27).
+- [ ] **Perf/i18n:** `React.memo(FieldListRow)` + translate remaining strings — DEFERRED (D-27).
 - [~] **Correctness:** transactions on multi-writes — DONE for `snapshotForm`/`restoreVersion`/`deleteCatalog` (wrapped callers in `$transaction`, R13). Remaining DEFERRED (D-27): redo-stack invalidation, cross-field re-run in `amendResponse`, `form_field_value` key-rename migration, office-scoped overrides.
 - [x] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum  *(DONE — `uid.ts`, 20 tests)*; transactional uniqueness for
   in-JSON field/option uids + `collectUsedUids` scan removal DEFERRED (D-27).

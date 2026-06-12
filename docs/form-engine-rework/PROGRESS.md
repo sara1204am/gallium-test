@@ -72,10 +72,15 @@ Format per entry:
 - Done: UID → full 32-bit random hex, checksum dropped (R13, `uid.ts`, 20 tests); **multi-write
   transactions** — `snapshotFormService`/`restoreFormVersion`/`deleteFeCatalog` now wrap their repo
   calls in `$transaction` (were non-atomic `ctx.prisma`).
-- Deferred (D-27): dead-code deletion + `knip` clean (knip not installed here); god-file splits
-  (CatalogPicker/DocsModal); `responses/` TanStack rebuild; remaining correctness items (redo-stack,
-  amend cross-field, key-rename `form_field_value` migration, office overrides); `collectUsedUids` scan.
-- Verification: uid 20 tests; server form-engine + repositories 141 tests pass; typecheck + biome clean.
+- Also DONE (D-30, via 3 parallel subagents, orchestrator-verified): **god-file splits** —
+  `CatalogPicker` 945→136, `DocsModal` 911→61 (extracted to sibling folders, behavior-identical, tests
+  green); **dead-code deletion** — `scoring.service`(+test), `classify-operation`, `ui/MasterDetail`
+  removed (barrels + AGENTS scrubbed).
+- Deferred (D-27): `responses/` TanStack rebuild; `React.memo(FieldListRow)`/i18n pass; remaining
+  correctness (redo-stack, amend cross-field, key-rename `form_field_value` migration, office overrides);
+  `collectUsedUids` scan; remaining minor dead-code; `knip` clean (knip not installed here).
+- Verification: uid 20 tests; server form-engine + repositories 141; post-cleanup form-engine sweep 234
+  tests pass; typecheck + biome clean; gate 9/0.
 
 ## Phase 5 — Data lifecycle & analytics — ✅ MOSTLY COMPLETE (only response-detail UI deferred)
 - Date: 2026-06-12
