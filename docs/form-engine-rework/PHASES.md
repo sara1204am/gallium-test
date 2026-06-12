@@ -111,7 +111,7 @@ lazily and document the limit.
 - [x] **Layout containers (render):** `row`, `column`, `accordion`, `tabs`, `title`, `message` — DONE (`FormNodeRenderer`, recursive; value fields register by `name` at any depth; +tests).
 - [x] **Wizard + steps:** stepper, gated navigation, per-step validation (`validateOnNext`), back/jump nav — DONE (`WizardView`; optional summary step deferred).
 - [x] **Repeatables (`array` + `table`):** DONE — `RepeatableView` via RHF `useFieldArray`; add/remove/sort, min/max, numeration, confirm-delete; values nest as array-of-rows (name-prefixing) + recursive `buildResponseSchema`; +tests.
-- [~] **Authoring UX:** `StructureTree` tree + DnD + bulk — PARTIAL: **multi-select bulk delete/duplicate DONE** (D-29) + dnd-kit reorder already existed; **container/wizard NESTING authoring DEFERRED** (D-27 — needs the editor's flat `FieldElement[]` model migrated to the recursive node tree).
+- [x] **Authoring UX:** `StructureTree` tree + DnD + bulk — DONE (D-33): dnd-kit reorder + multi-select bulk delete/duplicate (D-29) + **container-nesting authoring** — the editor model now carries recursive `FormElement` containers; "Group into Row/Accordion/Tabs/Wizard" wraps selected rows, container rows show a child count + Ungroup. Authored containers lower→store→validate→render end-to-end.
 - [x] **Reference-aware key rename:** DONE — runtime tree: `@ga10/shared/forms/rename.ts` `renameField()` (7 tests); **editor: `renameKeyInElements` wired into `useFormSchema.updateElement`** so an authoring key rename rewrites refs across constraint/relevant/calculation atomically (D-29, 12 tests). (Unknown-ref badge deferred with the nesting UI.)
 
 **Verification (Phase 2):**

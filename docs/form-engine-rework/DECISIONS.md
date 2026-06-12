@@ -318,4 +318,22 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   is covered by runnable unit/integration tests; the spec is ready for CI.
 - **Reverse:** Each is an independent commit; revert individually.
 
+### D-33 — Container-nesting authoring (R11) — the editor model migration, done in 3 steps
+- **Decision:** Migrated the editor to author nested containers, additively (3 verified+committed steps):
+  (1) `@ga10/shared`: `AuthoringContainer` types + `lowerSchema` recurses containers → runtime
+  `FormNode` nodes (returns `FormNode[]`); `isLeafField`/`isSectionSentinel` widened to `FormElement`.
+  (2) editor model: `EditorElement.element` is `FormElement`; recursive `collectKeys`; `wrapInContainer`/
+  `unwrapContainer`/`makeContainer` helpers; `wrapSelection`/`unwrapSelection` in `useFormSchema`;
+  autosave + `WorkbenchFormCreateInput.schema` widened. (3) UI: bulk "Group into Row/Accordion/Tabs/
+  Wizard" + container rows (child count + Ungroup), threaded through CenterPanel.
+- **Design choice (documented):** containers are **opaque units in the flat top-level list** — you GROUP
+  selected rows into a container and UNGROUP to edit children, rather than full inline drag-into-container
+  nesting. This delivers nesting authoring with minimal risk to the editor's flat operations (the 83
+  existing editor tests stayed green throughout). Full inline drag-into-container + multi-panel tab/step
+  management UI is a future UX refinement; the data model + lowering already support arbitrary nesting.
+- **Reason:** The SPEC flagged this as the hardest item. The additive, opaque-container approach kept the
+  tree green at every step. Re-verified: shared 168 tests, editor 90 tests, typecheck + biome clean, gate
+  9/0. R11 now closes: author → lower → store → validate → render, end-to-end.
+- **Reverse:** Revert the 3 R11 commits; the runtime renderer + contract are independent.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->
