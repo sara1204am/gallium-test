@@ -213,3 +213,33 @@ describe('buildResponseSchema — rating (R8)', () => {
     expect(schema.parse({})).toEqual({});
   });
 });
+
+describe('buildResponseSchema — repeatables + containers (R10)', () => {
+  it('validates an array node as an array of row objects', () => {
+    const schema = buildResponseSchema([
+      {
+        type: 'array',
+        name: 'contacts',
+        minItems: 1,
+        fields: [
+          { name: 'email', type: 'email', required: true },
+          { name: 'phone', type: 'phone' },
+        ],
+      },
+    ] as never);
+    expect(schema.safeParse({ contacts: [{ email: 'a@b.com' }] }).success).toBe(true);
+    // bad email in a row → fails
+    expect(schema.safeParse({ contacts: [{ email: 'nope' }] }).success).toBe(false);
+    // below minItems → fails
+    expect(schema.safeParse({ contacts: [] }).success).toBe(false);
+  });
+
+  it('recurses into layout containers (flat namespace)', () => {
+    const schema = buildResponseSchema([
+      { type: 'row', fields: [{ name: 'a', type: 'text', required: true }] },
+      { type: 'section', name: '__s', label: 'X' },
+    ] as never);
+    expect(schema.safeParse({ a: 'hi' }).success).toBe(true);
+    expect(schema.safeParse({ a: '' }).success).toBe(false);
+  });
+});

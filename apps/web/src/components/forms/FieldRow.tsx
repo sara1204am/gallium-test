@@ -22,6 +22,18 @@ const LABEL_COLOR_TO_CSS: Record<
   danger: 'var(--fe-bad)',
 };
 
+/** Resolve a (possibly dotted) field-name path in the RHF errors object, so a
+ *  nested array-row field like `contacts.0.email` surfaces its error. */
+function getNestedError(errors: FieldErrors<FormValues>, name: string): { message?: unknown } | undefined {
+  if (!name.includes('.')) return errors[name] as { message?: unknown } | undefined;
+  let cur: unknown = errors;
+  for (const seg of name.split('.')) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return cur as { message?: unknown } | undefined;
+}
+
 /** Derive the inline label style from `field.style` (Style tab). */
 function labelStyle(style: FormField['style']): CSSProperties | undefined {
   if (!style) return undefined;
@@ -68,7 +80,7 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
   // so we skip the label/help/error wrapper.
   const isMessage = field.type === 'message';
 
-  const errMsg = errors[field.name]?.message as string | undefined;
+  const errMsg = getNestedError(errors, field.name)?.message as string | undefined;
   const canSuggest = enableAiSuggest && (field.type === 'text' || field.type === 'textarea');
 
   // REQ-8: piping. Subscribe to all values only when the label/help actually
@@ -76,6 +88,9 @@ export function FieldRow({ field, control, errors, setValue, disabled, enableAiS
   // keystroke for forms without piping.
   const labelHasPipe = hasPiping(field.label);
   const helpHasPipe = hasPiping(field.help);
+  // field.type is stable per FieldRow instance, so the early section/hidden/message
+  // returns above never change this component's hook order across renders.
+  // biome-ignore lint/correctness/useHookAtTopLevel: stable field.type → stable hook order
   const allValues = useWatch({
     control,
     disabled: !labelHasPipe && !helpHasPipe,

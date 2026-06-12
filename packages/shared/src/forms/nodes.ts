@@ -261,6 +261,31 @@ export function childNodeGroups(node: FormNode): FormNode[][] {
 }
 
 /**
+ * Collect the TOP-LEVEL value nodes of a tree: every leaf `FormField` and every
+ * `RepeatableNode`, descending through layout containers (row/column/accordion/
+ * tabs/wizard) but NOT into a repeatable's row schema (a repeatable owns a single
+ * array value at its `name`; its inner fields are namespaced under it). This is
+ * the right granularity for defaults, submit cleanup, and visibility — the flat
+ * form value namespace.
+ */
+export function collectValueNodes(nodes: FormNode[]): Array<FormField | RepeatableNode> {
+  const out: Array<FormField | RepeatableNode> = [];
+  const visit = (list: FormNode[]) => {
+    for (const node of list) {
+      if (isRepeatableNode(node)) {
+        out.push(node);
+      } else if (isStructuralNode(node)) {
+        for (const group of childNodeGroups(node)) visit(group);
+      } else {
+        out.push(node);
+      }
+    }
+  };
+  visit(nodes);
+  return out;
+}
+
+/**
  * Walk the whole tree and yield every value-bearing leaf field (`FormField`),
  * descending through containers. Repeatable row-schemas are yielded too (their
  * own leaves), since a rename/reference pass needs them. Order is pre-order.

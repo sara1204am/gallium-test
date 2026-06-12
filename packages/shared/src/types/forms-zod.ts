@@ -9,6 +9,8 @@
 // service, and vice versa.
 import { z, type ZodTypeAny } from 'zod';
 import type { FormField } from './forms';
+import type { FormNode, RepeatableNode } from '../forms/nodes';
+import { childNodeGroups, isRepeatableNode, isStructuralNode } from '../forms/nodes';
 
 type ValidatorSpec = { kind: string; args?: Record<string, unknown> };
 
@@ -188,8 +190,41 @@ export function fieldSchema(field: FormField): ZodTypeAny {
   }
 }
 
-export function buildResponseSchema(fields: FormField[]): z.ZodObject<Record<string, ZodTypeAny>> {
+/** Display-only node types that carry no validated value. */
+const DISPLAY_ONLY = new Set(['section', 'message', 'title']);
+
+/** Build the row schema for a repeatable (array/table) with min/max item bounds. */
+function repeatableSchema(node: RepeatableNode): ZodTypeAny {
+  const row = buildResponseSchema(node.fields);
+  let arr: z.ZodArray<ZodTypeAny> = z.array(row);
+  if (typeof node.minItems === 'number') arr = arr.min(node.minItems, `at least ${node.minItems} item(s)`);
+  if (typeof node.maxItems === 'number') arr = arr.max(node.maxItems, `at most ${node.maxItems} item(s)`);
+  return arr;
+}
+
+function collectShape(nodes: FormNode[], shape: Record<string, ZodTypeAny>): void {
+  for (const node of nodes) {
+    if (isRepeatableNode(node)) {
+      // Value = array of row objects; validation recurses per row (R10).
+      shape[node.name] = repeatableSchema(node);
+    } else if (isStructuralNode(node)) {
+      for (const group of childNodeGroups(node)) collectShape(group, shape);
+    } else {
+      const f = node as FormField;
+      if (DISPLAY_ONLY.has(f.type)) continue;
+      shape[f.name] = fieldSchema(f);
+    }
+  }
+}
+
+/**
+ * Build a Zod object schema for a form response from its node tree. Walks layout
+ * containers, validates each value leaf, and validates repeatables (array/table)
+ * as `z.array` of their recursive row schema. Accepts a flat `FormField[]` too
+ * (a subset of `FormNode[]`), so existing flat callers are unchanged.
+ */
+export function buildResponseSchema(fields: FormNode[]): z.ZodObject<Record<string, ZodTypeAny>> {
   const shape: Record<string, ZodTypeAny> = {};
-  for (const f of fields) shape[f.name] = fieldSchema(f);
+  collectShape(fields, shape);
   return z.object(shape).strict();
 }

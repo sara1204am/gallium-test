@@ -114,12 +114,55 @@ describe('wizard rendering (R9)', () => {
   });
 });
 
-describe('repeatable placeholder (array/table renderer deferred)', () => {
-  it('renders a coming-soon placeholder, no crash', () => {
+describe('repeatable array rendering (R10)', () => {
+  it('adds a row, captures values as an array of row objects on submit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
     const nodes: FormNode[] = [
-      { type: 'array', name: 'contacts', fields: [{ name: 'email', type: 'email', label: 'Email' }] },
+      {
+        type: 'array',
+        name: 'contacts',
+        label: 'Contacts',
+        fields: [{ name: 'email', type: 'email', label: 'Email' }],
+      },
+    ];
+    wrap(<Ga10FormsRenderer fields={nodes} onSubmit={onSubmit} />);
+
+    // No rows yet → no email input.
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    // Add a row.
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.com' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ contacts: [{ email: 'a@b.com' }] }),
+    );
+  });
+
+  it('enforces minItems — empty array blocks submit', async () => {
+    const onSubmit = vi.fn();
+    const nodes: FormNode[] = [
+      {
+        type: 'array',
+        name: 'contacts',
+        minItems: 1,
+        fields: [{ name: 'email', type: 'email', label: 'Email' }],
+      },
+    ];
+    wrap(<Ga10FormsRenderer fields={nodes} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('button', { name: /submit/i }));
+    await waitFor(() => expect(onSubmit).not.toHaveBeenCalled());
+  });
+
+  it('removes a row', async () => {
+    const nodes: FormNode[] = [
+      { type: 'array', name: 'items', fields: [{ name: 'v', type: 'text', label: 'V' }] },
     ];
     wrap(<Ga10FormsRenderer fields={nodes} onSubmit={vi.fn()} />);
-    expect(screen.getByText(/coming soon/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+    expect(screen.getByLabelText('V')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /remove item/i }));
+    expect(screen.queryByLabelText('V')).not.toBeInTheDocument();
   });
 });

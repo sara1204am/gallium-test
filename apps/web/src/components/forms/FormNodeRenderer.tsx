@@ -27,12 +27,13 @@ import type {
   TitleNode,
   WizardNode,
 } from '@ga10/shared';
-import { walkLeafFields } from '@ga10/shared';
-import type {
-  Control,
-  FieldErrors,
-  UseFormSetValue,
-  UseFormTrigger,
+import { isStructuralNode, walkLeafFields } from '@ga10/shared';
+import {
+  useFieldArray,
+  type Control,
+  type FieldErrors,
+  type UseFormSetValue,
+  type UseFormTrigger,
 } from 'react-hook-form';
 import { FieldRow } from './FieldRow';
 import type { CatalogOption, FormValues } from './types';
@@ -164,19 +165,138 @@ function FormNodeView({ node, ctx }: { node: FormNode; ctx: NodeRenderCtx }) {
     case 'wizard':
       return <WizardView node={node as WizardNode} ctx={ctx} />;
     case 'array':
-    case 'table': {
-      const n = node as RepeatableNode;
-      return (
-        <div className="ga10-repeatable ga10-repeatable--unsupported" data-name={n.name} role="note">
-          <span className="form-field-unsupported">
-            (repeatable &quot;{n.type}&quot; renderer coming soon)
-          </span>
-        </div>
-      );
-    }
+    case 'table':
+      return <RepeatableView node={node as RepeatableNode} ctx={ctx} />;
     default:
       return null;
   }
+}
+
+/** Deep-clone a node subtree, prefixing every value node's `name` with `prefix.`. */
+function prefixNodeNames(nodes: FormNode[], prefix: string): FormNode[] {
+  return nodes.map((node) => {
+    if (isStructuralNode(node)) {
+      // Recurse into container child slots, preserving structure.
+      switch (node.type) {
+        case 'row':
+          return { ...node, fields: prefixNodeNames((node as RowNode).fields, prefix) };
+        case 'column':
+          return {
+            ...node,
+            columns: (node as ColumnNode).columns.map((c) => ({
+              ...c,
+              fields: prefixNodeNames(c.fields, prefix),
+            })),
+          };
+        case 'accordion':
+          return {
+            ...node,
+            items: (node as AccordionNode).items.map((it) => ({
+              ...it,
+              fields: prefixNodeNames(it.fields, prefix),
+            })),
+          };
+        case 'tabs':
+          return {
+            ...node,
+            tabs: (node as TabsNode).tabs.map((tb) => ({
+              ...tb,
+              fields: prefixNodeNames(tb.fields, prefix),
+            })),
+          };
+        default:
+          return node;
+      }
+    }
+    // value node (leaf or nested repeatable) — prefix its name.
+    const v = node as FormField | RepeatableNode;
+    return { ...v, name: `${prefix}.${v.name}` } as FormNode;
+  });
+}
+
+/**
+ * Repeatable group (`array` / `table`, R10). Uses react-hook-form `useFieldArray`
+ * on the node's `name`; each row instantiates the inline `fields[]` row schema
+ * with names prefixed `name.<index>.<field>` so values nest as an array of row
+ * objects. Add / remove / sort with min/max bounds and optional numeration.
+ */
+function RepeatableView({ node, ctx }: { node: RepeatableNode; ctx: NodeRenderCtx }) {
+  // The loose `Record<string, unknown>` form type gives RHF no array-path to
+  // infer, so `name` collapses to `never`; cast to the runtime field-array name.
+  const { fields, append, remove, move } = useFieldArray({
+    control: ctx.control,
+    name: node.name as never,
+  });
+  const min = node.minItems ?? 0;
+  const max = node.maxItems ?? Infinity;
+  const canAdd = fields.length < max;
+  const canRemove = fields.length > min;
+  const isTable = node.type === 'table';
+
+  function onRemove(index: number) {
+    if (node.confirmDelete && typeof window !== 'undefined') {
+      // eslint-disable-next-line no-alert
+      if (!window.confirm('Remove this item?')) return;
+    }
+    remove(index);
+  }
+
+  return (
+    <div className={`ga10-repeatable ga10-repeatable--${node.type}`} data-name={node.name}>
+      {node.label && <div className="ga10-repeatable-label">{node.label}</div>}
+      <ul className={isTable ? 'ga10-repeatable-table' : 'ga10-repeatable-list'}>
+        {fields.map((row, index) => (
+          <li className="ga10-repeatable-row" key={row.id}>
+            {node.showIndex !== false && <span className="ga10-repeatable-index">{index + 1}</span>}
+            <div className="ga10-repeatable-row-fields">
+              <FormNodes nodes={prefixNodeNames(node.fields, `${node.name}.${index}`)} ctx={ctx} />
+            </div>
+            <div className="ga10-repeatable-row-actions">
+              {node.sortable && (
+                <>
+                  <button
+                    type="button"
+                    className="ga10-repeatable-move"
+                    aria-label="Move up"
+                    disabled={index === 0}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="ga10-repeatable-move"
+                    aria-label="Move down"
+                    disabled={index === fields.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    ↓
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="ga10-repeatable-remove"
+                aria-label="Remove item"
+                disabled={!canRemove}
+                onClick={() => onRemove(index)}
+              >
+                {node.removeButtonLabel ?? '✕'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="ga10-repeatable-add"
+        disabled={!canAdd}
+        onClick={() => append({})}
+      >
+        {node.addButtonLabel ?? '+ Add'}
+      </button>
+    </div>
+  );
 }
 
 function TabsView({ node, ctx }: { node: TabsNode; ctx: NodeRenderCtx }) {

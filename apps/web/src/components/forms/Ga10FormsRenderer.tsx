@@ -8,12 +8,15 @@ import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
 import {
   buildResponseSchema,
+  collectValueNodes,
   evaluate,
+  isRepeatableNode,
   parse,
   toBool,
   walkLeafFields,
   type FormField,
   type FormNode,
+  type RepeatableNode,
 } from '@ga10/shared';
 import { FormNodes } from './FormNodeRenderer';
 import { useFormBlocks } from './useFormBlocks';
@@ -199,17 +202,23 @@ function Ga10FormsRendererInternal({
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
 
-  // Flatten the node tree to its value-bearing leaves (descends row/column/
-  // accordion/tabs/wizard). Display-only fields (section/message) never enter
-  // the schema, defaults, visibility, or submit payload.
+  // Top-level value namespace: leaf fields + repeatables (does NOT descend into
+  // a repeatable's row schema — that array lives under the repeatable's `name`).
+  const valueNodes = useMemo(() => collectValueNodes(fields), [fields]);
+  // Leaf input fields only — drive visibility, behaviour blocks, and per-field
+  // chrome. Display-only (section/message) and repeatables are excluded.
   const inputFields = useMemo(
-    () => walkLeafFields(fields).filter((f) => !NON_INPUT_TYPES.has(f.type)),
-    [fields],
+    () =>
+      valueNodes.filter(
+        (n): n is FormField => !isRepeatableNode(n) && !NON_INPUT_TYPES.has(n.type),
+      ),
+    [valueNodes],
   );
-  const schema = useMemo(() => buildResponseSchema(inputFields), [inputFields]);
+  // Schema is built from the FULL tree so repeatables validate as arrays of rows.
+  const schema = useMemo(() => buildResponseSchema(fields), [fields]);
   const defaultValues = useMemo(
-    () => buildDefaults(inputFields, initialValues),
-    [inputFields, initialValues],
+    () => buildDefaults(valueNodes, initialValues),
+    [valueNodes, initialValues],
   );
 
   const {
@@ -292,7 +301,13 @@ function Ga10FormsRendererInternal({
     clearErrors();
     let missing = false;
     const cleaned: FormValues = {};
-    for (const f of inputFields) {
+    for (const node of valueNodes) {
+      if (isRepeatableNode(node)) {
+        // Repeatable: copy its whole array value as-is (rows already validated).
+        cleaned[node.name] = vals[node.name];
+        continue;
+      }
+      const f = node;
       if (isHidden(f.name)) continue;
       cleaned[f.name] = vals[f.name];
       if (dynamicRequired.has(f.name)) {
@@ -444,10 +459,19 @@ function Ga10FormsView({ fields, values, mode, catalogs }: ViewProps) {
   );
 }
 
-function buildDefaults(fields: FormField[], initialValues?: FormValues): FormValues {
+function buildDefaults(
+  nodes: Array<FormField | RepeatableNode>,
+  initialValues?: FormValues,
+): FormValues {
   const out: FormValues = { ...(initialValues ?? {}) };
-  for (const f of fields) {
-    if (out[f.name] !== undefined) continue;
+  for (const node of nodes) {
+    if (out[node.name] !== undefined) continue;
+    if (isRepeatableNode(node)) {
+      // A repeatable defaults to an empty list (the user adds rows).
+      out[node.name] = [];
+      continue;
+    }
+    const f = node;
     if (f.defaultValue !== undefined) {
       out[f.name] = f.defaultValue;
       continue;

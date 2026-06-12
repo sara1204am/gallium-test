@@ -366,3 +366,16 @@
 .ga10-wizard--vertical .ga10-wizard-stepper { flex-direction: column; }
 .ga10-wizard-nav { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; }
 .ga10-repeatable--unsupported { padding: 0.75rem; border: 1px dashed var(--surface-border, #e5e7eb); border-radius: 6px; }
+
+/* Repeatable (array/table) rows (REQUIREMENTS R10). */
+.ga10-repeatable { border: 1px solid var(--surface-border, #e5e7eb); border-radius: var(--ga10-form-radius, 6px); padding: 0.75rem; margin-block: 0.5rem; }
+.ga10-repeatable-label { font-weight: 600; margin-bottom: 0.5rem; }
+.ga10-repeatable-row { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px dashed var(--surface-border, #e5e7eb); }
+.ga10-repeatable-row:last-of-type { border-bottom: none; }
+.ga10-repeatable-index { min-width: 1.5rem; font-variant-numeric: tabular-nums; opacity: 0.6; padding-top: 0.4rem; }
+.ga10-repeatable-row-fields { flex: 1; }
+.ga10-repeatable-table .ga10-repeatable-row-fields { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ga10-repeatable-row-actions { display: flex; gap: 0.25rem; }
+.ga10-repeatable-add, .ga10-repeatable-remove, .ga10-repeatable-move { cursor: pointer; border: 1px solid var(--surface-border, #e5e7eb); background: transparent; border-radius: 4px; padding: 0.2rem 0.5rem; }
+.ga10-repeatable-add { margin-top: 0.5rem; }
+.ga10-repeatable-add:disabled, .ga10-repeatable-remove:disabled, .ga10-repeatable-move:disabled { opacity: 0.4; cursor: not-allowed; }
