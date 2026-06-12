@@ -303,4 +303,19 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   valid (no lost write from the concurrent en.json edit + i18n:sync); typecheck + biome clean; gate 9/0.
 - **Reverse:** revert the two round-2 commits; each piece is independent.
 
+### D-32 — Sequential finish: form_field_value migration, response-detail, beneficiaries, e2e
+- **Decision:** (1) Added statement (c) to `migrateInstanceRename` — parameterized `form_field_value`
+  key rename (delete-stale-newKey then UPDATE oldKey→newKey). (2) `ResponseDetailButton` renders a
+  response read-only via the renderer `view` mode (resolves schema by id), wired into ResponsesBrowser.
+  (3) `<Ga10Form>` gained `externalErrors` + `domId` (HTML form-id for modal-footer submit, mapped to
+  the renderer's `formId`); `BeneficiaryFormEngine` migrated to `<Ga10Form>` — the consumer now uses the
+  single door. (4) `Ga10Form.formId.test.tsx` proves resolve→render-by-id (runnable); an API-level
+  `e2e/form-engine-convergence.spec.ts` asserts the resolver returns the lowered runtime schema (keyed
+  by `name`) + analytics rates/trend; `verify.sh` runs e2e only under `RUN_E2E=1` (MANUAL otherwise) so
+  the gate stays runnable in any env.
+- **Reason:** Done one-after-another (user request). Each verified: typecheck clean, focused tests
+  green, biome clean, gate 9/0. E2E can't run in this sandbox (no app server/browsers) — its mechanism
+  is covered by runnable unit/integration tests; the spec is ready for CI.
+- **Reverse:** Each is an independent commit; revert individually.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

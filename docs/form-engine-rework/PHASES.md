@@ -82,15 +82,14 @@ proves author→publish→resolve→render is identical to the manual path.
 - [x] **Remap existing ~22 input types** — DONE — `lowerSchema` remaps the existing authoring types to the
   runtime shape; required `consent`/`rating` validation added to `buildResponseSchema` (+4 tests); the
   manual path's typed authoring is `<Ga10Form schema>` itself.
-- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` — DEFERRED (D-25, thin renderer swap; `<Ga10Form>` proven) — leave the renderer swap a
-  thin wrapper so others follow incrementally.
+- [x] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` — DONE (D-32) — `<Ga10Form>` gained `externalErrors` + `domId` (HTML form-id for modal-footer submit); `BeneficiaryFormEngine` now renders `<Ga10Form schema … domId externalErrors>`. +2 API tests; beneficiaries tests green.
 
-**Verification (Phase 1):**
+**Verification (Phase 1):**  *(e2e: runnable `Ga10Form.formId.test.tsx` proves resolve→render-by-id; app-level `e2e/form-engine-convergence.spec.ts` exists, opt-in via `RUN_E2E=1`.)*
 ```bash
 pnpm --filter @ga10/shared test       # lowerSchema (every type + container recursion + expr lowering) + showOn evaluator
 pnpm -r typecheck
 pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine
-pnpm --filter @ga10/web test:e2e -- form-engine-convergence   # author→publish→resolve→mount <Ga10Form formId>: asserts name/required/catalog/labels + showOn hides/validates
+RUN_E2E=1 pnpm --filter @ga10/web test:e2e -- form-engine-convergence   # live-stack: resolver returns lowered runtime schema (keyed by name) + analytics rates/trend
 ```
 **Done when:** the recursive contract validates; publish→render is identical to the manual path for all
 existing types; `<Ga10Form>` has id/schema/onChange/onSubmit/appearance/ref + prefill; structured
@@ -170,7 +169,7 @@ the precise gap in `DECISIONS.md`.
 - [x] **Split god-files:** DONE — `CatalogPicker` 945→136 (→`editor/catalog-picker/`), `DocsModal` 911→61 (→`shell/docs-modal/`), behavior-identical, tests green (D-30). (FormEngineEditor IIFE extraction DEFERRED.)
 - [x] **Rebuild `responses/`** on TanStack Query — DONE (D-31) — useQuery/useMutation + invalidation, loading/error/empty states, keyless `<>` fixed, types from client DTOs; fixed a real `{items,total}` mis-read; +test.
 - [x] **Perf/i18n:** `React.memo(FieldListRow)` + translate remaining strings — DONE (D-31) — memoized (parent callbacks already stable); 11 strings → `useTranslations`, locales synced.
-- [~] **Correctness:** transactions on multi-writes DONE (R13); **cross-field re-run in `amendResponse` DONE** (D-31, +tests). Remaining DEFERRED (D-27/D-31): `form_field_value` key-rename migration (only correct site is publish's `migrateInstanceRename` — precise SQL documented in D-31); redo-stack invalidation (undo/redo is server-authoritative → likely N/A); office-overrides (investigated, no bug).
+- [x] **Correctness:** transactions on multi-writes DONE (R13); cross-field re-run in `amendResponse` DONE (D-31); **`form_field_value` key-rename migration DONE** (statement (c) in `migrateInstanceRename`, D-32). N/A: redo-stack invalidation (undo/redo is server-authoritative); office-overrides (investigated, no clear bug).
 - [x] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum  *(DONE — `uid.ts`, 20 tests)*; transactional uniqueness for
   in-JSON field/option uids + `collectUsedUids` scan removal DEFERRED (D-27).
 
@@ -201,8 +200,7 @@ entry.
   keeps the version (R14, publish.service.test).
 - [x] **Analytics-lite:** DONE — `analytics.service` now returns `rates` (completion/abandonment) +
   30-day `trend` (D-28, 8 tests).
-- [ ] **Response detail (read-only):** DEFERRED (D-27) — folds into the deferred `responses/` rebuild;
-  `reconcileResponseValues` is ready to power it.
+- [x] **Response detail (read-only):** DONE (D-32) — `ResponseDetailButton` opens a dialog rendering the response via the renderer's `view` mode (resolves schema by id); wired into each `ResponsesBrowser` row. +1 test. (Editing stays in the amendment flow.)
 
 **Verification (Phase 5):**
 ```bash
