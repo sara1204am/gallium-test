@@ -459,6 +459,8 @@ model form_definition {
   description String?  @db.Text
   version     Int      @default(1)
   fields      Json
+  /// Per-form base appearance tokens { accent?, surface?, radius?, fontFamily? } (REQUIREMENTS R7).
+  appearance  Json?
   status      String   @default("active") @db.VarChar(20)
   softDelete  Boolean? @default(false) @map("soft_delete")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)

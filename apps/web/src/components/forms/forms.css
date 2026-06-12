@@ -325,3 +325,24 @@
   margin: 0;
   padding-inline-start: 18px;
 }
+
+/* Per-form base appearance scope (REQUIREMENTS R7). `<Ga10Form appearance>`
+   sets these CSS variables on the wrapper; omitted tokens inherit the theme. */
+.ga10-form-scope {
+  --ga10-form-accent: var(--ga10-form-accent, var(--primary-color, #6366f1));
+}
+.ga10-form-scope :is(.p-button:not(.p-button-text)),
+.ga10-form-scope .p-inputtext:focus {
+  border-color: var(--ga10-form-accent);
+}
+.ga10-form-scope .p-button:not(.p-button-text):not(.p-button-secondary) {
+  background: var(--ga10-form-accent);
+  border-color: var(--ga10-form-accent);
+}
+.ga10-form-scope :is(.p-inputtext, .p-dropdown, .p-multiselect, .p-inputtextarea) {
+  background: var(--ga10-form-surface, inherit);
+  border-radius: var(--ga10-form-radius, var(--border-radius, 6px));
+}
+.ga10-form-scope {
+  font-family: var(--ga10-form-font, inherit);
+}

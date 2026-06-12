@@ -142,6 +142,21 @@ export function fieldSchema(field: FormField): ZodTypeAny {
       return z.boolean().optional().default(false);
     }
 
+    case 'consent': {
+      // A consent toggle (e.g. "I agree"). When required it must be accepted.
+      if (field.required) return z.literal(true, { errorMap: () => ({ message: 'must be accepted' }) });
+      return z.boolean().optional().default(false);
+    }
+
+    case 'rating': {
+      // Numeric rating. Required ⇒ a positive number must be chosen; the field's
+      // min/max validators still apply.
+      let s = z.coerce.number().finite('must be a finite number');
+      if (field.required) s = s.min(1, 'required');
+      s = applyNumberValidators(s, validators);
+      return field.required ? s : z.preprocess((v) => (v === '' || v == null ? undefined : v), s.optional());
+    }
+
     case 'signature': {
       // Stored as data-URL string.
       const s = z.string().regex(/^data:image\/(png|jpeg|svg\+xml);base64,/, 'invalid signature data');

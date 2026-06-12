@@ -189,3 +189,27 @@ describe('buildResponseSchema — strict mode', () => {
     expect(() => schema.parse({ name: 'Ana', extra: 'reject' })).toThrow();
   });
 });
+
+describe('buildResponseSchema — consent (R8)', () => {
+  it('requires acceptance (true) when required', () => {
+    const schema = buildResponseSchema([field({ name: 'tos', type: 'consent', required: true })]);
+    expect(schema.parse({ tos: true })).toEqual({ tos: true });
+    expect(() => schema.parse({ tos: false })).toThrow();
+  });
+  it('is optional and defaults false when not required', () => {
+    const schema = buildResponseSchema([field({ name: 'tos', type: 'consent' })]);
+    expect(schema.parse({})).toEqual({ tos: false });
+  });
+});
+
+describe('buildResponseSchema — rating (R8)', () => {
+  it('requires a positive number when required', () => {
+    const schema = buildResponseSchema([field({ name: 'stars', type: 'rating', required: true })]);
+    expect(schema.parse({ stars: 4 })).toEqual({ stars: 4 });
+    expect(() => schema.parse({ stars: 0 })).toThrow();
+  });
+  it('is optional when not required', () => {
+    const schema = buildResponseSchema([field({ name: 'stars', type: 'rating' })]);
+    expect(schema.parse({})).toEqual({});
+  });
+});

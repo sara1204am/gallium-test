@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useImperativeHandle, useMemo, type CSSProperties, type Ref } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -11,8 +11,27 @@ import { FieldRow } from './FieldRow';
 import { useFormBlocks } from './useFormBlocks';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import { fieldRegistry } from './registry';
-import type { CatalogOption, FieldBlocks, FormValues, RenderMode } from './types';
+import type {
+  CatalogOption,
+  FieldBlocks,
+  FormValues,
+  Ga10FormAppearance,
+  Ga10FormChangeMeta,
+  Ga10FormHandle,
+  RenderMode,
+} from './types';
 import './forms.css';
+
+/** Map appearance tokens to the CSS custom properties read by `.ga10-form-scope`. */
+function appearanceVars(appearance?: Ga10FormAppearance): CSSProperties | undefined {
+  if (!appearance) return undefined;
+  const vars: Record<string, string> = {};
+  if (appearance.accent) vars['--ga10-form-accent'] = appearance.accent;
+  if (appearance.surface) vars['--ga10-form-surface'] = appearance.surface;
+  if (appearance.radius) vars['--ga10-form-radius'] = appearance.radius;
+  if (appearance.fontFamily) vars['--ga10-form-font'] = appearance.fontFamily;
+  return Object.keys(vars).length ? (vars as CSSProperties) : undefined;
+}
 
 /** Field types that carry no validated value (display-only / non-data). */
 const NON_INPUT_TYPES = new Set<FormField['type']>([
@@ -70,6 +89,12 @@ interface Props {
    * no matching field should be handled by the host (e.g. a toast).
    */
   externalErrors?: Record<string, string>;
+  /** Live value emit (undebounced) — fired whenever the watched values change. */
+  onChange?: (values: FormValues, meta: Ga10FormChangeMeta) => void;
+  /** Per-form base appearance tokens applied on a `.ga10-form-scope` wrapper. */
+  appearance?: Ga10FormAppearance;
+  /** Imperative handle: submit/reset/validate/getValues. */
+  imperativeRef?: Ref<Ga10FormHandle>;
 }
 
 export function Ga10FormsRenderer({
@@ -88,6 +113,9 @@ export function Ga10FormsRenderer({
   values,
   formId,
   externalErrors,
+  onChange,
+  appearance,
+  imperativeRef,
 }: Props) {
   if (mode !== 'form') {
     return (
@@ -115,6 +143,9 @@ export function Ga10FormsRenderer({
       catalogs={catalogs}
       formId={formId}
       externalErrors={externalErrors}
+      onChange={onChange}
+      appearance={appearance}
+      imperativeRef={imperativeRef}
     />
   );
 }
@@ -133,6 +164,9 @@ interface InternalProps {
   catalogs?: Record<string, CatalogOption[]>;
   formId?: string;
   externalErrors?: Record<string, string>;
+  onChange?: (values: FormValues, meta: Ga10FormChangeMeta) => void;
+  appearance?: Ga10FormAppearance;
+  imperativeRef?: Ref<Ga10FormHandle>;
 }
 
 function Ga10FormsRendererInternal({
@@ -149,6 +183,9 @@ function Ga10FormsRendererInternal({
   catalogs,
   formId,
   externalErrors,
+  onChange,
+  appearance,
+  imperativeRef,
 }: InternalProps) {
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
@@ -172,7 +209,9 @@ function Ga10FormsRendererInternal({
     setError,
     clearErrors,
     reset,
-    formState: { errors },
+    getValues,
+    trigger,
+    formState: { errors, isValid, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -265,8 +304,35 @@ function Ga10FormsRendererInternal({
     if (saved) reset(saved as FormValues);
   }
 
+  // Live value emit (undebounced). Fires on every watched-value change so a
+  // parent can mirror values / drive a live preview / enable an external submit.
+  useEffect(() => {
+    if (!onChange) return;
+    onChange((watchedValues ?? {}) as FormValues, { isValid, isDirty });
+  }, [onChange, watchedValues, isValid, isDirty]);
+
+  // Imperative handle for hosts that drive the form from outside.
+  useImperativeHandle(
+    imperativeRef,
+    (): Ga10FormHandle => ({
+      submit: () => void submit(),
+      reset: (values?: FormValues) => reset(values),
+      validate: () => trigger(),
+      getValues: () => getValues(),
+    }),
+    [submit, reset, trigger, getValues],
+  );
+
+  const scopeStyle = appearanceVars(appearance);
+
   return (
-    <form id={formId} onSubmit={submit} className="ga10-form" noValidate>
+    <form
+      id={formId}
+      onSubmit={submit}
+      className={scopeStyle ? 'ga10-form ga10-form-scope' : 'ga10-form'}
+      style={scopeStyle}
+      noValidate
+    >
       {isOffline && (
         <Message severity="warn" text={tCommon('offlineCached')} className="w-full justify-content-start" />
       )}
