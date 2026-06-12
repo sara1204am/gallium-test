@@ -67,13 +67,15 @@ Format per entry:
   (publish applyI18n, D-23); touched files biome-clean. NOTE: daily AI budget is request-count
   granular (token-granular accounting is a noted refinement).
 
-## Phase 4 — Cleanup & Correctness — ⚠️ PARTIAL (UID done; rest DEFERRED → D-27)
+## Phase 4 — Cleanup & Correctness — ⚠️ PARTIAL (UID + transactions done; rest DEFERRED → D-27)
 - Date: 2026-06-12
-- Done: UID → full 32-bit random hex, checksum dropped (R13, `uid.ts`, 20 tests pass).
-- Deferred (D-27): dead-code deletion + `knip` clean; god-file splits (CatalogPicker/DocsModal);
-  `responses/` TanStack rebuild; multi-write transactions; `collectUsedUids` scan removal.
-- Verification: `pnpm --filter @ga10/web test -- src/server/repositories/form-engine/uid.test.ts` → 20
-  pass; typecheck clean; uid files biome-clean.
+- Done: UID → full 32-bit random hex, checksum dropped (R13, `uid.ts`, 20 tests); **multi-write
+  transactions** — `snapshotFormService`/`restoreFormVersion`/`deleteFeCatalog` now wrap their repo
+  calls in `$transaction` (were non-atomic `ctx.prisma`).
+- Deferred (D-27): dead-code deletion + `knip` clean (knip not installed here); god-file splits
+  (CatalogPicker/DocsModal); `responses/` TanStack rebuild; remaining correctness items (redo-stack,
+  amend cross-field, key-rename `form_field_value` migration, office overrides); `collectUsedUids` scan.
+- Verification: uid 20 tests; server form-engine + repositories 141 tests pass; typecheck + biome clean.
 
 ## Phase 5 — Data lifecycle & analytics — ⚠️ PARTIAL (idempotent publish done; rest DEFERRED)
 - Date: 2026-06-12

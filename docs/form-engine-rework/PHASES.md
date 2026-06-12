@@ -175,9 +175,7 @@ the precise gap in `DECISIONS.md`.
   loading/error/empty states; types from `@ga10/shared`; fix the keyless `<>`.
 - [ ] **Perf/i18n:** `React.memo(FieldListRow)` + stable callbacks; route remaining hardcoded strings
   through `useTranslations()`.
-- [ ] **Correctness:** transactions on multi-writes (`snapshotForm`, `restoreVersion`, `deleteCatalog`,
-  common-field propagation); invalidate redo stack on fresh edit; re-run cross-field in `amendResponse`;
-  migrate `form_field_value` on key rename; fix office-scoped overrides.
+- [~] **Correctness:** transactions on multi-writes — DONE for `snapshotForm`/`restoreVersion`/`deleteCatalog` (wrapped callers in `$transaction`, R13). Remaining DEFERRED (D-27): redo-stack invalidation, cross-field re-run in `amendResponse`, `form_field_value` key-rename migration, office-scoped overrides.
 - [x] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum  *(DONE — `uid.ts`, 20 tests)*; transactional uniqueness for
   in-JSON field/option uids + `collectUsedUids` scan removal DEFERRED (D-27).
 
