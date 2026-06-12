@@ -46,7 +46,8 @@ export function LintPanel({ result, onSelectIssue, onClose }: LintPanelProps) {
       style={{
         position: 'absolute',
         bottom: 56,
-        left: 16,
+        left: '50%',
+        transform: 'translateX(-50%)',
         zIndex: 40,
         width: 340,
         maxHeight: '60%',

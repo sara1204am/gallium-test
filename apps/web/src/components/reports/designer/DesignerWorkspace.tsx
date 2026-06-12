@@ -446,7 +446,8 @@ export function DesignerWorkspace({
         </div>
       </div>
 
-      {/* Pre-publish lint (#3): floating status pill + issues panel. */}
+      {/* Pre-publish lint (#3): floating status pill (bottom-center, more visible
+          than the old bottom-left spot) + issues panel. */}
       {lint.issues.length > 0 && (
         <button
           type="button"
@@ -455,20 +456,23 @@ export function DesignerWorkspace({
           style={{
             position: 'absolute',
             bottom: 16,
-            left: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
             zIndex: 30,
             display: 'flex',
             alignItems: 'center',
             gap: 6,
             padding: '6px 12px',
             borderRadius: 20,
-            border: `1px solid ${lint.errorCount > 0 ? '#fecaca' : '#fde68a'}`,
-            background: lint.errorCount > 0 ? '#fef2f2' : '#fffbeb',
-            color: lint.errorCount > 0 ? '#b91c1c' : '#b45309',
+            border: `1px solid ${lint.errorCount > 0 ? 'var(--color-danger)' : 'var(--color-warning)'}`,
+            background: lint.errorCount > 0
+              ? 'color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))'
+              : 'color-mix(in srgb, var(--color-warning) 14%, var(--color-surface))',
+            color: lint.errorCount > 0 ? 'var(--color-danger)' : 'var(--color-warning)',
             fontSize: 12,
             fontWeight: 600,
             cursor: 'pointer',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
           }}
         >
           <i className={`pi ${lint.errorCount > 0 ? 'pi-exclamation-triangle' : 'pi-info-circle'}`} style={{ fontSize: 13 }} />
