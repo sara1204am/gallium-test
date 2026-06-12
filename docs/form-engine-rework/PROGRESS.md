@@ -40,10 +40,20 @@ Format per entry:
   E2E command DEFERRED (no spec yet). Net: **zero regressions; +5 convergence tests; convergence
   mechanism proven at unit level.**
 
-## Phase 2 — Containers, Wizard & Repeatables
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (forms/form-engine web tests, `form-engine-structural` e2e, typecheck)
+## Phase 2 — Containers, Wizard & Repeatables — ⚠️ RENDER COMPLETE (authoring DnD UI deferred)
+- Date: 2026-06-12
+- Done: recursive **container rendering** (row/column/accordion/tabs/title/message — `FormNodeRenderer`);
+  **wizard** stepper + per-step validation + nav (`WizardView`); **array/table repeatables**
+  (`RepeatableView` via `useFieldArray`: add/remove/sort, min/max, numeration, values nest as
+  array-of-rows via name-prefixing, recursive `buildResponseSchema`, nested-error resolution in
+  FieldRow); **reference-aware rename** core (`renameField`). R9 ✅, R10 ✅, R11 🟡(rename core; tree
+  DnD UI deferred).
+- Deferred (D-27): `StructureTree` tree editor + DnD + bulk ops + unknown-ref badge (authoring UX);
+  wizard summary step.
+- Verification: `@ga10/shared` 162 tests (+9: array schema, rename); `pnpm --filter @ga10/web test --
+  src/components/forms` 41 pass (incl. +6 FormNodeRenderer: nested containers, depth-N→flat submit,
+  wizard advance, array add/submit/minItems/remove); `pnpm -r typecheck` clean; touched files
+  biome-clean; zero regressions.
 
 ## Phase 3 — Security — ✅ COMPLETE (all 6 items R12a–f)
 - Date: 2026-06-12

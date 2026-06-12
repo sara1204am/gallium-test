@@ -109,19 +109,11 @@ lazily and document the limit.
 
 **Goal:** Recursive rendering of the structural model + a real tree authoring UX.
 
-- [ ] **Layout containers (render):** `row`, `column`, `accordion` (collapsible, `multiple`/progress),
-  `tabs`, `title`, `message` — rendered recursively, honoring layout class strings. Value fields
-  register by `name` regardless of nesting depth.
-- [ ] **Wizard + steps:** stepper (orientation/style), gated navigation, per-step validation
-  (`validateOnNext`), back/jump navigation, optional summary step; `<Ga10Form>` exposes step state.
-- [ ] **Repeatables (`array` + `table`):** instantiate the inline `fields[]` row schema N times;
-  add/remove/sort rows, min/max, confirm-delete, numeration. Value shape = array of row objects;
-  validation recurses per row (recursive `buildResponseSchema`).
-- [ ] **Authoring UX:** `StructureTree` becomes a real tree (nest under containers/steps, collapse
-  groups); **DnD** reorder + drag-into-container; **multi-select bulk** delete/move/duplicate;
-  per-field duplicate/copy-config.
-- [ ] **Reference-aware key rename:** renaming a `name` rewrites every reference in other fields'
-  `showOn`/`constraint`/`calculate` and clears the unknown-ref badge.
+- [x] **Layout containers (render):** `row`, `column`, `accordion`, `tabs`, `title`, `message` — DONE (`FormNodeRenderer`, recursive; value fields register by `name` at any depth; +tests).
+- [x] **Wizard + steps:** stepper, gated navigation, per-step validation (`validateOnNext`), back/jump nav — DONE (`WizardView`; optional summary step deferred).
+- [x] **Repeatables (`array` + `table`):** DONE — `RepeatableView` via RHF `useFieldArray`; add/remove/sort, min/max, numeration, confirm-delete; values nest as array-of-rows (name-prefixing) + recursive `buildResponseSchema`; +tests.
+- [ ] **Authoring UX:** `StructureTree` tree + DnD + bulk — DEFERRED (D-27, authoring-side UX; render side complete).
+- [x] **Reference-aware key rename:** DONE (core) — `@ga10/shared/forms/rename.ts` `renameField()` rewrites the field + every `showOn`/`requiredIf`/`disabledIf` + `visibleIf`/`constraint`/`calculate` ref across containers + repeatables; 7 tests. (Wiring into the editor UI + unknown-ref badge deferred with the tree UI.)
 
 **Verification (Phase 2):**
 ```bash
