@@ -38,6 +38,7 @@ import {
   uniqueCopyKey,
   type EditorElement,
 } from './field-element';
+import { renameKeyInElements } from './rename-refs';
 /** Toolbar save-state machine. */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -218,7 +219,40 @@ export function useFormSchema(
   const updateElement = useCallback(
     (cid: string, next: FieldElement) => {
       if (readOnly) return;
-      commit(elements.map((e) => (e.cid === cid ? { ...e, element: next } : e)));
+
+      // Reference-aware key rename: if a leaf's `key` changed, rewrite every
+      // `{old}` token in the OTHER elements' constraint/relevant/calculation so
+      // expressions keep referencing this field — all in one atomic update.
+      const prev = elements.find((e) => e.cid === cid)?.element;
+      const oldKey =
+        prev && isLeafField(prev) && isLeafField(next) ? prev.key : null;
+      const newKey = oldKey != null && isLeafField(next) ? next.key : null;
+
+      // First swap in the edited element, then rewrite refs across the schema.
+      const swapped = elements.map((e) =>
+        e.cid === cid ? { ...e, element: next } : e,
+      );
+
+      if (oldKey != null && newKey != null && oldKey !== newKey) {
+        const schema = swapped.map((e) => e.element);
+        const { elements: rewritten, refsRewritten } = renameKeyInElements(
+          schema,
+          oldKey,
+          newKey,
+        );
+        if (refsRewritten > 0) {
+          commit(
+            swapped.map((e, i) => {
+              const nextElement = rewritten[i];
+              if (nextElement == null || nextElement === e.element) return e;
+              return { ...e, element: nextElement };
+            }),
+          );
+          return;
+        }
+      }
+
+      commit(swapped);
     },
     [commit, elements, readOnly],
   );

@@ -6769,6 +6769,13 @@
       "duplicate": "Duplicate",
       "delete": "Delete",
       "hasIssue": "This field has an expression problem",
+      "bulk": {
+        "selectRow": "Select {name}",
+        "selectedCount": "{count, plural, one {# field selected} other {# fields selected}}",
+        "duplicate": "Duplicate selected",
+        "delete": "Delete selected",
+        "clear": "Clear selection"
+      },
       "undo": "Undo",
       "redo": "Redo",
       "saveVersion": "Save version",

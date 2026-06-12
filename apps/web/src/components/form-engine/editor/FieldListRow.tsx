@@ -12,6 +12,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
+import { Checkbox } from 'primereact/checkbox';
 import { isLeafField, isSectionSentinel } from '@ga10/shared';
 import {
   displayLabel,
@@ -32,6 +33,12 @@ export interface FieldListRowProps {
   /** Disable drag reorder (e.g. while searching, or read-only). */
   reorderDisabled: boolean;
   readOnly: boolean;
+  /** Render the bulk-select checkbox (multi-select mode). */
+  bulkSelectable?: boolean;
+  /** Whether this row is part of the current bulk selection. */
+  bulkSelected?: boolean;
+  /** Toggle this row's membership in the bulk selection. */
+  onToggleBulk?: (cid: string) => void;
   onSelect: (cid: string) => void;
   onDuplicate: (cid: string) => void;
   onRemove: (cid: string) => void;
@@ -47,6 +54,9 @@ export function FieldListRow({
   catalogName,
   reorderDisabled,
   readOnly,
+  bulkSelectable = false,
+  bulkSelected = false,
+  onToggleBulk,
   onSelect,
   onDuplicate,
   onRemove,
@@ -68,7 +78,7 @@ export function FieldListRow({
       ref={setNodeRef}
       className={`fe-ed-row${section ? ' is-section' : ''}${
         selected ? ' is-selected' : ''
-      }`}
+      }${bulkSelected ? ' is-bulk-selected' : ''}`}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -77,6 +87,16 @@ export function FieldListRow({
       data-testid={`fe-ed-row-${row.cid}`}
       aria-current={selected}
     >
+      {bulkSelectable && (
+        <span className="fe-ed-row-check">
+          <Checkbox
+            checked={bulkSelected}
+            disabled={readOnly}
+            onChange={() => onToggleBulk?.(row.cid)}
+            aria-label={t('bulk.selectRow', { name: label || typeLabel })}
+          />
+        </span>
+      )}
       {/*
         * Drag handle stays as a native `<button>` because it forwards
         * @dnd-kit/sortable's spread of `attributes`/`listeners` (pointer,
