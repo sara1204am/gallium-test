@@ -50,38 +50,39 @@ baseline numbers even if some pre-existing tests are red — the rework must not
 shape, resolver validates; one `<Ga10Form>` door; structured `showOn`; existing types remapped; e2e
 proves author→publish→resolve→render is identical to the manual path.
 
-- [ ] **Contract** — In `@ga10/shared`, define `FormField` as a recursive discriminated union keyed on
+- [x] **Contract** — In `@ga10/shared`, define `FormField` as a recursive discriminated union keyed on
   `type`: input fields extend `FieldBase` (`name`/`key`, `label`, `defaultValue`, `disabled`, `hidden`,
   `showOn`, `validators`, layout class); structural nodes (`title`, `message`, `row`, `column`,
   `accordion`, `tabs`, `wizard`) carry no value and nest via `fields: FormField[]`
   (`columns[].fields` / `items[].fields` / `tabs[].fields` / `steps[].fields`). **Declare every ~35
   zn45 type now** (renderers come later; undeclared-renderer types fall back to an
-  "unsupported (coming soon)" placeholder).
-- [ ] **Structured `showOn`** — JSON model: operator set (`eq/neq/gt/gte/lt/lte/empty/present/
+  "unsupported (coming soon)" placeholder).  *(DONE — `forms/nodes.ts`; recursive Zod + walk helpers; FormField extended additively to keep 36 consumers green.)*
+- [x] **Structured `showOn`** — JSON model: operator set (`eq/neq/gt/gte/lt/lte/empty/present/
   startsWith/endsWith/contains`) + recursive AND/OR groups; reused for conditional `required`/`disabled`.
-  Replace the string DSL. Implement an **allowlisted evaluator (no `eval`)**.
-- [ ] **Validators & catalogs in the contract** — `BaseValidators` + per-field subset; model
+  Replace the string DSL. Implement an **allowlisted evaluator (no `eval`)**.  *(DONE — `forms/show-on.ts` model+evaluator, 14 tests. Renderer runtime-consumption of `showOn` deferred to Phase 2; `visibleIf` kept as legacy — D-21.)*
+- [x] **Validators & catalogs in the contract** — `BaseValidators` + per-field subset; model
   async/cross-field shapes (execution deferred). Catalogs: inline / `catalogCode` / `customCatalog`;
-  model dependent/cascade fields.
-- [ ] **Recursive runtime Zod** — a Zod schema mirroring the union for resolver validation.
-- [ ] **`lowerSchema(elements, opts) → FormField[]`** in `@ga10/shared` — the single authoring→runtime
+  model dependent/cascade fields.  *(DONE — modeled in nodes.ts/FormField; catalog ref + dependsOn lowered.)*
+- [x] **Recursive runtime Zod** — a Zod schema mirroring the union for resolver validation.  *(DONE — `schemas/form-field.ts`, 9 tests incl. deeply nested containers.)*
+- [x] **`lowerSchema(elements, opts) → FormField[]`** in `@ga10/shared` — the single authoring→runtime
   translator: `key`→`name`, hoist `required`, `catalogCode`→catalog ref, resolve default-language
   labels (keep i18n payload), recurse into containers, lower expressions into structured `showOn`.
-  Pure, deterministic. Replace the client-only `leafToFormField`.
-- [ ] **Wire publish/resolve** — `package-builder` emits the recursive runtime `FormField[]`;
+  Pure, deterministic. Replace the client-only `leafToFormField`.  *(DONE — `forms/lower-schema.ts`, 14 tests; uid carried through; XLSForm `relevant`→legacy `visibleIf`, structured→`showOn`. Editor preview delegates to it.)*
+- [x] **Wire publish/resolve** — `package-builder` emits the recursive runtime `FormField[]`;
   `publish.applyForm` stores it verbatim; `resolver.parseFields` validates against the runtime Zod and
-  **throws on mismatch** (fail at publish/resolve, never silently at render).
-- [ ] **`<Ga10Form>`** — single public component: `formId | schema` (XOR; dev-time error if both/neither),
+  **throws on mismatch** (fail at publish/resolve, never silently at render).  *(DONE — publish.applyForm lowers via lowerSchema before store; resolver.parseFields validates via formNodeArraySchema + throws. publish.service.test is pre-existing-red, D-23; convergence proven by `forms/convergence.test.ts`.)*
+- [ ] **`<Ga10Form>`** — DEFERRED (D-22) — single public component: `formId | schema` (XOR; dev-time error if both/neither),
   `initialValues`, `onChange(values,{isValid,isDirty})` (live, undebounced, via `useWatch`),
   `onSubmit(values)`, `appearance`, and imperative `ref` (`submit/reset/validate/getValues` via
   `useImperativeHandle`). `formId` resolves via `useResolvedForm(id)` (TanStack Query, Suspense +
   states). Keep `Ga10FormsRenderer` as the internal engine. Add prefill helpers (URL query + record).
-- [ ] **Per-form base theming** — `appearance = { accent, surface, radius, fontFamily }` as CSS vars on
+- [ ] **Per-form base theming** — DEFERRED (D-22) — `appearance = { accent, surface, radius, fontFamily }` as CSS vars on
   a `.ga10-form-scope` wrapper; new nullable `form_definition.appearance` JSON column (Prisma
   migration); edit in the editor `StyleTab`; manual path passes `appearance` directly.
-- [ ] **Remap existing ~22 input types** to `FieldBase`; add missing validation cases (e.g. required
-  `consent`/`rating`). Provide typed schema-authoring helpers + a short example/doc for the manual path.
-- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` as the proof; leave the renderer swap a
+- [ ] **Remap existing ~22 input types** — PARTIAL/DEFERRED (D-22) — `lowerSchema` already remaps the existing authoring
+  types to `FieldBase`; still owed: missing validation cases (required `consent`/`rating` in
+  `buildResponseSchema`) + typed schema-authoring helpers + manual-path doc.
+- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` — DEFERRED (D-22, depends on `<Ga10Form>`) — leave the renderer swap a
   thin wrapper so others follow incrementally.
 
 **Verification (Phase 1):**

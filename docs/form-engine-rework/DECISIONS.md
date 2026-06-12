@@ -149,4 +149,64 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   uses magic-byte sniffing (`file-type`), not clamav.
 - **Reverse:** `docker compose up -d mailpit clamav` if a later step needs them.
 
+### D-20 — Phase 1 STAGED per the documented fallback (convergence core first)
+- **Decision:** Phase 1 shipped in two parts. **Delivered + verified this pass:** the recursive
+  zn45-aligned contract (`@ga10/shared/forms/nodes.ts` — declares all ~35 types + containers +
+  repeatables), the structured `showOn` model + allowlisted evaluator (`forms/show-on.ts`), the single
+  `lowerSchema` (`forms/lower-schema.ts`, replaces client `leafToFormField`, wired into BOTH editor
+  preview and server publish), the recursive runtime Zod (`schemas/form-field.ts`), publish→lower→store
+  and resolver→validate→throw. **Deferred to a second pass (see D-22).**
+- **Reason:** PHASES.md Phase 1 fallback explicitly authorizes shipping the contract + convergence
+  first ("the contract shape is the thing that must be right; renderers are additive"). The contract is
+  the durable, highest-value artifact; the rest is additive.
+- **Reverse:** n/a — staging, not a design change.
+
+### D-21 — Structured `showOn` model built; renderer runtime-consumption deferred
+- **Decision:** The `showOn` JSON model + pure `evaluateShowOn` (no `eval`) exist and are unit-tested,
+  and `lowerSchema` carries `showOn` through. The runtime renderer (`Ga10FormsRenderer`) still
+  evaluates the legacy `visibleIf` string; wiring it to ALSO evaluate structured `showOn` (and
+  `requiredIf`/`disabledIf`) is folded into Phase 2 (recursive rendering). `visibleIf` is retained on
+  `FormField` as a deprecated legacy field so existing manual forms + tests stay green.
+- **Reason:** Renderer evaluation is a render-layer change; keeping it for Phase 2 avoids destabilizing
+  the 134 green renderer/editor tests in the convergence pass.
+- **Reverse:** Add a `useStructuredShowOn` pass in `Ga10FormsRenderer` consuming `evaluateShowOn`.
+
+### D-22 — Phase 1 UI surface DEFERRED to second pass (precise next steps)
+- **Decision (DEFERRED, not abandoned):** the following Phase 1 tasks are NOT done and remain unchecked
+  in PHASES.md:
+  1. **`<Ga10Form>` public component (R6)** — single door (`formId|schema` XOR, `initialValues`,
+     `onChange`, `onSubmit`, `appearance`, imperative `ref`, prefill). Next step: add
+     `apps/web/src/components/forms/Ga10Form.tsx` wrapping `Ga10FormsRenderer`; manual (`schema`) path
+     first (unit-testable, no app), then `formId` via `useResolvedForm` (TanStack Query).
+  2. **Per-form theming (R7)** — `form_definition.appearance` JSON column (Prisma additive migration) +
+     `.ga10-form-scope` CSS vars + StyleTab form-level controls.
+  3. **Remap missing validation (R8)** — required `consent`/`rating` cases in `buildResponseSchema`
+     (`packages/shared/src/types/forms-zod.ts`).
+  4. **Migrate beneficiaries consumer to `<Ga10Form>`** — depends on (1).
+  5. **Playwright `form-engine-convergence` e2e** — stood in for at unit level by
+     `packages/shared/src/forms/convergence.test.ts` (proves author→lower→validate→buildResponseSchema
+     == manual path). Full app-level e2e still owed.
+- **Reason:** Single autonomous pass + finite context; these are substantial and the convergence core
+  was prioritized as the durable artifact (matches README honest-expectations).
+- **Reverse:** A second session resumes here via the recovery protocol; the unchecked boxes ARE the
+  to-do list.
+
+### D-23 — Pre-existing red tests (NOT caused by the rework; do not regress further)
+- **Decision:** Recorded pre-existing failures, confirmed identical with the rework changes stashed:
+  `publish.service.test.ts` (6 — throw in `applyI18n`, a test-env/Prisma-mock issue),
+  `ValidationTab.test.tsx` (2), `PreviewDrawer.test.tsx` (2 — Dexie/IndexedDB missing in jsdom). The
+  convergence mechanism is therefore proven by the shared unit suite (`forms/convergence.test.ts`),
+  not by the red publish service test.
+- **Reason:** These predate the rework; AGENT.md requires not regressing them, which holds.
+- **Reverse:** Fix in Phase 4 (test hygiene): a `fake-indexeddb/auto` setup import greens PreviewDrawer;
+  the publish test needs its i18n/translation mock repaired.
+
+### D-24 — Two pre-existing biome errors in resolver.service.ts left for Phase 4
+- **Decision:** `resolver.service.ts:158/178` `noAssignInExpressions` (in the inlined i18n helpers —
+  not rework code) are left as-is; the rework's own touched lines are biome-clean (fixed one unused
+  `PrismaClient` import as trivial hygiene).
+- **Reason:** Refactoring untouched helper logic is out of convergence scope; Phase 4 explicitly does
+  lint/i18n cleanup on these files.
+- **Reverse:** Rewrite the two `??=`-in-`const` lines as statements in Phase 4.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

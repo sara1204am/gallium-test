@@ -21,10 +21,24 @@ Format per entry:
 - Verification: `docker compose ps` → postgres/redis/minio (+adminer) Up & healthy ✓ ; `pnpm -r typecheck` → all 5 projects Done, clean ✓ ; `pnpm --filter @ga10/shared test` → **107 passed** ✓ ; `pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine` → **132 passed / 2 failed** (pre-existing Dexie/IndexedDB env failures in PreviewDrawer.test.tsx, D-18) → baseline recorded, PASS.
 - Baseline: typecheck = clean ; `@ga10/shared` tests = 107 pass/0 fail ; form-engine web tests = 132 pass/2 fail (pre-existing, PreviewDrawer Dexie).
 
-## Phase 1 — Contract & Convergence
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (`@ga10/shared` test, typecheck, forms/form-engine web tests, `form-engine-convergence` e2e)
+## Phase 1 — Contract & Convergence — ⚠️ PARTIAL (convergence core DONE+verified; UI surface DEFERRED → D-22)
+- Date: 2026-06-12
+- Done (verified): recursive zn45-aligned contract (`@ga10/shared/forms/nodes.ts`, declares ~35 types +
+  containers + array/table); structured `showOn` model + allowlisted evaluator (`forms/show-on.ts`, no
+  `eval`); single `lowerSchema` (`forms/lower-schema.ts`) replacing client `leafToFormField`, wired into
+  BOTH editor preview (preview-adapter delegates) AND server publish (applyForm lowers before store);
+  recursive runtime Zod (`schemas/form-field.ts`); resolver validates + throws on mismatch;
+  `fieldTypeSchema` enum gap fixed; `FormField` extended additively (showOn/uid/etc.).
+- Deferred (unchecked, see DECISIONS D-22): `<Ga10Form>` public component (R6); per-form theming +
+  appearance column (R7); required consent/rating validation (R8); beneficiaries migration; playwright
+  `form-engine-convergence` e2e (stood-in by `forms/convergence.test.ts`).
+- Verification run: `pnpm --filter @ga10/shared test` → **149 passed** (+5 convergence integration
+  proving author→lower→validate→buildResponseSchema **== manual path**); `pnpm -r typecheck` → **clean
+  (all 5 projects)**; `pnpm --filter @ga10/web test -- src/components/forms src/components/form-engine
+  src/server/services/form-engine` → 223 passed / **8 failed, ALL pre-existing** (verified identical
+  with changes stashed → D-23); touched web files biome-clean (1 pre-existing unused import fixed).
+  E2E command DEFERRED (no spec yet). Net: **zero regressions; +5 convergence tests; convergence
+  mechanism proven at unit level.**
 
 ## Phase 2 — Containers, Wizard & Repeatables
 - Date: _not started_
