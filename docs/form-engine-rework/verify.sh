@@ -75,7 +75,7 @@ step  "I2"        "Lint rework-touched form files (biome)"  pnpm --filter @ga10/
   src/components/forms/Ga10Form.tsx src/components/forms/Ga10Form.test.tsx \
   src/components/forms/Ga10FormsRenderer.tsx src/components/forms/FormNodeRenderer.tsx \
   src/components/forms/FormNodeRenderer.test.tsx src/components/forms/preview-adapter.ts \
-  src/components/forms/types.ts
+  src/components/forms/FieldRow.tsx src/components/forms/types.ts
 # Scope the 'any' check to the NEW form contract (this rework's surface), not all
 # of types/schemas — pre-existing unrelated `any` in e.g. report-canvas is debt
 # tracked elsewhere, not part of this contract.

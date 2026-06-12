@@ -393,7 +393,9 @@ export async function snapshotFormService(
   const projectId = await getProjectId(ctx);
   const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await snapshotForm(ctx.prisma, id, opts);
+    // REQUIREMENTS R13: atomic multi-write — the version-create + currentVersion
+    // bump must commit together, so run them in one transaction.
+    return await ctx.prisma.$transaction((tx) => snapshotForm(tx, id, opts));
   } catch (e) {
     if (e instanceof Error && e.message.startsWith('WorkbenchForm not found')) {
       throw new NotFoundError('workbench_form_not_found');
@@ -411,7 +413,9 @@ export async function restoreFormVersion(
   const projectId = await getProjectId(ctx);
   const id = await resolveFormId(ctx, projectId, formId);
   try {
-    return await restoreVersion(ctx.prisma, id, version, createdBy);
+    // REQUIREMENTS R13: atomic multi-write — overwrite-current + append-version
+    // must commit together.
+    return await ctx.prisma.$transaction((tx) => restoreVersion(tx, id, version, createdBy));
   } catch (e) {
     if (e instanceof Error && /not found/i.test(e.message)) {
       throw new NotFoundError('version_or_form_not_found');
@@ -500,7 +504,9 @@ export async function deleteFeCatalog(
   catalogId: string,
 ): Promise<void> {
   const projectId = await getProjectId(ctx);
-  await deleteCatalog(ctx.prisma, projectId, catalogId);
+  // REQUIREMENTS R13: atomic multi-write — scrubbing catalog refs from sibling
+  // forms + deleting the catalog must commit together.
+  await ctx.prisma.$transaction((tx) => deleteCatalog(tx, projectId, catalogId));
 }
 
 export async function promoteInlineListsService(ctx: RequestContext) {
