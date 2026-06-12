@@ -228,6 +228,27 @@ async function applyForm(
     }
   }
 
+  // IDEMPOTENT PUBLISH (REQUIREMENTS R14): only bump the version + write a new
+  // snapshot when the lowered field content ACTUALLY changed. Re-publishing
+  // identical content is a no-op for versioning — this stops unbounded
+  // `form_definition_version` growth. `lowerSchema` is deterministic, so a stable
+  // JSON compare is a sufficient content hash. (Renames imply a content change,
+  // so they always fall through to the bump path below.)
+  const contentChanged =
+    JSON.stringify(existing.fields ?? null) !== JSON.stringify(loweredFields);
+  if (!contentChanged && renames.length === 0) {
+    // Touch only consumer-agnostic metadata; keep version + skip the snapshot.
+    await tx.form_definition.update({
+      where: { id: existing.id },
+      data: {
+        name: form.name || form.formId || slug,
+        status: 'active',
+        updatedAt: nowEpoch(),
+      },
+    });
+    return { renames, formDefId: existing.id };
+  }
+
   // §6.2 idempotent update — only package-owned columns; `createdAt`,
   // `softDelete` (consumer state) are intentionally NOT overwritten.
   const nextVersion = existing.version + 1;

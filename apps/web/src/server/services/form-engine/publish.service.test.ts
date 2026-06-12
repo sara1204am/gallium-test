@@ -363,7 +363,7 @@ describe('publish — build → apply round-trip', () => {
     expect(fieldLabel?.value).toBe('Applicant name');
   });
 
-  it('is idempotent — re-publishing bumps version, does not duplicate rows', async () => {
+  it('is idempotent — re-publishing IDENTICAL content does NOT bump version (R14)', async () => {
     const db = makeDb();
     mockRepos([wbForm()], [cat()]);
     await publish(ctxWith(db.tx), 'proj_1');
@@ -372,7 +372,9 @@ describe('publish — build → apply round-trip', () => {
     expect(db.formDefs.size).toBe(1);
     expect(db.catalogs.size).toBe(1);
     expect(db.catalogItems.size).toBe(2);
-    expect([...db.formDefs.values()][0]!.version).toBe(2);
+    // Content-hash idempotency: the second publish saw identical lowered fields,
+    // so the version stays at 1 (no unbounded form_definition_version growth).
+    expect([...db.formDefs.values()][0]!.version).toBe(1);
   });
 
   it('migrates runtime instance data on a field-key rename (incoming-wins)', async () => {
