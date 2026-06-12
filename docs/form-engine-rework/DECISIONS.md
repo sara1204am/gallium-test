@@ -336,4 +336,26 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   9/0. R11 now closes: author → lower → store → validate → render, end-to-end.
 - **Reverse:** Revert the 3 R11 commits; the runtime renderer + contract are independent.
 
+### D-34 — Real functional verification (live app + Postgres + browser) — found & fixed 2 real bugs
+- **What was done:** Beyond the mocked unit/component suite, ran verification against the RUNNING system:
+  (a) executed the actual pivot-view `CREATE MATERIALIZED VIEW` DDL, the `form_field_value` rename SQL,
+  and the analytics trend query against live Postgres (rolled back) — all valid; (b) confirmed both real
+  stored `form_definition.fields` validate against the runtime Zod and are name-keyed (convergence holds
+  on real data); (c) ran the convergence Playwright e2e on the live stack (real auth + DB) — resolve
+  returns the lowered runtime schema, analytics returns rates+trend; (d) drove a real browser through
+  the editor and grouped fields into a container, verifying autosave PUT=200 and that the container
+  PERSISTS across a full page reload (server+DB+resolve+render round-trip).
+- **Two REAL bugs found that the mocked tests missed** (and fixed — see fix commit / D-33 addendum):
+  1. **i18n crash in non-English locales:** `formEngine.editor.container.*` + `bulk.groupInto` existed
+     only in `en.json`; grouping in an `es` session threw next-intl `MISSING_MESSAGE`, unmounting the
+     field list. The component test passed only because it used `locale="en"`. Fixed via `i18n:sync`.
+  2. **Autosave 400 on containers:** the server stamps a `uid` on every non-title node, so a container
+     gained a `uid`; the strict authoring Zod (`fieldElementSchema = section|leaf`) rejected both the
+     container type and the stamped uid → PUT 400 → editor reverted. Unit tests missed it (mocked
+     autosave). Fixed: `fieldElementSchema` accepts recursive authoring containers (uid-tolerant);
+     `ensureFieldUids` skips containers and recurses into their child slots.
+- **Lesson (recorded for honesty):** green unit/component tests with mocked boundaries are necessary but
+  NOT sufficient — locale-specific i18n and the real autosave/validation round-trip are only caught by
+  running the actual app. Both gaps are now closed and re-verified end-to-end.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->
