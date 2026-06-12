@@ -69,6 +69,32 @@ function flattenForIndexing(
   return out;
 }
 
+/**
+ * List the amendment audit trail for a response. SECURITY (REQUIREMENTS R12b):
+ * the GET route previously queried Prisma directly with NO authorization; this
+ * moves the read into the service and enforces the same form-response scope as
+ * the write path (read action) after confirming the response exists.
+ */
+export async function listAmendments(
+  ctx: RequestContext,
+  responseId: string,
+): Promise<{ amendments: unknown[] }> {
+  const response = await ctx.prisma.form_response.findUnique({
+    where: { id: responseId },
+    select: { id: true },
+  });
+  if (!response) throw new NotFoundError('response_not_found');
+
+  const allowed = await enforce(ctx.user?.roles ?? [], 'form:response:amend', 'read');
+  if (!allowed) throw new ForbiddenError('amend_read_denied');
+
+  const amendments = await ctx.prisma.form_response_amendment.findMany({
+    where: { responseId },
+    orderBy: { version: 'asc' },
+  });
+  return { amendments };
+}
+
 export async function amendResponse(
   ctx: RequestContext,
   responseId: string,

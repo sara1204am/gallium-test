@@ -23,6 +23,13 @@ export interface TurnstileResult {
 export async function verifyTurnstile(token: string | null, remoteIp?: string | null): Promise<TurnstileResult> {
   const secret = env.TURNSTILE_SECRET_KEY;
   if (!secret) {
+    // SECURITY (REQUIREMENTS R12e): fail CLOSED in production. A missing secret
+    // must NOT silently disable the captcha on a public endpoint — that is a
+    // misconfiguration, so the verification fails. In non-production (dev/test)
+    // it stays open (skipped) so local environments work without a secret.
+    if (process.env.NODE_ENV === 'production') {
+      return { ok: false, skipped: false, errorCodes: ['turnstile-misconfigured'] };
+    }
     return { ok: true, skipped: true };
   }
   if (!token) return { ok: false, errorCodes: ['missing-input-response'] };

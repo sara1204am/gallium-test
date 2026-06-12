@@ -125,3 +125,51 @@ describe('createOrReplacePivotView — DDL generation', () => {
     expect(calls[0]).toContain('"fmpv_intake_2025"');
   });
 });
+
+describe('createOrReplacePivotView — SQL-injection defense (R12a)', () => {
+  it('rejects an adversarial field key and executes NO SQL', async () => {
+    const { tx, calls } = makeTx();
+    await expect(
+      createOrReplacePivotView(tx, {
+        formDefinitionId: 'fd_1',
+        formSlug: 'intake',
+        fields: [{ key: 'x" THEN 1 END); DROP TABLE form_response; --', type: 'text' }],
+      }),
+    ).rejects.toThrow(/unsafe field key/i);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("rejects a field key with a quote ' injection", async () => {
+    const { tx, calls } = makeTx();
+    await expect(
+      createOrReplacePivotView(tx, {
+        formDefinitionId: 'fd_1',
+        formSlug: 'intake',
+        fields: [{ key: "a' OR '1'='1", type: 'text' }],
+      }),
+    ).rejects.toThrow(/unsafe field key/i);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('rejects an uppercase / leading-digit key (whitelist is strict snake_case)', async () => {
+    const { tx } = makeTx();
+    await expect(
+      createOrReplacePivotView(tx, { formDefinitionId: 'fd_1', formSlug: 'intake', fields: [{ key: 'Name', type: 'text' }] }),
+    ).rejects.toThrow(/unsafe field key/i);
+    await expect(
+      createOrReplacePivotView(tx, { formDefinitionId: 'fd_1', formSlug: 'intake', fields: [{ key: '1bad', type: 'text' }] }),
+    ).rejects.toThrow(/unsafe field key/i);
+  });
+
+  it('rejects an adversarial formDefinitionId', async () => {
+    const { tx, calls } = makeTx();
+    await expect(
+      createOrReplacePivotView(tx, {
+        formDefinitionId: "fd'; DROP TABLE form_response; --",
+        formSlug: 'intake',
+        fields: [{ key: 'nombre', type: 'text' }],
+      }),
+    ).rejects.toThrow(/unsafe id/i);
+    expect(calls).toHaveLength(0);
+  });
+});
