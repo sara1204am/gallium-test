@@ -11,6 +11,7 @@ export * from './types/forms-zod';
 export * from './forms/show-on';
 export * from './forms/nodes';
 export * from './forms/lower-schema';
+export * from './forms/rename';
 export * from './schemas/form-engine';
 export * from './schemas/forms';
 export * from './schemas/form-field';
