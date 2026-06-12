@@ -318,6 +318,33 @@ async function migrateInstanceRename(
          AND values ? ${newKey}
     `,
   );
+
+  // (c) REQUIREMENTS R13: keep the denormalized `form_field_value` GIN index
+  // consistent with the renamed key. `form_field_value.form_id` references
+  // `form_definition.id` (= formDefinitionId). Mirror the incoming-wins policy:
+  // delete stale oldKey rows for responses that already carry newKey, then
+  // rename the remaining oldKey rows. Parameterized — never string-concat.
+  await tx.$executeRaw(
+    Prisma.sql`
+      DELETE FROM form_field_value
+       WHERE form_id = ${formDefinitionId}
+         AND field_key = ${oldKey}
+         AND EXISTS (
+           SELECT 1 FROM form_field_value f2
+            WHERE f2.response_id = form_field_value.response_id
+              AND f2.field_key = ${newKey}
+         )
+    `,
+  );
+  await tx.$executeRaw(
+    Prisma.sql`
+      UPDATE form_field_value
+         SET field_key = ${newKey}
+       WHERE form_id = ${formDefinitionId}
+         AND field_key = ${oldKey}
+    `,
+  );
+
   return moved;
 }
 
